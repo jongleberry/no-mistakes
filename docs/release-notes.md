@@ -405,6 +405,19 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- [`container-image-policy`](rules/container-image-policy.md) can newly report
+  more images, so `check` can go from exit 0 to exit 1:
+  - The default BuildKit image, `moby/buildkit:buildx-stable-1`, of a plain
+    `docker/setup-buildx-action` step. Name a pinned image from an allowed
+    registry with `driver-opts: image=…@sha256:…`. Under `requireDigest: true`,
+    allowing `docker.io/moby/` removes only the registry finding, and the pinned
+    `image=` is still needed.
+  - Images named with `image=` in `driver-opts` and in `append` nodes of that
+    action.
+  - A `runs.image: docker://…` in a Docker action.
+  - An expression in `driver`, `driver-opts` or `append` that may name the image
+    now follows `unanalyzable`. Write the value literally, or list the exact
+    expression in `allowedExpressions`.
 - Rules that read Swift no longer refuse a valid file that uses `()` as a
   value, such as `completion(.success(()))`, `promise.succeed(())` or
   `return ()`. They used to call it a syntax error and check nothing in it, so
@@ -567,6 +580,30 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   Remove the reference, or set `relationships` to the edges that the entry is
   about. The saved examples show [the URLs](../test-cases/codebase-analysis/module-url-references/fixture/src)
   and [the `require()` forms](../test-cases/codebase-analysis/literal-require-scopes/fixture/src).
+- PostgreSQL rules that report unresolved SQL, such as the
+  [lock inventory](rules/postgres-lock-inventory.md) and
+  [no OFFSET](rules/postgres-no-offset.md), can now report a query as
+  unresolved when a helper, imported or in the same file, gives the query's
+  statement to a call that cannot be followed, as in
+  `log({ ...context, statement })`. That call may append SQL. It was skipped
+  before, so the query passed, or a lock that the call appends was missed. The
+  new finding does not depend on a lock. With a `trustedSqlTags` tag that does
+  not bind every value, a query is also unresolved when it uses a fragment that
+  a later spread may replace, as in ``{ filter: sql`active`, ...options }``, or
+  a name from outside the helper that a spread may replace or that is in a list,
+  unless the name is a `const` of a number, text or boolean in the same file. A
+  known fragment that a helper gives to another helper of its module is now
+  read, so its lock can be a new finding. Some findings disappear instead:
+  [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
+  (`postgres-explain-write-rollback`) and
+  [JSON relation ids](rules/postgres-json-relation-ids.md)
+  (`postgres-json-relation-ids`) give no finding for such a query, also with
+  default options, and neither does a rule with `unanalyzableSql: ignore`.
+  Leave the statement out of the object, or make the call outside the helper if
+  it does not change the statement. A call there that does append can still hide
+  a lock. The
+  [saved example](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/skipped.mts)
+  shows these queries beside others that are still read.
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary
@@ -721,6 +758,43 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- Allow entries of PostgreSQL rules can now be reported as stale. The rules no
+  longer report some correct SQL, so an entry that silenced such a report has
+  nothing left to allow, and a check that passed can fail. Delete the entry.
+  Known cases are an `allowedIndexes` entry of
+  [redundant indexes](rules/postgres-redundant-index.md) for an index that a
+  later `DROP INDEX public.idx` removes, and an `allow` entry of
+  [object names](rules/postgres-object-naming.md) for a plural such as
+  `table:menus`. In the
+  [saved example](../test-cases/rules/postgres-redundant-index/configs/qualified-drop-stale-allow.yml),
+  the entry for a dropped index is the finding.
+- [DynamoDB batch retries](rules/dynamodb-access-safety.md#batch-retry-loops)
+  in TypeScript and Rust now accept a counter of any name as the limit. A loop
+  that stops at `n < 5` was reported as a retry without a limit. It is now
+  reported as an immediate retry, or not at all when it waits between tries.
+  An immediate retry is an advisory by default and a finding under
+  `warnings: report`.
+- [DynamoDB loops](rules/dynamodb-access-safety.md) in TypeScript and Rust that
+  write their own limit are now reported as loops without one. In
+  `for (let n = 0; n < total; n++)` with `total += 1` in the body, the limit
+  moves with the counter. A limit that is declared in the loop is reported too,
+  such as `const total = page.Count` before `if (++pages >= total) break;`.
+  Declare it before the loop. A write in a callback or by a pattern counts as
+  well: `page.Items.forEach(() => total++)`, `[total] = next` and
+  `let (total, _) = split(&page)` move the limit, and a callback that sets the
+  counter back to 0 removes it.
+- [DynamoDB reads](rules/dynamodb-access-safety.md) in Rust now follow a response
+  whose `let` has a type, in a loop or outside one. Any `Query` or `Scan` that is
+  written as `let page: QueryOutput = ...` can now be reported for a dropped
+  `LastEvaluatedKey` or for a page loop without a limit. Without the type, the
+  same code was already reported.
+- [Redundant indexes](rules/postgres-redundant-index.md) no longer treats
+  `DROP TABLE Kept` as a drop of the quoted table `"Kept"`, so an index of
+  `"Kept"` can now be reported. `DROP TABLE PUBLIC.removed` now does drop
+  `public.removed`, which removes findings and can leave a stale
+  `allowedIndexes` entry. The
+  [saved example](../test-cases/rules/postgres-redundant-index/fixture/dropped-table-spelling)
+  shows both.
 - The PostgreSQL rules now read more SQL that they skipped or reported as
   `unanalyzable`, so they can report true findings in it, such as a lock without
   a `lock-reason:` comment or a `SELECT *`. They read
@@ -837,6 +911,13 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Migration notes
 
+- `dead-exports` now counts `import()` and whole-module `require()`, so it can
+  exit 0 where it exited 1, and `exports-of` lists more importers.
+- `dead-exports`, `exports-of`, `importers` and `call-sites` now report
+  `partial: true`, with the reason `computed-import`, when an `import()` or
+  `require()` with a path built at run time may load the queried file, or when an
+  `import.meta.glob` that cannot be read may match it. Exit codes do not change.
+  Check the listed files before you delete an export.
 - [`production-dependency-declarations`](rules/production-dependency-declarations.md)
   now applies `include` and `exclude`, which it ignored before. Some findings go
   away, and a `check` can exit 0 where it exited 1:

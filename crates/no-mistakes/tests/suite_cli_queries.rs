@@ -26,6 +26,8 @@ mod cli_ci;
 mod cli_codebase_acceptance;
 #[path = "cli_computed_created_require.rs"]
 mod cli_computed_created_require;
+#[path = "cli_computed_import.rs"]
+mod cli_computed_import;
 #[path = "cli_config_resolve.rs"]
 mod cli_config_resolve;
 #[path = "cli_deleted_import_priority.rs"]

@@ -20,6 +20,8 @@ the tests that use it and is never planned as a test itself.
 - `deleted/fixture`: `diffs/` deletes one file each. `shop/tests/test_cart.py` still
   imports the deleted `factories.py`. `billing` is another package and `tools` is not
   listed. `scoped.yml` leaves out `cases.py`, which exists and holds a test.
+- `doctest/fixture`: `shop` runs doctests, so its helper and `conftest.py` with
+  examples are tests and `rows.py` is not. `billing` has examples that do not run.
 - `mixed/fixture`: Python tests beside Go and Vitest ones. `tests/conftest.py` has
   a hook and calls the Go route, and Vitest runs in full for other `tests/**` files.
   `excluded.yml` leaves every `conftest.py` out of the scope.

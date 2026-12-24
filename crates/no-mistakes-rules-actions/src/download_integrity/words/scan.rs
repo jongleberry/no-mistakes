@@ -13,6 +13,7 @@ mod separator;
 #[cfg(test)]
 mod tests;
 mod word;
+pub(crate) use case_pattern::patterns as case_patterns;
 
 struct Scan<'a> {
     chars: &'a [char],

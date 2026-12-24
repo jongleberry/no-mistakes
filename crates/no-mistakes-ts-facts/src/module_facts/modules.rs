@@ -66,6 +66,7 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
                 bindings: Vec::new(),
                 qualifier: imports::qualifier_root(value),
                 picked: type_selection::selected(value, node.id(), semantic),
+                is_type_reference: true,
             }),
             AstKind::ExportFromDeclaration(value) if root_module => exports::from(value, facts),
             AstKind::ExportAllDeclaration(value) if root_module => exports::all(value, facts),

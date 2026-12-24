@@ -13,35 +13,40 @@ pub(in crate::codebase::rules::postgres_bounded_statements) fn needs_table_facts
     statements: &[&SqlStatementFileFacts],
 ) -> bool {
     let views = ViewBounds::assuming_tables(opts.max_domain_rows);
-    statements.iter().any(|facts| {
-        let source = no_mistakes_rule_kernel::source_access::read_language_source(
-            application.sources,
-            &facts.path,
-        );
-        let anchors = judge::statement_anchors(opts, application.catalog, &[facts]);
-        let plan = declared::plan(source.as_deref(), &anchors);
-        crate::codebase::postgres::project_sql_bounds(facts, application.catalog)
-            .iter()
-            .filter(|bound| judge::checked(opts, bound))
-            .filter(|bound| {
-                let advised = bound.body.is_some()
-                    && opts.materialized_bodies == super::super::bodies::Policy::Advise;
-                let anchor = judge::anchor_line(bound);
-                !advised
-                    && !plan
-                        .gate(anchor)
-                        .is_some_and(|gate| judge::clears(source.as_deref(), anchor, gate))
-            })
-            .any(|bound| {
-                judge::judgment(facts, bound, application.catalog, &views)
-                    .offenders
+    statements
+        .chunk_by(|left, right| left.path == right.path)
+        .any(|file| {
+            let source = no_mistakes_rule_kernel::source_access::read_language_source(
+                application.sources,
+                &file[0].path,
+            );
+            // A comment belongs to one statement of the file, so all of them count.
+            let anchors = judge::statement_anchors(opts, application.catalog, file);
+            let plan = declared::plan(source.as_deref(), &anchors);
+            file.iter().any(|facts| {
+                crate::codebase::postgres::project_sql_bounds(facts, application.catalog)
                     .iter()
-                    .any(|offender| {
-                        application.catalog.view_relation(&offender.table).is_none()
-                            && !settled_by_options(application, opts, &offender.table)
+                    .filter(|bound| judge::checked(opts, bound))
+                    .filter(|bound| {
+                        let advised = bound.body.is_some()
+                            && opts.materialized_bodies == super::super::bodies::Policy::Advise;
+                        let anchor = judge::anchor_line(bound);
+                        !advised
+                            && !plan
+                                .gate(anchor)
+                                .is_some_and(|gate| judge::clears(source.as_deref(), anchor, gate))
+                    })
+                    .any(|bound| {
+                        judge::judgment(facts, bound, application.catalog, &views)
+                            .offenders
+                            .iter()
+                            .any(|offender| {
+                                application.catalog.view_relation(&offender.table).is_none()
+                                    && !settled_by_options(application, opts, &offender.table)
+                            })
                     })
             })
-    })
+        })
 }
 
 /// Whether `allow` or a `bounded` view bound already clears `table`, catalog or not.

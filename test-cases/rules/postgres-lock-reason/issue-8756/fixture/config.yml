@@ -1,0 +1,15 @@
+version: 2
+postgresCatalog:
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    include: ["src/**/*.mts"]
+    options:
+      importSpecifier: "@app/db"
+  - rule: postgres-explicit-columns
+    scope: repository
+    include: ["src/**/*.mts"]
+    options:
+      importSpecifier: "@app/db"
+      relations: [widgets, parts]

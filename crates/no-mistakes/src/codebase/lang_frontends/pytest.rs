@@ -46,6 +46,8 @@ pub(super) struct Fixtures {
     computed: BTreeSet<String>,
     /// The file can use a fixture of any name.
     any: bool,
+    /// The file mentions a hook, which can reach every test.
+    hooks: bool,
     /// A `conftest.py` that reaches tests in a way no fixture name shows.
     open: bool,
 }
@@ -69,7 +71,8 @@ pub(super) fn extract(
     let named = is_python_test_name(name);
     let in_tests = path.ancestors().any(|dir| dir.ends_with("tests"));
     let planned = conftest || named || in_tests;
-    if !planned && !source.contains("fixture") && !source.contains("def test") {
+    let hooks = source.contains("def pytest_");
+    if !planned && !hooks && !source.contains("fixture") && !source.contains("def test") {
         return None;
     }
     // Test discovery reads the helpers of a test folder too, so their tree is
@@ -91,10 +94,11 @@ pub(super) fn extract(
     };
     let kind = match (conftest, planned) {
         (true, _) => Kind::Conftest,
-        (_, true) => Kind::Test(named || layout.may_hold_tests(path, &module)),
+        (_, true) => Kind::Test(named || layout.may_hold_tests(path, source, &module)),
         _ => Kind::Outside,
     };
-    let facts = reader::Reader::read(&module, kind, layout.renames_tests(path));
+    let mut facts = reader::Reader::read(&module, kind, layout.renames_tests(path));
+    facts.hooks = hooks;
     let computed =
         facts.module.dynamic_name || facts.classes.iter().any(|scope| scope.dynamic_name);
     if planned && computed {

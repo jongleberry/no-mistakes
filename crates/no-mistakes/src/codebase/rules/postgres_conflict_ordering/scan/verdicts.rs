@@ -6,10 +6,11 @@ use crate::codebase::postgres::{
 };
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_rules::conflict_ordering::verdicts::judge;
+use no_mistakes_postgres_rules::lock_reason::SourceWaiver;
 
 pub(super) fn record(
     file: &str,
-    waivers: &[bool],
+    waivers: &[SourceWaiver],
     embedded: &EmbeddedSqlFileFacts,
     opts: &CompiledOptions,
     catalog: &SchemaCatalog,
@@ -21,7 +22,7 @@ pub(super) fn record(
     }
     for (call_index, original) in embedded.calls.iter().enumerate() {
         let exempt = has_safe_variant_directive(
-            waivers[call_index],
+            waivers[call_index].whole(),
             original.sql_text.as_deref().unwrap_or_default(),
             &opts.safe_directive,
         );
@@ -30,7 +31,7 @@ pub(super) fn record(
         let mut positive_survives_unknown = false;
         for (version_index, version) in original.statement_calls().enumerate() {
             let safe = has_safe_variant_directive(
-                waivers[call_index],
+                waivers[call_index].version(version_index),
                 version.sql_text.as_deref().unwrap_or_default(),
                 &opts.safe_directive,
             );

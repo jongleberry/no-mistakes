@@ -39,10 +39,10 @@ pub(super) fn check_file(
 }
 
 /// Whether the code before a name ends with the `func` keyword, so the name is
-/// being declared and not called.
+/// being declared and not called. In `TokenKind.func` it is a member name.
 fn is_declared_name(before: &str) -> bool {
     before
         .trim_end()
         .strip_suffix("func")
-        .is_some_and(|rest| !rest.ends_with(|c: char| c.is_alphanumeric() || c == '_'))
+        .is_some_and(|rest| !rest.ends_with(|c: char| c.is_alphanumeric() || matches!(c, '_' | '.')))
 }

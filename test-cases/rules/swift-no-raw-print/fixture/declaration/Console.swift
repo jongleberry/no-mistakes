@@ -19,3 +19,8 @@ func run(myfunc: () -> Void) {
     let callback = myfunc
     print("done", callback)
 }
+
+func describe() {
+    let kind = TokenKind.func
+    print(kind)
+}

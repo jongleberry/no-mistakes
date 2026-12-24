@@ -57,7 +57,15 @@ fn a_matcher_applies_to_the_folder_that_the_root_dirs_name() {
         ),
         (
             r#"export default { rootDir: "..", projects: [{ rootDir: "<rootDir>/web", testMatch: a }] };"#,
+            Some("/repo/config/web"),
+        ),
+        (
+            r#"export default { rootDir: "..", projects: [{ rootDir: "web", testMatch: a }] };"#,
             Some("/repo/config/../web"),
+        ),
+        (
+            r#"export default { rootDir: "web", projects: [{ testMatch: a }] };"#,
+            Some("/repo/config"),
         ),
         (
             r#"export default { globals: { rootDir: "x" }, testMatch: a };"#,

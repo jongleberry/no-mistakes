@@ -55,6 +55,7 @@ fn unreadable(path: &Path, source: &str) -> Vec<Matcher> {
         let mut matchers = Matchers {
             source,
             root_dirs: Vec::new(),
+            inline_projects: Default::default(),
             found: Vec::new(),
         };
         matchers.visit_program(program);
@@ -74,21 +75,24 @@ struct Matcher {
 
 impl Matcher {
     /// The folder that the matcher applies to, if it is known. Without a
-    /// `rootDir` that is the folder of the config.
+    /// `rootDir` that is the folder of the config. As in the test planner,
+    /// `<rootDir>` is that folder too, also in an inline project.
     fn folder(&self, config_folder: &Path) -> Option<PathBuf> {
         let root_dirs = self.root_dirs.as_ref()?;
         let folder = config_folder.to_path_buf();
-        Some(
-            root_dirs
-                .iter()
-                .fold(folder, |base, dir| super::resolve_setup_file(&base, dir)),
-        )
+        Some(root_dirs.iter().fold(folder, |base, dir| {
+            let from_config = dir.starts_with("<rootDir>");
+            let base = if from_config { config_folder } else { &base };
+            super::resolve_setup_file(base, dir)
+        }))
     }
 }
 
 struct Matchers<'s> {
     source: &'s str,
     root_dirs: Vec<Option<String>>,
+    /// Where each object in a `projects` list starts.
+    inline_projects: crate::fx::FxHashSet<u32>,
     found: Vec<Matcher>,
 }
 
@@ -106,6 +110,8 @@ impl<'a> Visit<'a> for Matchers<'_> {
                 Expression::StringLiteral(literal) => literal.value.as_str().map(str::to_owned),
                 _ => None,
             });
+        } else if self.inline_projects.contains(&object.span.start) {
+            self.root_dirs.push(Some("<rootDir>".to_owned()));
         }
         walk::walk_object_expression(self, object);
         self.root_dirs.truncate(depth);
@@ -113,6 +119,9 @@ impl<'a> Visit<'a> for Matchers<'_> {
 
     fn visit_object_property(&mut self, property: &ObjectProperty<'a>) {
         let name = property.key.static_name();
+        if name.as_ref().is_some_and(|name| name == "projects") {
+            self.note_inline_projects(&property.value);
+        }
         let key = ["testMatch", "testRegex"]
             .into_iter()
             .find(|key| name.as_ref().is_some_and(|name| name == key));
@@ -124,6 +133,19 @@ impl<'a> Visit<'a> for Matchers<'_> {
             });
         }
         walk::walk_object_property(self, property);
+    }
+}
+
+impl Matchers<'_> {
+    fn note_inline_projects(&mut self, value: &Expression<'_>) {
+        let Expression::ArrayExpression(array) = unwrap_ts_wrappers(value) else {
+            return;
+        };
+        for element in array.elements.iter().filter_map(|item| item.as_expression()) {
+            if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(element) {
+                self.inline_projects.insert(object.span.start);
+            }
+        }
     }
 }
 

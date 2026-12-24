@@ -148,6 +148,12 @@ fn nx_entrypoints_select_what_task_inputs_leave_to_imports() {
 }
 
 #[test]
+fn nx_entrypoints_follow_aliases_that_a_project_config_extends() {
+    let files = &["libs/ui/src/index.ts"];
+    insta::assert_snapshot!(selections("nx-import-dependencies-base-tsconfig", files));
+}
+
+#[test]
 fn nx_import_warning_needs_analysis_a_walk_and_a_partial_selection() {
     let file = &["libs/core/src/index.ts"];
     let mut table = String::new();

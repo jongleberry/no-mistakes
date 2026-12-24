@@ -179,13 +179,9 @@ checks:
 A change then selects the check when it matches the task inputs or when a file
 under `entrypoints` imports it, directly or through other files, including with
 `import type` and a literal `import()`. The warning stays, since it describes
-`taskInputs` alone. Two limits:
-
-- `entrypoints` follows the imports that exist. A library file that nothing
-  imports does not select the check, although Nx would run the task again.
-- Path aliases are read from `tsconfig.json`. When they live in
-  `tsconfig.base.json`, pass `--tsconfig tsconfig.base.json`; without it the
-  check is not selected, and no warning says why.
+`taskInputs` alone. `entrypoints` follows the imports that exist: a library file
+that nothing imports does not select the check, although Nx would run the task
+again.
 
 Every file is selected, with a warning, when a dependency, a project pattern or
 a named input cannot be resolved, the configuration of a project that is read

@@ -146,6 +146,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "inline-root-dir": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "config/inline-root.config.js",
+          "line": 6,
+          "message": "config/inline-root.config.js:6: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "projects: [{ rootDir: \"<rootDir>/../web\", testMatch: patterns }],",
+          "target": "testMatch"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "later-inline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "config/later-inline.config.js",
+          "line": 6,
+          "message": "config/later-inline.config.js:6: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "{ rootDir: \"<rootDir>/../web\", testMatch: patterns },",
+          "target": "testMatch"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "literal-list": {
     "exitCode": 1,
     "report": {

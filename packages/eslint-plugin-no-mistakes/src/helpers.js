@@ -109,21 +109,17 @@ function isSelectorCall(node) {
   return Boolean(name && SELECTOR_METHODS.has(name));
 }
 
-function cssSelectorValues(source, attrs) {
-  const values = [];
+// The attribute value when the whole selector is one `[attribute=value]`. A longer
+// selector matches other elements. `css=` and `*` do not change what it matches.
+function exactAttributeValue(source, attrs) {
   for (const attr of attrs) {
     const escaped = attr.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const regex = new RegExp(
-      `\\[\\s*${escaped}\\s*([*^$]?=)\\s*(?:"([^"]*)"|'([^']*)'|([^\\s\\]]+))(?:[is]|\\s+[is])?\\s*\\]`,
-      "g",
-    );
-    let match = regex.exec(source);
-    while (match) {
-      values.push({ attribute: attr, operator: match[1], value: match[2] ?? match[3] ?? match[4] });
-      match = regex.exec(source);
-    }
+    const match = new RegExp(
+      `^\\s*(?:css=\\s*)?\\*?\\[\\s*${escaped}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s\\]]+))(?:[is]|\\s+[is])?\\s*\\]\\s*$`,
+    ).exec(source);
+    if (match) return match[1] ?? match[2] ?? match[3];
   }
-  return values;
+  return null;
 }
 
 function isStringLiteralNode(node) {
@@ -148,7 +144,7 @@ module.exports = {
   attributeName,
   callMethodName,
   canonicalAttribute,
-  cssSelectorValues,
+  exactAttributeValue,
   INTERACTIVE_ELEMENTS,
   fetchInvocation,
   isFetchCall,

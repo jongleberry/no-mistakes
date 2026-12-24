@@ -151,6 +151,8 @@ fn resolve_imported_values_inner(
         return vec![];
     };
 
+    // Like an import that does not resolve, this leaves the selector dynamic.
+    // ast-grep-ignore: no-discarded-source-read
     let Ok(source) =
         no_mistakes_ts_analysis::source_access::read_prepared_or_open(sources, &resolved_path)
     else {

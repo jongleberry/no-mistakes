@@ -22,7 +22,6 @@ fn membership(owner: u32, member: &str) -> FunctionCall {
         target_identity: CallTargetIdentity::RepositoryFunction,
         callee_binding_scope: None,
         static_arg: None,
-        static_cwd: None,
     }
 }
 

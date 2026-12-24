@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:banned-renamed-files",
+      "file": "src/middleware.ts",
+      "fingerprint": "1b144285f48e0fef17ae4fe78cee79cb",
+      "count": 1
+    },
+    {
+      "kind": "advisory:workflow-topology-policy",
+      "file": ".github/workflows/ci.yml",
+      "fingerprint": "7fabceaf5643bc76af77e8b43f16018f",
+      "count": 1
+    }
+  ]
+}

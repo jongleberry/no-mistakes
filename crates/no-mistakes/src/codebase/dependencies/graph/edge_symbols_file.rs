@@ -1,6 +1,5 @@
 fn collect_symbol_edges_for_file(input: SymbolFileEdgeInputs<'_>) -> Vec<Edge> {
     let SymbolFileEdgeInputs {
-        root,
         path,
         facts,
         resolver,
@@ -114,7 +113,6 @@ fn collect_symbol_edges_for_file(input: SymbolFileEdgeInputs<'_>) -> Vec<Edge> {
     );
     collect_exported_value_edges(
         ExportedValueEdgeInputs {
-            root,
             path,
             file_facts,
             symbols,

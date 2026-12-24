@@ -81,7 +81,10 @@ impl SummaryIndex<'_> {
                         ExprResolution::Pool(pool_id) => {
                             summary.queried_pools.insert(pool_id);
                         }
-                        ExprResolution::Other => {}
+                        // A typed parameter of an enclosing function is closed over.
+                        ExprResolution::Other => summary
+                            .queried_pools
+                            .extend(self.pools.held_pool(key.file, None, receiver)),
                     }
                 }
             }
@@ -90,7 +93,7 @@ impl SummaryIndex<'_> {
             let overlap = site.callback_join && !synchronous;
             let waits_for_site =
                 waited && (overlap || super::local_sites::joins_result(file, site));
-            let external = !file.detached_results.contains(&site.offset);
+            let external = !file.detached_results.contains(&(site.offset, site.end));
             if external {
                 summary.record_external(
                     self.project,
@@ -138,7 +141,9 @@ impl SummaryIndex<'_> {
                         ExprResolution::Pool(pool_id) => {
                             summary.queried_pools.insert(pool_id);
                         }
-                        ExprResolution::Other => {}
+                        ExprResolution::Other => summary
+                            .queried_pools
+                            .extend(self.pools.held_pool(key.file, None, arg)),
                     }
                 }
             }

@@ -34,6 +34,7 @@ struct Named {
     name: Option<String>,
     edition: Option<toml::Value>,
     workspace: Option<PathBuf>,
+    build: Option<toml::Value>,
     autolib: Option<bool>,
     autobins: Option<bool>,
     autoexamples: Option<bool>,

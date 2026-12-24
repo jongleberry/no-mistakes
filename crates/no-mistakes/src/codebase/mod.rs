@@ -12,6 +12,7 @@ pub mod dotnet;
 #[doc(hidden)]
 pub mod fact_panic;
 pub(crate) mod glob_normalize;
+pub mod import_lookup;
 pub mod import_usages;
 pub mod keyed_diff;
 pub(crate) mod lang_frontends;

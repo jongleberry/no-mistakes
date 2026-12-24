@@ -56,6 +56,9 @@ mod cli_postgres_snapshot_issue_3651;
 #[path = "cli_postgres_snapshot_require_query_annotation_destructured.rs"]
 mod cli_postgres_snapshot_require_query_annotation_destructured;
 
+#[path = "cli_postgres_snapshot_callable_transaction.rs"]
+mod cli_postgres_snapshot_callable_transaction;
+
 #[path = "cli_postgres_snapshot_lock_written_rows_patterns.rs"]
 mod cli_postgres_snapshot_lock_written_rows_patterns;
 
@@ -81,8 +84,12 @@ mod cli_postgres_lock_inventory_lifecycle;
 mod cli_postgres_lock_inventory_rust_sqlx;
 #[path = "cli_postgres_lock_reason.rs"]
 mod cli_postgres_lock_reason;
+#[path = "cli_postgres_lock_reason_followed.rs"]
+mod cli_postgres_lock_reason_followed;
 #[path = "cli_postgres_lock_reason_ordering_rust_sqlx.rs"]
 mod cli_postgres_lock_reason_ordering_rust_sqlx;
+#[path = "cli_postgres_lock_reason_statement_above.rs"]
+mod cli_postgres_lock_reason_statement_above;
 #[path = "cli_postgres_python_psycopg.rs"]
 mod cli_postgres_python_psycopg;
 

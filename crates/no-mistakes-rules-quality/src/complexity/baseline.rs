@@ -27,6 +27,8 @@ struct FileTotal {
 pub struct ComplexityBaseline {
     pub functions: BaselineFile,
     pub totals: BaselineIndex,
+    /// The rows of `totals` in file order.
+    pub total_rows: Vec<BaselineEntry>,
 }
 
 pub fn parse_complexity_baseline(raw: &str) -> Result<ComplexityBaseline> {
@@ -50,5 +52,9 @@ pub fn parse_complexity_baseline(raw: &str) -> Result<ComplexityBaseline> {
             .collect(),
     };
     let totals = BaselineIndex::build(RULE_ID, Some(&files), &[]).context(InvalidBaseline)?;
-    Ok(ComplexityBaseline { functions, totals })
+    Ok(ComplexityBaseline {
+        functions,
+        totals,
+        total_rows: files.entries,
+    })
 }

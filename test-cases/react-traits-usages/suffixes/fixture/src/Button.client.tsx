@@ -1,0 +1,5 @@
+"use client";
+
+export function Button({ label }: { label: string }) {
+  return <button onClick={() => console.log(label)}>{label}</button>;
+}

@@ -1,0 +1,10 @@
+import { query } from '@app/db'
+import sql from 'sql-template-strings'
+
+export async function run(id: string) {
+  // lock-reason: prevents: double refund; writer: refund worker
+  const rows =
+    await query(sql`
+      SELECT id FROM refunds WHERE id = ${id} FOR SHARE`)
+  return rows
+}

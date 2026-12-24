@@ -3,6 +3,9 @@
 Prevents ambiguous duplicate public export names.
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: unique-exports
     projects: [web]
@@ -42,7 +45,8 @@ A module that imports a name and exports it again publishes the same definition:
 type-only imports, and for a CommonJS `const { parse } = require("./parse")` or
 `const lib = require("./parse")` whose `parse` or `lib.parse` is exported
 unchanged. A binding that is assigned again, wrapped or given a
-default is a new definition.
+default is a new definition. So is a member that the file replaces, as in
+`lib.parse = wrap(lib.parse); exports.parse = lib.parse`.
 
 An imported type that is exported again counts as a type, also when its package is
 not analyzed: `import type { Props } from "ui-kit"; export { Props }` and an
@@ -58,6 +62,13 @@ that only a tool loads has names that the tool chose:
 - A read through an index file reads the module behind it, also when the index
   passes on whole modules: `module.exports = { ...require("./posts") }`,
   `Object.assign(module.exports, require("./posts"))` or `module.exports = posts`.
+- `require` can also come from a helper, as in `const require = makeRequire(import.meta.url)`
+  or `import { require } from "./loader"`.
+- A specifier that does not resolve, such as an alias that only a bundler or Jest knows
+  or a build output, reads the name in the checked files that share its last path
+  segments: `@app/posts` can be `src/posts.js` or `src/posts/index.js`. If several files
+  share equally many, it reads the name in each. Packages of a `package.json` and Node.js
+  built-in modules are not read.
 - A module that is only passed on as a whole, such as an ESLint rule in the index
   of its plugin or a migration in a list, is not read by name. Neither is one that
   no checked file requires.
@@ -116,7 +127,10 @@ a clean run does not prove that CommonJS modules have no duplicates. Not followe
 - a local that holds the result of a call, such as `const api = wrap(require("./posts"))`
   and then `api.slugify()`
 - a specifier built at run time, such as `require(path.join(dir, name)).up`
-- a loader under another name, such as `const load = createRequire(import.meta.url)`
+- an alias whose last segment is not the name of the file or of its directory, such as
+  `@content` for `src/posts.js`; add it to `paths` in `tsconfig.json`
+- a loader under another name, such as `const load = createRequire(import.meta.url)`, or
+  a `function require` that the file declares itself
 - `jest.requireActual("./posts").slugify`
 
 Read the name directly from `require("./posts")`, or use ES modules, to have it compared.

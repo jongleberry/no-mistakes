@@ -54,6 +54,7 @@ pub(super) fn build_target(
         dependencies,
         local_dependencies,
         product_packages,
+        import_packages: BTreeSet::new(),
         guessed_root: false,
         roots: sync.roots,
         sources: None,

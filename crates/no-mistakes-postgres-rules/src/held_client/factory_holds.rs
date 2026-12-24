@@ -3,7 +3,7 @@ use super::holds::ResolvedCheckout;
 use super::model::{
     ArgExpr, CallSite, CallTarget, FileId, HeldCheckout, PoolId, ProjectProjection,
 };
-use super::pools::{ExprResolution, PoolResolver};
+use super::pools::PoolResolver;
 use super::summaries::SummaryIndex;
 
 pub(super) fn resolve_factory_checkout(
@@ -50,7 +50,7 @@ pub(super) fn resolve_call_pools(
     if let Some(pool_idx) = pool_argument {
         if site.spread_at.is_none_or(|s| pool_idx < s) {
             if let Some(arg) = site.arguments.get(pool_idx) {
-                if let ExprResolution::Pool(id) = pools.resolve_expr(file_id, site.caller_id, arg) {
+                if let Some(id) = pools.held_pool(file_id, site.caller_id, arg) {
                     out.push(id);
                 }
             }
@@ -65,7 +65,7 @@ pub(super) fn resolve_call_pools(
                 continue;
             }
             if let Some(arg) = site.arguments.get(param_idx) {
-                if let ExprResolution::Pool(id) = pools.resolve_expr(file_id, site.caller_id, arg) {
+                if let Some(id) = pools.held_pool(file_id, site.caller_id, arg) {
                     out.push(id);
                 }
             }

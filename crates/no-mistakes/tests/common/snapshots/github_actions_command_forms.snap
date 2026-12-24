@@ -66,12 +66,93 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "env-policy": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 28,
+          "message": ".github/workflows/clean.yml: job \"env-unset\" env `DUMPED` may be read by opaque or unanalyzable code in scope (runs `env` without a program, which reads the entire environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DUMPED: one",
+          "target": "DUMPED"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 34,
+          "message": ".github/workflows/clean.yml: job \"env-long-unset\" env `DUMPED` may be read by opaque or unanalyzable code in scope (runs `env` without a program, which reads the entire environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DUMPED: one",
+          "target": "DUMPED"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 40,
+          "message": ".github/workflows/clean.yml: job \"env-folder\" env `DUMPED` may be read by opaque or unanalyzable code in scope (runs `env` without a program, which reads the entire environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DUMPED: one",
+          "target": "DUMPED"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 46,
+          "message": ".github/workflows/clean.yml: job \"sudo-env\" env `DUMPED` may be read by opaque or unanalyzable code in scope (runs `env` without a program, which reads the entire environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DUMPED: one",
+          "target": "DUMPED"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 52,
+          "message": ".github/workflows/clean.yml: job \"if-env-unset\" env `DUMPED` may be read by opaque or unanalyzable code in scope (runs `env` without a program, which reads the entire environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DUMPED: one",
+          "target": "DUMPED"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 58,
+          "message": ".github/workflows/clean.yml: job \"if-env\" env `DUMPED` may be read by opaque or unanalyzable code in scope (runs `env` without a program, which reads the entire environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DUMPED: one",
+          "target": "DUMPED"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 64,
+          "message": ".github/workflows/clean.yml: job \"env-env\" env `DUMPED` may be read by opaque or unanalyzable code in scope (runs `env` without a program, which reads the entire environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DUMPED: one",
+          "target": "DUMPED"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 28,
+          "message": ".github/workflows/bad.yml: job \"unset-with-program\" sets env `NOT_DUMPED`, but no step, action input, or tracked script in its scope reads it. Remove `NOT_DUMPED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "NOT_DUMPED: one",
+          "target": "NOT_DUMPED"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 34,
+          "message": ".github/workflows/bad.yml: job \"moved-script\" sets env `NOT_FOLLOWED`, but no step, action input, or tracked script in its scope reads it. Remove `NOT_FOLLOWED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "NOT_FOLLOWED: one",
+          "target": "NOT_FOLLOWED"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 40,
+          "message": ".github/workflows/bad.yml: job \"package-preload\" sets env `UNREAD_TOKEN`, but no step, action input, or tracked script in its scope reads it. Remove `UNREAD_TOKEN` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "UNREAD_TOKEN: one",
+          "target": "UNREAD_TOKEN"
+        },
         {
           "file": ".github/workflows/bad.yml",
           "line": 7,
@@ -147,6 +228,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "job \"build\" step 7 enables cargo-insta snapshot acceptance with `--accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
           "rule": "github-actions-no-insta-snapshot-updates",
           "sourceLine": "run: |",
+          "target": "--accept"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 33,
+          "message": "job \"build\" step 8 enables cargo-insta snapshot acceptance with `--accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "run: sudo --other-user ci cargo insta test --accept",
+          "target": "--accept"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 35,
+          "message": "job \"build\" step 9 enables cargo-insta snapshot acceptance with `--accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "run: env -u CI cargo insta test --accept",
           "target": "--accept"
         },
         {
@@ -329,6 +426,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/bad.yml",
+          "line": 48,
+          "message": ".github/workflows/bad.yml:48: job `build` step 13 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sudo -u ci tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 50,
+          "message": ".github/workflows/bad.yml:50: job `build` step 14 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sudo --prompt pw tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 52,
+          "message": ".github/workflows/bad.yml:52: job `build` step 15 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: env -u CI tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
           "line": 9,
           "message": ".github/workflows/bad.yml:9: job `build` step 1 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
           "rule": "github-actions-run-command-policy",
@@ -350,7 +471,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "workflow-script-paths": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 45,
+          "message": ".github/workflows/bad.yml:45: job `build` step 13 runs `./scripts/missing.sh` under dynamic working directory `$APP_DIR`, which cannot be proven against workflow path filters. Use a literal working-directory or repository-root script path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: env -C \"$APP_DIR\" ./scripts/missing.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 51,
+          "message": ".github/workflows/clean.yml:51: job `build` step 16 runs `pnpm` with `-r`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: pnpm -r exec tsx scripts/present.sh",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -411,6 +549,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "$(./scripts/missing.sh)",
           "target": "scripts/missing.sh"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 35,
+          "message": ".github/workflows/bad.yml:35: job `build` step 8 runs repository script `scripts/missing.sh`, which is not covered by on.pull_request.paths. Add `scripts/missing.sh` (or its script directory) to on.pull_request.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: env -C scripts ./missing.sh",
+          "target": "scripts/missing.sh"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 37,
+          "message": ".github/workflows/bad.yml:37: job `build` step 9 runs repository script `scripts/missing.sh`, which is not covered by on.pull_request.paths. Add `scripts/missing.sh` (or its script directory) to on.pull_request.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: env --chdir scripts ./missing.sh",
+          "target": "scripts/missing.sh"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 39,
+          "message": ".github/workflows/bad.yml:39: job `build` step 10 runs repository script `scripts/missing.sh`, which is not covered by on.pull_request.paths. Add `scripts/missing.sh` (or its script directory) to on.pull_request.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: env --chdir=scripts bash missing.sh",
+          "target": "scripts/missing.sh"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 41,
+          "message": ".github/workflows/bad.yml:41: job `build` step 11 runs repository script `scripts/missing.sh`, which is not covered by on.pull_request.paths. Add `scripts/missing.sh` (or its script directory) to on.pull_request.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: sudo -D scripts ./missing.sh",
+          "target": "scripts/missing.sh"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 43,
+          "message": ".github/workflows/bad.yml:43: job `build` step 12 runs repository script `scripts/missing.sh`, which is not covered by on.pull_request.paths. Add `scripts/missing.sh` (or its script directory) to on.pull_request.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: sudo --chdir=scripts bash -c './missing.sh'",
+          "target": "scripts/missing.sh"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 47,
+          "message": ".github/workflows/bad.yml:47: job `build` step 14 runs repository script `scripts/register.mjs`, which is not covered by on.pull_request.paths. Add `scripts/register.mjs` (or its script directory) to on.pull_request.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: tsx --import ./scripts/register.mjs scripts/present.sh",
+          "target": "scripts/register.mjs"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 49,
+          "message": ".github/workflows/bad.yml:49: job `build` step 15 runs repository script `scripts/loader.mjs`, which is not covered by on.pull_request.paths. Add `scripts/loader.mjs` (or its script directory) to on.pull_request.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: npx tsx --loader=./scripts/loader.mjs scripts/present.sh",
+          "target": "scripts/loader.mjs"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 51,
+          "message": ".github/workflows/bad.yml:51: job `build` step 16 runs repository script `scripts/ts-loader.mjs`, which is not covered by on.pull_request.paths. Add `scripts/ts-loader.mjs` (or its script directory) to on.pull_request.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: ts-node --loader ./scripts/ts-loader.mjs scripts/present.sh",
+          "target": "scripts/ts-loader.mjs"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 53,
+          "message": ".github/workflows/bad.yml:53: job `build` step 17 runs repository script `scripts/instrument.mjs`, which is not covered by on.pull_request.paths. Add `scripts/instrument.mjs` (or its script directory) to on.pull_request.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: node --import ./scripts/instrument.mjs scripts/present.sh",
+          "target": "scripts/instrument.mjs"
         }
       ],
       "skills": [

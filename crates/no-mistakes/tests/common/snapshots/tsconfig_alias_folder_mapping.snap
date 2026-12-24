@@ -329,6 +329,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "bare-extensionless-file.json",
+          "line": 4,
+          "message": "bare-extensionless-file.json: @api targets ./src/api/LICENSE, which does not exist on disk",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api\": [\"./src/api/LICENSE\"]"
+        },
+        {
           "file": "bare-missing-module.json",
           "line": 4,
           "message": "bare-missing-module.json: @api targets ./src/api/missing-client, which does not exist on disk",
@@ -399,6 +406,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "\"@api/*\": [\"./src/api/*\"]"
         },
         {
+          "file": "emitted-missing.json",
+          "line": 4,
+          "message": "emitted-missing.json: @api targets ./src/api/client.js, which does not exist on disk",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api\": [\"./src/api/client.js\"],"
+        },
+        {
+          "file": "emitted-missing.json",
+          "line": 5,
+          "message": "emitted-missing.json: @api/mail targets ./src/api/mail.mjs, which does not exist on disk",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api/mail\": [\"./src/api/mail.mjs\"]"
+        },
+        {
           "file": "relative.json",
           "line": 4,
           "message": "relative.json: @web/* must use prefix @api, not target ./src/api/* directly",
@@ -427,6 +448,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "\"@api/*\": [\"../src/api/*\"]"
         },
         {
+          "file": "web/tsconfig.config-dir-up.json",
+          "line": 5,
+          "message": "web/tsconfig.config-dir-up.json: @api/* must target src/api/*, not lib/api/*",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api/*\": [\"lib/api/*\"]"
+        },
+        {
           "file": "web/tsconfig.json",
           "line": 4,
           "message": "web/tsconfig.json: @api/* must target ./src/api/*, not web/src/api/*",
@@ -443,14 +471,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/tsconfig.plain.json",
           "line": 4,
-          "message": "web/tsconfig.plain.json: @api/* must target ../src/api/*, not src/api/*",
+          "message": "web/tsconfig.plain.json: @api/* must target ../src/api/*, not src/api/*; or, if this target is right, set `baseDir` to `web/src`: it is relative to the repository root",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@api/*\": [\"src/api/*\"]"
         },
         {
           "file": "web/tsconfig.repository-base.json",
           "line": 5,
-          "message": "web/tsconfig.repository-base.json: @api/* must target ../src/api/*, not src/api/*",
+          "message": "web/tsconfig.repository-base.json: @api/* must target ../src/api/*, not src/api/*; or, if this target is right, set `baseDir` to `web/src`: it is relative to the repository root",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@api/*\": [\"src/api/*\"]"
         }

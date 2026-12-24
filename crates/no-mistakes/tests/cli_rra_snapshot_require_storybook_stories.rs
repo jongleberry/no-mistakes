@@ -441,3 +441,15 @@ fn require_storybook_stories_package_imports_json_matches_snapshot() {
         )],
     );
 }
+
+#[test]
+fn require_storybook_stories_import_forms_json_matches_snapshot() {
+    assert_saved_fixture(
+        "require_storybook_stories_import_forms",
+        &[(
+            "package_import_forms",
+            fix("story-import-forms"),
+            cfg("story-import-forms.yml"),
+        )],
+    );
+}

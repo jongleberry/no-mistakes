@@ -109,3 +109,11 @@ test("diagnostics collector overloads retain required arguments and correlated r
     moduleResolution: ts.ModuleResolutionKind.NodeNext,
   }));
 }, 20_000);
+
+test("React usages declarations expose why the prop types are unknown", () => {
+  const types = readFileSync(join(packageRoot, "react-report-types.d.ts"), "utf8");
+  assert.match(
+    types,
+    /export interface ReactUsagesReport \{[\s\S]*propTypes\?: string\[\];[^}]*propTypesError\?: string;/,
+  );
+});

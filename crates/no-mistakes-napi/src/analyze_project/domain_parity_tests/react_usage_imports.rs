@@ -107,7 +107,7 @@ fn prepared_react_usages_of_a_broken_target_match_standalone() {
     ))
     .unwrap();
 
-    assert_eq!(report_results(&output), [standalone.clone()]);
+    assert_eq!(report_results(&output), std::slice::from_ref(&standalone));
     assert_eq!(standalone["callsites"][0]["file"], "src/Page.tsx");
     assert_eq!(standalone["propTypes"], json!([]));
     assert_eq!(standalone["propTypesError"], "cannot parse the file");

@@ -23,9 +23,11 @@ pub(crate) struct Options {
 }
 
 mod audit;
+mod commands;
+mod parsed;
 mod scan;
 pub(crate) use audit::check_with_files_and_sources;
-use scan::check_source;
+use scan::{check_source, is_read_only_config_match};
 
 pub fn check(
     root: &Path,

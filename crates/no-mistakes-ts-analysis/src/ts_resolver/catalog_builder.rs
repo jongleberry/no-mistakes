@@ -1,22 +1,5 @@
 use rayon::prelude::*;
 
-fn visible_real_paths(
-    paths: &[PathBuf],
-    canonicalize: impl Fn(&Path) -> Option<PathBuf> + Sync,
-) -> BTreeSet<PathBuf> {
-    if paths.len() < 128 || rayon::current_num_threads() == 1 {
-        return paths.iter().filter_map(|path| canonicalize(path)).collect();
-    }
-    // Rayon extends BTreeSet with incremental inserts; collect a Vec first so
-    // the standard iterator can sort once and bulk-build the final tree.
-    paths
-        .par_iter()
-        .filter_map(|path| canonicalize(path))
-        .collect::<Vec<_>>()
-        .into_iter()
-        .collect()
-}
-
 #[doc(hidden)]
 pub struct CatalogBuilder<'a> {
     root: PathBuf,
@@ -27,11 +10,13 @@ pub struct CatalogBuilder<'a> {
     candidate_roots: Vec<PathBuf>,
     sources: Option<&'a dyn crate::source_access::SourceAccess>,
     // Parsed configs retain lexical paths because they define relative TypeScript semantics.
-    states: BTreeMap<PathBuf, Result<EffectiveConfig, String>>,
+    states: BTreeMap<PathBuf, LoadedConfig>,
     // Canonical identities only guard recursive extends cycles across symlink spellings.
     loading: HashSet<PathBuf>,
     diagnostics: BTreeSet<TsConfigDiagnostic>,
     broken_dirs: BTreeSet<PathBuf>,
+    held: Vec<HeldConfig>,
+    covering_ownership: bool,
 }
 
 impl<'a> CatalogBuilder<'a> {
@@ -97,47 +82,73 @@ impl<'a> CatalogBuilder<'a> {
             loading: HashSet::new(),
             diagnostics: BTreeSet::new(),
             broken_dirs: BTreeSet::new(),
+            held: Vec::new(),
+            covering_ownership: false,
         }
+    }
+
+    /// Opt into nearest-covering ownership across every valid visible primary
+    /// config. The default catalog keeps the legacy rooted projection used by
+    /// rule evaluators; dependency traversal and test planning opt in.
+    #[doc(hidden)]
+    pub fn with_visible_covering_ownership(mut self) -> Self {
+        self.covering_ownership = true;
+        self
     }
 
     #[doc(hidden)]
     pub fn build(mut self) -> TsConfigCatalog {
-        let mut pending = self.candidates();
-        let seeded_configs = self.seeded_configs();
+        let discovery_only = self.discovery_only_configs();
+        // The legacy catalog loads a root's config only when its own path is
+        // visible. One visible through a symlink is as new here as a scanned one.
+        let (rooted, linked): (Vec<_>, Vec<_>) = self
+            .rooted_candidates()
+            .into_iter()
+            .partition(|path| self.visible.contains(path));
+        let unrooted = discovery_only.iter().cloned().chain(linked).collect::<Vec<_>>();
+        let visible_roots = self
+            .candidate_roots
+            .iter()
+            .filter_map(|root| project_config_candidate(root, |path| self.is_visible(path)));
+        let seeded_configs = unrooted
+            .iter()
+            .chain(&rooted)
+            .cloned()
+            .chain(visible_roots)
+            .collect::<BTreeSet<_>>();
         let mut seen = BTreeSet::new();
         let mut referenced_configs = BTreeSet::new();
         let mut configs = Vec::new();
-        while let Some(path) = pending.pop() {
-            let path = normalize_path(&path);
-            let identity = match real_path(&path) {
-                Some(path) => path,
-                None => {
-                    self.invalid_config(&path, "config file does not exist or cannot be canonicalized".to_string());
+        // Rooted configs and everything they refer to load first, so a config
+        // that both a root and the scan reach always counts as rooted.
+        for (mut pending, rooted) in [(rooted, true), (unrooted, false)] {
+            while let Some(path) = pending.pop() {
+                let path = normalize_path(&path);
+                // Initial root and visible-scan candidates own their lexical aliases.
+                // Non-seeded references still collapse by real path to bound cycles.
+                let key = match real_path(&path) {
+                    Some(identity) if !seeded_configs.contains(&path) => identity,
+                    _ => path.clone(),
+                };
+                if !seen.insert(key) {
                     continue;
                 }
-            };
-            // Each explicit root owns its lexical aliases. Non-seeded
-            // references still collapse by real path to bound cycles.
-            let key = if seeded_configs.contains(&path) { path.clone() } else { identity };
-            if !seen.insert(key) {
-                continue;
+                let scan_only = discovery_only.contains(&path) && !referenced_configs.contains(&path);
+                if let Some((effective, references)) = self.load_candidate(&path, rooted) {
+                    referenced_configs.extend(references.iter().cloned());
+                    pending.extend(references);
+                    configs.push(CatalogConfig::automatic(path, effective, scan_only, rooted));
+                }
             }
-            let dir = match path.parent() {
-                Some(parent) => parent.to_path_buf(),
-                None => self.root.clone(),
-            };
-            let effective = match self.load_effective(&path) {
-                Ok(effective) => effective,
-                Err(error) => {
-                    self.invalid_config(&path, error);
-                    self.broken_dirs
-                        .insert(real_path(&dir).unwrap_or(dir));
-                    continue;
-                }
-            };
-            self.queue_references(&path, &effective.references, &mut referenced_configs, &mut pending);
-            configs.push(CatalogConfig::automatic(path.clone(), effective));
         }
+        // A scan-discovered config can be referenced by another scan config
+        // after it has loaded. Project-reference ownership is not ordering-dependent.
+        for config in &mut configs {
+            if referenced_configs.contains(&config.path) {
+                config.ancestor_only = false;
+            }
+        }
+        self.follow_broken_references(&configs);
         configs.sort_by(|left, right| left.path.cmp(&right.path));
         let extended_configs = configs
             .iter()
@@ -148,51 +159,20 @@ impl<'a> CatalogBuilder<'a> {
                 || seeded_configs.contains(&config.path)
                 || referenced_configs.contains(&config.path)
         });
+        let indexes = ownership_indexes(&configs);
         TsConfigCatalog {
             configs,
+            ownership_by_dir: indexes.ownership_by_dir,
+            fallback_by_dir: indexes.fallback_by_dir,
+            unrestricted_ownership: indexes.unrestricted_ownership,
             broken_dirs: self.broken_dirs.into_iter().collect(),
+            held: self.held,
             empty: empty_config(&self.root),
             forced: false,
+            covering_ownership: self.covering_ownership,
             build_diagnostics: self.diagnostics,
             diagnostics: Mutex::new(BTreeSet::new()),
             runtime_diagnostics_gate: Mutex::new(()),
         }
-    }
-
-    #[doc(hidden)]
-    pub fn candidates(&self) -> Vec<PathBuf> {
-        let mut paths = BTreeSet::new();
-        for root in &self.candidate_roots {
-            if let Some(candidate) = project_config_candidate(root, |path| self.visible.contains(path)) {
-                paths.insert(candidate);
-            }
-        }
-        paths.into_iter().collect()
-    }
-
-    // Only direct candidate roots seed ownership. An automatic directory root
-    // selects its primary `tsconfig.json` (or `jsconfig.json` when absent);
-    // sibling `tsconfig.*.json` files are auxiliary until a project reference
-    // selects them. Explicit callers use the forced catalog to deliberately
-    // select a non-primary config.
-    fn seeded_configs(&self) -> BTreeSet<PathBuf> {
-        self.candidate_roots
-            .iter()
-            .filter_map(|root| project_config_candidate(root, |path| self.is_visible(path)))
-            .collect()
-    }
-
-    fn is_visible(&self, path: &Path) -> bool {
-        if self.visible.contains(path) {
-            return true;
-        }
-        // Only a path that is its own real path can be the target of a visible
-        // symlink. Most misses do not exist, so they never canonicalize the inventory.
-        real_path(path).is_some_and(|real| real == path) && self.visible_real().contains(path)
-    }
-
-    fn visible_real(&self) -> &BTreeSet<PathBuf> {
-        self.visible_real
-            .get_or_init(|| visible_real_paths(self.visible_paths, real_path))
     }
 }

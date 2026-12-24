@@ -436,6 +436,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "NestedHandlers.cs",
           "import": "Courier.SendAsync",
+          "line": 325,
+          "message": "Release the Npgsql connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Courier.SendAsync(); // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "NestedHandlers.cs",
+          "import": "Courier.SendAsync",
           "line": 34,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
@@ -3635,7 +3644,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "nested_handlers.py",
           "import": "courier.send",
-          "line": 173,
+          "line": 186,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "nested_handlers.py",
+          "import": "courier.send",
+          "line": 201,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "nested_handlers.py",
+          "import": "courier.send",
+          "line": 210,
           "message": "Release the psycopg/asyncpg connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "courier.send()  # reported: external-call",
@@ -4187,6 +4214,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "CatchAllHandlers.swift",
           "import": "Courier.send",
           "line": 225,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "CatchAllHandlers.swift",
+          "import": "Courier.send",
+          "line": 240,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "CatchAllHandlers.swift",
+          "import": "Courier.send",
+          "line": 361,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "CatchAllHandlers.swift",
+          "import": "Courier.send",
+          "line": 376,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "CatchAllHandlers.swift",
+          "import": "Courier.send",
+          "line": 391,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "CatchAllHandlers.swift",
+          "import": "Courier.send",
+          "line": 406,
           "message": "Release the PostgresNIO connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "try await Courier.send() // reported: external-call",

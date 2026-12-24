@@ -37,6 +37,7 @@ impl ProductionReachability {
             EdgeKind::DynamicImport,
             EdgeKind::ConditionalDynamicImport,
             EdgeKind::Require,
+            EdgeKind::ConditionalRequire,
             EdgeKind::WorkspaceImport,
             EdgeKind::SymbolImportUnknown,
         ]

@@ -1,0 +1,45 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: control
+        run: |
+          echo "plain"
+          tar -xf control.tar
+      - name: abandoned
+        run: |
+          echo "\""
+          tar -xf abandoned.tar
+      - name: silent
+        run: |
+          echo \"
+          tar -xf silent.tar
+          echo \"
+      - name: apostrophe
+        run: |
+          echo it\'s done
+          tar -xf apostrophe.tar
+      - name: backslash in single quotes
+        run: |
+          echo 'C:\'; tar -xf single.tar
+      - name: even backslashes
+        run: |
+          echo "a\\"; tar -xf even.tar
+      - name: three backslashes outside quotes
+        run: |
+          echo a\\\"b
+          tar -xf three.tar
+      - name: escaped quote in a substitution in double quotes
+        run: |
+          echo "$(echo \")"; tar -xf substitution.tar
+      - name: nested shell script
+        run: |
+          bash -c "bash -c \"tar -xf nested.tar\""
+      - name: apostrophe in a shell script
+        run: |
+          sh -c "echo \"don't\"; tar -xf inner.tar"
+      - name: unclosed quote
+        run: |
+          echo "a\"
+          tar -xf unclosed.tar

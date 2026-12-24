@@ -77,9 +77,12 @@ What is read inside a command depends on the step's shell:
 - PowerShell (`pwsh`, `powershell`, or a Windows runner with no `shell`):
   `$(...)` and `-c` scripts. A backtick is an escape there;
 - `python`, `cmd`, and any other shell: nothing;
-- a runner that is not known, such as `${{ matrix.os }}` with no `shell`, or a
-  `shell` from an expression: no backticks, `$(...)`, or `-c` scripts. Name a
-  `shell`, such as `shell: bash`, to have them read.
+- no `shell` on a runner that is not known, such as `${{ matrix.os }}`:
+  `$(...)` and `-c` scripts, which run in both Bash and PowerShell, but no
+  backticks;
+- a `shell` from an expression: no backticks, `$(...)`, or `-c` scripts.
+
+Name a `shell`, such as `shell: bash`, to have backticks read.
 
 A download written as the step's own command is reported for every shell.
 

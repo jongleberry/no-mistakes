@@ -52,9 +52,10 @@ read.
 
 Only a shell that runs a form has it read: a backtick is a substitution in a
 Bourne shell, an escape in PowerShell, and plain text in a `python` or `cmd`
-step. PowerShell steps have `$(...)` and `-c` scripts read. A step whose shell
-is not known has none of the three read, because judging text that may never run
-reports downloads that do not happen.
+step. PowerShell steps have `$(...)` and `-c` scripts read, and so does a step
+with no `shell` on a runner that is not known, since both possible shells run
+them. A step whose `shell` comes from an expression has none of the three read,
+because judging text that may never run reports downloads that do not happen.
 
 `wget` also downloads what its input file lists, so the literal URLs that a lone
 `echo` or `printf` prints into `-i <(...)` or `--input-file=<(...)` are judged.

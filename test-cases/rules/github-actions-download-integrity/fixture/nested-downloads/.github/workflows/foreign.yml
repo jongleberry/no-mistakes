@@ -24,7 +24,7 @@ jobs:
           Write-Host "a`tb"
           curl -o t.zip https://example.invalid/matrix.zip
           Write-Host "c`n"
-      # The shell is not known, so `$(...)` is not judged.
+      # `$(...)` runs in both `bash` and PowerShell.
       - run: V=$(curl -fsSL https://example.invalid/matrix-substitution)
   printed:
     runs-on: ubuntu-latest

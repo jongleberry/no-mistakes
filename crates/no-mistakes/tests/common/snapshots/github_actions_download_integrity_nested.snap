@@ -98,6 +98,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/foreign.yml",
+          "line": 28,
+          "message": ".github/workflows/foreign.yml:28: job `matrix` step 2 downloads `https://example.invalid/matrix-substitution` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: V=$(curl -fsSL https://example.invalid/matrix-substitution)",
+          "target": "matrix"
+        },
+        {
+          "file": ".github/workflows/foreign.yml",
           "line": 34,
           "message": ".github/workflows/foreign.yml:34: job `printed` step 1 downloads `https://example.invalid/bash-backticks` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
           "rule": "github-actions-download-integrity",
@@ -455,6 +463,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/foreign.yml",
+          "line": 28,
+          "message": ".github/workflows/foreign.yml:28: job `matrix` step 2 downloads `https://example.invalid/matrix-substitution` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: V=$(curl -fsSL https://example.invalid/matrix-substitution)",
+          "target": "matrix"
+        },
+        {
+          "file": ".github/workflows/foreign.yml",
           "line": 34,
           "message": ".github/workflows/foreign.yml:34: job `printed` step 1 downloads `https://example.invalid/bash-backticks` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
           "rule": "github-actions-download-integrity",
@@ -788,6 +804,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/foreign.yml",
+          "line": 28,
+          "message": ".github/workflows/foreign.yml:28: job `matrix` step 2 downloads `https://example.invalid/matrix-substitution` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: V=$(curl -fsSL https://example.invalid/matrix-substitution)",
+          "target": "matrix"
+        },
+        {
+          "file": ".github/workflows/foreign.yml",
           "line": 34,
           "message": ".github/workflows/foreign.yml:34: job `printed` step 1 downloads `https://example.invalid/bash-backticks` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
           "rule": "github-actions-download-integrity",
@@ -1117,6 +1141,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/foreign.yml:25: job `matrix` step 1 downloads `https://example.invalid/matrix.zip` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
           "rule": "github-actions-download-integrity",
           "sourceLine": "curl -o t.zip https://example.invalid/matrix.zip",
+          "target": "matrix"
+        },
+        {
+          "file": ".github/workflows/foreign.yml",
+          "line": 28,
+          "message": ".github/workflows/foreign.yml:28: job `matrix` step 2 downloads `https://example.invalid/matrix-substitution` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: V=$(curl -fsSL https://example.invalid/matrix-substitution)",
           "target": "matrix"
         },
         {
@@ -1474,6 +1506,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/foreign.yml:25: job `matrix` step 1 downloads `https://example.invalid/matrix.zip` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
           "rule": "github-actions-download-integrity",
           "sourceLine": "curl -o t.zip https://example.invalid/matrix.zip",
+          "target": "matrix"
+        },
+        {
+          "file": ".github/workflows/foreign.yml",
+          "line": 28,
+          "message": ".github/workflows/foreign.yml:28: job `matrix` step 2 downloads `https://example.invalid/matrix-substitution` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: V=$(curl -fsSL https://example.invalid/matrix-substitution)",
           "target": "matrix"
         },
         {

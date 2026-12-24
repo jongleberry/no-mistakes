@@ -70,8 +70,11 @@ pub(super) enum Dialect {
     /// and backtick bodies for their callers, whatever the shell.
     Plain,
     Bourne,
-    /// No `shell` on a runner that is not known, or a `shell` from an
-    /// expression. Backticks, `$(...)` and `-c` scripts are not judged.
+    /// No `shell` on a runner that is not known, so it is `bash` or PowerShell:
+    /// `$(...)` and `-c` scripts run in both and are judged, backticks are not.
+    AnyRunner,
+    /// A `shell` from an expression. Backticks, `$(...)` and `-c` scripts are
+    /// not judged.
     Unknown,
     /// `$(...)` and `-c` scripts are judged. A backtick is an escape, and none
     /// of the Bourne forms is read.
@@ -83,7 +86,7 @@ pub(super) enum Dialect {
 impl Dialect {
     /// Escapes, `<(...)`, and the list a `wget` reads from one.
     pub(super) fn reads_bourne_forms(self) -> bool {
-        matches!(self, Self::Bourne | Self::Unknown)
+        matches!(self, Self::Bourne | Self::AnyRunner | Self::Unknown)
     }
 
     pub(super) fn reads_backticks(self) -> bool {
@@ -92,7 +95,10 @@ impl Dialect {
 
     /// `$(...)` bodies and `-c` scripts.
     pub(super) fn reads_substitutions(self) -> bool {
-        matches!(self, Self::Plain | Self::Bourne | Self::PowerShell)
+        matches!(
+            self,
+            Self::Plain | Self::Bourne | Self::AnyRunner | Self::PowerShell
+        )
     }
 }
 

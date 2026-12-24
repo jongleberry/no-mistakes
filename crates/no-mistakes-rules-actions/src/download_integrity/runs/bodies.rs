@@ -107,7 +107,7 @@ fn dialect(shell: Option<&str>, assume_bourne: bool, windows: bool) -> Dialect {
         Some(_) => Dialect::Other,
         None if windows => Dialect::PowerShell,
         None if assume_bourne => Dialect::Bourne,
-        None => Dialect::Unknown,
+        None => Dialect::AnyRunner,
     }
 }
 

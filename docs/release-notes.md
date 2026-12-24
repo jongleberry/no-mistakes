@@ -521,8 +521,7 @@ exits 2. A plan reports these gaps:
 
 ### A repeated name no longer links two Rust or Go packages
 
-[`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited
-0. This affects repositories with several Rust or Go packages that repeat a
+[`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited 0. This affects repositories with several Rust or Go packages that repeat a
 name. A shared name no longer links two packages that cannot use each other, so
 an export that only such a link kept alive is now reported. A few forms that use
 a name are not read, such as an `include!` inside a `macro_rules!` body, and can
@@ -771,7 +770,10 @@ findings are held back. See the
   `scripts/instrument.mjs` is now reported. Add such a file to the path filter
   that the finding names. The `unused` check of `github-actions-env-policy`
   reads preloaded files too, so a variable that only such a file reads is no
-  longer reported. The graph has more `process` edges, so a test plan can
+  longer reported. A preload given as a variable
+  (`node --import "$HOOK" run.ts`) can newly give `unanalyzable`. For `unused`,
+  such a preload, or one with an absolute path, hides the scope, so a variable
+  reported as unused before may no longer be. The graph has more `process` edges, so a test plan can
   select more tests and give more `process-spawn` warnings. Some edges go away:
   those to files of another program in a `Bun.spawn` array (`git add x.mjs`),
   behind a wrapper with no runtime after it (`timeout 10 ./x.sh`), after
@@ -784,7 +786,22 @@ findings are held back. See the
 - [Forbidden dependencies](rules/forbidden-dependencies.md) follows `process`
   edges when `relationships` is omitted, so it can now fail on a file that a
   program is started with, for example `spawn("node", ["server/job.mjs"])`.
-  Removed `process` edges can also make a finding go away.
+  Removed `process` edges can also make a finding go away. It can also newly
+  fail from a workflow `run` step, on a script or preloaded file behind a flag,
+  as in `node --import ./scripts/hook.mjs scripts/run.mjs`. The value of a flag
+  such as `--env-file .env` is no longer a `workflow-run` edge. A `deno run`
+  step also links its script behind flags such as `--config deno.json`, and
+  `pnpm -C app run build` or `yarn --cwd app build` now follows the script of
+  that folder.
+- A flag that changes the folder (`uv --directory`, `env -C`, `pnpm -C` or
+  `--dir`, `yarn --cwd`, `bunx --cwd`, `bun --cwd`) now moves the `process`
+  edge to the file in that folder, so a check or test plan sees that file
+  instead of one with the same name where the launch started. A folder that
+  cannot be read, or an absolute one, gives no edge. `dependencies` and
+  `dependents` report it as `unreadable-launch-folder` where it can change the
+  answer. Test planning still selects the tests behind such a launch for every
+  file it could name, with `unreadable-launch` in `via`, and `tests plan` and
+  `impacted-checks` warn when a changed file could be that file.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in Go
   can now report a second checkout or an external call when the pool is a struct
   field or package variable from another file of the package, or a field of a

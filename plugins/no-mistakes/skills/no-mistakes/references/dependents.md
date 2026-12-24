@@ -122,5 +122,5 @@ src/other.mts
   name because its deliberately conservative closure is an alternate view.
 - Route/queue edges are only active when `.no-mistakes.yml` defines the relevant config
 - `http` edges connect static HTTP client paths, including non-interpolated template literals and configured Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and .NET client literals, to the file that stores the matching route. Computed URLs are non-edges
-- `process` edges connect `spawn`/`exec`/Playwright `webServer` entries to their entry files
+- `process` edges connect process launches (`spawn`, `exec`, `fork` and their `Sync` forms, `Bun.spawn`, `Bun.$`, Playwright `webServer`) to their entry files; [supported forms](limits-and-fallbacks.md#process-launch-forms)
 - Patterns ending in `/` in `--filter` collapse results to that folder level

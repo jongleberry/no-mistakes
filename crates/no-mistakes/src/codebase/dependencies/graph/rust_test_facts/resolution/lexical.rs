@@ -32,15 +32,16 @@ impl<'a> Resolver<'a, '_> {
             && !matches!(head, "self" | "super" | "crate")
     }
 
+    /// Whether `path` is an import of `head` itself. It cannot name itself, or a
+    /// conditional rival that a build has instead of it, so `head` is outside.
     fn binds_itself(&self, module: &Module<'a>, head: &str, path: &ScopedPath) -> bool {
         path.import.is_some()
             && self.modules.child(module, head).is_none()
             && !self.modules.declares_type(module, head)
             && self
                 .modules
-                .binding(module, head)
-                .flatten()
-                .is_some_and(|binding| same_import(path, binding))
+                .bindings_named(module, head)
+                .any(|binding| same_import(path, binding))
     }
 
     pub(super) fn resolve_lexical(

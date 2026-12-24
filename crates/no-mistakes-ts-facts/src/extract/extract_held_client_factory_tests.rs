@@ -154,12 +154,17 @@ export function forms(u: string, c: any, list: any[]) {
         demands,
         Default::default(),
     );
-    let detached = &facts.value_flow.held_client.detached_results;
-    assert!(detached.contains(&(source.find("getList(u)").unwrap() as u32)));
-    assert!(detached.contains(&(source.find("extra(u)").unwrap() as u32)));
-    assert!(detached.contains(&(source.rfind("fetch(u)").unwrap() as u32)));
-    assert!(!detached.contains(&(source.find("fetch(u)],").unwrap() as u32)));
-    assert!(!detached.contains(&(source.find("c?.send(u)").unwrap() as u32)));
+    let results = &facts.value_flow.held_client.detached_results;
+    let detached = |at: Option<usize>| {
+        results
+            .iter()
+            .any(|&(start, _)| start as usize == at.unwrap())
+    };
+    assert!(detached(source.find("getList(u)")));
+    assert!(detached(source.find("extra(u)")));
+    assert!(detached(source.rfind("fetch(u)")));
+    assert!(!detached(source.find("fetch(u)],")));
+    assert!(!detached(source.find("c?.send(u)")));
 }
 
 #[test]

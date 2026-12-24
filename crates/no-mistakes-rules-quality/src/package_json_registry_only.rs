@@ -95,7 +95,7 @@ fn check_dep_map(
                     (only npm registry / workspace: / catalog: / npm: aliases permitted)"
                 ),
                 import: None,
-                target: None,
+                target: Some(dep.clone()),
             });
         }
     }
@@ -138,7 +138,7 @@ pub fn check_resolutions(
                         resolution ({blocked_key}) \u{2014} only npm registry packages are permitted"
                     ),
                     import: None,
-                    target: None, uncovered_lines: Vec::new()
+                    target: Some(pkg_name.to_string()), uncovered_lines: Vec::new()
                 });
                 break;
             }
@@ -173,7 +173,7 @@ pub fn check_non_registry_entries(
                 resolution ({reason}) \u{2014} only npm registry packages are permitted"
             ),
             import: None,
-            target: None,
+            target: Some(pkg_name),
             uncovered_lines: Vec::new(),
         });
     }

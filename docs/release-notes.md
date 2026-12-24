@@ -122,7 +122,8 @@ a config passed with `--tsconfig`, had no edge. The same applies to
 a check can report what was behind them and test plans can select more tests.
 Server routes mounted through such an import get their mount prefix.
 
-`files`, `include` and `exclude` of a shared base now start at the package too.
+`files`, `include` and `exclude` values with `${configDir}` in a shared base now
+start at the package too.
 A shared file can move from the root config to a package's config, and its
 aliases then name other files.
 
@@ -190,11 +191,16 @@ tool upgrade together.
 
 ### `extends` packages give their path aliases
 
-`check` and `queues check` can exit 1 where they exited 0. A `tsconfig.json`
-that extends an installed npm package now gets the package's `paths` and
-`baseUrl`, so more imports resolve and more can be checked. Where nothing else
-defines `paths`, `tsconfig-alias-folder-mapping` now reports a package that is
-not installed or cannot be loaded.
+`check` and `queues check` can exit 1 where they exited 0. A `tsconfig.json` that
+extends an installed npm package now gets the package's `paths` and `baseUrl`
+with `--tsconfig`, and in `server routes`, Playwright analysis, test discovery
+and `tsconfig-alias-folder-mapping`. So more imports resolve and more can be
+checked. Import resolution without `--tsconfig` already read such a package. New
+there are a linked package, a package's `exports` map and a dot in the name
+(`expo/tsconfig.base`).
+
+Where nothing else defines `paths`, `tsconfig-alias-folder-mapping` now reports a
+package that is not installed or cannot be loaded.
 
 A config in a linked package is also read from the folder it really is in, as
 TypeScript does, so its relative values can name other files than before.
@@ -204,6 +210,36 @@ reports, or set the rule's `tsconfig` option to the config that holds the
 `paths`. The
 [saved example](../test-cases/rules/tsconfig-alias-folder-mapping/fixture/package-missing)
 shows a missing package.
+
+### Baseline and allowlist rows for deleted files fail `check`
+
+`no-mistakes check` can now exit 1 where it exited 0, without a change in the
+configuration:
+
+- A `complexity` or `crap` row whose file was deleted is a finding of that rule.
+  This covers `baselineFile`, `fileTotals` and inline `exceptions`, whatever
+  `reportUnusedAllowEntries` says.
+- A `duplication` row in `baselineFile` whose file was deleted, or whose clone
+  is gone, is reported as `unused-allow-entry`. So is an `allowlist` path of
+  `test-no-retries` or `playwright-no-serial` whose file was deleted. These fail
+  with `reportUnusedAllowEntries: report`, and with `baselineRatchet`, because
+  the new advisory is not in its baseline.
+
+Each finding names the file and the line of the row. Delete that row, or correct
+its path if the file was renamed. The
+[saved example](../test-cases/check/deleted-exception-files/fixture) has one row
+of each kind.
+
+Without Git, every file missing from disk counts as deleted. In an unpacked
+archive or a container image, run `check` on a full copy and keep the row. Two
+`duplication` entries that check the same files need
+[separate baseline files](../plugins/no-mistakes/skills/no-mistakes/references/rules/duplication.md#stale-exceptions).
+
+`baselineRatchet` rows written by an earlier version stay valid. Run
+`no-mistakes check --write-baseline` once, and commit the reviewed file, so that
+a row notices when the SQL in a variable changes, or when a finding about a whole
+file is about something else. An earlier version does not read the new rows, so
+upgrade every machine and CI job first.
 
 ### Batched queue reports return `empty-glob`
 
@@ -228,7 +264,9 @@ exits 2. A plan reports these gaps:
   it in `tests.jest.configs`. See the
   [saved example](../fixtures/test-plan/jest-project-forms/nested-projects-lost).
 - An inline project's `rootDir`, relative or `<rootDir>/…`, names no folder with
-  a file. Correct the path or remove the project. See the
+  a file. Correct the path or remove the project. A `rootDir` that names a
+  [file](../fixtures/test-plan/jest-project-forms/root-dir-file) is such a gap
+  too. See the
   [relative](../fixtures/test-plan/jest-project-forms/missing-root-dir) and
   [`<rootDir>`](../fixtures/test-plan/jest-project-forms/missing-root-dir-token)
   examples.
@@ -237,8 +275,30 @@ exits 2. A plan reports these gaps:
   root. Remove `projects` from it. See the
   [saved example](../fixtures/test-plan/jest-project-forms/lone-own-folder-in-package).
 
+### A repeated name no longer links two Rust or Go packages
+
+[`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited
+0. This affects repositories with several Rust or Go packages that repeat a
+name. A shared name no longer links two packages that cannot use each other, so
+an export that only such a link kept alive is now reported. A few forms that use
+a name are not read, such as an `include!` inside a `macro_rules!` body, and can
+make a used export look dead.
+
+When you upgrade: remove the export. Keep it when its use is one of the forms
+that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
+
 ## Checks that can start reporting
 
+- `forbidden-dependencies` can newly report a Go import. A configured folder
+  below a parent `go.mod` and a vendored package now have an import path, and a
+  blank or other import now reaches a folder without `go.mod` by the end of its
+  path, as a use of its names already did.
+- [Git identity writes](rules/no-git-identity-mutation.md) after `&&`, `||`,
+  `;` or `|`, inside `$(…)` and in folded `run` steps can now be reported.
+  `echo "x" && git config user.name bot` used to pass. Fix the script or
+  disable the line. The
+  [saved example](../test-cases/rules/no-git-identity-mutation/fixture/cases/shell-commands/release.sh)
+  holds these forms.
 - Queue policies now run in `no-mistakes check` as soon as their own key under
   `queues` is set: `requiredJobOptions`, `requiredJobOptionsByQueue`,
   `singleFlight`, `unboundedJobRetention` and `jobStateAsRecord`. They used to
@@ -256,7 +316,55 @@ exits 2. A plan reports these gaps:
   also follows imported factories that return Bun's Redis client. The
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/client-factories)
   shows both calls alongside unrelated clients that stay quiet.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
+  can now report more Go, Swift, Python and C# code, so `check` can go from
+  exit 0 to exit 1. The rule now follows an error that skips a release into
+  the `catch` or `finally` it reaches, and runs deferred calls in order. A
+  common new finding in Swift is an inner `catch` that wraps the error:
 
+  ```swift
+  do {
+      let conn = try await pool.leaseConnection()
+      do {
+          try await conn.query("select 1")
+      } catch let error as PSQLError {
+          conn.close()
+          throw OrderError.failed
+      }
+      conn.close()
+  } catch OrderError.failed {
+      try await Courier.send() // reported
+  }
+  ```
+
+  An error of another type gets past the inner `catch` with the connection
+  held, and one file does not show whether the query can throw an
+  `OrderError`. If it cannot, the finding is false. Release with `defer`, or
+  make the external call after the outer `do`. In Python and C#, an outer
+  handler for the same type as the inner one stays quiet, also when a query
+  argument reads a property such as `order.id`. The
+  [saved examples](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-swift/CatchAllHandlers.swift)
+  mark each reported line.
+
+- [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
+  now report a file that `node`, `tsx` or `ts-node` preloads with a flag such
+  as `--import` or `--require`. For `tsx` and `ts-node` it also judges the
+  script after `--import` or `--loader`, and for `node` after
+  `--experimental-loader`, where it could stop at the preloaded file. In the
+  `node-preload` step of the
+  [saved example](../test-cases/rules/github-actions-workflow-script-paths/fixture/command-forms/.github/workflows/bad.yml),
+  `scripts/instrument.mjs` is now reported. Add such a file to the path filter
+  that the finding names. The `unused` check of `github-actions-env-policy`
+  reads preloaded files too, so a variable that only such a file reads is no
+  longer reported. The graph has more `process` edges, so a test plan can
+  select more tests and give more `process-spawn` warnings. Some edges go away:
+  those to files of another program in a `Bun.spawn` array (`git add x.mjs`),
+  behind a wrapper with no runtime after it (`timeout 10 ./x.sh`), after
+  `python -m`, and to the value of a flag such as `--env-file x.mjs`.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) follows `process`
+  edges when `relationships` is omitted, so it can now fail on a file that a
+  program is started with, for example `spawn("node", ["server/job.mjs"])`.
+  Removed `process` edges can also make a finding go away.
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary
@@ -274,16 +382,40 @@ exits 2. A plan reports these gaps:
   nothing calls stays quiet. A test plan that reaches the file can now report
   `dynamic-resource-path`, `dynamic-resource-pattern`, `dynamic-resource-cwd`
   or `unsupported-resource-pattern` for a read in such a callback.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) follows
+  [`route` edges](graph-edges.md) when `relationships` is omitted, so it can
+  now report a path through a navigation in an inline handler, `try`,
+  `switch`, a loop or a similar place. An awaited `fetch("/api/x")` now also
+  gives a `route` edge, and backend route registrations are read in the same
+  places. [`server contracts`](cli/server-contracts.md) can list more client references
+  and mismatches. `app.get("env")` no longer counts as a route. Test plans can
+  select more tests through the new `route` edges.
 - [Test plans](test-plan.md) can now select more tests after a key change in a
   JSON catalog listed in `testPlan.jsonAssets` that a test body also reads. The
   read is a use of the catalog that key analysis cannot trace, so every test
   that uses the catalog runs, with a `json-asset-key-fallback` warning. A
   catalog that no test body reads is still narrowed by key. See the
   [saved example](../fixtures/test-plan/json-asset-body-reads/src/entries.test.ts).
+- [Forbidden dependencies](rules/forbidden-dependencies.md#pages-a-playwright-spec-opens)
+  can now report a page that a Playwright spec opens through a page object, a
+  fixture or a helper, and what that page imports. The shared graph previously
+  linked only a `goto` in the spec file. In the
+  [saved example](../fixtures/test-plan/playwright-page-objects/boundary.no-mistakes.yml),
+  `e2e/settings.spec.ts` now reports `app/settings/page.tsx`. A rule with
+  `relationships: [import, workspace]` reports nothing new.
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline
   ratchet even if the test files have not changed.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) can now report a
+  file reached through a queue producer or worker that used to be missed, such
+  as one inside a loop, a class member, `switch`, `finally` or a callback. The
+  rule follows queue edges when `relationships` is omitted, so `check` can then
+  exit 1. A parameter or local variable that hides an imported queue no longer
+  gives an edge, so a finding can also disappear. The
+  [saved example](../test-cases/codebase-analysis/queue-producer-forms) has a
+  producer in a loop, one in a class method and a parameter that hides the
+  queue.
 - [Queue calls in transactions](rules/queue-no-enqueue-in-transaction.md#when-an-override-can-return-a-queue)
   previously treated as local can now report `unanalyzable` when an override
   may return a queue. This includes exported concrete and abstract bases and
@@ -295,12 +427,24 @@ exits 2. A plan reports these gaps:
   could rename another config to the selected name. An unresolved imported
   default also leaves the project list unknown. A profile overwritten by an
   opaque spread no longer supplies a stale list.
+- [Production exports used only by tests](rules/production-exports-only-used-by-tests.md),
+  [Forbidden dependencies](rules/forbidden-dependencies.md) and other checks
+  that follow C# files can now report more in a .NET project with several
+  target frameworks. With the SDK installed, such a project had no default
+  compile files, so its files belonged to no project. They now come from the
+  project file.
 - [Playwright plans](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#playwright-root-overrides) now warn
   when a computed root key or conditional spread can override project
   selection. Strict plans fail instead of returning an incomplete selection.
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
+  now report an external call that a transaction callback returns, or one that
+  is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,
+  `return Promise.all(urls.map(notify))` and `await fetch(url).then(parse)`
+  used to be silent. The client stays checked out until that promise settles.
+  Move the call outside the transaction, or release the client first.
 - `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
   such as `./components/button.tsx`, an absolute path, or the exact path of a
   dynamic page such as `app/[slug]/page.tsx` used to match no file, so its
@@ -308,6 +452,30 @@ exits 2. A plan reports these gaps:
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- [Foreign key indexes](rules/postgres-fk-index.md) are now judged by the schema
+  that all migrations leave. A repository can newly fail without a change to its
+  configuration:
+  - A later `DROP INDEX`, `DROP CONSTRAINT` or `DROP COLUMN` that removes the last
+    index of a foreign key is a finding at that statement. A drop that may not
+    run gives an `unanalyzable` advisory.
+  - An `allowedColumns` or `allowedTables` entry is stale when a later migration
+    drops the foreign key, its column or its table. An `allowedColumns` entry is
+    also stale when the rule now finds an index for the key, for example one
+    created after a rename, or the parent's index that a partition inherits.
+    Remove the entry. The
+    [saved example](../test-cases/rules/postgres-fk-index/fixture/allowed-found-index/migrations/002_rename.sql)
+    shows a rename.
+- [Constraint validation](rules/postgres-constraint-validate.md) follows the same
+  order. A constraint that is dropped and added again as `NOT VALID` needs its own
+  `VALIDATE CONSTRAINT`. A validate that only a rollback runs, such as one after
+  `-- migrate:down`, no longer counts for an add that a deployment runs. The
+  [saved example](../test-cases/rules/postgres-constraint-validate/fixture/rollback-validate/migrations/002_checks.sql)
+  used to pass. Validate the constraint in a forward migration.
+- [Idempotent inserts](rules/postgres-idempotent-insert.md) accept values computed
+  from constants and `EXCLUDED` columns, such as `trim(EXCLUDED.name)` and
+  `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated
+  column of the stored row, a negated conflict column, and any negated `EXCLUDED`
+  column under `ON CONFLICT ON CONSTRAINT`.
 
 ## Migration notes
 
@@ -316,7 +484,11 @@ exits 2. A plan reports these gaps:
   `unique-exports` disable comment if the audit flags it. With
   `reportUnusedDisableDirectives: report`, such a comment makes a `check` that
   passed exit 1. An imported type that is exported again now counts as a type, so it
-  can be a new duplicate of a type with the same name.
+  can be a new duplicate of a type with the same name. Two files with
+  `export * as api from` are a new duplicate when one of them names a module with
+  exports of its own and the other a module that only holds `export * from` a third.
+  A CommonJS name also counts when it is read through an alias that does not resolve
+  or through a `require` that a helper makes.
 - [Pooled patch coverage](rules/coverage-patch.md#upgrading-to-pooled-coverage)
   can make a suppression unnecessary. Four covered lines and one uncovered
   line meet an 80% pooled threshold. Delete the unused directive if the audit

@@ -1,0 +1,4 @@
+version: 2
+tests:
+  go:
+    modules: [billing, search, gateway, shared, vendor]

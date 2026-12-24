@@ -1,4 +1,6 @@
-use crate::extract::extract_held_client_helpers::promise_combinator;
+use crate::extract::extract_held_client_awaited_calls::{
+    collect_awaited_calls, promise_chain_receiver, promise_combinator,
+};
 use crate::fx::FxHashSet;
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -13,20 +15,31 @@ use oxc_syntax::scope::ScopeFlags;
 /// Include references in closures and treat shadowed names as ambiguous.
 #[derive(Default)]
 pub(super) struct Uses<'a> {
-    candidates: Vec<(&'a str, u32)>,
+    candidates: Vec<(&'a str, (u32, u32))>,
     references: FxHashSet<&'a str>,
 }
 
 impl<'a> Uses<'a> {
-    pub(super) fn candidate(&mut self, item: &VariableDeclarator<'a>) {
+    pub(super) fn candidate(&mut self, item: &VariableDeclarator<'a>, promise_is_global: bool) {
         if let (Some(id), Some(Expression::CallExpression(call))) =
             (item.id.get_binding_identifier(), item.init.as_ref())
         {
-            self.candidates.push((id.name.as_str(), call.span.start));
+            let mut calls = FxHashSet::default();
+            if let Some(receiver) = promise_chain_receiver(call) {
+                collect_awaited_calls(receiver, promise_is_global, &mut calls);
+            }
+            calls.insert((call.span.start, call.span.end));
+            let name = id.name.as_str();
+            self.candidates
+                .extend(calls.into_iter().map(|call| (name, call)));
         }
     }
 
-    pub(super) fn collect(mut self, statements: &[Statement<'a>], detached: &mut FxHashSet<u32>) {
+    pub(super) fn collect(
+        mut self,
+        statements: &[Statement<'a>],
+        detached: &mut FxHashSet<(u32, u32)>,
+    ) {
         if self.candidates.is_empty() {
             return;
         }
@@ -34,9 +47,9 @@ impl<'a> Uses<'a> {
             self.visit_statement(stmt);
         }
         if !self.references.contains("eval") {
-            for (name, offset) in self.candidates {
+            for (name, call) in self.candidates {
                 if !self.references.contains(name) {
-                    detached.insert(offset);
+                    detached.insert(call);
                 }
             }
         }
@@ -71,7 +84,7 @@ impl<'a> Visit<'a> for Uses<'a> {
 pub(in crate::extract) fn mark_unawaited_in_returned(
     expr: &Expression<'_>,
     promise_is_global: bool,
-    detached: &mut FxHashSet<u32>,
+    detached: &mut FxHashSet<(u32, u32)>,
 ) {
     let mut visitor = ReturnedCalls {
         promise_is_global,
@@ -82,13 +95,13 @@ pub(in crate::extract) fn mark_unawaited_in_returned(
 
 struct ReturnedCalls<'b> {
     promise_is_global: bool,
-    detached: &'b mut FxHashSet<u32>,
+    detached: &'b mut FxHashSet<(u32, u32)>,
 }
 
 impl ReturnedCalls<'_> {
     fn walk_call(&mut self, call: &CallExpression<'_>, awaited: bool) {
         if !awaited {
-            self.detached.insert(call.span.start);
+            self.detached.insert((call.span.start, call.span.end));
         }
         if awaited && self.promise_is_global && promise_combinator(call) {
             for (idx, arg) in call.arguments.iter().enumerate() {
@@ -117,19 +130,10 @@ impl ReturnedCalls<'_> {
             }
             return;
         }
-        if awaited {
-            if let Some(member) = unwrap_ts_wrappers(&call.callee).as_member_expression() {
-                let is_chain = !member.optional()
-                    && matches!(
-                        member.static_property_name().and_then(|n| n.as_str()),
-                        Some("then" | "catch" | "finally")
-                    );
-                if is_chain {
-                    self.walk_expr(member.object(), true);
-                    self.visit_arguments(&call.arguments);
-                    return;
-                }
-            }
+        if let Some(receiver) = promise_chain_receiver(call).filter(|_| awaited) {
+            self.walk_expr(receiver, true);
+            self.visit_arguments(&call.arguments);
+            return;
         }
         self.walk_expr(&call.callee, false);
         self.visit_arguments(&call.arguments);

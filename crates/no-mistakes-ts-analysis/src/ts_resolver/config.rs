@@ -16,7 +16,8 @@ pub struct TsConfig {
 /// `compilerOptions.paths` is inherited from the nearest ancestor that defines it;
 /// a child config that defines its own `paths` takes full precedence (no merge).
 /// The directory of whichever config physically contains the winning `paths` block
-/// is stored in `TsConfig::paths_dir` so that alias substitution is anchored there.
+/// is stored in `TsConfig::paths_dir`. Relative targets are anchored there unless
+/// `baseUrl` is set; `${configDir}` targets use the loaded config's folder.
 pub fn load_tsconfig(path: &Path) -> Result<TsConfig> {
     load_tsconfig_with_sources(path, None)
 }

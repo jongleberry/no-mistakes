@@ -1,0 +1,18 @@
+[package]
+name = "orders"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+shared = { path = "../shared" }
+money = { package = "pricing", path = "../pricing" }
+audit = { workspace = true }
+
+[dev-dependencies]
+testkit = { path = "../testkit" }
+
+[build-dependencies]
+codegen = { path = "../codegen" }
+
+[target.'cfg(unix)'.dependencies]
+platform = { path = "../platform" }

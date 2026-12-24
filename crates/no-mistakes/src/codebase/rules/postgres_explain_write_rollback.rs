@@ -86,6 +86,7 @@ fn diagnostics(
         let compiled = validate_options(&options)?;
         let mut findings = Vec::new();
         let mut unanalyzable = Vec::new();
+        let mut unread = Vec::new();
         for path in selected_sql_for_rule(root, config, rule, &compiled, files, sources)? {
             let file = relative_slash_path(root, &path);
             let file_facts = facts.postgres().explain_write_rollback(&path)?;
@@ -107,18 +108,25 @@ fn diagnostics(
                 &|offset| factory_at(&path, offset),
                 &mut findings,
                 &mut unanalyzable,
+                &mut unread,
             );
         }
+        if policy == Unanalyzable::Ignore {
+            unread.clear();
+        }
         if let Some(prefix) = &rule.message {
-            for finding in findings.iter_mut().chain(unanalyzable.iter_mut()) {
+            let all = findings.iter_mut().chain(&mut unanalyzable);
+            for finding in all.chain(&mut unread) {
                 finding.message = format!("{prefix} {}", finding.message);
             }
         }
         if !defer_suppression {
             super::suppress_rule_findings_with_sources(root, &mut findings, sources);
             super::suppress_rule_findings_with_sources(root, &mut unanalyzable, sources);
+            super::suppress_rule_findings_with_sources(root, &mut unread, sources);
         }
         diagnostics.findings.extend(findings);
+        diagnostics.advisories.extend(unread);
         for finding in unanalyzable {
             diagnostics.unanalyzable(policy, finding);
         }

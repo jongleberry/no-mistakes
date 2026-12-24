@@ -121,13 +121,10 @@ the file and line it names, or remove it.
   statement to a call that cannot be followed, as in
   `log({ ...context, statement })`. That call may append SQL. It was skipped
   before, so the query passed, or a lock that the call appends was missed. The
-  new finding does not depend on a lock. Some findings disappear instead:
-  [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
-  (`postgres-explain-write-rollback`) and
-  [JSON relation ids](rules/postgres-json-relation-ids.md)
-  (`postgres-json-relation-ids`) give no finding for such a query, also with
-  default options, and neither does a rule with `unanalyzableSql: ignore`.
-  Pass the logger `statement.text`, or make the call after the query. The
+  new finding does not depend on a lock. A rule with `unanalyzableSql: ignore`
+  gives no finding for such a query.
+  Make that call beside the query and pass it `statement.text`, or make it after
+  the query. The
   [saved example](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/skipped.mts)
   shows these queries beside others that are still read.
 - The same rules now also judge a call beside the query. In
@@ -138,6 +135,18 @@ the file and line it names, or remove it.
   only reads the statement, change nothing, also inside a helper. The
   [saved example](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/given.mts)
   shows each form.
+- [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
+  (`postgres-explain-write-rollback`) and
+  [JSON relation ids](rules/postgres-json-relation-ids.md)
+  (`postgres-json-relation-ids`) now give an advisory for an executor query that
+  cannot be read, such as `query(statement)`. They were silent, so the run looked
+  clean although the query was not checked. The advisory does not fail a check, also
+  with `unanalyzable: report`. It can fail a baseline ratchet, which counts
+  advisories: review the new entries and update the baseline. Turn it off with
+  `unanalyzable: ignore`. Saved examples:
+  [EXPLAIN](../test-cases/rules/postgres-explain-write-rollback/fixture/unread/src/use.mts)
+  and
+  [JSON](../test-cases/rules/postgres-json-relation-ids/variants/unread/src/use.mts).
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

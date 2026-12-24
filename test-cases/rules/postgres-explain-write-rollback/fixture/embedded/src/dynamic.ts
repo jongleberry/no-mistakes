@@ -5,7 +5,7 @@ export async function dynamicCases(stmt: string, unknownSql: string, tableName: 
   await client.query(`EXPLAIN ANALYZE ${stmt}`);
   await client.query("EXPLAIN ANALYZE " + stmt);
   await client.query("EXPLAIN (ANALYZE $1) DELETE FROM sample_jobs WHERE id = 1", [true]);
-  // Clean twins: dynamic SQL whose known part does NOT start with EXPLAIN stays quiet.
+  // Nothing is known of the first. The second is not a plan, so it stays quiet.
   await client.query(unknownSql);
   await client.query(`SELECT * FROM ${tableName}`);
 }

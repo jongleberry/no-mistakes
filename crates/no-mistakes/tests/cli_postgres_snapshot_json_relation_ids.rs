@@ -117,3 +117,17 @@ fn postgres_json_relation_ids_runtime_table_check_json_snapshot() {
         ],
     );
 }
+
+/// A query that cannot be read is an advisory with every policy but `ignore`.
+#[test]
+fn postgres_json_relation_ids_unread_check_json_snapshot() {
+    let root = rules_path("postgres-json-relation-ids", "variants", "unread");
+    let cases = [
+        ("default", ".no-mistakes.yml"),
+        ("fail", "report.yml"),
+        ("ignore", "ignore.yml"),
+        ("repository_ignore", "repository-ignore.yml"),
+    ]
+    .map(|(label, config)| (label, root.clone(), root.join(config)));
+    assert_saved_fixture("postgres_json_relation_ids_unread", &cases);
+}

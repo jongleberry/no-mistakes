@@ -2,7 +2,10 @@ mod columns;
 
 use super::{CompiledOptions, RULE_ID};
 use columns::{positional_column, runtime_column, writes_column};
-use no_mistakes_postgres_engine::{AllowList, SchemaCatalog, SqlStatementFileFacts};
+use no_mistakes_postgres_engine::embedded::recovered_sql_may_write_columns;
+use no_mistakes_postgres_engine::{
+    AllowList, EmbeddedSqlFileFacts, SchemaCatalog, SqlStatementFileFacts,
+};
 use no_mistakes_postgres_sql::statements::SqlJsonWriteFact;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -141,6 +144,31 @@ pub fn json_finding(
         import: None,
         target: Some(target),
         uncovered_lines: Vec::new(),
+    })
+}
+
+/// The executor calls whose SQL could not be read and may write a column.
+pub fn unread_findings<'a>(
+    file: &'a str,
+    embedded: &'a EmbeddedSqlFileFacts,
+) -> impl Iterator<Item = RuleFinding> + 'a {
+    let unread = embedded.calls.iter().filter(|call| {
+        call.is_unanalyzable() && recovered_sql_may_write_columns(call.sql_text.as_deref())
+    });
+    unread.map(move |call| {
+        let line = call.line.max(1) as usize;
+        RuleFinding {
+            causes: Vec::new(),
+            rule: RULE_ID.to_string(),
+            file: file.to_string(),
+            line,
+            message: format!(
+                "{file}:{line}: executed SQL is not statically recoverable, so an ID written into JSON cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore"
+            ),
+            import: None,
+            target: Some("unanalyzable".to_string()),
+            uncovered_lines: Vec::new(),
+        }
     })
 }
 

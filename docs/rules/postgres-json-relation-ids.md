@@ -28,12 +28,14 @@ prove that the generated table enforces it. Without a known column position,
 a column exception cannot cover the write. A positional runtime advisory
 keeps its table target and position so a previously reviewed baseline still matches.
 
-Nested keys and non-literal dynamic keys are out of scope and skipped. Dynamic
-embedded SQL that cannot be analyzed produces no finding. This rule does not
-infer a JSON document format. Only `jsonb_build_object` and literal objects
-cast to `jsonb` are collected. Keys introduced by `json_build_object`,
-`jsonb_set`, `jsonb_build_array`, `to_jsonb(row)`, or non-literal operands of
-`||` are skipped. Literal operands of a `||` merge are still checked.
+Nested keys and non-literal dynamic keys are out of scope and skipped. An
+executor query that cannot be read, and that may be an `INSERT`, `UPDATE` or
+`MERGE`, gives an advisory with the target `unanalyzable`, so a run that did not
+check it does not look clean. This rule does not infer a JSON document format.
+Only `jsonb_build_object` and literal objects cast to `jsonb` are collected.
+Keys introduced by `json_build_object`, `jsonb_set`, `jsonb_build_array`,
+`to_jsonb(row)`, or non-literal operands of `||` are skipped. Literal operands
+of a `||` merge are still checked.
 
 Separately, a `bytea` or `text` column whose name matches
 `fingerprintNamePattern` is reported for each unique constraint or unique index

@@ -37,6 +37,10 @@ is not configured proves nothing either.
 Plain `EXPLAIN` without `ANALYZE`, `EXPLAIN (ANALYZE false)`, and
 `EXPLAIN ANALYZE` of a read-only `SELECT` stay quiet.
 
+A query that cannot be read gives an advisory when it may be a plan, so a run that
+did not check it does not look clean. It is only advice, because most queries are
+not plans.
+
 ## Valid example
 
 ```sql

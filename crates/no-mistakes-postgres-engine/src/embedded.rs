@@ -32,7 +32,7 @@ pub use call::{
     EmbeddedSqlReceiverEvidence, EmbeddedSqlVariant, ParamAppendOwner, RustSqlExecution,
     MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
-mod dml_kind;
+pub(crate) mod dml_kind;
 pub mod helpers;
 #[cfg(test)]
 mod nullable_executor_tests;

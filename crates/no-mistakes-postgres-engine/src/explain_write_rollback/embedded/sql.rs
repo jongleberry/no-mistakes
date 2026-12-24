@@ -29,16 +29,29 @@ pub enum EmbeddedSqlExplainOutcome {
 
 /// True when the first SQL token (ignoring whitespace and comments) is `EXPLAIN`.
 pub fn starts_with_explain(sql: &str) -> bool {
-    let dialect = PostgreSqlDialect {};
-    Tokenizer::new(&dialect, sql)
+    matches!(first_token(sql), Some(Token::Word(word)) if word.keyword == Keyword::EXPLAIN)
+}
+
+/// Whether the text from the start of a query shows what kind of statement it is.
+/// An interpolated value at the start does not.
+pub fn starts_with_statement(sql: &str) -> bool {
+    match first_token(sql) {
+        Some(Token::Word(word)) => word.keyword != Keyword::NoKeyword,
+        token => token == Some(Token::LParen),
+    }
+}
+
+/// The same for a fragment, which may also be a clause from inside a query.
+pub fn fragment_starts_statement(sql: &str) -> bool {
+    crate::embedded::dml_kind::top_level_dml_kind(sql).is_some()
+}
+
+fn first_token(sql: &str) -> Option<Token> {
+    Tokenizer::new(&PostgreSqlDialect {}, sql)
         .tokenize()
-        .ok()
-        .and_then(|tokens| {
-            tokens
-                .into_iter()
-                .find(|token| !matches!(token, Token::Whitespace(_)))
-        })
-        .is_some_and(|token| matches!(token, Token::Word(word) if word.keyword == Keyword::EXPLAIN))
+        .ok()?
+        .into_iter()
+        .find(|token| !matches!(token, Token::Whitespace(_)))
 }
 
 /// Every statement of `sql`, or `None` when any of it cannot be parsed.

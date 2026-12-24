@@ -4,10 +4,14 @@ use super::embedded_helpers::{rollback_decision, RollbackDecision};
 use super::RULE_ID;
 use crate::held_client::options::CompiledTransactionFactory;
 use no_mistakes_postgres_engine::explain_write_rollback::embedded::{
-    analyze_sql, starts_with_explain, EmbeddedSqlExplainOutcome,
+    analyze_sql, fragment_starts_statement, starts_with_explain, starts_with_statement,
+    EmbeddedSqlExplainOutcome,
 };
 use no_mistakes_postgres_engine::EmbeddedSqlFileFacts;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+
+const UNREAD: &str =
+    "executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out";
 
 struct EmitSink<'a> {
     file: &'a str,
@@ -62,6 +66,8 @@ impl EmitSink<'_> {
     }
 }
 
+/// `unread` gets the queries that may be a plan or anything else. They are only
+/// ever advice, because most queries are not plans.
 pub fn evaluate_embedded(
     file: &str,
     embedded: &EmbeddedSqlFileFacts,
@@ -69,6 +75,7 @@ pub fn evaluate_embedded(
     factory_at: &dyn Fn((u32, u32)) -> Option<CompiledTransactionFactory>,
     findings: &mut Vec<RuleFinding>,
     unanalyzable: &mut Vec<RuleFinding>,
+    unread: &mut Vec<RuleFinding>,
 ) {
     for (call, &span) in embedded.calls.iter().zip(&embedded.call_spans) {
         let ctx = embedded
@@ -99,6 +106,10 @@ pub fn evaluate_embedded(
         }
 
         if let Some(sql) = call.sql_text.as_deref() {
+            if call.is_unanalyzable() && !starts_with_statement(sql) {
+                push_unanalyzable(file, line, UNREAD, unread);
+                continue;
+            }
             let mut sink = EmitSink {
                 file,
                 line,
@@ -112,21 +123,31 @@ pub fn evaluate_embedded(
             continue;
         }
 
-        let dynamic_explain = embedded.call_fragments.get(&span).is_some_and(|frags| {
-            frags.iter().any(|f| {
-                f.context_sql.as_deref().is_some_and(starts_with_explain)
-                    || starts_with_explain(&f.sql)
+        let fragments = embedded.call_fragments.get(&span).into_iter().flatten();
+        let start = ctx.and_then(|ctx| ctx.dynamic_prefix.as_deref());
+        let starts: Vec<&str> = fragments
+            .clone()
+            .filter_map(|fragment| fragment.context_sql.as_deref())
+            .chain(start)
+            .collect();
+        let mut pieces = fragments.clone().map(|fragment| fragment.sql.as_str());
+        // Text after a value that is not known says nothing about the start.
+        let mut first_pieces = fragments
+            .filter(|fragment| {
+                fragment.context_sql.is_none() && fragment.preceding_tokens.is_none()
             })
-        }) || ctx
-            .and_then(|c| c.dynamic_prefix.as_deref())
-            .is_some_and(starts_with_explain);
-        if dynamic_explain {
+            .map(|fragment| fragment.sql.as_str());
+        if starts.iter().any(|text| starts_with_explain(text)) || pieces.any(starts_with_explain) {
             push_unanalyzable(
                 file,
                 line,
                 "EXPLAIN SQL text could not be statically resolved",
                 unanalyzable,
             );
+        } else if !starts.iter().any(|text| starts_with_statement(text))
+            && !first_pieces.any(fragment_starts_statement)
+        {
+            push_unanalyzable(file, line, UNREAD, unread);
         }
     }
 }

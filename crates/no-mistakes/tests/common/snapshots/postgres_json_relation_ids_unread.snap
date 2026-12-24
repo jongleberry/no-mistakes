@@ -1,0 +1,185 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/use.mts",
+          "line": 11,
+          "message": "src/use.mts:11: executed SQL is not statically recoverable, so an ID written into JSON cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(note);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 16,
+          "message": "src/use.mts:16: key \"user_id\" written into events.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(\"INSERT INTO events (payload) VALUES (jsonb_build_object('user_id', $1))\");",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 7,
+          "message": "src/use.mts:7: executed SQL is not statically recoverable, so an ID written into JSON cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(addEvent(id, userId));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 8,
+          "message": "src/use.mts:8: executed SQL is not statically recoverable, so an ID written into JSON cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(statement);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fail": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/use.mts",
+          "line": 11,
+          "message": "src/use.mts:11: executed SQL is not statically recoverable, so an ID written into JSON cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(note);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 16,
+          "message": "src/use.mts:16: key \"user_id\" written into events.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(\"INSERT INTO events (payload) VALUES (jsonb_build_object('user_id', $1))\");",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 7,
+          "message": "src/use.mts:7: executed SQL is not statically recoverable, so an ID written into JSON cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(addEvent(id, userId));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 8,
+          "message": "src/use.mts:8: executed SQL is not statically recoverable, so an ID written into JSON cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(statement);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/use.mts",
+          "line": 16,
+          "message": "src/use.mts:16: key \"user_id\" written into events.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(\"INSERT INTO events (payload) VALUES (jsonb_build_object('user_id', $1))\");",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 27,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids: only counts rows",
+          "target": "postgres-json-relation-ids"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "repository_ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/use.mts",
+          "line": 16,
+          "message": "src/use.mts:16: key \"user_id\" written into events.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(\"INSERT INTO events (payload) VALUES (jsonb_build_object('user_id', $1))\");",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 27,
+          "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-json-relation-ids: only counts rows",
+          "target": "postgres-json-relation-ids"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

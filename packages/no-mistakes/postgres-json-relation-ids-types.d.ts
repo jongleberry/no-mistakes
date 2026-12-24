@@ -1,3 +1,5 @@
+import type { Unanalyzable } from "./traversal-types";
+
 /** An intentional exception to `postgres-json-relation-ids`. */
 export interface PostgresJsonRelationIdsAllowEntry {
   /** `table:<name>` or `column:<table>.<column>`. */
@@ -31,4 +33,6 @@ export interface PostgresJsonRelationIdsOptions {
   executorFactoryNames?: string[];
   executorTypeNames?: string[];
   trustedSqlTags?: { module: string; name: string }[];
+  /** "ignore" turns off the advisory for an executor query that cannot be read; every other value keeps it. */
+  unanalyzable?: Unanalyzable;
 }

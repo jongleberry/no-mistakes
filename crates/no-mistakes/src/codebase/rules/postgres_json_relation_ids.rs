@@ -3,10 +3,11 @@ use crate::codebase::postgres::statements::SqlFactSite;
 use crate::codebase::postgres::AllowList;
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::config::v2::NoMistakesConfig;
+use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_postgres_rules::json_relation_ids::{
-    bind_allow_list, json_finding, scan_fingerprints, suppress_allowed, CompiledOptions,
+    bind_allow_list, json_finding, scan_fingerprints, suppress_allowed, unread_findings,
+    CompiledOptions,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
@@ -73,6 +74,10 @@ pub(crate) fn check_with_files_sources_and_facts(
                 compiled.allow.clone(),
                 &audit.usage,
             )?;
+            let policy = config.effective_rule_analysis(rule)?.unanalyzable;
+            if compiled.id_key_pattern.is_some() && policy != Unanalyzable::Ignore {
+                extend_unread(root, &compiled, &files, facts, &mut findings)?;
+            }
             findings.extend(audit.finish(
                 |index| {
                     bound_allow.column_selector_is_ambiguous(index)
@@ -86,6 +91,25 @@ pub(crate) fn check_with_files_sources_and_facts(
         .collect();
     let findings: PostgresFindings = all?.into_iter().flatten().collect();
     Ok(findings.finish())
+}
+
+/// A query that was not read says so. The rule only advises, so this does too.
+fn extend_unread(
+    root: &Path,
+    opts: &CompiledOptions,
+    files: &[PathBuf],
+    facts: &CheckFactMap,
+    findings: &mut PostgresFindings,
+) -> Result<()> {
+    for path in files {
+        let rel = relative_slash_path(root, path);
+        if !rel.ends_with(".sql") {
+            let embedded = facts.embedded_sql(path, &opts.embedded)?;
+            findings.extend(unread_findings(&rel, embedded));
+        }
+    }
+    findings.sort();
+    Ok(())
 }
 
 fn scan(

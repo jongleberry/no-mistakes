@@ -9,6 +9,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     let embedded = rules_path(rule, "fixture", "embedded");
     let embedded_executors = rules_path(rule, "fixture", "embedded-executors");
     let factory = rules_path(rule, "fixture", "factory");
+    let unread = rules_path(rule, "fixture", "unread");
     let reports = assert_saved_fixture_report(
         "postgres_explain_write_rollback",
         &[
@@ -78,10 +79,25 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
             ),
             ("factory_scoped", factory.clone(), factory.join("scoped.yml")),
             ("factory_held", factory.clone(), factory.join("held.yml")),
+            ("unread", unread.clone(), unread.join(".no-mistakes.yml")),
+            ("unread_report", unread.clone(), unread.join("report.yml")),
+            (
+                "unread_repository_report",
+                unread.clone(),
+                unread.join("repository-report.yml"),
+            ),
+            ("unread_ignore", unread.clone(), unread.join("ignore.yml")),
         ],
         &[],
         &[],
     );
+    // A query that may not be a plan never fails the check.
+    assert_eq!(reports["unread"]["exitCode"], 0);
+    for name in ["unread_report", "unread_repository_report"] {
+        let blocking = reports[name]["report"]["rules"].as_array().unwrap();
+        let lines: Vec<_> = blocking.iter().map(|finding| &finding["line"]).collect();
+        assert_eq!(lines, [18], "{name}");
+    }
     // Every finding under a transaction factory is in a `reported*` file.
     for name in ["factory_handles", "factory_queries", "factory_issue"] {
         let findings = reports[name]["report"]["rules"].as_array().unwrap();
@@ -286,7 +302,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     assert!(embedded_files.contains(&("src/variants.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/nested/probe.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/probe.js", "DELETE")));
-    assert_eq!(embedded_advisories.len(), 3);
+    assert_eq!(embedded_advisories.len(), 4);
     assert!(embedded_advisories
         .iter()
         .all(|item| item["file"] == "src/dynamic.ts" && item["target"] == "unanalyzable"));

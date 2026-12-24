@@ -95,6 +95,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await client.query(\"EXPLAIN (ANALYZE $1) DELETE FROM sample_jobs WHERE id = 1\", [true]);",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/dynamic.ts",
+          "line": 9,
+          "message": "src/dynamic.ts:9: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await client.query(unknownSql);",
+          "target": "unanalyzable"
         }
       ],
       "codebase": [],
@@ -785,7 +793,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "embedded_report": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "src/dynamic.ts",
+          "line": 9,
+          "message": "src/dynamic.ts:9: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await client.query(unknownSql);",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -1468,6 +1485,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/dynamic.ts:7: cannot verify postgres-explain-write-rollback (EXPLAIN options could not be statically evaluated). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await client.query(\"EXPLAIN (ANALYZE $1) DELETE FROM sample_jobs WHERE id = 1\", [true]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/dynamic.ts",
+          "line": 9,
+          "message": "src/dynamic.ts:9: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await client.query(unknownSql);",
           "target": "unanalyzable"
         }
       ],
@@ -2231,7 +2256,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "factory_handles": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "src/handle/reported.ts",
+          "line": 125,
+          "message": "src/handle/reported.ts:125: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await transaction(next);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/handle/reported.ts",
+          "line": 135,
+          "message": "src/handle/reported.ts:135: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await transaction.query(next);",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -4187,6 +4229,236 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "benchmarks/unparsed.sql:1:1: cannot verify postgres-explain-write-rollback (SQL script could not be parsed completely). Fix the script so its SQL and transaction state can be statically analyzed, suppress with `-- no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "EXPLAIN ANALYZE UPDATE sample_jobs SET status = 'ready' WHERE id = 42;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unread": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/use.mts",
+          "line": 10,
+          "message": "src/use.mts:10: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(lead + \" DELETE FROM events\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 13,
+          "message": "src/use.mts:13: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(plan);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 18,
+          "message": "src/use.mts:18: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(`EXPLAIN ANALYZE ${statement}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 7,
+          "message": "src/use.mts:7: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(purgePlan(id));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 8,
+          "message": "src/use.mts:8: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(statement);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 9,
+          "message": "src/use.mts:9: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(`${lead} DELETE FROM events`);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unread_ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/use.mts",
+          "line": 32,
+          "message": "directive for `postgres-explain-write-rollback` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-explain-write-rollback: only counts rows",
+          "target": "postgres-explain-write-rollback"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unread_report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/use.mts",
+          "line": 10,
+          "message": "src/use.mts:10: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(lead + \" DELETE FROM events\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 13,
+          "message": "src/use.mts:13: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(plan);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 7,
+          "message": "src/use.mts:7: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(purgePlan(id));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 8,
+          "message": "src/use.mts:8: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(statement);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 9,
+          "message": "src/use.mts:9: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(`${lead} DELETE FROM events`);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/use.mts",
+          "line": 18,
+          "message": "src/use.mts:18: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(`EXPLAIN ANALYZE ${statement}`);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unread_repository_report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/use.mts",
+          "line": 10,
+          "message": "src/use.mts:10: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(lead + \" DELETE FROM events\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 13,
+          "message": "src/use.mts:13: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(plan);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 7,
+          "message": "src/use.mts:7: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(purgePlan(id));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 8,
+          "message": "src/use.mts:8: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(statement);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 9,
+          "message": "src/use.mts:9: cannot verify postgres-explain-write-rollback (executed SQL could not be statically resolved, so an EXPLAIN ANALYZE of a write cannot be ruled out). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(`${lead} DELETE FROM events`);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/use.mts",
+          "line": 18,
+          "message": "src/use.mts:18: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(`EXPLAIN ANALYZE ${statement}`);",
           "target": "unanalyzable"
         }
       ],

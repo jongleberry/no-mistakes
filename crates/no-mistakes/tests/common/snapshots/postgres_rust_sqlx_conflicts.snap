@@ -21,6 +21,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-json-relation-ids",
           "sourceLine": "::sqlx::query(\"UPDATE missing.orders AS o SET details = jsonb_build_object('accountId', $1)\").execute(db).await?;",
           "target": "column:missing.orders.details"
+        },
+        {
+          "file": "src/input.rs",
+          "line": 8,
+          "message": "src/input.rs:8: executed SQL is not statically recoverable, so an ID written into JSON cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "custom!(fetch => sqlx::query(\"SELECT 1\").execute(db));",
+          "target": "unanalyzable"
         }
       ],
       "codebase": [],

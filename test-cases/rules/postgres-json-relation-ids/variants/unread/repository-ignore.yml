@@ -1,0 +1,9 @@
+version: 2
+unanalyzable: ignore
+rules:
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      idKeyPattern: '_id$'

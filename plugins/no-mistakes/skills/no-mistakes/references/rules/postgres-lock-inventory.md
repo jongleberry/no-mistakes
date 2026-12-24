@@ -187,7 +187,7 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
 - the helper calls a function only for its effect, that call cannot be followed (its
   object has a spread, for example), and the function may change SQL. It may when it
   appends, uses an SQL tag or calls anything but `console`, or when its body is not
-  known: list the properties, or pass it `statement.text`;
+  known: list the properties, or make that call beside the query;
 - the query needs such a helper, and a `trustedSqlTags` tag other than
   `sql-template-strings` interpolates a value that is not known, which may be a
   fragment: keep the baseline entry.
@@ -199,8 +199,10 @@ and a function in the repository that only reads the statement, change nothing.
 Any other call may append to the statement, so PostgreSQL rules that report
 unresolved SQL report the query, also when it takes no lock. This includes a
 function from a package, a method such as `logger.info({ statement })`, an object
-with a property or a spread, and a call that appends in only one branch. Pass
-`statement.text` instead, or make the call after the query.
+with a property or a spread, and a call that appends in only one branch. Make the
+call beside the query and pass it `statement.text`, or make it after the query. A
+helper itself is only read past such a call when the call gets plain values, as in
+`log(id)`.
 
 ## Options and defaults
 

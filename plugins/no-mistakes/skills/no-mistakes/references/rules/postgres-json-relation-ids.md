@@ -67,6 +67,10 @@ rules:
 | `sqlInclude` | string array | `**/*.sql` | Selects migration/schema SQL files to inspect. |
 | `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags` | standard PostgreSQL executor options | project defaults | Select executed embedded SQL. Configure the import and executor profile as for other PostgreSQL rules. |
 
+`unanalyzableSql: ignore`, or `unanalyzable: ignore` for every rule, turns off the
+advisory for a query that cannot be read. Any other value keeps it an advisory: this
+rule never fails a check by itself.
+
 With no options the rule reports nothing. It assumes no key naming convention.
 Select migrations with `postgresCatalog.sqlInclude` or project PostgreSQL
 `sqlInclude` when checking mapped keys or fingerprints. Those options need
@@ -89,12 +93,14 @@ its mapped foreign-key column for the same table, or an `allow` entry covers
 the table or JSON column. Duplicating an ID in JSON and in its mapped foreign
 key column is allowed.
 
-Nested keys and non-literal dynamic keys are out of scope and skipped. Dynamic
-embedded SQL that cannot be analyzed produces no finding. This rule does not
-infer a JSON document format. Only `jsonb_build_object` and literal objects
-cast to `jsonb` are collected. Keys introduced by `json_build_object`,
-`jsonb_set`, `jsonb_build_array`, `to_jsonb(row)`, or non-literal operands of
-`||` are skipped. Literal operands of a `||` merge are still checked.
+Nested keys and non-literal dynamic keys are out of scope and skipped. An
+executor query that cannot be read, and that may be an `INSERT`, `UPDATE` or
+`MERGE`, gives an advisory with the target `unanalyzable`, so a run that did not
+check it does not look clean. It needs `idKeyPattern`. This rule does not infer
+a JSON document format. Only `jsonb_build_object` and literal objects cast to
+`jsonb` are collected. Keys introduced by `json_build_object`, `jsonb_set`,
+`jsonb_build_array`, `to_jsonb(row)`, or non-literal operands of `||` are
+skipped. Literal operands of a `||` merge are still checked.
 
 Separately, a `bytea` or `text` column whose name matches
 `fingerprintNamePattern` is reported for each unique constraint or unique index

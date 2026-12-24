@@ -333,7 +333,7 @@ fn postgres_rust_sqlx_conflicts_check_json_snapshot() {
             && item["line"] == 4
             && item["target"] == "unanalyzable"
     }));
-    assert_eq!(result["advisories"].as_array().unwrap().len(), 2);
+    assert_eq!(result["advisories"].as_array().unwrap().len(), 3);
     assert_eq!(result["incomplete"].as_array().unwrap().len(), 4);
 }
 
@@ -430,6 +430,12 @@ fn postgres_rust_sqlx_provenance_check_json_snapshot() {
                 "src/queries.rs",
                 18,
                 "column:missing.orders.extra",
+            ),
+            (
+                "postgres-json-relation-ids",
+                "src/queries.rs",
+                8,
+                "unanalyzable",
             ),
         ]
     );

@@ -27,7 +27,10 @@ use crate::fx::FxHashMap;
 use oxc_ast::ast::Program;
 
 pub use handle_flow::FactoryHandleRollback;
-pub use sql::{analyze_sql, starts_with_explain, EmbeddedSqlExplainOutcome};
+pub use sql::{
+    analyze_sql, fragment_starts_statement, starts_with_explain, starts_with_statement,
+    EmbeddedSqlExplainOutcome,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RollbackStatus {

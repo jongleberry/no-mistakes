@@ -51,6 +51,12 @@ whose execution options cannot be statically evaluated, `RELEASE SAVEPOINT` or
 `SET` or `set_config(...)` arguments, and embedded JS/TS SQL that cannot be
 statically read when its known prefix starts with `EXPLAIN`.
 
+An embedded query whose start is not known either, such as `query(statement)` or
+the result of a helper that hands its statement to a logger, may be a plan or
+anything else. It is always advice and never fails the check, also with `report`.
+`ignore` turns it off. A query that is known to start with another keyword, such as
+`SELECT`, gives no message.
+
 ```yaml
 rules:
   - rule: postgres-explain-write-rollback
@@ -186,8 +192,8 @@ for `default_transaction_read_only` and `transaction_read_only` respecting
 Embedded analysis reuses the request's prepared embedded SQL facts with no
 second parse. Supported SQL argument forms include string literals, template
 literals, `const` bindings, and `client.query({ text: ... })` object
-arguments. Unreadable SQL follows `options.unanalyzable` only when its known
-part starts with `EXPLAIN`.
+arguments. Unreadable SQL follows `options.unanalyzable` when its known part
+starts with `EXPLAIN`, and is advice when its start is not known.
 
 Same-executor rollback tracking requires the same lexical executor binding to
 start a transaction (`BEGIN` / `START TRANSACTION`) before the write and roll

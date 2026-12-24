@@ -127,10 +127,14 @@ the facts through `no-mistakes check`.
 
 `SchemaState::from_migration_files` and `SchemaState::from_named_files` replay
 the ordered `schema_events` and `unanalyzable_statements` from
-`SqlSchemaFileFacts::ddl_facts()` in number-aware `cmp_sql_rel` order
-(directory lexical, then first numeric run, so `2_x.sql` sorts before
-`10_x.sql`). Every replayed relation, column, constraint, index, sequence, and
-comment keeps its source `file` and 1-based `line` provenance.
+`SqlSchemaFileFacts::ddl_facts()` in the order of `sort_sql_files`:
+directories lexically, then files by the first number when both names have one
+(`2_x.sql` before `10_x.sql`), else by name. Names with and without a number can
+form a circle: `s3_uploads` < `h264_videos` < `orders` < `s3_uploads`. So the
+sort starts from filename order and moves each file back only while it belongs
+before its neighbor, which gives one order for every list. Every replayed
+relation, column, constraint, index, sequence, and comment keeps its source
+`file` and 1-based `line` provenance.
 
 Each relation carries per-category coverage (`columns`, `constraints`,
 `indexes`, `triggers`, `partitions`, `rls`), where every category is `Proven`
@@ -233,5 +237,11 @@ adapts a `SchemaState` into `SchemaCatalog`. The adapter excludes facts
 from unknown categories where they could be used as proof. For example, an
 opaque constraint drop cannot leave a stale unique index available as evidence
 that a query returns at most one row.
+
+A statement that only sets how a column is stored or sampled (`SET STATISTICS`,
+`SET STORAGE`, `SET COMPRESSION`, column options) or a sequence's counter, type
+or logging leaves every fact as it was, because replay records none of that.
+`ALTER SEQUENCE ... RENAME` and `SET SCHEMA` do not: a column default spells the
+sequence's name, so the recorded default would contradict a saved catalog.
 
 [PostgreSQL fact sources](../postgres-facts.md)

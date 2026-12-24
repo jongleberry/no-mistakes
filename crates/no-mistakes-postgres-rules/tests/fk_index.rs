@@ -1,9 +1,8 @@
 use no_mistakes_postgres_rules::fk_index::{self, Options};
-use no_mistakes_postgres_sql::{
-    extract_migration_facts, SqlForeignKeyMetadata, SqlSchemaFileFacts,
-};
+use no_mistakes_postgres_rules::HistoryCache;
+use no_mistakes_postgres_sql::{extract_migration_facts, SqlSchemaFileFacts};
 use no_mistakes_rule_kernel::source_access::RuleSources;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -35,20 +34,39 @@ fn load_scenario(scenario: &str) -> (PathBuf, SqlSchemaFileFacts) {
 #[test]
 fn reports_unindexed_foreign_keys_and_honors_indexes_directives_and_allowlists() {
     let (root, facts) = load_scenario("fail");
-    let findings = fk_index::evaluate(&root, &[&facts], &FsSources, &Options::default(), false);
+    let findings = fk_index::evaluate(
+        &root,
+        &[&facts],
+        &FsSources,
+        &Options::default(),
+        false,
+        &HistoryCache::default(),
+    );
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert_eq!(findings[0].rule, fk_index::RULE_ID);
     assert_eq!(findings[0].target.as_deref(), Some("comments.post_id"));
 
     let (root, facts) = load_scenario("pass");
-    assert!(
-        fk_index::evaluate(&root, &[&facts], &FsSources, &Options::default(), false).is_empty()
-    );
+    assert!(fk_index::evaluate(
+        &root,
+        &[&facts],
+        &FsSources,
+        &Options::default(),
+        false,
+        &HistoryCache::default()
+    )
+    .is_empty());
 
     let (root, facts) = load_scenario("directive");
-    assert!(
-        fk_index::evaluate(&root, &[&facts], &FsSources, &Options::default(), false).is_empty()
-    );
+    assert!(fk_index::evaluate(
+        &root,
+        &[&facts],
+        &FsSources,
+        &Options::default(),
+        false,
+        &HistoryCache::default()
+    )
+    .is_empty());
 
     let (root, facts) = load_scenario("allow");
     let opts = Options {
@@ -58,7 +76,14 @@ fn reports_unindexed_foreign_keys_and_honors_indexes_directives_and_allowlists()
         ]),
         ..Options::default()
     };
-    let findings = fk_index::evaluate(&root, &[&facts], &FsSources, &opts, true);
+    let findings = fk_index::evaluate(
+        &root,
+        &[&facts],
+        &FsSources,
+        &opts,
+        true,
+        &HistoryCache::default(),
+    );
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert!(
         findings[0]
@@ -70,22 +95,18 @@ fn reports_unindexed_foreign_keys_and_honors_indexes_directives_and_allowlists()
 
 #[test]
 fn empty_fk_columns_are_skipped() {
-    let fk = SqlForeignKeyMetadata {
-        table_name: "comments".to_string(),
-        column_names: Vec::new(),
-        referenced_table_name: "posts".to_string(),
-        delete_action: None,
-        line: 1,
-        table_line: None,
-    };
-    let findings = fk_index::scan_fk(
-        "migrations/001.sql",
-        "",
-        &fk,
-        &BTreeMap::new(),
+    let (root, mut facts) = load_scenario("fail");
+    facts.foreign_keys[0].column_names.clear();
+    if let Some(ddl) = &mut facts.ddl_projection {
+        ddl.foreign_keys[0].column_names.clear();
+    }
+    let findings = fk_index::evaluate(
+        &root,
+        &[&facts],
+        &FsSources,
         &Options::default(),
-        &mut Default::default(),
-        &mut Default::default(),
+        false,
+        &HistoryCache::default(),
     );
     assert!(findings.is_empty(), "{findings:?}");
 }
@@ -104,7 +125,14 @@ fn missing_overlay_source_is_unanalyzable() {
         path,
         ..Default::default()
     };
-    let findings = fk_index::evaluate(&root, &[&facts], &FsSources, &Options::default(), false);
+    let findings = fk_index::evaluate(
+        &root,
+        &[&facts],
+        &FsSources,
+        &Options::default(),
+        false,
+        &HistoryCache::default(),
+    );
     assert!(
         findings.iter().any(|finding| {
             finding.target.as_deref() == Some("unanalyzable")

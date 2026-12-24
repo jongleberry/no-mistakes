@@ -177,6 +177,10 @@ fn fk_metadata(
         delete_action: fk.on_delete.as_ref().map(ToString::to_string),
         line,
         table_line: None,
+        replay_line: match fk.span().start.line as usize {
+            0 => line,
+            own => own,
+        },
     }
 }
 

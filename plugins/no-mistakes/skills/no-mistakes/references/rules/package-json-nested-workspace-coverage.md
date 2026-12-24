@@ -8,7 +8,8 @@ packages a selected workspace depends on.
 ## What it requires
 
 It reports missing, extra, or mis-scoped nested workspace entries relative to
-the configured dependency package inventory.
+the configured dependency package inventory. Entries are read from a
+`workspaces` array or from the object form, `"workspaces": { "packages": [...] }`.
 
 ## Options and defaults
 
@@ -97,10 +98,11 @@ package manifests.
 ## Fix
 
 Add the exact POSIX-relative package directory to the root's `workspaces`
-array, remove a stale matching entry, replace a wildcard with explicit paths,
-or make the dependency target visible. For a manifest that cannot be parsed, fix
-the file: `package.json` allows no comments or trailing commas. Leave out a
-template that is right as it is; see [Suppression](#suppression).
+array or `workspaces.packages`, remove a stale matching entry, replace a
+wildcard with explicit paths, or make the dependency target visible. For a
+manifest that cannot be parsed, fix the file: `package.json` allows no comments
+or trailing commas. Leave out a template that is right as it is; see
+[Suppression](#suppression).
 
 ## Analysis
 

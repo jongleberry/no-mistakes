@@ -1,4 +1,4 @@
-use super::super::{columns::unresolved_type_search_path, resolve};
+use super::super::{apply_table::empty_relation, columns::unresolved_type_search_path, resolve};
 use super::named;
 use crate::schema_state::{
     view_sources, RelationCoverage, SchemaCoverageCategory as Cat, SchemaProvenance,
@@ -127,33 +127,12 @@ pub(in crate::schema_state::replay) fn create(
     state.relations.insert(
         key.clone(),
         SchemaRelation {
-            possibly_absent: false,
-            possible_replacements: Vec::new(),
-            replacement_only: false,
-            schema,
-            name: create.name.name.clone(),
-            kind: view_kind(create.materialized),
             temporary,
-            foreign_server: None,
-            partition_rename: None,
-            partition_of: None,
-            unresolved_partition_parent: None,
-            partition_default: false,
-            inherited_from: Vec::new(),
-            partition_key: None,
-            partition_key_ast: None,
             comment,
             comment_provenance,
             comment_uncertain,
-            table_comment_removed_at: None,
             columns: columns.unwrap_or_default(),
-            primary_key: None,
-            unique_constraints: BTreeMap::new(),
-            foreign_keys: BTreeMap::new(),
-            check_constraints: BTreeMap::new(),
-            indexes: BTreeMap::new(),
             coverage,
-            provenance: at.clone(),
             view: Some(SchemaView {
                 creation_step,
                 candidate_steps,
@@ -190,10 +169,11 @@ pub(in crate::schema_state::replay) fn create(
                 dependencies_complete,
             }),
             triggers,
-            policies: BTreeMap::new(),
-            row_security_enabled: false,
-            row_security_provenance: None,
-            row_security_forced: false,
+            ..empty_relation(
+                (schema, create.name.name.clone()),
+                view_kind(create.materialized),
+                at,
+            )
         },
     );
     state.sync_relation_namespace(&key);

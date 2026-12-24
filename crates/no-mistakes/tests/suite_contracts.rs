@@ -14,6 +14,8 @@ mod ci_coverage_patch_gate;
 mod cli_check_documented_suppressions;
 #[path = "docs_coverage.rs"]
 mod docs_coverage;
+#[path = "docs_printed_configs.rs"]
+mod docs_printed_configs;
 #[path = "docs_queue_declines.rs"]
 mod docs_queue_declines;
 #[path = "support/docs_rule_pages.rs"]

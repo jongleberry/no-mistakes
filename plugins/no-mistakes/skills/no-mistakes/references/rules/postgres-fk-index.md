@@ -4,7 +4,8 @@ A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/confi
 
 A finding is on the foreign key's own column or clause in `CREATE TABLE`, and on
 the first line of the statement in `ALTER TABLE`, including when earlier
-statements reuse its column names.
+statements reuse its column names. When a later statement drops the last index of
+the key, the finding is on that statement.
 
 Requires each foreign-key leading column in configured SQL files to have a
 btree or hash index that PostgreSQL can use for parent DELETE/RESTRICT probes.
@@ -22,8 +23,47 @@ rules:
 `sqlInclude` defaults to `**/*.sql`. Unique and primary-key columns count as
 covering btree indexes. A partial index is accepted only when its predicate is
 exactly `WHERE <fk-column> IS NOT NULL`. Indexes are considered across every
-included SQL file, not only the file that declares the foreign key. A
-schema-qualified index table such as `public.child` still covers an
+included SQL file, not only the file that declares the foreign key.
+
+The files run in migration order, and the rule judges the schema they leave:
+
+- A foreign key whose last index a later statement removes is a finding at that
+  `DROP INDEX`, `DROP CONSTRAINT` or `DROP COLUMN`. Create the replacement index
+  in the same migration, or put the allow directive on that line or on the
+  foreign-key line.
+- A foreign key is not a finding when a later migration drops it, its column or
+  its table. Remove its `allowedColumns` or `allowedTables` entry, which is now
+  stale. A foreign key that goes with another object, as in
+  `DROP TABLE posts CASCADE`, is still judged.
+- A renamed table, column or index keeps its history. Allowlists still use the
+  names written where the foreign key is declared.
+- When a statement may or may not run, such as `DROP INDEX` inside an `IF` in a
+  `DO` block, the rule cannot tell whether the index is left. It reports that at
+  the statement under `options.unanalyzable`, as an advisory by default. One
+  statement gives one diagnostic, however many foreign keys it affects. An
+  `allowedColumns` or `allowedTables` entry silences it; an allow directive
+  silences only findings.
+- Statements that only undo a migration are left out of the order. These are the
+  part of a file after `-- migrate:down`, `-- +goose Down`, `-- +migrate Down` or
+  `-- Down Migration`; a file with `down`, `undo`, `revert` or `rollback` in its
+  name that has a forward file in the same folder (`001.do.sql` and
+  `001.undo.sql`, `002_x.up.sql` and `002_x.down.sql`, `x.sql` and `x_down.sql`);
+  and a folder with one of these names inside the folder of the migrations or
+  beside `up/`, `do/` or `deploy/`.
+- Any other drop may still be a rollback. It changes nothing when the migration
+  that creates the object also drops it, or when its own migration adds the same
+  table, column or index before it. Two files are one migration when they are in
+  the same folder and share a version (`001_add.sql`, `001_remove.sql`), or when
+  they share a name and neither folder has a version (`apply/users.sql`,
+  `backout/users.sql`). A date alone is not a version, so `2026-01-31-create.sql`
+  and `2026-01-31-drop-index.sql` are two migrations.
+- Known limit: a rollback under another comment or name than these can hide a
+  later drop. Leave such files out of `sqlInclude`.
+- A table that no included file creates before the statement, or that two
+  statements create, is judged from the statements alone, without the order.
+  Give each database its own project or rule entry with its own `sqlInclude`.
+
+A schema-qualified index table such as `public.child` still covers an
 unqualified foreign-key table name `child`.
 
 The following block is an allowlist reference. Valid and Counterexample execute
@@ -178,6 +218,9 @@ Both comments belong to the line the finding names:
   `CONSTRAINT` clause. `fk-index-allow` on the `CREATE TABLE` line also covers
   the table's `FOREIGN KEY` clauses, but not a column's `REFERENCES`.
 - In `ALTER TABLE`, the first line of the statement, for every key it adds.
+- For a dropped index, the first line of the statement that drops it.
+  `fk-index-allow` on the lines above, where the key is declared, covers the drop
+  too. A disable comment there does not.
 
 ## Related rules
 

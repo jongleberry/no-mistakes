@@ -1,0 +1,10 @@
+tests:
+  vitest:
+    configs: vitest.config.ts
+rules: []
+testPlan:
+  jsonAssets:
+    labels/read.json:
+      accessors: [readLabel]
+    labels/unread.json:
+      accessors: [unreadLabel]

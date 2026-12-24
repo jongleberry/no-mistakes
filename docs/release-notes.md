@@ -456,9 +456,10 @@ archive or a container image, run `check` on a full copy and keep the row. Two
 
 `baselineRatchet` rows written by an earlier version stay valid. Run
 `no-mistakes check --write-baseline` once, and commit the reviewed file, so that
-a row notices when the SQL in a variable changes, or when a finding about a whole
-file is about something else. For example, a refreshed row for an unapproved Cargo
-dependency on `mail` no longer covers one on `queue`. This also holds for the job
+a row notices when the SQL in a variable changes, also behind a `const` alias at
+low effort, or when a finding about a whole file is about something else. For
+example, a refreshed row for an unapproved Cargo dependency on `mail` no longer
+covers one on `queue`. This also holds for the job
 edges, secrets and events of `workflow-topology-policy` and the entries of
 `package-json-nested-workspace-coverage`, whose findings now have a `target`. An
 earlier version does not read the new rows, so
@@ -554,6 +555,16 @@ findings are held back. See the
   and a `.sql` script with one now is too. The rule also stops reporting a
   script that cannot be split into tokens and never mentions the word, and a
   plan without `ANALYZE` that has an unknown part or cannot be parsed.
+- [`coverage-patch`](rules/coverage-patch.md) reports a `baselineFile` row whose
+  file was deleted as `unused-allow-entry`. This row, and an inline `exceptions`
+  entry for a deleted file, is now also reported when the diff adds no line, as in
+  a pull request that only deletes files. Delete the row, or correct its path. It
+  fails with `reportUnusedAllowEntries: report`, and with `baselineRatchet` until
+  the advisory is in its baseline. The rule reads `baselineFile` in such a run too,
+  so a missing or malformed one fails the check there as well. An inline exception
+  for a file that a sparse checkout leaves out is no longer reported. The
+  [saved example](../test-cases/rules/coverage-patch/fixture/deleted-rows/base) has
+  a row of each kind.
 - [`container-image-policy`](rules/container-image-policy.md) can newly report
   more images, so `check` can go from exit 0 to exit 1:
   - The default BuildKit image, `moby/buildkit:buildx-stable-1`, of a plain

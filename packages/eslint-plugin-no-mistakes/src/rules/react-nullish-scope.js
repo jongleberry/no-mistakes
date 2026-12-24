@@ -14,6 +14,7 @@ const {
   destructureMemberFacts,
   memberExpressionStatus,
 } = require("./react-nullish-props");
+const { parameterType } = require("./react-nullish-library-types");
 const { notePair, objectAliasProps } = require("./react-nullish-loop-members");
 const { laterBindingStatus } = require("./react-nullish-later-status");
 const {
@@ -113,7 +114,7 @@ function createNullishState(context) {
 
   function defineParam(param) {
     const target = (param.parameter ?? param).left ?? param.parameter ?? param;
-    const type = typeAnnotation(param) || typeAnnotation(target);
+    const type = parameterType(param, target, facts);
     if (isIdentifier(target)) {
       noteType(target.name, type);
       rememberStatus(bindingStatus, target, reactTypeStatus(type, facts), context);

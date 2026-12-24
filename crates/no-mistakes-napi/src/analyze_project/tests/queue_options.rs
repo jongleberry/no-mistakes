@@ -283,7 +283,7 @@ fn queue_policies_keep_findings_beside_unread_files() {
     let fixtures =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-unread-files");
     for (directory, findings, incomplete, skipped) in [
-        ("javascript-jsx", 1, 1, 3),
+        ("javascript-jsx", 3, 0, 0),
         ("unrelated", 7, 0, 2),
         ("names-library", 1, 1, 0),
         ("imports-queue", 1, 1, 0),

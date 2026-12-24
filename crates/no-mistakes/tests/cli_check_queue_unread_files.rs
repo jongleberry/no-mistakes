@@ -41,10 +41,10 @@ fn warned(report: &Value, text: &str) -> usize {
 
 const ORDERS: (&str, &str) = ("missing-job-option", "src/orders.ts");
 
-/// `.js`, `.mjs` and `.cjs` files with JSX do not parse yet (#9078). Plain
-/// components are warnings, and only the one that adds a job is incomplete.
+/// The shared facts hold nothing for `.js`, `.mjs` and `.cjs` files with JSX.
+/// `CancelButton.js` suppresses its finding.
 #[test]
-fn queue_policies_keep_findings_beside_jsx_in_javascript_files_check_json_snapshot() {
+fn queue_policies_read_jsx_in_javascript_files_check_json_snapshot() {
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "queue_unread_javascript_jsx",
         &[("jsx", root("javascript-jsx"), PathBuf::new())],
@@ -52,9 +52,16 @@ fn queue_policies_keep_findings_beside_jsx_in_javascript_files_check_json_snapsh
         &[],
     );
     let report = &reports["jsx"];
-    assert_eq!(findings(report), [ORDERS]);
-    assert_eq!(incomplete(report), ["web/RetryButton.js"], "{report}");
-    assert_eq!(warned(report, "does not parse"), 3, "{report}");
+    assert_eq!(
+        findings(report),
+        [
+            ORDERS,
+            ("missing-job-option", "src/receipts.ts"),
+            ("missing-job-option", "web/RetryButton.js"),
+        ]
+    );
+    assert!(incomplete(report).is_empty(), "{report}");
+    assert_eq!(warned(report, ""), 0, "{report}");
 }
 
 #[test]

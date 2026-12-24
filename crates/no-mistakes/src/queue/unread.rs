@@ -10,12 +10,15 @@ use super::{outcomes, relative_string};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_resolver::ImportResolverFacade;
 use crate::config::v2::NoMistakesConfig;
+use no_mistakes_ts_facts::unread::Unread;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 mod files;
+mod jsx;
 mod relevance;
 pub(super) use files::{collect, failures, UnreadFile};
+pub(super) use jsx::read_again;
 use relevance::Relevance;
 
 const SKIPPED: &str = "the queue checks skipped this file because it does not parse. No link to a queue was found in its text, so the other files are judged without it. This file itself is not checked until it parses.";
@@ -47,11 +50,12 @@ impl UnreadOutcome {
         let relevance = Relevance::new(root, config, facts, paths, (resolver, tests));
         let (mut blocking, mut skipped) = (Vec::new(), Vec::new());
         for mut file in unread {
-            let can_change = !file.syntax_error
+            let can_change = !file.failure.is_syntax()
                 || match session.read_source(&file.path) {
                     Ok(source) => relevance.can_change(&file.path, &source),
                     Err(error) => {
-                        file.message = format!("{}; {error}", file.message);
+                        let failure = format!("{}; {error}", file.message());
+                        file.failure = Unread::source(failure);
                         true
                     }
                 };

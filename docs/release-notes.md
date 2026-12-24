@@ -436,7 +436,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   is now reported as an advisory too, and fails the check with
   `reportUnusedAllowEntries: report`. A file that does not parse never hides
   the findings of other files. It is a warning, or an `incomplete` entry with
-  exit 1 when it can change the answer, such as a file that names `bullmq`. The
+  exit 1 when it can change the answer, such as a file that names `bullmq`. JSX
+  in `.js`, `.mjs` and `.cjs` files is read. The
   [saved examples](../fixtures/check/queue-unread-files) hold each case. With
   producer or worker globs, any file that did not parse used to remove every
   queue finding and exit 1. Those findings are now reported, and `check` can

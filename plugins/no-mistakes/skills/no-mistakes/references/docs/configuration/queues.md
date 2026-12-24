@@ -218,6 +218,8 @@ every finding.
 
 `check` keeps the findings of the files that parse when another file does not:
 
+- JSX in `.js`, `.mjs` and `.cjs` files is read. `queues check` does not read
+  such a file yet.
 - A file that does not parse and has no link to a queue is a warning that names
   the file. It does not change the exit code.
 - A file that does not parse and can change the answer is listed in

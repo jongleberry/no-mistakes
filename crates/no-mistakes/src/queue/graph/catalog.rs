@@ -105,7 +105,7 @@ pub(super) fn analyze_with<T>(
     let root = root.as_path();
     let filter = build_filter(selection.filters)?;
     let queue_inputs = shared.queue_source_files().unwrap_or_default();
-    let unread = unread::collect(shared, &queue_inputs);
+    let mut unread = unread::collect(shared, &queue_inputs);
     let partial = session.partial_checks_enabled();
     if !partial {
         outcomes::record_source_failures(
@@ -115,6 +115,9 @@ pub(super) fn analyze_with<T>(
         )?;
     }
     let mut facts = queue_project_facts_from_shared(shared, filter.as_ref(), root);
+    if partial {
+        unread = unread::read_again(root, config, session, unread, &mut facts);
+    }
     let visible_files: crate::fx::PathSet = shared.files().iter().cloned().collect();
     let scoped_resolver = crate::codebase::ts_resolver::ScopedImportResolver::new_in_session(
         tsconfig_catalog,

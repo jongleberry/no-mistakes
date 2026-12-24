@@ -1,12 +1,14 @@
 //! The queue source files without facts, and why each one has none.
+use crate::codebase::analysis_session::parsing::unread::failure;
 use crate::codebase::check_facts::CheckFactMap;
-use std::path::PathBuf;
+use no_mistakes_ts_facts::unread::Unread;
+use std::path::{Path, PathBuf};
 
 pub(in crate::queue) struct UnreadFile {
     pub(super) path: PathBuf,
-    pub(super) message: String,
-    /// The parser rejected the text, so the text can still be searched.
-    pub(super) syntax_error: bool,
+    /// The parser rejected the text when this is a syntax failure, so the text
+    /// can still be searched.
+    pub(super) failure: Unread,
 }
 
 /// The inputs that have no queue facts, in path order.
@@ -14,27 +16,9 @@ pub(in crate::queue) fn collect(shared: &CheckFactMap, inputs: &[PathBuf]) -> Ve
     let mut unread = inputs
         .iter()
         .filter_map(|path| {
-            let shown = path.display();
-            let (message, syntax_error) = match shared.ts.get(path) {
-                None => (
-                    format!("missing prepared queue source facts for {shown}"),
-                    false,
-                ),
-                Some(facts) => match &facts.parse_error {
-                    Some(error) => (
-                        format!("failed to parse {shown}: {error}"),
-                        facts.ts.operational_error.is_none(),
-                    ),
-                    None if facts.ts.queue_project.is_none() => {
-                        (format!("missing prepared queue facts for {shown}"), false)
-                    }
-                    None => return None,
-                },
-            };
             Some(UnreadFile {
                 path: path.clone(),
-                message,
-                syntax_error,
+                failure: why_unread(shared, path)?,
             })
         })
         .collect::<Vec<_>>();
@@ -43,9 +27,41 @@ pub(in crate::queue) fn collect(shared: &CheckFactMap, inputs: &[PathBuf]) -> Ve
     unread
 }
 
+fn why_unread(shared: &CheckFactMap, path: &Path) -> Option<Unread> {
+    let shown = path.display();
+    let Some(facts) = shared.ts.get(path) else {
+        let message = format!("missing prepared queue source facts for {shown}");
+        return Some(Unread::source(message));
+    };
+    let operational = facts.ts.operational_error.as_deref();
+    match failure(facts.parse_error.as_deref(), operational) {
+        Some(failure) if failure.is_syntax() => Some(failure),
+        Some(failure) => {
+            let message = format!("failed to parse {shown}: {}", failure.message());
+            Some(Unread::source(message))
+        }
+        None if facts.ts.queue_project.is_none() => {
+            let message = format!("missing prepared queue facts for {shown}");
+            Some(Unread::source(message))
+        }
+        None => None,
+    }
+}
+
+impl UnreadFile {
+    pub(super) fn message(&self) -> String {
+        let message = self.failure.message();
+        if self.failure.is_syntax() {
+            format!("failed to parse {}: {message}", self.path.display())
+        } else {
+            message.to_string()
+        }
+    }
+}
+
 pub(in crate::queue) fn failures(unread: &[UnreadFile]) -> Vec<(PathBuf, String)> {
     unread
         .iter()
-        .map(|file| (file.path.clone(), file.message.clone()))
+        .map(|file| (file.path.clone(), file.message()))
         .collect()
 }

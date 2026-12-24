@@ -20,7 +20,7 @@ pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
         }
         if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {
             for warning in &plan.warnings {
-                if warning.r#type == "dotnet-msbuild-fallback" {
+                if warning.belongs_on_stderr() {
                     eprintln!("warning: {}: {}", warning.file, warning.message);
                 }
             }

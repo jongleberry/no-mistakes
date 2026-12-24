@@ -58,6 +58,8 @@ mod cli_lockfile;
 mod cli_lockfile2;
 #[path = "cli_markdown_reachability_depth_three.rs"]
 mod cli_markdown_reachability_depth_three;
+#[path = "cli_missing_paths.rs"]
+mod cli_missing_paths;
 #[path = "cli_native_graph_gaps.rs"]
 mod cli_native_graph_gaps;
 #[path = "cli_native_http_evidence.rs"]

@@ -1,0 +1,244 @@
+//! A path, an export name or a `--root` that does not exist must not read as a
+//! proven empty answer. See `test-cases/codebase-analysis/missing-paths`.
+
+use crate::saved_fixture::materialize_path;
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+use tempfile::TempDir;
+
+const UNKNOWN: &str = "not on disk and not known to Git: deleted earlier or misspelled";
+
+fn case() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/codebase-analysis/missing-paths")
+}
+
+fn git(root: &Path, args: &[&str]) {
+    let output = Command::new("git")
+        .current_dir(root)
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+        .args(args)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "git {args:?}: {output:?}");
+}
+
+fn repository() -> TempDir {
+    let fixture = materialize_path(&case().join("fixture"));
+    let root = fixture.path();
+    git(root, &["init", "-q"]);
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "base"]);
+    git(root, &["rm", "-q", "src/staged.ts"]);
+    std::fs::remove_file(root.join("src/unstaged.ts")).unwrap();
+    std::fs::copy(case().join("untracked/src/new.ts"), root.join("src/new.ts")).unwrap();
+    fixture
+}
+
+fn run(directory: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .current_dir(directory)
+        .args(args)
+        .output()
+        .unwrap()
+}
+
+fn report(directory: &Path, args: &[&str]) -> Value {
+    let output = run(directory, args);
+    assert_eq!(output.status.code(), Some(0), "{args:?}: {output:?}");
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+/// The error line, after checking that the command failed without an answer.
+fn error(directory: &Path, args: &[&str]) -> String {
+    let output = run(directory, args);
+    assert_eq!(output.status.code(), Some(2), "{args:?}: {output:?}");
+    assert!(output.stdout.is_empty(), "{args:?}: {output:?}");
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    let line = stderr.lines().find(|line| line.starts_with("error: "));
+    line.unwrap_or_else(|| panic!("{args:?}: {stderr}"))
+        .to_string()
+}
+
+#[test]
+fn a_query_rejects_a_path_that_never_existed() {
+    let fixture = repository();
+    let root = fixture.path();
+    for command in [
+        "dependents",
+        "dependencies",
+        "related",
+        "flow",
+        "import-usages",
+        "importers",
+    ] {
+        for path in ["scr/b.ts", "src/bb.ts"] {
+            assert_eq!(
+                error(root, &[command, path]),
+                format!("error: not a file: {path}"),
+                "{command}"
+            );
+        }
+    }
+    // One typo among existing files would otherwise make the answer partial.
+    assert_eq!(
+        error(root, &["dependents", "src/b.ts", "src/bb.ts"]),
+        "error: not a file: src/bb.ts"
+    );
+}
+
+#[test]
+fn a_query_accepts_new_and_deleted_files() {
+    let fixture = repository();
+    let root = fixture.path();
+    for command in ["dependents", "dependencies", "flow", "import-usages"] {
+        for path in ["src/new.ts", "src/staged.ts", "src/unstaged.ts"] {
+            report(root, &[command, path, "--json"]);
+        }
+    }
+    // The working directory is the second place a path can start from.
+    let nested = report(
+        &root.join("src"),
+        &["dependents", "staged.ts", "--root", "..", "--json"],
+    );
+    assert_eq!(nested["files"], json!([]));
+}
+
+#[test]
+fn a_query_accepts_package_names_that_look_like_files() {
+    let fixture = repository();
+    let root = fixture.path();
+    let dependents = |name| report(root, &["dependents", name, "--json"])["files"].clone();
+
+    assert_eq!(dependents("chart.js")[0]["path"], "package.json");
+    // Not declared, but imported.
+    assert_eq!(dependents("charts/line.js")[0]["path"], "src/a.ts");
+    assert_eq!(dependents("bullmq"), json!([]));
+    let forward = report(root, &["dependencies", "charts/line.js", "--json"]);
+    assert_eq!(forward["files"], json!([]));
+}
+
+#[test]
+fn a_query_rejects_an_export_that_the_file_does_not_have() {
+    let fixture = repository();
+    let root = fixture.path();
+    for command in ["dependents", "flow"] {
+        for name in ["nope", "hidden", "default"] {
+            assert_eq!(
+                error(root, &[command, &format!("src/b.ts#{name}")]),
+                format!("error: src/b.ts exports no `{name}`"),
+                "{command}"
+            );
+        }
+        // The last three can exist: `export *`, a computed CommonJS export, and
+        // the default import of a CommonJS module.
+        for target in [
+            "src/b.ts#b",
+            "src/star.ts#b",
+            "src/partial.cjs#later",
+            "src/extra.cjs#default",
+        ] {
+            report(root, &[command, target, "--json"]);
+        }
+    }
+    // A call can start at a function that is not exported.
+    let private = ["src/b.ts#hidden", "--relationship", "call", "--json"];
+    report(root, &[&["dependents"], &private[..]].concat());
+}
+
+#[test]
+fn a_changed_file_that_never_existed_is_a_warning() {
+    let fixture = repository();
+    let root = fixture.path();
+    let known = ["src/b.ts", "src/new.ts", "src/staged.ts", "src/unstaged.ts"];
+    let unknown = json!([{
+        "type": "unknown-changed-file",
+        "message": UNKNOWN,
+        "file": "scr/b.ts",
+    }]);
+
+    let ci = |files: &[&str]| {
+        let args = [&["ci", "impact", "--json"], files].concat();
+        report(root, &args)["warnings"].clone()
+    };
+    assert_eq!(ci(&known), json!([]));
+    assert_eq!(
+        ci(&["src/b.ts", "scr/b.ts", "scr/b.ts"]),
+        json!([{ "path": "scr/b.ts", "message": UNKNOWN }])
+    );
+
+    let checks = |files: &[&str]| {
+        let args = [&["impacted-checks", "--json"], files].concat();
+        report(root, &args)["warnings"].clone()
+    };
+    assert_eq!(checks(&known), json!([]));
+    assert_eq!(checks(&["src/b.ts", "scr/b.ts"]), unknown);
+
+    let plan = |files: &[&str]| {
+        let mut args = vec!["tests", "plan", "vitest", "--json"];
+        args.extend(files.iter().flat_map(|file| ["--changed-file", *file]));
+        report(root, &args)["warnings"].clone()
+    };
+    assert_eq!(plan(&known), json!([]));
+    assert_eq!(plan(&["src/b.ts", "scr/b.ts"]), unknown);
+}
+
+#[test]
+fn the_paths_format_prints_the_warning_to_stderr() {
+    let fixture = repository();
+    for command in [
+        &["ci", "impact", "scr/b.ts"][..],
+        &["impacted-checks", "scr/b.ts"],
+        &["tests", "plan", "vitest", "--changed-file", "scr/b.ts"],
+    ] {
+        let output = run(fixture.path(), &[command, &["--format", "paths"]].concat());
+        assert_eq!(output.status.code(), Some(0), "{command:?}: {output:?}");
+        assert!(output.stdout.is_empty(), "{command:?}: {output:?}");
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        let expected = format!("warning: scr/b.ts: {UNKNOWN}");
+        assert!(stderr.lines().any(|line| line == expected), "{stderr}");
+    }
+}
+
+#[test]
+fn only_the_disk_answers_outside_a_git_repository() {
+    let fixture = materialize_path(&case().join("fixture"));
+    let root = fixture.path();
+    std::fs::remove_file(root.join("src/staged.ts")).unwrap();
+
+    report(root, &["dependents", "src/b.ts", "--json"]);
+    assert_eq!(
+        error(root, &["dependents", "src/bb.ts"]),
+        "error: not a file: src/bb.ts"
+    );
+    let changed = report(root, &["ci", "impact", "src/staged.ts", "--json"]);
+    assert_eq!(changed["warnings"][0]["path"], "src/staged.ts");
+}
+
+#[test]
+fn every_command_rejects_a_root_that_is_not_a_directory() {
+    let fixture = materialize_path(&case().join("fixture"));
+    for command in [
+        &["dependents", "src/b.ts"][..],
+        &["check"],
+        &["ci", "impact", "src/b.ts"],
+        &["queues", "check"],
+        &["server", "routes"],
+        &["tests", "plan", "vitest", "--changed-file", "src/b.ts"],
+    ] {
+        for (root, reason) in [
+            ("no-such-dir", "root directory does not exist"),
+            ("package.json", "root is not a directory"),
+        ] {
+            assert_eq!(
+                error(fixture.path(), &[command, &["--root", root]].concat()),
+                format!("error: invalid --root: {reason}: {root}"),
+                "{command:?}"
+            );
+        }
+    }
+}

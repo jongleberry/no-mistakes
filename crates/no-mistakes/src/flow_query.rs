@@ -4,7 +4,7 @@ use crate::codebase::dependencies::{
     workflow_node_from_suffix_in, RelationshipArg,
 };
 use crate::codebase::ts_resolver::normalize_path;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -71,7 +71,8 @@ pub struct FlowEdge {
 }
 
 pub fn run(options: &FlowOptions) -> Result<FlowReport> {
-    let root = normalize_path(&options.root);
+    let cwd = std::env::current_dir().context("reading current directory")?;
+    let root = normalize_path(&crate::cli::resolve_root(&options.root, &cwd));
     let root = root.canonicalize().unwrap_or(root);
     let allowed = relationship_filter(&options.relationships);
     let plan = GraphBuildPlan::from_allowed(allowed.as_ref()).with_symbols(true);
@@ -140,7 +141,7 @@ fn resolve_target(root: &Path, raw: &str) -> NodeId {
     )
 }
 
-fn resolve_target_in(
+pub(crate) fn resolve_target_in(
     interner: &crate::codebase::analysis_session::PathInterner,
     root: &Path,
     raw: &str,

@@ -1,7 +1,9 @@
+mod existing_root;
 mod json_write;
 pub mod output_format;
 pub mod traversal;
 
+pub use existing_root::ensure_root_directory;
 pub use json_write::json_value;
 pub use json_write::{json_pretty, json_string, print_json, yaml_string};
 pub use output_format::{resolve_format, Format};

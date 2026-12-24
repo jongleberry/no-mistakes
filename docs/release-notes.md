@@ -25,6 +25,35 @@ error names the file, the line and the entry.
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
 
+### A path that does not exist is an error, not an empty result
+
+These calls exited 0, usually with an empty result. They now exit 2, and the
+matching Node API calls reject:
+
+- Any command whose `--root` is not a directory.
+- `dependents`, `dependencies`, `related`, `flow` and `import-usages` for a file
+  that is neither on disk nor known to Git.
+- `dependents`, `related` and `flow` for an export that the file does not have.
+
+```console
+$ no-mistakes dependents scr/b.ts
+error: not a file: scr/b.ts
+$ no-mistakes dependents 'src/b.ts#nope'
+error: src/b.ts exports no `nope`
+$ no-mistakes check --root no-such-dir
+error: invalid --root: root directory does not exist: no-such-dir
+```
+
+Correct the path or the name. A file that you deleted stays valid while the
+index or `HEAD` has it, and package names stay valid. A script that queries
+files from older commits must leave out those that no longer exist.
+
+`ci impact`, `impacted-checks` and `tests plan` still exit 0 for such a file.
+They name it in `warnings`, and on stderr for `--format paths`. If your script
+fails on any warning, leave out files that an earlier commit deleted. For
+`impacted-checks` and `tests plan` you can also pass the `--base` that still has
+the file, or ignore warnings of type `unknown-changed-file`.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it

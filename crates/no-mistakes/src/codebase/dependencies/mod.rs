@@ -1,5 +1,6 @@
 pub mod extract;
 pub mod graph;
+mod missing_entrypoints;
 mod module_matcher;
 pub mod output;
 pub mod query;

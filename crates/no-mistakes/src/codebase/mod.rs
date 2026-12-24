@@ -18,6 +18,7 @@ pub(crate) mod lang_frontends;
 pub mod lockfile;
 pub mod markdown_sections;
 pub mod md_links;
+pub(crate) mod missing_paths;
 #[doc(hidden)]
 pub mod package_analysis;
 pub mod package_deps;

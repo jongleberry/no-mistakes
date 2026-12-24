@@ -48,6 +48,12 @@ The CLI reports relationships, policy findings and test impact from repository s
 | [`dynamodb budgets`](dynamodb-budgets.md) | Evaluate sanitized DynamoDB metrics against cost and contention budgets. |
 | [`swift`](swift.md) | Swift package importers and covering test targets. |
 
+An empty result is an answer: nothing depends on this file. A misspelled path
+must not give the same answer, so a query fails on a path that is neither on
+disk nor known to Git. A list of changed files can name a file that an earlier
+commit deleted, so there the report warns and keeps the results of the other
+files. A deleted file that Git still knows is valid input for both.
+
 The [graph overview](graph.md) explains the direction of dependency paths.
 
 ## Deprecated commands

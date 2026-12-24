@@ -1,4 +1,5 @@
 use super::ImportUsagesArgs;
+use crate::codebase::missing_paths;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
@@ -13,10 +14,7 @@ pub(crate) fn resolve_files_with_session(
     let mut files = if args.files.is_empty() {
         scan_files_with_session(session, root, &args.scan_roots)
     } else {
-        args.files
-            .iter()
-            .map(|file| normalize_input_path(file, root, cwd))
-            .collect()
+        resolve_named_files(args, root, cwd)?
     };
     files.sort();
     files.dedup();
@@ -25,6 +23,21 @@ pub(crate) fn resolve_files_with_session(
         files.retain(|path| filter.is_match(relative_slash_path(root, path)));
     }
     Ok(files)
+}
+
+fn resolve_named_files(args: &ImportUsagesArgs, root: &Path, cwd: &Path) -> Result<Vec<PathBuf>> {
+    let files: Vec<PathBuf> = args
+        .files
+        .iter()
+        .map(|file| normalize_input_path(file, root, cwd))
+        .collect();
+    let base = crate::config::resolve(cwd, root);
+    let unknown = missing_paths::unknown_paths(&base, files.iter().cloned(), None)?;
+    let mut named = args.files.iter().zip(&files);
+    match named.find(|(_, file)| unknown.contains(*file)) {
+        Some((raw, _)) => Err(missing_paths::not_a_file(raw)),
+        None => Ok(files),
+    }
 }
 
 pub fn roots_for_output(args: &ImportUsagesArgs, root: &Path) -> Vec<String> {

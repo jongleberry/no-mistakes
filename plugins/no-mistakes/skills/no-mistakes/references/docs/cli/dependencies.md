@@ -17,6 +17,9 @@ Import-only queries are unaffected.
 no-mistakes dependencies src/api.mts --root . --format json
 ```
 
+A file that does not exist is an error with exit code 2. See
+[paths that do not exist](README.md#paths-that-do-not-exist).
+
 With `--relationship assertion-owner --symbols`, a helper such as
 `function run(cb, result = cb()) {}` projects `run(verify)` to `verify`.
 Passing `null` as the second argument bypasses the call.

@@ -8,7 +8,7 @@ pub fn collect_and_filter_entries_shared(
     shared.add_explicit_roots(&explicit_roots);
     validate_candidate_bounds(args, direction)?;
     let import_only = !args.include_symbols && relationships_are_import_only(&args.relationships);
-    if !(import_only && matches!(direction, Direction::Deps)) {
+    if !(import_only && matches!(direction, Direction::Deps)) || shared.has_missing_paths(args, cwd_early) {
         shared.ensure_facts();
     }
     let result = collect_and_filter_entries_prepared(args, direction, cwd_early, shared)?;
@@ -57,6 +57,7 @@ pub fn collect_and_filter_entries_prepared(
         &entrypoints,
         has_callable_relationship(allowed.as_ref()),
     )?;
+    shared.reject_unknown_entrypoints(args, &entrypoints, allowed.as_ref(), cwd_early)?;
 
     let roots: Vec<NodeId> = entrypoints
         .iter()

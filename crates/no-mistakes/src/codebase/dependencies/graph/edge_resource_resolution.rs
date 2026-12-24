@@ -78,11 +78,12 @@ fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) ->
     match key {
         ResourceResolutionKey::Exact(path) => exact_candidate(path, candidates),
         ResourceResolutionKey::Emitted(path) => {
-            crate::codebase::ts_resolver::emitted_module_paths(path)
-                .iter()
-                .map(|path| exact_candidate(path, candidates))
-                .find(|found| !found.is_empty())
-                .unwrap_or_default()
+            // The list is in byte order: `x.js`, `x.ts`, `x.tsx`.
+            let paths = crate::codebase::ts_resolver::emitted_module_paths(path);
+            let last = paths.last().unwrap_or(path).as_os_str();
+            let start = candidates.partition_point(|candidate| candidate.as_os_str() < path.as_os_str());
+            let end = candidates.partition_point(|candidate| candidate.as_os_str() <= last);
+            &candidates[start..end]
         }
         ResourceResolutionKey::Directory(directory) => paths_with_prefix(candidates, directory),
         ResourceResolutionKey::Glob { cwd, pattern } => {
@@ -113,7 +114,11 @@ fn matching_targets(key: &ResourceResolutionKey, candidates: &[PathBuf]) -> Opti
         ResourceResolutionKey::Exact(path) => {
             candidates.filter(|candidate| *candidate == path).cloned().collect()
         }
-        ResourceResolutionKey::Emitted(_) => candidates.cloned().collect(),
+        // The file and its source can both exist. A change to either counts.
+        ResourceResolutionKey::Emitted(path) => {
+            let paths = crate::codebase::ts_resolver::emitted_module_paths(path);
+            candidates.filter(|candidate| paths.contains(candidate)).cloned().collect()
+        }
         ResourceResolutionKey::Directory(directory) => candidates
             .filter(|candidate| candidate.parent() == Some(directory))
             .cloned()

@@ -398,8 +398,14 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   a rule forbids `data/**` and `src/api.ts` reads the untracked
   `data/route.json`. The batch returned no finding and now returns one. A Node
   caller that fails on findings can fail after an upgrade: remove the read, or
-  allow the file under `exceptions`. Files that Git ignores stay quiet, and the
-  CLI `check` does not change.
+  allow the file under `exceptions`. Files that Git ignores stay quiet.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) with `resource` in
+  its relationships can now report a TypeScript file behind a `.js` URL, also in
+  the CLI `check`. `new URL("./resize.worker.js", import.meta.url)` led only to
+  `resize.worker.js` when that file existed. It now leads to
+  `resize.worker.ts` too, which emits it. Remove the reference, or allow the
+  file under `exceptions`. The
+  [saved example](../fixtures/test-plan/module-url-beside-source) has both files.
 - [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
   now judges a `-p` written after a redirect, such as
   `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read
@@ -821,7 +827,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   resolution already does. Adding a case file to a folder a test reads and
   planning with it as a changed file selects the test before the file is
   staged; previously the plan selected nothing and printed no warning. Ignored
-  files stay out of resource edges.
+  files stay out of resource edges. A `.js` file in a literal
+  `new URL("./file.js", import.meta.url)` no longer hides the TypeScript source
+  that emits it: a change to either one selects the tests.
   `dependencies`, `dependents` and `tests impact` show the same files on
   `resource` edges.
 

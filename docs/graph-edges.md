@@ -424,10 +424,11 @@ const schema = readFileSync("db/schema.sql", "utf8");
 `new URL("./resize.worker.ts", import.meta.url)` names a file beside the module, so
 it is a `resource` edge wherever it stands, not only as the path of a file read.
 Bundlers and Node load workers, WebAssembly and images this way. The edge says that
-the module refers to the file, not that it runs the file. A `.js` URL whose file does
-not exist leads to the TypeScript source that emits it. A directory, another URL
-scheme, a root path, a computed path, and a base other than a direct
-`import.meta.url` give no edge.
+the module refers to the file, not that it runs the file. A `.js` URL leads to that
+file and to the TypeScript source that emits it, or to the one of them that exists.
+A build can leave `resize.worker.js` beside `resize.worker.ts`, and a change to the
+source still has to select the tests. A directory, another URL scheme, a root path, a
+computed path, and a base other than a direct `import.meta.url` give no edge.
 
 ```ts
 const worker = new Worker(new URL("./resize.worker.ts", import.meta.url));

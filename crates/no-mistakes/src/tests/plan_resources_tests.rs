@@ -466,4 +466,5 @@ fn configured_vitest_and_playwright_plans_keep_resource_impact_scoped_to_the_run
     }
 }
 
+include!("plan_resources_tests/emitted.rs");
 include!("plan_resources_tests/untracked.rs");

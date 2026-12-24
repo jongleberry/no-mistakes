@@ -490,9 +490,14 @@ source: crates/no-mistakes/tests/cli_jest_project_forms.rs
         ]
       }
     ],
-    "warnings": [],
+    "warnings": [
+      [
+        "test-config-fallback",
+        "packages/a/jest.e2e.config.js"
+      ]
+    ],
     "unaccounted_changed_files": null,
-    "fallback_triggered": false
+    "fallback_triggered": true
   },
   {
     "case": "lone-own-folder-in-package-alone .no-mistakes.yml packages/a/src/login.js",
@@ -504,9 +509,14 @@ source: crates/no-mistakes/tests/cli_jest_project_forms.rs
         ]
       }
     ],
-    "warnings": [],
+    "warnings": [
+      [
+        "test-config-fallback",
+        "packages/a/jest.e2e.config.js"
+      ]
+    ],
     "unaccounted_changed_files": null,
-    "fallback_triggered": false
+    "fallback_triggered": true
   },
   {
     "case": "lone-own-folder-in-package-default .no-mistakes.yml packages/a/src/login.js",
@@ -528,8 +538,26 @@ source: crates/no-mistakes/tests/cli_jest_project_forms.rs
       {
         "test_file": "examples/a/sum.test.js",
         "runs": [
-          "--config jest.config.js examples/a/sum.test.js",
           "--config jest.config.js --selectProjects example-a --runTestsByPath examples/a/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [
+      [
+        "test-config-fallback",
+        "examples/a/jest.config.js"
+      ]
+    ],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": true
+  },
+  {
+    "case": "nested-projects-under-root-setup .no-mistakes.yml setup.js",
+    "selected": [
+      {
+        "test_file": "src/sum.test.js",
+        "runs": [
+          "--config jest.config.js src/sum.test.js"
         ]
       }
     ],
@@ -552,8 +580,13 @@ source: crates/no-mistakes/tests/cli_jest_project_forms.rs
         ]
       }
     ],
-    "warnings": [],
+    "warnings": [
+      [
+        "test-config-fallback",
+        "jest.config.js"
+      ]
+    ],
     "unaccounted_changed_files": null,
-    "fallback_triggered": false
+    "fallback_triggered": true
   }
 ]

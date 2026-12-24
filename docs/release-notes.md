@@ -53,6 +53,24 @@ review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
 
+### Jest `projects` gaps can fail a strict test plan
+
+`no-mistakes tests plan jest --unresolved-config error` can now exit 2 where it
+previously exited 0, without a configuration change. A plan reports these gaps:
+
+- A config listed in `projects` has its own `projects`, which Jest ignores. List
+  it in `tests.jest.configs`. See the
+  [saved example](../fixtures/test-plan/jest-project-forms/nested-projects-lost).
+- An inline project's `rootDir`, relative or `<rootDir>/…`, names no folder with
+  a file. Correct the path or remove the project. See the
+  [relative](../fixtures/test-plan/jest-project-forms/missing-root-dir) and
+  [`<rootDir>`](../fixtures/test-plan/jest-project-forms/missing-root-dir-token)
+  examples.
+- A config in a package folder has `projects: ['<rootDir>']` and is not the
+  folder's default config, so its printed command cannot run it from the plan
+  root. Remove `projects` from it. See the
+  [saved example](../fixtures/test-plan/jest-project-forms/lone-own-folder-in-package).
+
 ## Checks that can start reporting
 
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)

@@ -8,6 +8,7 @@ pub use crate::codebase::testing_analysis::project_filter::{
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
+/// The tests that rules judge as part of this project.
 pub(crate) fn compile_project_filter(project: &ConfigProject) -> anyhow::Result<ProjectTestFilter> {
     let filter = ProjectTestFilter::from_patterns(&project.include, &project.exclude)?;
     if !project.matcher_warnings.is_empty()
@@ -26,17 +27,18 @@ pub(crate) fn compile_project_filter(project: &ConfigProject) -> anyhow::Result<
 }
 
 /// Like `compile_project_filter`, with the tests that an unread config can also own.
-/// Only the tests it certainly owns are confirmed.
+/// Only the tests it certainly owns are confirmed. For plans, which may be too broad.
 pub(crate) fn compile_candidate_filter(
     project: &ConfigProject,
 ) -> anyhow::Result<ProjectTestFilter> {
+    use crate::integration_tests::project_config::build_globset;
+    let filter = compile_project_filter(project)?;
     if project.unproven_include.is_empty() {
-        return compile_project_filter(project);
+        return Ok(filter);
     }
-    let filter = ProjectTestFilter::from_patterns(&project.possible_include(), &project.exclude)?;
-    let proven =
-        crate::integration_tests::project_config::build_globset(&project.proven_include())?;
-    Ok(filter.with_confirmed_include(proven))
+    Ok(filter
+        .with_possible(build_globset(&project.unproven_include)?)
+        .with_confirmed_include(build_globset(&project.proven_include())?))
 }
 
 pub(super) fn swift_exclusions(

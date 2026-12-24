@@ -61,8 +61,8 @@ pub(super) fn exported_config(
         (Some(unread), Some(object)) if !unread.read && !is_vitest_project_array_path(ctx.path) => {
             possible::from_preset(unread, object, scope, ctx).map(Some)
         }
-        // Without an object, nothing but the default patterns found these tests before.
-        (Some(config), None) => Ok(Some(possible::with_unread_entry(config))),
+        // Without an object, only the default patterns can find the tests of an unread entry.
+        (Some(config), None) => Ok(Some(possible::without_object(config))),
         (config, _) => Ok(config),
     }
 }
@@ -149,6 +149,7 @@ fn read_call(
     if let (Some((calls::Role::Define, direct)), [argument]) = (role, call.arguments.as_slice()) {
         if let Some(argument) = argument.as_expression() {
             let mut config = read(argument, want, scope, ctx)?;
+            config.plain_callback = callback::returns_literal(argument);
             if !direct {
                 obscure_deadlines(&mut config.options, expression.span(), ctx);
             }
@@ -165,8 +166,9 @@ fn read_call(
         if let Some(object) = object.filter(|object| selects_tests(object, &ctx.bindings)) {
             let mut config = read_object(object, scope, ctx)?;
             obscure_deadlines(&mut config.options, expression.span(), ctx);
-            // Here the call only gives a part of the config, which can hold more.
-            if want == Want::Object && config.read {
+            // The call can add a base, which a part of a config must not hide.
+            let adds = want == Want::Object || calls::runs_repository_code(&call.callee, ctx);
+            if adds && config.read {
                 config.mark_incomplete(expression.span().start);
             }
             return Ok(config);

@@ -336,7 +336,9 @@ projects" with the config and line, and `check` lists the config under
   such as `createBase({ environment: 'jsdom' })`. A function in the repository is
   followed. An object with config fields that is passed to an outside function,
   as in `withPreset({ test: { ... } })`, is read, and is still reported when the
-  call is only a part of the config. An exported config such as
+  call is only a part of the config. When a function in the repository gets such an
+  object, the object is read and the config is always reported, because the function
+  can add a shared base. Export `mergeConfig(base, { ... })` instead. An exported config such as
   `export default createConfig({ environment: 'jsdom' })` stays planned with its
   `--config`, for every test that Vitest's default `include` matches below it.
   So does a package config that is not read, when another entry of `projects` or
@@ -354,8 +356,11 @@ projects" with the config and line, and `check` lists the config under
   `fileURLToPath(new URL('./client', import.meta.url))`. `process.cwd()` is not read;
 - a config or array that a later statement may change, such as
   `config.test.include.push(...)`, `delete config.test.exclude` or
-  `tune(config)`. Writes to fields that do not select tests, such as
-  `config.test.reporters`, and `console` or `JSON` calls are fine. So are
+  `tune(config)`, also in the module of an imported `projects` entry, and
+  `base.include = [...]` when the config spreads `base`. Writes to fields that do not select tests, such as
+  `config.test.reporters`, and `console` or `JSON` calls are fine. So are calls that
+  only give a `const` its value, such as `configDefaults.exclude.concat([...])` or
+  an imported helper, but not `const count = include.push(...)`. So are
   statements that only use `process`, `__dirname`, `__filename`, Node's `path` and
   `url` modules, or a `const` string, number or path, such as
   `process.env.TZ = 'UTC'` or `dotenv.config({ path: path.resolve(__dirname, '.env') })`.
@@ -367,7 +372,9 @@ projects" with the config and line, and `check` lists the config under
 The parts that were read still apply. When `include` or `root` is not read, a plan
 also keeps every test that Vitest's default `include` matches, so it can be too
 broad but does not lose those tests. Rules and integration suites judge only the
-patterns that were read. A parameter in another field, such as `define`,
+patterns that were read, and none when `root` was not read. The exception is a plain
+object or `defineConfig(() => ({ ... }))`: with an unread `root` it is still judged as
+if the config's own folder were the root, and it is reported. A parameter in another field, such as `define`,
 `test.env` or `test.retry`, changes nothing, also inside an entry of `projects`.
 An `exclude` list entry that is not
 read only keeps the selection broader.

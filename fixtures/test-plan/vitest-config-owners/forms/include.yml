@@ -22,3 +22,7 @@ rules:
       targets:
         - global: setTimeout
       unknownCalls: ignore
+  - rule: integration-test-no-mocks
+    scope: repository
+    tests:
+      vitest: [unit]

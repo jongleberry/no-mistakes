@@ -1,6 +1,7 @@
 use super::rules::{FINITE_SET_CONSISTENCY, VITEST_CI_PATH_COVERAGE, VITEST_PROJECT_MAPPING};
 use super::{next_config, Path, PathBuf, PreparedFilesystemRuleInputs, Result, RuleFinding};
 use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::rules::integration_test_no_mocks;
 use crate::codebase::rules::vitest_project_catalog::record_unresolved_vitest_projects;
 use crate::codebase::rules::PreparedVitestProjectCatalog;
 
@@ -64,6 +65,12 @@ pub(super) fn report_unresolved_vitest(
     catalog: Option<&PreparedVitestProjectCatalog>,
     session: &AnalysisSession,
 ) {
+    if consumer == integration_test_no_mocks::RULE_ID {
+        if let Some(unread) = integration_test_no_mocks::unread_vitest_configs(config) {
+            record_unresolved_vitest_projects(session, consumer, unread);
+        }
+        return;
+    }
     let Some(catalog) = catalog else {
         return;
     };

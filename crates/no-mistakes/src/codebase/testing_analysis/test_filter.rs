@@ -156,7 +156,7 @@ impl TestFileFilter {
                 continue;
             }
             if suite.matches_exclude(rel_path) {
-                excluded_by_matching_suite = true;
+                excluded_by_matching_suite |= suite.filter.rules_out(rel_path);
             } else {
                 return Some(true);
             }

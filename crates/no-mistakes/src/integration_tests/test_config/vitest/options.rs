@@ -40,6 +40,9 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) unread_include: bool,
     /// `root` is not proven, so the patterns can belong to another folder.
     pub(in crate::integration_tests::test_config) unread_root: bool,
+    /// Rules judge only the proven patterns. Without it, an unread `root` counts as
+    /// the config's own folder, which holds for a plain config object only.
+    pub(in crate::integration_tests::test_config) proven_only: bool,
 }
 
 impl Options {

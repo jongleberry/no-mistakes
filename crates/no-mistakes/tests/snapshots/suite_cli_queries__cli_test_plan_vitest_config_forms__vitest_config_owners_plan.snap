@@ -2,6 +2,36 @@
 source: crates/no-mistakes/tests/cli_test_plan_vitest_config_forms.rs
 expression: text
 ---
+## callback-plain-root
+src/heavy.ts: fallback=true
+  --config vitest.callback-plain-root.config.ts --project unit e2e/checkout.spec.ts
+  --config vitest.callback-plain-root.config.ts --project unit src/heavy.test.ts
+  dynamic-import e2e/checkout.spec.ts:0
+  test-config-fallback vitest.callback-plain-root.config.ts:6
+client/src/cart.ts: fallback=true
+  --config vitest.callback-plain-root.config.ts --project unit client/src/cart.test.ts
+  --config vitest.callback-plain-root.config.ts --project unit e2e/checkout.spec.ts
+  test-config-fallback vitest.callback-plain-root.config.ts:6
+packages/ui/src/label.ts: fallback=true
+  --config vitest.callback-plain-root.config.ts --project unit packages/ui/src/label.test.ts
+  test-config-fallback vitest.callback-plain-root.config.ts:6
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.callback-plain-root.config.ts:6
+## callback-root
+src/heavy.ts: fallback=true
+  --config vitest.callback-root.config.ts --project unit e2e/checkout.spec.ts
+  --config vitest.callback-root.config.ts --project unit src/heavy.test.ts
+  dynamic-import e2e/checkout.spec.ts:0
+  test-config-fallback vitest.callback-root.config.ts:6
+client/src/cart.ts: fallback=true
+  --config vitest.callback-root.config.ts --project unit client/src/cart.test.ts
+  --config vitest.callback-root.config.ts --project unit e2e/checkout.spec.ts
+  test-config-fallback vitest.callback-root.config.ts:6
+packages/ui/src/label.ts: fallback=true
+  --config vitest.callback-root.config.ts --project unit packages/ui/src/label.test.ts
+  test-config-fallback vitest.callback-root.config.ts:6
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.callback-root.config.ts:6
 ## include
 src/heavy.ts: fallback=true
   --config vitest.include.config.ts --project unit e2e/checkout.spec.ts
@@ -16,6 +46,10 @@ packages/ui/src/label.ts: fallback=true
   --config vitest.include.config.ts --project unit packages/ui/src/label.test.ts
   test-config-fallback vitest.include.config.ts:5
 vitest.setup.ts: fallback=true
+  --config vitest.include.config.ts --project unit client/src/cart.test.ts
+  --config vitest.include.config.ts --project unit client/src/checkout.test.ts
+  --config vitest.include.config.ts --project unit e2e/checkout.spec.ts
+  --config vitest.include.config.ts --project unit packages/ui/src/label.test.ts
   --config vitest.include.config.ts --project unit src/assistant.test.ts
   --config vitest.include.config.ts --project unit src/heavy.test.ts
   --config vitest.include.config.ts --project unit src/reports.test.ts
@@ -31,6 +65,12 @@ packages/ui/src/label.ts: fallback=true
   --config vitest.include-only-unread.config.ts --project unit packages/ui/src/label.test.ts
   test-config-fallback vitest.include-only-unread.config.ts:5
 vitest.setup.ts: fallback=true
+  --config vitest.include-only-unread.config.ts --project unit client/src/cart.test.ts
+  --config vitest.include-only-unread.config.ts --project unit client/src/checkout.test.ts
+  --config vitest.include-only-unread.config.ts --project unit packages/ui/src/label.test.ts
+  --config vitest.include-only-unread.config.ts --project unit src/assistant.test.ts
+  --config vitest.include-only-unread.config.ts --project unit src/heavy.test.ts
+  --config vitest.include-only-unread.config.ts --project unit src/reports.test.ts
   test-config-fallback vitest.include-only-unread.config.ts:5
 ## include-read
 src/heavy.ts: fallback=false
@@ -44,10 +84,48 @@ packages/ui/src/label.ts: fallback=false
   --config vitest.include-read.config.ts --project unit packages/ui/src/label.test.ts
 vitest.setup.ts: fallback=false
   --config vitest.include-read.config.ts --project unit client/src/cart.test.ts
+  --config vitest.include-read.config.ts --project unit client/src/checkout.test.ts
   --config vitest.include-read.config.ts --project unit packages/ui/src/label.test.ts
   --config vitest.include-read.config.ts --project unit src/assistant.test.ts
   --config vitest.include-read.config.ts --project unit src/heavy.test.ts
   --config vitest.include-read.config.ts --project unit src/reports.test.ts
+## include-written
+src/heavy.ts: fallback=true
+  --config vitest.include-written.config.ts --project unit src/heavy.test.ts
+  test-config-fallback vitest.include-written.config.ts:16
+client/src/cart.ts: fallback=true
+  test-config-fallback vitest.include-written.config.ts:16
+packages/ui/src/label.ts: fallback=true
+  --config vitest.include-written.config.ts --project unit packages/ui/src/label.test.ts
+  test-config-fallback vitest.include-written.config.ts:16
+vitest.setup.ts: fallback=true
+  --config vitest.include-written.config.ts --project unit packages/ui/src/label.test.ts
+  --config vitest.include-written.config.ts --project unit src/assistant.test.ts
+  --config vitest.include-written.config.ts --project unit src/heavy.test.ts
+  --config vitest.include-written.config.ts --project unit src/reports.test.ts
+  test-config-fallback vitest.include-written.config.ts:16
+## merge-root
+src/heavy.ts: fallback=true
+  --config vitest.merge-root.config.ts --project unit e2e/checkout.spec.ts
+  --config vitest.merge-root.config.ts --project unit src/heavy.test.ts
+  dynamic-import e2e/checkout.spec.ts:0
+  test-config-fallback vitest.merge-root.config.ts:7
+client/src/cart.ts: fallback=true
+  --config vitest.merge-root.config.ts --project unit client/src/cart.test.ts
+  --config vitest.merge-root.config.ts --project unit e2e/checkout.spec.ts
+  test-config-fallback vitest.merge-root.config.ts:7
+packages/ui/src/label.ts: fallback=true
+  --config vitest.merge-root.config.ts --project unit packages/ui/src/label.test.ts
+  test-config-fallback vitest.merge-root.config.ts:7
+vitest.setup.ts: fallback=true
+  --config vitest.merge-root.config.ts --project unit client/src/cart.test.ts
+  --config vitest.merge-root.config.ts --project unit client/src/checkout.test.ts
+  --config vitest.merge-root.config.ts --project unit e2e/checkout.spec.ts
+  --config vitest.merge-root.config.ts --project unit packages/ui/src/label.test.ts
+  --config vitest.merge-root.config.ts --project unit src/assistant.test.ts
+  --config vitest.merge-root.config.ts --project unit src/heavy.test.ts
+  --config vitest.merge-root.config.ts --project unit src/reports.test.ts
+  test-config-fallback vitest.merge-root.config.ts:7
 ## projects
 src/heavy.ts: fallback=true
   --config vitest.projects.config.ts --project browser e2e/checkout.spec.ts
@@ -62,6 +140,10 @@ packages/ui/src/label.ts: fallback=true
   --config vitest.projects.config.ts --project client packages/ui/src/label.test.ts
   test-config-fallback vitest.projects.config.ts:7
 vitest.setup.ts: fallback=true
+  --config vitest.projects.config.ts --project client client/src/cart.test.ts
+  --config vitest.projects.config.ts --project client client/src/checkout.test.ts
+  --config vitest.projects.config.ts --project browser e2e/checkout.spec.ts
+  --config vitest.projects.config.ts --project client packages/ui/src/label.test.ts
   --config vitest.projects.config.ts --project client src/assistant.test.ts
   --config vitest.projects.config.ts --project client src/heavy.test.ts
   --config vitest.projects.config.ts --project client src/reports.test.ts

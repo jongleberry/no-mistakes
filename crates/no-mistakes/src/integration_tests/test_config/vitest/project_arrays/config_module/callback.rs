@@ -1,6 +1,7 @@
 //! Reads the config a callback returns. A callback can branch on `mode` and can
 //! change module values first, so only names it leaves alone count as proven.
 use super::{objects, obscure_deadlines, read, shared, Config, Ctx, Scope, Want};
+use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared_project_arrays::ModuleScope;
 use anyhow::Result;
 use oxc_ast::ast::{
@@ -15,11 +16,16 @@ mod selecting;
 
 /// Names whose value the caller or the callback body decides at runtime.
 #[derive(Clone, Default)]
-pub(super) struct Unstable(BTreeSet<String>);
+pub(super) struct Unstable {
+    names: BTreeSet<String>,
+    /// The ones that can hold a field that selects tests, although their first value
+    /// has none: `const base = {}; base.include = ['...']`.
+    spreads: BTreeSet<String>,
+}
 
 impl Unstable {
     pub(super) fn of_module(program: &Program<'_>, ctx: &Ctx<'_, '_>) -> Self {
-        Self(effects::changed_by_module(program, ctx))
+        effects::changed_by_module(program, ctx)
     }
 
     /// The first value of a changed name proves nothing about the later one.
@@ -28,12 +34,45 @@ impl Unstable {
     }
 
     pub(super) fn contains(&self, name: &str) -> bool {
-        self.0.contains(name)
+        self.names.contains(name)
     }
 
     /// Whether a field that selects tests reads one of these names.
     pub(super) fn changes(&self, object: &ObjectExpression<'_>, ctx: &Ctx<'_, '_>) -> bool {
-        !self.0.is_empty() && !self.0.is_disjoint(&selecting::selecting_names(object, ctx))
+        if self.names.is_empty() {
+            return false;
+        }
+        let used = selecting::selecting_names(object, ctx);
+        !self.names.is_disjoint(&used.names) || !self.spreads.is_disjoint(&used.spreads)
+    }
+
+    fn extend(&mut self, other: Self) {
+        self.names.extend(other.names);
+        self.spreads.extend(other.spreads);
+    }
+}
+
+/// Whether this is `() => ({ ... })`, or a function with only such a `return`.
+pub(super) fn returns_literal(callback: &Expression<'_>) -> bool {
+    let is_literal = |value: &Expression<'_>| {
+        matches!(unwrap_ts_wrappers(value), Expression::ObjectExpression(_))
+    };
+    let returns = |body: &FunctionBody<'_>| {
+        matches!(body.statements.as_slice(), [Statement::ReturnStatement(statement)]
+            if statement.argument.as_ref().is_some_and(is_literal))
+    };
+    match unwrap_ts_wrappers(callback) {
+        Expression::ArrowFunctionExpression(arrow) => {
+            !arrow.params.has_parameter()
+                && match &arrow.body {
+                    ArrowFunctionBody::FunctionBody(body) => returns(body),
+                    body => is_literal(body.to_expression()),
+                }
+        }
+        Expression::FunctionExpression(function) => {
+            !function.params.has_parameter() && function.body.as_deref().is_some_and(returns)
+        }
+        _ => false,
     }
 }
 
@@ -96,12 +135,13 @@ fn read_return(
     scope: Scope<'_, '_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Config> {
-    let mut unstable = Unstable(BTreeSet::from(["arguments".to_owned()]));
+    let mut unstable = Unstable::default();
+    unstable.names.insert("arguments".to_owned());
     let patterns = params.items.iter().map(|item| &item.pattern);
     let rest = params.rest.iter().map(|rest| &rest.rest.argument);
     for pattern in patterns.chain(rest) {
         for identifier in pattern.get_binding_identifiers() {
-            unstable.0.insert(identifier.name.to_string());
+            unstable.names.insert(identifier.name.to_string());
         }
     }
     let mut bindings = ctx.bindings.clone();
@@ -112,17 +152,17 @@ fn read_return(
     // A destructured or unset local has no value to read.
     let unset = declared.into_iter().flatten();
     unstable
-        .0
+        .names
         .extend(unset.filter(|name| !locals.contains_key(name)));
-    for name in unstable.0.iter().chain(locals.keys()) {
+    for name in unstable.names.iter().chain(locals.keys()) {
         bindings.remove(name);
         imports.remove(name);
         functions.remove(name);
     }
-    let outer = scope.unstable.0.iter().cloned();
-    unstable
-        .0
-        .extend(outer.filter(|name| !locals.contains_key(name)));
+    let mut outer = scope.unstable.clone();
+    outer.names.retain(|name| !locals.contains_key(name));
+    outer.spreads.retain(|name| !locals.contains_key(name));
+    unstable.extend(outer);
     bindings.extend(locals);
     let mut scoped = Ctx {
         is_test_object: ctx.is_test_object,
@@ -143,7 +183,7 @@ fn read_return(
         reassigned: ctx.reassigned.clone(),
     };
     if let Some(body) = body {
-        unstable.0.extend(effects::changed_names(body, &scoped));
+        unstable.extend(effects::changed_names(body, &scoped));
         unstable.forget(&mut scoped);
     }
     let scope = Scope {

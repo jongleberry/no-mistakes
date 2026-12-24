@@ -1,11 +1,11 @@
 use super::super::calls;
 use super::objects::config_root::node_function;
-use super::Ctx;
+use super::{Ctx, Unstable};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, CallExpression, Expression,
-    Function, FunctionBody, IdentifierReference, NewExpression, ObjectProperty, Program,
-    ReturnStatement, Statement, UnaryExpression, UnaryOperator, UpdateExpression,
+    Function, FunctionBody, IdentifierReference, NewExpression, ObjectProperty, Program, Statement,
+    StaticMemberExpression, UnaryExpression, UnaryOperator, UpdateExpression,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -13,6 +13,8 @@ use std::collections::BTreeSet;
 
 mod constants;
 pub(super) mod fields;
+mod returns;
+pub(super) use returns::return_count;
 
 /// Every name an expression reads, through local values and functions too.
 pub(super) fn mentioned<'a>(value: &Expression<'a>, ctx: &Ctx<'a, '_>) -> BTreeSet<String> {
@@ -25,44 +27,48 @@ pub(super) fn mentioned<'a>(value: &Expression<'a>, ctx: &Ctx<'a, '_>) -> BTreeS
 }
 
 /// Names that a statement of the module changes after it declares them.
-pub(super) fn changed_by_module(program: &Program<'_>, ctx: &Ctx<'_, '_>) -> BTreeSet<String> {
-    let mut effects = Effects(Mentions {
-        names: BTreeSet::new(),
+pub(super) fn changed_by_module(program: &Program<'_>, ctx: &Ctx<'_, '_>) -> Unstable {
+    let statements = program.body.iter();
+    changed(
+        statements.filter(|item| !item.is_module_declaration() && !item.is_declaration()),
         ctx,
-    });
-    for statement in &program.body {
-        if !statement.is_module_declaration() && !statement.is_declaration() {
-            effects.visit_statement(statement);
-        }
-    }
-    without_constants(effects.0.names, ctx)
+    )
 }
 
 /// Declared names that a call or an assignment before the `return` can change.
-pub(super) fn changed_names<'a>(body: &FunctionBody<'a>, ctx: &Ctx<'a, '_>) -> BTreeSet<String> {
-    let mut effects = Effects(Mentions {
-        names: BTreeSet::new(),
+pub(super) fn changed_names<'a>(body: &FunctionBody<'a>, ctx: &Ctx<'a, '_>) -> Unstable {
+    let statements = body.statements.iter();
+    changed(
+        statements.take_while(|item| !matches!(item, Statement::ReturnStatement(_))),
         ctx,
-    });
-    for statement in &body.statements {
-        if matches!(statement, Statement::ReturnStatement(_)) {
-            break;
+    )
+}
+
+fn changed<'s, 'a: 's>(
+    statements: impl Iterator<Item = &'s Statement<'a>> + Clone,
+    ctx: &Ctx<'a, '_>,
+) -> Unstable {
+    let names = |spreads| {
+        let mut effects = Effects {
+            mentions: Mentions {
+                names: BTreeSet::new(),
+                ctx,
+            },
+            spreads,
+            initializer: false,
+        };
+        for statement in statements.clone() {
+            effects.initializer = matches!(statement, Statement::VariableDeclaration(_));
+            effects.visit_statement(statement);
         }
-        effects.visit_statement(statement);
+        let mut names = effects.mentions.names;
+        names.retain(|name| !constants::is_constant(name, ctx));
+        names
+    };
+    Unstable {
+        names: names(false),
+        spreads: names(true),
     }
-    without_constants(effects.0.names, ctx)
-}
-
-fn without_constants(mut names: BTreeSet<String>, ctx: &Ctx<'_, '_>) -> BTreeSet<String> {
-    names.retain(|name| !constants::is_constant(name, ctx));
-    names
-}
-
-/// `return` statements of this function, without those of nested functions.
-pub(super) fn return_count(body: &FunctionBody<'_>) -> usize {
-    let mut returns = Returns(0);
-    walk::walk_function_body(&mut returns, body);
-    returns.0
 }
 
 struct Mentions<'a, 'c, 'r> {
@@ -90,53 +96,90 @@ impl<'a> Visit<'a> for Mentions<'a, '_, '_> {
     }
 }
 
-struct Effects<'a, 'c, 'r>(Mentions<'a, 'c, 'r>);
+struct Effects<'a, 'c, 'r> {
+    mentions: Mentions<'a, 'c, 'r>,
+    /// Look for names that the config spreads: only a write to a field that selects
+    /// tests matters there.
+    spreads: bool,
+    /// Inside the first value of a local. An imported function called there gives a
+    /// value; it is not taken to change its arguments.
+    initializer: bool,
+}
+
+impl<'a> Effects<'a, '_, '_> {
+    fn keeps_tests(&self, value: &Expression<'a>) -> bool {
+        matches!(unwrap_ts_wrappers(value), Expression::StaticMemberExpression(member)
+            if self.member_keeps_tests(member))
+    }
+
+    fn member_keeps_tests(&self, member: &StaticMemberExpression<'a>) -> bool {
+        fields::member_keeps_tests(member, self.mentions.ctx)
+            || (self.spreads && !fields::member_selects(member))
+    }
+
+    fn only_reads(&self, callee: &Expression<'a>) -> bool {
+        let ctx = self.mentions.ctx;
+        let imported = matches!(callee, Expression::Identifier(name)
+            if ctx.imports.contains_key(name.name.as_str()));
+        (self.initializer && imported)
+            || fields::only_reads(callee, ctx)
+            || node_function(callee, ctx).is_some()
+    }
+}
 
 impl<'a> Visit<'a> for Effects<'a, '_, '_> {
+    fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {
+        let initializer = std::mem::take(&mut self.initializer);
+        walk::walk_function(self, function, flags);
+        self.initializer = initializer;
+    }
+
+    fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        let initializer = std::mem::take(&mut self.initializer);
+        walk::walk_arrow_function_expression(self, arrow);
+        self.initializer = initializer;
+    }
+
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if calls::role(&call.callee, None, self.0.ctx).is_some() {
+        if calls::role(&call.callee, None, self.mentions.ctx).is_some() {
             return walk::walk_arguments(self, &call.arguments);
         }
-        // Node's `path` and `url` functions only read their arguments.
-        if fields::only_reads(&call.callee, self.0.ctx)
-            || node_function(&call.callee, self.0.ctx).is_some()
-        {
+        if self.only_reads(&call.callee) {
             return walk::walk_arguments(self, &call.arguments);
         }
         // A call cannot change the imported binding that it runs.
         match &call.callee {
-            Expression::StaticMemberExpression(method)
-                if fields::keeps_tests(&method.object, self.0.ctx) => {}
+            Expression::StaticMemberExpression(method) if self.keeps_tests(&method.object) => {}
             Expression::Identifier(callee)
-                if self.0.ctx.imports.contains_key(callee.name.as_str()) => {}
-            callee => self.0.visit_expression(callee),
+                if self.mentions.ctx.imports.contains_key(callee.name.as_str()) => {}
+            callee => self.mentions.visit_expression(callee),
         }
         for argument in &call.arguments {
             match argument.as_expression() {
-                Some(value) if fields::keeps_tests(value, self.0.ctx) => {}
-                _ => self.0.visit_argument(argument),
+                Some(value) if self.keeps_tests(value) => {}
+                _ => self.mentions.visit_argument(argument),
             }
         }
     }
 
     fn visit_new_expression(&mut self, expression: &NewExpression<'a>) {
-        self.0.visit_arguments(&expression.arguments);
+        self.mentions.visit_arguments(&expression.arguments);
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         if let AssignmentTarget::StaticMemberExpression(member) = &assignment.left {
-            if fields::member_keeps_tests(member, self.0.ctx)
+            if self.member_keeps_tests(member)
                 || fields::is_export(member)
-                || constants::is_process(&member.object, self.0.ctx)
+                || constants::is_process(&member.object, self.mentions.ctx)
             {
                 return self.visit_expression(&assignment.right);
             }
         }
-        self.0.visit_assignment_expression(assignment);
+        self.mentions.visit_assignment_expression(assignment);
     }
 
     fn visit_update_expression(&mut self, update: &UpdateExpression<'a>) {
-        self.0.visit_update_expression(update);
+        self.mentions.visit_update_expression(update);
     }
 
     fn visit_unary_expression(&mut self, unary: &UnaryExpression<'a>) {
@@ -144,19 +187,8 @@ impl<'a> Visit<'a> for Effects<'a, '_, '_> {
             return walk::walk_unary_expression(self, unary);
         }
         match unwrap_ts_wrappers(&unary.argument) {
-            Expression::StaticMemberExpression(member)
-                if fields::member_keeps_tests(member, self.0.ctx) => {}
-            removed => self.0.visit_expression(removed),
+            Expression::StaticMemberExpression(member) if self.member_keeps_tests(member) => {}
+            removed => self.mentions.visit_expression(removed),
         }
     }
-}
-
-struct Returns(usize);
-
-impl<'a> Visit<'a> for Returns {
-    fn visit_return_statement(&mut self, _statement: &ReturnStatement<'a>) {
-        self.0 += 1;
-    }
-    fn visit_function(&mut self, _function: &Function<'a>, _flags: ScopeFlags) {}
-    fn visit_arrow_function_expression(&mut self, _arrow: &ArrowFunctionExpression<'a>) {}
 }

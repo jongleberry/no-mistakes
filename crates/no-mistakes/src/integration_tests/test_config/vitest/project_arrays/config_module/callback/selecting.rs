@@ -4,7 +4,7 @@
 use super::super::calls;
 use super::effects::{fields::is_exclude_list, mentioned};
 use super::objects::spread_keys::{may_set, ROOT_KEYS, TEST_KEYS};
-use super::{shared, Ctx};
+use super::{shared, Ctx, Unstable};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrayExpressionElement, ArrowFunctionBody, Expression, FunctionBody, ObjectExpression,
@@ -35,22 +35,25 @@ impl Place {
     }
 }
 
-pub(super) fn selecting_names<'a>(
-    config: &'a ObjectExpression<'a>,
-    ctx: &Ctx<'a, '_>,
-) -> BTreeSet<String> {
+pub(super) fn selecting_names<'a>(config: &'a ObjectExpression<'a>, ctx: &Ctx<'a, '_>) -> Unstable {
     let mut selecting = Selecting {
         names: BTreeSet::new(),
+        spreads: BTreeSet::new(),
         followed: BTreeSet::new(),
         locals: BTreeMap::new(),
         ctx,
     };
     selecting.object(config, Place::Config);
-    selecting.names
+    Unstable {
+        names: selecting.names,
+        spreads: selecting.spreads,
+    }
 }
 
 struct Selecting<'a, 'c, 'r> {
     names: BTreeSet<String>,
+    /// Spread objects whose first value sets no field that selects tests.
+    spreads: BTreeSet<String>,
     followed: BTreeSet<(String, Place)>,
     /// Values declared inside the callback of a project entry.
     locals: BTreeMap<String, &'a Expression<'a>>,
@@ -64,6 +67,8 @@ impl<'a> Selecting<'a, '_, '_> {
                 ObjectPropertyKind::SpreadProperty(spread) => {
                     if place.can_come_from(&spread.argument, self.ctx) {
                         self.value(&spread.argument, place);
+                    } else {
+                        self.spread(&spread.argument);
                     }
                 }
                 // A computed key that is not read is reported on its own.
@@ -79,6 +84,35 @@ impl<'a> Selecting<'a, '_, '_> {
                 }
                 _ => {}
             }
+        }
+    }
+
+    fn spread(&mut self, value: &Expression<'a>) {
+        match unwrap_ts_wrappers(value) {
+            Expression::Identifier(identifier) => {
+                let name = identifier.name.as_str();
+                let local = self.locals.get(name).copied();
+                let bound = local.or_else(|| self.ctx.bindings.get(name).copied());
+                if self.spreads.insert(name.to_owned()) {
+                    bound.into_iter().for_each(|bound| self.spread(bound));
+                }
+            }
+            Expression::ConditionalExpression(choice) => {
+                self.spread(&choice.consequent);
+                self.spread(&choice.alternate);
+            }
+            Expression::LogicalExpression(logical) => {
+                self.spread(&logical.left);
+                self.spread(&logical.right);
+            }
+            Expression::ObjectExpression(object) => {
+                for property in &object.properties {
+                    if let ObjectPropertyKind::SpreadProperty(spread) = property {
+                        self.spread(&spread.argument);
+                    }
+                }
+            }
+            _ => {}
         }
     }
 

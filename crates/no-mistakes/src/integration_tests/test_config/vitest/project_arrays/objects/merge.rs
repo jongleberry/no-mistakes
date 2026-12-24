@@ -48,6 +48,7 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
     }
     base.nested_test_scope |= next.nested_test_scope;
     base.incomplete_projects |= next.incomplete_projects;
+    base.proven_only |= next.proven_only;
     base.hidden_fields |= next.hidden_fields;
     base.replaced_fields |= next.replaced_fields;
 }

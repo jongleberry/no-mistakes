@@ -117,7 +117,10 @@ fn to_project(
 ) -> ConfigProject {
     let config_dir = options.config_base.as_deref().unwrap_or(config_dir);
     let unproven_include = options.unproven_include();
-    let include = options.include.unwrap_or_else(default_include);
+    let mut include = options.include.unwrap_or_else(default_include);
+    if options.proven_only {
+        include.retain(|pattern| !unproven_include.contains(pattern));
+    }
     let project_root = options
         .root
         .as_deref()

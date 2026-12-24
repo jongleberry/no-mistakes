@@ -38,13 +38,7 @@ pub fn check_with_prepared_facts_catalog_and_session(
     crate::codebase::rules::record_unresolved_vitest_projects(
         session,
         "integration",
-        &config::unread_vitest_configs(
-            root,
-            config,
-            &runner_configs,
-            &prepared_runner_configs,
-            shared,
-        )?,
+        &config::unread_vitest_configs(root, config, &runner_configs, &prepared_runner_configs)?,
     );
 
     let analyses: std::collections::BTreeMap<std::path::PathBuf, types::FileAnalysis> = shared

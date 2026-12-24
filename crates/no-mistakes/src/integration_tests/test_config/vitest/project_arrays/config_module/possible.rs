@@ -29,6 +29,7 @@ pub(super) fn from_preset(
 pub(in crate::integration_tests::test_config::vitest) fn unread_config() -> Options {
     let mut options = Options::default();
     mark(&mut options);
+    options.proven_only = true;
     options
 }
 
@@ -42,13 +43,16 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn keep_un
     for entry in entries {
         if entry.unresolved_entry && entry.standalone_config_path.is_some() {
             entry.unresolved_entry = false;
+            entry.proven_only = true;
             mark(entry);
         }
     }
 }
 
-/// Next to entries that were read, an unread entry of `projects` would lose its tests.
-pub(super) fn with_unread_entry(mut config: Config) -> Config {
+/// A config whose object is behind a merge, an import or a callback. Next to entries
+/// that were read, an unread entry of `projects` would lose its tests.
+pub(super) fn without_object(mut config: Config) -> Config {
+    config.options.proven_only = !config.plain_callback;
     let entries = &mut config.projects.options;
     let read = entries.iter().any(|entry| !entry.unresolved_entry);
     // An unread config file keeps the tests below its own folder.

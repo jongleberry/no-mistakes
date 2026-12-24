@@ -81,6 +81,7 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
     if options.root.is_none() && !options.unread_root {
         options.root = inherited.root;
         options.unread_root = inherited.unread_root;
+        options.proven_only |= inherited.proven_only;
     }
     if options.include.is_none() {
         options.include = inherited.include;

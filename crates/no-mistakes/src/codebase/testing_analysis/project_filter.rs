@@ -4,6 +4,8 @@ use globset::{Glob, GlobSet, GlobSetBuilder};
 #[derive(Clone)]
 pub struct ProjectTestFilter {
     include: GlobSet,
+    /// Tests that an unread config can also own.
+    possible: Option<GlobSet>,
     exclude: Option<GlobSet>,
     confirmed_include: Option<GlobSet>,
 }
@@ -12,13 +14,14 @@ impl ProjectTestFilter {
     pub(crate) fn from_patterns(include: &[String], exclude: &[String]) -> Result<Self> {
         Ok(Self {
             include: compile_globset(include)?,
+            possible: None,
             confirmed_include: None,
             exclude: compile_optional_globset(exclude)?,
         })
     }
 
     pub fn is_match(&self, rel_path: &str) -> bool {
-        self.include.is_match(rel_path)
+        self.includes(rel_path)
             && self
                 .exclude
                 .as_ref()
@@ -27,6 +30,21 @@ impl ProjectTestFilter {
 
     pub fn includes(&self, rel_path: &str) -> bool {
         self.include.is_match(rel_path)
+            || self
+                .possible
+                .as_ref()
+                .is_some_and(|possible| possible.is_match(rel_path))
+    }
+
+    /// Whether this exclusion says that the file is no test. For a file that the
+    /// project only possibly owns, it does not.
+    pub(crate) fn rules_out(&self, rel_path: &str) -> bool {
+        self.include.is_match(rel_path) && self.excludes(rel_path)
+    }
+
+    pub(crate) fn with_possible(mut self, patterns: GlobSet) -> Self {
+        self.possible = Some(patterns);
+        self
     }
 
     pub(crate) fn with_confirmed_include(mut self, patterns: GlobSet) -> Self {

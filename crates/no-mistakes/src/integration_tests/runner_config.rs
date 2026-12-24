@@ -104,6 +104,19 @@ impl ParsedRunnerConfigs {
         analyses
     }
 
+    /// The Vitest configs behind the planned ones that were not fully read.
+    pub(crate) fn unread_vitest(
+        &self,
+        plan: &PreparedIntegrationRunnerConfigs,
+    ) -> BTreeMap<PathBuf, u32> {
+        plan.specs
+            .iter()
+            .filter(|spec| spec.framework == Framework::Vitest)
+            .filter_map(|spec| self.files.get(&spec.path))
+            .flat_map(|file| file.unresolved_vitest.clone())
+            .collect()
+    }
+
     pub(crate) fn projects_for(
         &self,
         plan: &PreparedIntegrationRunnerConfigs,

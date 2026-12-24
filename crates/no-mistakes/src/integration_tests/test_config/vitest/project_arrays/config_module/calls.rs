@@ -61,6 +61,38 @@ pub(super) fn role(
     (function.unwrap_or(local) == "mergeConfig").then_some((Role::Merge, false))
 }
 
+/// Whether this entry of `projects` is the result of a function of the repository.
+pub(super) fn wraps_config(entry: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+    matches!(unwrap_ts_wrappers(entry), Expression::CallExpression(call)
+        if role(&call.callee, None, ctx).is_none() && runs_repository_code(&call.callee, ctx))
+}
+
+/// Whether the callee is a function of the repository and not of a package. It can
+/// join its argument with a shared config that the call does not show.
+pub(super) fn runs_repository_code(callee: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+    let mut owner = unwrap_ts_wrappers(callee);
+    loop {
+        owner = unwrap_ts_wrappers(match owner {
+            Expression::StaticMemberExpression(member) => &member.object,
+            Expression::CallExpression(call) => &call.callee,
+            _ => break,
+        });
+    }
+    let Expression::Identifier(identifier) = owner else {
+        return true;
+    };
+    let name = identifier.name.as_str();
+    let bound = ctx.bindings.get(name).copied();
+    let required = bound.and_then(|bound| ctx.module_require_import(name, bound));
+    if required.is_none() && (bound.is_some() || ctx.functions.contains_key(name)) {
+        return true;
+    }
+    required
+        .or_else(|| ctx.imports.get(name).cloned())
+        .and_then(|import| ctx.resolver.resolve(&import.source, ctx.path))
+        .is_some_and(|path| !path.iter().any(|folder| folder == "node_modules"))
+}
+
 pub(super) fn is_public_merge(arguments: &[Argument<'_>]) -> bool {
     arguments.len() == 2
         || (arguments.len() == 3 && arguments[2].as_expression().is_some_and(parts::is_boolean))

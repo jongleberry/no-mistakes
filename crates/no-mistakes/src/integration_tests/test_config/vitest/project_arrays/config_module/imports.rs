@@ -24,6 +24,7 @@ pub(super) fn imported(
     let mut config = config.unwrap_or_else(|| Config::unread(span));
     // Report the import in the config the user runs, not a line of the other file.
     config.gap = config.gap.map(|_| span.start);
+    config.plain_callback = false;
     Ok(config)
 }
 

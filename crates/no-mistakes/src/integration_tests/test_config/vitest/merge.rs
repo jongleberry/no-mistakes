@@ -35,6 +35,7 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
         replaced_fields: root.replaced_fields || project.replaced_fields,
         unread_include: project.unread_include
             || (root.unread_include && project.include.is_none()),
+        proven_only: project.proven_only || (root.proven_only && !project.standalone_config),
         unread_root: project.unread_root || (root.unread_root && project.root.is_none()),
         concurrent,
         deadlines,

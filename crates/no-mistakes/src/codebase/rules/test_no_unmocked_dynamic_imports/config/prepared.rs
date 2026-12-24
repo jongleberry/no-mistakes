@@ -15,7 +15,7 @@ impl PreparedConfig {
         &self.test_filter
     }
 
-    /// Vitest configs whose setup files are not all known.
+    /// Vitest configs that were not fully read.
     pub(in super::super) fn unresolved_vitest(&self) -> &BTreeMap<PathBuf, u32> {
         &self.unresolved_vitest
     }

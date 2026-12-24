@@ -19,6 +19,8 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) struct Con
     pub(in crate::integration_tests::test_config::vitest::project_arrays) gap: Option<u32>,
     /// A call returned the config, so no single object of the source holds it.
     pub(super) called: bool,
+    /// `defineConfig(() => ({ ... }))`, which rules judge like a plain object.
+    pub(super) plain_callback: bool,
 }
 
 impl Config {
@@ -30,6 +32,7 @@ impl Config {
             partial: true,
             gap: None,
             called: false,
+            plain_callback: false,
         };
         config.mark_incomplete(span.start);
         config
@@ -57,6 +60,7 @@ impl Config {
             partial: false,
             gap: incomplete.then_some(offset),
             called: false,
+            plain_callback: false,
         }
     }
 
@@ -97,6 +101,7 @@ impl Config {
         base.deadline_extends = next.deadline_extends.or(base.deadline_extends.take());
         base.nested_test_scope |= next.nested_test_scope;
         base.incomplete_projects |= next.incomplete_projects;
+        base.proven_only |= next.proven_only;
         base.hidden_fields |= next.hidden_fields;
         base.replaced_fields |= next.replaced_fields;
     }
@@ -148,8 +153,8 @@ pub(super) fn read_merge(
     let proved = direct && calls::is_public_merge(&call.arguments);
     let count = if proved { 2 } else { call.arguments.len() };
     let mut merged: Option<Config> = None;
-    // Without the first argument there is no config to read. A later one that
-    // cannot be read leaves the config unread instead of failing the run.
+    // Later arguments are read leniently: what cannot be read marks the config
+    // incomplete instead of failing the run, and the other parts still apply.
     let mut scope = scope;
     for argument in call.arguments.iter().take(count) {
         let next = match argument.as_expression() {

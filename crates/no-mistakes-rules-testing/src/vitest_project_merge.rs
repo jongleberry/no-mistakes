@@ -23,10 +23,11 @@ pub struct ConfigProject<W, S, D, P> {
     /// root). `None` for explicit-policy projects, which are never dominated by
     /// config-scoped ownership filtering.
     pub scope: Option<String>,
+    /// Patterns that rules judge.
     pub include: Vec<String>,
     /// Patterns of tests that can belong to this project although its config was
-    /// not fully read. A pattern that is also in `include` was read, but its
-    /// folder is not proven.
+    /// not fully read. One that is also in `include` is a guess that rules accept:
+    /// the folder of a plain config whose `root` was not read.
     pub unproven_include: Vec<String>,
     pub exclude: Vec<String>,
     /// True when the project is kept only for config/policy identity because its

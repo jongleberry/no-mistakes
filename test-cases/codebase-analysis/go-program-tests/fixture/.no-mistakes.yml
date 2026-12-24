@@ -5,6 +5,7 @@ tests:
       - untested
       - imported
       - outside
+      - layered
       - library
       - contract
       - rooted

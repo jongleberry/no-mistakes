@@ -11,6 +11,9 @@ noted.
   `internal/stock`, which has none. The program's own test is `package main_test`.
 - `outside`: the test of `api` uses `cart`, so a test outside the changed package
   was found.
+- `layered`: the program uses `internal/store` through `internal/service`. The test
+  of `service` uses only an unexported function, and is still a test outside the
+  changed package.
 - `library`: two packages that no program uses, and no `e2e`.
 - `contract`: `memory` fits an interface that the program declares. Its test does
   not show who runs the program.

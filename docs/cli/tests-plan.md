@@ -163,8 +163,15 @@ Go plans follow the same idea. `go test` compiles a package together with its ow
 tests, so finding those says nothing about a test in another folder that starts
 the program with `go run` or as a built binary. When a program uses the changed
 file and the plan found only tests of the file's own package or of a program,
-it keeps them and adds the tests of the whole module. A library that no program
-uses stays narrow.
+it keeps them and adds the tests of the whole module, and of the program's
+module when that is another one. A library that no program uses stays narrow.
+
+One test of a third package is enough to keep a Go plan narrow, even when it
+uses only an unexported function there. For example, `cmd/server` imports
+`internal/service`, which imports `internal/store`. A change to `store` then
+selects the test of `service`, and not the end-to-end test that starts the
+program. Widening here too would run the whole module for almost every change in
+a service.
 
 An unchanged file that Cargo cannot judge statically still widens a plan, because
 a file read is not limited by Cargo dependencies. The plan names that file, the

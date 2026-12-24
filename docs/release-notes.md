@@ -670,13 +670,22 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   a test. A change to a file that replaces a module in unit tests runs the
   package's tests also when an integration test mounts that file. A module that
   an `include!`d file declares again keeps the tests that use it.
-- [Go test plans](cli/tests-plan.md) can now select more. When a program
-  (`package main`) uses the changed file, the tests of the file's own package and
-  of the program no longer count as proof that every test was found, because an
-  end-to-end test can start the program without importing it. Without another
-  test the plan runs the whole module, and the module of the program, with a
-  `fallback_reason`. A package that only its own tests covered used to run just
-  those.
+- [Go test plans](cli/tests-plan.md) can now select more tests, and in some cases
+  fewer:
+  - **More.** When a program (`package main`) uses the changed file, the tests of
+    the file's own package and of the program no longer count as proof that every
+    test was found, because an end-to-end test can start the program without
+    importing it. Without another test the plan runs the whole module, and the
+    module of the program, with a `fallback_reason`. A package that only its own
+    tests covered used to run just those.
+  - **Fewer.** A test is now linked to every file of its package, also when it
+    uses only unexported names. When such tests were the only ones to reach a
+    changed file, the plan used to run the whole module. It now runs just those
+    tests, unless a program needs more as above. For example, `cmd/server`
+    imports `internal/service`, which imports `internal/store`, and only `service`
+    has a test. A change to `store` now runs that test, and no longer the
+    end-to-end test that starts the program. Run end-to-end tests that every
+    change needs in a job of their own.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
   now report an external call that a transaction callback returns, or one that
   is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,

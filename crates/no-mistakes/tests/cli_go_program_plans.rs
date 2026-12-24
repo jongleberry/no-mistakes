@@ -96,6 +96,11 @@ fn go_plan_stays_narrow_with_an_outside_test_or_without_a_program() {
             "outside/cart/cart.go",
             vec!["outside/api/api_test.go", "outside/cart/cart_test.go"],
         ),
+        // `service` imports `store`. 0.117.0 saw no test here and ran the module.
+        (
+            "layered/internal/store/store.go",
+            vec!["layered/internal/service/service_test.go"],
+        ),
         ("library/cart/cart.go", vec!["library/cart/cart_test.go"]),
         (
             "program/cmd/server/greeting_test.go",

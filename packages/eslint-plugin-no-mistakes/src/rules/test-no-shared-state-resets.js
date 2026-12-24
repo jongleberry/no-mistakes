@@ -108,7 +108,7 @@ function createResets(context, roles) {
       .map(({ role }) => role);
   }
 
-  // Can this use in a test put a shared object into the variable, or hand the object on?
+  // Is this use in a test unable to put a shared object into the variable or hand the object on?
   function keepsNew(identifier) {
     let node = identifier;
     for (;;) {

@@ -8,3 +8,19 @@
 `nextjs-no-manual-script-tags`, and `server-require-nullable-fetch-wrapper`
 now report `unanalyzable` when a binding cannot be traced. Set
 `unanalyzable: "ignore"` on that rule to restore the previous silence.
+
+`react-no-nullish-react-node`, which is in the recommended preset, reports a
+nullish check on a `ReactNode` prop in more places:
+
+- a component typed with `FC<Props>` or `FunctionComponent<Props>`, and a function
+  passed to `memo<Props>` or `forwardRef<Ref, Props>`;
+- a parameter, annotated variable or `as` assertion typed with `Readonly`,
+  `Partial`, `Required` or `PropsWithChildren`, and an interface that extends one.
+
+`children` in `PropsWithChildren<ImportedProps>` is reported too. That is wrong
+when the imported type declares its own narrower `children`, such as
+`children?: string`, because the rule reads one file. Disable the rule on that line.
+
+`test-no-shared-state`, which is in the strict preset, reports a mutating call such
+as `list.push(1)` after the same test, also in a nested callback, assigns `list` a
+value that can be shared, even when a hook assigns `list = []`.

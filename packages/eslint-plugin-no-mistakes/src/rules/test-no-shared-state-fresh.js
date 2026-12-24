@@ -14,20 +14,21 @@ function isRequire(node) {
   return call?.type === "CallExpression" && call.callee.name === "require";
 }
 
-// How a name reaches this file: "global", a "module" object, an "import" from one, or null when
-// this file declares it.
+// How a name reaches this file: "global", a "module" namespace, an "import" or `require`, or null
+// when this file declares it.
 function originOf(id, context) {
   const defs = resolveVariable(id, context)?.defs ?? [];
   if (defs.length === 0) return "global";
   const [{ node, type }] = defs;
   if (type === "ImportBinding")
     return node.type === "ImportNamespaceSpecifier" ? "module" : "import";
-  if (type !== "Variable" || !isRequire(node.init)) return null;
-  return node.id.type === "Identifier" ? "module" : "import";
+  // `module.exports` can be any object, such as a store or an array.
+  return type === "Variable" && isRequire(node.init) ? "import" : null;
 }
 
-// `makeUser` from an import or `require`, or `factories.makeUser` on a whole module. A method of
-// an imported object, such as `users.find` or `store.getState`, is not an imported function.
+// `makeUser` from an import or `require`, or `factories.makeUser` on `import * as factories`. A
+// method of an imported or `require`d object, such as `users.find` or `store.getState`, is not an
+// imported function.
 function isImported(callee, context) {
   if (callee.type === "Identifier") return ["import", "module"].includes(originOf(callee, context));
   const object = callee.type === "MemberExpression" ? unwrapExpression(callee.object) : null;

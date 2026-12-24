@@ -16,6 +16,8 @@ const files = [
   "concurrent.test.ts",
   "value-forms.test.ts",
   "taken-values.test.ts",
+  "required-values.test.js",
+  "grouped-values.test.ts",
   "filled-values.test.ts",
   "later-values.test.ts",
   "every-value.test.ts",

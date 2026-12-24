@@ -1,6 +1,6 @@
 use super::manifest::{
     expand_manifest, has_unread_products, parse_local_package_bindings, parse_local_package_paths,
-    parse_manifest_products, parse_manifest_targets,
+    parse_manifest_products, parse_manifest_targets, targets_by_name,
 };
 use super::manifest_files::{
     discover_manifest_paths, resolve_package_manifest, SwiftToolchainVersion,
@@ -127,16 +127,18 @@ fn parse_package_at_root(
         .map(|gap| (manifest.clone(), gap))
         .collect();
     let norm = crate::codebase::ts_resolver::normalize_path;
-    let targets = parse_manifest_targets(&source)
+    let targets = parse_manifest_targets(&tree, &source)
         .into_iter()
         .map(|mut t| {
             t.roots
                 .iter_mut()
                 .for_each(|r| *r = package_root.join(norm(r.as_path())));
-            (t.name.clone(), t)
-        })
-        .collect();
-    let products = parse_manifest_products(&source);
+            t
+        });
+    let has_files = |root: &Path| all_files.iter().any(|file| file.starts_with(root));
+    let targets = targets_by_name(targets, has_files);
+    let mut products = parse_manifest_products(&tree, &source);
+    products.guess_targets(|name| targets.contains_key(name));
     Some(SwiftPackageFacts {
         package_root,
         manifest_paths,

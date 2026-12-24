@@ -9,7 +9,7 @@ fn read(case: &str) -> (ManifestProducts, bool) {
         .join("Package.swift");
     let source = std::fs::read_to_string(path).expect("read manifest");
     let expanded = expand_manifest(&source);
-    let products = parse_manifest_products(&expanded.text);
+    let products = parse_manifest_products(&expanded.tree, &expanded.text);
     let unread = has_unread_products(&expanded.tree, &expanded.text, &products);
     (products, unread)
 }
@@ -29,6 +29,9 @@ fn product_lists_that_are_not_literal_are_unread() {
         ("member-target", true),
         ("variable-targets", true),
         ("variable-suffix", true),
+        ("filtered-targets", true),
+        ("joined-target-name", true),
+        ("late-list", true),
     ] {
         assert_eq!(read(case).1, unread, "{case}");
     }
@@ -47,9 +50,22 @@ fn a_product_keeps_only_what_was_read() {
             vec![("CatalogKit", vec!["Catalog"])],
             true,
         ),
-        // Not kept with a shorter name or without targets.
+        (
+            "filtered-targets",
+            vec![("CatalogKit", vec!["Catalog"])],
+            true,
+        ),
+        ("late-list", vec![("CatalogKit", vec!["Catalog"])], true),
+        // The second name is longer than its first literal.
+        (
+            "joined-target-name",
+            vec![("CatalogKit", vec!["Theme"])],
+            true,
+        ),
+        // The package still offers it.
+        ("member-target", vec![("CatalogKit", vec![])], true),
+        // Not kept with a shorter name.
         ("variable-suffix", vec![], false),
-        ("member-target", vec![], false),
     ] {
         let (read, _) = read(case);
         let names: Vec<(&str, Vec<&str>)> = read

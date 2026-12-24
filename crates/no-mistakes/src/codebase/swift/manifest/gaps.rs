@@ -1,5 +1,5 @@
 use super::arguments::literal_name;
-use super::expand::Edit;
+use super::edits::Edit;
 use super::helpers::{return_type, Helpers};
 use super::literal_helpers::LiteralHelpers;
 use super::names::is_value_name;
@@ -114,6 +114,7 @@ fn is_dependency(root: Node<'_>, source: &str, offset: usize) -> bool {
                 let changed = text(changed);
                 let list = changed.strip_suffix(".append").unwrap_or(changed);
                 list.to_ascii_lowercase().ends_with("dependencies")
+                    || is_dependency_list(list, root, source)
             }),
             _ => false,
         };
@@ -123,6 +124,29 @@ fn is_dependency(root: Node<'_>, source: &str, offset: usize) -> bool {
         next = node.parent();
     }
     false
+}
+
+/// Whether every variable called `name` is declared as a list of dependencies.
+fn is_dependency_list(name: &str, root: Node<'_>, source: &str) -> bool {
+    let mut is_declared = false;
+    let mut pending = vec![root];
+    while let Some(node) = pending.pop() {
+        let mut cursor = node.walk();
+        if node.kind() == "property_declaration" {
+            let text = &source[node.byte_range()];
+            let mut parts = node.named_children(&mut cursor);
+            if parts.any(|part| part.kind() == "pattern" && &source[part.byte_range()] == name) {
+                // `var shared: [Target.Dependency] = []` or `= [Target.Dependency]()`.
+                if !text.contains("[Target.Dependency]") {
+                    return false;
+                }
+                is_declared = true;
+            }
+        }
+        let mut cursor = node.walk();
+        pending.extend(node.named_children(&mut cursor));
+    }
+    is_declared
 }
 
 /// Whether a type is a dependency, or returns one: parameters come before the

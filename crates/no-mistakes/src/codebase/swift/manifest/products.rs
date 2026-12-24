@@ -1,8 +1,9 @@
-use super::super::scanner::{find_matching_delimiter, Scanner};
-use super::arguments::{complete_argument, is_literal_list, literal_name};
-use super::parser::{list_body, manifest_dependencies};
+use super::names::called;
+use super::written::{call_arguments, is_literal, read_items};
 use std::collections::{BTreeMap, BTreeSet};
-use tree_sitter::Tree;
+use tree_sitter::{Node, Tree};
+
+const PRODUCT_KINDS: [&str; 3] = ["library", "executable", "plugin"];
 
 /// The products of a manifest with the targets of each.
 #[derive(Default)]
@@ -12,38 +13,54 @@ pub(crate) struct ManifestProducts {
     pub(crate) partial: BTreeSet<String>,
 }
 
-pub(crate) fn parse_manifest_products(source: &str) -> ManifestProducts {
+/// `tree` is the syntax tree of `source`.
+pub(crate) fn parse_manifest_products(tree: &Tree, source: &str) -> ManifestProducts {
     let mut products = ManifestProducts::default();
-    let mut scanner = Scanner::new(source);
-    while let Some(index) = scanner.next_code_index() {
-        let rest = &source[index..];
-        let Some(call) = [".library(", ".executable(", ".plugin("]
-            .into_iter()
-            .find(|call| rest.starts_with(call))
-        else {
-            continue;
-        };
-        let open = index + call.len() - 1;
-        let Some(close) = find_matching_delimiter(source, open, '(', ')') else {
-            continue;
-        };
-        scanner.skip_to(close + 1);
-        let body = &source[open + 1..close];
-        let (Some(name), Some((list, rest))) = (literal_name(body), list_body(body, "targets"))
-        else {
-            continue;
-        };
-        let targets = manifest_dependencies(list).names;
-        if !is_literal_list(list) || !complete_argument(rest) {
-            // Without any target the product is as good as not read.
-            if targets.is_empty() {
-                continue;
+    // From the end of the manifest: the last product of a name counts.
+    let mut pending = vec![tree.root_node()];
+    while let Some(node) = pending.pop() {
+        if let Some((name, targets, is_whole)) = read_product(node, source) {
+            if !products.targets.contains_key(&name) {
+                if !is_whole {
+                    products.partial.insert(name.clone());
+                }
+                products.targets.insert(name, targets);
             }
-            products.partial.insert(name.clone());
         }
-        products.targets.insert(name, targets);
+        let mut cursor = node.walk();
+        pending.extend(node.named_children(&mut cursor));
     }
     products
+}
+
+impl ManifestProducts {
+    /// A product without a readable target is usually named like its target.
+    pub(crate) fn guess_targets(&mut self, is_target: impl Fn(&str) -> bool) {
+        for name in self.partial.iter().filter(|name| is_target(name)) {
+            if let Some(targets) = self.targets.get_mut(name).filter(|known| known.is_empty()) {
+                targets.push(name.clone());
+            }
+        }
+    }
+}
+
+/// Name and targets of a product, and whether these are all of its targets.
+fn read_product(call: Node<'_>, source: &str) -> Option<(String, Vec<String>, bool)> {
+    let is_kind = |name: &str| PRODUCT_KINDS.contains(&name);
+    let arguments = call_arguments(called(call)?, call, source, is_kind)?;
+    let value = |wanted| arguments.iter().find(|(label, _)| *label == wanted);
+    let literal = |node: Node<'_>| {
+        let text = &source[node.byte_range()];
+        is_literal(node, source).then(|| text.trim_matches('"').to_string())
+    };
+    let name = literal(value("name")?.1)?;
+    let mut targets = Vec::new();
+    let is_whole = read_items(value("targets")?.1, &mut |item| {
+        let target = literal(item);
+        targets.extend(target.clone());
+        target.is_some()
+    });
+    Some((name, targets, is_whole))
 }
 
 /// Whether the manifest can offer more than the products that were read

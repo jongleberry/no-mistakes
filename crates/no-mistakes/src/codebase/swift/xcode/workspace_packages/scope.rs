@@ -46,6 +46,12 @@ pub(super) fn packages_in_scope<'a>(
     scope
 }
 
+/// A product whose declaration could not be read is usually named like its target.
+/// That target is linked, but the product can have more targets.
+fn may_offer(package: &SwiftPackageFacts, product: &str) -> bool {
+    package.has_unread_products && package.targets.contains_key(product)
+}
+
 /// The packages that may offer `product`, or `None` when the project already
 /// resolves it through a package reference of its own.
 pub(super) fn candidates(
@@ -68,10 +74,6 @@ pub(super) fn candidates(
             .any(|own| own == identity);
         return (!referenced).then(|| matching(&|root, _| package_identity(root) == *identity));
     }
-    // A product whose declaration could not be read is usually named like its target.
-    let may_offer = |package: &SwiftPackageFacts| {
-        package.has_unread_products && package.targets.contains_key(product)
-    };
     let own_roots = project.local_package_roots();
     let is_own = |root: &Path| own_roots.iter().any(|own| own == root);
     let offers = |package: &SwiftPackageFacts| package.products.contains_key(product);
@@ -81,13 +83,13 @@ pub(super) fn candidates(
     {
         // A package the project references counts even when it was not read completely.
         return Some(matching(&|root, package| {
-            offers(package) || (is_own(root) && may_offer(package))
+            offers(package) || (is_own(root) && may_offer(package, product))
         }));
     }
     let own_offers = scope.iter().any(|(root, package)| {
         is_own(root) && (offers(package) || package.targets.contains_key(product))
     });
-    (!own_offers).then(|| matching(&|_, package| may_offer(package)))
+    (!own_offers).then(|| matching(&|_, package| may_offer(package, product)))
 }
 
 /// What to report about a product, after `found` came from `candidates`.
@@ -122,8 +124,13 @@ pub(super) fn problem(
             package.products.contains_key(product) || package.targets.contains_key(product);
         package.has_unread_products && !is_known
     };
+    let offered = |(_, package): (_, &&SwiftPackageFacts)| package.products.contains_key(product);
+    let is_guess = !named.clone().any(offered)
+        && named
+            .clone()
+            .any(|(_, package)| may_offer(package, product));
     let missing = identity.is_some() || found.is_some_and(<[PathBuf]>::is_empty);
-    if named.clone().any(|(_, package)| is_partial(package)) {
+    if is_guess || named.clone().any(|(_, package)| is_partial(package)) {
         Some("is in a local package that could be read only in part. Write the product names and targets of each `Package.swift` as literals")
     } else if missing && named.any(|(_, package)| is_unread(package)) {
         Some("is not in a local package that could be read. Write the product names and targets of each `Package.swift` as literals")

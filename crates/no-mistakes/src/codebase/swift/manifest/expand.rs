@@ -1,11 +1,12 @@
 use super::constants::{static_text, top_level_constants, Constants};
+use super::edits::{apply, Edit};
 use super::gaps::{find_gaps, ManifestGap};
 use super::helpers::{Argument, Helpers};
 use super::names::{helper_callee, is_complete, is_value_name};
+use super::parser::target_calls;
 use crate::codebase::swift::source::parse_tree;
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
-use std::ops::Range;
 use tree_sitter::{Node, Tree};
 
 /// Helpers that call helpers, and calls in all, before the rest stays unread.
@@ -21,17 +22,11 @@ pub(crate) struct ExpandedManifest<'a> {
     pub(crate) gaps: Vec<ManifestGap>,
 }
 
-pub(super) struct Edit {
-    pub(super) range: Range<usize>,
-    pub(super) text: String,
-    /// The text holds the targets of a helper call.
-    pub(super) is_call: bool,
-}
-
 /// Writes out the string arguments and list items of a manifest that are built
 /// from top-level string constants (`name: login`, `"\(login)Tests"`), and the
 /// targets of each call to a helper function (`feature("Login")`), so the
-/// manifest reader sees literals. Everything else keeps its text, including a
+/// manifest reader sees literals. The declarations of the helpers whose calls
+/// are written out are removed. Everything else keeps its text, including a
 /// top-level `path:`, for which the reader has its own fallback.
 pub(crate) fn expand_manifest(source: &str) -> ExpandedManifest<'_> {
     let tree = parse_tree(source);
@@ -63,18 +58,6 @@ pub(crate) fn expand_manifest(source: &str) -> ExpandedManifest<'_> {
         Cow::Owned(text) => parse_tree(text),
     };
     ExpandedManifest { text, tree, gaps }
-}
-
-fn apply(source: &str, range: Range<usize>, edits: &[Edit]) -> String {
-    let mut text = String::new();
-    let mut position = range.start;
-    for edit in edits {
-        text.push_str(&source[position..edit.range.start]);
-        text.push_str(&edit.text);
-        position = edit.range.end;
-    }
-    text.push_str(&source[position..range.end]);
-    text
 }
 
 /// Names a piece of source can use, at a depth of helper calls.
@@ -159,7 +142,7 @@ impl<'t> Expander<'_, 't> {
             return None;
         }
         self.calls += 1;
-        self.used.insert(name);
+        let used = self.used.clone();
         let mut inner = self.top_level(scope.depth + 1);
         for (parameter, argument) in helper.parameters.iter().zip(arguments) {
             match argument {
@@ -174,7 +157,17 @@ impl<'t> Expander<'_, 't> {
             let known = inner.clone();
             self.bind(name, *value, &known, &mut inner);
         }
-        Some(self.render(helper.result, &inner))
+        let text = self.render(helper.result, &inner);
+        // Names inside a block (`if isCI { return all }`, a closure) keep their
+        // text, so the targets they stand for would be nowhere.
+        let is_lost =
+            |value: &String| !text.contains(value.as_str()) && !target_calls(value).is_empty();
+        if inner.expressions.values().any(is_lost) {
+            self.used = used;
+            return None;
+        }
+        self.used.insert(name);
+        Some(text)
     }
 
     fn bind(&mut self, name: &str, value: Node<'t>, from: &Scope, into: &mut Scope) {

@@ -54,28 +54,6 @@ pub(super) fn source_paths(body: &str, label: &str) -> Option<Vec<PathBuf>> {
     Some(paths)
 }
 
-/// Whether the text `list_body` found has only string literals as items.
-pub(super) fn is_literal_list(list: &str) -> bool {
-    let mut scanner = Scanner::new(list);
-    let mut previous = b',';
-    while let Some(index) = scanner.next_code_index() {
-        let byte = list.as_bytes()[index];
-        let is_read = match byte {
-            b'"' => read_quoted_string(list, index).is_some_and(|(text, _)| !text.contains('\\')),
-            // Between two lists, not between two parts of a name.
-            b'+' => previous == b']',
-            _ => byte.is_ascii_whitespace() || b",[]".contains(&byte),
-        };
-        if !is_read {
-            return false;
-        }
-        if !byte.is_ascii_whitespace() {
-            previous = byte;
-        }
-    }
-    true
-}
-
 // A literal followed by an operator or method call is only a prefix.
 pub(super) fn complete_argument(tail: &str) -> bool {
     let mut rest = Scanner::new(tail);

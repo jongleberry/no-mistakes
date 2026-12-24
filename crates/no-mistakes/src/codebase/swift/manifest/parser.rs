@@ -75,31 +75,6 @@ pub(super) fn target_calls(source: &str) -> Vec<TargetCall<'_>> {
     calls
 }
 
-/// Text from the first item to the last of a list, or of lists joined by `+`,
-/// and the text after it.
-pub(super) fn list_body<'a>(call_body: &'a str, label: &str) -> Option<(&'a str, &'a str)> {
-    let label = find_label_colon(call_body, label)?;
-    let next_code = |from: usize| {
-        let mut scanner = Scanner::new(call_body);
-        scanner.skip_to(from);
-        std::iter::from_fn(move || scanner.next_code_index())
-            .find(|index| !call_body.as_bytes()[*index].is_ascii_whitespace())
-    };
-    let list_end = |open: Option<usize>| {
-        let open = open.filter(|open| call_body[*open..].starts_with('['))?;
-        find_matching_delimiter(call_body, open, '[', ']')
-    };
-    let first = next_code(label + 1);
-    let mut end = list_end(first)?;
-    while let Some(plus) = next_code(end + 1).filter(|at| call_body[*at..].starts_with('+')) {
-        let Some(next) = list_end(next_code(plus + 1)) else {
-            break;
-        };
-        end = next;
-    }
-    Some((&call_body[first? + 1..end], &call_body[end + 1..]))
-}
-
 #[derive(Default)]
 pub(super) struct Dependencies {
     pub names: Vec<String>,
@@ -107,8 +82,7 @@ pub(super) struct Dependencies {
     pub products: std::collections::BTreeMap<String, String>,
 }
 
-pub(super) fn manifest_dependencies(dependencies_body: &str) -> Dependencies {
-    let mut deps = Dependencies::default();
+pub(super) fn manifest_dependencies(dependencies_body: &str, deps: &mut Dependencies) {
     let mut scanner = Scanner::new(dependencies_body);
     while let Some(index) = scanner.next_code_index() {
         let rest = &dependencies_body[index..];
@@ -145,5 +119,4 @@ pub(super) fn manifest_dependencies(dependencies_body: &str) -> Dependencies {
             }
         }
     }
-    deps
 }

@@ -1,16 +1,17 @@
 use super::super::scanner::{find_matching_delimiter, string_arg, Scanner};
 use super::super::SwiftTargetFacts;
 use super::arguments::{has_path, literal_name, literal_path, source_paths};
-use super::parser::{list_body, manifest_dependencies};
+use super::parser::{manifest_dependencies, Dependencies};
+use super::written::{labeled_values, read_items};
+use tree_sitter::Tree;
 
-pub(crate) fn parse_manifest_targets(source: &str) -> Vec<SwiftTargetFacts> {
+/// `tree` is the syntax tree of `source`.
+pub(crate) fn parse_manifest_targets(tree: &Tree, source: &str) -> Vec<SwiftTargetFacts> {
     super::parser::target_calls(source)
         .into_iter()
         .filter_map(|call| {
             let name = literal_name(call.body)?;
-            let deps = list_body(call.body, "dependencies")
-                .map(|(list, _)| manifest_dependencies(list))
-                .unwrap_or_default();
+            let deps = target_dependencies(tree, source, call.body);
             let (roots, guessed_root) = match call.default_source_root {
                 None => (Vec::new(), false),
                 Some(default_root) => {
@@ -40,6 +41,25 @@ pub(crate) fn parse_manifest_targets(source: &str) -> Vec<SwiftTargetFacts> {
             })
         })
         .collect()
+}
+
+/// The dependencies of the target with these arguments.
+fn target_dependencies(tree: &Tree, source: &str, arguments: &str) -> Dependencies {
+    let mut dependencies = Dependencies::default();
+    let open = arguments.as_ptr() as usize - source.as_ptr() as usize - 1;
+    let list = tree.root_node().descendant_for_byte_range(open, open + 1);
+    let values = list
+        .and_then(|parenthesis| parenthesis.parent())
+        .map(|list| labeled_values(list, source))
+        .unwrap_or_default();
+    let list = values.iter().find(|(label, _)| *label == "dependencies");
+    if let Some((_, list)) = list {
+        read_items(*list, &mut |item| {
+            manifest_dependencies(&source[item.byte_range()], &mut dependencies);
+            true
+        });
+    }
+    dependencies
 }
 
 pub(crate) fn parse_local_package_paths(source: &str) -> Vec<String> {

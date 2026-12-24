@@ -1,10 +1,12 @@
 mod arguments;
 mod bindings;
 mod constants;
+mod edits;
 mod expand;
 mod gaps;
 mod helpers;
 mod literal_helpers;
+mod merge;
 mod names;
 mod parser;
 mod products;
@@ -16,6 +18,7 @@ use super::scanner::{
 use bindings::validate_binding_list;
 pub(super) use expand::expand_manifest;
 pub(crate) use gaps::ManifestGap;
+pub(super) use merge::targets_by_name;
 use parser::target_calls;
 pub(super) use products::{has_unread_products, parse_manifest_products};
 pub(super) use read::{

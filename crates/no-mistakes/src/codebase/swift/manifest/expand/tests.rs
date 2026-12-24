@@ -1,7 +1,8 @@
 use super::expand_manifest;
-use crate::codebase::swift::manifest::parse_manifest_targets;
+use crate::codebase::swift::manifest::test_support::parse_manifest_targets;
 use crate::swift_api;
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 const CONSTANTS: &str = "swift-manifest-constant-names/fixture";
@@ -9,6 +10,8 @@ const HELPERS: &str = "swift-manifest-target-helpers/fixture";
 const LITERAL: &str = "swift-manifest-target-helpers/literal";
 const UNREAD: &str = "swift-manifest-target-helpers/unread";
 const QUIET: &str = "swift-manifest-target-helpers/quiet";
+const BLOCKS: &str = "swift-manifest-target-helpers/blocks";
+const CHOICES: &str = "swift-manifest-target-helpers/choices";
 const UNREAD_TYPES: &str = "swift-manifest-target-helpers/unread-types";
 
 fn root(case: &str) -> PathBuf {
@@ -194,6 +197,7 @@ fn helpers_with_only_literal_targets_are_quiet() {
         "AppleTests",
         "CoreTests",
         "DarwinTests",
+        "GateTests",
         "GlibcTests",
         "LintTests",
         "LinuxTests",
@@ -201,10 +205,80 @@ fn helpers_with_only_literal_targets_are_quiet() {
         "RemoteTests",
         "SlowTests",
         "SmokeTests",
+        "StageTests",
         "SuiteTests",
         "ToolTests",
     ];
     assert_test_targets(QUIET, &[("Sources/Core/Core.swift", &covering)]);
+}
+
+/// Targets the manifest writes as literals are read without the expansion too.
+#[test]
+fn no_literal_target_is_lost() {
+    for case in [
+        CONSTANTS,
+        HELPERS,
+        LITERAL,
+        UNREAD,
+        QUIET,
+        UNREAD_TYPES,
+        BLOCKS,
+        CHOICES,
+    ] {
+        let source = manifest(case);
+        let names = |text: &str| -> BTreeSet<String> {
+            let targets = parse_manifest_targets(text).into_iter();
+            targets.map(|target| target.name).collect()
+        };
+        let expanded = names(&expand_manifest(&source).text);
+        let lost: Vec<_> = names(&source).difference(&expanded).cloned().collect();
+        assert_eq!(lost, Vec::<String>::new(), "{case}");
+    }
+}
+
+#[test]
+fn targets_that_only_a_block_uses_are_kept_and_reported() {
+    let source = manifest(BLOCKS);
+    let lines: Vec<_> = gap_lines(&source)
+        .into_iter()
+        .map(|(_, text)| text)
+        .collect();
+    let expected = [
+        "+ mapped()",
+        "+ scoped()",
+        "+ looped()",
+        r#"+ gated([.testTarget(name: "GatedTests", dependencies: ["Core"])])"#,
+        "+ gated(nested())",
+    ];
+    assert_eq!(lines, expected);
+    let covering = [
+        "GatedTests",
+        "LoopedTests",
+        "MappedTests",
+        "NestedTests",
+        "ScopedTests",
+    ];
+    assert_test_targets(BLOCKS, &[("Sources/Core/Core.swift", &covering)]);
+}
+
+#[test]
+fn a_target_with_two_declarations_keeps_what_either_can_add() {
+    assert_eq!(gap_lines(&manifest(CHOICES)), []);
+    assert_test_targets(
+        CHOICES,
+        &[
+            (
+                "Sources/Core/Core.swift",
+                &["CheckTests", "CoreTests", "SmokeTests"],
+            ),
+            ("Sources/Kit/Kit.swift", &["SmokeTests"]),
+            (
+                "Tests/SmokeTests/Slow/SlowPriceTests.swift",
+                &["SmokeTests"],
+            ),
+            ("Tests/SmokeTests/Data/Sample.swift", &[]),
+        ],
+    );
 }
 
 #[test]

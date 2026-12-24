@@ -73,6 +73,22 @@ func level(_ name: String) -> [Target] {
     }
 }
 
+// The targets are in a constant, which only a block returns.
+func gates() -> [Target] {
+    let all: [Target] = [.testTarget(name: "GateTests", dependencies: ["Core"])]
+    if isCI { return all } else { return [] }
+}
+
+func stages(_ name: String) -> [Target] {
+    let all: [Target] = [.testTarget(name: "StageTests", dependencies: ["Core"])]
+    switch name {
+    case "all":
+        return all
+    default:
+        return []
+    }
+}
+
 func only(_ name: String) -> [Target] {
     isCI ? [.testTarget(name: "\(name)Tests", dependencies: ["Core"])] : []
 }
@@ -90,6 +106,11 @@ extension Target.Dependency {
     static func modules(_ names: [String]) -> [Self] { names.map { .target(name: $0) } }
 }
 
+var shared: [Target.Dependency] = []
+shared.append(.target(name: Names.core))
+var listed = [Target.Dependency]()
+listed += [.target(name: Names.core)]
+
 let dependency: (String) -> Target.Dependency = { .target(name: $0) }
 let named = { (name: String) -> Target.Dependency in .target(name: name) }
 
@@ -102,6 +123,8 @@ let package = Package(
         + suite("Suite")
         + choice()
         + level("all")
+        + gates()
+        + stages("all")
         + only("Nightly")
 )
 

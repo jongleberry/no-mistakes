@@ -1,5 +1,7 @@
 use super::bindings::validate_binding;
-use super::test_support::extract_test_target_names;
+use super::test_support::{
+    extract_test_target_names, parse_manifest_products, parse_manifest_targets,
+};
 use super::*;
 
 const EXTERNAL_BASE: &str = include_str!(

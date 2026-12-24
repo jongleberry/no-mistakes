@@ -8,4 +8,5 @@
    <FileRef location = "group:Packages/Theme"></FileRef>
    <FileRef location = "group:Packages/Skins"></FileRef>
    <FileRef location = "group:Packages/Lint"></FileRef>
+   <FileRef location = "group:Packages/Palette"></FileRef>
 </Workspace>

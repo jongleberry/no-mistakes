@@ -191,6 +191,7 @@ fn uncertain_products_are_reported_and_other_remote_packages_stay_external() {
         [
             start("Broken") + "Package product `Theme` of target `Broken` is offered by more than one local package, so all of them are linked. Rename one of the products",
             start("Broken") + "Target `Broken` links package product `NetworkingKit` from package reference `PKG_GONE`, which is missing or incomplete in the project. In Xcode, remove the product from the target and add it again",
+            start("Fork") + "Package product `IconSet` of target `Fork` is in a local package that could be read only in part. Write the product names and targets of each `Package.swift` as literals",
             start("Shop") + "Package product `Icons` of target `Shop` is not in a local package that could be read. Write the product names and targets of each `Package.swift` as literals",
             start("Shop") + "Package product `Theme` of target `Shop` is offered by more than one local package, so all of them are linked. Rename one of the products",
         ]
@@ -202,7 +203,8 @@ fn packages_read_only_in_part_are_linked_and_reported() {
     let case = "swift-xcode-workspace-partial-packages";
     let admin = "ios/Admin/AdminTests/AdminScreenTests.swift";
     for (package, expected) in [
-        // The product names its target through a constant of a type.
+        // The product names its target through a constant of a type, so only the
+        // package is known.
         ("Core", vec![]),
         ("Feeds", vec![admin, SHOP]),
         ("Kit", vec![]),
@@ -211,10 +213,14 @@ fn packages_read_only_in_part_are_linked_and_reported() {
         ("Skins", vec![SHOP]),
         // `Shop` depends on a script target with the name of this product.
         ("Lint", vec![]),
+        // Only the target with the name of the product is known.
+        ("Palette", vec![admin, SHOP]),
     ] {
         let changed = format!("ios/Packages/{package}/Sources/{package}/{package}Value.swift");
         assert_eq!(selected(&plan(case, None, &changed)), expected, "{package}");
     }
+    let manifest = plan(case, None, "ios/Packages/Core/Package.swift");
+    assert_eq!(selected(&manifest), [admin, SHOP]);
     let report = swift_api::analyze_project(&fixture_root(case), None).expect("analyze");
     let warnings: Vec<_> = report
         .warnings()
@@ -231,11 +237,13 @@ fn packages_read_only_in_part_are_linked_and_reported() {
     assert_eq!(
         warnings,
         [
-            format!("`CoreKit` of target `Admin` {none}"),
+            format!("`CoreKit` of target `Admin` {part}"),
             format!("`FeedKit` of target `Admin` {part}"),
-            format!("`CoreKit` of target `Shop` {none}"),
+            format!("`Palette` of target `Admin` {part}"),
+            format!("`CoreKit` of target `Shop` {part}"),
             format!("`FeedKit` of target `Shop` {part}"),
             format!("`KitPro` of target `Shop` {none}"),
+            format!("`Palette` of target `Shop` {part}"),
             "`Theme` of target `Shop` may be offered by more than one local package, because not all of their products could be read, so all of them are linked".to_string(),
         ]
     );

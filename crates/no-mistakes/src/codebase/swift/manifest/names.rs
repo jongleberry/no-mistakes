@@ -33,14 +33,9 @@ pub(super) fn is_complete(node: Node<'_>, source: &str, with_path: bool) -> bool
     })
 }
 
-/// The name of the helper that `call` calls. After an operator the grammar takes
-/// everything before the call as its target: `[...] + feature("Login")` is a
-/// call of `[...] + feature`.
-pub(super) fn helper_callee<'t>(
-    call: Node<'t>,
-    source: &str,
-    helpers: &Helpers<'_>,
-) -> Option<Node<'t>> {
+/// What `call` calls. After an operator the grammar takes everything before the
+/// call as its target: `[...] + feature("Login")` is a call of `[...] + feature`.
+pub(super) fn called(call: Node<'_>) -> Option<Node<'_>> {
     if call.kind() != "call_expression" {
         return None;
     }
@@ -49,11 +44,18 @@ pub(super) fn helper_callee<'t>(
         callee = match callee.kind() {
             "additive_expression" => callee.child_by_field_name("rhs")?,
             "ternary_expression" => callee.child_by_field_name("if_false")?,
-            "simple_identifier" => break,
-            _ => return None,
+            _ => return Some(callee),
         };
     }
-    helpers
-        .contains(&source[callee.byte_range()])
-        .then_some(callee)
+}
+
+/// The name of the helper that `call` calls.
+pub(super) fn helper_callee<'t>(
+    call: Node<'t>,
+    source: &str,
+    helpers: &Helpers<'_>,
+) -> Option<Node<'t>> {
+    called(call).filter(|callee| {
+        callee.kind() == "simple_identifier" && helpers.contains(&source[callee.byte_range()])
+    })
 }

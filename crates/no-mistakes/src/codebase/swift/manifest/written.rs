@@ -36,7 +36,11 @@ pub(super) fn is_list<'t>(node: Node<'t>, with_choice: bool, is_item: IsItem<'_,
         "array_literal" => {
             let mut cursor = node.walk();
             let mut items = node.named_children(&mut cursor);
-            items.all(|item| item.is_extra() || is_list(item, with_choice, is_item))
+            items.all(|item| match item.kind() {
+                // Two parts of one name, not two lists.
+                "additive_expression" => is_item(item, item),
+                _ => item.is_extra() || is_list(item, with_choice, is_item),
+            })
         }
         "additive_expression" => part("lhs") && part("rhs"),
         "ternary_expression" => with_choice && part("if_true") && part("if_false"),
@@ -45,6 +49,33 @@ pub(super) fn is_list<'t>(node: Node<'t>, with_choice: bool, is_item: IsItem<'_,
             .is_some_and(|callee| is_called_list(callee, node, with_choice, is_item)),
         _ => is_item(node, node),
     }
+}
+
+/// Passes each item written in a list, or in lists joined by `+`, to `read`.
+/// Returns whether that is the whole list and `read` took every item.
+pub(super) fn read_items<'t>(list: Node<'t>, read: &mut dyn FnMut(Node<'t>) -> bool) -> bool {
+    let mut is_whole = true;
+    is_list(list, false, &mut |_, item| {
+        let is_written = item
+            .parent()
+            .is_some_and(|parent| parent.kind() == "array_literal");
+        if is_written {
+            is_whole &= read(item);
+            return true;
+        }
+        is_whole = false;
+        // `["Core"].filter { ... }` starts with a list that can be read.
+        let start = std::iter::successors(Some(item), |node| {
+            let first = node.named_child(0)?;
+            (first.start_byte() == item.start_byte()).then_some(first)
+        })
+        .find(|node| node.kind() == "array_literal");
+        if let Some(start) = start {
+            read_items(start, read);
+        }
+        true
+    });
+    is_whole
 }
 
 /// `[...] + tests()` parses as a call of `[...] + tests`.
@@ -100,12 +131,12 @@ fn is_dependency(callee: Node<'_>, call: Node<'_>, source: &str) -> bool {
 }
 
 /// One string literal without escapes, as the manifest reader needs it.
-fn is_literal(node: Node<'_>, source: &str) -> bool {
+pub(super) fn is_literal(node: Node<'_>, source: &str) -> bool {
     node.kind() == "line_string_literal" && !source[node.byte_range()].contains('\\')
 }
 
 /// Labels and values of a call of `.kind(...)` or `Target.kind(...)`.
-fn call_arguments<'t, 's>(
+pub(super) fn call_arguments<'t, 's>(
     callee: Node<'t>,
     call: Node<'t>,
     source: &'s str,
@@ -114,12 +145,15 @@ fn call_arguments<'t, 's>(
     let (owner, kind) = source[callee.byte_range()].rsplit_once('.')?;
     let is_name = |part: char| part.is_alphanumeric() || part.is_whitespace() || part == '.';
     (is_kind(kind) && owner.chars().all(is_name)).then_some(())?;
-    let list = call.named_child(1)?.named_child(0)?;
+    Some(labeled_values(call.named_child(1)?.named_child(0)?, source))
+}
+
+pub(super) fn labeled_values<'t, 's>(list: Node<'t>, source: &'s str) -> Vec<(&'s str, Node<'t>)> {
     let mut cursor = list.walk();
     let arguments = list.named_children(&mut cursor).filter_map(|argument| {
         let label = argument.child_by_field_name("name")?;
         let value = argument.child_by_field_name("value")?;
         Some((&source[label.byte_range()], value))
     });
-    Some(arguments.collect())
+    arguments.collect()
 }

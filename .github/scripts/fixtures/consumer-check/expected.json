@@ -31,6 +31,19 @@
     "status": 0,
     "summary": "**Notice** Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries.\n"
   },
+  "complexity deleted file": {
+    "status": 0,
+    "summary": "**Notice** Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries.\n"
+  },
+  "complexity deleted file total": {
+    "status": 0,
+    "summary": "**Notice** Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries.\n"
+  },
+  "crap deleted file with a custom message": {
+    "status": 0,
+    "summary": "**Notice** Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries.\n"
+  },
+  "deleted file of another rule": { "status": 1, "summary": "" },
   "multiple reports": { "status": 1, "summary": "" },
   "shared shrink": {
     "status": 0,

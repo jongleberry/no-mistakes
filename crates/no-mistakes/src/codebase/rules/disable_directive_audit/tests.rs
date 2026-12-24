@@ -1,13 +1,30 @@
 use super::known_rules::known_rule;
-use super::scan::project;
 use super::*;
-use crate::codebase::rules::suppression::SuppressionDirectiveKind;
 use crate::codebase::ts_source::{
-    audit_directives_for_path, disable_directives, DisableDirective, NamedDisableDirective,
+    disable_directives, host_directives, project_directive as project, DisableDirective,
+    NamedDisableDirective,
 };
+use no_mistakes_rule_kernel::suppression::SuppressionDirectiveKind;
+
+/// Every audited directive, and whether its placement keeps it from suppressing.
+pub(super) fn audit_directives_for_path(
+    source: &str,
+    path: &Path,
+) -> Vec<(NamedDisableDirective, bool)> {
+    match host_directives(source, path) {
+        Some(items) => items
+            .iter()
+            .map(|item| (item.named(), item.misplaced.is_some()))
+            .collect(),
+        None => disable_directives(source, true)
+            .into_iter()
+            .map(|item| (item, false))
+            .collect(),
+    }
+}
 
 fn disable_directives_for_path(source: &str, path: &Path) -> Vec<NamedDisableDirective> {
-    audit_directives_for_path(source, path, None)
+    audit_directives_for_path(source, path)
         .into_iter()
         .filter_map(|(item, ineffective)| (!ineffective).then_some(item))
         .collect()
@@ -379,11 +396,7 @@ fn rust_doc_directives_are_invalid_without_suppressing_findings_or_fenced_exampl
 fn rust_doc_fences_join_attributes_across_gaps_and_keep_trailing_doc_directives() {
     let source =
         include_str!("../../../../../../fixtures/rules/disable-directive-audit/rust-doc-gaps.rs");
-    let directives = crate::codebase::ts_source::audit_directives_for_path(
-        source,
-        Path::new("example.rs"),
-        None,
-    );
+    let directives = audit_directives_for_path(source, Path::new("example.rs"));
     assert_eq!(
         directives
             .into_iter()

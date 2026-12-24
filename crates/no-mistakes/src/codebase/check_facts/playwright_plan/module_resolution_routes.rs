@@ -25,3 +25,15 @@ impl PlaywrightModuleResolution {
         }
     }
 }
+impl PlaywrightModuleResolution {
+    /// The tsconfig catalog, when discovered per importer, and the workspace.
+    pub(crate) fn prepared_imports(&self) -> crate::codebase::import_lookup::PreparedImportParts {
+        let catalog = self.catalog_resolver.as_ref();
+        (catalog.map(|resolver| Arc::clone(&resolver.catalog)), Arc::clone(&self.workspace))
+    }
+}
+impl super::PlaywrightFactPlan {
+    pub(crate) fn shared_module_resolution(&self) -> Option<Arc<PlaywrightModuleResolution>> {
+        self.module_resolution.clone()
+    }
+}

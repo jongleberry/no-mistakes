@@ -1,9 +1,11 @@
 use super::*;
+use no_mistakes::codebase::analysis_session::AnalysisSession;
 use no_mistakes::codebase::check_facts::{collect_check_facts, CheckFactPlan};
+use no_mistakes::codebase::import_lookup::ImportSources;
 use no_mistakes::codebase::ts_source::VisiblePathSnapshot;
 
 #[test]
-fn task_without_session_keeps_legacy_prepared_react_findings() {
+fn task_keeps_the_prepared_react_findings() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/react-traits-config/assert-no-fetch/fixture");
     let snapshot = VisiblePathSnapshot::new(&root);
@@ -17,9 +19,18 @@ fn task_without_session_keeps_legacy_prepared_react_findings() {
     );
     let config = no_mistakes::config::v2::load_v2_config(&root, None).unwrap();
     let prepared = react_traits::prepare_check_from_loaded_config(&config, false);
-    let expected =
-        react_traits::run_check_with_prepared_facts_for_aggregate(&root, &[], &facts, &prepared)
-            .unwrap();
+    let session = AnalysisSession::disabled();
+    let paths = snapshot.paths_for(&root);
+    let imports = ImportSources::from_visible(&root, &paths, &session, None).unwrap();
+    let resolution = imports.inputs(&session);
+    let expected = react_traits::run_check_with_prepared_facts_for_aggregate(
+        &root,
+        &[],
+        &facts,
+        &prepared,
+        &resolution,
+    )
+    .unwrap();
     assert!(!expected.findings.is_empty());
     let task = run_react_check_with_session(
         &root,
@@ -28,7 +39,7 @@ fn task_without_session_keeps_legacy_prepared_react_findings() {
         &prepared,
         &snapshot.source_store_for(&root),
         true,
-        None,
+        &resolution,
     )
     .unwrap();
     assert!(task.warning.is_none());

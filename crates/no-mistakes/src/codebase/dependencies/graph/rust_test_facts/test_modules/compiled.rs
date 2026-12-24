@@ -1,7 +1,8 @@
-//! Every file each target compiles, whether or not the file holds a test.
+//! Which files libraries and binaries build without tests, and which files
+//! integration tests build. Benches and examples are not recorded.
 use super::super::manifests::workspace_deps::RustManifestTarget;
 use super::super::modules::Modules;
-use crate::fx::{fx_set, FxHashMap, FxHashSet, PathSet};
+use crate::fx::{fx_set, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
@@ -22,8 +23,10 @@ impl Compiled {
         seeds: &[(&Path, &'static str, String)],
         modules: &Modules<'_>,
     ) {
-        let all = targets.iter().map(|t| (t.entry.as_path(), t.flag));
-        for (entry, flag) in all.chain(seeds.iter().map(|(entry, flag, _)| (*entry, *flag))) {
+        // `seeds` already holds the enabled declared targets.
+        let disabled = targets.iter().filter(|target| !target.enabled);
+        let disabled = disabled.map(|t| (t.entry.as_path(), t.flag));
+        for (entry, flag) in disabled.chain(seeds.iter().map(|(entry, flag, _)| (*entry, *flag))) {
             match flag {
                 "--lib" | "--bin" => self.product.extend(built(entry, modules, false)),
                 "--test" => {
@@ -48,16 +51,10 @@ fn built(entry: &Path, modules: &Modules<'_>, with_tests: bool) -> PathSet {
         {
             continue;
         }
-        let kept: FxHashSet<(&[String], &str)> = parsed
-            .into_iter()
-            .flat_map(|p| &p.modules)
-            .filter(|module| with_tests || !module.test_only)
-            .map(|module| (module.scope.as_slice(), module.name.as_str()))
-            .collect();
         let children = modules.child_file_links(file).iter();
         queue.extend(
             children
-                .filter(|(scope, name, _)| kept.contains(&(scope.as_slice(), *name)))
+                .filter(|(_, _, _, test_only)| with_tests || !test_only)
                 .map(|link| link.2),
         );
         let includes = modules.includes_for_file(file).iter();

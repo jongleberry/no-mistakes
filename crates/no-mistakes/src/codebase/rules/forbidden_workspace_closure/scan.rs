@@ -115,9 +115,10 @@ pub(super) fn scan_with_sources(
     );
     for package in &opts.packages {
         if !nodes.contains_key(package) {
-            findings.push(config_finding(
+            findings.push(config_finding_about(
                 anchor,
                 anchor.listed_line("packages", &opts.packages, package),
+                format!("unknown package: {package}"),
                 &format!("configured package '{package}' is not a named workspace package"),
             ));
             continue;
@@ -169,4 +170,17 @@ pub(super) fn build_globset(patterns: &[String]) -> std::result::Result<GlobSet,
 
 pub(super) fn config_finding(anchor: &ConfigAnchor, line: usize, message: &str) -> RuleFinding {
     anchor.emit(RULE_ID, line, format!("{RULE_ID}: {message}"), None, None)
+}
+
+/// For a line that several findings can share.
+pub(super) fn config_finding_about(
+    anchor: &ConfigAnchor,
+    line: usize,
+    about: String,
+    message: &str,
+) -> RuleFinding {
+    RuleFinding {
+        target: Some(about),
+        ..config_finding(anchor, line, message)
+    }
 }

@@ -36,6 +36,7 @@ pub fn diagnostics_with_files_and_sources(
             hosts: &hosts,
             helpers: &options.download_helpers,
             low: (analysis.effort == Effort::Low).then_some(analysis.unanalyzable),
+            unanalyzable: analysis.unanalyzable,
             strict: options.strict_sequencing,
             skip_scope: options.skip_annotation_scope,
         };

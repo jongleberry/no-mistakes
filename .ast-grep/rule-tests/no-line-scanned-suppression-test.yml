@@ -1,0 +1,23 @@
+id: no-line-scanned-suppression
+valid:
+  - |
+    fn check(comments: &SourceDisableComments) {
+        comments.matching(RULE_ID, Some(line), true);
+    }
+  - |
+    fn choose_line(source: &str) {
+        written_disable_directive(source, Some(line), RULE_ID);
+    }
+invalid:
+  - |
+    fn check(source: &str) {
+        has_disable_line_comment(source, line, RULE_ID);
+    }
+  - |
+    fn check(source: &str) {
+        crate::codebase::ts_source::matching_disable_directive(source, Some(line), RULE_ID).is_some();
+    }
+  - |
+    fn check(source: &str) {
+        matching_disable_directive_tracking(source, Some(line), RULE_ID, true);
+    }

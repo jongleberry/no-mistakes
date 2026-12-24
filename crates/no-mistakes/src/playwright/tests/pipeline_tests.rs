@@ -74,7 +74,10 @@ fn analyze_with_facts_falls_back_when_shared_facts_are_missing() {
         playwright_tests::TestPolicy::default(),
         UniqueSelectorPolicy::default(),
         &facts,
-        &snapshot,
+        (
+            &snapshot,
+            &crate::codebase::analysis_session::AnalysisSession::disabled(),
+        ),
     )
     .unwrap();
 
@@ -121,7 +124,10 @@ fn analyze_with_facts_falls_back_when_file_facts_do_not_include_playwright() {
         playwright_tests::TestPolicy::default(),
         UniqueSelectorPolicy::default(),
         &facts,
-        &snapshot,
+        (
+            &snapshot,
+            &crate::codebase::analysis_session::AnalysisSession::disabled(),
+        ),
     )
     .unwrap();
 

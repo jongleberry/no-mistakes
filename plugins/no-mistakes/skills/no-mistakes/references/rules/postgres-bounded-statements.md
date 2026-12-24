@@ -338,10 +338,23 @@ catalog. Resolve the binding before declaring a view bound.
     `ORDER BY` follows the same rule for calls.
 
   An unlimited read of a view is a finding only for the narrower shape:
-  `SELECT base columns FROM base`, with `LEFT JOIN`s against base columns or
-  literals. With an inner join, a joined-table column or another expression in
-  the list, the view stays an `unknown-relation` advisory, and only its key is
-  used.
+  `SELECT base columns FROM base`, where `*` and `base.*` count as base columns,
+  with `LEFT JOIN`s against base columns or literals. With an inner join, a
+  joined-table column or another expression in the list, the view stays an
+  `unknown-relation` advisory, and only its key is used.
+
+  In the narrower shape, items after a base `*` or `base.*` are not read. For
+  example, `SELECT *, unnest(list) AS x FROM public.items` keeps the key of
+  `items` although it can repeat rows: a key join on it is quiet, and a read of
+  it without a key is a finding.
+
+  Some views are still reported although their key holds:
+  - A view with a join that selects its key columns without a qualifier, as in
+    `SELECT id, root_id FROM items i JOIN notes n ON ...`. A view
+    definition read from the database qualifies them, so write `i.id` in a
+    `.sql` file.
+  - A join written in parentheses, as a plain `pg_dump` writes it.
+  - An `ON` with an `OR` in parentheses next to the full key.
 
   `viewBounds: unbounded` stays an unsized relation even when a key could be
   derived. A read that renames columns, as in `FROM v AS x(a, b)`, has no view
@@ -353,7 +366,8 @@ catalog. Resolve the binding before declaring a view bound.
   finding. That includes aggregates, projections that omit the primary key,
   `DISTINCT`, `GROUP BY`, `UNION`, limits inside the view, set-returning or
   unknown functions, `RIGHT`, `FULL`, `CROSS` and `NATURAL` joins, `USING`,
-  and joins that can multiply rows. Names the catalog does not contain, and a bare name shared by
+  and joins that can multiply rows. The exception is an item after a base `*`,
+  described above. Names the catalog does not contain, and a bare name shared by
   a table and a view, stay `unknown-relation` too. Use `unanalyzableSql: advise`
   for that residual advice and `--include-sql-verdicts` to inspect the verdicts.
 

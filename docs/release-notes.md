@@ -207,6 +207,11 @@ exits 2. A plan reports these gaps:
 
 ## Migration notes
 
+- [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) keeps a
+  view's primary key through scalar items and inner joins, so some key lookups and
+  joins through a view are no longer findings. Delete the disable comment of such a
+  finding. It is now an `unused-disable-directive` advisory, and it makes `check`
+  fail with `baselineRatchet` or `reportUnusedDisableDirectives: report`.
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With

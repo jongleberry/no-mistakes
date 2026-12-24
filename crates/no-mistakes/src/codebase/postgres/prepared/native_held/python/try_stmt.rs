@@ -30,6 +30,7 @@ pub(super) fn extract_try(t: &ruff_python_ast::StmtTry, ctx: &PyCtx, out: &mut V
     });
     out.push(StmtIr::Try {
         body,
+        runs_defers: false,
         handlers: handlers.collect(),
         end_can_throw,
         else_body: lower(&t.orelse),

@@ -34,6 +34,7 @@ pub(super) fn extract_try(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<Stm
     } else {
         out.push(StmtIr::Try {
             body,
+            runs_defers: false,
             handlers,
             end_can_throw,
             else_body: Vec::new(),

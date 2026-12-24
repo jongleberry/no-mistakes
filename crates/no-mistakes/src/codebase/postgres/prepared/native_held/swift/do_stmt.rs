@@ -24,16 +24,16 @@ pub(super) fn extract_do(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<S
             });
         }
     }
-    let do_block = StmtIr::Block {
-        body,
-        runs_defers: true,
-        propagates_return: true,
-    };
     if handlers.is_empty() {
-        out.push(do_block);
+        out.push(StmtIr::Block {
+            body,
+            runs_defers: true,
+            propagates_return: true,
+        });
     } else {
         out.push(StmtIr::Try {
-            body: vec![do_block],
+            body,
+            runs_defers: true,
             handlers,
             end_can_throw: false,
             else_body: Vec::new(),

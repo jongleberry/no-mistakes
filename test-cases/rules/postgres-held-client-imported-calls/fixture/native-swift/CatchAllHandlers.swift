@@ -225,3 +225,64 @@ func innerWhereClause(pool: PostgresClient, ids: [Int]) async throws {
         try await Courier.send() // reported: external-call
     }
 }
+
+func otherTypeOutside(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        do {
+            try await conn.query("select 1")
+        } catch let error as PSQLError {
+            conn.close()
+            throw error
+        }
+        conn.close()
+    } catch is ValidationError {
+        try await Courier.send() // reported: external-call
+    }
+}
+
+func sameTypeOutsideClean(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        do {
+            try await conn.query("select 1")
+        } catch let error as PSQLError {
+            conn.close()
+            throw error
+        }
+        conn.close()
+    } catch is PSQLError {
+        try await Courier.send()
+    }
+}
+
+func otherTypeAfterDeferredCloseClean(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        defer { conn.close() }
+        do {
+            try await conn.query("select 1")
+        } catch let error as PSQLError {
+            throw OrderError.failed
+        }
+    } catch is ValidationError {
+        try await Courier.send()
+    }
+}
+
+func otherTypeInLoopClean(pool: PostgresClient, ids: [Int]) async throws {
+    do {
+        for _ in ids {
+            let conn = try await pool.leaseConnection()
+            do {
+                try await conn.query("select 1")
+            } catch let error as PSQLError {
+                conn.close()
+                throw error
+            }
+            conn.close()
+        }
+    } catch is ValidationError {
+        try await Courier.send()
+    }
+}

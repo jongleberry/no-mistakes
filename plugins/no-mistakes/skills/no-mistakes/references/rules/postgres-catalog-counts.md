@@ -159,22 +159,24 @@ selectors are compared per file:
 
 - A file whose count did not change is not listed, even when its keys differ or
   one statement replaced another. Its old baseline keys stay valid.
-- In a file whose count rose, the keys that the baseline lacks are listed under
-  `added objects` when there are as many as the rise.
-- When there are more, some statements only moved. The message then reads
-  `queries/middle.sql rose from 3 to 4, so at least 1 of these is new and the
-  others may only have moved`, followed by the keys in line order. Compare the
-  file with its last reviewed version to find the new statement.
+  This holds also when the count of another file rises.
+- In a file without a key in the baseline, every statement is new and is listed
+  under `added objects`.
+- In any other file whose count rose, the message reads `queries/insert.sql rose
+  from 3 to 4 (not in the baseline: queries/insert.sql:7#4; a new statement can
+  also be at another line, usually just above)`. The keys are in line order.
+  Compare the file with its last reviewed version to find the new statement: one
+  inserted directly above another of the same shape often takes its key, and the
+  message then lists only the old one, which moved down.
 
-A falling count lists `removed objects` in the same way, with their old
-positions. The baseline has no SQL text. A new statement at the exact position of
-an old one is therefore not listed, and the moved old one is; a statement moved to
-another file is listed as added there.
+A falling count lists `removed objects` for a file that has no statement left,
+and otherwise the keys that are `only in the baseline`, with their old positions.
+A statement moved to another file is listed as added there.
 
 To accept a rise with only `added objects`, add those keys to the baseline. When
-the message says that others may have moved, replace that file's keys with its
-current ones: set the shape's array to `[]` for one run, and the finding lists
-every current key. Keys of files that the message does not name can stay, unless
+the message says that a file `rose from` one count to another, replace that
+file's keys with its current ones: set the shape's array to `[]` for one run, and
+the finding lists every current key. Keys of files that the message does not name can stay, unless
 the next run reports that one of those counts fell.
 
 This baseline has no cursor tables, but the catalog contains `search_cursors`.
@@ -204,7 +206,7 @@ suppresses findings anchored to that migration.
 
 An increased count points to an added object's defining migration line when
 available. For SQL statements it points to a key under `added objects`, or else to
-the first key of a file where some statements moved. A count change with no added object points to line 1 of the first
+the first key of a file whose count rose, which can be a statement that moved. A count change with no added object points to line 1 of the first
 migration. Use the reported line for a line directive. Prefer a targeted `exclude` for a
 generated object family that should stay outside the count.
 

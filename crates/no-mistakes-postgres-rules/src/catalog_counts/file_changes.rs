@@ -2,7 +2,9 @@
 use super::sql_counts::location;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Files where not every changed position belongs to a changed statement.
+/// A file with statements on both sides: its changed positions can belong to
+/// statements that moved, and a changed statement can have a position that
+/// both sides share.
 struct Unclear<'a> {
     file: String,
     larger: usize,
@@ -28,36 +30,31 @@ pub(super) fn named<'a>(
 }
 
 /// A statement's key changes when it moves, so only files with more statements
-/// in `larger` hold a change.
+/// in `larger` are named, and only a file that `smaller` lacks is certain.
 pub(super) fn positions<'a>(
     larger: &'a BTreeSet<String>,
     smaller: &'a BTreeSet<String>,
 ) -> Surplus<'a> {
-    let totals = by_file(larger);
     let others = by_file(smaller);
     let mut objects = Vec::new();
     let mut unclear = Vec::new();
-    for (file, all) in totals {
-        let count = others.get(&file).map_or(0, Vec::len);
-        let rise = all.len().saturating_sub(count);
-        if rise == 0 {
-            continue;
-        }
+    for (file, mut all) in by_file(larger) {
         let larger = all.len();
-        let mut changed: Vec<_> = all
-            .into_iter()
-            .filter(|object| !smaller.contains(*object))
-            .collect();
-        if changed.len() == rise {
-            objects.append(&mut changed);
+        let count = others.get(&file).map_or(0, Vec::len);
+        if larger <= count {
             continue;
         }
-        changed.sort_by_key(|object| location(object).map(|(_, line)| line));
+        if count == 0 {
+            objects.append(&mut all);
+            continue;
+        }
+        all.retain(|object| !smaller.contains(*object));
+        all.sort_by_key(|object| location(object).map(|(_, line)| line));
         unclear.push(Unclear {
             file,
             larger,
             smaller: count,
-            objects: changed,
+            objects: all,
         });
     }
     objects.sort_unstable();
@@ -81,36 +78,30 @@ impl<'a> Surplus<'a> {
     }
 
     pub(super) fn added(&self) -> String {
-        self.describe("added objects", |file| {
+        self.describe("added objects", |file, positions| {
             format!(
-                "{} rose from {} to {}, so at least {} of these is new and the others may only have moved",
-                file.file,
-                file.smaller,
-                file.larger,
-                file.larger - file.smaller
+                "{} rose from {} to {} (not in the baseline: {positions}; a new statement can also be at another line, usually just above)",
+                file.file, file.smaller, file.larger
             )
         })
     }
 
     pub(super) fn removed(&self) -> String {
-        self.describe("removed objects", |file| {
+        self.describe("removed objects", |file, positions| {
             format!(
-                "{} fell from {} to {}, so at least {} of these is gone and the others may only have moved",
-                file.file,
-                file.larger,
-                file.smaller,
-                file.larger - file.smaller
+                "{} fell from {} to {} (only in the baseline: {positions}; a removed statement can also have been at another line, usually just above)",
+                file.file, file.larger, file.smaller
             )
         })
     }
 
-    fn describe(&self, label: &str, explain: impl Fn(&Unclear<'_>) -> String) -> String {
+    fn describe(&self, label: &str, explain: impl Fn(&Unclear<'_>, String) -> String) -> String {
         let certain =
             (!self.objects.is_empty()).then(|| format!("{label}: {}", join(&self.objects)));
         let unclear = self
             .unclear
             .iter()
-            .map(|file| format!("{}: {}", explain(file), join(&file.objects)));
+            .map(|file| explain(file, join(&file.objects)));
         certain
             .into_iter()
             .chain(unclear)

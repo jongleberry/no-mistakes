@@ -1028,6 +1028,23 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
+- [`postgres-catalog-counts`](rules/postgres-catalog-counts.md) no longer names
+  SQL statements of a file whose count did not change, and no longer points at
+  one. Counts and the format of `baselineFile` stay the same, but the message and
+  the place of a finding can change, so `check` can go from exit 0 to exit 1:
+  - A disable comment on a statement that only moved no longer hides the finding.
+    Review the finding, then move the comment to the reported line.
+  - Where the rule is advisory and uses `baselineRatchet`, the finding at its new
+    place is a new entry and its old row is stale. Read what changed first, then
+    run `no-mistakes check --write-baseline --allow-growth`. It accepts every
+    other new entry too, and `--write-baseline` alone still exits 1.
+
+  In a file that already had statements, the message now says that the new one can
+  be at another line than those it lists. When one statement goes and another
+  comes in a file, its count stays equal, and the new one is no longer named when
+  the count of another file rises. The
+  [saved example](../test-cases/rules/postgres-catalog-counts/moved) shows the
+  messages for moved, inserted and removed statements.
 
 ## Comments that are now read
 
@@ -1058,21 +1075,6 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `resource` edges.
 
 ## Migration notes
-
-- [`postgres-catalog-counts`](rules/postgres-catalog-counts.md) no longer lists a
-  SQL statement that only moved inside its file as added or removed, and no longer
-  points at one in a file whose count did not change. When it cannot tell which
-  statement of a file is new, the message says so. Counts and the format
-  of `baselineFile` are unchanged, so committed count baselines keep working. The
-  text of a finding with moved statements changes, and its location can change.
-  Two things depend on the location:
-  - A disable comment on a statement that only moved no longer hides the finding,
-    so `check` can exit 1. Put the comment at the new location.
-  - Where the rule is advisory and uses `baselineRatchet`, the row of such a
-    finding is stale and `check` exits 1 until `--write-baseline` updates it.
-
-  The [saved example](../test-cases/rules/postgres-catalog-counts/moved) shows
-  each case.
 
 - `dead-exports` now counts `import()` and whole-module `require()`, so it can
   exit 0 where it exited 1, and `exports-of` lists more importers.

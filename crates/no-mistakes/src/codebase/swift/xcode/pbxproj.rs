@@ -2,9 +2,9 @@ use super::pbxproj_groups::{
     dict_entry, resolve_groups, str_array_field, str_field, GroupResolution,
 };
 use super::pbxproj_targets::{build_target, TargetBuildContext};
-use super::resolve::relative_path_between;
 use super::types::{ParsedPbxProject, SwiftXcodeDiagnostic};
 use super::workspace_packages::package_identity;
+use crate::codebase::relative_path::relative_path_between;
 use crate::codebase::swift::is_swift_manifest_file;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;

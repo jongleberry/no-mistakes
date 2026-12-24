@@ -15,8 +15,9 @@ into a `source` section (files that are not test files) and a `test` section
 The scanned attribute names come from `tests.playwright.selectors.testIds`
 (e.g. `["data-testid", "data-pw"]`); override them with repeatable
 `--attribute`. Source roots come from `tests.playwright.selectorRoots`; override
-with repeatable `--scan`. `tests.playwright.selectorExclude` skips non-test
-source files. Test files are filtered only by `tests.playwright.testExclude`.
+with repeatable `--scan`, which takes a root-relative, `./` or absolute path.
+`tests.playwright.selectorExclude` skips non-test source files. Test files are
+filtered only by `tests.playwright.testExclude`.
 
 Matching is regex-based on the literal `attribute="value"` form, so it catches
 JSX attributes (`<div data-pw="x">`) and CSS attribute selectors

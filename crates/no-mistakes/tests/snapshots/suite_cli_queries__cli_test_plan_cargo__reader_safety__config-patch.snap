@@ -114,7 +114,7 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
   ],
   "warnings": [],
   "fallback_triggered": true,
-  "fallback_reason": "`reader/src/lib.rs` has an unresolved fixture read at line 2; no configured Cargo package owns it, so the configured Cargo suite is selected",
+  "fallback_reason": "`reader/src/lib.rs` has an unresolved fixture read at line 2; crate `reader`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected",
   "execution_targets": [
     {
       "runner": "cargo",

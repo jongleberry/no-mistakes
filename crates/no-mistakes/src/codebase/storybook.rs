@@ -2,7 +2,10 @@ use crate::import_shape::is_runtime_import;
 use oxc_ast::ast::{ImportDeclarationSpecifier, Program};
 use std::collections::HashSet;
 
+mod dynamic;
+
 pub(crate) use crate::codebase::storybook_mdx::extract_mdx_source;
+pub(crate) use dynamic::DynamicStoryImports;
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct StorybookFileFacts {

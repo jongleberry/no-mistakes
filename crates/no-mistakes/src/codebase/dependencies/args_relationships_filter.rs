@@ -38,6 +38,7 @@ fn non_workflow_relationship_edges(relationship: &RelationshipArg) -> &'static [
             EdgeKind::DynamicImport,
             EdgeKind::ConditionalDynamicImport,
             EdgeKind::Require,
+            EdgeKind::ConditionalRequire,
             EdgeKind::RequireResolve,
         ],
         RelationshipArg::ImportStatic => &[EdgeKind::Import],
@@ -45,7 +46,11 @@ fn non_workflow_relationship_edges(relationship: &RelationshipArg) -> &'static [
             &[EdgeKind::DynamicImport, EdgeKind::ConditionalDynamicImport]
         }
         RelationshipArg::ImportType => &[EdgeKind::TypeImport],
-        RelationshipArg::ImportRequire => &[EdgeKind::Require, EdgeKind::RequireResolve],
+        RelationshipArg::ImportRequire => &[
+            EdgeKind::Require,
+            EdgeKind::ConditionalRequire,
+            EdgeKind::RequireResolve,
+        ],
         RelationshipArg::RouteImport => &[EdgeKind::RouteImport],
         RelationshipArg::Workspace => &[EdgeKind::WorkspaceImport, EdgeKind::WorkspaceTypeImport],
         RelationshipArg::Package => &[EdgeKind::PackageDependency],
@@ -67,21 +72,6 @@ fn non_workflow_relationship_edges(relationship: &RelationshipArg) -> &'static [
         RelationshipArg::Process => &[EdgeKind::ProcessSpawn],
         RelationshipArg::Asset => &[EdgeKind::AssetImport],
         RelationshipArg::React => &[EdgeKind::ReactRender],
-        RelationshipArg::Dotnet => &[
-            EdgeKind::DotnetUsing,
-            EdgeKind::DotnetReference,
-            EdgeKind::DotnetProjectDependency,
-        ],
-        RelationshipArg::Swift => &[
-            EdgeKind::SwiftImport,
-            EdgeKind::SwiftReference,
-            EdgeKind::SwiftPackageDependency,
-        ],
-        RelationshipArg::Terraform => &[
-            EdgeKind::TerraformReference,
-            EdgeKind::TerraformModuleRef,
-            EdgeKind::TerraformOutputRef,
-        ],
         RelationshipArg::Resource => &[EdgeKind::Resource],
         RelationshipArg::Trpc => &[EdgeKind::TrpcCall, EdgeKind::TrpcProcedure],
         _ => unreachable!("handled before non-workflow relationship mapping"),
@@ -100,6 +90,7 @@ fn standard_relationship_edges() -> std::collections::HashSet<EdgeKind> {
         EdgeKind::DynamicImport,
         EdgeKind::ConditionalDynamicImport,
         EdgeKind::Require,
+        EdgeKind::ConditionalRequire,
         EdgeKind::RequireResolve,
         EdgeKind::TestOf,
         EdgeKind::VitestSetup(SetupField::SetupFiles),

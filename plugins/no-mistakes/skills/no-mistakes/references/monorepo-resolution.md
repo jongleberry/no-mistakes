@@ -17,13 +17,73 @@ When a `tsconfig.json` is present, the binaries load `compilerOptions.paths` and
 }
 ```
 
-**Automatic workspace resolution:** when `--tsconfig` is omitted, no-mistakes
-selects the config that owns each importing source file among the discovered
-configs; otherwise the root tsconfig. A nested tsconfig that is not referenced
-and sits outside the workspace and runner roots is not discovered. Referenced
-projects that are discovered participate in ownership, and an
-import crossing a project boundary continues with the target file's own config.
-Conflicting aliases therefore do not leak between packages.
+**Automatic workspace resolution:** for `dependencies`, `dependents`/`related`,
+and `tests plan` with `--tsconfig` omitted, every valid git-visible `tsconfig.json`
+joins the catalog. A `jsconfig.json` joins when no visible `tsconfig.json`
+shares its directory, and project references add their referenced configs.
+These commands select the nearest valid visible config whose `files`, `include`,
+and `exclude` cover each importing source file, walking upward through ancestor
+configs; project-referenced configs can also own files their project covers. If
+none covers it, the nearest valid ancestor config is used. An import crossing a project
+boundary continues with the target file's own config. Conflicting aliases
+therefore do not leak between packages. Other symbol/query and rule projections
+keep the rooted automatic catalog described in their own references.
+
+### Rooted configs
+
+A config is rooted when it sits in the root, a workspace package, or the folder of
+a configured test runner config, or when `references` from such a config reach it.
+Every other nested config is found only by the scan.
+
+### Folders with several configs
+
+When several configs in one folder cover a file, or none does, the steps below
+choose. If they choose one of the configs that cover the file, its aliases
+resolve and no report names it.
+
+A solution-style folder holds a `tsconfig.json` that lists siblings such as
+`tsconfig.app.json` and `tsconfig.node.json` in `references`. When none of them
+covers a file, for example a test that `tsconfig.app.json` excludes, the choice
+in that folder is:
+
+1. The primary config (`tsconfig.json`, else `jsconfig.json`), when it declares
+   `paths` or `baseUrl` itself or through `extends`.
+2. Otherwise the referenced siblings, when they declare aliases and all resolve
+   them the same way.
+3. Otherwise no config in that folder. The search continues in the folder above.
+
+Step 2 compares only `paths` and `baseUrl`. Siblings that share their aliases but
+differ in `module`, `moduleResolution`, `customConditions`, or
+`verbatimModuleSyntax` still count as equal, and the first one in path order
+supplies those options. They can change which `exports` target of a package the
+file resolves to. Make a config cover the file when that matters.
+
+When the search ends without any config, the report names the first folder that
+could not decide as `ambiguous-ownership` (`tsconfig-ambiguous-ownership` in
+`tests plan`). It also does so when a config above is used but does not cover the
+file, if the undecided folder is rooted, and when several configs cover the file
+but another one is used. For a folder that is not rooted,
+`dependencies` names only the files it read. To fix it, make one config cover the
+file, or declare the aliases in the folder's `tsconfig.json`.
+
+### Broken configs
+
+- A config that cannot be parsed, or whose relative `extends` fails, owns no files.
+- A config whose `extends` names a package that is not installed keeps its files
+  and its own aliases. Only the options of that package are lost.
+- A config with a missing reference, or one outside the root, keeps its files.
+
+The problems of a rooted config are in every report, and a rooted config that
+cannot be loaded blocks its folder. Any other broken config blocks nothing. The
+report names it only when the query reads a file that the config decides or would
+decide, or, when another config refers to it, a file in that config's folder. `dependencies` reads the files it reaches.
+`dependents`, `related` and `tests plan` read every importer. In `analyzeProject`
+each of these reports names the same problems as its separate call.
+
+A `tests plan` for a framework that does not run JavaScript, such as `go` or
+`swift`, names a tsconfig problem only when its tests reach a TypeScript or
+JavaScript file, for example a route they call, or when project `routes` cover
+one. A `cargo` plan follows no import, so it names none.
 
 ```bash
 no-mistakes dependents backend/services/auth.mts --root /project

@@ -398,8 +398,12 @@ fn forced_tsconfig_alias_preserves_excluded_legacy_caller_allowance() {
 }
 
 #[test]
-fn uncovered_barrel_reexport_and_computed_import_preserve_legacy_ownerless_allowance() {
-    for case in ["legacy-ownerless-barrel", "legacy-ownerless-opaque"] {
+fn an_uncovered_caller_preserves_the_legacy_ownerless_allowance() {
+    for case in [
+        "legacy-ownerless-barrel",
+        "legacy-ownerless-opaque",
+        "legacy-ownerless-conditional-require",
+    ] {
         let fixture = fixture(&format!("partial-coverage-preservation/{case}"));
         let saved = super::super::saved_fixture::materialize_path(&fixture);
         let root = saved.path();

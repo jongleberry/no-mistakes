@@ -80,7 +80,7 @@ fn resolved_import_path<'a>(
         // Workspace exports may resolve through an invisible node_modules symlink.
         // Keep the literal dynamic edge kind while using the prepared visible target.
         .or_else(|| {
-            matches!(imp.kind, ImportKind::Dynamic)
+            keeps_workspace_target(kind, imp.kind)
                 .then(|| {
                     classification
                         .workspace_path()
@@ -88,6 +88,24 @@ fn resolved_import_path<'a>(
                 })
                 .flatten()
         })
+}
+
+/// `workspace` edges do not say whether the load is proven, so an unproven
+/// `require()` keeps its own kind for a workspace target.
+fn keeps_workspace_target(kind: EdgeKind, import: ImportKind) -> bool {
+    import == ImportKind::Dynamic || kind == EdgeKind::ConditionalRequire
+}
+
+/// `asset` edges carry no condition either, so an unproven load of a JSON or
+/// other asset file keeps its conditional kind.
+fn links_target(kind: EdgeKind, target: &Path) -> bool {
+    is_indexable(target)
+        || matches!(
+            kind,
+            EdgeKind::RequireResolve
+                | EdgeKind::ConditionalRequire
+                | EdgeKind::ConditionalDynamicImport
+        )
 }
 
 fn import_edge(
@@ -99,7 +117,7 @@ fn import_edge(
     classification: &crate::codebase::ts_resolver::ImportClassification,
 ) -> Option<Edge> {
     if let Some(target) = resolved {
-        return (is_indexable(target) || kind == EdgeKind::RequireResolve).then(|| {
+        return links_target(kind, target).then(|| {
             (
                 NodeId::file_in(interner, path),
                 NodeId::file_in(interner, target),

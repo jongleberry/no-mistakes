@@ -18,8 +18,13 @@ fn assert_automatic(name: &str, project_dirs: &[&str], files: &[&str], cases: &[
     let roots: Vec<_> = project_dirs.iter().map(|dir| root.join(dir)).collect();
     let visible: Vec<_> = files.iter().map(|file| root.join(file)).collect();
     let catalog = TsConfigCatalog::from_visible(&root, &roots, &visible);
+    assert_resolves(name, &catalog, visible, cases);
+}
+
+fn assert_resolves(name: &str, catalog: &TsConfigCatalog, visible: Vec<PathBuf>, cases: &[Case]) {
+    let root = saved(name);
     let visible = visible.into_iter().collect::<crate::fx::PathSet>();
-    let resolver = ScopedImportResolver::new(&catalog, &visible);
+    let resolver = ScopedImportResolver::new(catalog, &visible);
     for (importer, specifier, expected) in cases {
         assert_eq!(
             resolver.resolve(specifier, &root.join(importer)),
@@ -85,6 +90,39 @@ fn automatic_configs_expand_config_dir_for_the_project_that_is_loaded() {
         &[
             ("pkg/src/main.ts", "@x/a", "pkg/src/a.ts"),
             ("pkg/child/src/main.ts", "@x/a", "pkg/child/src/a.ts"),
+        ],
+    );
+}
+
+/// A folder that is no workspace package gets its config from the covering
+/// catalog, which dependency traversal and test planning use.
+#[test]
+fn a_nested_config_covers_its_folder_with_an_inherited_config_dir() {
+    let name = "config-dir-covering";
+    let root = saved(name);
+    let visible: Vec<_> = [
+        "tsconfig.json",
+        "tools/gen/tsconfig.json",
+        "tools/plain/tsconfig.json",
+        "config/base.json",
+        "fallback/a.ts",
+        "tools/gen/src/a.ts",
+        "tools/plain/src/a.ts",
+    ]
+    .iter()
+    .map(|file| root.join(file))
+    .collect();
+    let catalog = TsConfigCatalog::from_visible_covering(&root, &[], &visible);
+    assert_resolves(
+        name,
+        &catalog,
+        visible,
+        &[
+            ("tools/gen/src/main.ts", "@x/a", "tools/gen/src/a.ts"),
+            // Outside the inherited `include`, so the root config covers it.
+            ("tools/gen/scripts/run.ts", "@x/a", "fallback/a.ts"),
+            ("tools/plain/src/main.ts", "@x/a", "tools/plain/src/a.ts"),
+            ("tools/plain/scripts/run.ts", "@x/a", "fallback/a.ts"),
         ],
     );
 }

@@ -10,6 +10,9 @@ fn resource_resolution_key(
         ResourceCallKind::ReadDirectory | ResourceCallKind::ReadDirectorySync => {
             ResourceResolutionKey::Directory(resolve_resource_path(root, consumer, &call.path))
         }
+        ResourceCallKind::ModuleUrl | ResourceCallKind::WorkerUrl => {
+            ResourceResolutionKey::Emitted(resolve_resource_path(root, consumer, &call.path))
+        }
         ResourceCallKind::Glob | ResourceCallKind::GlobSync => {
             if let Some(key) = module_glob_key(consumer, &call.path) {
                 return key;
@@ -73,11 +76,13 @@ fn expand_resource_key(
 /// The range of byte-ordered `candidates` that holds every target of `key`.
 fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
     match key {
-        ResourceResolutionKey::Exact(path) => {
-            let found = candidates.binary_search_by(|candidate| {
-                crate::codebase::ts_source::cmp_os_str_paths(candidate, path)
-            });
-            found.map_or(&[], |index| &candidates[index..=index])
+        ResourceResolutionKey::Exact(path) => exact_candidate(path, candidates),
+        ResourceResolutionKey::Emitted(path) => {
+            crate::codebase::ts_resolver::emitted_module_paths(path)
+                .iter()
+                .map(|path| exact_candidate(path, candidates))
+                .find(|found| !found.is_empty())
+                .unwrap_or_default()
         }
         ResourceResolutionKey::Directory(directory) => paths_with_prefix(candidates, directory),
         ResourceResolutionKey::Glob { cwd, pattern } => {
@@ -86,6 +91,12 @@ fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) ->
             paths_with_prefix(candidates, &directory)
         }
     }
+}
+
+fn exact_candidate<'a>(path: &Path, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
+    let found = candidates
+        .binary_search_by(|candidate| crate::codebase::ts_source::cmp_os_str_paths(candidate, path));
+    found.map_or(&[], |index| &candidates[index..=index])
 }
 
 /// The directories that a glob spells out. Every match is below them. The last
@@ -102,6 +113,7 @@ fn matching_targets(key: &ResourceResolutionKey, candidates: &[PathBuf]) -> Opti
         ResourceResolutionKey::Exact(path) => {
             candidates.filter(|candidate| *candidate == path).cloned().collect()
         }
+        ResourceResolutionKey::Emitted(_) => candidates.cloned().collect(),
         ResourceResolutionKey::Directory(directory) => candidates
             .filter(|candidate| candidate.parent() == Some(directory))
             .cloned()

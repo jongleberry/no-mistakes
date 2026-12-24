@@ -122,7 +122,6 @@ function mapCall(expression) {
 // `mayLimit` tells which nested functions another call can hold back.
 function databaseCallStatus(node, bindings, invokedOnly = false, mayLimit = () => false) {
   let unresolved = false;
-  let limited = false;
   const visit = (current) => {
     if (!current || typeof current !== "object") return null;
     if (invokedOnly && current !== node && isFunction(current)) {
@@ -130,10 +129,7 @@ function databaseCallStatus(node, bindings, invokedOnly = false, mayLimit = () =
       const call = argument.parent;
       if (call?.type !== "CallExpression" || !call.arguments.includes(argument)) return null;
     }
-    if (current !== node && mayLimit(current)) {
-      if (databaseCallStatus(current, bindings, invokedOnly)) limited = true;
-      return null;
-    }
+    if (current !== node && mayLimit(current)) return null;
     if (current.type === "CallExpression") {
       const disposition = callDisposition(current, bindings);
       if (disposition === "call") return "call";
@@ -147,8 +143,7 @@ function databaseCallStatus(node, bindings, invokedOnly = false, mayLimit = () =
     return null;
   };
   if (visit(node) === "call") return "call";
-  if (unresolved) return "unresolved";
-  return limited ? "limited" : null;
+  return unresolved ? "unresolved" : null;
 }
 
 function containsDatabaseCall(node, bindings) {

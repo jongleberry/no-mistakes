@@ -12,6 +12,7 @@ const { TRANSACTION_IMPORTS, memberPropertyName } = require("./postgres-executor
 const { invokedMethod } = require("./postgres-fanout-calls");
 const { ownerBinding } = require("./postgres-fanout-parameters");
 const { resolveModuleBinding } = require("./postgres-module-binding");
+const { localMemberFunction } = require("./postgres-no-executor-adapter-local-member");
 const { functionTarget } = require("./postgres-transaction-fanout");
 
 // Built-in methods that run a function without a limit, and its last argument position.
@@ -33,6 +34,13 @@ const UNLIMITED_METHODS = new Map([
     "reduceRight",
     "some",
   ].map((name) => [name, 0]),
+]);
+// The same for methods of a global object, which take the function at one position only:
+// `Promise.try(limit, fn)` hands `fn` to `limit`.
+const UNLIMITED_STATIC_METHODS = new Map([
+  ["Array.from", 1],
+  ["Promise.try", 0],
+  ["process.nextTick", 0],
 ]);
 const UNLIMITED_GLOBALS = new Set(["queueMicrotask", "setImmediate", "setTimeout"]);
 // Each branch, with the part of it that always runs first.
@@ -100,13 +108,35 @@ function runsAtOnce(fn, index, context) {
   return !held;
 }
 
-function runsWithoutLimit(call, argument, context, options) {
+// `#timed(task) { ... }` of the class around the call. Nothing can replace it, unlike a
+// public method, which a subclass can override.
+function privateMethod(callee) {
+  if (callee.type !== "MemberExpression" || callee.property.type !== "PrivateIdentifier")
+    return null;
+  const { name } = callee.property;
+  for (let node = callee.parent; node; node = node.parent) {
+    if (node.type !== "ClassBody") continue;
+    const members = node.body.filter(
+      ({ key }) => key?.type === "PrivateIdentifier" && key.name === name,
+    );
+    if (!members.length) continue;
+    // An overload signature has no body.
+    const method = members.find((member) => member.kind === "method" && isFunction(member.value));
+    return method?.value ?? null;
+  }
+  return null;
+}
+
+function runsWithoutLimit(call, argument, context, options, facts) {
   const method = invokedMethod(call, context);
   if (method) {
     const position = method.arguments.indexOf(argument);
     if (position >= 0 && position <= UNLIMITED_METHODS.get(method.name)) return true;
     const receiver = unwrapExpression(method.callee.object);
-    if (method.name === "from" && receiver.name === "Array" && isGlobal(receiver, context))
+    if (
+      position === UNLIMITED_STATIC_METHODS.get(`${receiver.name}.${method.name}`) &&
+      isGlobal(receiver, context)
+    )
       return true;
   }
   const callee = unwrapExpression(call.callee);
@@ -115,7 +145,10 @@ function runsWithoutLimit(call, argument, context, options) {
   if (UNLIMITED_GLOBALS.has(name) && isGlobal(callee, context)) return true;
   const before = call.arguments.slice(0, call.arguments.indexOf(argument));
   if (before.some((item) => item.type === "SpreadElement")) return false;
-  const target = functionTarget(callee, context);
+  const target =
+    functionTarget(callee, context) ??
+    privateMethod(callee) ??
+    localMemberFunction(callee, context, facts);
   return Boolean(target) && runsAtOnce(target, before.length, context);
 }
 
@@ -138,12 +171,13 @@ function handedTo(fn, context) {
 
 // Whether another call decides when this function runs, as in `limit(() => query(sql))`.
 function limiterCheck(context, options) {
+  const facts = {};
   return (fn) => {
     if (!isFunction(fn)) return false;
     const uses = handedTo(fn, context);
     return (
       Boolean(uses?.length) &&
-      uses.every((use) => !runsWithoutLimit(use.parent, use, context, options))
+      uses.every((use) => !runsWithoutLimit(use.parent, use, context, options, facts))
     );
   };
 }

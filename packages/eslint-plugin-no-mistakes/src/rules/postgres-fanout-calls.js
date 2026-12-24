@@ -82,7 +82,6 @@ function batchExpressions(argument) {
 }
 
 function fanoutMapCalls(call, isPromiseAll, context) {
-  // Preserve direct-call recall while adding stricter static forwarding.
   const direct = isPromiseAll(call.callee);
   const outer = direct ? call : invokedMethod(call, context);
   if (!outer || !isPromiseAll(outer.callee)) return [];

@@ -102,9 +102,7 @@ await Promise.all(userIds.map((id) => limit(() => query("SELECT 1", [id]))));
   items share its executor, including wrappers imported via a relative module,
   default or named object imports from `importSpecifier`, and factory or
   constructor results traced to `importSpecifier` or a dynamic `require`.
-  `ignore` omits these findings. A traced local stays quiet. Only `report` also
-  gives an `unanalyzableLimiter` message for each query inside a call that can be
-  a [limiter](#limiters).
+  `ignore` omits these findings. A traced local stays quiet.
 
 ## Limiters
 
@@ -117,18 +115,25 @@ and is reported.
 These calls run the function without a limit, so the query is reported:
 
 - `.then`, `.catch`, `.finally`, array methods such as `.map` and `.forEach`,
-  `Array.from`, `setTimeout`, `setImmediate` and `queueMicrotask`;
+  `Array.from`, `Promise.try`, `process.nextTick`, `setTimeout`, `setImmediate`
+  and `queueMicrotask`;
 - `withTransaction`, `withTransactionOptions` and each name in
   `transactionCallbackNames`;
 - a function of the same file that runs its parameter at once, such as
   `const run = (task) => task()`. A branch or an `await` before that call can hold
   it back, so such a function can be a limiter. One after the call cannot: a
-  wrapper that logs a slow query or returns `rows[0] ?? null` has no limit.
+  wrapper that logs a slow query or returns `rows[0] ?? null` has no limit;
+- a method that does the same, when it is a `#private` method of the class, or
+  belongs to an object literal in a `const` that is not exported and is only used
+  to call its methods, none of which uses `this`.
+
+Any other method counts as a possible limiter, also one of the same file: a
+subclass can override `this.timed(fn)`, and another file can replace a method of
+an exported object.
 
 A clean result does not prove that an imported `retry(fn)`, `span(fn)` or
 `withTx(fn)` limits anything: the rule reads one file. Add transaction wrappers
-to `transactionCallbackNames`. To review every such call once, set
-`unanalyzable: "report"`; it also reports the real limiters.
+to `transactionCallbackNames`.
 
 ## Limits
 

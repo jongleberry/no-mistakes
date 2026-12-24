@@ -23,7 +23,6 @@ it.each([
   ["postgres-no-unbounded-query-fanout", "limiters.ts"],
   ["postgres-no-unbounded-query-fanout", "load.ts"],
   ["postgres-no-unbounded-query-fanout", "spreads.ts"],
-  ["postgres-no-unbounded-query-fanout", "users.ts", "reported-limiters"],
   ["test-no-delayed-rejects", "load.test.ts"],
 ])(
   "%s judges ordinary forms in %s",

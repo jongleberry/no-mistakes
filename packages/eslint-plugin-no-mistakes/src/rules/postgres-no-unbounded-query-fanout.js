@@ -39,8 +39,6 @@ module.exports = Object.assign(
           "This mapped query executor is not a static import, require, or import-equals binding. Write the module specifier as a string literal so the fan-out can be judged. A dynamic module is not a clean result.",
         unanalyzableHelperCall:
           "This helper's mapped callback cannot be traced. Call an immutable helper with explicit arguments or literal array spreads so the fan-out can be checked.",
-        unanalyzableLimiter:
-          "Could not resolve whether the call that receives this query limits how many run at once. If it does not, await each query in order or pass the queries through a limiter.",
         unanalyzableTransactionWrapper:
           "The transaction wrapper cannot be verified. Use an immutable import or require from the configured executor module so the parallel queries can be checked.",
         concurrentTransactionQueries:
@@ -59,11 +57,6 @@ module.exports = Object.assign(
       // Each `Promise.all(tasks)`, with the batches declared above it that it waits for.
       const storedBatches = new Map();
       const mayLimit = limiterCheck(context, options);
-      const reportLimiter = (node) => {
-        // The default stays silent: a limiter is the usual way to follow this rule.
-        if (configured.unanalyzable === "report")
-          context.report({ node, messageId: "unanalyzableLimiter" });
-      };
 
       const rememberStoredBatch = (node) => {
         const mapped = mappedCall(node, context);
@@ -91,8 +84,7 @@ module.exports = Object.assign(
           const hit = unresolved
             ? "unresolved-helper"
             : callbackContainsExecutor(argument, bindings, context, true, mayLimit);
-          if (hit && !(hit === "limited" && parameterCalls.has(call)))
-            parameterCalls.set(call, hit);
+          if (hit) parameterCalls.set(call, hit);
         }
       };
 
@@ -104,8 +96,6 @@ module.exports = Object.assign(
           for (const [call, status] of parameterCalls) {
             if (status === true) {
               context.report({ node: call, messageId: "unboundedFanout" });
-            } else if (status === "limited") {
-              reportLimiter(call);
             } else {
               reportUnanalyzable(
                 context,
@@ -149,11 +139,8 @@ module.exports = Object.assign(
             context.report({ node, messageId: "unboundedFanout" });
             return;
           }
-          if (hits.has("unresolved")) {
+          if (hits.has("unresolved"))
             reportUnanalyzable(context, node, unanalyzablePolicy(configured));
-          } else if (hits.has("limited")) {
-            reportLimiter(node);
-          }
           for (const { mapped, hit } of batches) {
             if (hit !== "unresolved") checkParameterCalls(mapped);
           }

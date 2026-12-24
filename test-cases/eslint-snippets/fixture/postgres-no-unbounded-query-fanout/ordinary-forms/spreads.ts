@@ -29,6 +29,13 @@ export const spreadBounded = (first: Started) =>
 export const spreadLimited = (ids: string[], first: Started) =>
   Promise.all([first, ...ids.map((id) => limit(() => query("SELECT 1", [id])))]);
 
+// One finding, for the query that has no limit.
+export const oneOutside = (ids: string[], names: string[]) =>
+  Promise.all([ // report
+    ...ids.map((id) => limit(() => query("SELECT 1", [id]))),
+    ...names.map((name) => query("SELECT 1", [name])),
+  ]);
+
 export const spreadValues = (ids: string[], first: Started) =>
   Promise.all([first, ...ids.map((id) => id.length)]);
 

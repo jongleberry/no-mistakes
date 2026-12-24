@@ -768,8 +768,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   no longer reports a query inside a function that is handed to a call that can be
   a limiter, such as `limit(() => query(sql))`. It cannot tell a limiter of another
   file from a wrapper without one, so findings inside an imported `retry(fn)` or
-  `withTx(fn)` go away too. Add transaction wrappers to `transactionCallbackNames`
-  to keep their findings, or set `unanalyzable: "report"` to see every such call.
+  `withTx(fn)` go away too, and so do those inside most methods, such as
+  `this.timed(fn)`. Add transaction wrappers to `transactionCallbackNames` to keep
+  their findings.
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With

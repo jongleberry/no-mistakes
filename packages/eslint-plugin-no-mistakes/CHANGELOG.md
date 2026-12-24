@@ -42,5 +42,5 @@ timeout of `expect.configure`.
 - Findings that go away: a query inside a function that is handed to a call that
   can be a limiter, such as `limit(() => query(sql))` or `queue.add(() => query(sql))`.
   This includes wrappers of another file that have no limit, such as
-  `retry(() => query(sql))`. Add transaction wrappers to `transactionCallbackNames`
-  to keep their findings, or set `unanalyzable: "report"` to see every such call.
+  `retry(() => query(sql))`, and most methods, such as `this.timed(() => query(sql))`.
+  Add transaction wrappers to `transactionCallbackNames` to keep their findings.

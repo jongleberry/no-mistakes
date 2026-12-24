@@ -80,6 +80,19 @@ export const deferred = (ids: string[]) =>
 export const constructed = (ids: string[]) =>
   Promise.all(ids.map((id) => new Promise((done) => query("SELECT 1", [id]).then(done)))); // report
 
+export const tried = (ids: string[]) =>
+  Promise.all(ids.map((id) => Promise.try(() => query("SELECT 1", [id])))); // report
+
+export const nextTick = (ids: string[]) =>
+  Promise.all(ids.map((id) => process.nextTick(() => query("SELECT 1", [id])))); // report
+
+// Here `limit` receives the function.
+export const triedLimited = (ids: string[]) =>
+  Promise.all(ids.map((id) => Promise.try(limit, () => query("SELECT 1", [id]))));
+
+export const ownTick = (ids: string[], process: { nextTick: typeof limit }) =>
+  Promise.all(ids.map((id) => process.nextTick(() => query("SELECT 1", [id]))));
+
 // A pool method that shares a name with an array method takes the function second.
 export const poolMap = (ids: string[], names: string[]) =>
   Promise.all(ids.map((id) => limiter.map(names, (name) => query("SELECT 1", [id, name]))));
@@ -162,6 +175,74 @@ async function hasRows(task: () => Promise<unknown[]>) {
 }
 export const testedRows = (ids: string[]) =>
   Promise.all(ids.map((id) => hasRows(() => query("SELECT 1", [id])))); // report
+
+// A method counts like a function when nothing outside this file can replace it.
+const db = {
+  timed: async (task: () => Promise<unknown>) => {
+    const rows = await task();
+    console.log("done");
+    return rows;
+  },
+  async slotted(task: () => Promise<unknown>) {
+    await freeSlot();
+    return task();
+  },
+};
+export const objectTimed = (ids: string[]) =>
+  Promise.all(ids.map((id) => db.timed(() => query("SELECT 1", [id])))); // report
+
+export const objectSlotted = (ids: string[]) =>
+  Promise.all(ids.map((id) => db.slotted(() => query("SELECT 1", [id]))));
+
+export class Users {
+  #timed(task: () => Promise<number>): Promise<number>;
+  #timed(task: () => Promise<unknown>): Promise<unknown>;
+  async #timed(task: () => Promise<unknown>) {
+    return await task();
+  }
+
+  async #slotted(task: () => Promise<unknown>) {
+    await freeSlot();
+    return task();
+  }
+
+  #replaceable = (task: () => Promise<unknown>) => task();
+
+  timed(task: () => Promise<unknown>) {
+    return task();
+  }
+
+  privateTimed(ids: string[]) {
+    return Promise.all(ids.map((id) => this.#timed(() => query("SELECT 1", [id])))); // report
+  }
+
+  privateSlotted(ids: string[]) {
+    return Promise.all(ids.map((id) => this.#slotted(() => query("SELECT 1", [id]))));
+  }
+
+  privateField(ids: string[]) {
+    return Promise.all(ids.map((id) => this.#replaceable(() => query("SELECT 1", [id]))));
+  }
+
+  // A subclass can override `timed` with a limiter.
+  publicTimed(ids: string[]) {
+    return Promise.all(ids.map((id) => this.timed(() => query("SELECT 1", [id]))));
+  }
+
+  innerClass(ids: string[]) {
+    return class {
+      #other = 1;
+      load(users: Users) {
+        return Promise.all(ids.map((id) => users.#timed(() => query("SELECT 1", [id])))); // report
+      }
+    };
+  }
+}
+
+// Another file can replace a method of an exported object.
+export const shared = { timed: (task: () => Promise<unknown>) => task() };
+export const sharedTimed = (ids: string[]) =>
+  Promise.all(ids.map((id) => shared.timed(() => query("SELECT 1", [id]))));
 
 // Functions of this file that can hold their parameter back.
 declare function freeSlot(): Promise<void>;

@@ -301,7 +301,14 @@ that flag's value when it has no dot or slash and names no file in the step's
 working directory. For `node`, `tsx` and `ts-node`, the value of `-r`,
 `--require`, `--import`, `--loader`, `--experimental-loader` or
 `--test-reporter` is linked too when it starts with `./`, `../` or `/`; any
-other value is a package name. The flag may be followed by a space or `=`.
+other value is a package name. The flag may be followed by a space or `=`. A
+preload given through a variable or backticks gets no `workflow-run` edge, and
+nothing is reported for it.
+
+A `deno run` step links its script and its `--preload`, `--import` or
+`--require` file, and reads Deno's value flags, so `deno.json` or `.env` is never
+the script. `pnpm -C`, `pnpm --dir` and `yarn --cwd` move where the package
+script is read; a folder that cannot be read gives no edge.
 
 Inline code is read per interpreter:
 

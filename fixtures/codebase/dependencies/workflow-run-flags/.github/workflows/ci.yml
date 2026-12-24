@@ -33,3 +33,13 @@ jobs:
       # Code and module names stay code behind a combined flag.
       - run: bash -ec 'echo' scripts/l.sh
       - run: python -um pytest scripts/m.py
+      # Deno reads `--env-file` only with `=`: a dotenv file is never the script.
+      - run: deno run --env-file .env scripts/deno-env.ts
+      - run: deno run -A --config deno.json scripts/deno-all-config.ts
+      - run: deno run --config deno.json scripts/deno-config.ts
+      - run: deno run --preload ./scripts/deno-preload.ts scripts/deno-main.ts
+      # A package manager's folder flag moves where its package script is read.
+      - run: pnpm -C app run build
+      - run: pnpm --dir=app build
+      - run: yarn --cwd app build
+      - run: pnpm -C "$DIR" run build

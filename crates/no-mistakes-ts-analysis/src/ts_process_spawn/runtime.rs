@@ -1,6 +1,7 @@
 use no_mistakes_ts_facts::runtime_flags::{
-    evaluates_code, shell_evaluates_code, MODULE_FLAGS, NODE_VAL_FLAGS, PERL_VAL_FLAGS,
-    PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS, SHELL_VAL_FLAGS, TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
+    evaluates_code, shell_evaluates_code, DENO_MODULE_FLAGS, DENO_VAL_FLAGS, MODULE_FLAGS,
+    NODE_VAL_FLAGS, PERL_VAL_FLAGS, PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS, SHELL_VAL_FLAGS,
+    TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
 };
 
 /// A program that runs the file it is given.
@@ -35,18 +36,6 @@ const BUN_VAL_FLAGS: &[&str] = &[
     "--tsconfig-override",
     "--outdir",
     "--outfile",
-];
-const DENO_VAL_FLAGS: &[&str] = &[
-    "-c",
-    "--config",
-    "--import-map",
-    "--env-file",
-    "-o",
-    "--output",
-    "--outdir",
-    "--out-dir",
-    "-n",
-    "--name",
 ];
 const TEST_VAL_FLAGS: &[&str] = &["-c", "--config", "-r", "--require"];
 const NODEMON_VAL_FLAGS: &[&str] = &[
@@ -160,7 +149,8 @@ impl Runtime {
         // Bun's own preload flag counts in every launch.
         let module = MODULE_FLAGS.contains(&flag) || flag == "--preload";
         match self {
-            Self::Shell | Self::Deno | Self::Python | Self::Perl => false,
+            Self::Shell | Self::Python | Self::Perl => false,
+            Self::Deno => DENO_MODULE_FLAGS.contains(&flag),
             Self::Ruby => flag == "-r",
             // A config file is loaded and run like a module.
             Self::TestRunner | Self::Playwright | Self::Bun => {

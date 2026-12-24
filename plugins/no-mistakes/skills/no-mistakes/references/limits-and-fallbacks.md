@@ -202,10 +202,14 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   `spawn` and `execFile` arrays read neither.
 - Modules named by `--import`, `--require`, `--loader` or `--preload`, and test
   runner configs, get an edge too. `cwd` is read from the options object.
+- A flag that changes the folder is applied to the files that follow it:
+  `uv --directory`, `env -C`/`--chdir`, `pnpm -C`/`--dir`, `yarn --cwd`,
+  `bunx --cwd` and `bun --cwd`, on top of the launch's own `cwd`.
 - A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
 
 No edge: a script that is not a literal, inline code (`-e`, `-p`, Python `-c`),
-a Python `-m` module and what follows it, a package script or
+a Python `-m` module and what follows it, a launch whose folder
+flag is a variable, a computed value or an absolute path, a package script or
 task (`bun run build`, `deno task build`), or another program in an array
 (`git`, `eslint`). An unreadable command or a spread before the script also
 gives none for `spawn` and `execFile`; `Bun.spawn` keeps the edge. A script

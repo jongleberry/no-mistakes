@@ -98,3 +98,68 @@ pub fn shell_evaluates_code(flag: &str) -> bool {
     flag == "--command"
         || (!flag.starts_with("--") && flag.get(1..).is_some_and(|f| f.contains('c')))
 }
+
+/// Deno's flags whose value may be the next word, from its argument parser.
+/// Flags that take a value only after `=` are not listed, so the script that
+/// follows them is read.
+pub const DENO_VAL_FLAGS: &[&str] = &[
+    "-c",
+    "--config",
+    "--import-map",
+    "--importmap",
+    "--cert",
+    "--location",
+    "--seed",
+    "--ext",
+    "--lock",
+    "-L",
+    "--log-level",
+    "--preload",
+    "--import",
+    "--require",
+    "--conditions",
+    "--host",
+    "--port",
+    "--include",
+    "--exclude",
+    "--icon",
+    "-o",
+    "--output",
+    "--outdir",
+    "-n",
+    "--name",
+    "--root",
+    "--target",
+    "--app-name",
+    "--backend",
+    "--engine",
+    "-f",
+    "--filter",
+    "--reporter",
+    "--junit-path",
+    "-j",
+    "--jobs",
+    "--concurrency",
+    "--retry",
+    "--repeats",
+    "--platform",
+    "--packages",
+    "--format",
+    "--source-map",
+    "--inspect-publish-uid",
+    "--cpu-prof-dir",
+    "--cpu-prof-interval",
+    "--cpu-prof-name",
+    "--min-dep-age",
+    "--minimum-dependency-age",
+];
+
+/// Deno's flags whose value is a file it runs before the script.
+pub const DENO_MODULE_FLAGS: &[&str] = &["--preload", "--import", "--require"];
+
+/// Deno reads `--env-file` only with `=`, so a dotenv file written after a
+/// space was meant as its value and is not the script.
+pub fn is_deno_env_file(flag: &str, next: &str) -> bool {
+    let name = next.rsplit('/').next().unwrap_or(next);
+    matches!(flag, "--env-file" | "--env") && (name.starts_with(".env") || name.ends_with(".env"))
+}

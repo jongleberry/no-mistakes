@@ -246,7 +246,15 @@ exits 2. A plan reports these gaps:
   Removed `process` edges can also make a finding go away. It can also newly
   fail from a workflow `run` step, on a script or preloaded file behind a flag,
   as in `node --import ./scripts/hook.mjs scripts/run.mjs`. The value of a flag
-  such as `--env-file .env` is no longer a `workflow-run` edge.
+  such as `--env-file .env` is no longer a `workflow-run` edge. A `deno run`
+  step also links its script behind flags such as `--config deno.json`, and
+  `pnpm -C app run build` or `yarn --cwd app build` now follows the script of
+  that folder.
+- A flag that changes the folder (`uv --directory`, `env -C`, `pnpm -C` or
+  `--dir`, `yarn --cwd`, `bunx --cwd`, `bun --cwd`) now moves the `process`
+  edge to the file in that folder, so a check or test plan sees that file
+  instead of one with the same name where the launch started. A folder that
+  cannot be read, or an absolute one, gives no edge and no warning.
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

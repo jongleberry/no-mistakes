@@ -102,5 +102,23 @@ fn each_package_runner_skips_its_own_flag_values() {
 #[test]
 fn subcommands_that_run_a_file_link_it() {
     assert_eq!(launched("subcommands.mts"), linked_names("subcommands.mts"));
-    assert_eq!(launched("subcommands.mts").len(), 12);
+    assert_eq!(launched("subcommands.mts").len(), 18);
+}
+
+#[test]
+fn a_folder_flag_moves_every_file_of_the_launch() {
+    let moved: Vec<String> = crate::codebase::ts_source::discover_visible_paths(&root())
+        .into_iter()
+        .filter_map(|path| Some(path.strip_prefix(root()).ok()?.to_str()?.to_string()))
+        .filter(|path| path.starts_with("s/moved/"))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    assert_eq!(launched("folders.mts"), moved);
+    assert_eq!(moved.len(), 21);
+}
+
+#[test]
+fn an_unreadable_folder_links_nothing() {
+    assert_eq!(launched("folders-unreadable.mts"), Vec::<String>::new());
 }

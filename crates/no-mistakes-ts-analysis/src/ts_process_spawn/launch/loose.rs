@@ -2,6 +2,8 @@
 
 use super::super::resolve::looks_like_file_path;
 use super::super::runtime::{basename, runtime, Runtime};
+use super::flag::Flag;
+use super::folder::folder_flag;
 use super::{Element, Launch};
 
 /// The first word naming a file that a runtime would run, with only the flags
@@ -24,28 +26,15 @@ pub(super) fn loose_launch(
             }
             Element::Unknown => break,
         };
-        // A shell's flags never name a file that another word would hide.
-        let flags_of = current.filter(|runtime| *runtime != Runtime::Shell);
         if word.starts_with('-') {
-            after_flag = false;
-            if let Some((flag, value)) = word.split_once('=') {
-                if flags_of.is_some_and(|runtime| runtime.is_inline(flag)) {
-                    break;
-                }
-                if flags_of.is_some_and(|runtime| runtime.loads(flag)) {
-                    launch.loaded.push(value.to_string());
-                }
-            } else if flags_of.is_some_and(|runtime| runtime.is_inline(word)) {
-                break;
-            } else if let Some(runtime) = flags_of.filter(|runtime| runtime.takes_value(word)) {
-                if let Some(Element::Word(value)) = elements.get(index) {
-                    if runtime.loads(word) {
-                        launch.loaded.push(value.clone());
-                    }
-                }
-                index += 1;
-            } else {
-                after_flag = true;
+            // A shell's flags never name a file that another word would hide.
+            let flags_of = current.filter(|runtime| *runtime != Runtime::Shell);
+            let flag = loose_flag(flags_of, word, elements.get(index), &mut launch);
+            after_flag = flag == Flag::Unknown;
+            match flag {
+                Flag::Stop => break,
+                Flag::SkipValue => index += 1,
+                Flag::Unknown | Flag::Read => {}
             }
             continue;
         }
@@ -61,5 +50,47 @@ pub(super) fn loose_launch(
         }
         current = found.or(current);
     }
-    launch
+    std::mem::take(&mut launch.folder).apply(launch)
+}
+
+/// Reads one flag of a command string. Bun's folder flag is applied; a shell's
+/// flags are not read.
+fn loose_flag(
+    runtime: Option<Runtime>,
+    word: &str,
+    next: Option<&Element>,
+    launch: &mut Launch,
+) -> Flag {
+    let folder = (runtime == Some(Runtime::Bun))
+        .then(|| folder_flag("bun", word, next))
+        .flatten();
+    let attached = word.split_once('=');
+    if let Some(folder) = folder {
+        launch.folder = folder;
+        return if attached.is_some() {
+            Flag::Read
+        } else {
+            Flag::SkipValue
+        };
+    }
+    let name = attached.map_or(word, |(flag, _)| flag);
+    if runtime.is_some_and(|runtime| runtime.is_inline(name)) {
+        return Flag::Stop;
+    }
+    let loads = runtime.is_some_and(|runtime| runtime.loads(name));
+    if let Some((_, value)) = attached {
+        if loads {
+            launch.loaded.push(value.to_string());
+        }
+        Flag::Read
+    } else if runtime.is_some_and(|runtime| runtime.takes_value(word)) {
+        if let Some(Element::Word(value)) = next {
+            if loads {
+                launch.loaded.push(value.clone());
+            }
+        }
+        Flag::SkipValue
+    } else {
+        Flag::Unknown
+    }
 }

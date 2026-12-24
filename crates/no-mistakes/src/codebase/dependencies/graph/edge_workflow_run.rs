@@ -71,8 +71,11 @@ impl<'a> WorkflowRunResolver<'a> {
                 continue;
             }
             self.resolve_cargo_targets(&words, targets);
+            let Some(folder) = command_folder(&mut words, working_directory, &self.root) else {
+                continue;
+            };
             if let Some(script) = package_script_command(&words) {
-                self.resolve_package_script(script, working_directory, script_stack, targets);
+                self.resolve_package_script(script, &folder, script_stack, targets);
                 continue;
             }
             let is_file = |word: &str| self.local_path(word, working_directory).is_some();

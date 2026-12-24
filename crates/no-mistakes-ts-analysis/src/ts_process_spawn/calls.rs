@@ -1,8 +1,10 @@
 //! Launches written as calls.
 
 use super::context::SpawnContext;
-use super::launch::{argv_launch, shell_launch, Element, Launch, Unreadable};
-use super::literals::{callee_name, string_or_template_arg, string_or_template_literal};
+use super::launch::{argv_launch, is_folder_flag, shell_launch, Element, Launch, Unreadable};
+use super::literals::{
+    callee_name, command_text, marked_template, string_or_template_arg, string_or_template_literal,
+};
 use super::SpawnEdge;
 use no_mistakes_ts_facts::syntax_helpers::{extract_cwd_from_opts, unwrap_ts_wrappers};
 use oxc_ast::ast::{
@@ -28,7 +30,8 @@ pub(super) fn named_call(
     let is_file = |token: &str, cwd: Option<&str>| ctx.resolve(token, cwd).is_some();
     let (launch, cwd) = match name {
         "exec" | "execSync" => {
-            let Some(command) = string_or_template_arg(args, 0) else {
+            let command = args.first().and_then(Argument::as_expression);
+            let Some(command) = command.and_then(command_text) else {
                 return;
             };
             let cwd = extract_cwd_from_opts(args, 1);
@@ -38,10 +41,7 @@ pub(super) fn named_call(
             (launch, cwd)
         }
         "fork" => {
-            let launch = Launch {
-                script: string_or_template_arg(args, 0),
-                loaded: Vec::new(),
-            };
+            let launch = Launch::script(string_or_template_arg(args, 0));
             (launch, extract_cwd_from_opts(args, opts_index))
         }
         "spawn" | "spawnSync" | "execFile" | "execFileSync" => {
@@ -104,16 +104,26 @@ pub(super) fn bun_spawn(
 }
 
 fn array_elements(array: &ArrayExpression<'_>, unreadable: Unreadable) -> Vec<Element> {
-    array
-        .elements
-        .iter()
-        .filter_map(|item| match item {
-            ArrayExpressionElement::SpreadElement(_) => Some(Element::Spread),
-            item => item
-                .as_expression()
-                .map(|expression| element(expression, unreadable)),
-        })
-        .collect()
+    let mut elements: Vec<Element> = Vec::new();
+    for item in &array.elements {
+        if let ArrayExpressionElement::SpreadElement(_) = item {
+            elements.push(Element::Spread);
+        } else if let Some(expression) = item.as_expression() {
+            let folder = matches!(elements.last(), Some(Element::Word(w)) if is_folder_flag(w));
+            let marked = folder_word(expression, folder);
+            elements.push(marked.unwrap_or_else(|| element(expression, unreadable)));
+        }
+    }
+    elements
+}
+
+/// A computed folder keeps its `$`, so it is not read as the rest of its text.
+fn folder_word(expression: &Expression<'_>, after_folder_flag: bool) -> Option<Element> {
+    let marked = marked_template(unwrap_ts_wrappers(expression))?;
+    let attached = marked
+        .split_once('=')
+        .is_some_and(|(flag, _)| is_folder_flag(flag));
+    (after_folder_flag || attached).then_some(Element::Word(marked))
 }
 
 fn element(expression: &Expression<'_>, unreadable: Unreadable) -> Element {

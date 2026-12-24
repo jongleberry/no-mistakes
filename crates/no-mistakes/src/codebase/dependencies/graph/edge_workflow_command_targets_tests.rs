@@ -11,7 +11,7 @@ fn workflow_run_edges_read_flag_values_of_interpreters() {
     let workflow = root.join(".github/workflows/ci.yml");
     let dependents = |file: &str| {
         let node = NodeId::file(root.join(file));
-        (0..25)
+        (0..33)
             .filter(|step| {
                 let from = NodeId::workflow_step(workflow.clone(), "a", *step);
                 graph.edges.edges().iter().any(|edge| {
@@ -44,11 +44,19 @@ fn workflow_run_edges_read_flag_values_of_interpreters() {
         ("scripts/g.mjs", 18),
         ("scripts/j.mjs", 20),
         ("scripts/setup", 22),
+        ("scripts/deno-env.ts", 25),
+        ("scripts/deno-all-config.ts", 26),
+        ("scripts/deno-config.ts", 27),
+        ("scripts/deno-preload.ts", 28),
+        ("scripts/deno-main.ts", 28),
     ] {
         assert_eq!(dependents(file), [step], "{file}");
     }
+    assert_eq!(dependents("app/build.mjs"), [29, 30, 31]);
     for file in [
         ".env",
+        "deno.json",
+        "build.mjs",
         "tsx",
         "scripts/inline.mjs",
         "scripts/module.py",

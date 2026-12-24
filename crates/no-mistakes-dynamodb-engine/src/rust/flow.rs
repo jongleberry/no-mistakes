@@ -53,9 +53,13 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_local(&mut self, local: &'a Local) {
         visit::visit_local(self, local);
-        if let (Pat::TupleStruct(_), Some(init)) = (&local.pat, &local.init) {
-            super::control_flow::bind_match(self, &local.pat, &init.expr);
-        } else if let Pat::Ident(id) = &local.pat {
+        let pat = match &local.pat {
+            Pat::Type(typed) => &*typed.pat,
+            pat => pat,
+        };
+        if let (Pat::TupleStruct(_), Some(init)) = (pat, &local.init) {
+            super::control_flow::bind_match(self, pat, &init.expr);
+        } else if let Pat::Ident(id) = pat {
             let value = local.init.as_ref().and_then(|i| {
                 send(&i.expr)
                     .map(crate::flow_index::Binding::Call)

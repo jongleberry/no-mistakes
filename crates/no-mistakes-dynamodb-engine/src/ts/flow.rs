@@ -32,11 +32,9 @@ impl<'a> Visit<'a> for FlowIndex {
         });
     }
     fn visit_function_body(&mut self, body: &oxc_ast::ast::FunctionBody<'a>) {
-        let outer = self.current.take();
         self.declare_body_vars(body);
         self.visit_guarded_statements(&body.statements);
         self.record_tails(&body.statements, &mut Vec::new());
-        self.current = outer;
     }
 
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {

@@ -173,6 +173,8 @@ impl FlowIndex {
         params: &FormalParameters<'_>,
         walk: impl FnOnce(&mut Self),
     ) {
+        // A callback's parameters and body do not write the names of the loop around it.
+        let current = self.current.take();
         let mutations = std::mem::take(&mut self.mutations);
         let conditional_depth = std::mem::take(&mut self.conditional_depth);
         let base = std::mem::replace(&mut self.function_base, self.scopes.len());
@@ -192,5 +194,6 @@ impl FlowIndex {
         self.function_base = base;
         self.mutations = mutations;
         self.conditional_depth = conditional_depth;
+        self.current = current;
     }
 }

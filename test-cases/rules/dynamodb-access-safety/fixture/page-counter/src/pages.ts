@@ -111,3 +111,25 @@ export async function limitFromCaller(cursor, maxPages) {
   }
   return cursor;
 }
+
+export async function limitNameInCallback(cursor, max) {
+  let largest = 0;
+  for (let n = 0; n < max; n++) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    largest = page.Items.reduce((max, item) => Math.max(max, item.size), largest);
+    if (!cursor) break;
+  }
+  return { cursor, largest };
+}
+
+export async function counterNameInCallback(cursor, max) {
+  const rows = [];
+  for (let n = 0; n < max; n++) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    rows.push(...page.Items.map(function (n) { return n.id; }));
+    if (!cursor) break;
+  }
+  return { cursor, rows };
+}

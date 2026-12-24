@@ -25,13 +25,16 @@ fn dynamodb_page_counter_check_json_snapshot() {
         .collect();
     // The counter's name does not matter. A counter that never grows, one that
     // is reset, a loop without a limit and one that writes its limit stay unbounded.
+    // A callback's parameter with the name of the counter or the limit is no write.
     assert_eq!(
         unbounded,
         [
+            ("src/pages.rs", 100),
             ("src/pages.rs", 25),
             ("src/pages.rs", 34),
             ("src/pages.rs", 46),
             ("src/pages.rs", 57),
+            ("src/pages.rs", 89),
             ("src/pages.ts", 27),
             ("src/pages.ts", 36),
             ("src/pages.ts", 47),

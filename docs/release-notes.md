@@ -600,7 +600,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `for (let n = 0; n < total; n++)` with `total += 1` in the body, the limit
   moves with the counter. A limit that is declared in the loop is reported too,
   such as `const total = page.Count` before `if (++pages >= total) break;`.
-  Declare it before the loop.
+  Declare it before the loop. In Rust, a `let` with a type is now read like one
+  without, so a page loop with `let page: QueryOutput = ...` can be reported too.
 - [Redundant indexes](rules/postgres-redundant-index.md) no longer treats
   `DROP TABLE Kept` as a drop of the quoted table `"Kept"`, so an index of
   `"Kept"` can now be reported. `DROP TABLE PUBLIC.removed` now does drop

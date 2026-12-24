@@ -82,3 +82,33 @@ async fn limit_from_constant(client: &aws_sdk_dynamodb::Client, mut cursor: Curs
     }
     cursor
 }
+
+async fn typed_limit_read_from_page(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor) -> Cursor {
+    let mut n = 0;
+    while cursor.is_some() {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        let total: i32 = page.count();
+        n += 1;
+        if n >= total { break; }
+    }
+    cursor
+}
+
+async fn typed_page_without_limit(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor) -> Cursor {
+    while cursor.is_some() {
+        let page: QueryOutput = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+    }
+    cursor
+}
+
+async fn typed_counter(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor) -> Cursor {
+    let mut n: usize = 0;
+    while cursor.is_some() && n < 5 {
+        let page: QueryOutput = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        n += 1;
+    }
+    cursor
+}

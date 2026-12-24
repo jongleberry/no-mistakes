@@ -28,6 +28,7 @@ fn source_file(root: &Path, rel: &str, source: &str) -> SourceFile {
         symbols: crate::codebase::ts_symbols::extract_symbols(source, false)
             .unwrap()
             .into(),
+        uncounted: Default::default(),
         disabled: false,
         defer_suppression: false,
         is_nextjs_project: false,

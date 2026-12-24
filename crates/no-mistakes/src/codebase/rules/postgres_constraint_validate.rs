@@ -21,6 +21,9 @@ pub(crate) fn check_with_files_sources_and_facts(
         sources,
         facts,
         RULE_ID,
-        no_mistakes_postgres_rules::constraint_validate::evaluate,
+        |root, files| {
+            let histories = facts.migration_histories();
+            no_mistakes_postgres_rules::constraint_validate::evaluate(root, files, histories)
+        },
     )
 }

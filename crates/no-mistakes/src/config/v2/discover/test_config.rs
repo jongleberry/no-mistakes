@@ -51,6 +51,12 @@ fn validate_projects(config: &NoMistakesConfig) -> Result<()> {
             validate_paths(&policy.exclude, &path.key("exclude"))?;
         }
     }
+    let path = ConfigPath::default().key("tests").key("dotnet");
+    for (name, project) in &tests.dotnet.projects {
+        let path = path.clone().key("projects").key(name);
+        validate_paths(&project.include, &path.clone().key("include"))?;
+        validate_paths(&project.exclude, &path.key("exclude"))?;
+    }
     Ok(())
 }
 

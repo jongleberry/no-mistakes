@@ -229,9 +229,10 @@ exits 2. A plan reports these gaps:
   `warnings: report`.
 - [DynamoDB loops](rules/dynamodb-access-safety.md) in TypeScript and Rust that
   write their own limit are now reported as loops without one. In
-  `while (cursor && offset < total)` with `total = offset + 1` in the body, the
-  limit never stops the loop. A limit that is declared in the loop is reported
-  too. Declare it before the loop.
+  `for (let n = 0; n < total; n++)` with `total += 1` in the body, the limit
+  moves with the counter. A limit that is declared in the loop is reported too,
+  such as `const total = page.Count` before `if (++pages >= total) break;`.
+  Declare it before the loop.
 - [Redundant indexes](rules/postgres-redundant-index.md) no longer treats
   `DROP TABLE Kept` as a drop of the quoted table `"Kept"`, so an index of
   `"Kept"` can now be reported. `DROP TABLE PUBLIC.removed` now does drop

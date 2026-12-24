@@ -113,11 +113,7 @@ fn postgres_redundant_index_check_json_snapshot() {
                 config("allowed-case-variant-quoted.yml"),
             ),
             // Some message contains "stale".
-            (
-                "stale_allowed_index",
-                fixture("pass"),
-                config("stale-never.yml"),
-            ),
+            case("stale_allowed_index", "pass", "stale-never.yml"),
             ("custom_allow_directive", fixture("allow"), custom.clone()),
             ("disable_file", fixture("disable-file"), custom.clone()),
             ("disable_lines", fixture("disable-lines"), custom),

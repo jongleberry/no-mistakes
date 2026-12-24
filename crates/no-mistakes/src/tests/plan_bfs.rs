@@ -77,18 +77,32 @@ pub(crate) fn bfs_path_find(
     test_filter: &TestFileFilter,
     root: &Path,
 ) -> (ReachableTestPaths, PathParents) {
+    bfs_path_find_from(graph, std::slice::from_ref(start), test_filter, root)
+}
+
+/// One search from several starts, as if they were one node.
+pub(crate) fn bfs_path_find_from(
+    graph: &DepGraph,
+    starts: &[NodeId],
+    test_filter: &TestFileFilter,
+    root: &Path,
+) -> (ReachableTestPaths, PathParents) {
     let mut queue = VecDeque::new();
     let mut parents: PathParents = HashMap::new();
     let mut visited = HashSet::new();
     let mut owner_widened_files = HashSet::new();
     let mut reachable = Vec::new();
 
-    queue.push_back(start.clone());
-    visited.insert(start.clone());
+    queue.extend(starts.iter().cloned());
+    visited.extend(starts.iter().cloned());
+    let mut later = StrongestFirst::new(starts);
 
-    while let Some(current) = queue.pop_front() {
+    while let Some(current) = queue
+        .pop_front()
+        .or_else(|| later.resume(&mut visited, &mut parents, &mut queue))
+    {
         if let NodeId::File(p) = &current {
-            if current != *start && test_filter.is_match(root, p) {
+            if !starts.contains(&current) && test_filter.is_match(root, p) {
                 let mut edge_path = Vec::new();
                 let mut curr_node = current.clone();
                 while let Some((parent, kind)) = parents.get(&curr_node) {
@@ -116,7 +130,7 @@ pub(crate) fn bfs_path_find(
                 if let (NodeId::Symbol { file, .. }, NodeId::File(neighbor_file)) =
                     (&current, neighbor)
                 {
-                    if current == *start
+                    if starts.contains(&current)
                         && file == neighbor_file
                         && !test_filter.is_match(root, neighbor_file)
                     {
@@ -124,6 +138,9 @@ pub(crate) fn bfs_path_find(
                     }
                 }
                 if !visited.contains(neighbor) {
+                    if later.defers(&current, neighbor, *kind) {
+                        continue;
+                    }
                     if let (NodeId::Symbol { file, .. }, NodeId::File(neighbor_file)) =
                         (&current, neighbor)
                     {

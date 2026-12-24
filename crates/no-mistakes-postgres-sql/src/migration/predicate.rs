@@ -4,7 +4,7 @@ pub(super) fn predicate_key(expr: &Expr) -> String {
     normalize_sql_key(&unwrap_expr(expr).to_string())
 }
 
-pub(super) fn not_null_predicate_column(expr: &Expr) -> Option<String> {
+pub fn not_null_predicate_column(expr: &Expr) -> Option<String> {
     match unwrap_expr(expr) {
         Expr::IsNotNull(inner) => expr_column_name(inner),
         _ => None,

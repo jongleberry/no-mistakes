@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@mail/*": ["./mail/*"],
+      "@mail/shared": ["../mail/shared.ts"]
+    }
+  }
+}

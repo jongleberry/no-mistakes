@@ -1,7 +1,40 @@
-use super::{CheckFactMap, DepGraph, ResolvedCallSite, TsFactLookup};
+use super::traces::{source_node, SinkMap};
+use super::{exempt, CheckFactMap, DepGraph, NodeId, ResolvedCallSite, Sinks, TsFactLookup};
+use crate::config::v2::schema::EffectKindConfig;
 use crate::codebase::dependencies::extract::{InvocationKind, PerItemCall};
 use crate::codebase::rules::path_filter::RulePathFilter;
 use std::collections::BTreeMap;
+
+/// The call sites that match an effect, by caller, and the exempted nodes.
+pub(super) fn sink_sites<'a>(
+    graph: &'a DepGraph,
+    effect: &EffectKindConfig,
+    configured: &Sinks<'_>,
+    observer: Option<&crate::diagnostics::InvocationObserver>,
+) -> (SinkMap<'a>, Vec<NodeId>) {
+    let mut sinks = SinkMap::new();
+    let mut excluded = Vec::new();
+    let resolved_sites = graph.resolved_call_sites();
+    if let Some(observer) = observer {
+        observer.increment(super::SINK_SITES_METRIC, resolved_sites.len() as u64);
+    }
+    for site in resolved_sites {
+        if site.caller.as_deref().is_some_and(|caller| exempt(effect, caller)) {
+            excluded.push(source_node(site));
+        }
+        if exempt(effect, &site.source_callee) {
+            excluded.extend(site.target_nodes().cloned());
+        } else if let Some(transaction) = configured.match_site(site) {
+            sinks
+                .entry(source_node(site))
+                .or_default()
+                .push((site, transaction));
+        }
+    }
+    excluded.sort();
+    excluded.dedup();
+    (sinks, excluded)
+}
 
 /// Effects need sink projection only when some per-item call can reach one.
 pub(super) fn demanded_effects(effects: &[String], needed: bool) -> &[String] {

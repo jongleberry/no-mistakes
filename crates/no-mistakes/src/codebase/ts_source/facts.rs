@@ -90,6 +90,7 @@ pub struct TsFileFacts {
     pub callable_aliases: Vec<crate::codebase::dependencies::extract::CallableAlias>,
     pub star_reexport_specifiers: Vec<String>,
     pub per_item_calls: Vec<crate::codebase::dependencies::extract::PerItemCall>,
+    pub dispatch: crate::codebase::dependencies::extract::DispatchFacts,
     pub function_calls: Vec<FunctionCall>,
     /// Sorted, disjoint dead ranges per exact callable; syntactic graph output stays unchanged.
     pub unreachable_call_ranges: Vec<UnreachableCallRange>,

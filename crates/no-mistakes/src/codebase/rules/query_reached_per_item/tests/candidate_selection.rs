@@ -49,7 +49,6 @@ fn shared_offsets_select_exact_callers_and_callback_kinds() {
         capped_cursor_page_read: false,
         keyset_page_read: false,
         bounded_batch: false,
-        dynamic_dispatch: false,
     };
     let mut facts = CheckFactMap {
         graph_files: vec![file.clone()],

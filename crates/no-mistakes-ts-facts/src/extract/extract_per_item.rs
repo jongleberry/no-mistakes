@@ -11,8 +11,6 @@ pub struct PerItemCall {
     pub capped_cursor_page_read: bool,
     pub keyset_page_read: bool,
     pub bounded_batch: bool,
-    /// The function is chosen at runtime, so no call site can name it.
-    pub dynamic_dispatch: bool,
 }
 
 include!("extract_receiver_dispatch.rs");
@@ -69,7 +67,6 @@ impl ImportCollector {
                     keyset_page_read: false,
                     bounded_batch: false,
                     capped_cursor_page_read: self.capped_cursor_calls.contains(&call.offset),
-                    dynamic_dispatch: false,
                 });
             }
         }
@@ -120,12 +117,8 @@ impl ImportCollector {
                 bounded,
             ),
             _ => {
-                if let (None, Some(target)) = (bounded.as_ref(), dynamic_dispatch_callee(callback)) {
-                    if self.collect_per_item_calls {
-                        let owner = self.current_function_id();
-                        let offset = callback.span().start;
-                        self.push_dynamic_dispatch(target, offset, owner, construct.clone(), true);
-                    }
+                if bounded.is_none() {
+                    self.record_dispatched_callback(callback, &construct);
                 }
                 let name = simple_callee_name(callback)?;
                 // Repository/imported callback transitions belong in the same
@@ -161,7 +154,6 @@ impl ImportCollector {
                             keyset_page_read: false,
                             bounded_batch: false,
                             capped_cursor_page_read: false,
-                            dynamic_dispatch: false,
                         });
                     }
                 }

@@ -129,6 +129,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         callable_aliases: import_facts.callable_aliases,
         star_reexport_specifiers: import_facts.star_reexport_specifiers,
         per_item_calls: import_facts.per_item_calls,
+        dispatch: import_facts.dispatch,
         function_calls: import_facts.function_calls,
         unreachable_call_ranges: import_facts.unreachable_call_ranges,
         import_inactive_call_ranges: import_facts.import_inactive_call_ranges,

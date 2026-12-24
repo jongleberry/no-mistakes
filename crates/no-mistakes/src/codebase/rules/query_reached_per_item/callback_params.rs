@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 mod arguments;
 mod defaults;
+mod dispatch;
 mod eager;
 mod effect_index;
 mod emit;
@@ -27,7 +28,8 @@ mod resolve_receiver;
 mod spreads;
 mod value_proof;
 
-use arguments::ArgOutcome;
+pub(super) use arguments::ArgOutcome;
+pub(super) use dispatch::Table;
 pub(super) use emit::{emit_findings, EmitContext};
 pub(super) use no_mistakes_rules_quality::query_reached_per_item::accounting::account_downstream;
 pub(super) use resolve_import::{known_imports, CallbackSinks};

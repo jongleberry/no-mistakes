@@ -9,6 +9,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "all[row.kind]",
+              "detail": "the called function is chosen at runtime",
+              "file": "src/tables.ts",
+              "kind": "unresolved-dispatch",
+              "line": 70,
+              "sourceLine": "return rows.map((row) => all[row.kind](row));"
+            }
+          ],
+          "file": "src/tables.ts",
+          "import": "all[row.kind]",
+          "line": 70,
+          "message": "cannot verify query-reached-per-item: the map callback call `all[row.kind]` chooses its function at runtime from a table that cannot be read in full, so it may reach a configured effect sink; declare the table as a `const` object literal that lists every function and is not changed, call the functions by name, or add a justified suppression",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return rows.map((row) => all[row.kind](row));",
+          "target": "unanalyzable"
+        },
+        {
+          "causes": [
+            {
+              "callee": "assigned[kind]",
+              "detail": "the called function is chosen at runtime",
+              "file": "src/tables.ts",
+              "kind": "unresolved-dispatch",
+              "line": 107,
+              "sourceLine": "await assigned[kind](id);"
+            }
+          ],
+          "file": "src/tables.ts",
+          "import": "assigned[kind]",
+          "line": 107,
+          "message": "cannot verify query-reached-per-item: the for-of call `assigned[kind]` chooses its function at runtime from a table that cannot be read in full, so it may reach a configured effect sink; declare the table as a `const` object literal that lists every function and is not changed, call the functions by name, or add a justified suppression",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await assigned[kind](id);",
+          "target": "unanalyzable"
+        },
+        {
+          "causes": [
+            {
               "callee": "loaders[kind]",
               "detail": "the called function is chosen at runtime",
               "file": "src/run.ts",
@@ -20,7 +58,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/run.ts",
           "import": "loaders[kind]",
           "line": 13,
-          "message": "cannot verify query-reached-per-item: the map callback call `loaders[kind]` chooses its function at runtime, so it may reach a configured effect sink; call the functions by name (for example from a `switch`), or add a justified suppression",
+          "message": "cannot verify query-reached-per-item: the map callback call `loaders[kind]` chooses its function at runtime from a table that cannot be read in full, so it may reach a configured effect sink; declare the table as a `const` object literal that lists every function and is not changed, call the functions by name, or add a justified suppression",
           "rule": "query-reached-per-item",
           "sourceLine": "return ids.map(loaders[kind]);",
           "target": "unanalyzable"
@@ -39,9 +77,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/run.ts",
           "import": "loaders[kind]",
           "line": 8,
-          "message": "cannot verify query-reached-per-item: the for-of call `loaders[kind]` chooses its function at runtime, so it may reach a configured effect sink; call the functions by name (for example from a `switch`), or add a justified suppression",
+          "message": "cannot verify query-reached-per-item: the for-of call `loaders[kind]` chooses its function at runtime from a table that cannot be read in full, so it may reach a configured effect sink; declare the table as a `const` object literal that lists every function and is not changed, call the functions by name, or add a justified suppression",
           "rule": "query-reached-per-item",
           "sourceLine": "await loaders[kind](id);",
+          "target": "unanalyzable"
+        },
+        {
+          "causes": [
+            {
+              "callee": "patched[row.kind]",
+              "detail": "the called function is chosen at runtime",
+              "file": "src/tables.ts",
+              "kind": "unresolved-dispatch",
+              "line": 65,
+              "sourceLine": "return rows.map((row) => patched[row.kind as \"item\"](row.value));"
+            }
+          ],
+          "file": "src/tables.ts",
+          "import": "patched[row.kind]",
+          "line": 65,
+          "message": "cannot verify query-reached-per-item: the map callback call `patched[row.kind]` chooses its function at runtime from a table that cannot be read in full, so it may reach a configured effect sink; declare the table as a `const` object literal that lists every function and is not changed, call the functions by name, or add a justified suppression",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return rows.map((row) => patched[row.kind as \"item\"](row.value));",
+          "target": "unanalyzable"
+        },
+        {
+          "causes": [
+            {
+              "callee": "table[row.kind]",
+              "detail": "the called function is chosen at runtime",
+              "file": "src/tables.ts",
+              "kind": "unresolved-dispatch",
+              "line": 61,
+              "sourceLine": "return rows.map((row) => table[row.kind](row));"
+            }
+          ],
+          "file": "src/tables.ts",
+          "import": "table[row.kind]",
+          "line": 61,
+          "message": "cannot verify query-reached-per-item: the map callback call `table[row.kind]` chooses its function at runtime from a table that cannot be read in full, so it may reach a configured effect sink; declare the table as a `const` object literal that lists every function and is not changed, call the functions by name, or add a justified suppression",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return rows.map((row) => table[row.kind](row));",
           "target": "unanalyzable"
         }
       ],
@@ -58,6 +134,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(id);",
           "target": "store: control → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "later[kind]",
+          "line": 86,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `later[kind]` reaches `store` via declaredBelow → fetchOne → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await later[kind](id);",
+          "target": "store: declaredBelow → fetchOne → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "loaders[kind]",
+          "line": 39,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `loaders[kind]` reaches `store` via namedLookup → loaders/item → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await load(id);",
+          "target": "store: namedLookup → loaders/item → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "mixed[kind]",
+          "line": 52,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `mixed[kind]` reaches `store` via reference → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await mixed[kind](id);",
+          "target": "store: reference → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "stores[kind]",
+          "line": 46,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `stores[kind]` reaches `store` via guardedLookup → stores/item → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (load) await load(id);",
+          "target": "store: guardedLookup → stores/item → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "stores[kind]",
+          "line": 57,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: map callback `stores[kind]` reaches `store` via importedCallback → stores/item → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return ids.map(stores[kind]);",
+          "target": "store: importedCallback → stores/item → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "writers[kind]",
+          "line": 80,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `writers[kind]` reaches `store` via methodsOnly → methodsOnly/writers/one → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await writers[kind](id);",
+          "target": "store: methodsOnly → methodsOnly/writers/one → read"
         }
       ],
       "warnings": []
@@ -89,6 +219,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(id);",
           "target": "store: control → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "later[kind]",
+          "line": 86,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `later[kind]` reaches `store` via declaredBelow → fetchOne → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await later[kind](id);",
+          "target": "store: declaredBelow → fetchOne → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "loaders[kind]",
+          "line": 39,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `loaders[kind]` reaches `store` via namedLookup → loaders/item → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await load(id);",
+          "target": "store: namedLookup → loaders/item → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "mixed[kind]",
+          "line": 52,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `mixed[kind]` reaches `store` via reference → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await mixed[kind](id);",
+          "target": "store: reference → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "stores[kind]",
+          "line": 46,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `stores[kind]` reaches `store` via guardedLookup → stores/item → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (load) await load(id);",
+          "target": "store: guardedLookup → stores/item → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "stores[kind]",
+          "line": 57,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: map callback `stores[kind]` reaches `store` via importedCallback → stores/item → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return ids.map(stores[kind]);",
+          "target": "store: importedCallback → stores/item → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "writers[kind]",
+          "line": 80,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `writers[kind]` reaches `store` via methodsOnly → methodsOnly/writers/one → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await writers[kind](id);",
+          "target": "store: methodsOnly → methodsOnly/writers/one → read"
         }
       ],
       "warnings": []
@@ -107,7 +291,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/run.ts",
           "import": "loaders[kind]",
           "line": 13,
-          "message": "cannot verify query-reached-per-item: the map callback call `loaders[kind]` chooses its function at runtime, so it may reach a configured effect sink; call the functions by name (for example from a `switch`), or add a justified suppression",
+          "message": "cannot verify query-reached-per-item: the map callback call `loaders[kind]` chooses its function at runtime from a table that cannot be read in full, so it may reach a configured effect sink; declare the table as a `const` object literal that lists every function and is not changed, call the functions by name, or add a justified suppression",
           "rule": "query-reached-per-item",
           "sourceLine": "return ids.map(loaders[kind]);",
           "target": "unanalyzable"
@@ -116,7 +300,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/run.ts",
           "import": "loaders[kind]",
           "line": 8,
-          "message": "cannot verify query-reached-per-item: the for-of call `loaders[kind]` chooses its function at runtime, so it may reach a configured effect sink; call the functions by name (for example from a `switch`), or add a justified suppression",
+          "message": "cannot verify query-reached-per-item: the for-of call `loaders[kind]` chooses its function at runtime from a table that cannot be read in full, so it may reach a configured effect sink; declare the table as a `const` object literal that lists every function and is not changed, call the functions by name, or add a justified suppression",
           "rule": "query-reached-per-item",
           "sourceLine": "await loaders[kind](id);",
           "target": "unanalyzable"
@@ -129,6 +313,96 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(id);",
           "target": "store: control → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "all[row.kind]",
+          "line": 70,
+          "message": "cannot verify query-reached-per-item: the map callback call `all[row.kind]` chooses its function at runtime from a table that cannot be read in full, so it may reach a configured effect sink; declare the table as a `const` object literal that lists every function and is not changed, call the functions by name, or add a justified suppression",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return rows.map((row) => all[row.kind](row));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "assigned[kind]",
+          "line": 107,
+          "message": "cannot verify query-reached-per-item: the for-of call `assigned[kind]` chooses its function at runtime from a table that cannot be read in full, so it may reach a configured effect sink; declare the table as a `const` object literal that lists every function and is not changed, call the functions by name, or add a justified suppression",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await assigned[kind](id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "later[kind]",
+          "line": 86,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `later[kind]` reaches `store` via declaredBelow → fetchOne → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await later[kind](id);",
+          "target": "store: declaredBelow → fetchOne → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "loaders[kind]",
+          "line": 39,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `loaders[kind]` reaches `store` via namedLookup → loaders/item → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await load(id);",
+          "target": "store: namedLookup → loaders/item → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "mixed[kind]",
+          "line": 52,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `mixed[kind]` reaches `store` via reference → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await mixed[kind](id);",
+          "target": "store: reference → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "patched[row.kind]",
+          "line": 65,
+          "message": "cannot verify query-reached-per-item: the map callback call `patched[row.kind]` chooses its function at runtime from a table that cannot be read in full, so it may reach a configured effect sink; declare the table as a `const` object literal that lists every function and is not changed, call the functions by name, or add a justified suppression",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return rows.map((row) => patched[row.kind as \"item\"](row.value));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "stores[kind]",
+          "line": 46,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `stores[kind]` reaches `store` via guardedLookup → stores/item → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (load) await load(id);",
+          "target": "store: guardedLookup → stores/item → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "stores[kind]",
+          "line": 57,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: map callback `stores[kind]` reaches `store` via importedCallback → stores/item → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return ids.map(stores[kind]);",
+          "target": "store: importedCallback → stores/item → read"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "table[row.kind]",
+          "line": 61,
+          "message": "cannot verify query-reached-per-item: the map callback call `table[row.kind]` chooses its function at runtime from a table that cannot be read in full, so it may reach a configured effect sink; declare the table as a `const` object literal that lists every function and is not changed, call the functions by name, or add a justified suppression",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return rows.map((row) => table[row.kind](row));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/tables.ts",
+          "import": "writers[kind]",
+          "line": 80,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `writers[kind]` reaches `store` via methodsOnly → methodsOnly/writers/one → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await writers[kind](id);",
+          "target": "store: methodsOnly → methodsOnly/writers/one → read"
         }
       ],
       "warnings": []

@@ -56,6 +56,9 @@ fn target_label(
     arguments: Option<&crate::codebase::ts_source::module_facts::arguments::ArgumentValues>,
     graph: Option<&DepGraph>,
 ) -> Option<String> {
+    // A later target that certainly matches wins over an unknown one, so the
+    // `unanalyzable` policy cannot drop a proven finding.
+    let mut unknown = None;
     for target in targets {
         if !target_matches(root, target, site, graph) {
             continue;
@@ -66,10 +69,15 @@ fn target_label(
         match super::arguments::matches(conditions, arguments) {
             super::arguments::Match::Yes => return Some(describe_target(target)),
             super::arguments::Match::Unknown if unknown_arguments == &UnknownArguments::Finding => {
-                return Some(format!("unknown arguments for {}", describe_target(target)));
+                unknown.get_or_insert_with(|| {
+                    format!("unknown arguments for {}", describe_target(target))
+                });
             }
             _ => {}
         }
+    }
+    if unknown.is_some() {
+        return unknown;
     }
     ((site.has_unknown_target() || graph.is_some_and(|g| g.opaque_external_member_call(site) || unresolved_import(g, site, targets)))
         && unknown_calls == &UnknownCalls::Finding)

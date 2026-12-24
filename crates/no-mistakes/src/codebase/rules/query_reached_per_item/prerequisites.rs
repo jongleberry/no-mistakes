@@ -75,6 +75,20 @@ pub(super) fn require_reachable<'a>(
     )
 }
 
+/// Table members have no call site, but what they reach must have parsed too.
+pub(super) fn require_roots<'a>(
+    graph: &DepGraph,
+    roots: impl IntoIterator<Item = &'a NodeId>,
+    excluded: &[NodeId],
+    session: Option<&AnalysisSession>,
+) -> Result<()> {
+    if graph.parse_errors().next().is_none() {
+        return Ok(());
+    }
+    let roots = roots.into_iter().cloned().collect();
+    require_files(graph, reachable_sources(graph, roots, excluded), session)
+}
+
 fn record_failed_call_sources(
     graph: &DepGraph,
     site: &ResolvedCallSite,

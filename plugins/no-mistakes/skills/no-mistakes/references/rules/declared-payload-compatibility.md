@@ -183,7 +183,7 @@ A valid schema the rule cannot compare follows `options.unanalyzable` at either 
 - `advise`: a non-failing advisory.
 - `ignore`: omitted.
 
-Definite incompatibilities remain findings under every policy, and so do broken declarations: a schema that is not valid JSON Schema (such as an unknown `type` name or a non-object `properties`, also behind an unsupported keyword), duplicate JSON keys, numeric-token precision loss, malformed documents, missing or unreadable files, scope violations, invalid pointers, and configuration errors. Both documents are loaded and their declarations validated before the policy applies.
+A definite incompatibility that the rule reaches remains a finding under every policy. The comparison stops at the first form it cannot judge, so a mismatch behind that form is not reported under `advise` or `ignore`. Broken declarations also remain findings: a schema that is not valid JSON Schema (such as an unknown `type` name or a non-object `properties`, also behind an unsupported keyword), duplicate JSON keys, numeric-token precision loss, malformed documents, missing or unreadable files, scope violations, invalid pointers, and configuration errors. Both documents are loaded and their declarations validated before the policy applies.
 
 ## CLI and Node API
 

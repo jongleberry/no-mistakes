@@ -111,6 +111,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         callable_aliases,
         star_reexport_specifiers: collector.star_reexport_specifiers,
         per_item_calls: collector.per_item_calls,
+        dispatch: collector.dispatch.facts,
         function_calls: collector.function_calls,
         unreachable_call_ranges: normalize_unreachable_call_ranges(
             collector.unreachable_call_ranges,

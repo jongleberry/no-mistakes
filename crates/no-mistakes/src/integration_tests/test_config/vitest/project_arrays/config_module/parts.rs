@@ -128,29 +128,6 @@ pub(super) fn read_object(
     Ok(config)
 }
 
-/// A preset such as `createConfig({ environment: 'jsdom' })` can return any config.
-/// It stays a project that every test below it can belong to, but none is proven to.
-pub(super) fn possible(
-    unread: Config,
-    input: &ObjectExpression<'_>,
-    scope: Scope<'_, '_>,
-    ctx: &mut Ctx<'_, '_>,
-) -> Result<Config> {
-    let lenient = Scope {
-        lenient: true,
-        ..scope
-    };
-    let mut config = read_object(input, lenient, ctx)?;
-    config.read = true;
-    config.partial = true;
-    config.gap = unread.gap;
-    config.options.incomplete_projects = true;
-    config.options.unread_include = true;
-    config.options.unread_root = true;
-    obscure_deadlines(&mut config.options, input.span, ctx);
-    Ok(config)
-}
-
 pub(super) fn read_merge(
     call: &CallExpression<'_>,
     direct: bool,

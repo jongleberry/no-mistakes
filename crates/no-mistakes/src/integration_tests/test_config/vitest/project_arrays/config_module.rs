@@ -13,6 +13,7 @@ mod calls;
 mod exports;
 mod imports;
 mod parts;
+mod possible;
 use callback::Unstable;
 use objects::spread_keys::selects_tests;
 pub(super) use parts::Config;
@@ -54,8 +55,10 @@ pub(super) fn exported_config(
     match (config, object) {
         // A workspace file has its own reader for the list that it exports.
         (Some(unread), Some(object)) if !unread.read && !is_vitest_project_array_path(ctx.path) => {
-            parts::possible(unread, object, scope, ctx).map(Some)
+            possible::from_preset(unread, object, scope, ctx).map(Some)
         }
+        // Without an object, nothing but the default patterns found these tests before.
+        (Some(config), None) => Ok(Some(possible::with_unread_entry(config))),
         (config, _) => Ok(config),
     }
 }

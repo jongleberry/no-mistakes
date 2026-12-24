@@ -26,6 +26,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "callback-projects-functions": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "callback-projects-named": {
     "exitCode": 0,
     "report": {
@@ -271,6 +283,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "vitest-project-mapping",
           "file": "vitest.unread-projects-changed.config.ts",
           "message": "vitest.unread-projects-changed.config.ts:11: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unread-projects-function": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.unread-projects-function.config.ts",
+          "message": "vitest.unread-projects-function.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
           "property": "test.projects"
         }
       ],

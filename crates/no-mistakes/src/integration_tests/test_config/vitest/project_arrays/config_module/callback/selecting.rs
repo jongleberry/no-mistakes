@@ -84,58 +84,58 @@ impl<'a> Selecting<'a, '_, '_> {
 
     fn value(&mut self, value: &'a Expression<'a>, place: Place) {
         match unwrap_ts_wrappers(value) {
+            Expression::Identifier(identifier) => {
+                self.name(identifier.name.as_str(), value, place);
+            }
+            Expression::ArrayExpression(list) if place == Place::Projects => {
+                for entry in &list.elements {
+                    if let ArrayExpressionElement::SpreadElement(spread) = entry {
+                        self.value(&spread.argument, place);
+                    } else if let Some(entry) = entry.as_expression() {
+                        self.value(entry, Place::Config);
+                    }
+                }
+            }
             Expression::ObjectExpression(object) if place != Place::Projects => {
                 self.object(object, place);
             }
-            Expression::ArrayExpression(entries) if place == Place::Projects => {
-                for entry in &entries.elements {
-                    match entry {
-                        ArrayExpressionElement::SpreadElement(spread) => {
-                            self.value(&spread.argument, place);
-                        }
-                        entry => {
-                            if let Some(entry) = entry.as_expression() {
-                                self.value(entry, Place::Config);
-                            }
-                        }
-                    }
-                }
+            other if place == Place::Config => self.config(other),
+            other => self.mention(other),
+        }
+    }
+
+    fn name(&mut self, name: &str, value: &Expression<'a>, place: Place) {
+        if !self.followed.insert((name.to_owned(), place)) {
+            return;
+        }
+        let local = self.locals.get(name).copied();
+        match local.or_else(|| self.ctx.bindings.get(name).copied()) {
+            Some(bound) => {
+                self.names.insert(name.to_owned());
+                self.value(bound, place);
             }
-            Expression::Identifier(identifier) => {
-                let name = identifier.name.as_str();
-                if self.followed.insert((name.to_owned(), place)) {
-                    match self.bound(name) {
-                        Some(bound) => {
-                            self.names.insert(name.to_owned());
-                            self.value(bound, place);
-                        }
-                        // An import, or a declared function with its own reads.
-                        None => self.mention(value),
-                    }
-                }
-            }
+            // An import, or a declared function with its own reads.
+            None => self.mention(value),
+        }
+    }
+
+    /// A call such as `defineProject(...)`, or a callback that returns the config.
+    fn config(&mut self, value: &'a Expression<'a>) {
+        match value {
             Expression::CallExpression(call)
-                if place == Place::Config
-                    && calls::role(&call.callee, None, self.ctx).is_some() =>
+                if calls::role(&call.callee, None, self.ctx).is_some() =>
             {
-                for argument in call
-                    .arguments
-                    .iter()
-                    .filter_map(|item| item.as_expression())
-                {
-                    self.value(argument, place);
+                let arguments = call.arguments.iter();
+                for argument in arguments.filter_map(|item| item.as_expression()) {
+                    self.value(argument, Place::Config);
                 }
             }
-            Expression::ArrowFunctionExpression(arrow) if place == Place::Config => {
-                match &arrow.body {
-                    ArrowFunctionBody::FunctionBody(body) => self.returned(body),
-                    body => self.value(body.to_expression(), place),
-                }
-            }
-            Expression::FunctionExpression(function) if place == Place::Config => {
-                if let Some(body) = &function.body {
-                    self.returned(body);
-                }
+            Expression::ArrowFunctionExpression(arrow) => match &arrow.body {
+                ArrowFunctionBody::FunctionBody(body) => self.returned(body),
+                body => self.value(body.to_expression(), Place::Config),
+            },
+            Expression::FunctionExpression(function) => {
+                function.body.iter().for_each(|body| self.returned(body));
             }
             other => self.mention(other),
         }
@@ -162,10 +162,5 @@ impl<'a> Selecting<'a, '_, '_> {
                 }
             }
         }
-    }
-
-    fn bound(&self, name: &str) -> Option<&'a Expression<'a>> {
-        let local = self.locals.get(name).copied();
-        local.or_else(|| self.ctx.bindings.get(name).copied())
     }
 }

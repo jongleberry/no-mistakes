@@ -1,0 +1,5 @@
+app/lib/l10n/
+firebase_options.dart
+kept.dart
+app/build/
+other/lib/

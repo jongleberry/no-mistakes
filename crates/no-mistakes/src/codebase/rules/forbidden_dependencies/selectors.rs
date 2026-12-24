@@ -106,9 +106,13 @@ impl<'a> Selectors<'a> {
         graph: &DepGraph,
         universe: Option<&crate::fx::PathSet>,
     ) -> BTreeMap<PathBuf, &'a str> {
+        // The graph has only files with a link. A Dart file whose one import leads
+        // nowhere has none.
+        let unlinked = graph.dart.gaps().iter().map(|gap| gap.file.as_path());
         graph
             .all_files()
             .filter_map(NodeId::as_file)
+            .chain(unlinked)
             .filter_map(|path| {
                 if universe.is_some_and(|files| !files.contains(path))
                     || self

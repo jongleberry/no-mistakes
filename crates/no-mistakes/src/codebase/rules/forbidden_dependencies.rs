@@ -9,6 +9,7 @@ use std::path::Path;
 
 mod config_check;
 mod helpers;
+mod hidden;
 mod shared;
 mod supplemental;
 pub use config_check::check_with_config;
@@ -171,7 +172,7 @@ fn check_rule_application(
     }
     let app_dotnet_diags =
         shared::application_dotnet_diagnostics(graph, &reached_files, allowed.as_ref());
-    let hidden = helpers::hidden_dart_dependencies(root, graph, &reached_files, allowed.as_ref());
+    let hidden = hidden::find(root, graph, &reached_files, allowed.as_ref(), &anchor);
     let missing = MissingFiles::new_with_inferred(root, config, rule, scope.sources, &inferred);
     findings.extend(selectors.audit(
         (&anchor, config, rule),

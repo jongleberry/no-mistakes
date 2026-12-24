@@ -178,6 +178,13 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 A Dart directive that leads nowhere can hide a forbidden dependency: an `import` or `export` that cannot be read or whose file was not read, a package that cannot be told from its name, or a `part of` without its library. When a root reaches a file with one, the rule reports that line with the target `unanalyzable`. `options.unanalyzable` sets what happens: `report` (default), `advise`, `ignore` or `error`. Fix the directive as described in [limits and fallbacks](../limits-and-fallbacks.md). A missing `part` is not reported, because a part cannot import anything itself.
 
+When the file is there and only Git ignores it, as with generated code, the message says so. There are two ways out:
+
+- Include the file: commit it, or stop ignoring it in `.gitignore`. A file that is not committed must be generated before the check runs.
+- Set `options.unanalyzable` to `advise` or `ignore`. This holds for every directive that the rule cannot check.
+
+Several imports from one ignored folder give one finding, on `options.unanalyzable` of the rule in the config, or on the rule itself. It names the folder and the first imports. A comment that disables the finding goes there, so it cannot hide other imports by accident.
+
 The rule judges the edges in the canonical graph, so `options.unanalyzable` has no effect on other languages.
 
 ## Related rules

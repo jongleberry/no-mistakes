@@ -334,7 +334,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   leads nowhere, such as an `import` of a file that git ignores, when they cannot
   judge a file without it. These findings have the target `unanalyzable`. Make
   the directive lead to a file that is read, or set `options.unanalyzable` to
-  `advise` or `ignore`. A missing `part` is not reported.
+  `advise` or `ignore`. The message says when a file is there and only Git
+  ignores it, and `forbidden-dependencies` gives one finding for each folder of
+  such files. A missing `part` is not reported.
 - `tests plan dart` can select more tests: those that depend on a Dart file with
   such a directive, when a Dart file or a `pubspec.yaml` changed. `warnings`
   names each directive.

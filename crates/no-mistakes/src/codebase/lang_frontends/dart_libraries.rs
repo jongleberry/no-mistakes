@@ -2,8 +2,12 @@
 use super::super::facts::LangFactMap;
 use super::directives::DartLink;
 use super::header::{DartGap, DartHeader, GapScope};
+use ignored::IgnoredFiles;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+
+#[path = "dart_ignored.rs"]
+mod ignored;
 
 type Links = BTreeMap<PathBuf, Vec<(DartLink, PathBuf)>>;
 
@@ -114,7 +118,8 @@ fn parts_both_ways(links: &Links) -> BTreeMap<&Path, Vec<&Path>> {
 
 /// Keep the links that lead to one file with facts, as import edges and as
 /// libraries. Every other one is a gap: a link by name only would be a guess.
-pub(super) fn link_libraries(facts: &mut LangFactMap) {
+pub(super) fn link_libraries(facts: &mut LangFactMap, root: &Path, packages: &[PathBuf]) {
+    let mut ignored = IgnoredFiles::new(root, packages);
     let files = facts.files.iter_mut();
     let headers: Vec<(PathBuf, DartHeader)> = files
         .map(|(path, file)| (path.clone(), *std::mem::take(&mut file.dart)))
@@ -127,17 +132,21 @@ pub(super) fn link_libraries(facts: &mut LangFactMap) {
         for reach in header.reaches {
             let mut found = reach.paths.clone();
             found.retain(|target| facts.files.contains_key(target));
+            let mut hidden = reach.paths.iter().filter(|_| found.is_empty());
+            let hidden = hidden.find(|path| ignored.contains(path));
             let why = match found.len() {
                 1 => {
                     targets.extend(found.pop().map(|target| (reach.link, target)));
                     continue;
                 }
+                0 if hidden.is_some() => "is there, but Git ignores it",
                 0 => "names a file that was not read: it is missing, ignored by git, or outside `tests.dart.packages`",
                 _ => "names a file in several packages with the same name",
             };
             let detail = format!("`{}` {why}", reach.uri);
             let mut gap = DartGap::new(&path, reach.line, Some(reach.link), detail);
             if found.is_empty() {
+                gap.ignored = hidden.cloned();
                 gap.missing = reach.paths;
             }
             gaps.push(gap);

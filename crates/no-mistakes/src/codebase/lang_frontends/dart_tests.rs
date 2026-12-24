@@ -108,7 +108,7 @@ fn a_file_that_cannot_be_read_hides_what_it_imports() {
     let path = PathBuf::from("/app/lib/locked.dart");
     let mut facts = super::LangFactMap::default();
     facts.unread_files.insert(path.clone());
-    super::libraries::link_libraries(&mut facts);
+    super::libraries::link_libraries(&mut facts, Path::new("/app"), &[]);
     let gaps = facts.dart_libraries.gaps();
     assert_eq!(gaps.len(), 1);
     assert_eq!(gaps[0].file, path);

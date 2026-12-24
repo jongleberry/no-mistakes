@@ -27,6 +27,8 @@ pub(crate) struct DartGap {
     pub(crate) detail: String,
     /// The paths that the directive names, where no file was read.
     pub(super) missing: Vec<PathBuf>,
+    /// The one of them that is there, and that only Git hides.
+    pub(crate) ignored: Option<PathBuf>,
     pub(super) scope: GapScope,
 }
 
@@ -47,6 +49,7 @@ impl DartGap {
             line,
             detail,
             missing: Vec::new(),
+            ignored: None,
             scope: match directive {
                 Some(DartLink::Import) => GapScope::Library,
                 Some(DartLink::Part) => GapScope::Part,
@@ -72,6 +75,19 @@ impl DartGap {
 
     pub(crate) fn message(&self) -> String {
         format!("line {}: {}", self.line, self.detail)
+    }
+
+    /// What a rule tells people to do about it.
+    pub(crate) fn ways_out(&self) -> &'static str {
+        match self.ignored {
+            Some(_) => {
+                "Include the file (commit it, or stop ignoring it in `.gitignore`), or set \
+                 `options.unanalyzable` to `advise` or `ignore`."
+            }
+            None => {
+                "Make the directive lead to a file that is read, or set `options.unanalyzable`."
+            }
+        }
     }
 
     /// Whether the file can depend on a file that no link leads to. The files

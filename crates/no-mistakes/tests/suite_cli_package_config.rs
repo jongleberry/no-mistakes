@@ -9,6 +9,8 @@ mod check_json_case;
 #[path = "common/saved_fixture.rs"]
 mod saved_fixture;
 
+#[path = "cli_dart_ignored_imports.rs"]
+mod cli_dart_ignored_imports;
 #[path = "cli_pkgcfg_snapshot_config_path_references.rs"]
 mod cli_pkgcfg_snapshot_config_path_references;
 #[path = "cli_pkgcfg_snapshot_forbidden_calls.rs"]

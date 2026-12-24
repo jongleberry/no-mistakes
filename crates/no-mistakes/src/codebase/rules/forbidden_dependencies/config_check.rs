@@ -58,7 +58,7 @@ fn check_with_config_tsconfig_and_files(
             &graph,
             application_scope(None, None, None),
         )?;
-        findings.extend(super::helpers::route_hidden(config, rule, app_findings)?.findings);
+        findings.extend(super::hidden::route_hidden(config, rule, app_findings)?.findings);
         dotnet_diagnostics.extend(app_diags);
     }
     report_dotnet_diagnostics(root, dotnet_diagnostics, None)?;

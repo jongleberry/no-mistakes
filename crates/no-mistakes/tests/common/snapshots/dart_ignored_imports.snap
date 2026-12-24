@@ -1,0 +1,74 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 11,
+          "message": "Dart dependencies that cannot be checked: 4 directives name files in `app/lib/l10n` that are there, but Git ignores them (`app/lib/cart.dart:1`, `app/lib/cart.dart:2`, `app/lib/home.dart:1` and 1 more). Include the file (commit it, or stop ignoring it in `.gitignore`), or set `options.unanalyzable` to `advise` or `ignore`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "unanalyzable: report",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app/lib/main.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: `firebase_options.dart` is there, but Git ignores it. Include the file (commit it, or stop ignoring it in `.gitignore`), or set `options.unanalyzable` to `advise` or `ignore`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'firebase_options.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app/lib/others.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: `gone.dart` names a file that was not read: it is missing, ignored by git, or outside `tests.dart.packages`. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'gone.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app/lib/others.dart",
+          "line": 2,
+          "message": "Dart dependency that cannot be checked: `../build/built.dart` names a file that was not read: it is missing, ignored by git, or outside `tests.dart.packages`. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import '../build/built.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app/lib/others.dart",
+          "line": 3,
+          "message": "Dart dependency that cannot be checked: `package:other/other.dart` names a file that was not read: it is missing, ignored by git, or outside `tests.dart.packages`. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'package:other/other.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app/test/main_test.dart",
+          "line": 1,
+          "message": "app/test/main_test.dart: could not analyze test subject: app/test/main_test.dart: line 1: `../lib/firebase_options.dart` is there, but Git ignores it. Include the file (commit it, or stop ignoring it in `.gitignore`), or set `options.unanalyzable` to `advise` or `ignore`.",
+          "rule": "test-correspondence",
+          "sourceLine": "import '../lib/firebase_options.dart';",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

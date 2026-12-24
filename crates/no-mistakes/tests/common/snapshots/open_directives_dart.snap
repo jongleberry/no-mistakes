@@ -339,7 +339,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app/test/cart_test.dart",
           "line": 1,
-          "message": "app/test/cart_test.dart: could not analyze test subject: app/lib/all.dart: line 1: `src/generated.dart` names a file that was not read: it is missing, ignored by git, or outside `tests.dart.packages`",
+          "message": "app/test/cart_test.dart: could not analyze test subject: app/lib/all.dart: line 1: `src/generated.dart` names a file that was not read: it is missing, ignored by git, or outside `tests.dart.packages`. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
           "rule": "test-correspondence",
           "sourceLine": "import 'package:app/all.dart';",
           "target": "unanalyzable"

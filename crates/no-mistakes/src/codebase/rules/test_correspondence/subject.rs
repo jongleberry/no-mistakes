@@ -136,7 +136,7 @@ impl Application<'_> {
         // The missing link can be behind a directive that leads nowhere.
         if let (true, Some(gap)) = (findings.len() > judged, self.graph.dart.gaps_seen_from(file).first()) {
             findings.truncate(judged);
-            let detail = format!("{}{}: {}", messages::SUBJECT_PARSE_FAILURE, relative_slash_path(self.root, &gap.file), gap.message());
+            let detail = format!("{}{}: {}. {}", messages::SUBJECT_PARSE_FAILURE, relative_slash_path(self.root, &gap.file), gap.message(), gap.ways_out());
             findings.push(self.unanalyzable(file, FindingKind::SubjectParseFailure, &detail));
         }
     }

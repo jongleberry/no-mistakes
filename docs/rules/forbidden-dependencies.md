@@ -35,7 +35,9 @@ reports a path that reaches a forbidden file or module:
   directive that leads nowhere can hide a forbidden file, so the rule reports it
   as `unanalyzable` when a root reaches it. In the
   [saved example](../../test-cases/codebase-analysis/open-directives-dart),
-  `missing_file.dart` imports a file that is not there.
+  `missing_file.dart` imports a file that is not there. Generated code that Git
+  ignores is a common cause, so the message names it, and one finding covers a
+  folder of it. See this [example](../../fixtures/gitignore/dart-ignored-imports).
 
 ## Resource reads during class definition
 

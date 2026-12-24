@@ -83,7 +83,7 @@ pub(crate) use cli::{
     queue_globs_from_v2, QueueGlobMatchers,
 };
 pub(crate) use correspondence_facts::CorrespondenceFacts;
-pub(crate) use dart::{collect_dart_facts, extract_http_call_facts, DartLibraries};
+pub(crate) use dart::{collect_dart_facts, extract_http_call_facts, DartGap, DartLibraries};
 pub(crate) use elixir::collect_elixir_facts;
 pub(crate) use facts::{
     configured_roots, module_from_path, LangFactMap, LangFileFacts, SubjectSymbols,

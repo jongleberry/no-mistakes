@@ -146,9 +146,12 @@ it: `diagnostics` with kind `unanalyzable-dart-source` in `dependencies` and
 behind it, and the impact report leaves them out. To fix one, look at the
 reason:
 
+- "is there, but Git ignores it": commit the file, or stop ignoring it in
+  `.gitignore`. Generated code is often ignored. For a rule, you can also set
+  `options.unanalyzable` to `advise` or `ignore`.
 - "names a file that was not read": add the file, or list its package under
-  `tests.dart.packages`. A file that git ignores, such as generated code, is
-  never read.
+  `tests.dart.packages`. A file in a skipped folder such as `build` is never
+  read.
 - "no `pubspec.yaml` has the package name": add the `pubspec.yaml`, or its
   `name`.
 - "in several packages with the same name": give each package its own name.

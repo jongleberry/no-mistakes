@@ -13,8 +13,8 @@ mod libraries;
 mod packages;
 use crate::codebase::ts_source::SourceStore;
 use directives::{DartDirectives, DartUri};
-pub(crate) use header::DartHeader;
-use header::{DartGap, DartReach};
+use header::DartReach;
+pub(crate) use header::{DartGap, DartHeader};
 pub(crate) use http::extract_http_call_facts;
 pub(crate) use libraries::DartLibraries;
 use packages::{DartPackages, DartTarget};
@@ -34,7 +34,7 @@ pub(crate) fn collect_dart_facts(
     let mut facts = super::facts::collect_files_parallel(files, |path| {
         parse_dart_file(path, &roots, packages, &names, sources)
     });
-    libraries::link_libraries(&mut facts);
+    libraries::link_libraries(&mut facts, root, &roots);
     facts
 }
 

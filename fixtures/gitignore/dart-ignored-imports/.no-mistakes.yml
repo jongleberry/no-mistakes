@@ -1,0 +1,16 @@
+version: 2
+tests:
+  dart:
+    packages: [app]
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["app/lib/*.dart"]
+      forbiddenFiles: ["server/**"]
+      unanalyzable: report
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: dart
+      checks: [subject]

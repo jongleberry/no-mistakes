@@ -176,7 +176,7 @@ pub fn check_with_prepared_facts_and_graph(
             graph,
             application_scope(inferred_roots, Some(&file_universe), prepared.sources),
         )?;
-        output.append(super::helpers::route_hidden(config, rule, app_findings)?);
+        output.append(super::hidden::route_hidden(config, rule, app_findings)?);
         dotnet_diagnostics.extend(app_diags);
     }
     report_dotnet_diagnostics(root, dotnet_diagnostics, prepared.session)?;

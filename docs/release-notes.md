@@ -771,6 +771,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   can make a suppression unnecessary. Four covered lines and one uncovered
   line meet an 80% pooled threshold. Delete the unused directive if the audit
   flags it, even if the per-file check previously needed it.
+- [`github-actions-run-command-policy`](rules/github-actions-run-command-policy.md)
+  now applies a `requireWrapper.except` entry to a script in a variable folder, such
+  as `"$GITHUB_ACTION_PATH/local.sh"`. Delete a disable comment that covered one if
+  the audit flags it. The default advice names `except` only where an entry can
+  excuse the command.
 - [Migration replay](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md#postgresql-schema-supplements) can leave
   a domain cast unresolved after an unqualified call that could invoke an
   overload. Use the `pg_catalog.` qualifier for intended built-ins.

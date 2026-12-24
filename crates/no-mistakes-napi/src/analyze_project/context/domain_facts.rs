@@ -2,16 +2,8 @@
 fn has_domain_report(options: &AnalyzeProjectOptions) -> bool {
     has_server_report(options)
         || options.reports.iter().any(|request| {
-            matches!(
-                request.report_type.as_str(),
-                "queues"
-                    | "queueEdges"
-                    | "queueRelated"
-                    | "queueCheck"
-                    | "reactAnalyze"
-                    | "reactCheck"
-                    | "reactUsages"
-            )
+            super::is_queue_report(&request.report_type)
+                || super::is_react_report(&request.report_type)
         })
 }
 

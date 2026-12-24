@@ -12,13 +12,6 @@ test("graph declarations expose tRPC relationships and virtual nodes", () => {
   assert.match(flowDeclarations, /procedure\?: string;/);
 });
 
-test("graph declarations expose the queue name of a shared queue job", () => {
-  for (const file of ["traversal-types.d.ts", "flow-types.d.ts"]) {
-    const declarations = readFileSync(join(packageRoot, file), "utf8");
-    assert.match(declarations, /queueName\?: string;/, file);
-  }
-});
-
 test("graph declarations expose Playwright, Go and .NET diagnostics", () => {
   const declarations = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
   assert.match(

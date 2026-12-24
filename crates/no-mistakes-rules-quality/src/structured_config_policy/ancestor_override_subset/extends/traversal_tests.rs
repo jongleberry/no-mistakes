@@ -10,7 +10,8 @@ fn preserves_each_non_cycle_occurrence_in_a_diamond_extends_graph() {
     let nested = root.join("diamond/nested/.oxlintrc.json");
 
     let sources = crate::structured_config_policy::fixtures::Fixtures;
-    let source = no_mistakes_rule_kernel::source_access::read_source(&sources, &nested).unwrap();
+    let source =
+        no_mistakes_rule_kernel::source_access::read_language_source(&sources, &nested).unwrap();
     let value =
         no_mistakes_workflow_topology::structured_value::parse_structured_value(&nested, &source)
             .unwrap();

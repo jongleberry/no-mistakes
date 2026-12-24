@@ -62,6 +62,8 @@ mod cli_markdown_reachability_depth_three;
 mod cli_native_graph_gaps;
 #[path = "cli_native_http_evidence.rs"]
 mod cli_native_http_evidence;
+#[path = "cli_path_spellings.rs"]
+mod cli_path_spellings;
 #[path = "cli_proxy.rs"]
 mod cli_proxy;
 #[path = "cli_queries.rs"]
@@ -96,6 +98,8 @@ mod cli_ts_resolution_followups;
 mod cli_ts_resolution_symbols;
 #[path = "cli_typescript_paths_precedence.rs"]
 mod cli_typescript_paths_precedence;
+#[path = "cli_unbuilt_workspace_exports.rs"]
+mod cli_unbuilt_workspace_exports;
 #[path = "cli_unique_exports.rs"]
 mod cli_unique_exports;
 

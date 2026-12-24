@@ -1,11 +1,11 @@
-use super::CheckTask;
+use super::{configured::queue_topology_configured, CheckTask};
 use anyhow::Result;
 use no_mistakes::codebase::check_facts::CheckFactMap;
 use no_mistakes::codebase::rules::allow_audit::QueueAuditResult;
 use no_mistakes::codebase::rules::{suppress_domain_findings_with_sources, SuppressionTarget};
 use no_mistakes::codebase::ts_source::SourceStore;
 use no_mistakes::config::v2::NoMistakesConfig;
-use no_mistakes::queue::{format_aggregate_warning, is_check_warning, CheckFinding};
+use no_mistakes::queue::{format_aggregate_warning, is_check_warning, CheckFinding, Diagnostic};
 
 pub fn run_queue_check(
     root: &std::path::Path,
@@ -21,7 +21,7 @@ pub fn run_queue_check(
         no_mistakes::diagnostics::TimingKind::Parallel,
         || -> Result<_> {
             Ok(if enabled {
-                let (report, audit) =
+                let (mut report, audit) =
                     no_mistakes::queue::analyze_project_with_prepared_facts_and_catalog_and_session_for_check(
                         root,
                         prepared_tsconfig_catalog,
@@ -30,6 +30,10 @@ pub fn run_queue_check(
                         session,
                         sources,
                     )?;
+                if !queue_topology_configured(config) {
+                    report.check.retain(CheckFinding::is_standalone_policy);
+                    report.diagnostics.retain(Diagnostic::is_standalone_policy);
+                }
                 let mut warnings = report
                     .diagnostics
                     .into_iter()

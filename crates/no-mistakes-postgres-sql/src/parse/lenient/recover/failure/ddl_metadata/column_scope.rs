@@ -11,13 +11,16 @@ const OWN_TABLE_ACTIONS: [&str; 6] = ["ADD", "ALTER", "CLUSTER", "DROP", "RESET"
 
 pub(in super::super) fn column_scope(tokens: &[TokenWithSpan]) -> SqlUnreadColumnScope {
     let code = strip_tokens(tokens);
-    let mut cursor =
-        Cursor(Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(code.clone()));
+    if matches_grammar(&code, regress_alter::storage::parse_column_storage)
+        || matches_grammar(&code, regress_alter::storage::parse_sequence_values)
+    {
+        return SqlUnreadColumnScope::Nothing;
+    }
+    let mut cursor = Cursor(Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(code));
     // PostgreSQL rejects a table as the object of these commands.
     if ["SEQUENCE", "TYPE", "DOMAIN"]
         .iter()
         .any(|object| cursor.words(&["ALTER", object]))
-        || matches_grammar(&code, regress_alter::storage::parse_column_storage)
     {
         return SqlUnreadColumnScope::NoTable;
     }

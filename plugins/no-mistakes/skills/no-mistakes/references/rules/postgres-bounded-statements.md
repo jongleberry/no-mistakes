@@ -255,6 +255,7 @@ LIMIT uses the same fixed-count proofs as any other LIMIT, including a provably
 non-null qualified column of a visible parent relation.
 
 ```yaml
+# Partial: in the rule's entry
 options:
   schemaCatalogPath: schema.json
   materializedBodies: report
@@ -378,6 +379,7 @@ children of one parent. Map the catalog table name to its parent column.
 The column must lead a valid, ready, live, non-partial B-tree index.
 
 ```yaml
+# Partial: under the rule's `options`
 completeSetWrites:
   public.entries: parent_id
 ```
@@ -400,6 +402,7 @@ make the catalog evidence unavailable for the check.
 for a catalog column, even when that column is not unique:
 
 ```yaml
+# Partial: under the rule's `options`
 columnBounds:
   orders.account_id:
     reason: "Each account has at most 20 orders enforced by the application policy"
@@ -590,7 +593,15 @@ this complete catalog snapshot, including valid, immediate primary-key indexes:
     },
     "sessions": {
       "relationKind": "table",
-      "columns": {"id": {"dataType": "uuid", "nullable": false}, "expires_at": {"dataType": "timestamptz", "nullable": false}}
+      "columns": {"id": {"dataType": "uuid", "nullable": false}, "expires_at": {"dataType": "timestamptz", "nullable": false}},
+      "primaryKey": {"columns": ["id"]},
+      "indexes": {
+        "sessions_pkey": {
+          "accessMethod": "btree", "unique": true, "primary": true,
+          "valid": true, "ready": true, "live": true, "immediate": true,
+          "keys": [{"column": "id", "expression": "id"}]
+        }
+      }
     },
     "currencies": {
       "relationKind": "table",
@@ -718,7 +729,15 @@ query keeps the configured table exception in use:
     },
     "sessions": {
       "relationKind": "table",
-      "columns": {"id": {"dataType": "uuid", "nullable": false}, "expires_at": {"dataType": "timestamptz", "nullable": false}}
+      "columns": {"id": {"dataType": "uuid", "nullable": false}, "expires_at": {"dataType": "timestamptz", "nullable": false}},
+      "primaryKey": {"columns": ["id"]},
+      "indexes": {
+        "sessions_pkey": {
+          "accessMethod": "btree", "unique": true, "primary": true,
+          "valid": true, "ready": true, "live": true, "immediate": true,
+          "keys": [{"column": "id", "expression": "id"}]
+        }
+      }
     },
     "currencies": {
       "relationKind": "table",
@@ -738,7 +757,9 @@ SELECT code FROM currencies; -- Keep the configured allow entry in use.
 
 ## Fix
 
-Add a `LIMIT` and loop with a cap. For `UPDATE` and `DELETE`, pick the rows first:
+Add a `LIMIT` and loop with a cap. For `UPDATE` and `DELETE`, pick the rows
+first by a primary or unique key. Without such a key in the schema facts, one
+selected value can match many rows, so the statement is still reported.
 
 ```sql
 DELETE FROM sessions

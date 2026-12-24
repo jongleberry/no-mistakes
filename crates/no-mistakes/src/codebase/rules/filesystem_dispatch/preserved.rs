@@ -44,7 +44,9 @@ fn rule_preserved_roots(
 ) -> anyhow::Result<Vec<PathBuf>> {
     let mut roots = Vec::new();
     for rule in config.rule_applications(rule_id) {
-        if rule_id == super::FORBIDDEN_WORKSPACE_CLOSURE {
+        // A `tests` selector on its own selects files anywhere in the repository.
+        let tests_only = rule_id == super::INTEGRATION_TEST_NO_MOCKS && rule.projects.is_empty();
+        if rule_id == super::FORBIDDEN_WORKSPACE_CLOSURE || tests_only {
             roots.push(root.to_path_buf());
         }
         roots.extend(super::super::target_roots_with_inferred(

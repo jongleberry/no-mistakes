@@ -33,19 +33,6 @@ pub struct NamespaceSite {
 
 type LoaderForward = (Option<String>, Option<(String, Option<String>)>);
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct ImportMetaGlob {
-    pub patterns: Vec<String>,
-    pub eager: bool,
-    pub exhaustive: bool,
-    pub base: Option<String>,
-    /// Patterns and `base` that only a tsconfig alias can root. The graph, which
-    /// has the tsconfig, reports the ones no alias names.
-    pub alias_inputs: Vec<String>,
-    /// 1-based line of the call.
-    pub line: u32,
-}
-
 /// Namespace declarations and the uses of their names in one file.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NamespaceFacts {
@@ -103,6 +90,8 @@ pub struct NamespaceFacts {
     pub literal_import_spans: Vec<(u32, String, ImportKind)>,
     /// Literal patterns and options for direct import.meta.glob calls.
     pub import_meta_globs: Vec<ImportMetaGlob>,
+    /// `import.meta.glob` calls recorded as computed loads.
+    pub computed_globs: Vec<ComputedGlob>,
     /// Literal module loads through created require bindings, separate from dependency edges.
     #[doc(hidden)]
     pub created_require_specifiers: Vec<String>,

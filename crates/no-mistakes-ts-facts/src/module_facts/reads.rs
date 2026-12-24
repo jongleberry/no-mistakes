@@ -12,6 +12,9 @@ pub struct ModuleRead {
     pub names: Option<Vec<String>>,
     /// Local name of an `import * as local` or `import local = require()` binding.
     pub namespace: Option<String>,
+    /// A test mock uses the load only to name or type the module. Importer
+    /// lists leave it out; symbol dependents and test plans keep it.
+    pub mocked: bool,
 }
 
 /// The module reads of a file whose full module facts nobody needs.
@@ -60,7 +63,9 @@ impl TypeScriptModuleFacts {
         let loads = self.loads.iter().chain(&self.created_requires);
         loads
             .map(|load| self.load_read(load))
-            .chain(self.imports.iter().flat_map(import_reads))
+            .chain(self.imports.iter().flat_map(|import| {
+                import_reads(import, self.mocked_types.contains(&import.span.start))
+            }))
             .chain(self.import_equals.iter().map(import_equals_read))
             .collect()
     }
@@ -86,6 +91,7 @@ impl TypeScriptModuleFacts {
             },
             names,
             namespace: None,
+            mocked: self.mocked_loads.contains(&start),
         }
     }
 
@@ -103,7 +109,8 @@ impl TypeScriptModuleFacts {
     }
 }
 
-fn import_reads(import: &ModuleImport) -> Vec<ModuleRead> {
+/// `mocked` marks a type that only types a mocked module.
+fn import_reads(import: &ModuleImport, mocked: bool) -> Vec<ModuleRead> {
     let read = |type_only, names, namespace| ModuleRead {
         specifier: import.specifier.clone(),
         kind: if type_only {
@@ -113,6 +120,7 @@ fn import_reads(import: &ModuleImport) -> Vec<ModuleRead> {
         },
         names,
         namespace,
+        mocked,
     };
     if import.is_type_reference {
         let qualifier = import.qualifier.as_ref().map(|name| vec![name.clone()]);
@@ -139,5 +147,6 @@ fn import_equals_read(import: &ImportEquals) -> ModuleRead {
         },
         names: None,
         namespace: Some(import.local.clone()),
+        mocked: false,
     }
 }

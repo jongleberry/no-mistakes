@@ -31,3 +31,8 @@ export async function runBothMarked(ids: string[]) {
     statement.append(sql` FOR UPDATE`);
     return query(statement);
 }
+
+/* deadlock-safe: caller orders batch keys */
+export const arrowBuilder = (ids: string[]) =>
+    sql`SELECT id FROM accounts WHERE id = ANY(${ids}) FOR UPDATE`;
+export const runArrow = (ids: string[]) => query(arrowBuilder(ids));

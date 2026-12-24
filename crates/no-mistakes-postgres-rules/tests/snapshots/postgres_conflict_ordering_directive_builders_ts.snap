@@ -77,6 +77,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/reported.ts",
+          "line": 64,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "export const runsItself = (ids: string[]) => query(sql`INSERT INTO items (id) SELECT i.id FROM unnest(${ids}::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING`);",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reported.ts",
+          "line": 69,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "export const runNeighbour = (ids: string[]) => query(bareNeighbour(ids));",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reported.ts",
           "line": 9,
           "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
           "rule": "postgres-conflict-ordering",
@@ -123,6 +139,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             1485,
             1503
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/reported.ts",
+          "helperLines": [
+            69
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            3136,
+            3161
           ],
           "status": "violation",
           "subcheck": "canonical-conflict-order"
@@ -247,6 +297,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             2468,
             2491
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/reported.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2619,
+            2730
           ],
           "status": "violation",
           "subcheck": "canonical-conflict-order"
@@ -402,6 +483,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             488,
             506
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/waived.ts",
+          "helperLines": [
+            38
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1503,
+            1527
           ],
           "status": "proven-clear",
           "subcheck": "canonical-conflict-order"

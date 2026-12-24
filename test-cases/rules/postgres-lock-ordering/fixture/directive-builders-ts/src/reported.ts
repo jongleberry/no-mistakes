@@ -59,3 +59,11 @@ export async function runTextTail(ids: string[]) {
     const statement = `SELECT id FROM accounts WHERE id = ANY($1)${TEXT_TAIL}`;
     return query(statement, [ids]);
 }
+
+/* deadlock-safe: a marker above an arrow does not reach the query it runs */
+export const runsItself = (ids: string[]) => query(sql`SELECT id FROM accounts WHERE id = ANY(${ids}) FOR UPDATE`);
+
+/* deadlock-safe: caller orders batch keys */
+export const markedNeighbour = (ids: string[]) => sql`SELECT id FROM accounts WHERE id = ANY(${ids}) FOR UPDATE`;
+export const bareNeighbour = (ids: string[]) => sql`SELECT id FROM accounts WHERE id = ANY(${ids}) FOR UPDATE`;
+export const runNeighbour = (ids: string[]) => query(bareNeighbour(ids));

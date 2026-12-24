@@ -63,9 +63,10 @@ pub fn source_waivers(
     writers.dedup();
     // One bare statement in the text leaves that text without a full reason.
     let covered = |parts: &Vec<(u32, u32)>| {
-        parts
-            .iter()
-            .all(|&part| index.waived(source, part, directive, &writers))
+        parts.iter().all(|&part| {
+            let scopes = index.written_scopes(part.0);
+            index.waived_in(source, part, directive, &writers, &scopes)
+        })
     };
     let waivers = file.calls.iter().zip(&file.call_spans).zip(&written);
     Some(
@@ -89,6 +90,19 @@ impl CommentIndex {
         directive: &str,
         calls: &[(u32, u32)],
     ) -> bool {
+        let scopes = [self.function_scope_at(call.0)];
+        self.waived_in(source, call, directive, calls, &scopes)
+    }
+
+    /// `scopes` are the function scopes whose comments can cover `call`.
+    fn waived_in(
+        &self,
+        source: &str,
+        call: (u32, u32),
+        directive: &str,
+        calls: &[(u32, u32)],
+        scopes: &[Option<u32>],
+    ) -> bool {
         let (offset, _) = call;
         let statement = self.statement_at(offset);
         let scoped_calls: Vec<(u32, u32)> = statement
@@ -101,11 +115,10 @@ impl CommentIndex {
             .copied()
             .filter(|&(other, _)| !self.in_foreign_body(offset, other))
             .collect();
-        let scope = self.function_scope_at(offset);
         let start = self.position(offset as usize);
         let (inline, above) = self.ts_comments(start, offset);
         let owns = |c: &CommentSpan| {
-            if c.function_scope != scope {
+            if !scopes.contains(&c.function_scope) {
                 return false;
             }
             let byte = (self.line_starts[c.start_line - 1] + c.start_col - 1) as u32;
@@ -124,7 +137,7 @@ impl CommentIndex {
         };
         if inline.into_iter().any(owns)
             || above.into_iter().flatten().any(|line| {
-                self.contiguous_above(line, |c| c.function_scope == scope)
+                self.contiguous_above(line, |c| scopes.contains(&c.function_scope))
                     .into_iter()
                     .any(owns)
             })

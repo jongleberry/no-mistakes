@@ -258,9 +258,10 @@ exits 2. A plan reports these gaps:
 - [`postgres-lock-reason`](rules/postgres-lock-reason.md) can now report two
   kinds of lock that it missed. A reason above an object literal no longer
   covers an arrow in one of its properties: move the reason inside the arrow,
-  to the line above the lock call. A call that receives SQL written through `!`, `as` or parentheses,
-  such as `options!.text = SQL.lock`, now gives an `unanalyzable` finding or
-  advisory, as the same write without a cast did. See the
+  to the line above the lock call. A call that receives SQL written through
+  `!`, `as` or parentheses, such as `options!.text = SQL.lock`, now gives an
+  `unanalyzable` finding or advisory, as the same write without a cast did. See
+  the
   [object](../test-cases/rules/postgres-lock-reason/fixture/statement-above/src/object-arrow.ts)
   and the
   [casts](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/arguments-reported.mts).
@@ -275,8 +276,8 @@ exits 2. A plan reports these gaps:
 - [`postgres-lock-ordering`](rules/postgres-lock-ordering.md) and
   [`postgres-conflict-ordering`](rules/postgres-conflict-ordering.md) read a
   `deadlock-safe` marker above the TypeScript statement that writes the SQL,
-  such as the `return` of a builder. Before, only a marker at the executor call
-  counted. The
+  such as the `return` of a builder or the declaration of a concise arrow
+  builder. Before, only a marker at the executor call counted. The
   [saved example](../test-cases/rules/postgres-lock-ordering/fixture/directive-builders-ts/src/waived.ts)
   shows the accepted places.
 

@@ -59,3 +59,11 @@ export async function runTextTail(ids: string[]) {
     const statement = `INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id)${TEXT_TAIL}`;
     return query(statement, [ids]);
 }
+
+/* deadlock-safe: a marker above an arrow does not reach the query it runs */
+export const runsItself = (ids: string[]) => query(sql`INSERT INTO items (id) SELECT i.id FROM unnest(${ids}::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING`);
+
+/* deadlock-safe: caller orders batch keys */
+export const markedNeighbour = (ids: string[]) => sql`INSERT INTO items (id) SELECT i.id FROM unnest(${ids}::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING`;
+export const bareNeighbour = (ids: string[]) => sql`INSERT INTO items (id) SELECT i.id FROM unnest(${ids}::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING`;
+export const runNeighbour = (ids: string[]) => query(bareNeighbour(ids));

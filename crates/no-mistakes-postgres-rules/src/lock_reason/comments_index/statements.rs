@@ -64,6 +64,15 @@ impl CommentIndex {
         true
     }
 
+    /// The function scope of `offset`, then the scopes around each arrow that
+    /// is the whole value of a statement: a comment above it is in one of them.
+    pub(super) fn written_scopes(&self, offset: u32) -> Vec<Option<u32>> {
+        std::iter::successors(Some(self.function_scope_at(offset)), |scope| {
+            scope.and_then(|arrow| self.sole_arrows.get(&arrow).copied())
+        })
+        .collect()
+    }
+
     fn ordering_statement_at(&self, offset: u32) -> Option<(u32, u32, bool)> {
         let upto = self
             .ordering_statements

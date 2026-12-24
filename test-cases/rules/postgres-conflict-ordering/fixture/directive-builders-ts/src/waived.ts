@@ -31,3 +31,8 @@ export async function runBothMarked(ids: string[]) {
     statement.append(sql` ON CONFLICT (id) DO NOTHING`);
     return query(statement);
 }
+
+/* deadlock-safe: caller orders batch keys */
+export const arrowBuilder = (ids: string[]) =>
+    sql`INSERT INTO items (id) SELECT i.id FROM unnest(${ids}::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING`;
+export const runArrow = (ids: string[]) => query(arrowBuilder(ids));

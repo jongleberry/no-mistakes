@@ -20,6 +20,7 @@ pub(super) struct SummaryCheckout {
 
 #[derive(Clone, Default)]
 pub(super) struct SummaryState {
+    pub(super) imports_driver: bool,
     pub(super) aliases: AliasMap,
     pub(super) handles: BTreeMap<String, HandleTarget>,
     pub(super) held: BTreeMap<usize, SummaryCheckout>,

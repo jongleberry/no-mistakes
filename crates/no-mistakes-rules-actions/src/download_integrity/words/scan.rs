@@ -1,4 +1,4 @@
-use super::{flush_command, push_char, Command, HeredocBody, Parse, Range};
+use super::{flush_command, push_char, Command, Dialect, HeredocBody, Parse, Range};
 use crate::command_lex::heredoc::Document;
 
 mod arithmetic;
@@ -7,6 +7,7 @@ mod case_pattern;
 mod comment;
 mod header;
 mod heredoc;
+mod nested;
 mod redirection;
 mod separator;
 #[cfg(test)]
@@ -17,8 +18,10 @@ struct Scan<'a> {
     chars: &'a [char],
     strict: bool,
     quoted_variadics: bool,
-    /// The step's shell is not a Bourne one: `\` does not escape a quote.
-    literal_backslash: bool,
+    /// See `scan/nested.rs`.
+    nested: bool,
+    /// Which nested bodies are recorded, and whether `\` escapes a quote.
+    dialect: Dialect,
     index: usize,
     line: usize,
     word: String,
@@ -47,6 +50,7 @@ struct Scan<'a> {
     backtick_start: Option<(usize, usize)>,
     unterminated_substitution: bool,
     substitutions: Vec<(usize, usize, String)>,
+    process_substitutions: Vec<usize>,
     unread_heredoc_substitution: Option<usize>,
     /// A header was read and its body has not started.
     header_open: bool,
@@ -60,14 +64,15 @@ pub(super) fn run(
     strict: bool,
     collect_skips: bool,
     quoted_variadics: bool,
-    literal_backslash: bool,
+    dialect: Dialect,
 ) -> Parse {
     let chars: Vec<char> = script.chars().collect();
     let mut scan = Scan {
         chars: &chars,
         strict,
         quoted_variadics,
-        literal_backslash,
+        nested: dialect.reads_bourne_forms(),
+        dialect,
         index: 0,
         line: 1,
         word: String::new(),
@@ -101,6 +106,7 @@ pub(super) fn run(
         backtick_start: None,
         unterminated_substitution: false,
         substitutions: Vec::new(),
+        process_substitutions: Vec::new(),
         unread_heredoc_substitution: None,
         header_open: false,
         open: Vec::new(),
@@ -115,6 +121,7 @@ pub(super) fn run(
         unterminated_quote: scan.quoting.is_some(),
         unterminated_substitution: scan.unterminated_substitution || scan.in_backticks,
         substitutions: scan.substitutions,
+        process_substitutions: scan.process_substitutions,
         skip_lines: scan.skip_lines,
         heredoc_ranges: scan.heredoc_ranges,
         heredoc_bodies: scan.heredoc_bodies,
@@ -149,14 +156,5 @@ impl Scan<'_> {
             self.end_header();
         }
         false
-    }
-
-    fn line_continue(&mut self, ch: char) -> bool {
-        if self.quoting.is_some() || ch != '\\' || self.chars.get(self.index + 1) != Some(&'\n') {
-            return false;
-        }
-        self.index += 2;
-        self.line += 1;
-        true
     }
 }

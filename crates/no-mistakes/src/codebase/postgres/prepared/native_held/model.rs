@@ -5,9 +5,14 @@ use std::rc::Rc;
 mod binding;
 mod call;
 mod handler;
+mod site;
 pub(super) use binding::{push_binding_fallback, BindingKind};
 pub(crate) use call::CallIr;
 pub(crate) use handler::Handler;
+pub(crate) use site::{Site, SiteKind};
+
+/// Separates the name of a variable from the place that declares it, where a scope hides names.
+pub(super) const SCOPED: char = '#';
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum NativeLang {
@@ -37,33 +42,10 @@ impl NativeLang {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum SiteKind {
-    HeldPoolQuery,
-    External {
-        modules: Vec<String>,
-        passes_held_pool: bool,
-    },
-    /// I/O in a goroutine, while only the function that started it holds a connection.
-    Concurrent {
-        modules: Vec<String>,
-    },
-    UnresolvedHelper,
-    UncertainPool,
-    /// An acquisition from an unknown pool while no connection is held.
-    UnprovenAcquisition,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Site {
-    pub lang: NativeLang,
-    pub line: usize,
-    pub callee: String,
-    pub kind: SiteKind,
-}
-
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct ModuleIr {
+    /// Without a driver, a receiver of unknown type is no evidence of a pool.
+    pub imports_driver: bool,
     pub init: Vec<StmtIr>,
     pub funcs: Vec<FuncIr>,
 }
@@ -93,6 +75,17 @@ pub(crate) enum StmtIr {
     },
     Clobber {
         binding: String,
+    },
+    /// `binding` is a new Go variable. Until its value is known, a file with a driver reads it like
+    /// `outer`, the name that it hides.
+    Hide {
+        binding: String,
+        outer: Option<String>,
+    },
+    /// The new variable `binding` is in scope from here, with the known fields of `source`.
+    Declare {
+        binding: String,
+        source: Option<String>,
     },
     Acquire {
         line: usize,

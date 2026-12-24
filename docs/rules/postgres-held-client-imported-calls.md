@@ -451,10 +451,73 @@ as `unanalyzable` while a connection is held if the same file declares that
 the file does not show, such as `tx.StmtContext(ctx, insert).ExecContext(ctx, 1)`,
 is no evidence of a pool and stays quiet.
 
-Unreadable or unparseable files, C# files with top-level statements (such as a
-top-level `Program.cs`), unresolved imported helpers passed a held pool, and
-uncertain pool identities are reported through the rule's `unanalyzable`
-policy.
+A limiter, a lock or a camera session can also have an `Acquire`, `leaseConnection` or
+`withConnection` method. So a call on a receiver of unknown type counts as a
+possible checkout only when the same file uses a PostgreSQL driver, or while a
+known connection is held:
+
+```go
+package worker
+
+import "context"
+
+type Server struct{ limiter Limiter }
+
+func (s *Server) Run(ctx context.Context) error {
+	_, err := s.limiter.Acquire(ctx) // quiet: this file has no driver
+	return err
+}
+```
+
+Go files with the same `package` clause in one directory share their struct
+fields and package variables. When `store.go` declares `pool *pgxpool.Pool`,
+`s.pool.Acquire(ctx)` in `touch.go` is a known checkout. That holds when `s` is
+a receiver, a parameter or a variable that shows its struct type, such as
+`var s *Store` or `s := &Store{pool: pool}`. Type parameters make no difference:
+`r *Repo[T]` has the fields of `Repo`. A driver import in `store.go` does not
+make other receivers in `touch.go` possible pools.
+
+A new variable hides an outer one with the same name until its block ends. After
+the `if`, `s` is the store again:
+
+```go
+func (s *Store) Find(ctx context.Context, name string) error {
+	if s := strings.TrimSpace(name); s == "" {
+		return nil
+	}
+	conn, err := s.pool.Acquire(ctx) // a known checkout
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+	_, err = s.pool.Exec(ctx, "SELECT 1") // reported: a second connection
+	return err
+}
+```
+
+`for _, pool := range pools` and `var pool Source` show no pool type and give the
+new variable no value to read. A file that uses a driver then reads it like the
+one it hides, because a second checkout from it should not be missed. In other
+files its type is unknown. `pool := pick()` and `pool := pools[0]` give it a value
+whose type the rule does not follow, so its type is unknown in every file. In a
+file that uses a driver, a checkout from it is reported as unproven.
+
+So a real pool stays quiet when a file without a driver reaches it in a way
+that shows no pool type:
+
+- through more than one field, as in `a.store.pool.Acquire(ctx)`, or through a
+  struct that embeds the pool;
+- from another package or module, as in `db.Pool.Acquire(ctx)` in Go or
+  `from .db import pool` in Python;
+- from a function, as in `pool := getPool()` or `s := NewStore()`, from
+  `new(Store)` or a type assertion, or from a slice, a map or a channel;
+- through a package variable of another file whose declaration does not show the
+  type, as in `var pool = mustOpen()`, or a variable of an unnamed struct type.
+
+Unreadable files, unresolved imported helpers passed a held pool, and uncertain
+pool identities are reported through the rule's `unanalyzable` policy. So are
+unparseable files and C# files with top-level statements (such as a top-level
+`Program.cs`) when they use a driver.
 
 ### Go requests whose result is assigned
 

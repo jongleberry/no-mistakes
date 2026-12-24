@@ -207,7 +207,9 @@ fn a_url_that_names_no_visible_file_has_no_edge() {
         "directory.ts",
         "global-url.ts",
         "missing-asset.ts",
+        "missing-read.ts",
         "missing-worker-extension.ts",
+        "missing-worker-stored.ts",
         "missing-worker.ts",
         "other-base.ts",
         "output.ts",
@@ -256,6 +258,11 @@ fn resolve_check_fails_only_for_a_missing_worker_script() {
             vec![row("./crop.worker.ts", "unresolved", None)],
         ),
         (
+            "missing-worker-stored.ts",
+            0,
+            vec![row("./crop.worker.ts", "unknown", None)],
+        ),
+        (
             "missing-worker-extension.ts",
             0,
             vec![row("./resize.worker", "unknown", None)],
@@ -294,7 +301,10 @@ fn resolve_check_fails_only_for_a_missing_worker_script() {
         [row("./crop.worker.js", "unknown", None)]
     );
     assert_eq!(rows("directory.ts"), Vec::<Value>::new());
-    assert_eq!(rows("read.ts"), Vec::<Value>::new());
+    for file in ["read.ts", "missing-read.ts"] {
+        assert_eq!(rows(file), Vec::<Value>::new(), "{file}");
+        assert_eq!(resolve_check(file).0, Some(0), "{file}");
+    }
 }
 
 #[test]

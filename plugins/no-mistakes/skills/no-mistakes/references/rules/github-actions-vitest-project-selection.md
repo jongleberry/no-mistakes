@@ -39,7 +39,11 @@ is judged. Package scripts stay out of scope: `pnpm test` and
 `pnpm test -- --project widgets src/widgets.test.ts` are not Vitest, because
 the script body is not in the workflow. Leading assignments, the shell words
 `if`, `elif`, `then`, `else`, `do`, `while`, and `until`, and the wrappers
-`sudo`, `command`, `time`, `nice`, `nohup`, and `env` do not hide the command.
+`sudo`, `command`, `time`, `nice`, `nohup`, and `env` do not hide the command,
+and neither do their options with a value, such as `nice -n 10`,
+`env -u CI`, `env --unset=CI`, or `sudo -u ci`. That value is never read as the
+command or as a test file. Other wrappers, such as `timeout` or `xargs`, are
+not followed.
 The rule skips text inside here-documents, including when a line opens several.
 If a closing delimiter is missing, the rule still checks earlier invocations.
 Redirects such as `>test.log` or `2>&1` and their targets are not arguments, so

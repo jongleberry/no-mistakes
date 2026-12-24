@@ -8,9 +8,9 @@ use no_mistakes_postgres_engine::{
     CatalogCoverage, SchemaCatalog, SqlSchemaFileFacts, SqlStatementFileFacts,
 };
 use no_mistakes_rule_kernel::{
-    disable_comments::matching_disable_directive,
     file_diagnostics::{AnalysisDiagnostics, Unanalyzable},
     finding::sort_findings,
+    suppression::SuppressionIndex,
 };
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -29,10 +29,12 @@ const SQL_DEMAND: SqlDemand = SqlDemand {
     postgres_view_uses: false,
 };
 
-pub fn evaluate_sql_batch(
+/// `read_comments` indexes the disable comments of one input's SQL.
+pub fn evaluate_sql_batch<I: SuppressionIndex>(
     inputs: &[SqlInput],
     catalog: &SchemaCatalog,
     options: &BatchPolicyOptions,
+    read_comments: impl Fn(&str) -> I,
 ) -> Result<BatchReport> {
     if catalog.coverage() != CatalogCoverage::Complete {
         bail!("catalog has ordering-only coverage; {RULE_ID} requires a complete schema catalog");
@@ -100,8 +102,13 @@ pub fn evaluate_sql_batch(
         diagnostics,
     };
     for (index, (input, stmt_file)) in inputs.iter().zip(&statement_files).enumerate() {
+        let comments = read_comments(&input.sql);
+        let is_suppressed = |line: usize| {
+            let line = Some(line.max(1) as u32);
+            comments.matching(RULE_ID, line, true).is_some()
+        };
         evaluation.evaluate(&input.file_name, stmt_file, |_, finding| {
-            if !is_suppressed(&input.sql, finding.line) {
+            if !is_suppressed(finding.line) {
                 report.findings.push(finding);
             }
         });
@@ -120,21 +127,17 @@ pub fn evaluate_sql_batch(
                 schema_diags
                     .findings
                     .into_iter()
-                    .filter(|finding| !is_suppressed(&input.sql, finding.line)),
+                    .filter(|finding| !is_suppressed(finding.line)),
             );
             report.advisories.extend(
                 schema_diags
                     .advisories
                     .into_iter()
-                    .filter(|finding| !is_suppressed(&input.sql, finding.line)),
+                    .filter(|finding| !is_suppressed(finding.line)),
             );
         }
     }
     sort_findings(&mut report.findings);
     sort_findings(&mut report.advisories);
     Ok(report)
-}
-
-fn is_suppressed(source: &str, line: usize) -> bool {
-    matching_disable_directive(source, Some(line.max(1) as u32), RULE_ID).is_some()
 }

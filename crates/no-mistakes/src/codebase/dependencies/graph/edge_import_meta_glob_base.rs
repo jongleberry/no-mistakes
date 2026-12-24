@@ -141,10 +141,11 @@ fn expand_alias_glob(
             }
         }
     }
+    let anchor = tsconfig.base_url.as_ref().unwrap_or(&tsconfig.paths_dir);
     best.map(|(_, expanded)| {
         expanded
             .into_iter()
-            .map(|(directory, target)| (tsconfig.paths_dir.join(directory), target))
+            .map(|(directory, target)| (anchor.join(directory), target))
             .collect()
     })
 }

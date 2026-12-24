@@ -219,7 +219,9 @@ plus both sides of detected renames and copies. They also expose `inventory`
 and `projects`) showing the files analyzed by the planner; when `projects` are
 configured, the graph is bounded by `projects.<name>.{root,include,exclude}`,
 `filesystem.skipDirectories` (single names or relative paths), active runner
-configs/framework roots, and transitive static imports from those seeds. In a
+configs/framework roots, and what those seeds load transitively: every literal
+import form, including `import x = require("./file")`, and each script named by a
+literal `new URL("./file", import.meta.url)`, such as a worker. In a
 Playwright plan, a `type: server` project that declares `routes` contributes
 only files matched by those route globs or by a backend route glob active in
 the planned graph. An HTTP backend glob applies only when backend prefixes
@@ -232,10 +234,10 @@ eligibility falls back to the project scope. Other existing, non-skipped
 the graph, including their transitive static imports, even when they are
 outside the listed roots.
 
-In a TypeScript/JavaScript workspace, omit `tsconfig` so test impact follows
-the config that owns each importing file among the discovered configs;
-otherwise the root tsconfig. Passing `tsconfig` deliberately forces a
-single config for the whole plan.
+In a TypeScript/JavaScript workspace, omit `tsconfig` so `tests plan` follows
+the nearest ancestor config whose `files`, `include`, and `exclude` cover each
+importing file; if none covers it, the nearest valid ancestor config is used. Passing
+`tsconfig` deliberately forces a single config for the whole plan.
 
 Read a plan by group: `direct` holds changed tests and tests one import hop
 away; `dependencies` holds multi-hop and resource paths. Run every group the

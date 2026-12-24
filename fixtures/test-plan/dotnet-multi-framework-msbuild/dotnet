@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stand-in for `dotnet msbuild`: prints the saved evaluation of the project.
+project=${5##*/}
+/bin/cat "${0%/*}/msbuild/${project%.csproj}.${MSBUILD_TEST_STATE:-unrestored}.json"

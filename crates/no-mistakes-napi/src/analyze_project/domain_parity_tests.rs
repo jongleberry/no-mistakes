@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "domain_parity_tests/batch_independence.rs"]
 mod batch_independence;
+#[path = "domain_parity_tests/tsconfig_diagnostics.rs"]
+mod tsconfig_diagnostics;
 
 fn repo_fixture(parts: &[&str]) -> PathBuf {
     let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");

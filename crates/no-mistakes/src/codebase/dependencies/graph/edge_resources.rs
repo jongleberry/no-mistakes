@@ -1,23 +1,3 @@
-use crate::codebase::ts_resources::{
-    ResourceCall, ResourceCallKind, ResourceDiagnosticKind, ResourcePath, ResourcePathBase,
-};
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-enum ResourceResolutionKey {
-    Exact(PathBuf),
-    Directory(PathBuf),
-    Glob { cwd: PathBuf, pattern: String },
-}
-
-#[derive(Debug, Clone)]
-struct ResolvedResourceCall {
-    consumer: PathBuf,
-    key: ResourceResolutionKey,
-    site: ResourceCallSite,
-    eager: bool,
-    module_closure: bool,
-}
-
 /// Produce canonical consumer → resource edges using only the prepared visible
 /// inventory. The inventory is never walked from a call site: directory and
 /// glob expansions are memoized for this build and repeated calls reuse them.
@@ -77,7 +57,11 @@ fn collect_timed_resource_edges(
             let calls = file_facts
                 .resource_calls
                 .iter()
-                .map(|call| (call, !resource_is_reachable(call, file_facts, &exported)))
+                .map(|call| {
+                    let proven = names_module_url(call)
+                        || resource_is_reachable(call, file_facts, &exported);
+                    (call, !proven)
+                })
                 .filter(|(call, module_closure)| {
                     !module_closure || in_callback(call.function_scope_id)
                 })
@@ -99,6 +83,8 @@ fn collect_timed_resource_edges(
                             ResourceCallKind::ReadDirectorySync => "read-directory-sync",
                             ResourceCallKind::Glob => "glob",
                             ResourceCallKind::GlobSync => "glob-sync",
+                            ResourceCallKind::ModuleUrl => "module-url",
+                            ResourceCallKind::WorkerUrl => "worker-url",
                         }
                         .to_string(),
                         line: call.line,

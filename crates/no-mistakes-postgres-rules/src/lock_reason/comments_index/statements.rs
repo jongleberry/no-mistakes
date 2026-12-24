@@ -1,4 +1,5 @@
 use super::CommentIndex;
+use no_mistakes_postgres_engine::lock_reason::LockReasonSyntax;
 
 impl CommentIndex {
     /// The innermost statement containing `offset` as `(start, end, cut)`, in
@@ -22,6 +23,54 @@ impl CommentIndex {
             Some(&open) if open < end => Some((start, open, true)),
             _ => Some((start, end, false)),
         }
+    }
+
+    pub(super) fn index_statement_heads(&mut self, syntax: &LockReasonSyntax) {
+        self.statement_heads = syntax
+            .ordering_statements
+            .iter()
+            .filter(|statement| statement.is_statement)
+            .map(|statement| (statement.start, statement.end))
+            .collect();
+        self.sole_arrows = syntax
+            .sole_arrows
+            .iter()
+            .map(|&arrow| (arrow, syntax.arrow_parents.get(&arrow).copied().flatten()))
+            .collect();
+    }
+
+    /// The start of the innermost TypeScript statement containing `offset`,
+    /// unless another function starts between the two.
+    pub(super) fn statement_head(&self, offset: u32) -> Option<u32> {
+        let upto = self
+            .statement_heads
+            .partition_point(|&(start, _)| start <= offset);
+        self.statement_heads[..upto]
+            .iter()
+            .rev()
+            .find(|&&(_, end)| offset < end)
+            .map(|&(start, _)| start)
+            .filter(|&head| self.reaches(head, offset))
+    }
+
+    fn reaches(&self, head: u32, offset: u32) -> bool {
+        let mut scope = self.function_scope_at(offset);
+        while let Some(arrow) = scope.filter(|&start| start >= head) {
+            let Some(&parent) = self.sole_arrows.get(&arrow) else {
+                return false;
+            };
+            scope = parent;
+        }
+        true
+    }
+
+    /// The function scope of `offset`, then the scopes around each arrow that
+    /// is the whole value of a statement: a comment above it is in one of them.
+    pub(super) fn written_scopes(&self, offset: u32) -> Vec<Option<u32>> {
+        std::iter::successors(Some(self.function_scope_at(offset)), |scope| {
+            scope.and_then(|arrow| self.sole_arrows.get(&arrow).copied())
+        })
+        .collect()
     }
 
     fn ordering_statement_at(&self, offset: u32) -> Option<(u32, u32, bool)> {

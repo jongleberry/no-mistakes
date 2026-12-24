@@ -61,6 +61,12 @@ fn postgres_fk_index_check_json_snapshot() {
             "allowed-dropped-key",
             "allowed-dropped-key.yml",
         ),
+        ("key_beside_check", "key-beside-check", migrations),
+        (
+            "allowed_found_index",
+            "allowed-found-index",
+            "allowed-found-index.yml",
+        ),
         ("history_unproven_report", "history-unproven", "history-report.yml"),
         ("history_first_file_only", "history-reported", "first-file.yml"),
         ("history_change_excluded", "history-reported", "exclude-change.yml"),

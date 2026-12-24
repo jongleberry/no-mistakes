@@ -131,3 +131,4 @@ fn flow_napi_import_only_target_keeps_vitest_config_imports() {
             && edge["kind"] == "import"
     }), "{value:#}");
 }
+

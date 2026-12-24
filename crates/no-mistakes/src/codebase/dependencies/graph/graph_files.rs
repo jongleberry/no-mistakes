@@ -93,6 +93,21 @@ impl GraphFiles {
         self.canonical_visible.universe()
     }
 
+    /// Exact universe equality for the one sibling-scope cache sharing check.
+    pub(crate) fn same_universe_content(&self, other: &Self) -> bool {
+        self.all.as_slice() == other.all.as_slice()
+            && self.visible == other.visible
+            && self.indexable.as_slice() == other.indexable.as_slice()
+            && self.resource_candidates.as_slice() == other.resource_candidates.as_slice()
+    }
+
+    /// Join a cache-sharing cohort only after `same_universe_content` proves
+    /// the universes equal. A later mutation mints a fresh identity again.
+    pub(crate) fn share_universe_identity_from(&mut self, other: &Self) {
+        self.canonical_visible
+            .share_universe(other.canonical_visible.universe());
+    }
+
     pub fn indexable(&self) -> &[PathBuf] {
         &self.indexable
     }

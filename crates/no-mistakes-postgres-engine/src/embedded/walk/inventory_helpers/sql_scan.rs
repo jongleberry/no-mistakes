@@ -3,6 +3,7 @@
 use super::sql_class::{class_key, static_side};
 use super::sql_summary::{SqlNames, SqlSummary};
 use super::sql_text::summarize;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     AssignmentExpression, AssignmentOperator, AssignmentTarget, BindingPattern, CallExpression,
     Class, Expression, ForStatementLeft, IdentifierReference, TSEnumDeclaration,
@@ -126,6 +127,7 @@ impl SqlNames {
 
     /// A write below a name, such as `a.b.c = value`, counts for `a`.
     fn written(&mut self, object: &Expression<'_>, value: &SqlSummary) {
+        let object = unwrap_ts_wrappers(object);
         if let Some(member) = object.as_member_expression() {
             self.written(member.object(), value);
         } else if let Expression::Identifier(id) = object {

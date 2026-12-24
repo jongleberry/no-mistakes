@@ -90,7 +90,8 @@ also produces one gap. Missing or excluded helpers with unknown effects
 report at the nearest in-scope call.
 
 An unrecognized use of a tracked transaction produces a gap at that use.
-Examples include `let run = tx.query`, `new Repo(tx)` and `tx.execute(sql)`.
+Examples include `let run = tx.query`, `new Repo(tx)` and `tx.execute(sql)`,
+both in a helper and in the function that opens the transaction.
 Truth, null, `typeof` and `in` tests, sibling option fields, returning the
 handle or options, and no-argument controls such as `commit()` are quiet. The inventory
 follows a transaction through options objects, object spreads and a fallback

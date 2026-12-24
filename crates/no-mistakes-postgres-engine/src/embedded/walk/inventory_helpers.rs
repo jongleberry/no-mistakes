@@ -24,6 +24,7 @@ mod body_stmts;
 mod collect;
 mod invocation;
 mod model;
+mod opened;
 
 pub(in crate::embedded::walk) use collect::collect;
 pub use model::{EffectResolution, ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};

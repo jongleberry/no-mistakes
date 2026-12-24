@@ -1,4 +1,7 @@
 mod heredoc;
+mod redirect;
+#[cfg(test)]
+mod tests;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Word {
@@ -13,10 +16,12 @@ struct Scan {
     word: String,
     word_line: usize,
     word_dynamic: bool,
+    word_quoted: bool,
     in_word: bool,
     line: usize,
     single: bool,
     double: bool,
+    redirects: redirect::Redirects,
 }
 
 pub struct ScriptCommands {
@@ -32,14 +37,20 @@ pub fn commands(script: &str) -> ScriptCommands {
         word: String::new(),
         word_line: 1,
         word_dynamic: false,
+        word_quoted: false,
         in_word: false,
         line: 1,
         single: false,
         double: false,
+        redirects: redirect::Redirects::default(),
     };
     let mut chars = script.chars().peekable();
     while let Some(ch) = chars.next() {
-        if scan.quoted_escape(ch, &mut chars) || scan.quoted(ch) || scan.comment(ch, &mut chars) {
+        if scan.quoted_escape(ch, &mut chars)
+            || scan.quoted(ch)
+            || scan.comment(ch, &mut chars)
+            || scan.redirect(ch, &mut chars)
+        {
             continue;
         }
         if ch == '\n' || ch == ';' || ch == '|' || ch == '&' {
@@ -84,6 +95,7 @@ impl Scan {
             return true;
         }
         self.push_literal(next);
+        self.word_quoted = true;
         true
     }
 
@@ -115,6 +127,7 @@ impl Scan {
         }
         if ch == '\'' || ch == '"' {
             self.start();
+            self.word_quoted = true;
             self.single = ch == '\'';
             self.double = ch == '"';
             return true;
@@ -152,7 +165,7 @@ impl Scan {
     }
 
     fn finish_word(&mut self) {
-        if self.in_word && !self.word.is_empty() {
+        if self.in_word && !self.is_redirect_operand() && !self.word.is_empty() {
             let dynamic = self.word_dynamic || self.word.contains(['$', '`']);
             self.command.push(Word {
                 text: std::mem::take(&mut self.word),
@@ -160,11 +173,18 @@ impl Scan {
                 dynamic,
             });
         }
+        self.clear_word();
+    }
+
+    fn clear_word(&mut self) {
+        self.word.clear();
         self.in_word = false;
         self.word_dynamic = false;
+        self.word_quoted = false;
     }
 
     fn finish_command(&mut self) {
+        self.end_redirect();
         if !self.command.is_empty() {
             self.out.push(std::mem::take(&mut self.command));
         }

@@ -296,6 +296,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "redirects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/redirects.yml",
+          "line": 10,
+          "message": ".github/workflows/redirects.yml:10: job `stdout-to-file` step 1 diffs the pull request base SHA against the head SHA with a two-dot or two-argument range, which also lists base-branch changes made after the branch point, so path filters and changed-file checks run on the wrong set. Use a three-dot diff (`git diff <base>...<head>`) after fetching enough history, or `git diff HEAD^1 HEAD` on the merge commit.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "- run: git diff \"${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}\" > changes.diff",
+          "target": "stdout-to-file"
+        },
+        {
+          "file": ".github/workflows/redirects.yml",
+          "line": 15,
+          "message": ".github/workflows/redirects.yml:15: job `stderr-to-stdout` step 1 diffs the pull request base SHA against the head SHA with a two-dot or two-argument range, which also lists base-branch changes made after the branch point, so path filters and changed-file checks run on the wrong set. Use a three-dot diff (`git diff <base>...<head>`) after fetching enough history, or `git diff HEAD^1 HEAD` on the merge commit.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "- run: git diff 2>&1 \"${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}\"",
+          "target": "stderr-to-stdout"
+        },
+        {
+          "file": ".github/workflows/redirects.yml",
+          "line": 20,
+          "message": ".github/workflows/redirects.yml:20: job `two-arguments` step 1 diffs the pull request base SHA against the head SHA with a two-dot or two-argument range, which also lists base-branch changes made after the branch point, so path filters and changed-file checks run on the wrong set. Use a three-dot diff (`git diff <base>...<head>`) after fetching enough history, or `git diff HEAD^1 HEAD` on the merge commit.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "- run: files=$(git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} 2>/dev/null)",
+          "target": "two-arguments"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {

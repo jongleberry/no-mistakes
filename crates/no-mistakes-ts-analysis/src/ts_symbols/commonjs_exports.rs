@@ -7,7 +7,7 @@ fn process_cjs_export_statement(
     let mut current = expr_stmt.expression.get_inner_expression();
     if let Expression::CallExpression(call) = current {
         if is_incomplete_cjs_call(call, shadowed, cjs.exports_detached) {
-            cjs.incomplete = true;
+            cjs.mark_overwritten();
         }
         return;
     }
@@ -15,7 +15,7 @@ fn process_cjs_export_statement(
     while let Expression::AssignmentExpression(assign) = current {
         if assign.operator != AssignmentOperator::Assign {
             if targets_active_cjs(&assign.left, shadowed, cjs.exports_detached) {
-                cjs.incomplete = true;
+                cjs.mark_overwritten();
             }
             return;
         }
@@ -23,7 +23,7 @@ fn process_cjs_export_statement(
         match classify_cjs_target(&assign.left, shadowed) {
             Some(target) => targets.push((target, line)),
             None if is_unenumerable_cjs_target(&assign.left, shadowed, cjs.exports_detached) => {
-                cjs.incomplete = true;
+                cjs.mark_overwritten();
             }
             None => {}
         }
@@ -50,7 +50,7 @@ fn apply_cjs_assignment_chain(
                 cjs.exports.clear();
                 cjs.stubs.clear();
                 cjs.exports_detached = false;
-                cjs.incomplete = true;
+                cjs.mark_overwritten();
             }
         }
         (Some(line), binds_exports) => {
@@ -117,17 +117,19 @@ fn push_object_exports(
     for prop in &obj.properties {
         let entry = match prop {
             ObjectPropertyKind::MethodProperty(prop) => {
-                property_key_name(&prop.key).map(|name| (name, ExportKind::Function, None))
+                property_key_name(&prop.key).map(|name| (name, ExportKind::Function, None, None))
             }
             ObjectPropertyKind::ObjectProperty(prop) => property_key_name(&prop.key).map(|name| {
                 let (kind, local) = cjs_value_export(&name, prop.value.get_inner_expression(), shadowed);
-                (name, kind, local)
+                (name, kind, local, cjs_key_value(&prop.value))
             }),
             ObjectPropertyKind::SpreadProperty(_) => None,
         };
-        let Some((name, kind, local)) = entry else {
+        let Some((name, kind, local, value)) = entry else {
             outcome.unenumerable = true;
             cjs.incomplete = true;
+            // A later spread or computed key can replace the names before it.
+            cjs.values.clear();
             continue;
         };
         if name == "__esModule" {
@@ -135,8 +137,11 @@ fn push_object_exports(
         }
         if !cjs.exports.iter().any(|existing| existing.name == name && !existing.is_type_only) {
             let is_require = matches!(kind, ExportKind::ReExport { .. });
+            cjs.record_value(&name, value);
             cjs.exports.push(Export { name, local, kind, line, is_type_only: false, is_require });
             outcome.emitted = true;
+        } else {
+            cjs.record_value(&name, None);
         }
     }
     outcome
@@ -153,11 +158,15 @@ fn record_named_cjs_export(name: String, rhs: &Expression<'_>, line: u32, shadow
             existing.line = line;
             existing.is_require = is_require;
             cjs.stubs.remove(&name);
+            cjs.record_value(&name, cjs_binding_value(rhs));
+        } else {
+            cjs.record_value(&name, None);
         }
         return;
     }
     if is_stub {
         cjs.stubs.insert(name.clone());
     }
+    cjs.record_value(&name, cjs_binding_value(rhs));
     cjs.exports.push(Export { name, local, kind, line, is_type_only: false, is_require });
 }

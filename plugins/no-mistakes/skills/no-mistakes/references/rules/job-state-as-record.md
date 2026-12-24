@@ -47,6 +47,9 @@ queues:
 - `allowPaths`: relative glob patterns skipped by the check (for example,
   operator dashboards). Defaults to `[]`.
 
+This key alone is enough for `no-mistakes check`. See
+[policies that need no globs](../docs/configuration/queues.md#policies-that-need-no-globs).
+
 ### Shared test-file scope
 
 `job-state-as-record` shares the declared queue scope with producer/worker
@@ -99,9 +102,15 @@ enqueue or retry. Exempt operator tooling and dashboards with
 In aggregate `no-mistakes check`, use `no-mistakes-disable-next-line queues-check`,
 `no-mistakes-disable-line queues-check`, or `no-mistakes-disable-file queues-check`.
 
+The finding is on the line that uses the job state, not on the `getJob` call,
+so put the directive there:
+
 ```ts
-// no-mistakes-disable-next-line queues-check: operator repair endpoint
 const job = await ordersQueue.getJob(id);
+// no-mistakes-disable-next-line queues-check: operator repair endpoint
+if ((await job?.getState()) === "failed") {
+  await job?.retry();
+}
 ```
 
 ## Audit exceptions

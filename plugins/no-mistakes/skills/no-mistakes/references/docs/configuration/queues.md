@@ -209,6 +209,16 @@ queue APIs read the root configuration; no direct factory argument is added
 to `queueCheck()`. `queueCheck()`, `check()`, and `analyzeProject()` accept
 a `config` path to select a file.
 
+## Policies that need no globs
+
+`no-mistakes check` runs a queue policy as soon as its own key is set:
+`requiredJobOptions`, `requiredJobOptionsByQueue`, `singleFlight`,
+`unboundedJobRetention`, or `jobStateAsRecord`. An empty list, or `false`,
+leaves a policy off. Without `projects.<name>.queues.enqueues` or `workers`,
+`check` reports only these policies. Producer and worker matching and the
+remaining queue findings need one of those globs. `queues check` always reports
+every finding.
+
 ## Required job options
 
 `queues.requiredJobOptions` is a list of job-option keys. It defaults to

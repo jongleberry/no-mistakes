@@ -26,12 +26,17 @@ standalone flag
 prints all queue diagnostics to stderr in every format, including human and
 paths, so topology notes are available without altering those stdout streams.
 Aggregate `check` includes these warnings in JSON `warnings` too. It also warns
-about each call that [required job options](#required-job-options) or
-[`jobStateAsRecord`](#queue-job-state-as-record-of-work) could not judge, which
-`queues check` prints only with `--include-diagnostics`. Pass a literal options
+when [required job options](#required-job-options) or
+[`jobStateAsRecord`](#queue-job-state-as-record-of-work) could not judge a call
+on a queue, which `queues check` prints only with `--include-diagnostics`. Each
+section says which calls get no warning. Pass a literal options
 object or a resolvable queue to have the call judged, or suppress the warning
 with `// no-mistakes-disable-next-line queues-check: <reason>`.
 Diagnostics leave the exit status unchanged.
+
+Without producer or worker globs, aggregate `check` reports only
+[the policies whose own key is set](../configuration/queues.md#policies-that-need-no-globs).
+`queues check` reports every finding.
 
 A `.add(...)` or `.addBulk(...)`
 call on a `const` local initialized to a provable non-queue JavaScript built-in
@@ -245,7 +250,10 @@ file or imported. The name of that queue may be unknown, as in
 `new Queue(process.env.QUEUE_NAME!)`. `queues.requiredJobOptions` alone applies
 to every queue, so such a call is judged with the queue's own
 `defaultJobOptions`. With `queues.requiredJobOptionsByQueue`, it is not judged
-unless it sets every key that any queue requires. When multiple constructions share a queue name, the check uses
+unless it sets every key that any queue requires. A receiver that cannot be
+traced to its construction, such as a function parameter (`queue: Queue`), is
+not judged, and no warning names it: check those calls by hand, or enqueue
+through the constructed queue. When multiple constructions share a queue name, the check uses
 a resolved definition's defaults if that file has one construction of the
 queue. Calls that identify a queue only by name, such as flow nodes, abstain
 if multiple constructions could supply the defaults. Explicit options can

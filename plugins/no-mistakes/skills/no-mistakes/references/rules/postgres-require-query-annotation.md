@@ -780,6 +780,7 @@ is decoded lossily, so a stray byte alone does not drop a file.
 Use this rule option block for a parameterized tag that also builds fragments.
 
 ```yaml
+# Partial: under the rule's `options`
 importSpecifier: "@example/driver"
 executorNames: [sql]
 executorFactoryNames: [SQL]

@@ -19,6 +19,18 @@ error names the file, the line and the entry.
   a message are errors. Examples are an unknown key inside an option, a name
   that points at nothing, an invalid runner project glob, and a duplicate key
   in a JSONC file. Correct the option that the error names.
+- **An invalid glob in `tests.dotnet.projects`**: `include` and `exclude` of
+  each project are checked. Before, the project was dropped without a message.
+  Correct the glob.
+- **`test-no-duplicate-bodies requires a rule-level include`**: an enabled
+  entry without `include` now stops every command that reads the
+  configuration. Before, it stopped only a `check` that ran the rule. Add
+  `include`, or set `enabled: false`.
+
+The Node API function `extractExecutedPostgresSql` now rejects its promise for
+an unknown key in a `trustedSqlTags` entry, which it ignored before. An example
+is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
+`module` and `name`.
 
 `integration-test-no-mocks` now also runs for an entry that sets only
 `tests.vitest` or `tests.playwright`, so it can report findings for the first
@@ -70,8 +82,9 @@ const findings = await check({ root });
 const edges = await queueEdges({ root }); // skips the file that does not parse
 ```
 
-`reactAnalyze()` and the other separate React calls also reject on such a file,
-but `check` keeps its result. CLI commands do not change.
+A separate React call also rejects if it reads that file; `targets` that leave
+the file out avoid this. `check` keeps its result either way. CLI commands do
+not change.
 
 ### PostgreSQL lock inventories use JSON Lines
 
@@ -121,13 +134,38 @@ an upgrade, without a change in the project, when a queue glob matches no file.
 When you upgrade: if a batched report shows `empty-glob`, correct the glob in
 the file and line it names, or remove it.
 
+### Jest `projects` gaps can fail strict planning
+
+With `testPlan.unresolvedConfig: error`, `no-mistakes tests plan` (Jest or all
+frameworks), `testsPlan()`, `no-mistakes impacted-checks` and `impactedChecks()`
+can now fail where they previously passed, without a configuration change. So
+can `tests plan --unresolved-config error` and the `unresolvedConfig: 'error'`
+option of `testsPlan()`; `impacted-checks` has no such override. `tests plan`
+exits 2. A plan reports these gaps:
+
+- A config listed in `projects` has its own `projects`, which Jest ignores. List
+  it in `tests.jest.configs`. See the
+  [saved example](../fixtures/test-plan/jest-project-forms/nested-projects-lost).
+- An inline project's `rootDir`, relative or `<rootDir>/…`, names no folder with
+  a file. Correct the path or remove the project. See the
+  [relative](../fixtures/test-plan/jest-project-forms/missing-root-dir) and
+  [`<rootDir>`](../fixtures/test-plan/jest-project-forms/missing-root-dir-token)
+  examples.
+- A config in a package folder has `projects: ['<rootDir>']` and is not the
+  folder's default config, so its printed command cannot run it from the plan
+  root. Remove `projects` from it. See the
+  [saved example](../fixtures/test-plan/jest-project-forms/lone-own-folder-in-package).
+
 ## Checks that can start reporting
 
-- `no-mistakes check` now warns about each call that `queues.requiredJobOptions`,
+- `no-mistakes check` now warns when `queues.requiredJobOptions`,
   `queues.requiredJobOptionsByQueue` or `queues.jobStateAsRecord` could not
-  judge. A clean run used to hide these calls. The warnings name the file and
-  line and do not change the exit code. The
-  [saved examples](../fixtures/check/queue-not-judged) show each reason.
+  judge a call on a queue, also without producer or worker globs. A clean run
+  used to hide these calls. The warnings name the file and line and do not
+  change the exit code. The
+  [saved examples](../fixtures/check/queue-not-judged) show each reason. The two
+  job-option policies still say nothing about a queue that cannot be traced to
+  its `new Queue(...)` or factory, such as a function parameter.
 - `queues.requiredJobOptions` now applies to a queue whose name is not known,
   such as `new Queue(process.env.QUEUE_NAME!)`. `no-mistakes check` and
   `queues check` used to skip its calls. They can now report
@@ -137,6 +175,17 @@ the file and line it names, or remove it.
   [saved example](../fixtures/check/queue-unnamed-required-options/enqueue.ts)
   shows calls that are reported and calls that pass. Set the missing options in
   the call or in the queue's `defaultJobOptions`.
+- Queue policies now run in `no-mistakes check` as soon as their own key under
+  `queues` is set: `requiredJobOptions`, `requiredJobOptionsByQueue`,
+  `singleFlight`, `unboundedJobRetention` and `jobStateAsRecord`. They used to
+  stay silent unless a project also declared producer or worker globs, so
+  `check` can now exit 1 with an unchanged configuration. `queues check`
+  already reported these findings. The saved examples show
+  [the first three](../fixtures/check/queue-standalone-options) and
+  [the last two](../fixtures/check/queue-standalone-policies). An `allowPaths`
+  entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
+  is now reported as an advisory too, and fails the check with
+  `reportUnusedAllowEntries: report`.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check
@@ -181,9 +230,22 @@ the file and line it names, or remove it.
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
+  such as `./components/button.tsx`, an absolute path, or the exact path of a
+  dynamic page such as `app/[slug]/page.tsx` used to match no file, so its
+  violations were missed. `reactCheck` now reports them too, also with a
+  relative `root` such as `.`. The
+  [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
+  holds two such pages.
 
 ## Migration notes
 
+- [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
+  exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
+  `unique-exports` disable comment if the audit flags it. With
+  `reportUnusedDisableDirectives: report`, such a comment makes a `check` that
+  passed exit 1. An imported type that is exported again now counts as a type, so it
+  can be a new duplicate of a type with the same name.
 - [Pooled patch coverage](rules/coverage-patch.md#upgrading-to-pooled-coverage)
   can make a suppression unnecessary. Four covered lines and one uncovered
   line meet an 80% pooled threshold. Delete the unused directive if the audit

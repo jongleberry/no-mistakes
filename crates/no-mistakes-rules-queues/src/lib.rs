@@ -4,6 +4,7 @@ pub mod call_graph;
 use no_mistakes_ts_analysis::ts_queues::object_bindings;
 
 mod cycles;
+mod diagnostic_scope;
 mod enqueue_wrapper;
 pub mod extract;
 mod extract_debounce;
@@ -36,13 +37,15 @@ pub mod source;
 pub mod types;
 pub mod worker_rate_limit;
 
+pub use diagnostic_scope::{
+    format_aggregate_warning, format_diagnostic, is_aggregate_warning, is_check_warning,
+};
 #[cfg(any(test, feature = "test-instrumentation"))]
 #[doc(hidden)]
 pub use extract_factory::index::test_hook as object_bindings_test_hook;
 pub use graph_build::{build_report, build_report_and_relationships, public_node};
 pub use graph_model::{
-    build_filter, dedup_sorted, diagnostics, format_aggregate_warning, format_diagnostic,
-    is_aggregate_warning, is_check_warning, node_name, CheckFinding, CheckReport, CheckSeverity,
+    build_filter, dedup_sorted, diagnostics, node_name, CheckFinding, CheckReport, CheckSeverity,
     InternalProducer, InternalWorker, ProjectReport,
 };
 pub use resolve::resolve_queue_relationships_with_resolver;

@@ -15,6 +15,21 @@ fn queue_policy_not_judged_check_json_snapshot() {
             ("job-options", fixture("job-options"), PathBuf::new()),
             ("queue-name", fixture("queue-name"), PathBuf::new()),
             ("job-state", fixture("job-state"), PathBuf::new()),
+            (
+                "job-options-no-globs",
+                fixture("job-options"),
+                fixture("job-options/no-globs.yml"),
+            ),
+            (
+                "queue-name-no-globs",
+                fixture("queue-name"),
+                fixture("queue-name/no-globs.yml"),
+            ),
+            (
+                "job-state-no-globs",
+                fixture("job-state"),
+                fixture("job-state/no-globs.yml"),
+            ),
         ],
         &[],
         &["--include-suppressed"],
@@ -46,16 +61,20 @@ fn queue_policy_not_judged_check_json_snapshot() {
             ][..],
         ),
     ] {
-        let result = &reports[case];
-        assert_eq!(result["exitCode"], 0, "{case}: {result}");
-        assert_eq!(result["report"]["warnings"], serde_json::json!(expected));
-        assert_eq!(result["report"]["queues"], serde_json::json!([]), "{case}");
+        // The policy's own key is enough: `check` needs no producer globs.
+        for case in [case.to_string(), format!("{case}-no-globs")] {
+            let result = &reports[&case];
+            assert_eq!(result["exitCode"], 0, "{case}: {result}");
+            let report = &result["report"];
+            assert_eq!(report["warnings"], serde_json::json!(expected), "{case}");
+            assert_eq!(report["queues"], serde_json::json!([]), "{case}");
+        }
     }
-    let suppressed = reports["job-options"]["report"]["suppressed"]
-        .as_array()
-        .unwrap();
-    assert_eq!(suppressed.len(), 1, "{suppressed:?}");
-    assert_eq!(suppressed[0]["line"], 18);
+    for case in ["job-options", "job-options-no-globs"] {
+        let suppressed = reports[case]["report"]["suppressed"].as_array().unwrap();
+        assert_eq!(suppressed.len(), 1, "{case}: {suppressed:?}");
+        assert_eq!(suppressed[0]["line"], 18, "{case}");
+    }
 }
 
 /// One list for every queue applies whatever the queue is called.

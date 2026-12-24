@@ -11,12 +11,17 @@ pub(crate) use crate::codebase::testing_analysis::integration::{
 use serde::Serialize;
 
 /// Why a plan cannot answer for everything a Jest config runs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum JestGap {
     /// A project or matcher that cannot be read from the source.
     Unresolved,
     /// The `projects` of a config that another config lists as a project.
     IgnoredProjects,
+    /// An inline `rootDir`, as written, that names no folder with a visible file.
+    MissingRootDir(String),
+    /// A config whose `projects` name only its own folder, away from the plan root: the
+    /// printed `--config` does not make Jest use it.
+    UnrunnableFromRoot,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

@@ -155,6 +155,7 @@ fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
         filter: crate::codebase::test_discovery::compile_project_filter(
             &crate::integration_tests::types::ConfigProject {
                 config: None,
+                run_config: None,
                 workspace: false,
                 policy_name: None,
                 runner_project_arg: None,

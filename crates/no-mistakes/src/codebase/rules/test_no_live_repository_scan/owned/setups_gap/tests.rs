@@ -15,6 +15,7 @@ fn catalog(
 fn project(config: Option<&str>, include: &str) -> ConfigProject {
     ConfigProject {
         config: config.map(str::to_string),
+        run_config: None,
         workspace: false,
         policy_name: None,
         runner_project_arg: None,

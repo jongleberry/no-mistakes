@@ -50,6 +50,7 @@ pub(super) fn extend_xcode_projects(
                 };
                 projects.push(ConfigProject {
                     config: Some(container_rel.clone()),
+                    run_config: None,
                     workspace: binding.is_workspace,
                     policy_name: Some(target.name.clone()),
                     runner_project_arg: Some(target.name.clone()),

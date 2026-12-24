@@ -14,6 +14,7 @@ struct RunnerDetails {
     deadlines: DeclaredDeadlines,
     concurrent: bool,
     mapper: Vec<ModuleNameMapping>,
+    run_config: Option<String>,
 }
 
 /// Build only projects described directly by no-mistakes policy without
@@ -60,6 +61,7 @@ pub(super) fn apply_explicit_policy_projects(
                         deadlines: candidate.declared_deadlines.clone(),
                         concurrent: candidate.vitest_concurrent,
                         mapper: candidate.module_name_mapper.clone(),
+                        run_config: candidate.run_config.clone(),
                     },
                 )
             })
@@ -111,6 +113,7 @@ fn configured_project(
     });
     Some(ConfigProject {
         config,
+        run_config: runtime.run_config,
         workspace,
         policy_name: Some(name.to_string()),
         runner_project_arg: Some(name.to_string()),

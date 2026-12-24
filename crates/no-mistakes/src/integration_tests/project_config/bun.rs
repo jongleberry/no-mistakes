@@ -68,6 +68,7 @@ pub(super) fn projects(input: ConfigProjectInput<'_>) -> anyhow::Result<Vec<Conf
     );
     Ok(vec![ConfigProject {
         config: Some(input.raw.to_owned()),
+        run_config: None,
         workspace: false,
         policy_name: None,
         runner_project_arg: None,

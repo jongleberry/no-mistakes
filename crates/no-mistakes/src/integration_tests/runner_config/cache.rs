@@ -16,7 +16,7 @@ mod playwright_projects;
 mod vitest_json;
 pub(crate) use jest_gaps::take_jest_gaps;
 pub(in crate::integration_tests) use jest_gaps::{
-    forget_ignored_jest_projects, record_ignored_jest_projects, record_unresolved_jest_config,
+    forget_ignored_jest_projects, record_jest_gap, record_unresolved_jest_config,
 };
 pub(in crate::integration_tests) use playwright_projects::record_unresolved_projects;
 pub(crate) use playwright_projects::take_unresolved_projects;

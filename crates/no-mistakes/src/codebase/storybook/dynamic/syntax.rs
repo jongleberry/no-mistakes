@@ -1,0 +1,66 @@
+//! The expression shapes around an `import()`.
+
+use crate::codebase::storybook::local_name;
+use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, ImportExpression, Program, Statement};
+use std::collections::HashSet;
+
+pub(super) fn import_expression<'e, 'a>(
+    expression: &'e Expression<'a>,
+) -> Option<&'e ImportExpression<'a>> {
+    match expression.get_inner_expression() {
+        Expression::ImportExpression(import) => Some(import),
+        _ => None,
+    }
+}
+
+pub(super) fn awaited_import<'e, 'a>(
+    expression: &'e Expression<'a>,
+) -> Option<&'e ImportExpression<'a>> {
+    match expression.get_inner_expression() {
+        Expression::AwaitExpression(awaited) => import_expression(&awaited.argument),
+        _ => None,
+    }
+}
+
+pub(super) fn then_import<'e, 'a>(callee: &'e Expression<'a>) -> Option<&'e ImportExpression<'a>> {
+    match callee.get_inner_expression() {
+        Expression::StaticMemberExpression(member) if member.property.name == "then" => {
+            import_expression(&member.object)
+        }
+        _ => None,
+    }
+}
+
+/// `lazy` or `React.lazy`, as the file writes it.
+pub(super) fn callee_text(callee: &Expression<'_>) -> Option<String> {
+    match callee.get_inner_expression() {
+        Expression::Identifier(name) => Some(name.name.to_string()),
+        Expression::StaticMemberExpression(member) => match &member.object {
+            Expression::Identifier(object) => {
+                Some(format!("{}.{}", object.name, member.property.name))
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// How this file can write React's `lazy`: `lazy`, its alias, or `React.lazy`.
+pub(super) fn react_lazy_callees(program: &Program<'_>) -> HashSet<String> {
+    let imports = program.body.iter().filter_map(|statement| match statement {
+        Statement::ImportDeclaration(import) if import.source.value == "react" => {
+            import.specifiers.as_ref()
+        }
+        _ => None,
+    });
+    imports
+        .flatten()
+        .filter_map(|specifier| match specifier {
+            ImportDeclarationSpecifier::ImportSpecifier(named) => {
+                (crate::ast::module_export_name(&named.imported) == "lazy")
+                    .then(|| named.local.name.to_string())
+            }
+            module => Some(format!("{}.lazy", local_name(module))),
+        })
+        .collect()
+}

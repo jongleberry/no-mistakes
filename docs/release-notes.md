@@ -122,6 +122,28 @@ an upgrade, without a change in the project, when a queue glob matches no file.
 When you upgrade: if a batched report shows `empty-glob`, correct the glob in
 the file and line it names, or remove it.
 
+### Jest `projects` gaps can fail strict planning
+
+With `testPlan.unresolvedConfig: error`, `no-mistakes tests plan` (Jest or all
+frameworks), `testsPlan()`, `no-mistakes impacted-checks` and `impactedChecks()`
+can now fail where they previously passed, without a configuration change. So
+can `tests plan --unresolved-config error` and the `unresolvedConfig: 'error'`
+option of `testsPlan()`; `impacted-checks` has no such override. `tests plan`
+exits 2. A plan reports these gaps:
+
+- A config listed in `projects` has its own `projects`, which Jest ignores. List
+  it in `tests.jest.configs`. See the
+  [saved example](../fixtures/test-plan/jest-project-forms/nested-projects-lost).
+- An inline project's `rootDir`, relative or `<rootDir>/…`, names no folder with
+  a file. Correct the path or remove the project. See the
+  [relative](../fixtures/test-plan/jest-project-forms/missing-root-dir) and
+  [`<rootDir>`](../fixtures/test-plan/jest-project-forms/missing-root-dir-token)
+  examples.
+- A config in a package folder has `projects: ['<rootDir>']` and is not the
+  folder's default config, so its printed command cannot run it from the plan
+  root. Remove `projects` from it. See the
+  [saved example](../fixtures/test-plan/jest-project-forms/lone-own-folder-in-package).
+
 ## Checks that can start reporting
 
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)

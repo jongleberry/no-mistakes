@@ -3,6 +3,7 @@ use super::*;
 fn project(name: &str, concurrent: bool) -> ConfigProject {
     ConfigProject {
         config: None,
+        run_config: None,
         workspace: false,
         policy_name: Some(name.to_string()),
         runner_project_arg: Some(name.to_string()),

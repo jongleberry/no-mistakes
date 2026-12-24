@@ -801,6 +801,23 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Migration notes
 
+- [`production-dependency-declarations`](rules/production-dependency-declarations.md)
+  now applies `include` and `exclude`, which it ignored before. Some findings go
+  away, and a `check` can exit 0 where it exited 1:
+  - findings in files that the entry's `include` or `exclude` leaves out;
+  - findings in files that the `include` or `exclude` of the entry's project
+    leaves out, also when the entry has no filter of its own;
+  - findings in files outside the entry's `projects`. They were reported when
+    another entry of this rule selected those files.
+
+  To keep such a finding, change the filter or add the project. A file that is
+  left out is still followed, so the files that it imports are still checked. A
+  disable comment for this rule in such a file is no longer needed. When another
+  rule covers the file, `check` reports the comment as
+  `invalid-disable-directive`. With `reportUnusedDisableDirectives: report`, a
+  `check` that passed then exits 1. Delete the comment. The
+  [saved example](../test-cases/rules/production-dependency-declarations/filtered-suppression)
+  has one.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
   Python, C# and Swift: a handler no longer reports a connection that was
   checked out before its `try` or `do` when every error of the body left it

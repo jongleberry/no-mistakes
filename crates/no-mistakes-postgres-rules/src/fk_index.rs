@@ -1,7 +1,7 @@
 use crate::migration_history::{HistoryCache, HistoryGap};
 use no_mistakes_postgres_sql::{SqlCreateIndexMetadata, SqlForeignKeyMetadata, SqlSchemaFileFacts};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::source_access::{read_failure, RuleSources};
+use no_mistakes_rule_kernel::source_access::{read_failure, reread_source, RuleSources};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -56,9 +56,8 @@ pub fn evaluate(
             continue;
         }
         let directive_on = |file: &Path, line| {
-            sources
-                .read_source_path(file)
-                .is_ok_and(|source| directive_on_line(&source, line, &opts.allow_directive))
+            reread_source(sources, file)
+                .is_some_and(|source| directive_on_line(&source, line, &opts.allow_directive))
         };
         let allowed = directive_on(&decision.facts.path, decision.fk.line)
             || matches!(&decision.verdict, IndexVerdict::Missing(Some(at))

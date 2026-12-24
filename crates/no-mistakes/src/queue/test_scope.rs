@@ -4,6 +4,7 @@ use crate::config::v2::NoMistakesConfig;
 use crate::integration_tests::project_config::discovered_config_paths;
 use crate::integration_tests::types::Framework;
 use globset::{Glob, GlobSet, GlobSetBuilder};
+use no_mistakes_rule_kernel::paths::without_dot_slash;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -124,7 +125,7 @@ fn compile_globs(patterns: &[String]) -> Option<GlobSet> {
     let mut builder = GlobSetBuilder::new();
     let mut any = false;
     for pattern in patterns {
-        if let Ok(glob) = Glob::new(pattern) {
+        if let Ok(glob) = Glob::new(without_dot_slash(pattern)) {
             builder.add(glob);
             any = true;
         }

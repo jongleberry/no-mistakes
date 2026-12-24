@@ -1,4 +1,13 @@
-use super::go;
+use super::go_names;
+use crate::codebase::lang_frontends::facts::SubjectSymbols;
+
+fn go(source: &str) -> Option<SubjectSymbols> {
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_go::LANGUAGE.into())
+        .expect("compatible Go grammar");
+    go_names(&parser.parse(source, None)?, source)
+}
 
 #[test]
 fn go_requires_a_package_clause() {

@@ -77,3 +77,63 @@ async fn full_batch_beside_bare_loop(client: &aws_sdk_dynamodb::Client, items: I
         }
     }
 }
+
+async fn full_batch_moved_away_after_success(client: &aws_sdk_dynamodb::Client, mut items: Items, written: &mut Items) {
+    for _ in 0..5 {
+        let r = client.batch_write_item().set_request_items(items.clone()).send().await.unwrap();
+        if r.unprocessed_items().is_none() {
+            written.append(&mut items);
+            break;
+        }
+        tokio::time::sleep(PAUSE).await;
+    }
+}
+
+async fn full_batch_changed_in_place(client: &aws_sdk_dynamodb::Client, mut items: Items) {
+    for _ in 0..5 {
+        for item in &mut items { stamp(item); }
+        let r = client.batch_write_item().set_request_items(items.clone()).send().await.unwrap();
+        if r.unprocessed_items().is_none() { break; }
+        tokio::time::sleep(PAUSE).await;
+    }
+}
+
+async fn full_batch_lent_to_the_return(client: &aws_sdk_dynamodb::Client, mut items: Items) -> Report {
+    loop {
+        let r = client.batch_write_item().set_request_items(items.clone()).send().await.unwrap();
+        match r.unprocessed_items() {
+            None => return finish(&mut items),
+            Some(left) => note(left),
+        }
+        tokio::time::sleep(PAUSE).await;
+    }
+}
+
+async fn kept_after_the_leaving_block(client: &aws_sdk_dynamodb::Client, mut items: Items) {
+    for _ in 0..5 {
+        let r = client.batch_write_item().set_request_items(items.clone()).send().await.unwrap();
+        if r.unprocessed_items().is_none() { break; }
+        keep_unprocessed(&mut items, r.unprocessed_items());
+        tokio::time::sleep(PAUSE).await;
+    }
+}
+
+async fn kept_before_continue(client: &aws_sdk_dynamodb::Client, mut items: Items) {
+    loop {
+        let r = client.batch_write_item().set_request_items(items.clone()).send().await.unwrap();
+        keep_unprocessed(&mut items, r.unprocessed_items());
+        if !items.is_empty() { continue; }
+        break;
+    }
+}
+
+async fn waits_with_jitter(client: &aws_sdk_dynamodb::Client, mut items: Items) -> Items {
+    let mut n = 0;
+    while items.is_some() && n < 5 {
+        let r = client.batch_write_item().set_request_items(items).send().await.unwrap();
+        items = r.unprocessed_items().cloned();
+        n += 1;
+        tokio::time::sleep(Duration::from_millis(rand::random_range(0..100 << n))).await;
+    }
+    items
+}

@@ -211,3 +211,50 @@ async fn cursor_from_bare_loop(client: &aws_sdk_dynamodb::Client, mut cursor: Cu
     }
     cursor
 }
+
+async fn lent_before_break_of_bare_loop(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor, mut total: usize) -> Cursor {
+    let mut n = 0;
+    while cursor.is_some() && n < total {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        n += 1;
+        loop {
+            if done() {
+                grow(&mut total);
+                break;
+            }
+        }
+    }
+    cursor
+}
+
+async fn lent_in_leaving_block(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor, max: usize) -> Cursor {
+    let mut n = 0;
+    while cursor.is_some() && n < max {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        n += 1;
+        if stopped() {
+            report(&mut n);
+            break;
+        }
+    }
+    cursor
+}
+
+async fn lent_before_return_of_bare_loop(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor, max: usize) -> Cursor {
+    let mut n = 0;
+    while cursor.is_some() && n < max {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        n += 1;
+        loop {
+            if stopped() {
+                report(&mut n);
+                return cursor;
+            }
+            if done() { break; }
+        }
+    }
+    cursor
+}

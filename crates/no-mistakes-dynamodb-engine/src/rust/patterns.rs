@@ -38,6 +38,14 @@ pub(super) fn reference(flow: &mut FlowIndex, reference: &ExprReference) {
     }
 }
 
+/// `for item in &mut items` can change each item, but takes none off the list.
+pub(super) fn iterated(expr: &Expr) -> &Expr {
+    match expr {
+        Expr::Reference(reference) => &reference.expr,
+        expr => expr,
+    }
+}
+
 /// Records the names that a destructuring assignment such as `(a, b) = next` writes.
 pub(super) fn write_targets(flow: &mut FlowIndex, target: &Expr) {
     match target {

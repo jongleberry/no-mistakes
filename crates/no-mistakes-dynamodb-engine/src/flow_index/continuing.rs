@@ -1,5 +1,13 @@
-use super::{Binding, ExitFrame, FlowIndex, Loop, Request};
-use rustc_hash::FxHashMap;
+use super::{Binding, FlowIndex, Loop, Request};
+use rustc_hash::{FxHashMap, FxHashSet};
+
+#[derive(Default)]
+pub(super) struct ExitFrame {
+    pub(super) overwritten: FxHashSet<(usize, Request)>,
+    pub(super) destination: usize,
+    pub(super) copies: FxHashMap<Request, Binding>,
+    pub(super) untracked: FxHashSet<Request>,
+}
 
 impl Loop {
     // A skipped send that rewrites the request cannot preserve a subset from
@@ -61,9 +69,11 @@ impl FlowIndex {
     pub fn record_break(&mut self, target: Option<usize>) {
         let Some(key) = target else { return };
         let mut reaching = FxHashMap::default();
+        let mut untracked = FxHashSet::default();
         let mut current = self.current;
         while let Some(at) = current {
             for frame in self.pending.iter().rev().filter(|f| f.destination == at) {
+                untracked.extend(frame.untracked.iter().cloned());
                 for (id, value) in &frame.copies {
                     reaching.entry(id.clone()).or_insert(*value);
                 }
@@ -83,6 +93,7 @@ impl FlowIndex {
             current = scope.parent;
         }
         let scope = self.loops.entry(key).or_default();
+        scope.break_untracked.extend(untracked);
         for (id, value) in reaching {
             // One advancing path can paginate. A conditional batch write
             // invalidates the subset proof even if another path preserves it.
@@ -143,6 +154,7 @@ impl FlowIndex {
             current = self.loops[&at].parent;
         }
         let mut reaching = FxHashMap::default();
+        let mut untracked = FxHashSet::default();
         for at in path.into_iter().rev() {
             let scope = &self.loops[&at];
             for request in scope.writes.keys() {
@@ -151,10 +163,12 @@ impl FlowIndex {
             reaching.extend(scope.copies.clone());
             for frame in self.pending.iter().filter(|f| f.destination == at) {
                 reaching.extend(frame.copies.clone());
+                untracked.extend(frame.untracked.iter().cloned());
             }
         }
         // Later statements on the fallthrough path cannot change this edge.
         let scope = self.loops.entry(key).or_default();
+        scope.untracked_writes.extend(untracked);
         // Only a continue bypassing the exit can resend a replaced subset.
         for frame in self.pending.iter().filter(|f| f.destination == key) {
             for request in frame.copies.keys() {

@@ -91,3 +91,28 @@ export async function waitsWithJitter(items) {
   } while (items && n < 5);
   return items;
 }
+
+export async function fullBatchClearedAfterSuccess(items) {
+  do {
+    const r = await client.send(new BatchWriteItemCommand({ RequestItems: items }));
+    if (!r.UnprocessedItems) {
+      Object.keys(items).forEach((t) => delete items[t]);
+      break;
+    }
+    await pause(100);
+  } while (Object.keys(items).length);
+}
+
+export async function rebuiltInFinalizer(items) {
+  do {
+    let left = {};
+    try {
+      const r = await client.send(new BatchWriteItemCommand({ RequestItems: items }));
+      left = r.UnprocessedItems ?? {};
+      if (Object.keys(left).length) continue;
+    } finally {
+      Object.keys(items).forEach((t) => { items[t] = left[t]; });
+    }
+    break;
+  } while (true);
+}

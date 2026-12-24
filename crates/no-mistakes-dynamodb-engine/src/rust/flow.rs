@@ -75,7 +75,7 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_expr_for_loop(&mut self, node: &'a syn::ExprForLoop) {
-        self.visit_expr(&node.expr);
+        self.visit_expr(super::patterns::iterated(&node.expr));
         self.push();
         super::control_flow::pattern(self, &node.pat);
         self.visit_block(&node.body);
@@ -173,7 +173,7 @@ impl<'a> Visit<'a> for FlowIndex {
             Expr::Return(r) => {
                 if let Some(value) = &r.expr {
                     self.returned(value);
-                    self.visit_expr(value);
+                    self.with_exit(true, |flow| flow.visit_expr(value));
                 }
                 if let Some(paths) = self.batch_paths() {
                     paths.break_to(None);

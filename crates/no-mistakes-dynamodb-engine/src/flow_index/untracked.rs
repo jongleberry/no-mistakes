@@ -49,9 +49,17 @@ impl FlowIndex {
         self.record_untracked(self.request(name));
     }
 
-    fn record_untracked(&mut self, request: Request) {
+    pub(super) fn record_untracked(&mut self, request: Request) {
         self.capture_write(&request);
-        if let Some(scope) = self.active() {
+        let Some(key) = self.current else { return };
+        // The next pass does not see a write in a block that leaves the loop. A
+        // finalizer also runs for a `continue`, so its writes always count.
+        let cleanup = self.in_cleanup();
+        let frame = self.pending.last_mut().filter(|f| f.destination == key);
+        if let Some(frame) = frame.filter(|_| !cleanup) {
+            frame.untracked.insert(request);
+        } else {
+            let scope = self.loops.entry(key).or_default();
             scope.untracked_writes.insert(request);
         }
     }
@@ -66,15 +74,18 @@ impl FlowIndex {
         let mut written = self.child_untracked(child);
         let names = child.writes.keys().chain(child.break_writes.keys());
         written.extend(names.filter(|id| self.request(&id.0) == **id).cloned());
-        let scope = self.loops.entry(parent).or_default();
-        scope.untracked_writes.extend(written);
+        self.current = Some(parent);
+        for request in written {
+            self.record_untracked(request);
+        }
+        self.current = Some(key);
     }
 
     // Names of the child's own scope are gone when it completes.
     pub(super) fn child_untracked(&self, child: &Loop) -> Vec<Request> {
         child
             .untracked_writes
-            .iter()
+            .union(&child.break_untracked)
             .filter(|id| self.request(&id.0) == **id)
             .cloned()
             .collect()

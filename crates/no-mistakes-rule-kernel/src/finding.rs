@@ -37,6 +37,47 @@ pub fn sort_findings(findings: &mut Vec<RuleFinding>) {
     findings.dedup();
 }
 
+/// Leaves one finding where several differ only in their target, and joins the targets.
+///
+/// With a custom message two findings on a line can read the same. Baseline rows written before
+/// these findings had a target count them once.
+pub fn join_targets(findings: &mut Vec<RuleFinding>) {
+    sort_findings(findings);
+    let mut joined: Vec<RuleFinding> = Vec::with_capacity(findings.len());
+    for finding in findings.drain(..) {
+        let same = joined
+            .iter_mut()
+            .rev()
+            .take_while(|kept| reads_the_same(kept, &finding))
+            .find(|kept| is_subject(&kept.target) && is_subject(&finding.target));
+        match same
+            .and_then(|kept| kept.target.as_mut())
+            .zip(finding.target.as_ref())
+        {
+            Some((subjects, subject)) => {
+                subjects.push_str("; ");
+                subjects.push_str(subject);
+            }
+            None => joined.push(finding),
+        }
+    }
+    *findings = joined;
+}
+
+fn is_subject(target: &Option<String>) -> bool {
+    target
+        .as_deref()
+        .is_some_and(|target| target != "unanalyzable")
+}
+
+fn reads_the_same(left: &RuleFinding, right: &RuleFinding) -> bool {
+    let text = |finding: &RuleFinding| RuleFinding {
+        target: None,
+        ..finding.clone()
+    };
+    text(left) == text(right)
+}
+
 pub fn sort_by_file(findings: &mut [RuleFinding]) {
     findings.sort_by(|a, b| a.file.cmp(&b.file));
 }

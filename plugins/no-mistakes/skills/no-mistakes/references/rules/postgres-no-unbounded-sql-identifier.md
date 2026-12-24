@@ -110,9 +110,9 @@ twice or has type parameters, when the type is `Readonly<...>`, `Pick<...>`, an
 intersection, a union of object types or a generic alias, when the member or the
 parameter is written, and when it is widened to `string`. A type read through a namespace
 import (`shapes.One`) is not followed. A member of a destructured
-object parameter (`{ filter }: Input`) is read from the pattern's annotation, also
-when it is interpolated directly. A member of a plain parameter interpolated
-directly (`${options.sort}`) is still judged by its parameter.
+object parameter (`{ filter }: Input`) is read from the pattern's annotation once
+a local copies it. A member interpolated directly (`${options.sort}`,
+`${filter.order}`) is still judged by its parameter.
 
 A member of a callback parameter is judged by the receiver when the callback is an
 argument of an array method (`map`, `forEach`, `filter`, `find`, `reduce` and the

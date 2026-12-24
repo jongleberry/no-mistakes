@@ -120,10 +120,11 @@ impl ImportCollector {
                 bounded,
             ),
             _ => {
-                if let (None, Some(callee)) = (bounded.as_ref(), dynamic_dispatch_callee(callback)) {
+                if let (None, Some(target)) = (bounded.as_ref(), dynamic_dispatch_callee(callback)) {
                     if self.collect_per_item_calls {
-                        let caller = self.current_function_id();
-                        self.push_dynamic_dispatch(callee, callback.span().start, caller, construct.clone(), true);
+                        let owner = self.current_function_id();
+                        let offset = callback.span().start;
+                        self.push_dynamic_dispatch(target, offset, owner, construct.clone(), true);
                     }
                 }
                 let name = simple_callee_name(callback)?;

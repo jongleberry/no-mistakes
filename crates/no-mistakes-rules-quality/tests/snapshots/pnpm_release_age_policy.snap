@@ -67,6 +67,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dependabot_include_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/dependabot.yml",
+          "line": 1,
+          "message": ".github/dependabot.yml: \"acme-lib\" is not covered by npm cooldown.exclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "updates:",
+          "target": "acme-lib"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dependabot_include_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "dependabot_merge_pass": {
     "exitCode": 0,
     "report": {
@@ -121,6 +162,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "dependabot_nonroot_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "dependabot_pr_limit_zero_pass": {
     "exitCode": 0,
     "report": {
       "advisories": [],

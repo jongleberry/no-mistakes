@@ -61,6 +61,25 @@ fn dependabot_cooldown_merge_keys_are_expanded() {
 }
 
 #[test]
+fn dependabot_entries_with_zero_pull_request_limit_are_skipped() {
+    assert!(cooldowns("pr-limit-zero.yml").is_none());
+    let policies = cooldowns("pr-limit-nonzero.yml").unwrap();
+    assert_eq!(policies.len(), 1);
+    assert_eq!(policies[0].entries.len(), 1);
+}
+
+#[test]
+fn dependabot_cooldown_include_is_read() {
+    let policies = cooldowns("include.yml").unwrap();
+    assert_eq!(policies.len(), 1);
+    assert_eq!(policies[0].include.len(), 1);
+    match &policies[0].include[0] {
+        policy::CooldownEntry::Pattern(pattern) => assert_eq!(pattern, "demo-third-party"),
+        policy::CooldownEntry::Other => panic!("include entry must be a pattern"),
+    }
+}
+
+#[test]
 fn dependabot_recursive_glob_matches_repository_root() {
     let glob = no_mistakes_rule_kernel::validate_options::repository_glob("**/*").unwrap();
     assert!(glob.compile_matcher().is_match("."));

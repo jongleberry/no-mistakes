@@ -3,6 +3,7 @@ use super::Options;
 use std::collections::HashSet;
 
 mod checks;
+mod dependabot;
 mod package_glob;
 mod registry;
 pub(super) mod validation;
@@ -29,6 +30,7 @@ pub struct Snapshot {
 
 pub struct CooldownPolicy {
     pub entries: Vec<CooldownEntry>,
+    pub include: Vec<CooldownEntry>,
     pub update_index: usize,
 }
 
@@ -71,7 +73,7 @@ pub fn check_with_complete_names(
     if let Some(cooldowns) = &snapshot.cooldown {
         let multiple = cooldowns.len() > 1;
         for cooldown in cooldowns {
-            checks::dependabot(
+            dependabot::dependabot(
                 &mut issues,
                 cooldown,
                 &registry,

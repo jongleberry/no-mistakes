@@ -35,26 +35,36 @@ pub(super) fn cooldown(
         .filter_map(|(update_index, entry)| {
             if entry.get("package-ecosystem").and_then(Yaml::as_str) != Some("npm")
                 || !covers_root(entry)
+                || entry
+                    .get("open-pull-requests-limit")
+                    .and_then(Yaml::as_u64)
+                    == Some(0)
             {
                 return None;
             }
-            let entries = match entry.get("cooldown").and_then(|c| c.get("exclude")) {
-                Some(Yaml::Sequence(seq)) => seq
-                    .iter()
-                    .map(|entry| match entry.as_str() {
-                        Some(pattern) => CooldownEntry::Pattern(pattern.to_string()),
-                        None => CooldownEntry::Other,
-                    })
-                    .collect(),
-                _ => Vec::new(),
-            };
+            let entries = cooldown_list(entry, "exclude");
+            let include = cooldown_list(entry, "include");
             Some(CooldownPolicy {
                 entries,
+                include,
                 update_index,
             })
         })
         .collect();
     Ok((!policies.is_empty()).then_some(policies))
+}
+
+fn cooldown_list(entry: &Yaml, key: &str) -> Vec<CooldownEntry> {
+    match entry.get("cooldown").and_then(|c| c.get(key)) {
+        Some(Yaml::Sequence(seq)) => seq
+            .iter()
+            .map(|entry| match entry.as_str() {
+                Some(pattern) => CooldownEntry::Pattern(pattern.to_string()),
+                None => CooldownEntry::Other,
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
 }
 
 fn covers_root(entry: &Yaml) -> bool {

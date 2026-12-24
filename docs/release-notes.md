@@ -381,7 +381,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   reads `.github/dependabot.yaml` when `.github/dependabot.yml` is absent. A
   repository using one of these forms can newly fail when any covering entry
   leaves a registered package out of `cooldown.exclude`. YAML merge keys are
-  applied, so a cooldown supplied through `<<` no longer counts as empty.
+  applied, so a cooldown supplied through `<<` no longer counts as empty. An
+  entry with `open-pull-requests-limit: 0` is not compared, because it turns
+  version updates off. `cooldown.include` is read, so a registered package
+  that no `include` entry names is no longer reported when the entry uses
+  `include`.
 - [`github-actions-download-integrity`](rules/github-actions-download-integrity.md)
   now judges `curl`, `wget` and `downloadHelpers` inside `$(...)`, backticks,
   `<(...)`, `>(...)` and `-c` scripts. A common new finding is

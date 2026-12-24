@@ -36,7 +36,7 @@ impl<'a> Registry<'a> {
                 continue;
             }
             let Some(glob) = PackageGlob::new(pattern) else {
-                invalid_glob(issues, FileKind::Workspace, pattern);
+                invalid_glob(issues, FileKind::Workspace, pattern, None);
                 continue;
             };
             has_patterns = true;
@@ -69,7 +69,9 @@ impl<'a> Registry<'a> {
         file: FileKind,
         value: &str,
         glob: &PackageGlob,
+        location: Option<&str>,
     ) {
+        let at = location.map(|location| format!("in {location} ")).unwrap_or_default();
         if let Some(name) = self
             .lock_names
             .iter()
@@ -80,24 +82,30 @@ impl<'a> Registry<'a> {
                 issues,
                 file,
                 value,
-                &format!(r#"matches lockfile package "{name}" outside permanentPackages"#),
+                &format!(r#"{at}matches lockfile package "{name}" outside permanentPackages"#),
             );
         } else if self.complete && !self.permanent.iter().any(|name| glob.matches(name)) {
             push(
                 issues,
                 file,
                 value,
-                "matches no package in permanentPackages",
+                &format!("{at}matches no package in permanentPackages"),
             );
         }
     }
 }
 
-pub(super) fn invalid_glob(issues: &mut Vec<Issue>, file: FileKind, value: &str) {
+pub(super) fn invalid_glob(
+    issues: &mut Vec<Issue>,
+    file: FileKind,
+    value: &str,
+    location: Option<&str>,
+) {
+    let at = location.map(|location| format!("in {location} ")).unwrap_or_default();
     push(
         issues,
         file,
         value,
-        "must be a non-empty package-name pattern without a version",
+        &format!("{at}must be a non-empty package-name pattern without a version"),
     );
 }

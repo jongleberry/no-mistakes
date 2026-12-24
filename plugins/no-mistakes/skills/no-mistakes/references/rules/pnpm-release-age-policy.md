@@ -65,7 +65,13 @@ match includes the root. GitHub supports globbing and `*` only in
 ecosystems or only for other directories do not count for the root. When
 several entries cover the root, each `cooldown.exclude` list must cover the
 registry independently, and findings name the `updates[N]` entry. YAML merge
-keys are applied before the cooldown is read.
+keys are applied before the cooldown is read. An entry with
+`open-pull-requests-limit: 0` turns version updates off and is not compared.
+A root entry without `cooldown` is reported because GitHub delays version
+updates by three days by default, so a first-party package is delayed unless
+the cooldown excludes it. `cooldown.include` is read: only the listed names
+are delayed at all, so a registered package outside `include` needs no
+exclusion, while one named by `include` must still appear in `exclude`.
 
 ### Package-name patterns
 

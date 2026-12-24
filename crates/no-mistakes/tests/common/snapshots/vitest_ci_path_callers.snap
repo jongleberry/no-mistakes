@@ -202,7 +202,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/changes.yml",
           "line": 1,
-          "message": "Vitest project `billing`: filter `billing` is in a reusable workflow called through .github/workflows/middle.yml, which no workflow calls, so its coverage cannot be checked; call it from a workflow with a `pull_request` event, or remove the filter",
+          "message": "Vitest project `billing`: filter `billing` is in a reusable workflow called through .github/workflows/middle.yml, which no workflow calls with `./` or `$/`, so its coverage cannot be checked; call it from a workflow with a `pull_request` event, or remove the filter",
           "rule": "vitest-ci-path-coverage",
           "sourceLine": "name: Changes",
           "target": "billing"
@@ -255,7 +255,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/changes.yml",
           "line": 1,
-          "message": "Vitest project `billing`: filter `billing` is in a reusable workflow that no workflow calls, so its coverage cannot be checked; call it from a workflow with a `pull_request` event, or remove the filter",
+          "message": "Vitest project `billing`: filter `billing` is in a reusable workflow that no workflow calls with `./` or `$/`, so its coverage cannot be checked; call it from a workflow with a `pull_request` event, or remove the filter",
           "rule": "vitest-ci-path-coverage",
           "sourceLine": "name: Changes",
           "target": "billing"
@@ -308,7 +308,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/changes.yml",
           "line": 1,
-          "message": "Vitest project `billing`: filter `billing` is in a reusable workflow that no workflow calls, so its coverage cannot be checked; call it from a workflow with a `pull_request` event, or remove the filter",
+          "message": "Vitest project `billing`: filter `billing` is in a reusable workflow that no workflow calls with `./` or `$/`, so its coverage cannot be checked; call it from a workflow with a `pull_request` event, or remove the filter",
           "rule": "vitest-ci-path-coverage",
           "sourceLine": "name: Changes",
           "target": "billing"

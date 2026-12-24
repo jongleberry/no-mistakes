@@ -283,11 +283,13 @@ project input to the files CI really runs.
 
 - **`a filter selects the path, but its workflow does not start for it`**: leave
   the filter as it is. Change the event that the message names.
-- **`is in a reusable workflow that no workflow calls`** (or `called through`
-  one, or `whose callers only call each other`): there is one such finding per
-  project and filter. Call the workflow from one with a `pull_request` event, or
-  remove the filter. If only another repository calls it, suppress the finding.
-  A caller with invalid YAML is not seen; repair it first.
+- **``is in a reusable workflow that no workflow calls with `./` or `$/` ``** (or
+  `called through` one, or `whose callers only call each other`): there is one
+  such finding per project and filter. Call the workflow from one with a
+  `pull_request` event, or remove the filter. If a workflow of this repository
+  calls it as `owner/repo/...@ref`, change that call to `./`. If only another
+  repository calls it, suppress the finding. A caller with invalid YAML is not
+  seen; repair it first.
 
 ## Analysis
 

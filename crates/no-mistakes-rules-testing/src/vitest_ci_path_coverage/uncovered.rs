@@ -80,10 +80,10 @@ fn trigger_advice(selecting: &[&CiFilter]) -> String {
 fn unknown_caller(filter: &CiFilter, unit: &CoverageUnit, caller: &UnknownCaller) -> RuleFinding {
     let reason = match caller {
         UnknownCaller::Uncalled(workflow) if *workflow == filter.workflow => {
-            "that no workflow calls".to_string()
+            "that no workflow calls with `./` or `$/`".to_string()
         }
         UnknownCaller::Uncalled(workflow) => {
-            format!("called through {workflow}, which no workflow calls")
+            format!("called through {workflow}, which no workflow calls with `./` or `$/`")
         }
         UnknownCaller::Cycle => "whose callers only call each other".to_string(),
     };

@@ -648,6 +648,9 @@ that way. [Names that repeat](graph-edges.md#names-that-repeat) lists them.
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- [Cargo test plans](cli/tests-plan.md) now select the tests of every package
+  that compiles a changed file. A file that several packages compile used to
+  count for one of them, or for none when it is in no package's folder.
 - [Cargo test plans](cli/tests-plan.md) now follow every file behind a
   conditional module: same-name `mod` declarations with different `#[path]`
   files, and `#[cfg_attr(…, path = "…")]`. A change to any of them selects the
@@ -656,9 +659,6 @@ that way. [Names that repeat](graph-edges.md#names-that-repeat) lists them.
   a `#[cfg(test)]` method no longer widens a plan. A test-only module without a
   test no longer narrows a plan to a filter that runs nothing: the package's
   tests run instead, with a `fallback_reason`.
-- [Cargo test plans](cli/tests-plan.md) now select the tests of every package
-  that compiles a changed file. A file that several packages compile used to
-  count for one of them, or for none when it is in no package's folder.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
   now report an external call that a transaction callback returns, or one that
   is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,

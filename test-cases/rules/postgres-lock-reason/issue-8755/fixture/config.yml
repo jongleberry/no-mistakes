@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    include: ["src/**/*.mts"]
+    options:
+      importSpecifier: "@app/db"
+  - rule: postgres-no-offset
+    scope: repository
+    include: ["src/**/*.mts"]
+    options:
+      importSpecifier: "@app/db"
+      unanalyzable: advise

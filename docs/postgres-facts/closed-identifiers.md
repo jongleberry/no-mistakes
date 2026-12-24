@@ -258,7 +258,26 @@ do not advance generated value-bind ordinals, and their source positions still
 point to the original interpolation.
 For a scalar value, use a parameterized tag without a literal `$` before the
 hole. Invalid positional construction remains subject to the configured
-unanalyzable-SQL policy.
+unanalyzable-SQL policy. An untagged template can also
+[count its parameters](finite-sql-alternatives.md#counted-parameters).
+
+### Column lists
+
+Shared column lists are closed when the module writes them out and nothing
+changes them. `NAMES.join(', ')`, `NAMES.map(pure).join(', ')`, and the same over
+`Object.keys(o)` and `Object.values(o)` are constant text. `o` is an object
+literal or a module-level `const` object that is only read. Its values must be
+strings, and integer-like keys come first, as in JavaScript.
+
+The callback may call a function of the same file, as in
+`NAMES.map(name => format(name)).join(', ')`. The function must take plain
+parameters, return one expression, and read nothing but those parameters, so the
+call has one known result and changes nothing. A call to any other function
+leaves both the text and the list unread, because it could change the list.
+
+[A helper that formats such a list](imported-and-literal-identifier-helpers.md#helper-control-flow-and-nested-composition)
+is read too, so a column list can take a table alias. An exported array is not
+used inside a function, because another module can change it before the call.
 
 ## Findings, suppression, and API parity
 

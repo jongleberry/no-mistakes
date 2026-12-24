@@ -87,6 +87,16 @@ fn raw_tag_binds_text_in_value_expressions() {
 }
 
 #[test]
+fn added_text_is_bound_only_in_value_positions() {
+    let sql = sqls(fixture("src/added-text.ts"));
+    assert_eq!(
+        sql,
+        "SELECT id FROM widgets WHERE slug = sql_placeholder_1\n\
+         SELECT id FROM widgets w ORDER BY w.name"
+    );
+}
+
+#[test]
 fn value_positions_respect_sql_token_boundaries_and_nesting() {
     let fixture = super::tests::read_fixture("value-position-contexts.json");
     let cases: Vec<(String, bool)> = serde_json::from_str(&fixture).expect("fixture cases");

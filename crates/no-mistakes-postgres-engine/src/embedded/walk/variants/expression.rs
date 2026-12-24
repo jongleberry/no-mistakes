@@ -19,6 +19,9 @@ pub(super) fn recover(
     if let Some(values) = super::super::closed_values::recover(visitor, expr) {
         return Some(values);
     }
+    if let Some(values) = visitor.list_length_test(expr, line) {
+        return Some(values);
+    }
     match expr {
         Expression::NullLiteral(_) => Some(vec![scalar(line, ValueKind::Null)]),
         Expression::BooleanLiteral(v) => Some(vec![scalar(line, ValueKind::Boolean(v.value))]),
@@ -56,16 +59,8 @@ pub(super) fn recover(
             super::conditional::recover(visitor, branch, depth, constraints)
         }
         Expression::LogicalExpression(branch) => {
-            let result = super::logical::recover(visitor, branch, depth, line, constraints)?;
-            Some(
-                result
-                    .into_iter()
-                    .map(|mut v| {
-                        v.enumerated = true;
-                        v
-                    })
-                    .collect(),
-            )
+            super::logical::recover(visitor, branch, depth, line, constraints)
+                .map(super::conditional::mark)
         }
         Expression::BinaryExpression(binary) if binary.operator == BinaryOperator::Addition => {
             combine(
@@ -95,7 +90,9 @@ pub(super) fn recover(
             if let Some(recovered) = super::helper::recover(visitor, call, depth - 1, constraints) {
                 recovered
             } else {
-                template::call(visitor, call, depth - 1, constraints).or_else(|| {
+                let known = template::clauses::joined(visitor, expr, call, constraints)
+                    .or_else(|| template::call(visitor, call, depth - 1, constraints));
+                known.or_else(|| {
                     (!compose::contains_parameter_helper(expr, visitor))
                         .then(|| literal(visitor, expr, line))?
                 })

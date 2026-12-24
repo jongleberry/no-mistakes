@@ -1,5 +1,4 @@
 use super::csharp::CsharpCtx;
-use super::csharp_locals::is_dir_info_type;
 use super::{classify_literal, extend, PathKind};
 use std::collections::HashMap;
 use tree_sitter::Node;
@@ -51,7 +50,7 @@ pub(super) fn eval_expr(
         "object_creation_expression" => expr
             .child_by_field_name("type")
             .and_then(|t| ctx.source.get(t.byte_range()))
-            .filter(|ty| is_dir_info_type(ty, ctx.has_io))
+            .filter(|ty| ctx.own.is_system_io_type(ty, "DirectoryInfo"))
             .and_then(|_| first_arg(expr))
             .map_or(PathKind::Unresolved, |arg| eval_expr(arg, ctx, locals)),
         "invocation_expression" => eval_invocation(expr, ctx, locals),
@@ -78,16 +77,14 @@ fn eval_invocation(
         let recv = func
             .child_by_field_name("expression")
             .and_then(|r| ctx.source.get(r.byte_range()))
-            .unwrap_or("")
-            .trim()
-            .trim_start_matches("global::");
+            .unwrap_or("");
         let member = func
             .child_by_field_name("name")
             .and_then(|n| ctx.source.get(n.byte_range()))
             .unwrap_or("")
             .trim();
-        let path = recv == "System.IO.Path" || (ctx.has_io && recv == "Path");
-        let directory = recv == "System.IO.Directory" || (ctx.has_io && recv == "Directory");
+        let path = ctx.own.is_system_io(recv, "Path", expr.start_byte());
+        let directory = ctx.own.is_system_io(recv, "Directory", expr.start_byte());
         if path && member == "Combine" {
             return eval_combine(&all_args(expr), ctx, locals);
         }

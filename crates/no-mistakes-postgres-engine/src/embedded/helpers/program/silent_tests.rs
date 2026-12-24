@@ -45,6 +45,9 @@ fn a_failed_helper_says_whether_it_may_have_changed_sql() {
     assert!(matches!(failure("writesThroughCall"), Callee::Unresolved));
     let positional = &load("fragments.ts")["isOpen"];
     assert!(matches!(positional.failure(), Callee::Failed));
+    // A helper that only joins a list says nothing about SQL when it is unread.
+    let joins = &load("columns.ts")["ordinary"];
+    assert!(matches!(joins.failure(), Callee::Unresolved));
 }
 
 /// Code that was not lowered is never taken for harmless.

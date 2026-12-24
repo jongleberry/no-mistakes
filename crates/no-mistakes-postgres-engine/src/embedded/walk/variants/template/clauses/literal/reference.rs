@@ -34,7 +34,7 @@ pub(super) fn constant(
     Some(at_reference(visitor, expr, values))
 }
 
-fn at_reference(
+pub(super) fn at_reference(
     visitor: &ScopeVisitor<'_>,
     expr: &Expression<'_>,
     mut values: Vec<Recovered>,

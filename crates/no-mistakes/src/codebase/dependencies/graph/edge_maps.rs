@@ -17,10 +17,17 @@ fn normalize_nodes(nodes: &[NodeId]) -> Vec<NodeId> {
                 callable_id: *callable_id,
             },
             NodeId::Module(specifier) => NodeId::Module(specifier.clone()),
-            NodeId::QueueJob { queue_file, job } => NodeId::queue_job(
-                crate::codebase::ts_resolver::normalize_path(queue_file),
-                job.clone(),
-            ),
+            NodeId::QueueJob {
+                queue_file,
+                job,
+                queue,
+            } => NodeId::QueueJob {
+                queue_file: FileNode::new(intern_node_path(
+                    crate::codebase::ts_resolver::normalize_path(queue_file),
+                )),
+                job: job.clone(),
+                queue: queue.clone(),
+            },
             NodeId::WorkflowJob { workflow_file, job } => NodeId::workflow_job(
                 crate::codebase::ts_resolver::normalize_path(workflow_file),
                 job.clone(),

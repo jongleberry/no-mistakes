@@ -13,6 +13,7 @@ fn trpc_procedure_flow_node(
         symbol: None,
         module: None,
         queue_file: None,
+        queue_name: None,
         job: None,
         workflow_file: None,
         step: None,

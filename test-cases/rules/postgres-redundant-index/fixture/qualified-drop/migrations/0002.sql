@@ -1,0 +1,10 @@
+DROP INDEX bare_a;
+DROP INDEX public.named_a;
+DROP INDEX IF EXISTS "public"."Mixed_a";
+DROP INDEX audit.kept_a;
+DROP INDEX audit.audited_a;
+DROP INDEX public.audited_kept_a;
+DROP TABLE public.removed;
+DROP TABLE qualified;
+DROP TABLE audit.other;
+DROP INDEX app.app_a;

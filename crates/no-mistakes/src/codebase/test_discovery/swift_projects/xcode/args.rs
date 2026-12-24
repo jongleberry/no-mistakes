@@ -50,7 +50,7 @@ pub(in crate::codebase::test_discovery) fn insert_project_targets(
     if xcodes.is_empty() {
         matched_targets.insert(targets::target_for_with_options(
             request.runner,
-            project.config.as_deref(),
+            project.command_config(),
             project.workspace,
             project.runner_project_arg.as_deref(),
             rel,
@@ -62,7 +62,7 @@ pub(in crate::codebase::test_discovery) fn insert_project_targets(
     for xcode in &xcodes {
         matched_targets.insert(targets::target_for_with_options(
             request.runner,
-            project.config.as_deref(),
+            project.command_config(),
             project.workspace,
             project.runner_project_arg.as_deref(),
             rel,

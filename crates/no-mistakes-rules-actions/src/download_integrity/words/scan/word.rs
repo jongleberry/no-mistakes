@@ -1,10 +1,11 @@
+mod flush;
 mod variadic;
 use super::super::expansion::{take_expansion, ANSI_C};
+use super::super::push_char;
 use super::super::shell_syntax::{
     is_ansi_c_start, is_dollar_expansion_starter, is_escaped, quoted_reference_len,
-    quoted_special_len,
+    quoted_special_len, unescape_quoted,
 };
-use super::super::{push_char, Word};
 use super::Scan;
 use variadic::is_braced_variadic;
 
@@ -26,9 +27,13 @@ impl Scan<'_> {
             self.index += 2;
             return true;
         }
-        if ch == quote || (quote == ANSI_C && ch == '\'') {
+        // Only `"…"` has escapes here: a backslash in `'…'` is literal.
+        if (ch == quote && !(quote == '"' && self.quote_escaped()))
+            || (quote == ANSI_C && ch == '\'')
+        {
             self.quoting = None;
         } else {
+            self.word_quotes.kept(quote, self.chars, self.index);
             push_char(&mut self.word, &mut self.word_line, self.line, ch);
             if ch == '\n' {
                 self.line += 1;
@@ -39,7 +44,7 @@ impl Scan<'_> {
     }
 
     pub(super) fn start_quote(&mut self, ch: char) -> bool {
-        if ch != '\'' && ch != '"' {
+        if (ch != '\'' && ch != '"') || self.quote_escaped() {
             return false;
         }
         if self.word.is_empty() && !self.word_quoted {
@@ -56,11 +61,9 @@ impl Scan<'_> {
         if self.escaped() {
             return false;
         }
-        if self.quoting.is_none()
-            && (ch == '`'
-                || (ch == '$' && is_dollar_expansion_starter(self.chars.get(self.index + 1))))
-        {
-            self.word_expansion_may_split = true;
+        if ch == '`' || (ch == '$' && is_dollar_expansion_starter(self.chars.get(self.index + 1))) {
+            self.word_quotes.expansion(self.quoting);
+            self.word_expansion_may_split |= self.quoting.is_none();
         }
         if self.quoted_variadics
             && self.quoting == Some('"')
@@ -87,7 +90,12 @@ impl Scan<'_> {
         if ch == '`' {
             self.current.dynamic = true;
             if let Some((start, start_line)) = self.backtick_start.take() {
-                let body: String = self.chars[start..self.index].iter().collect();
+                let raw = &self.chars[start..self.index];
+                // Inside `"…"`, Bash unescapes `\"` before it runs the body.
+                let body = match self.quoting {
+                    Some('"') if !self.literal_backslash => unescape_quoted(raw),
+                    _ => raw.iter().collect(),
+                };
                 self.substitutions.push((start_line, start, body));
             } else {
                 self.backtick_start = Some((self.index + 1, self.line));
@@ -148,38 +156,8 @@ impl Scan<'_> {
         is_escaped(self.chars, index)
     }
 
-    pub(super) fn flush_word(&mut self) {
-        let quoted = std::mem::take(&mut self.word_quoted);
-        if self.redirect_operand && (quoted || !self.word.is_empty()) {
-            self.redirect_operand = false;
-            self.discard_word();
-            return;
-        }
-        let expansion_may_split = std::mem::take(&mut self.word_expansion_may_split);
-        let quoted_expansion = self.word_quoted_expansion.take();
-        let bare_expansion = self.word_bare_expansion.take();
-        let parameter_expansions = std::mem::take(&mut self.word_parameter_expansions);
-        if quoted || !self.word.is_empty() {
-            self.current.words.push(Word {
-                text: std::mem::take(&mut self.word),
-                line: self.word_line,
-                expansion_may_split,
-                quoted_expansion,
-                bare_expansion,
-                parameter_expansions,
-                header: false,
-            });
-            if !quoted {
-                self.mark_header();
-                self.track_case();
-            }
-        }
-    }
-    pub(super) fn discard_word(&mut self) {
-        self.word.clear();
-        self.word_expansion_may_split = false;
-        self.word_quoted_expansion = None;
-        self.word_bare_expansion = None;
-        self.word_parameter_expansions.clear();
+    /// The quote character here is escaped, in a shell where `\` can do that.
+    fn quote_escaped(&self) -> bool {
+        !self.literal_backslash && self.escaped()
     }
 }

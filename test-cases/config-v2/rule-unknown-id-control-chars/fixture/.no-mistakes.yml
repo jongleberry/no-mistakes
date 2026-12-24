@@ -1,2 +1,3 @@
 rules:
   - rule: "unique-exprts\u001b\n\u2028\u2029"
+    scope: repository

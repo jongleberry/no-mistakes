@@ -20,6 +20,7 @@ fn public_sort_key_delegates_all_groups_and_non_vitest_detail_is_none() {
     assert_eq!(EdgeKind::GoImplements.sort_key(), (42, 1));
     assert_eq!(EdgeKind::RustUse.sort_key(), (43, 0));
     assert_eq!(EdgeKind::RustMod.sort_key(), (44, 0));
+    assert_eq!(EdgeKind::RustReexport.sort_key(), (44, 1));
     assert_eq!(EdgeKind::RustPackage.sort_key(), (45, 0));
     assert_eq!(EdgeKind::RubyRequire.sort_key(), (46, 0));
     assert_eq!(EdgeKind::RubyReference.sort_key(), (47, 0));

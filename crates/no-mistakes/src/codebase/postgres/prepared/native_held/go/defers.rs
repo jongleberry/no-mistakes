@@ -1,0 +1,45 @@
+//! Go `defer` statement lowering.
+use super::super::model::{BindingKind, StmtIr};
+use super::exprs::{extract_expr_effects, lower_call};
+use super::paths::{call_arg_names, lower_arg_effects};
+use super::GoCtx;
+use tree_sitter::Node;
+
+/// Lowers `defer call(args)`: the arguments are evaluated now, the call when the function returns.
+/// In `defer start()()`, `start` runs now too.
+pub(super) fn extract_defer_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
+    let Some(call) = node.named_child(0) else {
+        return;
+    };
+    lower_arg_effects(call, ctx, out);
+    let mut body = Vec::new();
+    if let Some(func) = call.child_by_field_name("function") {
+        match func.kind() {
+            "func_literal" => bind_literal_params(func, call, ctx, &mut body),
+            "call_expression" => extract_expr_effects(func, ctx, out),
+            _ => {}
+        }
+    }
+    lower_call(call, None, BindingKind::Unknown, ctx, &mut body);
+    out.push(StmtIr::Defer { body: body.into() });
+}
+
+/// Gives the parameters of a called function literal the values of its arguments.
+fn bind_literal_params(literal: Node<'_>, call: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
+    let Some(params) = literal.child_by_field_name("parameters") else {
+        return;
+    };
+    let mut cursor = params.walk();
+    let mut names = Vec::new();
+    for param in params.named_children(&mut cursor) {
+        let mut name_cursor = param.walk();
+        names.extend(param.children_by_field_name("name", &mut name_cursor));
+    }
+    for (name, arg) in names.into_iter().zip(call_arg_names(call, ctx)) {
+        let binding = ctx.text(name).to_owned();
+        out.push(match arg {
+            Some(source) => StmtIr::Copy { binding, source },
+            None => StmtIr::Clobber { binding },
+        });
+    }
+}

@@ -9,7 +9,7 @@ mod transactions;
 
 use super::{findings::finding, Options};
 use no_mistakes_postgres_sql::{
-    migration_order::cmp_sql_rel, types::SqlMigrationDefinition, SqlSchemaFileFacts,
+    migration_order::sort_sql_files, types::SqlMigrationDefinition, SqlSchemaFileFacts,
 };
 use no_mistakes_rule_kernel::{finding::RuleFinding, paths::relative_slash_path};
 use std::path::Path;
@@ -26,7 +26,7 @@ pub(super) fn scan(
         .iter()
         .map(|file| (relative_slash_path(root, &file.path), *file))
         .collect();
-    files.sort_by(|left, right| cmp_sql_rel(&left.0, &right.0));
+    sort_sql_files(&mut files, |(rel, _)| rel.clone());
     let mut session = session::Session::default();
     let mut findings = Vec::new();
     for (rel, file) in &files {

@@ -37,7 +37,8 @@ and `swiftTestTargets(options)` returns `{ testTargets, warnings }`
 `tests.swift.baseCommands` for a declared package or Xcode container, falling
 back to `swift test` (with `--package-path` and anchored `--filter`) for SwiftPM
 and `xcodebuild test` for configured Xcode containers. `warnings` surfaces any
-non-fatal `swift-xcode-incomplete` diagnostics.
+non-fatal `swift-xcode-incomplete` and `swift-manifest-incomplete` diagnostics.
+The second kind has a `line`: a package manifest line whose targets or dependencies could not be read.
 
 `testsPlan(options)` returns `fallbackTriggered` and `fallbackReason` when a
 `dotnet` or `swift` plan has to fall back from native graph tracing to

@@ -100,9 +100,13 @@ fn check_dep_map(
         }
     }
 }
+
+/// `is_registry_tarball` accepts the `tarball` URLs that a registry serves. pnpm writes one
+/// when the URL differs from the registry's usual path, as with GitHub Packages.
 pub fn check_resolutions(
     file: String,
     mut pairs: Vec<(&serde_yaml::Value, &serde_yaml::Value)>,
+    is_registry_tarball: impl Fn(&str) -> bool,
 ) -> Vec<RuleFinding> {
     if pairs.is_empty() {
         return Vec::new();
@@ -118,7 +122,10 @@ pub fn check_resolutions(
             continue;
         };
         for &blocked_key in BLOCKED_RESOLUTION_KEYS {
-            if resolution.get(blocked_key).is_some() {
+            if let Some(value) = resolution.get(blocked_key) {
+                if blocked_key == "tarball" && value.as_str().is_some_and(&is_registry_tarball) {
+                    continue;
+                }
                 if !seen.insert((pkg_name.to_string(), blocked_key.to_string())) {
                     break;
                 }

@@ -2,3 +2,4 @@
   name: first-policy
   options:
     srcMax: 200
+  scope: repository

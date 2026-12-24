@@ -124,7 +124,9 @@ fn print_md_warnings(warnings: &[SwiftWarning]) {
     for warning in warnings {
         println!(
             "- `{}` (`{}`): {}",
-            warning.r#type, warning.file, warning.message
+            warning.r#type,
+            warning.location(),
+            warning.message
         );
     }
 }
@@ -133,7 +135,9 @@ fn print_human_warnings(warnings: &[SwiftWarning]) {
     for warning in warnings {
         println!(
             "warning [{}] {}: {}",
-            warning.r#type, warning.file, warning.message
+            warning.r#type,
+            warning.location(),
+            warning.message
         );
     }
 }
@@ -142,7 +146,9 @@ fn print_stderr_warnings(warnings: &[SwiftWarning]) {
     for warning in warnings {
         eprintln!(
             "warning [{}] {}: {}",
-            warning.r#type, warning.file, warning.message
+            warning.r#type,
+            warning.location(),
+            warning.message
         );
     }
 }

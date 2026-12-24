@@ -113,8 +113,9 @@ impl Scan {
 /// An operand that is a process or command substitution stays as written. A
 /// command substitution is kept as an argument, so a rule that searches the
 /// words still reads the command inside it, as in `<<<"$(gh run view)"`. A
-/// process substitution is not read as a command: its words stay arguments, so
-/// `> >(tee v.log)` leaves `v.log)` as one.
+/// process substitution is not parsed as one: its words stay arguments, so
+/// `> >(tee v.log)` leaves `v.log)` as one, and what follows a `;`, `|` or `&`
+/// inside it starts a command of its own.
 fn runs_a_command(word: &str) -> bool {
     word.starts_with("<(")
         || word.starts_with(">(")

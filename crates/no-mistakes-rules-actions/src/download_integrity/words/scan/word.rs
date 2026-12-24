@@ -1,10 +1,11 @@
+mod flush;
 mod variadic;
 use super::super::expansion::{take_expansion, ANSI_C};
+use super::super::push_char;
 use super::super::shell_syntax::{
     is_ansi_c_start, is_dollar_expansion_starter, is_escaped, quoted_reference_len,
     quoted_special_len, unescape_quoted,
 };
-use super::super::{push_char, Word};
 use super::Scan;
 use variadic::is_braced_variadic;
 
@@ -27,7 +28,9 @@ impl Scan<'_> {
             return true;
         }
         // Only `"…"` has escapes here: a backslash in `'…'` is literal.
-        if (ch == quote && !(quote == '"' && self.escaped())) || (quote == ANSI_C && ch == '\'') {
+        if (ch == quote && !(quote == '"' && self.quote_escaped()))
+            || (quote == ANSI_C && ch == '\'')
+        {
             self.quoting = None;
         } else {
             self.word_quotes.kept(quote, self.chars, self.index);
@@ -41,7 +44,7 @@ impl Scan<'_> {
     }
 
     pub(super) fn start_quote(&mut self, ch: char) -> bool {
-        if (ch != '\'' && ch != '"') || self.escaped() {
+        if (ch != '\'' && ch != '"') || self.quote_escaped() {
             return false;
         }
         if self.word.is_empty() && !self.word_quoted {
@@ -90,7 +93,7 @@ impl Scan<'_> {
                 let raw = &self.chars[start..self.index];
                 // Inside `"…"`, Bash unescapes `\"` before it runs the body.
                 let body = match self.quoting {
-                    Some('"') => unescape_quoted(raw),
+                    Some('"') if !self.literal_backslash => unescape_quoted(raw),
                     _ => raw.iter().collect(),
                 };
                 self.substitutions.push((start_line, start, body));
@@ -153,45 +156,8 @@ impl Scan<'_> {
         is_escaped(self.chars, index)
     }
 
-    pub(super) fn flush_word(&mut self) {
-        let quoted = std::mem::take(&mut self.word_quoted);
-        if self.redirect_operand && (quoted || !self.word.is_empty()) {
-            self.redirect_operand = false;
-            self.discard_word();
-            return;
-        }
-        let expansion_may_split = std::mem::take(&mut self.word_expansion_may_split);
-        let quoted_expansion = self.word_quoted_expansion.take();
-        let bare_expansion = self.word_bare_expansion.take();
-        let parameter_expansions = std::mem::take(&mut self.word_parameter_expansions);
-        let inner_quoting = std::mem::take(&mut self.word_quotes);
-        // A pattern word is kept only for what it expands.
-        let pattern = self.in_pattern();
-        if pattern && !self.word.contains(['$', '`']) {
-            self.word.clear();
-        } else if quoted || !self.word.is_empty() {
-            self.current.words.push(Word {
-                text: std::mem::take(&mut self.word),
-                line: self.word_line,
-                expansion_may_split,
-                quoted_expansion,
-                bare_expansion,
-                parameter_expansions,
-                header: pattern,
-                quotes: inner_quoting,
-            });
-            if !quoted && !pattern {
-                self.mark_header();
-                self.track_case();
-            }
-        }
-    }
-    pub(super) fn discard_word(&mut self) {
-        self.word.clear();
-        self.word_expansion_may_split = false;
-        self.word_quoted_expansion = None;
-        self.word_bare_expansion = None;
-        self.word_parameter_expansions.clear();
-        self.word_quotes = Default::default();
+    /// The quote character here is escaped, in a shell where `\` can do that.
+    fn quote_escaped(&self) -> bool {
+        !self.literal_backslash && self.escaped()
     }
 }

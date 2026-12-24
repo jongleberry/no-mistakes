@@ -44,7 +44,10 @@ pub(super) fn scan_shell_command(
                     return;
                 }
             }
+            // The shell that the command starts is a Bourne one.
+            let outer = std::mem::take(&mut scan.literal_backslash);
             scan_nested(&operand.script(), scan, depth + 1);
+            scan.literal_backslash = outer;
             return;
         }
         index += 1 + usize::from(matches!(text, "-o" | "-O" | "--rcfile" | "--init-file"));

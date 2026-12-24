@@ -14,9 +14,10 @@ pub struct ScriptQuotes {
 impl ScriptQuotes {
     /// The character at `index`, kept inside the `quote` string.
     pub(super) fn kept(&mut self, quote: char, chars: &[char], index: usize) {
+        // GitHub puts an expression in before any shell reads the quotes, so
+        // neither `'…'` nor a backslash keeps one literal.
+        self.outside |= chars[index..].starts_with(&['$', '{', '{']);
         if quote != '"' {
-            // GitHub puts an expression in before any shell reads the quotes.
-            self.outside |= chars[index..].starts_with(&['$', '{', '{']);
             return;
         }
         let before = chars[..index].iter().rev();

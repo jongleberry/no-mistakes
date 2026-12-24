@@ -123,7 +123,11 @@ pub(super) fn try_shell_c(
         op_line,
         pipeline,
         name == "bash",
-        state,
+        // The shell that the command starts is a Bourne one.
+        &ScanState {
+            literal_backslash: false,
+            ..*state
+        },
         hits,
     );
     true
@@ -176,6 +180,7 @@ fn descend(
         depth: state.depth + 1,
         pipeline,
         bash,
+        literal_backslash: state.literal_backslash,
         all_scripts: state.all_scripts,
     };
     super::scan_nested(body, dir, &nested, hits);

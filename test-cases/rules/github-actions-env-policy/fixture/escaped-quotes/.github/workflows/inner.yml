@@ -1,0 +1,9 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          READ_BY_THE_INNER_SHELL: value
+          NEVER_READ_BY_THE_INNER_SHELL: value
+        run: sh -c "echo \"\$READ_BY_THE_INNER_SHELL\""

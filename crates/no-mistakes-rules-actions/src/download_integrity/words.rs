@@ -85,11 +85,21 @@ pub fn parse(script: &str) -> Parse {
 }
 
 pub fn parse_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
-    scan::run(script, strict, collect_skips, false)
+    scan::run(script, strict, collect_skips, false, false)
+}
+
+/// `parse_ordered` for a step whose shell may not be a Bourne one.
+pub fn parse_step(script: &str, strict: bool, collect_skips: bool, literal: bool) -> Parse {
+    scan::run(script, strict, collect_skips, false, literal)
 }
 
 pub fn parse_with_quoted_variadics(script: &str) -> Parse {
-    scan::run(script, false, false, true)
+    parse_variadics_step(script, false)
+}
+
+/// `literal`: the step's shell is not a Bourne one, so `\` escapes no quote.
+pub fn parse_variadics_step(script: &str, literal: bool) -> Parse {
+    scan::run(script, false, false, true, literal)
 }
 
 pub fn expansion_char_end(chars: &[char], start: usize) -> usize {

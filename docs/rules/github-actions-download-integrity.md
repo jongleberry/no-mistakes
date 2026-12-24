@@ -25,8 +25,9 @@ It flags `curl`, `wget`, or a configured helper when an argument is an
 `http://` or `https://` URL. `sudo`, `env`, `xargs`, and a shell prefix
 (`if`, `!`, `(`, `{`, `time`, `exec`) do not hide that command, and
 `if ! sha256sum -c` still counts as a check. An escaped quote (`\"`, `\'`) is
-a literal character, as in Bash, so it does not hide a later download. A
-finding is skipped when any of these is true:
+a literal character, as in Bash, so it does not hide a later download. A step
+for PowerShell, `cmd` or a runner that may be Windows keeps `\` as written, so
+`"C:\tools\"` ends where it says. A finding is skipped when any of these is true:
 
 - with `strictSequencing: false`, the same `run` body or selected shell source
   runs `sha256sum -c` (or `--check`, including a short

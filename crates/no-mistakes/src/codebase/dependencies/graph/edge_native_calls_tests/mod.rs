@@ -12,6 +12,7 @@ mod rust_call_scopes;
 mod rust_resolution_glob_unknowns;
 mod rust_resolution_globs;
 mod rust_resolution_paths;
+mod rust_resolution_trait_enum_globs;
 mod rust_targets;
 mod shadowing;
 mod signature_syntax_gaps;

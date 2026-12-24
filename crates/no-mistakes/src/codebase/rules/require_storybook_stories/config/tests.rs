@@ -3,6 +3,7 @@ use super::super::tests::fixture;
 use super::super::types::Options;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::schema::StringOrList;
+use std::path::Path;
 
 #[test]
 fn storybook_config_pattern_parser_handles_supported_shapes() {
@@ -263,4 +264,18 @@ fn absolute_story_config_patterns_are_project_relative() {
     let relative = project_relative_pattern(&root, &root.join(".storybook"), &pattern.to_string_lossy());
 
     assert_eq!(relative, "stories/**/*.stories.tsx");
+}
+
+#[test]
+fn story_patterns_keep_a_bracket_config_folder_literal() {
+    let root = Path::new("/repo");
+    let relative = |base: &str, pattern: &str| project_relative_pattern(root, Path::new(base), pattern);
+    assert_eq!(
+        relative("/repo/apps/[tenant]/.storybook", "../src/**/*.stories.tsx"),
+        "apps/[[]tenant[]]/src/**/*.stories.tsx"
+    );
+    assert_eq!(
+        relative("/repo/.storybook", "../src/[ab]/*.stories.tsx"),
+        "src/[ab]/*.stories.tsx"
+    );
 }

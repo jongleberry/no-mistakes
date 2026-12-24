@@ -1,0 +1,19 @@
+version: 2
+effort: max
+postgresCatalog:
+  sqlInclude: ["migrations/*.sql"]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      importSpecifier: Npgsql
+      include: ["App/**/*.cs"]
+      executorNames: [ExecuteNonQueryAsync]
+      unanalyzableSql: advise
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: Npgsql
+      include: ["App/**/*.cs"]
+      executorNames: [ExecuteNonQueryAsync]
+      unanalyzableSql: ignore

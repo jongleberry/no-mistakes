@@ -109,7 +109,7 @@ fn test_gated(item: &syn::Item) -> bool {
 
 impl super::Parsed {
     /// Visits `item`, and marks what is inside it when only tests compile it.
-    pub(super) fn visit_gated<'ast>(&mut self, item: &'ast syn::Item) {
+    pub(super) fn visit_gated(&mut self, item: &syn::Item) {
         let gated = usize::from(test_gated(item));
         self.gated_depth += gated;
         syn::visit::visit_item(self, item);

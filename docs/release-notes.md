@@ -442,7 +442,10 @@ Review each new finding: fix it, or suppress it with a reason.
   conflict column, any negated `EXCLUDED` column under `ON CONFLICT ON
   CONSTRAINT`, and a generated key, arbiter or trigger column or a volatile call
   anywhere in a column list. The `volatility` verdict of
-  `--include-sql-verdicts` reads such a list in the same way.
+  `--include-sql-verdicts` reads such a list in the same way. With
+  `checkConvergence: false`, a volatile call inside an expression, such as
+  `now() + interval '1 day'`, is now reported too. Compute the value once and
+  take it from `EXCLUDED`, or suppress the finding with a reason.
 - SQL from an imported helper that takes SQL fragments or a destructured
   parameter is now read, and so are the queries of a client typed as
   `PoolClient | null`, `| undefined` or `| void`. Rules such as
@@ -453,10 +456,13 @@ Review each new finding: fix it, or suppress it with a reason.
   `executor SQL could not be resolved` entries as stale. Review them and update
   the baseline.
 - [`postgres-lock-ordering`](rules/postgres-lock-ordering.md) now judges a
-  `FOR UPDATE` query inside an `UPDATE`, `DELETE` or `INSERT`.
+  `FOR UPDATE` query inside an `UPDATE`, `DELETE` or `INSERT`, so a common worker
+  statement can now fail. Add `ORDER BY` or `SKIP LOCKED` to the locking query,
+  or a `deadlock-safe` comment with the reason.
 - [`postgres-held-client-imported-calls`](rules/postgres-held-client-imported-calls.md)
   now judges callbacks such as `Promise.all(ids.map(...))` in the function that
-  holds the client. It follows Go, Swift, Python and C# connections through
+  holds the client, so a `pool.query` in such a callback is reported. Query on the
+  checked-out client, or release it first. It follows Go, Swift, Python and C# connections through
   errors, `finally` and `defer`. In Python and C# any call is taken to be able
   to throw, so some new findings can be for errors that cannot happen.
 - The same rule now follows an error that skips a release into the `catch` or

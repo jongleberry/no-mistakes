@@ -1,0 +1,5 @@
+tests:
+  node:
+    projects:
+      unit:
+        include: ["src/{a,b"]

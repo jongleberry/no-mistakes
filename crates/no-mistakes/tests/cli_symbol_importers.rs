@@ -142,6 +142,7 @@ fn tests_plan_and_impact_select_the_tests_behind_those_importers() {
         set(&[
             "tests/barrel.test.ts",
             "tests/namespace.test.ts",
+            "tests/require-star.test.cjs",
             "tests/star.test.ts",
             "tests/then.test.ts",
             "tests/whole.test.ts",

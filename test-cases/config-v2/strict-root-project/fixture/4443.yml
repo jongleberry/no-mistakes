@@ -1,3 +1,4 @@
 rules:
   - rule: banned-paths
     include: [true]
+    scope: repository

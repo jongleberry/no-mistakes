@@ -155,6 +155,44 @@ fn queue_shared_test_scope_respects_include_tests_in_prepared_reports() {
 }
 
 #[test]
+fn queue_policies_run_without_globs_in_both_check_reports() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check");
+    for (directory, kinds, advisories) in [
+        (
+            "queue-standalone-options",
+            vec!["missing-job-option", "single-flight-ordering"],
+            0,
+        ),
+        (
+            "queue-standalone-policies",
+            vec!["unbounded-job-retention"],
+            2,
+        ),
+    ] {
+        let root = fixtures.join(directory);
+        let standalone = standalone_check_result(&root);
+        let mut found: Vec<_> = standalone["queues"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["kind"].as_str().unwrap())
+            .collect();
+        found.sort_unstable();
+        found.dedup();
+        assert_eq!(found, kinds, "{standalone}");
+        assert_eq!(
+            standalone["advisories"].as_array().unwrap().len(),
+            advisories,
+            "{standalone}"
+        );
+        let prepared = analyze_project_check_result(&root);
+        for channel in ["queues", "advisories", "warnings"] {
+            assert_eq!(prepared[channel], standalone[channel], "{directory}");
+        }
+    }
+}
+
+#[test]
 fn queue_retention_call_site_warnings_match_in_prepared_reports() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/check/queue-retention-call-site");
@@ -169,4 +207,71 @@ fn queue_retention_call_site_warnings_match_in_prepared_reports() {
     let warnings = standalone["warnings"].as_array().unwrap();
     assert_eq!(warnings.len(), 6, "{standalone}");
     assert_eq!(prepared["warnings"], standalone["warnings"]);
+}
+
+#[test]
+fn queue_empty_globs_match_in_prepared_reports() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/queue-ast-hop");
+    for (directory, config, expected) in [
+        ("empty-glob-typescript", ".no-mistakes.yml", 1),
+        ("empty-glob-typescript", "fixed.yml", 0),
+        ("empty-glob-python", ".no-mistakes.yml", 0),
+        ("empty-glob-python", "typo.yml", 1),
+    ] {
+        let root = fixtures.join(directory).join("fixture");
+        let case = format!("{directory} {config}");
+        let options =
+            || crate::options::test_json_arg(json!({ "root": root, "config": config }).to_string());
+        let standalone = crate::queue_check_json_impl(options()).unwrap();
+        let standalone: Value = serde_json::from_str(&standalone).unwrap();
+        // The separate `queues` call ignores `config` (#8778), so it is only
+        // comparable when the case uses the auto-discovered file.
+        let queues = (config == ".no-mistakes.yml").then(|| {
+            let queues = crate::queues_json_impl(options()).unwrap();
+            serde_json::from_str::<Value>(&queues).unwrap()
+        });
+        assert_eq!(standalone.as_array().unwrap().len(), expected, "{case}");
+
+        let batch = |types: &[&str]| -> Value {
+            let reports = types
+                .iter()
+                .map(|kind| json!({ "type": kind }))
+                .collect::<Vec<_>>();
+            let output = analyze_project_json_impl(crate::options::test_json_arg(
+                json!({ "root": root, "config": root.join(config), "reports": reports })
+                    .to_string(),
+            ))
+            .unwrap();
+            serde_json::from_str::<Value>(&output).unwrap()["reports"].clone()
+        };
+        for types in [
+            &["queueCheck", "queues"][..],
+            &["queueCheck", "queues", "queueEdges"][..],
+        ] {
+            let reports = batch(types);
+            assert_eq!(reports[0]["result"], standalone, "{case} {types:?}");
+            if let Some(queues) = &queues {
+                assert_eq!(&reports[1]["result"], queues, "{case} {types:?}");
+            }
+        }
+        let reports = batch(&["queueCheck", "check"]);
+        let empty_globs = |findings: &Value| {
+            findings
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|finding| finding["kind"] == "empty-glob")
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            empty_globs(&reports[0]["result"]),
+            empty_globs(&standalone),
+            "{case}"
+        );
+        assert!(
+            empty_globs(&reports[1]["result"]["queues"]).is_empty(),
+            "{case}"
+        );
+    }
 }

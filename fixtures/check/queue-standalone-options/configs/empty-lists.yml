@@ -1,0 +1,6 @@
+queues:
+  requiredJobOptions: []
+  requiredJobOptionsByQueue:
+    mail: []
+  singleFlight:
+    "@shop/cleanup": []

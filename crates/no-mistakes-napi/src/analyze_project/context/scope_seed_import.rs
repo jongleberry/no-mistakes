@@ -33,9 +33,6 @@ impl PreparedScope {
     }
 
     fn prewarm_graph_for_report(&self, request: &AnalyzeReportRequest) -> Result<()> {
-        if request.report_type == "check" && !self.check_uses_traversal_graph {
-            return Ok(());
-        }
         match super::graph_direction(&request.report_type) {
             Some(direction) => {
                 let args = super::traverse_args(request, &self.options)?;
@@ -64,7 +61,7 @@ impl PreparedScope {
             None => {
                 if matches!(
                     request.report_type.as_str(),
-                    "flow" | "effects" | "rscCallers" | "check"
+                    "flow" | "effects" | "rscCallers"
                 ) || (request.report_type == "symbols"
                     && request
                         .options

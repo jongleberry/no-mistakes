@@ -149,6 +149,7 @@
             selector_import_sites,
             unresolved_playwright_projects: Vec::new(),
             resource_diagnostics,
+            playwright_navigations,
             import_targets,
             root_mock_boundaries: fx_map(),
         };

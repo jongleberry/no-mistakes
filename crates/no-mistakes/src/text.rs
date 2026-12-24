@@ -61,6 +61,7 @@ pub(crate) fn js_line_breaks(source: &str) -> impl Iterator<Item = (usize, usize
         })
 }
 
+/// Ends every JavaScript line with `\n` and keeps the length, so byte offsets stay valid.
 pub(crate) fn normalize_js_line_breaks(source: &str) -> std::borrow::Cow<'_, str> {
     // str::lines and the header scanner already accept CRLF.
     if !source
@@ -73,6 +74,7 @@ pub(crate) fn normalize_js_line_breaks(source: &str) -> std::borrow::Cow<'_, str
     let mut previous_end = 0;
     for (start, end) in js_line_breaks(source) {
         normalized.push_str(&source[previous_end..start]);
+        normalized.extend(std::iter::repeat_n(' ', end - start - 1));
         normalized.push('\n');
         previous_end = end;
     }

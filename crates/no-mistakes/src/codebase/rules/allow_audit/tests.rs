@@ -66,6 +66,9 @@ fn missing_literals_require_absence_from_inventory_and_disk_in_the_selected_scop
     assert!(!scope.contains("src/on-disk.mts"));
     assert!(!scope.contains("src"));
     assert!(!scope.contains("src/unmatched-*.mts"));
+    assert!(!scope.contains("src/[id]/deleted.mts"));
+    assert!(scope.lacks_file("src/[id]/deleted.mts"));
+    assert!(!scope.lacks_file(""));
     assert!(!scope.contains("../outside.mts"));
     assert!(!scope.contains(""));
     assert!(!scope.contains("other/deleted.mts"));
@@ -136,4 +139,40 @@ fn missing_scope_reuses_skip_filters_and_explicit_project_roots() {
     let scope = MissingFiles::new(root, &config, &rule, Some(&sources)).unwrap();
     assert!(scope.includes_path(&root.join("fixtures/helper.mts")));
     assert!(!scope.includes_path(&root.join("src/live.mts")));
+}
+
+/// A partial run cannot tell a deleted file from one that it was not given.
+#[test]
+fn deleted_rows_need_a_complete_inventory_and_ignore_the_allow_policy() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/check/deleted-exception-files/fixture"),
+    );
+    let config = crate::config::v2::load_v2_config(&root, Some(&root.join("ignore.yml"))).unwrap();
+    let rule = &config.rules[0];
+    let files = [root.join("src/price.ts")];
+    let session = crate::codebase::analysis_session::AnalysisSession::new(None);
+    let partial = super::super::source_store_for_files(&files);
+    assert!(DeletedRows::new(&root, &config, rule, &partial, Some(&session)).is_none());
+    let complete = super::super::source_access::complete_source_store_for_files(&files);
+    assert!(MissingFiles::new(&root, &config, rule, Some(&complete)).is_none());
+    assert!(DeletedRows::new(&root, &config, rule, &complete, None).is_none());
+    let deleted = DeletedRows::new(&root, &config, rule, &complete, Some(&session)).unwrap();
+    let row = |file: &str| no_mistakes_rule_kernel::baseline::BaselineEntry {
+        file: file.into(),
+        symbol: "price".into(),
+        max: 9,
+        reason: None,
+    };
+    let rows = [
+        "src/price.ts",
+        "src/gone.ts",
+        "src/legacy/gone.ts",
+        "src/[id]/gone.ts",
+    ]
+    .map(row);
+    let found = deleted.findings(None, &[], &rows);
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(found[1].message.contains("`price` in `src/[id]/gone.ts`"));
+    assert!(found[0].message.contains("`price` in `src/gone.ts`"));
 }

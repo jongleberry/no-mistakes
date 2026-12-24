@@ -6,6 +6,8 @@ Use this check when a frontend tree must keep `fetch` out of components so data 
 
 ## What it catches
 
+A child is followed when it is declared in the same file or imported by a relative path, a tsconfig `paths` or `baseUrl` alias, or a workspace package name. Barrel files (`export ... from`) are not followed: a component imported through one adds no fetch, so a clean result does not show that the tree makes none.
+
 A component is a violation when its own fetch facts are non-empty or a child aggregate has a fetch. The finding names the component and, when the extractor recorded one, the first fetch shape:
 
 ```text

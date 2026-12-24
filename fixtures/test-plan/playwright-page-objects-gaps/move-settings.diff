@@ -1,0 +1,13 @@
+diff --git a/app/settings/page.tsx b/app/preferences/page.tsx
+similarity index 100%
+rename from app/settings/page.tsx
+rename to app/preferences/page.tsx
+diff --git a/components/menu.tsx b/components/menu.tsx
+index aaaaaaa..bbbbbbb 100644
+--- a/components/menu.tsx
++++ b/components/menu.tsx
+@@ -1,3 +1,3 @@
+ export function Menu() {
+-  return <a href="/settings">Preferences</a>;
++  return <a href="/preferences">Preferences</a>;
+ }

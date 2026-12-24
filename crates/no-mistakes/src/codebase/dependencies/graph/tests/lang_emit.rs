@@ -241,17 +241,9 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
         ]
     );
 
-    assert!(super::reference_target_allowed(&file, &file, "UserView"));
-    assert!(super::reference_target_allowed(
-        &file,
-        &other,
-        "controllers.views"
-    ));
-    assert!(super::reference_target_allowed(
-        &file,
-        &other,
-        "App::UsersController"
-    ));
+    assert!(dart_target_allowed(&file, &file, "UserView"));
+    assert!(dart_target_allowed(&file, &other, "controllers.views"));
+    assert!(dart_target_allowed(&file, &other, "App::UsersController"));
     assert_eq!(
         import_reaches_module("controllers.views", "controllers.views", "UserView"),
         (true, true)
@@ -280,7 +272,7 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
     assert!(super::same_lang_package(&none_pkg, &file));
     assert!(super::handler_module_matches("App::Orphan", &none_pkg));
     assert!(super::handler_module_matches("admin/users#index", &file));
-    assert!(!super::reference_target_allowed(
+    assert!(!dart_target_allowed(
         &file,
         &LangFileFacts {
             path: PathBuf::from("/repo/other/unrelated.py"),
@@ -296,12 +288,18 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
     );
 }
 
+/// Dart reference edges also accept a name found anywhere in the imports.
+fn dart_target_allowed(file: &LangFileFacts, target: &LangFileFacts, reference: &str) -> bool {
+    let facts = LangFactMap::default();
+    super::reference_target_allowed(EdgeKind::DartReference, &facts, file, target, reference)
+}
+
 fn import_reaches_module(import: &str, module: &str, reference: &str) -> (bool, bool) {
     let file = LangFileFacts {
         imports: vec![import.into()],
         ..Default::default()
     };
-    let reaches = super::ReferenceImports::new(&file).reaches(module, reference);
+    let reaches = super::ReferenceImports::new(&file).reaches(module, reference, true);
     let mut source = lang_file("source.rs", Some("source"), Some("source"));
     source.imports = file.imports;
     source.references = vec![reference.into()];
@@ -310,14 +308,14 @@ fn import_reaches_module(import: &str, module: &str, reference: &str) -> (bool, 
     let mut edges = Vec::new();
     super::emit_lang_edges(
         &facts_from(vec![source, target]),
-        EdgeKind::RustMod,
-        EdgeKind::RustUse,
+        EdgeKind::DartImport,
+        EdgeKind::DartReference,
         &mut edges,
         &PathInterner::new(),
         None,
     );
     let emitted = edges.iter().any(|(from, to, kind)| {
-        *kind == EdgeKind::RustUse
+        *kind == EdgeKind::DartReference
             && from.as_file() == Some(Path::new("source.rs"))
             && to.as_file() == Some(Path::new("target.rs"))
     });
@@ -338,6 +336,61 @@ fn reference_imports_preserve_qualification_boundaries() {
     assert_eq!(import_reaches_module("a/b/c", "a", "c"), (false, false));
     assert_eq!(import_reaches_module("leaf", "other", "leaf"), (true, true));
     assert_eq!(import_reaches_module(".", "..", "leaf"), (true, true));
+}
+
+#[test]
+fn rust_names_stay_in_their_package_and_go_names_follow_import_paths() {
+    let source = |imports: &[&str]| LangFileFacts {
+        imports: imports.iter().map(|import| import.to_string()).collect(),
+        ..lang_file("a/src/run.rs", Some("a"), Some("run"))
+    };
+    let target = |path, package, module| lang_file(path, Some(package), Some(module));
+    let allowed = |kind, facts: &LangFactMap, file: &LangFileFacts, to: &LangFileFacts| {
+        super::reference_target_allowed(kind, facts, file, to, "config")
+    };
+
+    let rust = EdgeKind::RustUse;
+    let file = source(&["config"]);
+    let other = target("b/src/config.rs", "b", "config");
+    // With no proven closure for `a`, the name still reaches another package.
+    let mut facts = LangFactMap::default();
+    assert!(allowed(rust, &facts, &file, &other));
+    facts.crate_reach.insert("a".into(), Default::default());
+    assert!(!allowed(rust, &facts, &file, &other));
+    let declared = LangFileFacts {
+        resolved_imports: vec![other.path.clone()],
+        ..file.clone()
+    };
+    assert!(allowed(rust, &facts, &declared, &other));
+    let sibling = target("a/src/config.rs", "a", "config");
+    assert!(allowed(rust, &facts, &file, &sibling));
+    // The word is imported, but the path does not lead to this module.
+    let defaults = target("a/src/defaults.rs", "a", "defaults");
+    assert!(!allowed(rust, &facts, &file, &defaults));
+    // Into a connected package the module still leads there; the word alone does not.
+    let dependency = target("b/src/defaults.rs", "b", "defaults");
+    let reach = std::iter::once("b".to_string()).collect();
+    facts.crate_reach.insert("a".into(), reach);
+    assert!(allowed(rust, &facts, &file, &other));
+    assert!(!allowed(rust, &facts, &file, &dependency));
+    facts.unbound_files.insert(file.path.clone());
+    assert!(allowed(rust, &facts, &file, &dependency));
+
+    let go = EdgeKind::GoReference;
+    let file = source(&["example.com/demo/orders/store"]);
+    let short = target("store/store.go", "a", "store");
+    let long = target("orders/store/store.go", "a", "orders/store");
+    let users = target("users/store/store.go", "a", "users/store");
+    let mut facts = facts_from(vec![short.clone(), long.clone(), users.clone()]);
+    // With a `go.mod`, only the whole import path is a match.
+    assert!(!allowed(go, &facts, &file, &long));
+    // Known only by their folders, every module that ends the path is one.
+    facts.suffix_modules = ["store", "orders/store", "users/store"]
+        .map(String::from)
+        .into();
+    assert!(allowed(go, &facts, &file, &long));
+    assert!(allowed(go, &facts, &file, &short));
+    assert!(!allowed(go, &facts, &file, &users));
 }
 
 #[test]

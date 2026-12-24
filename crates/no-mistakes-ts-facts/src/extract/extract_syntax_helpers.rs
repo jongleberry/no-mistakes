@@ -140,16 +140,6 @@ fn static_path_argument(arg: &Argument<'_>) -> Option<String> {
     }
 }
 
-fn static_process_cwd_arg(callee: &str, args: &[Argument<'_>]) -> Option<String> {
-    let method = callee.rsplit('.').next().unwrap_or(callee);
-    let opts_index = match method {
-        "exec" => 1,
-        "execFile" | "fork" | "spawn" => 2,
-        _ => return None,
-    };
-    crate::syntax_helpers::extract_cwd_from_opts(args, opts_index)
-}
-
 fn visit_jsx_opening_element_with_value_reference(
     collector: &mut ImportCollector,
     opening: &JSXOpeningElement<'_>,

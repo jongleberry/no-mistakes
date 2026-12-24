@@ -107,6 +107,7 @@ fn import_maps_to_all_import_forms() {
     assert!(set.contains(&EdgeKind::TypeImport));
     assert!(set.contains(&EdgeKind::DynamicImport));
     assert!(set.contains(&EdgeKind::Require));
+    assert!(set.contains(&EdgeKind::ConditionalRequire));
     assert!(set.contains(&EdgeKind::RequireResolve));
     assert!(!set.contains(&EdgeKind::TestOf));
 }
@@ -137,6 +138,7 @@ fn granular_imports_map_to_respective_edge_kinds() {
     assert!(!require_set.contains(&EdgeKind::TypeImport));
     assert!(!require_set.contains(&EdgeKind::DynamicImport));
     assert!(require_set.contains(&EdgeKind::Require));
+    assert!(require_set.contains(&EdgeKind::ConditionalRequire));
     assert!(require_set.contains(&EdgeKind::RequireResolve));
 }
 

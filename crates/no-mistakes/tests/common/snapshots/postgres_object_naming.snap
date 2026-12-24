@@ -225,6 +225,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "undecided_endings": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: table:order_status: table name must end in a plural word; \"status\" is singular",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE order_status (id bigint);",
+          "target": "table:order_status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: table:chart_axis: table name must end in a plural word; \"axis\" is singular (plural: \"axes\")",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE chart_axis (id bigint);",
+          "target": "table:chart_axis"
+        },
+        {
+          "file": "schema.sql",
+          "line": 8,
+          "message": "schema.sql: table:home_address: table name must end in a plural word; \"address\" is singular",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE home_address (id bigint);",
+          "target": "table:home_address"
+        },
+        {
+          "file": "schema.sql",
+          "line": 9,
+          "message": "schema.sql: table:order_line: table name must end in a plural word; \"line\" is singular",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE order_line (id bigint);",
+          "target": "table:order_line"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "unsuppressed": {
     "exitCode": 1,
     "report": {

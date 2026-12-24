@@ -69,9 +69,9 @@ pub(super) fn run(
         NO_MISTAKES_CONFIG => {
             no_mistakes_config::check_with_files_and_sources(root, config, files, sources)
         }
-        INTEGRATION_TEST_NO_MOCKS => {
-            integration_test_no_mocks::check_with_files_and_sources(root, config, files, sources)
-        }
+        INTEGRATION_TEST_NO_MOCKS => integration_test_no_mocks::check_with_files_and_sources(
+            root, config, files, sources, snapshot,
+        ),
         MARKDOWN_LINK_DISPLAY_TEXT => {
             markdown_link_display_text::check_with_files_and_sources(root, config, files, sources)
         }

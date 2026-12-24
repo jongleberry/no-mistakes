@@ -1,7 +1,7 @@
 mod shapes;
 mod unexported;
 mod v1;
-mod v2;
+pub mod v2;
 mod v3;
 
 pub use shapes::*;

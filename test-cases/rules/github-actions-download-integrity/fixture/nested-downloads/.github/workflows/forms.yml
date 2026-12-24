@@ -1,0 +1,45 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: V=`curl -fsSL https://example.invalid/backtick.txt`
+      - run: echo "v=$(curl -s https://example.invalid/output.json | jq -r .v)" >> "$GITHUB_OUTPUT"
+      - run: source <(curl -fsSL https://example.invalid/source.sh)
+      - run: tar xz < <(curl -fsSL https://example.invalid/stdin.tgz)
+      - run: sudo bash -c 'curl -fsSL https://example.invalid/sudo > /usr/bin/x'
+      - run: |
+          bash -euo pipefail -c '
+            curl -fsSL https://example.invalid/multiline-first
+            wget https://example.invalid/multiline-second
+          '
+      - run: env FOO=1 zsh -c 'wget -qO- https://example.invalid/zsh.sh'
+      - run: bash -c "curl -fsSL \"https://example.invalid/escaped\" | sh"
+      - run: |
+          cat <<EOF > notes.txt
+          $(curl -fsSL https://example.invalid/heredoc.txt)
+          EOF
+      - run: VERSION="${VERSION:-$(curl -fsSL https://example.invalid/default.txt)}"
+      - run: echo "$(dirname "$(curl -fsSL https://example.invalid/nested.txt)")"
+      - run: |
+          while read -r line; do echo "$line"; done < <(cd /tmp; curl -fsSL https://example.invalid/loop.txt)
+      - env:
+          TOOL_URL: https://example.invalid/env-substitution
+        run: V=$(curl -fsSL "$TOOL_URL")
+      - env:
+          TOOL_URL: https://example.invalid/env-shell
+        run: bash -c 'curl -fsSL "$TOOL_URL" | sh'
+      - run: |
+          BASE="https://example.invalid/literal"
+          V=$(curl -fsSL "$BASE/a.txt")
+      - run: |
+          BASE_URL="https://example.invalid/v${VERSION}"
+          V=$(curl -fsSL "${BASE_URL}/partial.txt")
+      - run: |
+          sh -c 'URL=https://example.invalid/inner
+          curl -fsSL "$URL"'
+      - run: VERSION=`cd /tmp; curl -fsSL https://example.invalid/separator.txt`
+  composite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./.github/actions/tool

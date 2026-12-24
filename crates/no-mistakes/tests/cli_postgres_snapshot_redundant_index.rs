@@ -51,6 +51,7 @@ fn postgres_redundant_index_check_json_snapshot() {
     let rule = "postgres-redundant-index";
     let fixture = |name: &str| rules_path(rule, "fixture", name);
     let config = |name: &str| rules_path(rule, "configs", name);
+    let case = |name, root: &str, yml: &str| (name, fixture(root), config(yml));
     let one = config("migrations-001.yml");
     let pair = config("migrations-0001-0002.yml");
     let custom = config("custom-directive.yml");
@@ -122,11 +123,9 @@ fn postgres_redundant_index_check_json_snapshot() {
             ("disable_lines", fixture("disable-lines"), custom),
             ("schema_qualified_tables", fixture("schema"), one.clone()),
             // One finding, target public.events.idx_events__topic_id.
-            (
-                "drop_index_other_schema",
-                fixture("schema-drop"),
-                config("migrations-001-0002.yml"),
-            ),
+            case("drop_index_other_schema", "schema-drop", "migrations-001-0002.yml"),
+            case("qualified_drop", "qualified-drop", "qualified-drop.yml"),
+            case("qualified_drop_app_schema", "qualified-drop", "qualified-drop-app-schema.yml"),
             ("drop_table", fixture("dropped-table"), pair.clone()),
             (
                 "numeric_later_drop",

@@ -135,8 +135,8 @@ pub(super) fn scan(
 }
 
 pub(super) fn statement_directive_line(source: Option<&str>, line: usize) -> Option<usize> {
-    use crate::codebase::ts_source::{matching_disable_directive, DisableDirective};
-    match matching_disable_directive(source?, Some(line.try_into().ok()?), RULE_ID)? {
+    use crate::codebase::ts_source::{written_disable_directive, DisableDirective};
+    match written_disable_directive(source?, Some(line.try_into().ok()?), RULE_ID)? {
         DisableDirective::Line { .. } | DisableDirective::NextLine { .. } => Some(line),
         DisableDirective::File { .. } => None,
     }

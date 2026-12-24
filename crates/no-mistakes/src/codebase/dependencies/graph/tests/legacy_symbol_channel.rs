@@ -21,7 +21,7 @@ fn graph_uses_standard_symbols_instead_of_legacy_list_symbols() {
              is_require: false,
         }],
         imports: Vec::new(),
-        incomplete_cjs_exports: false,
+        ..Default::default()
     });
     let legacy = FileSymbols {
         exports: vec![Export {
@@ -33,7 +33,7 @@ fn graph_uses_standard_symbols_instead_of_legacy_list_symbols() {
              is_require: false,
         }],
         imports: Vec::new(),
-        incomplete_cjs_exports: false,
+        ..Default::default()
     };
     let mut facts = CheckFactMap::default();
     facts.ts.insert(

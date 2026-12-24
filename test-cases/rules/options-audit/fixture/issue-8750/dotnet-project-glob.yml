@@ -1,0 +1,6 @@
+tests:
+  dotnet:
+    projects:
+      unit:
+        project: src/Unit.csproj
+        include: ["src/{a,b"]

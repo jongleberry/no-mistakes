@@ -48,13 +48,13 @@ pub(crate) fn collect_tree_syntax_gaps(
     root: Node<'_>,
     scope_for_node: impl Fn(Node<'_>) -> (Option<String>, bool),
 ) -> Vec<NativeSyntaxGap> {
-    if !root.has_error() {
+    if !no_mistakes_rule_kernel::syntax::has_syntax_error(root) {
         return Vec::new();
     }
     let mut gaps = Vec::new();
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {
-        if !node.has_error() && !node.is_error() && !node.is_missing() {
+        if !no_mistakes_rule_kernel::syntax::has_syntax_error(node) {
             continue;
         }
         if node.is_error() || node.is_missing() {
@@ -107,7 +107,7 @@ pub(crate) fn collect_tree_syntax_gaps(
 
 /// Returns true if `node` itself contains a syntax error or sits inside an `ERROR` node.
 pub(crate) fn node_in_syntax_error(node: Node<'_>) -> bool {
-    if node.is_error() || node.is_missing() || node.has_error() {
+    if no_mistakes_rule_kernel::syntax::has_syntax_error(node) {
         return true;
     }
     let mut current = node.parent();

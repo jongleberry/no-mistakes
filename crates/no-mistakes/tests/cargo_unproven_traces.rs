@@ -208,6 +208,60 @@ fn a_file_that_replaces_a_module_in_tests_widens_to_its_package() {
 }
 
 #[test]
+fn a_replacing_file_with_a_test_of_its_own_proves_nothing() {
+    // `report.rs` has a test of the module that the file replaces.
+    let changed = "src/clock_fixed.rs";
+    for (fixture, all) in [
+        ("mounted-stand-in", &["--lib", "--test fixed", "--test other"][..]),
+        ("included-stand-in", &["--lib"]),
+    ] {
+        assert_eq!(commands(fixture, changed), all, "{fixture}");
+        let reason = plan(fixture, changed).1;
+        assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")), "{fixture}");
+    }
+}
+
+#[test]
+fn an_attribute_that_cannot_make_a_test_is_no_test() {
+    let fixture = "conditional-attributes";
+    for changed in ["src/linted.rs", "src/skipped.rs"] {
+        assert_eq!(commands(fixture, changed), ["--lib"], "{changed}");
+        let reason = plan(fixture, changed).1;
+        assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")));
+    }
+    let changed = "src/platform.rs";
+    assert_eq!(commands(fixture, changed), ["--lib -- platform::"]);
+    assert_eq!(plan(fixture, changed).1, None);
+}
+
+#[test]
+fn a_module_declared_again_in_an_included_file_keeps_its_users() {
+    let fixture = "included-module-twin";
+    for file in ["clock", "files", "width"] {
+        let (tests, reason) = plan(fixture, &format!("engine/src/{file}.rs"));
+        assert_eq!(tests, [format!("app/tests/{file}.rs")]);
+        assert_eq!(reason, None, "{file}");
+    }
+    // The other source of each module has the same users.
+    for (file, users) in [
+        ("clock_windows", &["clock"][..]),
+        ("windows", &["files", "paths"]),
+        ("wide", &["width"]),
+    ] {
+        let changed = format!("engine/src/{file}.rs");
+        let (mut tests, reason) = plan(fixture, &changed);
+        assert_eq!(tests.pop().unwrap(), "engine/tests/other.rs", "{file}");
+        let users: Vec<_> = users.iter().map(|u| format!("app/tests/{u}.rs")).collect();
+        assert_eq!(tests, users, "{file}");
+        assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")));
+    }
+    // An import can take the name too, and is still followed.
+    let (tests, reason) = plan(fixture, "engine/src/posix.rs");
+    assert!(tests.contains(&"app/tests/paths.rs".into()), "{tests:?}");
+    assert_eq!(reason, None);
+}
+
+#[test]
 fn a_test_module_whose_tests_a_macro_makes_stays_narrow() {
     let changed = "src/cases.rs";
     assert_eq!(commands("attribute-macro-tests", changed), ["--lib -- cases::"]);

@@ -169,8 +169,8 @@ impl<'a> Resolver<'a, '_> {
         aliases_left: usize,
     ) -> Option<Module<'a>> {
         for (position, segment) in segments.iter().enumerate() {
+            self.pass_rival_children(&module, &segments[position..], aliases_left);
             if let Some(child) = self.modules.child(&module, segment) {
-                self.pass_rival_children(&module, &segments[position..], aliases_left);
                 module = child?;
             } else if let Some(binding) = self.modules.binding(&module, segment) {
                 // Conditional imports leave the name open, and still decide it.

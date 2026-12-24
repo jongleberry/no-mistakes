@@ -244,6 +244,22 @@ computed-include-targetless-reader tests/unrelated.rs
   --manifest-path Cargo.toml -p owner --test unrelated
   --manifest-path caller/Cargo.toml -p caller --test possible
   reason: `caller/tests/possible.rs` has an unresolved fixture read at line 11
+conditional-attributes Cargo.toml
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `Cargo.toml` manifest changed
+conditional-attributes src/lib.rs
+  --manifest-path Cargo.toml -p demo --lib -- linted:: platform:: skipped::
+conditional-attributes src/linted.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/linted.rs` did not trace to any specific Cargo test
+conditional-attributes src/platform.rs
+  --manifest-path Cargo.toml -p demo --lib -- platform::
+conditional-attributes src/report.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/report.rs` did not trace to a Cargo test outside its own inline tests
+conditional-attributes src/skipped.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/skipped.rs` did not trace to any specific Cargo test
 conditional-bins Cargo.toml
   --manifest-path Cargo.toml -p forward-bins
   reason: `Cargo.toml` affects Cargo workspace dependencies
@@ -1000,6 +1016,92 @@ glob-standard tests/exact.rs
   --manifest-path Cargo.toml -p subject --test consumer
   --manifest-path Cargo.toml -p subject --test exact
   reason: `tests/consumer.rs` contains a macro invocation Cargo cannot judge statically at line 4
+included-module-twin Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path app/Cargo.toml -p app --test width
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+included-module-twin app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path app/Cargo.toml -p app --test width
+  reason: `app/Cargo.toml` manifest changed
+included-module-twin app/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path app/Cargo.toml -p app --test width
+  reason: `app/src/lib.rs` did not trace to any specific Cargo test
+included-module-twin app/tests/clock.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+included-module-twin app/tests/files.rs
+  --manifest-path app/Cargo.toml -p app --test files
+included-module-twin app/tests/paths.rs
+  --manifest-path app/Cargo.toml -p app --test paths
+included-module-twin app/tests/width.rs
+  --manifest-path app/Cargo.toml -p app --test width
+included-module-twin engine/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path app/Cargo.toml -p app --test width
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/Cargo.toml` manifest changed
+included-module-twin engine/src/clock.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+included-module-twin engine/src/clock_windows.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/clock_windows.rs` did not trace to any specific Cargo test
+included-module-twin engine/src/files.rs
+  --manifest-path app/Cargo.toml -p app --test files
+included-module-twin engine/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/lib.rs` did not trace to any specific Cargo test
+included-module-twin engine/src/posix.rs
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+included-module-twin engine/src/wide.rs
+  --manifest-path app/Cargo.toml -p app --test width
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/wide.rs` did not trace to any specific Cargo test
+included-module-twin engine/src/width.rs
+  --manifest-path app/Cargo.toml -p app --test width
+included-module-twin engine/src/windows.rs
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/windows.rs` did not trace to any specific Cargo test
+included-module-twin engine/src/windows_width.rs
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/windows_width.rs` did not trace to any specific Cargo test
+included-module-twin engine/tests/other.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+included-stand-in Cargo.toml
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `Cargo.toml` manifest changed
+included-stand-in src/clock.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/clock.rs` did not trace to any specific Cargo test
+included-stand-in src/clock_fixed.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/clock_fixed.rs` did not trace to any specific Cargo test
+included-stand-in src/fixed.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/fixed.rs` did not trace to any specific Cargo test
+included-stand-in src/lib.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+included-stand-in src/report.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/report.rs` did not trace to a Cargo test outside its own inline tests
 includes-fixture Cargo.toml
   --manifest-path Cargo.toml -p inc_pkg --lib
   --manifest-path Cargo.toml -p inc_pkg --test computed_reader
@@ -1519,6 +1621,29 @@ mounted-source tests/cli.rs
   --manifest-path Cargo.toml -p demo --test cli
 mounted-source tests/unit.rs
   --manifest-path Cargo.toml -p demo --test unit
+mounted-stand-in Cargo.toml
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test fixed
+  --manifest-path Cargo.toml -p demo --test other
+  reason: `Cargo.toml` manifest changed
+mounted-stand-in src/clock.rs
+  --manifest-path Cargo.toml -p demo --lib -- clock::
+  --manifest-path Cargo.toml -p demo --test fixed
+mounted-stand-in src/clock_fixed.rs
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test fixed
+  --manifest-path Cargo.toml -p demo --test other
+  reason: `src/clock_fixed.rs` did not trace to any specific Cargo test
+mounted-stand-in src/lib.rs
+  --manifest-path Cargo.toml -p demo --lib -- clock::
+  --manifest-path Cargo.toml -p demo --test fixed
+mounted-stand-in src/report.rs
+  --manifest-path Cargo.toml -p demo --lib -- clock:: report::tests::
+  --manifest-path Cargo.toml -p demo --test fixed
+mounted-stand-in tests/fixed.rs
+  --manifest-path Cargo.toml -p demo --test fixed
+mounted-stand-in tests/other.rs
+  --manifest-path Cargo.toml -p demo --test other
 multiple-patches Cargo.toml
   --manifest-path consumer/Cargo.toml -p consumer --lib
   --manifest-path new/Cargo.toml -p engine --lib

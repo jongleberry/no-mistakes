@@ -35,8 +35,8 @@ impl<'a> Resolver<'a, '_> {
         let Some((name, suffix)) = segments.split_first().filter(|_| self.plan_mode) else {
             return;
         };
-        let mut rivals = self.modules.rival_children(module, name).peekable();
-        if rivals.peek().is_none() || !self.expands(module, name, suffix, aliases_left) {
+        let rivals = self.modules.rival_children(module, name);
+        if rivals.is_empty() || !self.expands(module, name, suffix, aliases_left) {
             return;
         }
         for rival in rivals {

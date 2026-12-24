@@ -577,7 +577,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   a test mounts such a file, and it gives a `fallback_reason`. An `include!` in
   a `#[cfg(test)]` method no longer widens a plan. A test-only module without a
   test no longer narrows a plan to a filter that runs nothing: the package's
-  tests run instead, with a `fallback_reason`.
+  tests run instead, with a `fallback_reason`. An attribute such as
+  `#[rustfmt::skip]` or `#[cfg_attr(unix, allow(dead_code))]` does not count as
+  a test. A change to a file that replaces a module in unit tests runs the
+  package's tests also when an integration test mounts that file. A module that
+  an `include!`d file declares again keeps the tests that use it.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
   now report an external call that a transaction callback returns, or one that
   is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,

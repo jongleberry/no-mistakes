@@ -1,5 +1,5 @@
 use syn::ext::IdentExt;
-use syn::{Attribute, Item};
+use syn::{Attribute, Item, Meta};
 
 // An attribute macro can generate or rename tests. Only enumerate ordinary
 // functions in closed modules; a partial list would turn --exact into a skip.
@@ -22,13 +22,12 @@ pub(super) fn record_names(parsed: &mut super::Parsed, file: &syn::File) {
 /// `#[rstest]` and a macro call can, so only what the compiler defines cannot.
 fn may_hold_tests(item: &Item) -> bool {
     match item {
-        Item::Fn(f) => !f.attrs.iter().all(makes_no_test),
-        Item::Impl(i) => !i.attrs.iter().all(makes_no_test),
+        Item::Fn(f) => !make_no_test(&f.attrs),
+        Item::Impl(i) => !make_no_test(&i.attrs),
         Item::Mod(m) => {
             let items = m.content.iter().flat_map(|(_, items)| items);
             // A module in a file of its own is judged there.
-            m.content.is_some() && !m.attrs.iter().all(makes_no_test)
-                || items.into_iter().any(may_hold_tests)
+            m.content.is_some() && !make_no_test(&m.attrs) || items.into_iter().any(may_hold_tests)
         }
         // An included file is judged on its own too.
         Item::Macro(m) => !["macro_rules", "include"]
@@ -39,7 +38,13 @@ fn may_hold_tests(item: &Item) -> bool {
     }
 }
 
-fn makes_no_test(attribute: &Attribute) -> bool {
+fn make_no_test(attributes: &[Attribute]) -> bool {
+    attributes
+        .iter()
+        .all(|attribute| makes_no_test(&attribute.meta))
+}
+
+fn makes_no_test(meta: &Meta) -> bool {
     const BUILT_IN: [&str; 15] = [
         "allow",
         "cfg",
@@ -57,7 +62,17 @@ fn makes_no_test(attribute: &Attribute) -> bool {
         "track_caller",
         "warn",
     ];
-    BUILT_IN.iter().any(|name| attribute.path().is_ident(name))
+    // The compiler leaves the attributes of these tools alone.
+    const TOOLS: [&str; 4] = ["clippy", "diagnostic", "miri", "rustfmt"];
+    let path = meta.path();
+    if path.is_ident("cfg_attr") {
+        // One it adds can still make a test, as `cfg_attr(unix, test)` does.
+        return super::module_attributes::emitted(meta)
+            .is_some_and(|added| added.iter().all(makes_no_test));
+    }
+    let tool = path.segments.first().filter(|_| path.segments.len() > 1);
+    tool.is_some_and(|tool| TOOLS.iter().any(|name| tool.ident == name))
+        || BUILT_IN.iter().any(|name| path.is_ident(name))
 }
 
 fn names(file: &syn::File) -> Option<Vec<String>> {

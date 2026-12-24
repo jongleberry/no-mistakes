@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "entries": [
+    {"file": "src/routes/[id]/page.ts", "symbol": "page", "max": 20},
+    {"file": "src/routes/[id]/gone.ts", "symbol": "page", "max": 20},
+    {"file": "src/routes/[...slug].ts", "symbol": "page", "max": 20}
+  ]
+}

@@ -1,58 +1,111 @@
-//! Closed built-in operations for derived const arrays: `Object.keys(constObj)`,
-//! `[...].join(sep)`, and JS primitive truthiness for `.filter(...)`.
-use super::eval::{eval, Env};
-use super::{Ctx, Val};
+//! Closed built-in operations for derived const arrays: `Object.keys(o)`,
+//! `Object.values(o)`, `[...].join(sep)`, and JS primitive truthiness for `.filter(...)`.
+use super::eval::{eval, object_value, Env};
+use super::{child_env, Ctx, Val};
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 
 const MAX_JOIN_BYTES: usize = 4096;
 
-/// `Object.keys(constObj)` when `Object` is not shadowed and `constObj` is a
-/// closed module-level const object.
-pub(super) fn object_keys(
+/// `Object.keys(o)` or `Object.values(o)` when `Object` is not shadowed and `o`
+/// is an object literal or a closed module-level const object.
+pub(super) fn object_list(
     call: &CallExpression<'_>,
     ctx: &Ctx<'_>,
     parent: Option<&Env<'_, '_>>,
 ) -> Option<Result<Vec<Val>, String>> {
-    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
-        return None;
-    };
-    let Expression::Identifier(obj) = unwrap_ts_wrappers(&member.object) else {
-        return None;
-    };
-    if obj.name != "Object" || member.property.name != "keys" || member.optional || call.optional {
-        return None;
-    }
+    let (method, argument) = object_read(call)?;
     if ctx.object_shadowed
         || parent.is_some_and(|env| env.elems.iter().any(|(bound, _)| bound == "Object"))
     {
         return Some(Err("Object is shadowed".into()));
     }
-    let [arg] = call.arguments.as_slice() else {
-        return Some(Err("Object.keys needs exactly one argument".into()));
+    let Some(argument) = argument else {
+        return Some(Err(format!("Object.{method} needs exactly one argument")));
     };
-    let Some(Expression::Identifier(target)) = arg.as_expression().map(unwrap_ts_wrappers) else {
-        return Some(Err(
-            "Object.keys argument is not a closed const object".into()
-        ));
+    Some(object_fields(method, argument, ctx, parent).and_then(|fields| list(method, fields)))
+}
+
+/// The method and the only argument of an `Object.keys` or `Object.values` call.
+pub fn object_read<'e, 'a>(
+    call: &'e CallExpression<'a>,
+) -> Option<(&'static str, Option<&'e Expression<'a>>)> {
+    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+        return None;
+    };
+    let method = match member.property.name.as_str() {
+        "keys" => "keys",
+        "values" => "values",
+        _ => return None,
+    };
+    let global = matches!(unwrap_ts_wrappers(&member.object),
+        Expression::Identifier(object) if object.name == "Object");
+    if !global || member.optional || call.optional {
+        return None;
+    }
+    let argument = match call.arguments.as_slice() {
+        [argument] => argument.as_expression().map(unwrap_ts_wrappers),
+        _ => None,
+    };
+    Some((method, argument))
+}
+
+fn object_fields(
+    method: &str,
+    argument: &Expression<'_>,
+    ctx: &Ctx<'_>,
+    parent: Option<&Env<'_, '_>>,
+) -> Result<Vec<(String, Val)>, String> {
+    let target = match argument {
+        Expression::ObjectExpression(object) => {
+            let env = child_env(parent, Vec::new(), ctx);
+            return match object_value(object, &env)? {
+                Val::Obj(fields) => Ok(fields),
+                _ => Err("it is not an object".into()),
+            };
+        }
+        Expression::Identifier(target) => target,
+        _ => {
+            return Err(format!(
+                "Object.{method} argument is not a closed const object"
+            ))
+        }
     };
     let name = target.name.as_str();
+    let open = || format!("{name} is not a closed const object");
     if parent.is_some_and(|env| env.elems.iter().any(|(bound, _)| bound == name))
         || ctx.is_shadowed(name)
     {
-        return Some(Err(format!("{name} is not a closed const object")));
+        return Err(open());
     }
     ctx.reads
         .borrow_mut()
         .entry(target.span.start)
         .or_insert_with(|| name.to_string());
-    let Some(Val::Obj(fields)) = ctx.const_objects.and_then(|map| map.get(name)) else {
-        return Some(Err(format!("{name} is not a closed const object")));
-    };
-    Some(Ok(fields
-        .iter()
-        .map(|(key, _)| Val::Str(key.clone()))
-        .collect()))
+    match ctx.const_objects.and_then(|map| map.get(name)) {
+        Some(Val::Obj(fields)) => Ok(fields.clone()),
+        _ => Err(open()),
+    }
+}
+
+/// JavaScript lists integer keys first, in numeric order, then the other keys
+/// in the order they were written. A value that is not a string could be an
+/// object the caller changes through the list, so only strings are listed.
+fn list(method: &str, mut fields: Vec<(String, Val)>) -> Result<Vec<Val>, String> {
+    fields.sort_by_key(|(key, _)| array_index(key).map_or((true, 0), |index| (false, index)));
+    fields
+        .into_iter()
+        .map(|(key, value)| match (method, value) {
+            ("keys", _) => Ok(Val::Str(key)),
+            (_, Val::Str(text)) => Ok(Val::Str(text)),
+            _ => Err(format!("the value of {key} is not a closed string")),
+        })
+        .collect()
+}
+
+fn array_index(key: &str) -> Option<u32> {
+    let index: u32 = key.parse().ok()?;
+    (index != u32::MAX && index.to_string() == key).then_some(index)
 }
 
 /// `[a, b].join(sep)` over a closed array of strings and a closed string separator.

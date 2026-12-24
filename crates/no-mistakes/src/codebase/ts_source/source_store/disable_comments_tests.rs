@@ -1,4 +1,5 @@
 use super::*;
+use crate::codebase::rules::test_no_duplicate_bodies;
 
 #[test]
 fn duplicate_body_caches_a_negative_directive_scan() {

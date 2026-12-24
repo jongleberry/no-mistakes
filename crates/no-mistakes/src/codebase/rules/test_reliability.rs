@@ -1,6 +1,6 @@
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::rules::path_filter::GlobMatcher;
+use crate::codebase::rules::{allow_audit::is_literal_file, path_filter::GlobMatcher};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
@@ -77,7 +77,11 @@ pub(crate) fn check_prepared(
             allowlist
                 .selectors
                 .iter()
-                .map(|selector| (selector.label(), vec![selector.path().to_owned()])),
+                .map(|selector| {
+                    // Only a path without glob syntax names a file that can be deleted.
+                    let file = Some(selector.path()).filter(|path| is_literal_file(path));
+                    (selector.label(), file.map(str::to_owned).into_iter().collect())
+                }),
         );
         let ctx = RuleContext {
             audit: &audit,

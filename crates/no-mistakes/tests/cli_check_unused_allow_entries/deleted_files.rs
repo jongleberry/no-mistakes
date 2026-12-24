@@ -21,6 +21,7 @@ fn deleted_exception_files_check_json_snapshot() {
         "source-project.yml",
         "unparsed.yml",
         "file-scope.yml",
+        "brackets.yml",
     ]
     .into_iter()
     .map(|name| (name, root.clone(), root.join(name)))

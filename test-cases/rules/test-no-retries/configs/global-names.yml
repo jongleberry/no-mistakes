@@ -1,0 +1,8 @@
+tests:
+  vitest:
+    configs: vitest.config.ts
+rules:
+  - rule: test-no-retries
+    scope: repository
+    tests:
+      vitest: [unit]

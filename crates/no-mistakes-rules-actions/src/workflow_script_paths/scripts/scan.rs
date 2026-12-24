@@ -5,7 +5,7 @@ use super::cd::{directory_noop, is_directory_command};
 use super::paths::{self, unanalyzable};
 use super::pipeline::{PipelineSettings, PipelineUncertainty};
 use super::syntax::{self, control_depth, pipeline_groups, syntax_abstention};
-use super::{visit, ScanState, ScriptHit, WorkingDir};
+use super::{moved, visit, ScanState, ScriptHit, WorkingDir};
 use crate::download_integrity::words;
 
 pub(super) fn scan_nested(
@@ -97,7 +97,7 @@ pub(super) fn scan_nested(
                 .push((command.anchor, ctx.dir.clone(), ctx.pipeline));
         }
         ctx.depth = (ctx.depth - closes as i32).max(0);
-        visit::inspect_invocation(&name, command, at, &ctx.dir, state, hits);
+        moved::inspect(&name, command, at, &ctx.dir, state, hits);
     }
     while let Some((change, _)) = bash_scope.take_uncertainty_before(usize::MAX) {
         hits.push(change.hit);

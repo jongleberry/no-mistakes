@@ -20,6 +20,8 @@ mod cli_ci;
 mod cli_codebase_acceptance;
 #[path = "cli_computed_created_require.rs"]
 mod cli_computed_created_require;
+#[path = "cli_computed_import.rs"]
+mod cli_computed_import;
 #[path = "cli_config_resolve.rs"]
 mod cli_config_resolve;
 #[path = "cli_deleted_import_priority.rs"]
@@ -28,6 +30,8 @@ mod cli_deleted_import_priority;
 mod cli_diagnostic_resources;
 #[path = "cli_diagnostics.rs"]
 mod cli_diagnostics;
+#[path = "cli_dot_slash_globs.rs"]
+mod cli_dot_slash_globs;
 #[path = "cli_exported_value_receivers.rs"]
 mod cli_exported_value_receivers;
 #[path = "cli_extra.rs"]
@@ -68,6 +72,8 @@ mod cli_path_spellings;
 mod cli_proxy;
 #[path = "cli_queries.rs"]
 mod cli_queries;
+#[path = "cli_react_alias_imports.rs"]
+mod cli_react_alias_imports;
 #[path = "cli_react_usages.rs"]
 mod cli_react_usages;
 #[path = "cli_rule_scope_test_files.rs"]
@@ -136,5 +142,7 @@ mod cli_lock_fallback;
 
 #[path = "cli_go_context.rs"]
 mod cli_go_context;
+#[path = "cli_go_program_plans.rs"]
+mod cli_go_program_plans;
 #[path = "cli_unrelated_names.rs"]
 mod cli_unrelated_names;

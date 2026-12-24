@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
 mod control;
+mod driver;
 mod effects;
 mod exprs;
 mod helpers;
@@ -77,16 +78,25 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     let tree = parser
         .parse(source, None)
         .ok_or_else(|| "Could not parse C# source".to_owned())?;
+    let imports_driver = driver::names_driver(tree.root_node(), source.as_bytes());
+    let not_analyzed = |message: &str| {
+        if imports_driver {
+            Err(message.to_owned())
+        } else {
+            Ok(ModuleIr::default())
+        }
+    };
     if tree.root_node().has_error() {
-        return Err("Could not parse C# source".to_owned());
+        return not_analyzed("Could not parse C# source");
     }
     if helpers::has_top_level_statement(tree.root_node()) {
-        return Err("Top-level C# statements are not analyzed".to_owned());
+        return not_analyzed("Top-level C# statements are not analyzed");
     }
     let mut usings = BTreeSet::new();
     let mut funcs = Vec::new();
     collect_top(tree.root_node(), source.as_bytes(), &mut usings, &mut funcs);
     Ok(ModuleIr {
+        imports_driver,
         init: Vec::new(),
         funcs,
     })

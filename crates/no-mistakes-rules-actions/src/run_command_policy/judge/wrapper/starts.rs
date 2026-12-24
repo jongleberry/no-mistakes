@@ -1,10 +1,10 @@
 //! Commands that run the command named after their own options.
 
-use super::launchers::{Launcher, Step};
 use super::resolve::Run;
 use super::under::{findings, unquoted};
 use super::{unwrapped, Hit};
 use crate::download_integrity::words::is_assignment;
+use crate::launchers::{Launcher, Step};
 
 impl Run<'_, '_> {
     pub(super) fn launched(

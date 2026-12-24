@@ -36,13 +36,13 @@ pub(in crate::codebase::check_facts) fn prepare(
         ts,
     );
     let spreads = vitest_spreads::prepare(session, root, sources, &supplemental_plan, ts);
-    // Later suppression checks use the lexical projection produced on the AST's owner.
+    // Later suppression checks reuse the directives read on the AST's owner.
     for path in plan.test_body_paths.iter() {
-        if let Some(projected) = ts
+        if let Some(found) = ts
             .get(path)
             .and_then(|facts| facts.duplicate_body_directives.as_ref())
         {
-            sources.cache_duplicate_body_directives(path, projected);
+            sources.cache_duplicate_body_directives(path, found);
         }
     }
     (count, spreads)

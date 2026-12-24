@@ -1,3 +1,4 @@
+use crate::codebase::import_lookup::{ImportInputs, ImportSources};
 use crate::react_traits::report::types::{FileConfig, RootConfig, Violation};
 use anyhow::Result;
 use std::path::Path;
@@ -25,12 +26,30 @@ pub fn run_check(
     targets: &[String],
     assert_no_fetch: bool,
 ) -> Result<Vec<Violation>> {
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(root);
+    run_check_with_tsconfig(root, config_path, None, targets, assert_no_fetch)
+}
+
+/// [`run_check`], resolving every import with `tsconfig` when one is given.
+pub fn run_check_with_tsconfig(
+    root: &Path,
+    config_path: Option<&Path>,
+    tsconfig: Option<&Path>,
+    targets: &[String],
+    assert_no_fetch: bool,
+) -> Result<Vec<Violation>> {
+    let observer = crate::diagnostics::current();
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new_observed(root, observer);
+    let snapshot = std::sync::Arc::new(snapshot);
+    let session = crate::react_traits::pipeline::run::seeded_session(root, &snapshot);
     let visible_paths = snapshot.paths_for(root);
     let sources = snapshot.source_store_for(root);
     let stems = [".no-mistakes"];
     let root_config: RootConfig =
         crate::config::load_config_from_visible(root, config_path, &stems, &visible_paths)?;
+    // A missing or invalid tsconfig fails even while the check is off.
+    if let Some(path) = tsconfig {
+        session.tsconfig(root, Some(path))?;
+    }
     let prepared = prepare(root_config, assert_no_fetch);
     if !prepared.enabled() {
         return Ok(Vec::new());
@@ -41,7 +60,7 @@ pub fn run_check(
         targets,
         None,
         &visible_paths,
-        Some(sources.as_ref()),
+        (&session, Some(sources.as_ref()), tsconfig),
     );
     let facts_list = facts_list?;
     Ok(assert_no_fetch_violations(&facts_list))
@@ -58,7 +77,12 @@ pub fn run_check_with_facts(
     let root_config: RootConfig =
         crate::config::load_config_from_visible(root, config_path, &stems, shared.files())?;
     let prepared = prepare(root_config, assert_no_fetch);
-    run_check_with_prepared_facts(root, targets, shared, &prepared)
+    let session =
+        crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
+    let root = crate::codebase::ts_source::normalize_discovery_path(root);
+    let imports = ImportSources::from_visible(&root, shared.files(), &session, None)?;
+    let resolution = imports.inputs(&session);
+    run_check_with_prepared_facts(&root, targets, shared, &prepared, &resolution)
 }
 
 /// Prepare aggregate-check React settings from the unified config that the
@@ -96,6 +120,7 @@ pub fn run_check_with_prepared_facts(
     targets: &[String],
     shared: &crate::codebase::check_facts::CheckFactMap,
     prepared: &PreparedReactCheck,
+    resolution: &ImportInputs<'_>,
 ) -> Result<Vec<Violation>> {
     if !prepared.enabled() {
         return Ok(Vec::new());
@@ -105,6 +130,7 @@ pub fn run_check_with_prepared_facts(
         &prepared.file_config,
         targets,
         shared,
+        resolution,
     );
     let facts_list = facts_list?;
     Ok(assert_no_fetch_violations(&facts_list))
@@ -116,23 +142,7 @@ pub fn run_check_with_prepared_facts_for_aggregate(
     targets: &[String],
     shared: &crate::codebase::check_facts::CheckFactMap,
     prepared: &PreparedReactCheck,
-) -> Result<PreparedReactFindings> {
-    run_check_with_prepared_facts_for_aggregate_and_session(
-        root,
-        targets,
-        shared,
-        prepared,
-        &crate::codebase::analysis_session::AnalysisSession::disabled(),
-    )
-}
-
-#[doc(hidden)]
-pub fn run_check_with_prepared_facts_for_aggregate_and_session(
-    root: &Path,
-    targets: &[String],
-    shared: &crate::codebase::check_facts::CheckFactMap,
-    prepared: &PreparedReactCheck,
-    session: &crate::codebase::analysis_session::AnalysisSession,
+    resolution: &ImportInputs<'_>,
 ) -> Result<PreparedReactFindings> {
     if !prepared.enabled() {
         return Ok(PreparedReactFindings {
@@ -145,7 +155,8 @@ pub fn run_check_with_prepared_facts_for_aggregate_and_session(
         &prepared.file_config,
         targets,
         shared,
-        Some(session),
+        Some(resolution.session),
+        resolution,
     );
     let facts_list = facts_list?;
     Ok(assert_no_fetch_violations_with_suppression(&facts_list))

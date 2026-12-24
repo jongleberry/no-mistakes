@@ -230,7 +230,7 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
         },
     );
 
-    let edges = collect_symbol_edges(
+    let (edges, _) = collect_symbol_edges(
         Path::new("/repo"),
         SymbolGraphFiles {
             indexable: &[p("/repo/src/missing.mts"), no_symbols, current.clone()],

@@ -61,7 +61,8 @@ struct TraversalCacheKey {
 #[derive(Clone)]
 struct CachedTraversal {
     entries: Vec<graph::NodeEntry>,
-    // Resolver diagnostics are produced while a graph is built. Keep the
+    // Resolver diagnostics are produced while a graph is built and while this
+    // traversal records the problems of the files that it read. Keep the
     // request-local snapshot alongside its traversal so a cache hit can render
     // the same report without leaking diagnostics into other traversals.
     runtime_diagnostics: Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>,

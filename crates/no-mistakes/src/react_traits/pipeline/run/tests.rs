@@ -80,7 +80,7 @@ fn run_analyze_accepts_parent_relative_frontend_root_and_child_refs() {
         &["Page.tsx".to_string()],
         None,
         &parent_visible_paths,
-        None,
+        (&AnalysisSession::disabled(), None, None),
     )
     .unwrap();
     assert!(web_components
@@ -157,7 +157,8 @@ fn component(name: &str, file: &str) -> ComponentFacts {
         dependencies: Vec::new(),
         children: Vec::new(),
         returns_only_null: false,
-        unresolved_children: Vec::new(),
+        rendered: Vec::new(),
+        import_specifiers: Default::default(),
         inherited_from_children: None,
     }
 }
@@ -221,4 +222,24 @@ fn aggregate_children_skips_children_outside_the_visible_snapshot() {
         aggregate_children_from_visible(&parent, &mut cache, &root, &visible, &mut HashSet::new());
 
     assert_eq!(agg, AggregatedFacts::default());
+}
+
+#[test]
+fn run_analyze_discovers_the_files_once() {
+    let root = fixture("nested");
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    crate::diagnostics::with_observer(Some(observer.clone()), || {
+        run_analyze(&root, None, &[], None).unwrap()
+    });
+    assert_eq!(observer.snapshot().work["discovery.roots"], 1);
+}
+
+#[test]
+fn run_check_discovers_the_files_once() {
+    let root = fixture("nested");
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    crate::diagnostics::with_observer(Some(observer.clone()), || {
+        crate::react_traits::pipeline::check::run_check(&root, None, &[], true).unwrap()
+    });
+    assert_eq!(observer.snapshot().work["discovery.roots"], 1);
 }

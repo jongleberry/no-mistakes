@@ -3,6 +3,7 @@ use super::{
     ExportTrust, ImportDemand, Path, Program,
 };
 mod assemble;
+mod objects;
 use assemble::assemble;
 
 pub fn extract_embedded_sql_from_program_with_projections(

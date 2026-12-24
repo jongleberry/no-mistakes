@@ -1,8 +1,9 @@
 //! Which variables of a step's `env:` hold a secret. The step overrides the job,
 //! which overrides the workflow.
 
+use super::expr_values::{only_tests_values, passes_secret};
 use super::options::CompiledOptions;
-use super::secret_expr::{env_references, only_tests_values, passes_secret};
+use super::secret_expr::env_references;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeMap;
 

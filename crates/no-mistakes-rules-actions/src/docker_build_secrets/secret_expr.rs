@@ -24,27 +24,7 @@ pub(crate) fn env_references(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// Whether the value of `text` carries a secret, not just a test of one.
-pub(crate) fn passes_secret(text: &str, options: &CompiledOptions) -> bool {
-    scan_expressions(text, "secrets", true)
-        .iter()
-        .any(|expr| match expr {
-            SecretExpr::Static(name) => options.matches_secret_ref(name),
-            SecretExpr::Dynamic => options.report_secret_expressions,
-            SecretExpr::Unclosed => false,
-        })
-}
-
-/// `text` names a secret or a variable and passes none of them on.
-pub(crate) fn only_tests_values(text: &str) -> bool {
-    let count = |values_only| {
-        scan_expressions(text, "secrets", values_only).len()
-            + scan_expressions(text, "env", values_only).len()
-    };
-    count(false) > 0 && count(true) == 0
-}
-
-fn scan_expressions(text: &str, context: &str, values_only: bool) -> Vec<SecretExpr> {
+pub(super) fn scan_expressions(text: &str, context: &str, values_only: bool) -> Vec<SecretExpr> {
     let mut found = Vec::new();
     let mut at = 0;
     while let Some(rel) = text[at..].find("${{") {

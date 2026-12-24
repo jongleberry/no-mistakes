@@ -4,8 +4,8 @@
 mod bare;
 
 use super::super::env_bindings::EnvBindings;
+use super::super::expr_values::{only_tests_values, passes_secret};
 use super::super::options::CompiledOptions;
-use super::super::secret_expr::{only_tests_values, passes_secret};
 use std::collections::BTreeMap;
 use tree_sitter::Node;
 

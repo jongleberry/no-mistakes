@@ -183,4 +183,4 @@ function containsConcurrentTransactionQueries(call, context, options) {
   return unresolved ? "unresolved" : false;
 }
 
-module.exports = { containsConcurrentTransactionQueries };
+module.exports = { containsConcurrentTransactionQueries, functionTarget };

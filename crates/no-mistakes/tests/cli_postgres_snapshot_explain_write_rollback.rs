@@ -163,7 +163,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     let advisories = reports["transactions"]["report"]["advisories"]
         .as_array()
         .unwrap();
-    assert_eq!(advisories.len(), 8);
+    assert_eq!(advisories.len(), 7);
     assert!(advisories
         .iter()
         .all(|item| item["target"] == "unanalyzable"));
@@ -184,7 +184,6 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     for file in [
         "benchmarks/unparsed.sql",
         "benchmarks/unparsed-explain.sql",
-        "benchmarks/unknown-keywords.sql",
         "benchmarks/explain-after-psql.sql",
         "benchmarks/explain-after-unterminated.sql",
     ] {
@@ -198,6 +197,8 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     for file in [
         "benchmarks/no-explain-do.sql",
         "benchmarks/explain-in-trivia.sql",
+        // Cannot be split into tokens, and never mentions the word.
+        "benchmarks/unknown-keywords.sql",
     ] {
         assert!(
             !report_findings
@@ -286,14 +287,14 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     assert!(embedded_files.contains(&("src/variants.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/nested/probe.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/probe.js", "DELETE")));
-    assert_eq!(embedded_advisories.len(), 3);
+    assert_eq!(embedded_advisories.len(), 4);
     assert!(embedded_advisories
         .iter()
         .all(|item| item["file"] == "src/dynamic.ts" && item["target"] == "unanalyzable"));
     let embedded_report_rules = reports["embedded_report"]["report"]["rules"]
         .as_array()
         .unwrap();
-    assert_eq!(embedded_report_rules.len(), embedded_rules.len() + 3);
+    assert_eq!(embedded_report_rules.len(), embedded_rules.len() + 4);
     let scoped_rules = reports["embedded_scoped"]["report"]["rules"]
         .as_array()
         .unwrap();
@@ -318,6 +319,62 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
             ("src/namespace-executor.ts", 24),
         ]
     );
+}
+
+#[test]
+fn postgres_explain_write_rollback_unread_queries_check_json_snapshot() {
+    let rule = "postgres-explain-write-rollback";
+    let words = rules_path(rule, "fixture", "words");
+    let unread = rules_path(rule, "fixture", "unread");
+    let reports = assert_saved_fixture_report(
+        "postgres_explain_write_rollback_unread",
+        &[
+            ("words", words.clone(), words.join(".no-mistakes.yml")),
+            ("unread", unread.clone(), unread.join(".no-mistakes.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let listed = |name: &str, list: &str| {
+        let findings = reports[name]["report"][list].as_array().unwrap();
+        let mut sites: Vec<_> = findings
+            .iter()
+            .map(|f| (f["file"].as_str().unwrap(), f["line"].as_u64().unwrap()))
+            .collect();
+        sites.sort_unstable();
+        sites
+    };
+    let sites = |name: &str| listed(name, "advisories");
+    // Only an `EXPLAIN` that can start a statement: nothing in `quiet.*`. A `DO`
+    // block runs its body, so the first function of `blocks.mts` is reported.
+    let mut expected = vec![
+        ("plans/block.sql", 1),
+        ("plans/psql.sql", 1),
+        ("plans/reported.sql", 1),
+    ];
+    expected.extend((5..=18).map(|line| ("src/blocks.mts", line)));
+    expected.extend((4..=9).map(|line| ("src/reported.mts", line)));
+    assert_eq!(sites("words"), expected);
+    // In `use.mts`, line 12 is a finding, and lines 18 to 22 start as another
+    // statement. In `known-starts.mts`, object queries, `WITH` builders and
+    // other statements are quiet unless an `EXPLAIN` may be in them.
+    let mut expected: Vec<_> = [43, 44, 48, 78, 81, 90, 105]
+        .map(|line| ("src/known-starts.mts", line))
+        .into();
+    // The objects of `otherOrder` can change out of the order of the code.
+    expected.extend([56, 60, 65, 68, 71].map(|line| ("src/object-texts.mts", line)));
+    // A plan is quiet unless `ANALYZE` may be among its options (lines 36 to 40).
+    let unread = [6, 7, 8, 9, 10, 11, 13, 14, 36, 37, 38, 39, 40];
+    expected.extend(unread.map(|line| ("src/use.mts", line)));
+    assert_eq!(sites("unread"), expected);
+    // An object whose whole text is written is checked, and a `ROLLBACK` in one
+    // counts, but not at line 96, where another name may have changed the object.
+    let written = [42, 58, 59, 96].map(|line| ("src/known-starts.mts", line));
+    let mut findings = listed("unread", "rules");
+    findings.retain(|(file, _)| *file != "src/use.mts");
+    // A text that is built, taken from a record or imported in part is read too.
+    let built = [39, 40, 45, 49, 86, 93, 94, 96].map(|line| ("src/object-texts.mts", line));
+    assert_eq!(findings, [&written[..], &built].concat());
 }
 
 #[test]

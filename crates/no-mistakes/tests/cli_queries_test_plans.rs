@@ -1,5 +1,7 @@
 #[path = "cli_test_plan_vitest_barrel.rs"]
 mod cli_test_plan_vitest_barrel;
+#[path = "cli_test_plan_barrel_components.rs"]
+mod cli_test_plan_barrel_components;
 #[path = "cli_test_plan_changes.rs"]
 mod cli_test_plan_changes;
 #[path = "cli_test_plan_changes_fallbacks.rs"]

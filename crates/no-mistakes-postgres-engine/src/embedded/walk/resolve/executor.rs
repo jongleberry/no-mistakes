@@ -1,7 +1,7 @@
 use super::super::super::{first_call_argument, EmbeddedSqlCall, EmbeddedSqlKind};
 use super::{BindingState, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
-use oxc_ast::ast::CallExpression;
+use oxc_ast::ast::{CallExpression, Expression};
 mod legacy;
 pub(super) mod variants;
 pub(crate) fn executor_call(
@@ -53,7 +53,17 @@ pub(crate) fn executor_call_at(
             return recovered;
         }
     }
-    let mut recovered = legacy::legacy_executor_call(visitor, call, callee, sql_index);
+    argument_call(visitor, call, callee, argument)
+}
+
+/// The call read as if `argument` were its SQL.
+pub(crate) fn argument_call(
+    visitor: &ScopeVisitor<'_>,
+    call: &CallExpression<'_>,
+    callee: String,
+    argument: Option<&Expression<'_>>,
+) -> EmbeddedSqlCall {
+    let mut recovered = legacy::legacy_executor_call(visitor, call, callee, argument);
     if let Some(argument) = argument {
         if super::super::variants::template::identifiers::expand(visitor, argument, &mut recovered)
         {

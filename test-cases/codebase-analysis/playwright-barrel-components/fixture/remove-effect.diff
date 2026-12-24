@@ -1,0 +1,6 @@
+diff --git a/web/widgets/plain.tsx b/web/widgets/plain.tsx
+--- a/web/widgets/plain.tsx
++++ b/web/widgets/plain.tsx
+@@ -1,2 +1 @@
+-globalThis.plain = true;
+ export const Plain = () => <s />;

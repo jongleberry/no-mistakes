@@ -56,7 +56,9 @@ type-only imports and `require()`.
 
 A literal relative URL with a direct `import.meta.url` base is a `resource` edge to the
 file it names, for example a worker script or an image. `--relationship resource`
-selects it, and an unfiltered traversal includes it. Write the URL in this form:
+selects it, and an unfiltered traversal includes it. A `.js` URL also has an edge to the
+TypeScript source that emits the file, whether or not the `.js` file exists. Write the
+URL in this form:
 `new globalThis.URL(...)`, a base stored in a variable, a computed path, and a worker
 path without its extension give no edge.
 
@@ -431,6 +433,19 @@ before resolution. Computed and unresolved cross-package relative imports follow
 the shared `unanalyzable` policy (`advise` by default, `report`, or `ignore`);
 make the specifier literal or use `resolve-check` to diagnose resolution.
 See the [rule reference](rules/no-cross-package-relative-imports.md).
+
+## Swift files that cannot be parsed
+
+`no-mistakes could not parse this Swift file` means that a rule could not
+check the whole file. Run the Swift compiler on it first:
+
+- It does not compile: fix the syntax error.
+- It compiles: the parser does not know a form in it. The usual forms of the
+  value `()`, such as `.success(())` and `return ()`, are read. Some are not,
+  for example an array that starts with it, `[()]`, a block or closure that
+  holds only it, `{ () }`, the pattern `case ():` and `() == ()`. Write
+  `Void()` for a value, and `case _:` for the pattern. This list is not
+  complete.
 
 ## Fact extraction failures
 

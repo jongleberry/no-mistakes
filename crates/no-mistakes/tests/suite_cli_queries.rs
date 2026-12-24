@@ -103,6 +103,8 @@ mod cli_fetches;
 mod cli_fetches2;
 #[path = "cli_gitignore_tsconfig.rs"]
 mod cli_gitignore_tsconfig;
+#[path = "cli_readable_output.rs"]
+mod cli_readable_output;
 #[path = "cli_test_plan_playwright_barrel_edge_cases.rs"]
 mod cli_test_plan_playwright_barrel_edge_cases;
 #[path = "cli_test_plan_playwright_http_export_precision.rs"]
@@ -111,8 +113,6 @@ mod cli_test_plan_playwright_http_export_precision;
 mod cli_test_plan_playwright_http_wrappers;
 #[path = "cli_test_plan_playwright_route_scope.rs"]
 mod cli_test_plan_playwright_route_scope;
-#[path = "cli_readable_output.rs"]
-mod cli_readable_output;
 #[path = "cli_workspace_tsconfig.rs"]
 mod cli_workspace_tsconfig;
 

@@ -80,7 +80,7 @@ pub(crate) fn prepare_test_files(
                                 return Err(anyhow::anyhow!(
                                     no_mistakes_ts_facts::syntax_error::located(
                                         test_file.path.display(),
-                                        &error
+                                        error
                                     )
                                 ));
                             }

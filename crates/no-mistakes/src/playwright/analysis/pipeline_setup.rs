@@ -150,7 +150,7 @@ pub(crate) fn validate_prepared_selector_source_errors(
         if let Some(error) = facts.get_playwright_parse_error(&path) {
             anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
                 path.display(),
-                &error
+                error
             ));
         }
     }

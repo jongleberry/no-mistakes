@@ -13,7 +13,7 @@ mod baseline;
 use no_mistakes_postgres_rules::lock_inventory as findings;
 pub(in crate::codebase::rules) mod options;
 mod rust;
-mod scan;
+pub(in crate::codebase::rules) mod scan;
 #[cfg(test)]
 mod tests;
 pub use no_mistakes_postgres_engine::lock_inventory::{

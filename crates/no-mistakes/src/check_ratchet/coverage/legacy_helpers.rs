@@ -75,6 +75,7 @@ fn recover(
         EdgeKind::DynamicImport,
         EdgeKind::ConditionalDynamicImport,
         EdgeKind::Require,
+        EdgeKind::ConditionalRequire,
         EdgeKind::WorkspaceImport,
     ]
     .into_iter()

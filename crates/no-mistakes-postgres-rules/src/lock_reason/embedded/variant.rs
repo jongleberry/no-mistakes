@@ -16,7 +16,6 @@ use crate::lock_reason::{
 use no_mistakes_postgres_engine::lock_inventory::Positions;
 use no_mistakes_postgres_engine::{EmbeddedSqlCall, SqlByteOrigins, SqlStatementFileFacts};
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
-use origins::merge_local_ts_reason;
 
 struct VariantContext<'a> {
     rel: &'a str,
@@ -154,16 +153,13 @@ fn check_embedded_locks(
                 lock.statement_end_line,
             )
             .merge(check.call_status);
-        let status = merge_local_ts_reason(
-            base,
-            origins::local_site(
-                positions,
-                lock.statement_start_line,
-                lock.statement_start_column,
-                check.helper_application,
-            ),
-            check,
-        );
+        // Where the SQL starts and where the lock is: an appended lock can be
+        // in another statement, or follow SQL from another file.
+        let sites = [
+            (lock.statement_start_line, lock.statement_start_column),
+            (lock.line, lock.column),
+        ];
+        let status = origins::merge_site_reasons(base, positions, sites, check);
         let identity_column = if source_file.is_some() {
             fragment_column
         } else {

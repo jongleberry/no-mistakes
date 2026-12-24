@@ -51,7 +51,6 @@ impl ImportCollector {
             target_identity: CallTargetIdentity::Unknown,
             callee_binding_scope,
             static_arg: None,
-            static_cwd: None,
         });
     }
 

@@ -84,6 +84,8 @@ restores the imported annotation; matching still requires the configured module
 and export identity.
 `resolveCheck` import rows include `computed: true` for non-literal
 `import()` / `require()` specifiers, which are classified `unresolved`.
+A `new URL("./file", import.meta.url)` row has `kind: "url"`. Its status is `unknown`
+when the file is missing and nothing proves that it is loaded.
 `resolveCheck` also resolves recognized workspace package imports through the
 same visible `exports`/`main` resolver as dependency `workspace` edges; missing or
 blocked workspace subpaths are `unresolved`. Third-party and unmatched packages
@@ -97,10 +99,15 @@ one request-scoped in-memory dataset. Sources, parsed metadata, and compact file
 facts are reused; each normalized graph or symbol-index plan is built at most
 once for its file universe. Distinct effective scopes are prepared independently.
 
-When a request omits `tsconfig`, TypeScript/JavaScript imports are resolved with
-the config that owns each importing file among the discovered configs; otherwise
-the root tsconfig. Dependency graph and query APIs plus test planning use this
-behavior across referenced workspace projects that are discovered. Set
+When a request omits `tsconfig`, dependency traversal APIs (`dependencies` and
+`dependents`/`related`) plus `tests plan` resolve TypeScript/JavaScript imports
+with the nearest valid visible config whose `files`, `include`, and `exclude`
+cover each importing file, walking upward through ancestor configs.
+Project-referenced configs can also own files their project covers. Every valid
+git-visible `tsconfig.json` participates. A `jsconfig.json` participates when no
+visible `tsconfig.json` shares its directory, project references add their
+configs. When no config covers a file, the nearest valid ancestor config is
+used. Other symbol/query and rule projections keep their rooted automatic catalogs. Set
 `tsconfig` only to force that one config for the entire request; this preserves
 the previous single-config behavior for debugging and compatibility.
 

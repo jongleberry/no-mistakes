@@ -12,7 +12,7 @@ use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappe
 use oxc_ast::ast::{
     CallExpression, Expression, ImportDeclarationSpecifier, ImportOrExportKind, Program, Statement,
 };
-mod args;
+pub(in crate::embedded::walk) mod args;
 mod builder_recovery;
 pub(in crate::embedded::walk) use builder_recovery::{recover_call, run_call};
 pub(super) mod clause;

@@ -84,6 +84,9 @@ pub enum SiteKind {
     PlainClause,
     ParameterizedMember,
     ConstRecord,
+    /// A template hole naming an imported constant. A fragment constant fills
+    /// it with SQL; anything else the constant may hold is a bound value.
+    ConstantHole,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

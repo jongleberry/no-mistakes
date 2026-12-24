@@ -144,6 +144,24 @@ impl FragmentBindings {
         !self.keys.is_empty() && self.keys.contains(&self.key(read))
     }
 
+    /// Whether any fragment binding is a property of the read's root, such as
+    /// `settings.filter` when `settings` itself is read. The projection is
+    /// file-wide, so this only decides whether a call is run again, never
+    /// what the value is.
+    pub(super) fn contains_rooted(&self, read: &Read<'_, '_>) -> bool {
+        if self.keys.is_empty() || read.called {
+            return false;
+        }
+        let root = self.binding(read.root.name.as_str(), read.root.span.start);
+        self.keys.iter().any(|(_, binding)| {
+            let mut at = binding;
+            while let Binding::Property(inner, _) = at {
+                at = inner;
+            }
+            at == &root && binding != &root
+        })
+    }
+
     pub(super) fn collect_imported(&mut self, program: &Program<'_>) {
         for statement in &program.body {
             if let Statement::ImportDeclaration(import) = statement {
@@ -156,7 +174,7 @@ impl FragmentBindings {
     }
 
     /// Whether `expr` is an imported name, or a property of one.
-    pub(super) fn is_imported(&self, expr: &Expression<'_>) -> bool {
+    pub(in crate::embedded) fn is_imported(&self, expr: &Expression<'_>) -> bool {
         Read::of(expr).is_some_and(|read| {
             let root = self.binding(read.root.name.as_str(), read.root.span.start);
             !read.called && self.imported.contains(&root)

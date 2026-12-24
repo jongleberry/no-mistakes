@@ -59,6 +59,36 @@ pub(in crate::embedded::walk) fn appended_identifier(
     imported_hole(visitor, name, ident.span.start, true)
 }
 
+pub(in crate::embedded::walk) fn hole_piece(
+    visitor: &ScopeVisitor<'_>,
+    expr: &Expression<'_>,
+) -> Option<String> {
+    let Expression::Identifier(ident) = unwrap_ts_wrappers(expr) else {
+        return None;
+    };
+    let name = ident.name.as_str();
+    if visitor.shadowed_locally(name)
+        || !visitor.imported_names.contains(name)
+        || visitor.functions.imported_sql_tags().contains(name)
+    {
+        return None;
+    }
+    let line = byte_offset_to_line(visitor.source, ident.span.start as usize);
+    let index = visitor.imported_sites.borrow_mut().intern(
+        ident.span.start,
+        ImportedSite {
+            local: name.to_string(),
+            member: None,
+            kind: crate::embedded::helpers::SiteKind::ConstantHole,
+            args: Vec::new(),
+            value_used: true,
+            line,
+            constant: Some(true),
+        },
+    );
+    Some(sentinel::encode(index))
+}
+
 fn imported_hole(
     visitor: &ScopeVisitor<'_>,
     name: &str,

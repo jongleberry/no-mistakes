@@ -13,7 +13,7 @@ mod columns;
 mod expr;
 mod forms;
 mod loops;
-mod ops;
+pub(crate) mod ops;
 mod outcome;
 mod sql;
 mod stmt;

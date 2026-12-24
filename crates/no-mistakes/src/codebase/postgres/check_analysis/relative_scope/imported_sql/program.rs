@@ -131,9 +131,10 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
             return frozen::member(self, profile, options, from, site);
         }
         if site.constant.is_some() {
+            let is_value_hole = site.kind == SiteKind::ConstantHole;
             return super::constants::recovered(self, options, from, site).map(|text| Filled {
                 texts: vec![text],
-                contributes_sql: true,
+                contributes_sql: !is_value_hole,
                 replaces_base: false,
             });
         }
@@ -181,6 +182,9 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
                 SiteKind::PlainClause | SiteKind::ParameterizedMember | SiteKind::ConstRecord => {
                     clause_text(outcome)?
                 }
+                // A constant hole never runs a helper program; the constant
+                // lookup above fills it or leaves the call unresolved.
+                SiteKind::ConstantHole => return None,
             };
             if !texts.contains(&text) {
                 texts.push(text);

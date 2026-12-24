@@ -168,6 +168,11 @@ pub(super) fn record_declarator(
             scope_index,
             init_name,
         );
+        if let Some(holder) = super::super::imported::args::holders::const_holder(visitor, init) {
+            visitor
+                .literal_objects
+                .note_holder(scope_index, init_name, holder);
+        }
     }
 }
 

@@ -6,6 +6,7 @@ use crate::embedded::walk::resolve::exact_origins::matching_origins;
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::embedded::{unpublished_sql_text, EmbeddedSqlKind};
 use crate::fx::FxHashMap;
+use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{
     Declaration, ExportNamedDeclaration, Expression, ImportOrExportKind, Program, Statement,
     VariableDeclarationKind,
@@ -44,15 +45,7 @@ pub(in crate::embedded::walk) fn snapshot_exports(
     super::records::snapshot_records(visitor, program);
     let exact_origins = visitor.exact_sql_origins;
     let initializers = OnceCell::new();
-    let initializers = || {
-        initializers.get_or_init(|| {
-            if exact_origins {
-                constant_initializers(program)
-            } else {
-                Initializers::default()
-            }
-        })
-    };
+    let initializers = || initializers.get_or_init(|| constant_initializers(program));
     for statement in &program.body {
         match statement {
             Statement::ExportDeclaration(export) => {
@@ -66,7 +59,10 @@ pub(in crate::embedded::walk) fn snapshot_exports(
                     record_export(
                         visitor,
                         binding_name(&declarator.id),
-                        declarator.init.as_ref().filter(|_| exact_origins),
+                        declarator.init.as_ref().filter(|init| {
+                            exact_origins
+                                || matches!(unwrap_ts_wrappers(init), Expression::NumericLiteral(_))
+                        }),
                     );
                 }
             }
@@ -123,6 +119,21 @@ fn exported_constant(
     name: &str,
     initializer: Option<&Expression<'_>>,
 ) -> Option<ExportedConstant> {
+    // A numeric literal fixes a scalar value even though it carries no SQL:
+    // the importer binds it, and it can never be a fragment.
+    if let Some(Expression::NumericLiteral(number)) = initializer.map(unwrap_ts_wrappers) {
+        let sql = visitor.source[number.span.start as usize..number.span.end as usize].to_string();
+        return Some(ExportedConstant {
+            fragment: false,
+            sql: RecoveredSql {
+                invocations: Default::default(),
+                origins: vec![0; sql.len()],
+                sql,
+                line: byte_offset_to_line(visitor.source, number.span.start as usize),
+                positions: Vec::new(),
+            },
+        });
+    }
     let binding = visitor.lookup(name)?;
     if binding.kind != EmbeddedSqlKind::ImmutableLocal {
         return None;

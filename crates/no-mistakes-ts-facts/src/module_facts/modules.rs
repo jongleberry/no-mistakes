@@ -62,14 +62,8 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
             }
             AstKind::TSImportType(value) => {
                 mocked_reads::inline_type(value, node.id(), semantic, facts);
-                facts.imports.push(ModuleImport {
-                    specifier: crate::ast::js_literal(&value.source).into_owned(),
-                    type_only: true,
-                    span: value.span.into(),
-                    bindings: Vec::new(),
-                    qualifier: imports::qualifier_root(value),
-                    picked: type_selection::selected(value, node.id(), semantic),
-                });
+                let picked = type_selection::selected(value, node.id(), semantic);
+                imports::type_reference(value, picked, facts);
             }
             AstKind::ExportFromDeclaration(value) if root_module => exports::from(value, facts),
             AstKind::ExportAllDeclaration(value) if root_module => exports::all(value, facts),

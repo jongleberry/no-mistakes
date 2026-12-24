@@ -33,7 +33,11 @@ fn follow_pool_ctor(
     }
     let file = project.file(file_id);
     let Some(export) = file.exports.iter().find(|e| e.exported == export_name) else {
-        return false;
+        return export_name != "default"
+            && file
+                .star_reexports
+                .iter()
+                .any(|&star| follow_pool_ctor(project, options, star, export_name, visited));
     };
     if let Some(spec) = &export.reexport_specifier {
         if options.is_pool_module(spec) && options.is_constructor(export.local.as_str()) {
@@ -44,7 +48,12 @@ fn follow_pool_ctor(
         }
         return false;
     }
-    let Some(import) = file.imports.get(export.local.as_str()) else {
+    let local = export.local.as_str();
+    let Some(import) = file
+        .imports
+        .get(local)
+        .or_else(|| file.type_imports.get(local))
+    else {
         return false;
     };
     if options.is_pool_module(&import.specifier) && options.is_constructor(import.imported.as_str())

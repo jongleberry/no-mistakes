@@ -180,6 +180,33 @@ Pool identity tracks `const p = new Pool(...)` bindings where `Pool` comes from
 factory functions (including across imports and re-exports) that return
 `new Pool(...)` (distinct pool per call site) or a closed-over module pool.
 
+A plain parameter whose type names `Pool` of `pg` or of an `extraModules`
+module is a pool: `db: Pool`, `db: pg.Pool`, a type-only or renamed import, and
+a type re-exported by a repository module. A checkout from it is a hold, and a
+query through it, through a `const` alias of it, through a closure in the
+holding function, or by a helper that it is passed to counts against that hold.
+
+Each typed parameter is its own pool. A helper's `pool: Pool` and the module
+pool a caller passes to it are not joined inside the helper, so a query on the
+module pool while the helper holds its parameter stays silent. The caller is
+still reported when it passes a pool it holds to a helper that queries it, but
+not when the helper queries the parameter only inside its own closure or mapper,
+such as `ids.map((id) => db.query(sql, [id]))`.
+
+A configured `transactionHelpers` entry holds its callback even when the pool
+argument is not known: external calls are reported, pool queries are not. A
+parameter that the function reassigns is the same: its checkout is a hold on no
+particular pool.
+
+A configured helper that takes its pool as a typed parameter is not reported
+where it runs its own callback, because each caller's callback is already held.
+A callback passed by name, as in `withTransaction(db, publish)`, is not looked
+into there.
+
+These are not followed: a type alias (`type Db = Pool`), a union such as
+`Pool | null`, a property of an object type or a destructured parameter, a
+fallback such as `const target = db ?? pool`, and `this.pool` class fields.
+
 A same-file helper that releases the closed-over client on every path before
 its pool or `fetch` call is not reported. Passing the held pool into a parameter
 the helper queries is still reported. The hold follows `if`/`else` (a client
@@ -558,7 +585,12 @@ of a `try` or `do` block: an error before that line, also from `yield conn` or
 between the checkout and an inner `try`, such as `cur = conn.cursor()`: move it
 inside. A release in `except` or `catch` counts for every error only when the
 handler takes every error, not one type; in Python, release in `finally` or
-`except BaseException` when an outer handler takes `CancelledError`. In Go, a
+`except BaseException` when an outer handler takes `CancelledError`. An inner
+handler for one type that releases keeps an outer handler for that type quiet,
+with the checkout before the outer `try` or `do` or inside its body; a handler
+for another type can still be reported, so release in `finally` there. A `try`
+inside `except`, `catch` or `finally` starts with the connection held, so keep
+external calls out of its handler even when it only guards the release. In Go, a
 deferred rollback under `if err != nil` does not run after `return nil`, or when
 an inner `err :=` hides the one it reads; `defer tx.Rollback(ctx)` without a
 condition always runs. Put `defer courier.Send(ctx)` before the checkout, so

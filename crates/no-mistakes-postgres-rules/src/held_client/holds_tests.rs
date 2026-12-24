@@ -37,7 +37,7 @@ fn site(offset: u32, callee_expr: ArgExpr, target: CallTarget) -> CallSite {
 }
 
 #[test]
-fn holds_skips_non_connect_non_pool_spreads_and_generator_callbacks() {
+fn configured_helper_holds_its_callback_for_an_unknown_pool_but_not_spreads_or_generators() {
     let f_caller = FileId(0);
     let mut generators = FxHashSet::default();
     generators.insert(50);
@@ -169,7 +169,11 @@ fn holds_skips_non_connect_non_pool_spreads_and_generator_callbacks() {
     assert!(
         collect_held_checkouts(&project, &helpers, &pools, &mut summaries, f_caller).is_empty()
     );
-    assert!(
-        collect_held_callbacks(&project, &helpers, &pools, &mut summaries, f_caller).is_empty()
-    );
+    // `notPool` is a name of unknown origin, so calling `connect` on it above is no
+    // checkout. `withTx` is different: the configuration says that it holds a client
+    // while its callback runs, whatever pool it gets. Without `poolArgument` such a
+    // helper always held its callback. No pool is known here, so none is listed.
+    let held = collect_held_callbacks(&project, &helpers, &pools, &mut summaries, f_caller);
+    assert_eq!(held.keys().copied().collect::<Vec<_>>(), [51]);
+    assert!(held[&51].pools.is_empty());
 }

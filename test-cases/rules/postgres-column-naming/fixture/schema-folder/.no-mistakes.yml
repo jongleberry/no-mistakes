@@ -1,0 +1,11 @@
+version: 2
+postgresCatalog:
+  sqlInclude: ["schema/*.sql"]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      nameTypeRules:
+        - namePattern: "_price$"
+          forbiddenTypes: [numeric]
+          hint: "store money in minor units using bigint"

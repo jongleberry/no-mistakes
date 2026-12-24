@@ -17,6 +17,8 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) struct Con
     pub(in crate::integration_tests::test_config::vitest::project_arrays) partial: bool,
     /// Source offset of the first part whose projects are not proven.
     pub(in crate::integration_tests::test_config::vitest::project_arrays) gap: Option<u32>,
+    /// A call returned the config, so no single object of the source holds it.
+    pub(super) called: bool,
 }
 
 impl Config {
@@ -27,6 +29,7 @@ impl Config {
             read: false,
             partial: true,
             gap: None,
+            called: false,
         };
         config.mark_incomplete(span.start);
         config
@@ -53,7 +56,13 @@ impl Config {
             read: true,
             partial: false,
             gap: incomplete.then_some(offset),
+            called: false,
         }
+    }
+
+    pub(super) fn from_call(mut self) -> Self {
+        self.called = true;
+        self
     }
 
     pub(super) fn mark_incomplete(&mut self, offset: u32) {

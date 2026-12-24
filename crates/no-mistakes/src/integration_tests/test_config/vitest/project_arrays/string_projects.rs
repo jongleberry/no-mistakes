@@ -159,10 +159,11 @@ fn parse_string_project_program(
         let line = line_for_offset(source, offset);
         crate::integration_tests::runner_config::record_unresolved_vitest_projects(path, line);
     }
-    if !config.read {
-        return Ok(Some(unresolved_entry()));
-    }
-    let mut options = config.options;
+    let mut options = if config.read {
+        config.options
+    } else {
+        unresolved_entry()
+    };
     options.standalone_config = true;
     options.config_base = path.parent().map(Path::to_path_buf);
     options.standalone_config_path = Some(path.to_path_buf());

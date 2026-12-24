@@ -8,6 +8,7 @@ const FORMS: &str = "vitest-config-forms";
 const ROOTS: &str = "vitest-config-roots";
 const OWNERS: &str = "vitest-config-owners";
 const ORDINARY: &str = "vitest-config-ordinary";
+const PACKAGES: &str = "vitest-config-packages";
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -103,34 +104,60 @@ fn an_unread_vitest_config_plans_each_test_once() {
     insta::assert_snapshot!("vitest_config_owners_plan", text);
 }
 
-/// `main/<form>.txt` holds what 0.116.0 reported for the form. Every test planned
-/// there stays planned, with the same arguments when it had a `--config`.
-#[test]
-fn an_ordinary_vitest_config_keeps_the_tests_planned_before() {
+/// `main/<form>.txt` holds what 0.116.0 reported for the form. A test planned there
+/// for one of the `kept` files stays planned, with its `--config` if it had one.
+fn describe_against_saved(fixture_name: &str, kept: &[&str], other: &[&str]) -> String {
     let mut text = String::new();
-    for form in forms(ORDINARY) {
+    for form in forms(fixture_name) {
         writeln!(text, "## {form}").unwrap();
-        let saved = fixture(ORDINARY).join(format!("main/{form}.txt"));
+        let saved = fixture(fixture_name).join(format!("main/{form}.txt"));
         let saved = std::fs::read_to_string(saved).unwrap();
-        for changed in [
-            "src/price.ts",
-            "lib/money.ts",
-            "packages/web/src/cart.ts",
-            "vitest.setup.ts",
-        ] {
-            let described = describe(ORDINARY, &form, changed);
+        for changed in kept {
+            let described = describe(fixture_name, &form, changed);
             let (_, before) = saved.split_once(&format!("\n{changed}: ")).unwrap();
             let planned = before.lines().skip(1);
             for args in planned
                 .take_while(|line| line.starts_with("  "))
                 .filter(|line| line.ends_with(".test.ts"))
             {
-                assert!(described.contains(args.trim()), "{form}: {changed}: {args}");
+                let kept = described.lines().any(|line| {
+                    let line = line.split_whitespace().collect::<Vec<_>>();
+                    args.split_whitespace().all(|arg| line.contains(&arg))
+                });
+                assert!(kept, "{form}: {changed}: {args}");
             }
             text.push_str(&described);
         }
+        for changed in other {
+            text.push_str(&describe(fixture_name, &form, changed));
+        }
     }
+    text
+}
+
+#[test]
+fn an_ordinary_vitest_config_keeps_the_tests_planned_before() {
+    let kept = [
+        "src/price.ts",
+        "lib/money.ts",
+        "packages/web/src/cart.ts",
+        "vitest.setup.ts",
+    ];
+    let text = describe_against_saved(ORDINARY, &kept, &[]);
     insta::assert_snapshot!("vitest_config_ordinary_plan", text);
+}
+
+/// `packages/web` is read, `packages/api` and `packages/jobs` are not. Most forms do
+/// not list `tools/lint`, which 0.116.0 planned only because it read no project.
+#[test]
+fn an_unread_vitest_package_keeps_its_tests_next_to_a_read_one() {
+    let kept = [
+        "packages/web/src/cart.ts",
+        "packages/api/src/order.ts",
+        "packages/jobs/src/mail.ts",
+    ];
+    let text = describe_against_saved(PACKAGES, &kept, &["tools/lint/src/rule.ts"]);
+    insta::assert_snapshot!("vitest_config_packages_plan", text);
 }
 
 #[test]

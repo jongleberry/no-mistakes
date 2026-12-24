@@ -89,6 +89,7 @@ pub(super) fn projects(input: ConfigProjectInput<'_>) -> anyhow::Result<Vec<Conf
 }
 
 use super::{Framework, ImportResolution, Path};
+#[derive(Clone, Copy)]
 pub(in crate::integration_tests) struct ConfigProjectInput<'a> {
     pub(in crate::integration_tests) root: &'a Path,
     pub(in crate::integration_tests) framework: Framework,

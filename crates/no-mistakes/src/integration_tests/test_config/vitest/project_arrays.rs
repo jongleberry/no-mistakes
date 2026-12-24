@@ -28,6 +28,7 @@ mod calls {
     }
 }
 mod config_module;
+pub(super) use config_module::unread_config;
 mod exports;
 mod expression_options;
 mod function_returns;
@@ -44,8 +45,10 @@ use crate::integration_tests::test_config::shared_project_arrays::{Context as Ct
 use expression_options::{
     expression_options, helper_expression_options, imported_options, member_ops,
 };
-use function_returns::{body_return_options, finish_project_options};
-pub(super) use function_returns::{line_for_offset, workspace_project_line};
+use function_returns::body_return_options;
+pub(super) use function_returns::{
+    finish_project_options, line_for_offset, workspace_project_line,
+};
 use imports::{direct_literal_require_binding, import_bindings, ImportBinding};
 use project_entries::{
     flattened_project_elements, global_excluded_string_projects, selected_string_project_paths,
@@ -174,10 +177,7 @@ pub(super) fn array_options(
                     if direct_literal_require_binding(expression).is_some() {
                         options.extend(expression_options(expression, ctx)?);
                     } else if !shared::is_array_expression_reference(expression, &ctx.bindings) {
-                        options.push(match objects::expression_object_options(expression, ctx)? {
-                            Some(option) => option,
-                            None => config_module::project_entry(expression, ctx)?,
-                        });
+                        options.push(config_module::project_entry(expression, ctx)?);
                     }
                 }
             }

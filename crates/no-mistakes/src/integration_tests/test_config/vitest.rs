@@ -1,6 +1,6 @@
 use super::shared;
 use crate::codebase::ts_resolver::ImportResolution;
-use crate::integration_tests::project_config::prefix_globs;
+use crate::integration_tests::project_config::{prefix_globs, ConfigProjectInput};
 use crate::integration_tests::types::ConfigProject;
 use anyhow::Result;
 use oxc_ast::ast::Program;
@@ -77,6 +77,15 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         .into_iter()
         .map(|options| to_project(config_dir, root, options, resolver))
         .collect())
+}
+
+/// A listed config that was not read, whose tests can be anywhere below its folder.
+pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>) -> ConfigProject {
+    let options = project_arrays::unread_config();
+    let mut project = to_project(input.config_dir, input.root, options, input.resolver);
+    project.config = Some(input.raw.to_string());
+    project.workspace = is_vitest_project_array_path(input.path);
+    project
 }
 
 pub(crate) fn is_vitest_project_array_path(path: &Path) -> bool {

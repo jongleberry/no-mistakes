@@ -61,7 +61,7 @@ pub(super) fn parse(
             nested.deadline_extends = None;
             options::merge(&mut options, nested);
         }
-        projects.push(to_project(config_dir, root, options, resolver));
+        projects.push(options);
     }
     included_paths.retain(|path| !excluded_paths.contains(path));
     included_roots.retain(|root| !excluded_roots.contains(root));
@@ -70,26 +70,23 @@ pub(super) fn parse(
         if let Some(options) =
             project_arrays::parse_string_project_with_resolver(&project_path, resolver, &mut seen)?
         {
-            // The unread config is already on record for the diagnostic.
-            if !options.unresolved_entry {
-                projects.push(to_project(config_dir, root, options, resolver));
-            }
+            projects.push(options);
         }
     }
     for project_root in included_roots {
-        projects.push(to_project(
-            config_dir,
-            root,
-            Options {
-                root: Some(project_root),
-                // JSON workspace folder strings are independent projects too.
-                standalone_config: true,
-                ..Options::default()
-            },
-            resolver,
-        ));
+        projects.push(Options {
+            root: Some(project_root),
+            // JSON workspace folder strings are independent projects too.
+            standalone_config: true,
+            ..Options::default()
+        });
     }
-    Ok(projects)
+    // An unread config is already on record for the diagnostic.
+    let (projects, _) = project_arrays::finish_project_options(projects);
+    Ok(projects
+        .into_iter()
+        .map(|options| to_project(config_dir, root, options, resolver))
+        .collect())
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

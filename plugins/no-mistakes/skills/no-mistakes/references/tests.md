@@ -336,7 +336,9 @@ projects" with the config and line, and `check` lists the config under
   as in `withPreset({ test: { ... } })`, is read, and is still reported when the
   call is only a part of the config. An exported config such as
   `export default createConfig({ environment: 'jsdom' })` stays planned with its
-  `--config`, for every test that Vitest's default `include` matches below it;
+  `--config`, for every test that Vitest's default `include` matches below it.
+  So does a package config that is not read, when another entry of `projects` or
+  of `tests.vitest.configs` is read;
 - a callback with more than one `return`, or whose `include`, `exclude`,
   `projects`, `setupFiles`, `globalSetup`, `name` or `root` reads `mode` or
   another parameter;
@@ -355,6 +357,10 @@ projects" with the config and line, and `check` lists the config under
   statements that only use `process`, `__dirname`, `__filename`, Node's `path` and
   `url` modules, or a `const` string, number or path, such as
   `process.env.TZ = 'UTC'` or `dotenv.config({ path: path.resolve(__dirname, '.env') })`.
+  An imported constant is not among them: a `repoRoot` from `./paths` that is used
+  both in such a statement and in `setupFiles` or `root` makes the config
+  incomplete. Declare the constant in the config, or build the path from
+  `__dirname`.
 
 The parts that were read still apply. When `include` or `root` is not read, a plan
 also keeps every test that Vitest's default `include` matches, so it can be too
@@ -368,7 +374,8 @@ For `tests plan`, a fallback caused by an unresolved runner declaration prints
 its location, expression, and a static rewrite on stderr and in
 `--format explain`. Set `testPlan.unresolvedConfig: error` in config or pass
 `--unresolved-config error` to fail the plan. The default `warn` returns the
-conservative plan.
+conservative plan. For a Vitest config that is not fully read, `error` fails
+`tests plan vitest` and `impacted-checks` whatever files changed.
 
 Treat `test-config-fallback` for an unresolved Playwright project list as
 incomplete selection, even when the plan is empty. Check the reported config

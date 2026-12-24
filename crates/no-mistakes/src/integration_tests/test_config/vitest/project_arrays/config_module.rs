@@ -10,14 +10,18 @@ use oxc_span::{GetSpan, Span};
 
 mod callback;
 mod calls;
+mod entry;
 mod exports;
 mod imports;
 mod parts;
 mod possible;
 use callback::Unstable;
+pub(super) use entry::project_entry;
 use objects::spread_keys::selects_tests;
 pub(super) use parts::Config;
 use parts::{obscure_deadlines, read_object};
+pub(super) use possible::keep_unread_files;
+pub(in crate::integration_tests::test_config::vitest) use possible::unread_config;
 
 /// What the runner accepts at one place in the config.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -61,21 +65,6 @@ pub(super) fn exported_config(
         (Some(config), None) => Ok(Some(possible::with_unread_entry(config))),
         (config, _) => Ok(config),
     }
-}
-
-/// An entry of `test.projects` such as `defineProject({ ... })` or a callback.
-pub(super) fn project_entry(expression: &Expression<'_>, ctx: &mut Ctx<'_, '_>) -> Result<Options> {
-    let scope = Scope {
-        program: None,
-        unstable: &Unstable::default(),
-        lenient: true,
-    };
-    let config = read(expression, Want::ObjectOrCallback, scope, ctx)?;
-    Ok(if config.read {
-        config.options
-    } else {
-        super::function_returns::unresolved_entry()
-    })
 }
 
 fn read(
@@ -167,7 +156,7 @@ fn read_call(
         }
     }
     if let (Some((calls::Role::Merge, direct)), true) = (role, want != Want::Callback) {
-        return parts::read_merge(call, direct, scope, ctx);
+        return Ok(parts::read_merge(call, direct, scope, ctx)?.from_call());
     }
     // An unknown wrapper such as `getViteConfig({ test })` keeps its first object
     // argument. An object without config fields is only an input of the function.
@@ -187,12 +176,13 @@ fn read_call(
         lenient: true,
         ..scope
     };
-    match unwrap_ts_wrappers(&call.callee) {
+    let config = match unwrap_ts_wrappers(&call.callee) {
         // `viteConfig(env)` runs a callback config from this or another module.
         Expression::Identifier(callee) => {
             let name = callee.name.as_str();
-            read_name(name, expression.span(), Want::Callback, scope, ctx)
+            read_name(name, expression.span(), Want::Callback, scope, ctx)?
         }
-        _ => Ok(Config::unread(expression.span())),
-    }
+        _ => Config::unread(expression.span()),
+    };
+    Ok(config.from_call())
 }

@@ -49,3 +49,9 @@ fn every_consumer_of_an_unread_vitest_config_json_matches_snapshot() {
 fn every_ordinary_vitest_config_json_matches_snapshot() {
     assert_forms("vitest_config_ordinary", "vitest-config-ordinary");
 }
+
+/// Packages whose config is read next to packages whose config is not.
+#[test]
+fn every_vitest_package_config_json_matches_snapshot() {
+    assert_forms("vitest_config_packages", "vitest-config-packages");
+}

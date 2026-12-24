@@ -211,6 +211,14 @@ packages/web/src/cart.ts: fallback=true
   test-config-fallback vitest.dom.config.ts:3
 vitest.setup.ts: fallback=true
   test-config-fallback vitest.dom.config.ts:3
+## projects-const
+src/price.ts: fallback=false
+  --config vitest.projects-const.config.ts --project unit src/price.test.ts
+lib/money.ts: fallback=false
+  --config vitest.projects-const.config.ts --project unit lib/money.test.ts
+packages/web/src/cart.ts: fallback=false
+  --config vitest.projects-const.config.ts --project web packages/web/src/cart.test.ts
+vitest.setup.ts: fallback=false
 ## unread-projects-changed
 src/price.ts: fallback=true
   --config vitest.unread-projects-changed.config.ts --project unit src/price.test.ts
@@ -223,6 +231,18 @@ packages/web/src/cart.ts: fallback=true
   test-config-fallback vitest.unread-projects-changed.config.ts:11
 vitest.setup.ts: fallback=true
   test-config-fallback vitest.unread-projects-changed.config.ts:11
+## unread-projects-const
+src/price.ts: fallback=true
+  --config vitest.unread-projects-const.config.ts src/price.test.ts
+  test-config-fallback vitest.unread-projects-const.config.ts:8
+lib/money.ts: fallback=true
+  --config vitest.unread-projects-const.config.ts lib/money.test.ts
+  test-config-fallback vitest.unread-projects-const.config.ts:8
+packages/web/src/cart.ts: fallback=true
+  --config vitest.unread-projects-const.config.ts packages/web/src/cart.test.ts
+  test-config-fallback vitest.unread-projects-const.config.ts:8
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.unread-projects-const.config.ts:8
 ## unread-projects-function
 src/price.ts: fallback=true
   --config vitest.unread-projects-function.config.ts src/price.test.ts

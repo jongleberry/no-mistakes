@@ -725,6 +725,199 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "redirects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 10,
+          "message": ".github/workflows/ci.yml:10: job `build` step 5 pins host port `8084` in `8084:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -d > run.log -p 8084:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 11,
+          "message": ".github/workflows/ci.yml:11: job `build` step 6 pins host port `8085` in `8085:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -d &>run.log -p 8085:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 12,
+          "message": ".github/workflows/ci.yml:12: job `build` step 7 pins host port `8086` in `8086:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -d &>> run.log -p 8086:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 13,
+          "message": ".github/workflows/ci.yml:13: job `build` step 8 pins host port `8087` in `8087:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -i <<<seed -p 8087:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 14,
+          "message": ".github/workflows/ci.yml:14: job `build` step 9 pins host port `8088` in `8088:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker 2>/dev/null run -p 8088:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 15,
+          "message": ".github/workflows/ci.yml:15: job `build` step 10 pins host port `8089` in `8089:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: 2>&1 docker run -p 8089:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 16,
+          "message": ".github/workflows/ci.yml:16: job `build` step 11 pins host port `8090` in `8090:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -d -p 2>run.log 8090:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 17,
+          "message": ".github/workflows/ci.yml:17: job `build` step 12 pins host port `8091` in `8091:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -d >> \"${{ runner.temp }}/run.log\" -p 8091:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 18,
+          "message": ".github/workflows/ci.yml:18: job `build` step 13 pins host port `8092` in `8092:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -d > ${{ runner.temp }}/run.log -p 8092:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 19,
+          "message": ".github/workflows/ci.yml:19: job `build` step 14 pins host port `8093` in `8093:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -d > >(tee run.log) -p 8093:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 20,
+          "message": ".github/workflows/ci.yml:20: job `build` step 15 pins host port `8094` in `8094:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -d 2>&- -p 8094:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 21,
+          "message": ".github/workflows/ci.yml:21: job `build` step 16 pins host port `8095` in `8095:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -d > \"$(mktemp)\" -p 8095:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 22,
+          "message": ".github/workflows/ci.yml:22: job `build` step 17 pins host port `8096` in `8096:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -d < input.txt -p 8096:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 23,
+          "message": ".github/workflows/ci.yml:23: job `build` step 18 pins host port `8097` in `8097:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -d >| run.log -p 8097:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 24,
+          "message": ".github/workflows/ci.yml:24: job `build` step 19 pins host port `8098` in `8098:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -p 8098:80>run.log nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 25,
+          "message": ".github/workflows/ci.yml:25: job `build` step 20 pins host port `8099` in `8099:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: bash -c 'docker run >run.log -p 8099:80 nginx'",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 6,
+          "message": ".github/workflows/ci.yml:6: job `build` step 1 pins host port `8080` in `8080:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -d -p 8080:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 7,
+          "message": ".github/workflows/ci.yml:7: job `build` step 2 pins host port `8081` in `8081:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -d 2>&1 -p 8081:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 8,
+          "message": ".github/workflows/ci.yml:8: job `build` step 3 pins host port `8082` in `8082:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run >run.log -p 8082:80 nginx",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 9,
+          "message": ".github/workflows/ci.yml:9: job `build` step 4 pins host port `8083` in `8083:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -d -p 8083:80 nginx > run.log 2>&1",
+          "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-docker-host-ports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "redirects-clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "suppressions": {
     "exitCode": 1,
     "report": {

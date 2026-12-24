@@ -5,6 +5,7 @@
 //! quoted `-c` script is the text its shell receives.
 
 use super::super::expansion::take_expansion;
+use super::super::shell_syntax::unescape_quoted;
 use super::super::{command_at, next_substitution, parse, Dialect};
 use super::Scan;
 
@@ -12,7 +13,10 @@ impl Scan<'_> {
     /// Inside double quotes, `\"`, `\$`, `` \` `` and `\\` stand for the second
     /// character. A backslash before a newline stays, to keep the line count.
     pub(super) fn double_quote_escape(&mut self, ch: char) -> bool {
-        if !self.nested || self.quoting != Some('"') || ch != '\\' {
+        if !self.nested || self.dialect.literal_backslash() {
+            return false;
+        }
+        if self.quoting != Some('"') || ch != '\\' {
             return false;
         }
         let Some(&next @ ('"' | '$' | '`' | '\\')) = self.chars.get(self.index + 1) else {
@@ -48,8 +52,19 @@ impl Scan<'_> {
     /// no substitution when the shell may take backticks as escapes.
     pub(super) fn closed_backticks(&mut self, start: usize, line: usize) {
         if self.dialect.reads_backticks() {
-            let body: String = self.chars[start..self.index].iter().collect();
+            let body = self.backtick_body(start, self.index);
             self.substitutions.push((line, start, body));
+        }
+    }
+
+    /// The text of a backtick body. Inside `"…"`, Bash unescapes `\"` before it
+    /// runs it.
+    fn backtick_body(&self, start: usize, end: usize) -> String {
+        let raw = &self.chars[start..end];
+        if self.quoting == Some('"') && !self.dialect.literal_backslash() {
+            unescape_quoted(raw)
+        } else {
+            raw.iter().collect()
         }
     }
 
@@ -86,7 +101,12 @@ impl Scan<'_> {
             self.word.push(*ch);
             self.line += usize::from(*ch == '\n');
         }
-        self.substitutions.push((line, found.start, found.body));
+        let body = if self.quoting == Some('"') {
+            self.backtick_body(found.start, found.next - 1)
+        } else {
+            found.body
+        };
+        self.substitutions.push((line, found.start, body));
         self.index = found.next;
         true
     }

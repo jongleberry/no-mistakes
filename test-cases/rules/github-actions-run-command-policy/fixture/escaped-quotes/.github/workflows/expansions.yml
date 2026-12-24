@@ -1,0 +1,35 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: quoted variable
+        run: sh -c "echo \"a $X\" && tar -xf quoted.tar"
+      - name: quoted variable as an argument
+        run: sh -c "tar -xf \"$ARCHIVE\""
+      - name: quoted GitHub expression
+        run: bash -c "tar -cf \"${{ matrix.name }}.tar\" dist"
+      - name: quoted substitution
+        run: sh -c "echo \"$(date)\"; tar -xf substitution.tar"
+      - name: command inside a quoted substitution
+        run: sh -c "echo \"$(tar -xf inside.tar)\""
+      - name: quoted twice
+        run: bash -c "bash -c \"tar -xf \\\"$A\\\"\""
+      - name: bare variable
+        run: sh -c "echo $X; tar -xf bare.tar"
+      - name: bare variable beside a quoted one
+        run: sh -c "echo \"$X\" $Y; tar -xf beside.tar"
+      - name: variable between single quotes
+        run: sh -c "echo '$X'; tar -xf single.tar"
+      - name: GitHub expression between single quotes
+        run: sh -c 'echo "${{ inputs.name }}"; tar -xf literal.tar'
+      - name: clean quoted variable
+        run: sh -c "echo \"a $X\" && tar --verbose -xf clean.tar"
+      - name: clean quoted variable as an argument
+        run: sh -c "tar --verbose -xf \"$ARCHIVE\""
+      - name: clean quoted twice
+        run: bash -c "bash -c \"tar --verbose -xf \\\"$A\\\"\""
+      - name: written commands beside a bare variable
+        run: sh -c "cd \"$DIR\" && tar -xf mixed.tar $EXTRA"
+      - name: clean written commands beside a bare variable
+        run: sh -c "cd \"$DIR\" && tar --verbose -xf clean-mixed.tar $EXTRA"

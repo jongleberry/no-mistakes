@@ -7,7 +7,7 @@ selector extraction.
 
 Test and runner mappings reject unknown keys when any command loads the
 configuration. The loader also validates fixture registry and always-include
-globs. Playwright route coverage sources require nonempty `include`, `routes`,
+globs, and the `include` and `exclude` globs of runner projects. Playwright route coverage sources require nonempty `include`, `routes`,
 and `helpers` lists and valid include globs, including sources declared per app.
 
 For opt-in canonical route credit from registered Vitest integration tests, see
@@ -207,6 +207,9 @@ recognizes literal `baseURL` and `testIdAttribute` fields directly on a project.
 Nested `use` values take precedence. An explicitly `undefined` setting resets to
 the root value, even when it masks a direct literal. An omitted setting leaves
 the direct literal in effect.
+A Playwright device descriptor holds neither setting, so
+`use: { ...devices["Desktop Chrome"] }` and `use: devices["Desktop Chrome"]` keep
+both root values. `devices` must come from a Playwright package.
 An opaque `use` factory can replace either setting, so graph discovery cannot
 assume the root URL or test ID attribute still applies. If no project can be
 evaluated, graph discovery uses the runner's root scope so direct imports still

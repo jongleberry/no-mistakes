@@ -1,4 +1,4 @@
-use std::ops::Range;
+use std::{borrow::Cow, ops::Range};
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct Word {
@@ -10,9 +10,34 @@ pub struct Word {
     /// The first simple reference outside quotes, as (byte offset, byte length).
     pub bare_expansion: Option<(usize, usize)>,
     pub parameter_expansions: Vec<(usize, usize)>,
-    /// Part of a function definition's header, `name()` or `function name`:
-    /// it declares a name and runs nothing.
+    /// Part of a function definition's header, `name()` or `function name`,
+    /// or of a `case` pattern: it runs nothing.
     pub header: bool,
+    pub quotes: ScriptQuotes,
+}
+
+impl Word {
+    /// The script a shell receives when it is handed this word to run. `text`
+    /// keeps the backslashes that Bash removes inside `"…"`.
+    pub fn script(&self) -> Cow<'_, str> {
+        if !self.quotes.escaped() {
+            return Cow::Borrowed(&self.text);
+        }
+        let chars: Vec<char> = self.text.chars().collect();
+        Cow::Owned(shell_syntax::unescape_quoted(&chars))
+    }
+
+    /// Every expansion in this script sits between its own `\"` quotes, as in
+    /// `sh -c "echo \"$X\""`: the commands it runs can still be read.
+    pub fn script_commands_are_written(&self) -> bool {
+        self.quotes.holds_every_expansion()
+    }
+
+    /// The word holds a `\"`. A script with one that also expands something
+    /// outside its quotes is reported as dynamic and judged all the same.
+    pub fn holds_escaped_quotes(&self) -> bool {
+        self.quotes.escaped()
+    }
 }
 
 pub struct Command {
@@ -24,10 +49,14 @@ pub struct Command {
     pub words: Vec<Word>,
 }
 
+mod dialect;
+pub(super) use dialect::Dialect;
 mod expansion;
 mod heredoc_body;
 pub use heredoc_body::next_substitution;
 mod scan;
+mod script_quotes;
+pub use script_quotes::ScriptQuotes;
 mod shell_syntax;
 
 pub struct HeredocBody {
@@ -60,46 +89,8 @@ pub fn parse(script: &str) -> Parse {
 }
 
 pub fn parse_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
-    scan::run(script, strict, collect_skips, false, Dialect::Plain)
-}
-
-/// How a step's shell reads its script, for a rule that follows nested commands.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Dialect {
-    /// Not a step of that rule: [`parse`] and [`parse_ordered`] record `$(...)`
-    /// and backtick bodies for their callers, whatever the shell.
-    Plain,
-    Bourne,
-    /// No `shell` on a runner that is not known, so it is `bash` or PowerShell:
-    /// `$(...)` and `-c` scripts run in both and are judged, backticks are not.
-    AnyRunner,
-    /// A `shell` from an expression. Backticks, `$(...)` and `-c` scripts are
-    /// not judged.
-    Unknown,
-    /// `$(...)` and `-c` scripts are judged. A backtick is an escape, and none
-    /// of the Bourne forms is read.
-    PowerShell,
-    /// Any other shell, such as `python` or `cmd`. Nothing nested is judged.
-    Other,
-}
-
-impl Dialect {
-    /// Escapes, `<(...)`, and the list a `wget` reads from one.
-    pub(super) fn reads_bourne_forms(self) -> bool {
-        matches!(self, Self::Bourne | Self::AnyRunner | Self::Unknown)
-    }
-
-    pub(super) fn reads_backticks(self) -> bool {
-        matches!(self, Self::Plain | Self::Bourne)
-    }
-
-    /// `$(...)` bodies and `-c` scripts.
-    pub(super) fn reads_substitutions(self) -> bool {
-        matches!(
-            self,
-            Self::Plain | Self::Bourne | Self::AnyRunner | Self::PowerShell
-        )
-    }
+    let dialect = Dialect::Plain { literal: false };
+    scan::run(script, strict, collect_skips, false, dialect)
 }
 
 /// `parse_ordered` for a rule that also reads nested commands.
@@ -113,7 +104,12 @@ pub(super) fn parse_step(
 }
 
 pub fn parse_with_quoted_variadics(script: &str) -> Parse {
-    scan::run(script, false, false, true, Dialect::Plain)
+    parse_variadics_step(script, false)
+}
+
+/// `literal`: the step's shell is not a Bourne one, so `\` escapes no quote.
+pub fn parse_variadics_step(script: &str, literal: bool) -> Parse {
+    scan::run(script, false, false, true, Dialect::Plain { literal })
 }
 
 pub fn expansion_char_end(chars: &[char], start: usize) -> usize {

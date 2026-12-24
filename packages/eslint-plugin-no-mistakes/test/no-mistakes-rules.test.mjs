@@ -1193,7 +1193,7 @@ it("snapshots remaining diagnostics", async () => {
     "utf8",
   );
   const asyncDocSnippets = [...asyncDoc.matchAll(/```ts\n([\s\S]*?)```/g)];
-  assert.equal(asyncDocSnippets.length, 9);
+  assert.equal(asyncDocSnippets.length, 10);
   const asyncDocCases = asyncDocSnippets.map(([, text]) =>
     lintCase(
       `import { enqueueEmail } from "@app/jobs";\n${text.replace(/import \{ enqueueEmail \} from "@app\/jobs";\n/g, "")}`,

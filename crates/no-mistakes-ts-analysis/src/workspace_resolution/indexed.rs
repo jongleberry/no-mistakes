@@ -153,7 +153,7 @@ impl IndexedWorkspaceMap {
         &self,
         specifier: &str,
         importing_file: Option<&Path>,
-        resolve_path: impl FnOnce(&Path) -> Option<PathBuf>,
+        mut resolve_path: impl FnMut(&Path) -> Option<PathBuf>,
         load: WorkspaceLoadKind,
         use_candidate_root: bool,
         conditions: &[String],
@@ -176,7 +176,7 @@ impl IndexedWorkspaceMap {
         let base = match subpath {
             Some(subpath) => package.subpath_base_for_load(&subpath, load, conditions)?,
             None if use_candidate_root => package.root_candidate_base_for_load(load, conditions)?,
-            None => package.root_base_for_load(load, conditions)?,
+            None => return package.resolve_root_for_load(load, conditions, resolve_path),
         };
         resolve_path(&base)
     }

@@ -1,0 +1,6 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    include: [ErrorsPartway.swift]
+    options:
+      externalModules: [Courier]

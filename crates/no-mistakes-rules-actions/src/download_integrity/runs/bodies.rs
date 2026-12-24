@@ -1,4 +1,5 @@
 use super::super::words::Dialect;
+use crate::run_scripts::{assume_bourne, is_bourne_step};
 use serde_yaml::{Mapping, Value};
 
 pub(super) struct Body<'a> {
@@ -28,16 +29,9 @@ pub(super) fn bodies(action: bool, value: &Value) -> Vec<Body<'_>> {
         };
         let shell = default_shell(mapping_get(job, "defaults"))
             .or_else(|| default_shell(value.get("defaults")));
-        let runs_on = mapping_get(job, "runs-on");
-        let assume_bourne = !runs_on.is_some_and(unknown_or_windows_runner);
-        let windows = runs_on.is_some_and(windows_runner);
-        push_runs(
-            &scalar_name(id),
-            steps,
-            shell,
-            (assume_bourne, windows),
-            &mut out,
-        );
+        let windows = mapping_get(job, "runs-on").is_some_and(windows_runner);
+        let runner = (assume_bourne(job), windows);
+        push_runs(&scalar_name(id), steps, shell, runner, &mut out);
     }
     out
 }
@@ -86,27 +80,27 @@ fn push_runs<'a>(
         let shell = mapping_get(step, "shell")
             .and_then(Value::as_str)
             .or(default_shell);
+        let bourne = is_bourne_step(shell, assume_bourne);
         out.push(Body {
             job: job.to_string(),
             step: index + 1,
             script,
             env: mapping_get(step, "env")
                 .and_then(Value::as_mapping)
-                .filter(|_| shell.map_or(assume_bourne, is_bourne_shell)),
-            dialect: dialect(shell, assume_bourne, windows),
+                .filter(|_| bourne),
+            dialect: dialect(shell, bourne, windows),
             target,
         });
     }
 }
 
-fn dialect(shell: Option<&str>, assume_bourne: bool, windows: bool) -> Dialect {
+fn dialect(shell: Option<&str>, bourne: bool, windows: bool) -> Dialect {
     match shell {
+        _ if bourne => Dialect::Bourne,
         Some(shell) if shell.contains("${{") => Dialect::Unknown,
-        Some(shell) if is_bourne_shell(shell) => Dialect::Bourne,
         Some(shell) if matches!(program(shell), "pwsh" | "powershell") => Dialect::PowerShell,
         Some(_) => Dialect::Other,
         None if windows => Dialect::PowerShell,
-        None if assume_bourne => Dialect::Bourne,
         None => Dialect::AnyRunner,
     }
 }
@@ -134,13 +128,6 @@ fn program(template: &str) -> &str {
     program.rsplit('/').next().unwrap_or(program)
 }
 
-fn is_bourne_shell(template: &str) -> bool {
-    matches!(
-        program(template),
-        "bash" | "sh" | "dash" | "ash" | "zsh" | "ksh"
-    )
-}
-
 /// A label that names Windows outright.
 fn windows_runner(labels: &Value) -> bool {
     if let Some(label) = labels.as_str() {
@@ -151,19 +138,4 @@ fn windows_runner(labels: &Value) -> bool {
         return labels.iter().any(windows_runner);
     }
     labels.get("labels").is_some_and(windows_runner)
-}
-
-fn unknown_or_windows_runner(labels: &Value) -> bool {
-    if let Some(label) = labels.as_str() {
-        let label = label.to_ascii_lowercase();
-        return label == "windows" || label.starts_with("windows-") || label.contains("${{");
-    }
-    if let Some(labels) = labels.as_sequence() {
-        return labels.iter().any(unknown_or_windows_runner);
-    }
-    labels.get("labels").is_some_and(unknown_or_windows_runner)
-        || labels
-            .get("group")
-            .and_then(Value::as_str)
-            .is_some_and(|group| group.contains("${{"))
 }

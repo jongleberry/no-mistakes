@@ -1,8 +1,28 @@
 use super::super::default_features::{default_features, runnable, ConditionalTargets};
-use super::workspace_deps::RustManifestTarget;
+use super::workspace_deps::{RustManifestTarget, RustPackageMeta};
 use super::Package;
-use crate::fx::PathSet;
-use std::path::Path;
+use crate::fx::{FxHashMap, PathSet};
+use std::path::{Path, PathBuf};
+
+/// Marks the packages with a binary. `[[bin]]` and `src/main.rs` are among the
+/// targets; automatic `src/bin` files are not, so they are found in the files.
+pub(super) fn record_binaries(
+    metas: &mut FxHashMap<PathBuf, RustPackageMeta>,
+    packages: &FxHashMap<PathBuf, Package>,
+    files: &PathSet,
+) {
+    for meta in metas.values_mut() {
+        meta.has_binary = meta.targets.iter().any(|target| target.flag == "--bin");
+    }
+    for file in files {
+        let owner = file.ancestors().find_map(|dir| packages.get_key_value(dir));
+        let automatic =
+            owner.filter(|(dir, package)| package.inferred_directory(file, dir) == Some("src/bin"));
+        if let Some(meta) = automatic.and_then(|(dir, _)| metas.get_mut(dir)) {
+            meta.has_binary = true;
+        }
+    }
+}
 
 pub(super) fn extract_manifest_targets(
     directory: &Path,

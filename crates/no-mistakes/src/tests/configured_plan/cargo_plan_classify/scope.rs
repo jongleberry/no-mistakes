@@ -57,8 +57,8 @@ impl CargoTriggerContext<'_> {
     }
 
     /// Bounds an uncertain file of an unlisted crate by the crates that depend
-    /// on it, since only those can run its code. Returns the reason when they
-    /// do not bound it, so the whole suite is selected.
+    /// on it, since only those can use its library. Returns the reason when
+    /// they do not bound it, so the whole suite is selected.
     pub(super) fn unlisted_trigger(
         &self,
         path: &Path,
@@ -79,9 +79,12 @@ impl CargoTriggerContext<'_> {
         // An override can add a dependent that the graph has no edge for.
         let unbounded = if graph.dependency_overrides {
             Some("a dependency override can hide its dependents")
+        } else if self.untraced_fixture(rel) {
+            Some("a test of any crate can read a fixture")
         } else {
-            self.untraced_fixture(rel)
-                .then_some("a test of any crate can read a fixture")
+            // A test starts a binary without depending on its crate.
+            (package.has_binary && self.changed.iter().any(|file| file == path))
+                .then_some("a test can start its binary")
         };
         if let Some(unbounded) = unbounded {
             return Some(format!("{reason}, and {unbounded}, {SUITE}"));

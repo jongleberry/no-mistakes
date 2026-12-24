@@ -10,6 +10,7 @@ pub(super) struct CargoTriggerContext<'a> {
     pub(super) facts: &'a RustTestFacts,
     pub(super) view: &'a CargoPlanView,
     pub(super) traced: &'a HashSet<String>,
+    pub(super) changed: &'a [PathBuf],
 }
 
 mod scope;
@@ -26,6 +27,7 @@ pub(super) fn classify_cargo_trigger(
         facts,
         view,
         traced,
+        ..
     } = *ctx;
     let rel = relative_path(root, path);
     let name = path.file_name().and_then(|n| n.to_str());

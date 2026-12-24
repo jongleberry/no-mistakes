@@ -131,10 +131,12 @@ them.
 
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the
-listed packages that depend on it, since only those can run its code. With no
+listed packages that depend on it, since only those can use its library. With no
 listed dependent it adds nothing, as an ordinary file there does. The configured
 suite is still selected when the dependents do not bound the file: a dependency
-override can hide some of them, and a test of any package can read a fixture.
+override can hide some of them, a test of any package can read a fixture, and a
+test of any package can start the binary of a package that has one. That last
+case needs the file itself to be changed.
 
 Cargo’s default test harness matches substrings. A filter for `first::`
 can also run `other::the_first::case`. When module names overlap in one

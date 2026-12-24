@@ -60,6 +60,7 @@ pub(super) fn cargo_fallback_selection(
         facts,
         view,
         traced: &traced,
+        changed: changed_files,
     };
     // Every opaque reader is independent of exact traces in other tests.
     let changes = changed_files.iter().chain(deleted_files);

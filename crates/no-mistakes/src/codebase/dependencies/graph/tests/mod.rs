@@ -216,4 +216,3 @@ mod resolution_alias_boundaries;
 
 mod import_target_recording;
 mod namespace_import_boundaries;
-mod skipped_imports;

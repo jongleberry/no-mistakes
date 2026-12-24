@@ -1,3 +1,12 @@
+use super::{
+    for_each_import_operation, module_references, vitest_import_calls, GraphFiles,
+    GraphImportResolver, ImportKind, ImportResolution, SkippedTiers, TsConfig, TsFactMap,
+    TsFactLookup, TsFileFacts,
+};
+use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
 /// What the admission step borrows from the request to resolve imports.
 pub(crate) struct SkippedImportProbe<'a> {
     pub(crate) tsconfig: &'a TsConfig,
@@ -109,3 +118,7 @@ fn skipped_targets(
     }
     targets
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "tests/skipped_imports.rs"]
+mod tests;

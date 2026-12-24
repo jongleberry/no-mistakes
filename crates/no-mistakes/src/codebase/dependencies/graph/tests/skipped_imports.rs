@@ -1,3 +1,4 @@
+use super::SkippedImportProbe;
 use crate::cli::Format;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::graph::GraphBuildPlan;
@@ -211,4 +212,23 @@ fn only_a_repository_with_skipped_sources_probes_imports() {
     );
     // Six files under `build`, `dist` and `fixtures` are imported.
     assert_eq!(observer.snapshot().work["graph.skipped_files_admitted"], 6);
+}
+
+#[test]
+fn a_universe_without_skipped_sources_is_left_alone() {
+    let session = AnalysisSession::disabled();
+    let tsconfig = crate::codebase::ts_resolver::TsConfig::default();
+    let workspace = crate::codebase::workspace_resolution::IndexedWorkspaceMap::default();
+    let mut files = crate::codebase::dependencies::graph::GraphFiles::from_files(Vec::new());
+    let probe = SkippedImportProbe {
+        tsconfig: &tsconfig,
+        tsconfig_catalog: None,
+        workspace: &workspace,
+        import_resolution_cache: None,
+        session: &session,
+    };
+
+    assert!(!files.admit_skipped_imports(probe, &mut Default::default(), |_| {
+        Default::default()
+    }));
 }

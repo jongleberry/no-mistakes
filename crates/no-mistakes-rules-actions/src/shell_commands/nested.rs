@@ -94,8 +94,10 @@ pub(super) fn ssh_command(args: &[Word]) -> &[Word] {
         let Some(flags) = word.text().strip_prefix('-') else {
             break;
         };
-        // A value written apart from its option takes the next word.
-        let takes_value = flags.len() == 1 && "BbcDEeFIiJLlmOoPpQRSWw".contains(flags);
+        // In a cluster such as `-qi` the first letter that needs a value takes
+        // the rest of the word, or the next word when it is the last letter.
+        let value = flags.find(|flag| "BbcDEeFIiJLlmOoPpQRSWw".contains(flag));
+        let takes_value = value.is_some_and(|at| at + 1 == flags.len());
         index += 1 + usize::from(takes_value);
     }
     args.get(index + 1..).unwrap_or(&[])

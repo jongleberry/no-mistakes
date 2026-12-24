@@ -25,6 +25,8 @@ pub struct Word {
     pub value: Text,
     /// The word holds no expansion, so `value` is what the program receives.
     pub literal: bool,
+    /// The shell may make several words, or none, of this one.
+    splits: bool,
     /// Byte offset of the word in the script.
     pub offset: usize,
 }

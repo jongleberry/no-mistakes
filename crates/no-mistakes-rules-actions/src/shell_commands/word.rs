@@ -9,10 +9,21 @@ pub(super) fn decode(source: &Text, node: Node<'_>) -> Word {
     let mut word = Word {
         value: Text::default(),
         literal: true,
+        splits: splits(source, node),
         offset: source.offset(node.start_byte()),
     };
     decode_into(source, node, &mut word);
     word
+}
+
+/// An unquoted expansion, or a quoted list such as `"${OPTS[@]}"`.
+fn splits(source: &Text, node: Node<'_>) -> bool {
+    let unquoted = |node: Node<'_>| matches!(node.kind(), "simple_expansion" | "expansion");
+    let raw = &source.text[node.byte_range()];
+    unquoted(node)
+        || (node.kind() == "concatenation" && node.named_children(&mut node.walk()).any(unquoted))
+        || raw.contains("[@]")
+        || raw.contains("$@")
 }
 
 fn decode_into(source: &Text, node: Node<'_>, word: &mut Word) {

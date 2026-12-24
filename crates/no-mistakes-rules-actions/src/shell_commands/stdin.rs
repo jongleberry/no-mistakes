@@ -47,6 +47,7 @@ pub(super) fn read_redirect(source: &Text, redirect: Node<'_>, place: Place, scr
     let mut text = Word {
         value: Text::default(),
         literal: true,
+        splits: false,
         offset: source.offset(body.start_byte()),
     };
     word::expanded(source, *body, body.byte_range(), &mut text);

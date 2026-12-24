@@ -27,3 +27,13 @@ yq eval '.a | select(.b == "c")' file.yml
 echo "Configuring git" && git config --global user.email bot@example.com
 # A nested script that does not parse is matched as text.
 bash -c 'git config user.name bot; if'
+# Options in a variable or a cluster must not hide the host.
+ssh $SSH_OPTS "$DEPLOY_HOST" <<'EOF'
+git config --global user.email bot@example.com
+EOF
+ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" <<'EOF'
+git config --global user.email bot@example.com
+EOF
+ssh -qi "$KEY" "$DEPLOY_HOST" <<'EOF'
+git config --global user.email bot@example.com
+EOF

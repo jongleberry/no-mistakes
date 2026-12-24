@@ -17,7 +17,7 @@ pub(super) fn feeds_shell(source: &Text, node: Node<'_>, depth: usize) -> bool {
                 name if is_shell(name) => shell_reads_input(rest),
                 "su" | "runuser" => command_option(rest).is_none(),
                 "sudo" => sudo_opens_shell(rest),
-                "ssh" => remote_reads_input(ssh_command(rest), depth),
+                "ssh" => ssh_reads_input(rest, depth),
                 "stdin" => word.text() == "/dev/stdin",
                 _ => false,
             }
@@ -84,6 +84,15 @@ fn sudo_opens_shell(args: &[Word]) -> bool {
         }
     }
     shell
+}
+
+fn ssh_reads_input(args: &[Word], depth: usize) -> bool {
+    let remote = ssh_command(args);
+    // In `ssh $OPTS "$HOST"` the word taken as the host may hold the options,
+    // which leaves the next word as the host and no command.
+    let host = args.len().checked_sub(remote.len() + 1);
+    let options = remote.len() <= 1 && host.is_some_and(|at| args[at].splits);
+    options || remote_reads_input(remote, depth)
 }
 
 /// Without a command the remote host starts a shell. With one, ask the same

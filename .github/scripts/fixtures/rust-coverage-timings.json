@@ -199,7 +199,7 @@
     "no-mistakes::suite_cli_queries cli_diagnostic_resources::complete_file_parse_times_account_for_phase_cpu": 2393,
     "no-mistakes::suite_cli_queries cli_diagnostics::check_rule_timing_snapshot_masks_values_and_order": 6928,
     "no-mistakes::suite_cli_queries cli_diagnostics::filesystem_rule_timing_uses_the_rule_id_and_is_opt_in": 8749,
-    "no-mistakes::suite_cli_queries cli_dotnet_encoding::dotnet_files_in_other_encodings_match_their_utf8_twins": 75649,
+    "no-mistakes::suite_cli_queries cli_dotnet_encoding::dotnet_files_in_other_encodings_match_their_utf8_twins": 86456,
     "no-mistakes::suite_cli_queries cli_extra::dynamic_imports::dynamic_import_reachability_cuts_mocked_intermediaries_per_test": 2063,
     "no-mistakes::suite_cli_queries cli_extra::global_check_runs_test_no_unmocked_dynamic_imports_rule": 2734,
     "no-mistakes::suite_cli_queries cli_extra::queue_and_server_markdown_and_yaml_formats_render": 2294,

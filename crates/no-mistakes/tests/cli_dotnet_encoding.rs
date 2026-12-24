@@ -43,6 +43,7 @@ fn dotnet_files_in_other_encodings_match_their_utf8_twins() {
         (&["dependents", "eng/shared.props", "--format", "json"], "Directory.Build.props"),
         (&["dependents", "src/App/Widget.cs", "--format", "json"], test),
         (&["call-sites", "src/App/Widget.cs", "Widget", "--format", "json"], test),
+        (&["symbols", test, "--include", "both", "--format", "json"], "\"System\""),
     ];
     for without_sdk in [true, false] {
         if !without_sdk && Command::new("dotnet").arg("--version").output().is_err() {

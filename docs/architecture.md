@@ -113,6 +113,8 @@ compiler and MSBuild build a project with one Latin-1 byte in a comment, and a
 Markdown page with one still renders, so such a byte must not remove the file's
 edges. UTF-16 is decoded by its byte order mark, and every other invalid byte
 becomes U+FFFD. Swift and Cargo reject such a file, so there it stays unread.
+A later read of the same C# text, such as the Kafka topic scan or the line lookup
+of `symbols`, uses the same function, or it would not find what the facts found.
 
 The session optionally carries one `InvocationObserver`. When diagnostics are
 disabled the observer is `None`: hot paths branch before reading the clock and

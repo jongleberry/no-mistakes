@@ -78,7 +78,8 @@ pub(crate) fn prop_type_names_with_sources(
     path: &Path,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Vec<String> {
-    // As for a target that does not parse, there are no prop types to list.
+    // The report cannot say that the target is unread or does not parse, so both give
+    // an empty list. Saying it needs a new public field: see #8770.
     // ast-grep-ignore: no-discarded-source-read
     let Ok(source) = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
     else {

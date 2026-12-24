@@ -2,6 +2,7 @@ use crate::codebase::lang_frontends::{mask_strings, strip_comments_keep_strings}
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::source_access::reread_source;
 use std::path::Path;
+use std::sync::Arc;
 
 pub(super) fn first_name_line(sources: &SourceStore, path: &Path, name: &str) -> Option<u32> {
     let (code, _) = search_texts(sources, path)?;
@@ -23,16 +24,19 @@ pub(super) fn reference_line(sources: &SourceStore, path: &Path, name: &str) -> 
         .unwrap_or(1)
 }
 
+/// The text that the facts were read from. Only C# facts decode UTF-16.
+fn read_text(sources: &SourceStore, path: &Path) -> Option<Arc<str>> {
+    if path.extension().is_none_or(|extension| extension != "cs") {
+        return reread_source(sources, path);
+    }
+    // The facts already read this file, or record it as unread.
+    // ast-grep-ignore: no-discarded-source-read
+    SourceStore::read_any_encoding(Some(sources), path).ok()
+}
+
 fn search_texts(sources: &SourceStore, path: &Path) -> Option<(String, Option<String>)> {
-    let extension = path.extension().and_then(|ext| ext.to_str());
-    let source = if extension == Some("cs") {
-        // The facts already read this file, or record it as unread.
-        // ast-grep-ignore: no-discarded-source-read
-        SourceStore::read_any_encoding(Some(sources), path).ok()?
-    } else {
-        reread_source(sources, path)?
-    };
-    match extension {
+    let source = read_text(sources, path)?;
+    match path.extension().and_then(|ext| ext.to_str()) {
         Some("rs") => Some((
             crate::codebase::lang_frontends::mask_rust_code(&source),
             None,
@@ -89,7 +93,7 @@ fn literal_line(sources: &SourceStore, path: &Path, specifier: &str) -> Option<u
     if specifier.is_empty() {
         return None;
     }
-    let source = reread_source(sources, path)?;
+    let source = read_text(sources, path)?;
     let text = strip_comments_keep_strings(&source);
     let masked = mask_strings(&text);
     for (index, (line, masked_line)) in text.lines().zip(masked.lines()).enumerate() {

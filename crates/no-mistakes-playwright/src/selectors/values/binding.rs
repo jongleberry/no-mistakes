@@ -1,3 +1,4 @@
+use super::expression::unwrap;
 use super::{distinct, writes, Access, Resolver};
 use oxc_ast::ast::{BindingPattern, Expression};
 use oxc_ast::AstKind;
@@ -6,19 +7,24 @@ use oxc_syntax::symbol::SymbolId;
 impl<'a> Resolver<'_, 'a> {
     pub(super) fn symbol(&mut self, symbol: SymbolId, access: &Access) -> Vec<String> {
         let key = (symbol, access.clone());
-        if let Some(values) = self.memo.get(&key) {
+        if let Some((values, gap)) = self.memo.get(&key) {
+            self.gap |= *gap;
             return values.clone();
         }
         if self.visiting.contains(&key) {
             return Vec::new();
         }
         self.visiting.push(key.clone());
-        let mut values = self
-            .imported(symbol, access)
-            .unwrap_or_else(|| self.local(symbol, access));
+        let outer = std::mem::take(&mut self.gap);
+        let mut values = match self.imported(symbol, access) {
+            Some(values) if values.is_empty() => self.unread(),
+            Some(values) => values,
+            None => self.local(symbol, access),
+        };
         self.visiting.pop();
         distinct(&mut values);
-        self.memo.insert(key, values.clone());
+        self.memo.insert(key, (values.clone(), self.gap));
+        self.gap |= outer;
         values
     }
 
@@ -39,15 +45,26 @@ impl<'a> Resolver<'_, 'a> {
         Some((self.import)(&specifier, &exported, access))
     }
 
+    /// Whether the name is declared at the top level of its module, where any
+    /// code may write it at any time.
+    pub(super) fn is_module_level(&self, symbol: SymbolId) -> bool {
+        let scoping = self.file.semantic().scoping();
+        scoping.symbol_scope_id(symbol) == scoping.root_scope_id()
+    }
+
     fn local(&mut self, symbol: SymbolId, access: &Access) -> Vec<String> {
+        let writes = self.file.writes(symbol);
+        let module = self.is_module_level(symbol);
+        if module && !writes.assigned.is_empty() {
+            return self.unread();
+        }
         if matches!(access, Access::Value) {
             return self.assigned_values(symbol);
         }
-        let writes = self.file.writes(symbol);
         // A rebound name may hold anything. A written member only hides a read
         // of one named member; any member may still be one of the literal's.
         if !writes.assigned.is_empty() || (matches!(access, Access::Member(_)) && writes.member) {
-            return Vec::new();
+            return self.unread();
         }
         let semantic = self.file.semantic();
         let mut values = Vec::new();
@@ -56,11 +73,16 @@ impl<'a> Resolver<'_, 'a> {
                 AstKind::Function(function) if matches!(access, Access::Call) => {
                     values.extend(self.returns(function));
                 }
-                _ => {
-                    if let Some(init) = self.initializer(declaration, symbol) {
-                        values.extend(self.expression(init, access));
+                _ => match self.initializer(declaration, symbol).map(unwrap) {
+                    // After `MAP.key = x`, `MAP[k]` no longer gives that literal.
+                    Some(Expression::ObjectExpression(object))
+                        if module && matches!(access, Access::Members) =>
+                    {
+                        values.extend(self.any_member(object, &writes.keys));
                     }
-                }
+                    Some(init) => values.extend(self.expression(init, access)),
+                    None => self.gap = true,
+                },
             }
         }
         values
@@ -92,18 +114,23 @@ impl<'a> Resolver<'_, 'a> {
         let writes = self.file.writes(symbol);
         let semantic = self.file.semantic();
         let mut values = Vec::new();
+        let mut declared = false;
         for declaration in semantic.scoping().symbol_declarations(symbol) {
             if let Some(init) = self.initializer(declaration, symbol) {
+                declared = true;
                 values.extend(self.expression(init, &Access::Value));
             }
         }
+        // A parameter, a destructured name or a function takes its value from elsewhere.
+        self.gap |= !declared && writes.assigned.is_empty();
         for write in &writes.assigned {
             if write.value.is_some_and(writes::is_no_value) {
                 continue;
             }
-            let assigned = write
-                .value
-                .map_or_else(Vec::new, |value| self.expression(value, &Access::Value));
+            let assigned = match write.value {
+                Some(value) => self.expression(value, &Access::Value),
+                None => self.unread(),
+            };
             if assigned.is_empty() && write.always {
                 return Vec::new();
             }

@@ -1,30 +1,50 @@
 use super::{Access, Resolver};
-use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectProperty, ObjectPropertyKind};
+use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectProperty, ObjectPropertyKind, PropertyKey};
 
 impl<'a> Resolver<'_, 'a> {
     pub(super) fn object(&mut self, expression: &Expression<'a>, access: &Access) -> Vec<String> {
         let Expression::ObjectExpression(object) = expression else {
-            return Vec::new();
+            return self.unread();
         };
         match access {
             Access::Member(key) => {
-                let value = certain_members(object, |property| &property.value).remove(key);
-                value.map_or_else(Vec::new, |value| self.expression(value, &Access::Value))
+                match certain_members(object, |property| &property.value).remove(key) {
+                    Some(value) => self.expression(value, &Access::Value),
+                    None => self.unread(),
+                }
             }
-            _ => object
-                .properties
-                .iter()
-                .filter_map(|property| match property {
-                    ObjectPropertyKind::ObjectProperty(property) if !property.key.is_computed() => {
-                        Some(&property.value)
-                    }
-                    _ => None,
-                })
-                .flat_map(|value| self.expression(value, &Access::Value))
-                .collect(),
+            _ => self.any_member(object, &FxHashSet::default()),
         }
     }
+
+    /// The strings of every member but those `written` to later.
+    pub(super) fn any_member(
+        &mut self,
+        object: &ObjectExpression<'a>,
+        written: &FxHashSet<String>,
+    ) -> Vec<String> {
+        let mut values = Vec::new();
+        for property in &object.properties {
+            match property {
+                ObjectPropertyKind::ObjectProperty(property) if !property.key.is_computed() => {
+                    if is_written(&property.key, written) {
+                        self.gap = true;
+                    } else {
+                        values.extend(self.expression(&property.value, &Access::Value));
+                    }
+                }
+                _ => self.gap = true,
+            }
+        }
+        values
+    }
+}
+
+pub(super) fn is_written(key: &PropertyKey<'_>, written: &FxHashSet<String>) -> bool {
+    key.static_name()
+        .and_then(|name| name.as_str().map(|name| written.contains(name)))
+        .unwrap_or(false)
 }
 
 /// What `read` gives for each key that has a value for certain: a later spread

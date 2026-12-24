@@ -1,7 +1,8 @@
+use super::exits::always_exits;
 use super::{distinct, Access, Resolver};
 use oxc_ast::ast::{
-    ArrowFunctionBody, ArrowFunctionExpression, Class, Expression, Function, ReturnStatement,
-    Statement,
+    ArrowFunctionBody, ArrowFunctionExpression, Class, Expression, FormalParameters, Function,
+    ReturnStatement, Statement,
 };
 use oxc_ast_visit::Visit;
 use oxc_syntax::scope::ScopeFlags;
@@ -12,29 +13,55 @@ impl<'a> Resolver<'_, 'a> {
         match expression {
             Expression::ArrowFunctionExpression(arrow) if !arrow.r#async => {
                 if let Some(body) = arrow.body.as_expression() {
-                    return self.expression(body, &Access::Value);
+                    return self.called(&arrow.params, |resolver| {
+                        resolver.expression(body, &Access::Value)
+                    });
                 }
                 match &arrow.body {
-                    ArrowFunctionBody::FunctionBody(body) => self.returned(&body.statements),
-                    _ => Vec::new(),
+                    ArrowFunctionBody::FunctionBody(body) => self
+                        .called(&arrow.params, |resolver| {
+                            resolver.returned(&body.statements)
+                        }),
+                    _ => self.unread(),
                 }
             }
             Expression::FunctionExpression(function) => self.returns(function),
-            _ => Vec::new(),
+            _ => self.unread(),
         }
     }
 
     pub(super) fn returns(&mut self, function: &Function<'a>) -> Vec<String> {
-        if function.r#async || function.generator {
-            return Vec::new();
+        match &function.body {
+            Some(body) if !function.r#async && !function.generator => self
+                .called(&function.params, |resolver| {
+                    resolver.returned(&body.statements)
+                }),
+            _ => self.unread(),
         }
-        function
-            .body
-            .as_ref()
-            .map_or_else(Vec::new, |body| self.returned(&body.statements))
+    }
+
+    /// What a function returns for one call may depend on its parameters, so
+    /// one unreadable result leaves every call unknown. Without parameters the
+    /// readable results stay.
+    fn called(
+        &mut self,
+        params: &FormalParameters<'a>,
+        body: impl FnOnce(&mut Self) -> Vec<String>,
+    ) -> Vec<String> {
+        let outer = std::mem::take(&mut self.gap);
+        let values = body(self);
+        let parameterized = !params.items.is_empty() || params.rest.is_some();
+        let unknown = parameterized && self.gap;
+        self.gap |= outer;
+        if unknown {
+            Vec::new()
+        } else {
+            values
+        }
     }
 
     fn returned(&mut self, statements: &[Statement<'a>]) -> Vec<String> {
+        self.gap |= !always_exits(statements);
         let mut returns = Returns {
             resolver: self,
             values: Vec::new(),

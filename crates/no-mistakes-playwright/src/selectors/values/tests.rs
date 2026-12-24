@@ -78,7 +78,6 @@ fn only_static_values_of_one_file_are_resolved() {
         ("data-switched", "switched-start"),
         ("data-written-any", "written-any"),
         ("data-arrow-maybe", "arrow-maybe"),
-        ("data-module-maybe", "module-maybe"),
     ];
     let mut expected: Vec<(&str, String)> = expected
         .iter()
@@ -88,6 +87,39 @@ fn only_static_values_of_one_file_are_resolved() {
     expected.sort();
     resolved.sort();
     assert_eq!(resolved, expected);
+}
+
+#[test]
+fn a_helper_with_parameters_gives_nothing_unless_every_result_is_readable() {
+    let path = snippet(&["helper-returns.tsx"]);
+    let source = std::fs::read_to_string(&path).unwrap();
+    let names = ["data-read".to_string(), "data-unread".to_string()];
+    let selectors = extract_app_selectors(&path, &source, &names, &BTreeMap::new()).unwrap();
+    let mut read: Vec<String> = selectors
+        .iter()
+        .filter(|selector| selector.recovered)
+        .map(|selector| {
+            assert_eq!(selector.attribute, "data-read");
+            selector.display_value()
+        })
+        .collect();
+    read.sort();
+    let expected = [
+        "block",
+        "finally",
+        "if-else-a",
+        "if-else-b",
+        "no-params",
+        "null-or",
+        "switch-a",
+        "switch-b",
+        "throws",
+        "tried",
+        "caught",
+    ];
+    let mut expected = expected.map(String::from);
+    expected.sort();
+    assert_eq!(read, expected);
 }
 
 #[test]
@@ -113,8 +145,8 @@ fn exports_say_what_each_way_of_reading_them_gives() {
         );
     }
     assert!(member("mutated", "key").is_empty());
-    // A written member is still one of those a computed read may give.
-    assert_eq!(exports.values("mutated", &Access::Members), ["mutated"]);
+    // A computed read may give any member but the written one.
+    assert_eq!(exports.values("mutated", &Access::Members), ["kept"]);
     assert!(member("overridden", "key").is_empty());
     assert_eq!(exports.values("helper", &Access::Call), ["helper-return"]);
     assert!(exports.values("deferred", &Access::Call).is_empty());

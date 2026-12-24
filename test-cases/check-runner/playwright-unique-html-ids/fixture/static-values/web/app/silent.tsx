@@ -1,4 +1,4 @@
-import { MAP, PROP_NAMED } from "./ids";
+import { importedCard, importedCurrent, MAP, PROP_NAMED } from "./ids";
 
 const WRITTEN = { save: "written-map" };
 WRITTEN.save = window.name;
@@ -33,6 +33,50 @@ export function Objects() {
       <button id={PARTIAL.missing} />
       <button id={echo("echoed-argument")} />
       <button id={PARTIAL} />
+    </form>
+  );
+}
+
+// A helper with parameters that can return something unreadable gives nothing:
+// what it returns for one call is not what another call gets.
+const cardId = (name?: string) => (name ? `card-${name}` : "card-fallback");
+function panelId(name?: string) {
+  if (!name) return "panel-fallback";
+  return `panel-${name}`;
+}
+const rowId = (name?: string) => name || "row-fallback";
+function tabId(name?: string) {
+  if (!name) return "tab-fallback";
+}
+
+export function Fallbacks() {
+  const panel = panelId("title");
+  return (
+    <form>
+      <button id={cardId("title")} />
+      <button id={cardId("body")} />
+      <button id={panel} />
+      <button id={rowId("title")} />
+      <button id={tabId("title")} />
+      <button id={importedCard("title")} />
+    </form>
+  );
+}
+
+// A module name that is written after its declaration holds anything.
+let current = "module-reassigned";
+export function setCurrent(next: string) {
+  current = next;
+}
+let flagged = "module-conditional";
+if (window.name) flagged = window.name;
+
+export function Module() {
+  return (
+    <form>
+      <button id={current} />
+      <button id={flagged} />
+      <button id={importedCurrent} />
     </form>
   );
 }

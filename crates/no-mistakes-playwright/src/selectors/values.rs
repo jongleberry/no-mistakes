@@ -3,6 +3,7 @@
 
 mod always;
 mod binding;
+mod exits;
 mod exports;
 mod expression;
 mod imports;
@@ -88,7 +89,10 @@ struct Resolver<'r, 'a> {
     /// Finished reads of one top-level query, so a call graph is walked once and
     /// not once per path. A result found inside a cycle can be partial while the
     /// query's own result has every string, so `fresh` clears it between queries.
-    memo: FxHashMap<(SymbolId, Access), Vec<String>>,
+    memo: FxHashMap<(SymbolId, Access), (Vec<String>, bool)>,
+    /// Set when the current read met something it cannot turn into strings, so
+    /// there may be values it does not have. A cycle is not such a gap.
+    gap: bool,
 }
 
 impl<'r, 'a> Resolver<'r, 'a> {
@@ -98,12 +102,20 @@ impl<'r, 'a> Resolver<'r, 'a> {
             import,
             visiting: Vec::new(),
             memo: FxHashMap::default(),
+            gap: false,
         }
+    }
+
+    /// A read that has no strings to give.
+    fn unread(&mut self) -> Vec<String> {
+        self.gap = true;
+        Vec::new()
     }
 
     /// Starts a new top-level query.
     fn fresh(&mut self) -> &mut Self {
         self.memo.clear();
+        self.gap = false;
         self
     }
 }

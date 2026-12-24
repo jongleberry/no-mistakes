@@ -44,7 +44,11 @@ impl<'a> Resolver<'_, 'a> {
             .reference_id
             .get()
             .and_then(|reference| scoping.get_reference(reference).symbol_id());
-        symbol.map_or_else(Vec::new, |symbol| self.symbol(symbol, access))
+        match symbol {
+            Some(symbol) => self.symbol(symbol, access),
+            None if identifier.name == "undefined" => Vec::new(),
+            None => self.unread(),
+        }
     }
 
     fn value(&mut self, expression: &Expression<'a>) -> Vec<String> {
@@ -90,9 +94,13 @@ impl<'a> Resolver<'_, 'a> {
                     self.member(&member.object, Access::Members)
                 }
                 ChainElement::CallExpression(call) => self.call(&call.callee),
-                _ => Vec::new(),
+                _ => self.unread(),
             },
-            _ => Vec::new(),
+            // No string, and nothing that could be one.
+            Expression::NullLiteral(_)
+            | Expression::BooleanLiteral(_)
+            | Expression::NumericLiteral(_) => Vec::new(),
+            _ => self.unread(),
         }
     }
 
@@ -100,14 +108,14 @@ impl<'a> Resolver<'_, 'a> {
     fn member(&mut self, object: &Expression<'a>, access: Access) -> Vec<String> {
         match unwrap(object) {
             Expression::Identifier(identifier) => self.identifier(identifier, &access),
-            _ => Vec::new(),
+            _ => self.unread(),
         }
     }
 
     fn call(&mut self, callee: &Expression<'a>) -> Vec<String> {
         match unwrap(callee) {
             Expression::Identifier(identifier) => self.identifier(identifier, &Access::Call),
-            _ => Vec::new(),
+            _ => self.unread(),
         }
     }
 }

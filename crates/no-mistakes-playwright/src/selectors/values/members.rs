@@ -1,7 +1,7 @@
 use super::expression::unwrap;
-use super::object::certain_members;
+use super::object::{certain_members, is_written};
 use super::{distinct, Access, Resolver};
-use no_mistakes_ts_facts::fx::FxHashMap;
+use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{Expression, ObjectExpression};
 use oxc_syntax::symbol::SymbolId;
 
@@ -21,12 +21,17 @@ impl<'a> Resolver<'_, 'a> {
         }
         self.visiting.push(key);
         let semantic = self.file.semantic();
+        let written = if self.is_module_level(symbol) {
+            writes.keys.clone()
+        } else {
+            FxHashSet::default()
+        };
         for declaration in semantic.scoping().symbol_declarations(symbol) {
             let Some(init) = self.initializer(declaration, symbol).map(unwrap) else {
                 continue;
             };
             let (found, values) = match init {
-                Expression::ObjectExpression(object) => self.literal_members(object),
+                Expression::ObjectExpression(object) => self.literal_members(object, &written),
                 Expression::Identifier(identifier) => identifier
                     .reference_id
                     .get()
@@ -49,11 +54,15 @@ impl<'a> Resolver<'_, 'a> {
 
     /// Reads each property of an object literal once. Each member is kept on
     /// its own, so each is a query of its own.
-    pub(super) fn literal_members(&mut self, object: &ObjectExpression<'a>) -> ExportMembers {
+    pub(super) fn literal_members(
+        &mut self,
+        object: &ObjectExpression<'a>,
+        written: &FxHashSet<String>,
+    ) -> ExportMembers {
         let mut all = Vec::new();
         let members = certain_members(object, |property| {
             let values = self.fresh().expression(&property.value, &Access::Value);
-            if !property.key.is_computed() {
+            if !property.key.is_computed() && !is_written(&property.key, written) {
                 all.extend_from_slice(&values);
             }
             values

@@ -34,8 +34,8 @@ export function Written() {
       <button data-testid="braceless-if" />
       <button data-testid="callback-write" />
       <button data-testid="nullish-fallback" />
-      <button data-testid="any-member" />
-      <button data-testid="exported-any" />
+      <button data-testid="any-other" />
+      <button data-testid="exported-other" />
     </form>
   );
 }
@@ -53,6 +53,38 @@ export function Unresolved() {
       <button data-testid="spread-map" />
       <button data-testid="partial-map" />
       <button data-testid="echoed-argument" />
+    </form>
+  );
+}
+
+// More values that silent.tsx and writes.tsx must not produce.
+export function WrittenOver() {
+  return (
+    <form>
+      <button data-testid="any-member" />
+      <button data-testid="exported-any" />
+      <button data-testid="card-fallback" />
+      <button data-testid="panel-fallback" />
+      <button data-testid="row-fallback" />
+      <button data-testid="tab-fallback" />
+      <button data-testid="imported-card-fallback" />
+      <button data-testid="module-reassigned" />
+      <button data-testid="module-conditional" />
+      <button data-testid="imported-reassigned" />
+    </form>
+  );
+}
+
+// One literal twin for each helper value in forms.tsx.
+export function HelperTwins() {
+  return (
+    <form>
+      <button data-testid="tone-on" />
+      <button data-testid="tone-off" />
+      <button data-testid="badge-on" />
+      <button data-testid="parameterless-fallback" />
+      <button data-testid="size-small" />
+      <button data-testid="size-large" />
     </form>
   );
 }

@@ -1,6 +1,6 @@
 import { TABLE } from "./ids";
 
-const ANY = { save: "any-member" };
+const ANY = { save: "any-member", other: "any-other" };
 ANY.save = window.name;
 
 // A write that may not run keeps the strings the name can already have.
@@ -34,8 +34,8 @@ export function Fallback({ other }: { other: () => string }) {
   return <button id={fallback} />;
 }
 
-// A written member may still be read by a computed key.
-export function Computed({ kind }: { kind: "save" }) {
+// A computed key may read any member but one that was written.
+export function Computed({ kind }: { kind: "save" | "other" }) {
   return (
     <form>
       <button id={ANY[kind]} />

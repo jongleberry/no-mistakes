@@ -1,4 +1,5 @@
 use super::always::always_runs;
+use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::ast::Expression;
 use oxc_ast::AstKind;
 use oxc_semantic::Semantic;
@@ -13,6 +14,8 @@ pub(super) struct Writes<'a> {
     pub(super) assigned: Vec<Assigned<'a>>,
     /// `name.key = ...`, `delete name.key`, `name[key]++` or `Object.assign(name, ...)`.
     pub(super) member: bool,
+    /// The keys of those member writes that name one.
+    pub(super) keys: FxHashSet<String>,
 }
 
 pub(super) struct Assigned<'a> {
@@ -26,6 +29,7 @@ pub(super) fn of<'a>(semantic: &Semantic<'a>, symbol: SymbolId) -> Writes<'a> {
     let mut writes = Writes {
         assigned: Vec::new(),
         member: false,
+        keys: FxHashSet::default(),
     };
     for reference in semantic.symbol_references(symbol) {
         let node = reference.node_id();
@@ -35,7 +39,10 @@ pub(super) fn of<'a>(semantic: &Semantic<'a>, symbol: SymbolId) -> Writes<'a> {
                 always: always_runs(semantic, symbol, node),
             });
         }
-        writes.member |= writes_member(semantic, node);
+        if writes_member(semantic, node) {
+            writes.member = true;
+            writes.keys.extend(member_key(semantic, node));
+        }
     }
     writes
 }
@@ -58,6 +65,31 @@ fn right_side<'a>(semantic: &Semantic<'a>, reference: NodeId) -> Option<&'a Expr
 pub(super) fn is_no_value(expression: &Expression<'_>) -> bool {
     matches!(expression, Expression::NullLiteral(_))
         || matches!(expression, Expression::Identifier(id) if id.name == "undefined")
+}
+
+/// `key` of `name.key` or `name["key"]`, through any TypeScript wrapper.
+fn member_key(semantic: &Semantic<'_>, reference: NodeId) -> Option<String> {
+    let nodes = semantic.nodes();
+    let mut node = reference;
+    loop {
+        match nodes.parent_kind(node) {
+            AstKind::StaticMemberExpression(member) => {
+                return Some(member.property.name.to_string());
+            }
+            AstKind::ComputedMemberExpression(member) => {
+                return match &member.expression {
+                    Expression::StringLiteral(key) => {
+                        Some(crate::ast::js_literal(key).into_owned())
+                    }
+                    _ => None,
+                };
+            }
+            AstKind::TSAsExpression(_)
+            | AstKind::TSNonNullExpression(_)
+            | AstKind::ParenthesizedExpression(_) => node = nodes.parent_id(node),
+            _ => return None,
+        }
+    }
 }
 
 fn writes_member(semantic: &Semantic<'_>, reference: NodeId) -> bool {

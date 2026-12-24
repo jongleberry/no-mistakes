@@ -92,17 +92,22 @@ A selector counts when its value can be read from the source without running it:
 
 - a string or template literal written in the attribute, the string branches of
   a ternary or logical expression, and a prop's literal default
-- a name from any enclosing scope that is bound to a string. Every string
-  assigned to it adds a value. Assigning `null` or `undefined` adds nothing.
-  Assigning anything else hides the name's strings when the write always runs.
-  Such a write is a plain assignment, `+=`, `++` or destructuring that stands
-  directly where the name is declared. The head of a `for…of` or `for…in` there
-  counts too. A write inside `if`, `switch`, a loop, `try` or a nested function
-  hides nothing. Neither does one with `??=`, `||=` or `&&=`
+- a name bound to a string. A name declared at the top level of a module, in the
+  file or imported, counts only when nothing writes it after its declaration
+- inside a function or block, every string assigned to such a name adds a value.
+  Assigning `null` or `undefined` adds nothing. Assigning anything else hides
+  the name's strings when the write always runs. Such a write is a plain
+  assignment, `+=`, `++` or destructuring that stands directly where the name is
+  declared. The head of a `for…of` or `for…in` there counts too. A write inside
+  `if`, `switch`, a loop, `try` or a nested function hides nothing. Neither does
+  one with `??=`, `||=` or `&&=`
 - one member of an object literal (`IDS.save`, `IDS["save"]`), or every member
   for a computed read such as `IDS[kind]`
 - a direct call of a function declared in the file, or of an unchanged `const`
-  function: the strings it returns
+  function: the strings it returns. A function with parameters counts only when
+  everything it can return is readable: each `return`, each branch of a ternary
+  or `||` in one, and no path that reaches the end of the body. Otherwise no
+  call of it has a value, because what one call returns says nothing of another
 - the same forms imported by name or as a default, including a name exported
   with `export { NAME }`
 
@@ -112,7 +117,8 @@ shadows a constant is not read as that constant. No named member is read from an
 object with a written member, and nothing from a member that a later spread may
 replace, from a missing key, from a whole object or function, or from a function
 that returns its argument. A computed read still gives the object literal's
-strings after a member write; a reassigned object gives nothing.
+strings after a member write, but not the string of a member that is written by
+name in a top-level object. A reassigned object gives nothing.
 
 ## Limitations
 

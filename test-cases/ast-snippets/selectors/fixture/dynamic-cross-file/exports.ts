@@ -9,7 +9,7 @@ export let fallback = 'fallback';
 export let replaced = 'replaced';
 replaced = window.name;
 
-export const mutated = { key: 'mutated' };
+export const mutated = { key: 'mutated', other: 'kept' };
 mutated.key = window.name;
 
 export const overridden = { key: 'overridden', ...window.extra };

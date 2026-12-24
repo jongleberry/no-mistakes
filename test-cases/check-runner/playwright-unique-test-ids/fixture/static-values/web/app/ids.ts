@@ -8,5 +8,11 @@ export { LATER };
 export const PROP_NAMED = "prop-named";
 export const MAP = { only: "prop-map" };
 
-export const TABLE = { save: "exported-any" };
+export const TABLE = { save: "exported-any", other: "exported-other" };
 TABLE.save = window.name;
+
+export const importedCard = (name?: string) => (name ? `card-${name}` : "imported-card-fallback");
+export let importedCurrent = "imported-reassigned";
+export function setImported(next: string) {
+  importedCurrent = next;
+}

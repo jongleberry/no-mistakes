@@ -90,10 +90,8 @@ impl<'a> Resolver<'_, 'a> {
                 self.file.semantic();
                 if let Some(symbol) = id.symbol_id.get() {
                     let writes = self.file.writes(symbol);
-                    if !writes.assigned.is_empty() {
+                    if !writes.assigned.is_empty() || writes.member {
                         export = self.export_symbol(symbol);
-                    } else if writes.member {
-                        export.members.clear();
                     }
                 }
             }
@@ -124,7 +122,8 @@ impl<'a> Resolver<'_, 'a> {
                     .map_or_else(StaticExport::default, |symbol| self.export_symbol(symbol))
             }
             Expression::ObjectExpression(object) => {
-                let (members, all_members) = self.fresh().literal_members(object);
+                let (members, all_members) =
+                    self.fresh().literal_members(object, &Default::default());
                 StaticExport {
                     members,
                     all_members,

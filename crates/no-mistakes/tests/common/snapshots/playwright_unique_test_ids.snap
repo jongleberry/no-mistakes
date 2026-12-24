@@ -792,6 +792,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "data-testid=outside-root"
         },
         {
+          "file": "web/app/forms.tsx",
+          "line": 66,
+          "message": "selector [data-testid=\"tone-off\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={toneId(on)} />",
+          "target": "data-testid=tone-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 66,
+          "message": "selector [data-testid=\"tone-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={toneId(on)} />",
+          "target": "data-testid=tone-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 67,
+          "message": "selector [data-testid=\"badge-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={badgeId(on)} />",
+          "target": "data-testid=badge-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 68,
+          "message": "selector [data-testid=\"parameterless-fallback\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={maybeId()} />",
+          "target": "data-testid=parameterless-fallback"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 69,
+          "message": "selector [data-testid=\"size-large\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={size} />",
+          "target": "data-testid=size-large"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 69,
+          "message": "selector [data-testid=\"size-small\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={size} />",
+          "target": "data-testid=size-small"
+        },
+        {
           "file": "web/app/literals.tsx",
           "line": 10,
           "message": "selector [data-testid=\"imported-helper\"] is duplicated; Playwright selectors must be unique",
@@ -946,18 +994,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/literals.tsx",
           "line": 37,
-          "message": "selector [data-testid=\"any-member\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [data-testid=\"any-other\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
-          "sourceLine": "<button data-testid=\"any-member\" />",
-          "target": "data-testid=any-member"
+          "sourceLine": "<button data-testid=\"any-other\" />",
+          "target": "data-testid=any-other"
         },
         {
           "file": "web/app/literals.tsx",
           "line": 38,
-          "message": "selector [data-testid=\"exported-any\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [data-testid=\"exported-other\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
-          "sourceLine": "<button data-testid=\"exported-any\" />",
-          "target": "data-testid=exported-any"
+          "sourceLine": "<button data-testid=\"exported-other\" />",
+          "target": "data-testid=exported-other"
         },
         {
           "file": "web/app/literals.tsx",
@@ -990,6 +1038,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid=\"helper-init\" />",
           "target": "data-testid=helper-init"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 82,
+          "message": "selector [data-testid=\"tone-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"tone-on\" />",
+          "target": "data-testid=tone-on"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 83,
+          "message": "selector [data-testid=\"tone-off\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"tone-off\" />",
+          "target": "data-testid=tone-off"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 84,
+          "message": "selector [data-testid=\"badge-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"badge-on\" />",
+          "target": "data-testid=badge-on"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 85,
+          "message": "selector [data-testid=\"parameterless-fallback\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"parameterless-fallback\" />",
+          "target": "data-testid=parameterless-fallback"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 86,
+          "message": "selector [data-testid=\"size-small\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"size-small\" />",
+          "target": "data-testid=size-small"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 87,
+          "message": "selector [data-testid=\"size-large\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"size-large\" />",
+          "target": "data-testid=size-large"
         },
         {
           "file": "web/app/literals.tsx",
@@ -1034,18 +1130,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/writes.tsx",
           "line": 41,
-          "message": "selector [data-testid=\"any-member\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [data-testid=\"any-other\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={ANY[kind]} />",
-          "target": "data-testid=any-member"
+          "target": "data-testid=any-other"
         },
         {
           "file": "web/app/writes.tsx",
           "line": 42,
-          "message": "selector [data-testid=\"exported-any\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [data-testid=\"exported-other\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={TABLE[kind]} />",
-          "target": "data-testid=exported-any"
+          "target": "data-testid=exported-other"
         }
       ],
       "skills": [

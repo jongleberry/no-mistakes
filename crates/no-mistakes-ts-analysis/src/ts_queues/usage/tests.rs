@@ -212,3 +212,51 @@ try {
     assert_eq!(usage.worker_declarations.len(), 1);
     assert_eq!(usage.worker_declarations[0].queue_name, None);
 }
+
+/// Parses the fixture by its own name, so that a TSX one keeps its JSX.
+fn fixture_usage(name: &str) -> QueueUsage {
+    let source = queue_fixture_source(name);
+    let allocator = Allocator::default();
+    let path = PathBuf::from(name);
+    let source_type = SourceType::from_path(&path).expect("fixture has a known extension");
+    let parsed = no_mistakes_ts_facts::ast::parse(&path, &allocator, &source, source_type);
+    extract_queue_usage_from_program(&parsed.program, &source)
+}
+
+fn enqueued(usage: &QueueUsage) -> Vec<(u32, &str)> {
+    let calls = usage.enqueue_calls.iter();
+    calls
+        .map(|call| (call.line, call.job.as_deref().unwrap_or("?")))
+        .collect()
+}
+
+#[test]
+fn every_syntax_form_gives_its_producer_and_worker() {
+    let usage = fixture_usage("usage-walk-forms.tsx");
+    assert_eq!(enqueued(&usage), vec![(21, "try"), (23, "catch")]);
+    let workers = usage.worker_declarations.iter();
+    let workers: Vec<_> = workers.map(|w| (w.line, w.queue_name.as_deref())).collect();
+    let main = vec![(63, Some("emails")), (68, Some("nested")), (71, None)];
+    assert_eq!(workers, main);
+}
+
+#[test]
+fn a_name_that_hides_an_import_gives_no_producer() {
+    let usage = fixture_usage("usage-walk-shadowed.ts");
+    assert_eq!(
+        enqueued(&usage),
+        vec![
+            (5, "parameter"),
+            (8, "arrow-parameter"),
+            (11, "destructured-parameter"),
+            (17, "catch-binding"),
+            (26, "function-name"),
+            (31, "class-name"),
+            (46, "local-const"),
+            (50, "hoisted-var"),
+            (71, "not-imported"),
+            (74, "after-scopes"),
+            (75, "after-scopes-named"),
+        ]
+    );
+}

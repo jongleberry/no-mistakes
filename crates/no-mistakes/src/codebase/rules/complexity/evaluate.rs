@@ -2,7 +2,7 @@ use super::options::{applications, is_rust_source, is_ts_js_source, Application}
 use super::RULE_ID;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::rules::config_diagnostic::config_entries;
+use crate::codebase::rules::config_diagnostic::{baseline_rows, config_entries};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
@@ -55,6 +55,8 @@ pub fn diagnostics_prepared(
         defer_suppression,
         |mut app| {
             app.options.config = config_entries(&normalized_root, config, sources, app.rule);
+            let baseline_file = app.options.baseline_file.as_deref();
+            app.options.baseline_rows = baseline_rows(&normalized_root, baseline_file, sources);
             check_application(&normalized_root, config, app, facts, sources, session)
         },
     )

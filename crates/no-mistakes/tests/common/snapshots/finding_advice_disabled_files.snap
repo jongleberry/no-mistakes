@@ -37,34 +37,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "complexity.json",
-          "line": 1,
+          "line": 5,
           "message": "stale baseline entry for `removed` in `src/current.ts`: function no longer exists; remove it from the complexity baseline",
           "rule": "complexity",
-          "sourceLine": "{",
+          "sourceLine": "{ \"file\": \"src/current.ts\", \"symbol\": \"removed\", \"max\": 12 }",
           "target": "stale-baseline"
         },
         {
           "file": "complexity.json",
-          "line": 1,
+          "line": 9,
           "message": "stale baseline entry for file `src/current.ts`: file complexity 1 is within fileMax 50. Remove the entry from the complexity baseline",
           "rule": "complexity",
-          "sourceLine": "{",
+          "sourceLine": "{ \"file\": \"src/current.ts\", \"max\": 60 }",
           "target": "stale-baseline"
         },
         {
           "file": "crap.json",
-          "line": 1,
+          "line": 6,
           "message": "stale baseline entry for `format` in `src/current.ts`: CRAP score 1.00 is within threshold 30; remove the entry",
           "rule": "crap",
-          "sourceLine": "{",
+          "sourceLine": "{ \"file\": \"src/current.ts\", \"symbol\": \"format\", \"max\": 90 },",
           "target": "stale-baseline"
         },
         {
           "file": "crap.json",
-          "line": 1,
+          "line": 7,
           "message": "stale baseline entry for `removed` in `src/current.ts`: function no longer exists; remove the entry",
           "rule": "crap",
-          "sourceLine": "{",
+          "sourceLine": "{ \"file\": \"src/current.ts\", \"symbol\": \"removed\", \"max\": 90 }",
           "target": "stale-baseline"
         },
         {

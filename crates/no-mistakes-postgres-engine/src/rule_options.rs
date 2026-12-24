@@ -19,7 +19,7 @@ pub fn unanalyzable_sql_mode(rule: &str, value: &str) -> Result<UnanalyzableSqlM
     }
 }
 
-/// Every rule that cannot read an executed statement says the same thing about it.
+/// Shared wording for rules that report an executed statement they cannot read.
 pub fn unrecoverable_sql(problem: &str) -> String {
     format!(
         "{problem}; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore"

@@ -1,5 +1,6 @@
 use super::allow_audit::DeletedRows;
 use super::complexity::{collect_inputs, is_supported_source, is_ts_source, ComplexityDemand};
+use super::config_diagnostic::{baseline_rows, config_entries};
 use super::path_filter::RulePathFilter;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
@@ -78,7 +79,9 @@ fn run_application(
     rule: &RuleDef,
 ) -> Result<AnalysisDiagnostics> {
     let mut options = validate_options(rule.try_rule_options()?)?;
-    options.limits.config = super::config_diagnostic::config_entries(root, config, sources, rule);
+    let limits = &mut options.limits;
+    limits.config = config_entries(root, config, sources, rule);
+    limits.baseline_rows = baseline_rows(root, limits.baseline_file.as_deref(), sources);
     let filter = RulePathFilter::new(root, config, rule)?;
     let mut paths = eligible_paths(files, &filter);
     let selection = Selection::prepare(root, &options.scope, &paths, session)?;

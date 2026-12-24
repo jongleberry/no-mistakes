@@ -206,7 +206,8 @@ the config file or the baseline file that holds it:
   `forbidden-workspace-closure` (`cargo.allow`), `pnpm-release-age-policy`,
   `require-storybook-stories` and `tsconfig-file-coverage`
 - `github-actions-job-timeouts`, `github-actions-step-timeouts`,
-  `github-actions-test-timeout-literals` and `workflow-topology-policy`
+  `github-actions-test-timeout-literals`, `markdown-eval-tests` and
+  `workflow-topology-policy`
 - `postgres-array-columns`, `postgres-bounded-statements`,
   `postgres-column-check-constraints`, `postgres-column-naming`,
   `postgres-column-requires-trigger`, `postgres-duplicate-function-body`,
@@ -220,10 +221,21 @@ the config file or the baseline file that holds it:
 To update, run `no-mistakes check` and move each comment that it reports as
 unused to the new line of the finding. For an entry in the config, put
 `no-mistakes-disable-next-line <rule>` above the entry, or remove the entry.
-JSON takes no comment. For `complexity`, `crap` and the two Markdown rules, a
-`no-mistakes-disable-file` comment in the file that an entry names still hides
-its stale entry. Then run the same check with `--write-baseline`, review the
-diff and commit it.
+JSON takes no comment. For `complexity`, `crap`, `markdown-reachability` and
+`markdown-structure-budget`, a `no-mistakes-disable-file` comment in the file
+that an entry names still hides its stale entry. Then run the same check with
+`--write-baseline`, review the diff and commit it.
+
+Code that reads the JSON or N-API report must also handle these changes:
+
+- The `target` of a stale `cargo.allow` permission of
+  `forbidden-workspace-closure` names the package. It was
+  `stale <kind> permission: <dependency>` and is now
+  `stale <kind> permission: <package> -> <dependency>`.
+- Invalid entries of `pnpm-release-age-policy` that shared one location, and so
+  appeared as one finding, now appear one by one.
+- `file` is an absolute path when the finding is in a config that `--config`
+  names outside the root.
 
 Many messages were reworded too. Rows with a current fingerprint do not depend
 on the message. Rows from before fingerprints left out the message, never

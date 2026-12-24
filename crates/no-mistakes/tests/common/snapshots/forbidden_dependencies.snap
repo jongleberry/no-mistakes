@@ -392,6 +392,55 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "import_cycle": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/domain/a.ts",
+          "import": "import",
+          "line": 1,
+          "message": "src/domain/** reaches forbidden file 'src/server/db.ts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'src/domain/a.ts' --filter 'src/server/db.ts' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { price } from \"./price\";",
+          "target": "src/server/db.ts"
+        },
+        {
+          "file": "src/domain/a.ts",
+          "import": "import",
+          "line": 1,
+          "message": "src/domain/** reaches forbidden module 'left-pad' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'src/domain/a.ts' --target-module 'left-pad' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { price } from \"./price\";",
+          "target": "left-pad"
+        },
+        {
+          "file": "src/domain/price.ts",
+          "import": "import",
+          "line": 1,
+          "message": "src/domain/** reaches forbidden file 'src/server/db.ts' via import, from the import on line 3. Reproduce: no-mistakes dependencies 'src/domain/price.ts' --filter 'src/server/db.ts' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { a } from \"./a\";",
+          "target": "src/server/db.ts"
+        },
+        {
+          "file": "src/domain/price.ts",
+          "import": "import",
+          "line": 1,
+          "message": "src/domain/** reaches forbidden module 'left-pad' via import, from the import on line 4. Reproduce: no-mistakes dependencies 'src/domain/price.ts' --target-module 'left-pad' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { a } from \"./a\";",
+          "target": "left-pad"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "import_forms_default": {
     "exitCode": 1,
     "report": {

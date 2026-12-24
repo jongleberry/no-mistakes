@@ -12,6 +12,14 @@ pub(super) struct FirstImport<'a> {
     facts: Option<&'a CheckFactMap>,
     allowed: Option<&'a HashSet<EdgeKind>>,
     reaching: FxHashMap<NodeId, FxHashSet<PathBuf>>,
+    beyond: Beyond,
+}
+
+/// What each imported file of one origin reaches without passing through that origin.
+#[derive(Default)]
+struct Beyond {
+    origin: HashSet<PathBuf>,
+    reached: FxHashMap<PathBuf, FxHashSet<NodeId>>,
 }
 
 impl<'a> FirstImport<'a> {
@@ -25,6 +33,7 @@ impl<'a> FirstImport<'a> {
             facts,
             allowed,
             reaching: fx_map(),
+            beyond: Beyond::default(),
         }
     }
 
@@ -68,20 +77,52 @@ impl<'a> FirstImport<'a> {
                 .filter_map(|node| node.as_file().map(Path::to_path_buf))
                 .collect()
         });
-        imports
+        // An import that names the target needs no file; any other leads through one.
+        let mut candidates = imports
             .iter()
-            .filter(|import| {
+            .filter(|import| graph.follows_import(origin, &import.specifier, import.kind, allowed))
+            .filter_map(|import| {
                 if specifier.is_some_and(|name| names_module(&import.specifier, name)) {
-                    return graph.follows_import(origin, &import.specifier, import.kind, allowed);
+                    return Some((import.line, None));
                 }
-                graph
-                    .resolved_import_file_for_kind(origin, &import.specifier, import.kind)
-                    .is_some_and(|file| file != origin && reaching.contains(file))
-                    && graph.follows_import(origin, &import.specifier, import.kind, allowed)
+                let file =
+                    graph.resolved_import_file_for_kind(origin, &import.specifier, import.kind)?;
+                (file != origin && reaching.contains(file)).then_some((import.line, Some(file)))
             })
-            .map(|import| import.line)
-            .min()
+            .collect::<Vec<_>>();
+        candidates.sort_unstable();
+        candidates
+            .into_iter()
+            .find(|(_, file)| file.is_none_or(|file| self.leads_beyond(origin, file, target)))
+            .map(|(line, _)| line)
     }
+
+    /// In an import cycle, a file can reach the target only by coming back through the origin.
+    /// Its import is then not the one to change.
+    fn leads_beyond(&mut self, origin: &Path, file: &Path, target: &NodeId) -> bool {
+        if !self.beyond.origin.contains(origin) {
+            self.beyond = Beyond {
+                origin: HashSet::from([origin.to_path_buf()]),
+                reached: fx_map(),
+            };
+        }
+        let Beyond { origin, reached } = &mut self.beyond;
+        let reached = reached.entry(file.to_path_buf()).or_insert_with(|| {
+            let start = NodeId::file(file);
+            self.graph
+                .deps_of_excluding_files(std::slice::from_ref(&start), self.allowed, origin)
+                .iter()
+                .map(|entry| owner(&entry.node))
+                .chain([start.clone()])
+                .collect()
+        });
+        reached.contains(&owner(target))
+    }
+}
+
+/// A symbol counts as the file that declares it.
+fn owner(node: &NodeId) -> NodeId {
+    node.as_file().map_or_else(|| node.clone(), NodeId::file)
 }
 
 /// `lodash/fp` is an import of the module `lodash`.

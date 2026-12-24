@@ -125,7 +125,8 @@ The configuration loader rejects unknown option names before scanning any files.
   reported symbol when updating older ordinal entries. Exceeding `max` fails. For files analyzed
   in the current run, once a recorded function drops to or below its folder
   threshold or is removed from that file, the rule flags the stale baseline entry
-  so the ratchet tightens. A stale `exceptions` entry is reported at its line in the config file.
+  so the ratchet tightens. A stale `exceptions` entry is reported at its line in the config file,
+  and a stale `baselineFile` row, including a `fileTotals` row, at its line in that file.
   `no-mistakes-disable-file complexity` in the named file also hides its stale
   entries, in the config and in the baseline. Files omitted from a partial run (or unanalyzable files)
   are skipped for stale-entry checks so partial runs never report false positives.

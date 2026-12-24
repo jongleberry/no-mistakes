@@ -19,26 +19,35 @@ impl StaleEntry {
 }
 
 impl CompiledComplexityOptions {
-    /// Where to remove a stale entry, and what to call it.
+    /// Where to remove a stale function entry, and what to call it.
     pub(crate) fn stale_entry(
         &self,
         indexed: &IndexedBaselineEntry,
         baseline_file: Option<&str>,
     ) -> StaleEntry {
-        let entry = &indexed.entry;
-        let index = self.exceptions.iter().position(|exception| {
-            (&exception.file, &exception.symbol) == (&entry.file, &entry.symbol)
-        });
-        let (kind, (file, line)) = match (indexed.source, index) {
-            (BaselineSource::Inline, Some(index)) => (
-                "exceptions",
-                self.config.location("exceptions", index.into()),
-            ),
-            _ => {
-                let file = baseline_file.unwrap_or(&entry.file);
-                ("baseline", (file.to_string(), 1))
-            }
-        };
-        StaleEntry { kind, file, line }
+        if indexed.source == BaselineSource::File {
+            return self.stale_row("entries", indexed, baseline_file);
+        }
+        let (file, line) = self.config.location("exceptions", indexed.index.into());
+        StaleEntry {
+            kind: "exceptions",
+            file,
+            line,
+        }
+    }
+
+    /// The same for a row of one list in the baseline file.
+    pub(crate) fn stale_row(
+        &self,
+        list: &str,
+        indexed: &IndexedBaselineEntry,
+        baseline_file: Option<&str>,
+    ) -> StaleEntry {
+        let line = |locate: &super::BaselineRows| locate(list, indexed.index);
+        StaleEntry {
+            kind: "baseline",
+            file: baseline_file.unwrap_or(&indexed.entry.file).to_string(),
+            line: self.baseline_rows.as_ref().map_or(1, line),
+        }
     }
 }

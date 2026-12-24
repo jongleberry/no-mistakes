@@ -4,6 +4,7 @@ use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 pub const RULE_ID: &str = "complexity";
 pub const DEFAULT_MAX_COMPLEXITY: u32 = 15;
@@ -53,6 +54,9 @@ pub struct CompiledFolderThreshold {
     file_max: Option<u32>,
 }
 
+/// The line of a row in the baseline file, by list name and position.
+pub type BaselineRows = Arc<dyn Fn(&str, usize) -> usize + Send + Sync>;
+
 pub struct CompiledComplexityOptions {
     pub max: u32,
     pub file_max: Option<u32>,
@@ -61,6 +65,7 @@ pub struct CompiledComplexityOptions {
     pub exceptions: Vec<BaselineEntry>,
     pub count_optional_chaining: bool,
     pub config: ConfigEntries,
+    pub baseline_rows: Option<BaselineRows>,
 }
 
 impl CompiledComplexityOptions {
@@ -138,6 +143,7 @@ impl CompiledComplexityOptions {
             exceptions: options.exceptions,
             count_optional_chaining: options.count_optional_chaining,
             config: ConfigEntries::default(),
+            baseline_rows: None,
         })
     }
 

@@ -10,8 +10,8 @@ pub(super) fn reports_reference(
     config: &NoMistakesConfig,
     source: &Path,
 ) -> bool {
-    // Schema paths are collected without per-field origins. Recorded
-    // provenance must not drop them from the root config file.
+    // A `None` origin asks about `source` as a whole: only a root config file
+    // reports the schema paths of the merged config.
     let declared_here = origin
         .and_then(|origin| config.config_provenance.origin(origin))
         .is_some_and(|(path, _)| path == source);

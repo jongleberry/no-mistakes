@@ -26,3 +26,16 @@ export interface Base {
 export interface Extended extends Base {
   page: number;
 }
+
+// Only pattern-types.ts and pattern-types-open.ts import these, each as the
+// annotation of a destructured parameter and nowhere else.
+export interface PatternInput {
+  filter: { order: Direction };
+}
+export type PatternAlias = { filter: { order: Direction } };
+export type PatternMember = 'asc' | 'desc';
+export type PatternObject = { order: Direction };
+export interface OpenPatternInput {
+  filter: { order: string };
+}
+export type OpenPatternMember = string;

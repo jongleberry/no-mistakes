@@ -734,6 +734,10 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   the direct `${options.sort}` was reported. The same holds for a member of an
   element of a parameter: `${table.name}` in `tables.map(...)` was already
   reported, and `const name = table.name` followed by `${name}` now is too. A
+  value from `process.env` or from a query row is now also followed through `||`
+  and through a `let` that is not written again, as in
+  `const schema = process.env.SCHEMA || 'public'` or `let row = result.rows[0]`,
+  followed by `FROM ${schema}.users` or `FROM ${row.name}.users`. A
   check that a later loop undoes is also reported, and so is one that another
   function can undo: it writes the checked value, and a call or an `await` stands
   between the check and the query. A declared type closes a copy only when it

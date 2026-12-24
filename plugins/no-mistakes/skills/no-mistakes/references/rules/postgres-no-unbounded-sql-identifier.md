@@ -527,8 +527,8 @@ supported generated identifier shape, or an explicit trusted helper contract:
   negated test joined with `&&`, and `!(...)` around a joined test prove
   nothing. The proof covers only that branch: a later query, the other branch,
   a query inside a callback created in the branch, and a value assigned again
-  before the query stay unbounded. So does a value that another function
-  assigns anywhere in the file.
+  before the query stay unbounded. When another function assigns the value, the
+  proof lasts only until that function can run, as described above.
 - A value read after an `if` that one branch always leaves with `return` or
   `throw`, up to the end of the same block or `case`, also inside `try` and
   loops. After `if (ALLOWED.has(value)) { ... } else { throw ... }` the value

@@ -151,7 +151,8 @@ pub struct GuardCall {
 #[derive(Debug, Default)]
 pub struct BranchGuards {
     pub tests: Vec<BranchGuard>,
-    /// (function, end) of every call, `new`, `await` and `yield` in it.
+    /// (function, end) of every call, `new`, `await` and `yield` in it, and
+    /// (function, start) of every `for await`.
     pub interruptions: Vec<(Option<CallableId>, u32)>,
     /// The end of each membership call. `has` and `includes` write nothing.
     pub checks: crate::fx::FxHashSet<u32>,

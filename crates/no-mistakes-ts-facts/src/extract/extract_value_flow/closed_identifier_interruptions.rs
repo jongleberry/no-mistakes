@@ -3,8 +3,9 @@
 use super::{GuardPlace, ImportCollector};
 
 impl ImportCollector {
-    /// Notes the end of a call, `new`, `await` or `yield` of this function.
-    /// What stands inside it is evaluated before another function runs.
+    /// Notes the end of a call, `new`, `await` or `yield` of this function:
+    /// what stands inside it is evaluated before another function runs. A
+    /// `for await` is noted at its start, so that its body counts as after it.
     pub fn note_interruption(&mut self, at: u32) {
         if self.collect_identifier_provenance {
             let context = self.current_function_id();

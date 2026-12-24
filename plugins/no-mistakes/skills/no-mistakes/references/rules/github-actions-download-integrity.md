@@ -76,7 +76,8 @@ second command, and one fed on standard input (`wget -i - < <(...)`,
 
 What is read inside a command depends on the step's shell:
 
-- a Bourne shell (`bash`, `sh`, `zsh`, or a runner known to be Linux or macOS
+- a Bourne shell (`bash`, `sh`, `zsh`, one of them started through `env` as in
+  `shell: /usr/bin/env bash {0}`, or a runner known to be Linux or macOS
   with no `shell`): everything above;
 - PowerShell (`pwsh`, `powershell`, or a Windows runner with no `shell`):
   `$(...)` and `-c` scripts. A backtick is an escape there;

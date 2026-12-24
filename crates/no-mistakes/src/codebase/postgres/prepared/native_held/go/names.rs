@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 use tree_sitter::Node;
 
+type Body = Rc<[StmtIr]>;
+
 /// The variable that each hidden name stands for.
 type Names = BTreeMap<String, String>;
 
@@ -49,7 +51,7 @@ pub(super) fn resolve(body: &mut [StmtIr]) {
 struct Resolver {
     /// The deferred bodies by address, before and after. `fallthrough` repeats one in two arms,
     /// which must stay the same body.
-    deferred: BTreeMap<*const StmtIr, (Rc<[StmtIr]>, Rc<[StmtIr]>)>,
+    deferred: BTreeMap<*const StmtIr, (Body, Body)>,
 }
 
 impl Resolver {

@@ -65,7 +65,7 @@ pub(super) fn collect_alter_table(
                         facts
                             .indexes
                             .push(super::indexes::covering_from_index_columns(
-                                &index_table,
+                                &alter.name,
                                 &unique.columns,
                             ));
                     }
@@ -73,7 +73,7 @@ pub(super) fn collect_alter_table(
                         facts
                             .indexes
                             .push(super::indexes::covering_from_index_columns(
-                                &index_table,
+                                &alter.name,
                                 &primary.columns,
                             ));
                     }

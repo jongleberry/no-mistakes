@@ -1,3 +1,4 @@
+use super::super::words::Dialect;
 use crate::run_scripts::{assume_bourne, is_bourne_step};
 use serde_yaml::{Mapping, Value};
 
@@ -6,8 +7,9 @@ pub(super) struct Body<'a> {
     pub(super) step: usize,
     pub(super) script: &'a str,
     pub(super) env: Option<&'a Mapping>,
+    /// How much of the script is read with Bourne nesting and escapes.
+    pub(super) dialect: Dialect,
     pub(super) target: String,
-    pub(super) bourne: bool,
 }
 
 pub(super) fn bodies(action: bool, value: &Value) -> Vec<Body<'_>> {
@@ -27,7 +29,9 @@ pub(super) fn bodies(action: bool, value: &Value) -> Vec<Body<'_>> {
         };
         let shell = default_shell(mapping_get(job, "defaults"))
             .or_else(|| default_shell(value.get("defaults")));
-        push_runs(&scalar_name(id), steps, shell, assume_bourne(job), &mut out);
+        let windows = mapping_get(job, "runs-on").is_some_and(windows_runner);
+        let runner = (assume_bourne(job), windows);
+        push_runs(&scalar_name(id), steps, shell, runner, &mut out);
     }
     out
 }
@@ -49,7 +53,7 @@ fn composite_bodies(value: &Value) -> Vec<Body<'_>> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    push_runs("", steps, None, true, &mut out);
+    push_runs("", steps, None, (true, false), &mut out);
     out
 }
 
@@ -57,7 +61,8 @@ fn push_runs<'a>(
     job: &str,
     steps: &'a [Value],
     default_shell: Option<&str>,
-    assume_bourne: bool,
+    // Without a `shell`: whether to read `env` as Bourne, and a Windows runner.
+    (assume_bourne, windows): (bool, bool),
     out: &mut Vec<Body<'a>>,
 ) {
     for (index, step) in steps.iter().enumerate() {
@@ -83,9 +88,20 @@ fn push_runs<'a>(
             env: mapping_get(step, "env")
                 .and_then(Value::as_mapping)
                 .filter(|_| bourne),
+            dialect: dialect(shell, bourne, windows),
             target,
-            bourne,
         });
+    }
+}
+
+fn dialect(shell: Option<&str>, bourne: bool, windows: bool) -> Dialect {
+    match shell {
+        _ if bourne => Dialect::Bourne,
+        Some(shell) if shell.contains("${{") => Dialect::Unknown,
+        Some(shell) if matches!(program(shell), "pwsh" | "powershell") => Dialect::PowerShell,
+        Some(_) => Dialect::Other,
+        None if windows => Dialect::PowerShell,
+        None => Dialect::AnyRunner,
     }
 }
 
@@ -104,4 +120,22 @@ fn scalar_name(value: &Value) -> String {
 
 fn default_shell(defaults: Option<&Value>) -> Option<&str> {
     defaults?.get("run")?.get("shell")?.as_str()
+}
+
+/// The file name of the program a `shell` template runs, empty when it has none.
+fn program(template: &str) -> &str {
+    let program = template.split_whitespace().next().unwrap_or_default();
+    program.rsplit('/').next().unwrap_or(program)
+}
+
+/// A label that names Windows outright.
+fn windows_runner(labels: &Value) -> bool {
+    if let Some(label) = labels.as_str() {
+        let label = label.to_ascii_lowercase();
+        return label == "windows" || label.starts_with("windows-");
+    }
+    if let Some(labels) = labels.as_sequence() {
+        return labels.iter().any(windows_runner);
+    }
+    labels.get("labels").is_some_and(windows_runner)
 }

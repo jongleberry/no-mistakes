@@ -405,6 +405,22 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
+  now judges a `-p` written after a redirect, such as
+  `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read
+  as a redirect, as Bash reads it, so a port after one is no longer reported.
+- [`github-actions-download-integrity`](rules/github-actions-download-integrity.md)
+  now judges `curl`, `wget` and `downloadHelpers` inside `$(...)`, backticks,
+  `<(...)`, `>(...)` and `-c` scripts. A common new finding is
+  `VERSION=$(curl …)` on a host that is not trusted.
+- `github-actions-run-command-policy`, `github-actions-workflow-script-paths`,
+  `github-actions-env-policy` and `github-actions-no-insta-snapshot-updates` now
+  judge commands behind an option value of `env`, `sudo` or `xargs`, such as
+  `xargs -n 1`, `sudo -Eu ci` and `env -u CI`.
+- `docker-build-secrets` now follows secrets through shell and `env` variables,
+  `github-actions-vitest-project-selection` reads past the options of `nice`,
+  `env`, `sudo` and `time` to `vitest`, and `shellcheck-runner` selects a script
+  by the interpreter its shebang runs, such as `#!/usr/bin/bash`.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its
@@ -488,6 +504,20 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   edges when `relationships` is omitted, so it can now fail on a file that a
   program is started with, for example `spawn("node", ["server/job.mjs"])`.
   Removed `process` edges can also make a finding go away.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in Go
+  can now report a second checkout or an external call when the pool is a struct
+  field or package variable from another file of the package, or a field of a
+  variable with a known struct type. It can also report one after an inner
+  variable with the same name as the pool or its struct. In Go, C#, Swift
+  and Python, a receiver of unknown type is now quiet when its file uses no
+  PostgreSQL driver and no known connection is held. Examples are a rate limiter
+  and a lock. So is a file without a driver that does not parse, and such a C#
+  file with top-level statements. The
+  [skill reference](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-held-client-imported-calls.md#native-pools-go-c-swift-python)
+  lists what counts as a driver. A `no-mistakes-disable` comment for one of
+  these old findings is now unused and can be reported as such; delete it. The
+  [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-driver-proof)
+  has both kinds.
 - [Forbidden dependencies](rules/forbidden-dependencies.md) can now report a
   path through more module references, so `check` can fail. An entry without
   `relationships` follows all of them; an entry with `relationships` follows the
@@ -609,6 +639,21 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- [Locks on written rows](rules/postgres-lock-written-rows-only.md) now
+  follows a helper that calls the transaction directly, as in
+  `await saveOrder(id, query)` with `query` from a transaction factory. `check`
+  can newly fail in these ways:
+  - A lock finding inside the helper was hidden before. Fix the lock.
+  - A new `unanalyzable` appears where there was none, because the helper is now
+    followed to a call where its transaction is not known. One case: the helper
+    is also called inside `withTransaction`, and another caller passes a
+    `beginTransaction()` result from inside a callback given to `retry()`. Open
+    the transaction in the function that calls the helper, here inside that
+    callback.
+  - A saved baseline holds an `unanalyzable` entry for a call that is now
+    followed. The entry is stale: run `check` with `--write-baseline`.
+  - A disable comment for such an `unanalyzable` is now unused. Delete it. With
+    `reportUnusedDisableDirectives: report`, it makes `check` exit 1.
 - [Foreign key indexes](rules/postgres-fk-index.md) are now judged by the schema
   that all migrations leave. A repository can newly fail without a change to its
   configuration:
@@ -662,6 +707,16 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Migration notes
 
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
+  Python, C# and Swift: a handler no longer reports a connection that was
+  checked out before its `try` or `do` when every error of the body left it
+  released. The usual form is an inner handler for the same error type, or an
+  inner `finally`, that releases. A `try` inside a handler or `finally` body
+  still starts with the connection held. With an existing baseline, a
+  suppressed finding of this kind becomes stale and `check` exits 1; run
+  `no-mistakes check --write-baseline` and commit the result. The
+  [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/outer-handler-same-type)
+  holds the quiet form and the forms that stay reported.
 - [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
   more `import()` forms in a story, so some findings go away. Where the rule is
   advisory and uses `baselineRatchet`, the rows for those findings are stale and

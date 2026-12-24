@@ -2,6 +2,8 @@ use crate::shell_words;
 
 pub(crate) use shell_words::Word;
 
+mod wrappers;
+
 pub(super) fn vitest_argv(script: &str) -> Vec<Vec<Word>> {
     shell_words::commands(script)
         .commands
@@ -19,9 +21,9 @@ fn invocation(command: &[Word]) -> Option<Vec<Word>> {
             index += 1;
             continue;
         }
-        if matches!(base, "sudo" | "command" | "time" | "nice" | "nohup" | "env") {
+        if wrappers::is_wrapper(base) {
             index += 1;
-            index = skip_flags(command, index, base == "env");
+            index = skip_flags(command, index, base);
             continue;
         }
         break;
@@ -79,14 +81,14 @@ fn is_shell_keyword(base: &str) -> bool {
     )
 }
 
-fn skip_flags(command: &[Word], mut index: usize, assignments: bool) -> usize {
+fn skip_flags(command: &[Word], mut index: usize, wrapper: &str) -> usize {
     while index < command.len() {
         let text = &command[index].text;
         if text.starts_with('-') {
-            index += 1;
+            index += wrappers::option_words(wrapper, text);
             continue;
         }
-        if assignments && is_assignment(text) {
+        if wrapper == "env" && is_assignment(text) {
             index += 1;
             continue;
         }

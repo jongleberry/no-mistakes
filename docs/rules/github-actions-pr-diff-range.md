@@ -108,6 +108,8 @@ Redirects and their targets (`> changes.diff`, `2>&1`) are not revisions, so
 they do not change how a `git diff` is read. A target that holds a command
 substitution, such as `>"$(date +%s).diff"`, is still counted as an argument, so
 that diff can be read with one revision too many.
+A process substitution target is not read as a command, and its words count as
+arguments too, as in `> >(tee out.diff)`.
 The fetch depth behind a three-dot diff is not judged.
 
 ## Valid example

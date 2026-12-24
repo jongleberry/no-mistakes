@@ -1,5 +1,6 @@
 //! Redirect operators: neither the operator, its file descriptor, nor its
-//! operand is an argument. The operators are those of
+//! operand is an argument, unless the operand is a substitution (see
+//! `runs_a_command`). The operators are those of
 //! `download_integrity::words`, whose scanner is tied to its own command type.
 
 use super::Scan;
@@ -109,8 +110,11 @@ impl Scan {
     }
 }
 
-/// An operand that is a process or command substitution stays as written: the
-/// rules read the command inside it, as in `<<<"$(gh run view)"`.
+/// An operand that is a process or command substitution stays as written. A
+/// command substitution is kept as an argument, so a rule that searches the
+/// words still reads the command inside it, as in `<<<"$(gh run view)"`. A
+/// process substitution is not read as a command: its words stay arguments, so
+/// `> >(tee v.log)` leaves `v.log)` as one.
 fn runs_a_command(word: &str) -> bool {
     word.starts_with("<(")
         || word.starts_with(">(")

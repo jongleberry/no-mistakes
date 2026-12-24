@@ -116,6 +116,15 @@ unresolved object spreads or computed keys that may overwrite fields make the
 callback unsupported. Unsupported opaque callbacks do not supply global setup mocks.
 Repository checks also preserve unnamed Vitest executions independently.
 Explicit Vitest configs do not suppress automatic Jest config discovery.
+`<rootDir>` in a Jest config's `testMatch` and setup files resolves against the
+config's literal `rootDir`, resolved from the config file's folder, the way the
+test planner reads it: plain strings, static template literals, `const` aliases,
+local object spreads, and `__dirname` for the config file's own folder. Without
+a `rootDir` it is the config file's folder. A `rootDir` that cannot be read is
+never guessed: `<rootDir>` patterns are dropped, and the config is reported
+through the shared `unanalyzable` policy when a matcher or setup file uses
+`<rootDir>`; write `rootDir` as a literal string. `preset`, a spread of an
+imported object, and the `jest` key of `package.json` are not read.
 An explicit named policy replaces the recovered project's include/exclude
 matcher while retaining its runner setups. Broad checks include explicit
 project matchers even when their test filenames use custom conventions.

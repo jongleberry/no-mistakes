@@ -375,6 +375,14 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- [`test-no-unmocked-dynamic-imports`](rules/test-no-unmocked-dynamic-imports.md):
+  `<rootDir>` in a Jest config's `testMatch` and setup files now resolves
+  against the config's literal `rootDir` instead of the config file's folder.
+  Tests that Jest runs through such a pattern are newly checked, so `check` can
+  go from exit 0 to exit 1. A `rootDir` that cannot be read is never guessed:
+  `<rootDir>` patterns are dropped, and the config follows the shared
+  `unanalyzable` policy when a matcher or setup file uses `<rootDir>`. Write
+  `rootDir` as a literal string.
 - [`container-image-policy`](rules/container-image-policy.md) can newly report
   more images, so `check` can go from exit 0 to exit 1:
   - The default BuildKit image, `moby/buildkit:buildx-stable-1`, of a plain

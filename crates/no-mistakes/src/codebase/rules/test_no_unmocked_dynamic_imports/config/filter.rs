@@ -104,22 +104,33 @@ fn test_filter_with_targets(
             }
             None => std::fs::read_to_string(&config_file.path)?,
         };
-        let base = config_file.path.parent().unwrap_or(root);
+        let (base, drop_root_dir) =
+            super::root_dir::matcher_base(&config_file.path, &source, root);
+        let base = base.as_path();
         config_includes.extend(super::normalize_matcher_patterns(
             root,
             base,
-            extract_test_property_strings(&source, "include"),
+            super::root_dir::keep_readable(
+                extract_test_property_strings(&source, "include"),
+                drop_root_dir,
+            ),
         ));
         config_includes.extend(super::normalize_matcher_patterns(
             root,
             base,
-            extract_property_strings(&source, "testMatch"),
+            super::root_dir::keep_readable(
+                extract_property_strings(&source, "testMatch"),
+                drop_root_dir,
+            ),
         ));
         include_regex.extend(extract_test_regexes(&source));
         excludes.extend(super::normalize_matcher_patterns(
             root,
             base,
-            extract_test_property_strings(&source, "exclude"),
+            super::root_dir::keep_readable(
+                extract_test_property_strings(&source, "exclude"),
+                drop_root_dir,
+            ),
         ));
     }
     if has_rule_target_includes {

@@ -21,6 +21,7 @@ mod matrix_tests;
 mod precision_tests;
 mod project_paths;
 mod projects;
+pub(crate) mod root_dir;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod spelling_tests;
 mod test_match;

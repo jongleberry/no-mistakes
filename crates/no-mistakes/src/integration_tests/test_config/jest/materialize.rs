@@ -1,5 +1,6 @@
 use super::mapper::{expand_root_dir_in_value, ModuleNameMapperResolver};
 use super::matchers::build_match_globs;
+use super::root_dir::resolve_effective_root_dir;
 use super::JestRawOptions;
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
 use crate::codebase::ts_source::relative_slash_path;
@@ -16,13 +17,6 @@ pub(super) struct MaterializeContext<'a> {
     pub(super) config_dir: &'a Path,
     pub(super) visible_files: Option<&'a PathSet>,
     pub(super) resolver: &'a dyn ImportResolution,
-}
-
-pub(super) fn resolve_effective_root_dir(config_dir: &Path, root_dir: Option<&str>) -> PathBuf {
-    match root_dir {
-        Some(raw) => normalize_path(&config_dir.join(raw)),
-        None => normalize_path(config_dir),
-    }
 }
 
 pub(super) fn inherit_root_options(

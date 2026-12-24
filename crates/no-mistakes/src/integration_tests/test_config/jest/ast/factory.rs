@@ -5,7 +5,7 @@ use oxc_ast::ast::{
 };
 use std::collections::BTreeMap;
 
-pub(super) fn returned_object<'a>(
+pub(crate) fn returned_object<'a>(
     program: &'a Program<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> Option<&'a ObjectExpression<'a>> {

@@ -2,6 +2,7 @@ mod discovery;
 mod filter;
 mod prepared;
 mod project_setups;
+mod root_dir;
 mod rule_targets;
 mod runner_catalog;
 mod runner_demand;
@@ -23,6 +24,18 @@ pub(super) use project_setups::{
 };
 
 pub(crate) use runner_demand::{needs_playwright_configs, needs_vitest_configs};
+
+/// One finding for each Jest config whose `rootDir` cannot be read while a
+/// matcher or setup file uses `<rootDir>`.
+pub(super) fn unreadable_root_dir_findings(
+    root: &Path,
+    config: &NoMistakesConfig,
+    visible_files: &[PathBuf],
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> Vec<crate::codebase::rules::RuleFinding> {
+    let config_files = discovery::config_files_from_visible(root, config, visible_files);
+    root_dir::unreadable_findings(root, &config_files, sources)
+}
 
 pub use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::ConfigSetupData;
 fn precompute_setup_data_from_config_files_from_visible(
@@ -80,12 +93,21 @@ fn precompute_setup_data_from_config_files_inner(
             .to_string(),
             None => std::fs::read_to_string(&config_file.path)?,
         };
-        let base = config_file.path.parent().unwrap_or(root);
-        let includes = normalize_matcher_patterns(root, base, config_file.includes(&source));
+        let (base, drop_root_dir) =
+            root_dir::matcher_base(&config_file.path, &source, root);
+        let base = base.as_path();
+        let includes = normalize_matcher_patterns(
+            root,
+            base,
+            root_dir::keep_readable(config_file.includes(&source), drop_root_dir),
+        );
         let excludes = normalize_matcher_patterns(
             root,
             base,
-            extract_test_property_strings(&source, "exclude"),
+            root_dir::keep_readable(
+                extract_test_property_strings(&source, "exclude"),
+                drop_root_dir,
+            ),
         );
         let filter = TestFilter {
             alternatives: Vec::new(),
@@ -132,12 +154,12 @@ fn setup_files_from_configs_inner(
             }
             None => std::fs::read_to_string(&config_file)?,
         };
-        let base = config_file.parent().unwrap_or(root);
+        let (base, drop_root_dir) = root_dir::matcher_base(&config_file, &source, root);
         let mut setups = extract_test_property_strings(&source, "setupFiles");
         setups.extend(extract_property_strings(&source, "setupFiles"));
         setups.extend(extract_property_strings(&source, "setupFilesAfterEnv"));
-        for setup in setups {
-            let path = resolve_setup_file(base, &setup);
+        for setup in root_dir::keep_readable(setups, drop_root_dir) {
+            let path = resolve_setup_file(&base, &setup);
             let path = crate::codebase::ts_resolver::normalize_path(&path);
             if visible_files.map_or_else(|| path.exists(), |visible| visible.contains(&path)) {
                 files.push(path);

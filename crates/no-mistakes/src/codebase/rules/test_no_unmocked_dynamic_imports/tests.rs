@@ -16,6 +16,7 @@ mod conditional_requires;
 mod eager_switch_bigint;
 mod effort_suppression;
 mod imported_helpers;
+mod jest_root_dir;
 mod legacy_errors;
 mod mock_cut;
 mod mock_specifiers;

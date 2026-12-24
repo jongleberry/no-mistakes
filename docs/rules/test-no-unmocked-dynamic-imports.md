@@ -28,6 +28,11 @@ Scoping the rule to a project limits which tests it checks. Production files of
 that project stay production files, for this rule and for every other rule and
 command.
 
+`<rootDir>` in a Jest config's matchers resolves against the config's literal
+`rootDir`, as Jest resolves it. A `rootDir` that cannot be read is never
+guessed: it follows the rule's `unanalyzable` option when a pattern uses
+`<rootDir>`.
+
 ## Valid example
 
 ```ts

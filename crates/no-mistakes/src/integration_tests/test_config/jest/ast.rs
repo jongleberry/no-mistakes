@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod display;
 mod setup;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
-mod factory;
+pub(super) mod factory;
 mod patterns;
 mod spreads;
 use display::extract_display_name;
@@ -112,16 +112,14 @@ fn apply_property(
     match key {
         "displayName" => options.display_name = extract_display_name(value, bindings, source),
         "rootDir" => {
-            options.root_dir = match value {
-                Expression::Identifier(id) if id.name == "__dirname" => Some(".".into()),
-                _ => shared::optional_string(value, source).or_else(|| {
+            options.root_dir =
+                super::root_dir::evaluate_root_dir_value(value, source).or_else(|| {
                     record_unresolved_jest_config(
                         path,
                         line_number(source, value.span().start) as u32,
                     );
                     None
-                }),
-            };
+                });
         }
         "roots" => {
             options.roots = extract_string_array(value, bindings, source, "roots")

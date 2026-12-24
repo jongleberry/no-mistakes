@@ -1378,6 +1378,7 @@
     {"file":"crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/tests/eager_switch_bigint.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/tests/effort_suppression.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/tests/imported_helpers.rs","check":"test-location","target":null},
+    {"file":"crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/tests/jest_root_dir.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/tests/legacy_errors.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/tests/mock_cut.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/tests/mock_specifiers.rs","check":"test-location","target":null},

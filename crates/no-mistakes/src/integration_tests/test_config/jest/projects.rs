@@ -1,8 +1,7 @@
 use super::mapper::{expand_root_dir_in_value, slash_path};
-use super::materialize::{
-    inherit_root_options, materialize_project, resolve_effective_root_dir, MaterializeContext,
-};
+use super::materialize::{inherit_root_options, materialize_project, MaterializeContext};
 use super::project_paths::resolve_project_path_configs;
+use super::root_dir::resolve_effective_root_dir;
 use super::{parse_config, JestProjectEntry, JestRawOptions, ParentConfig};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;

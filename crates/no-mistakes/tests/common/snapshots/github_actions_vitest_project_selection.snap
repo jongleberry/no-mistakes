@@ -369,6 +369,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/widgets.yml",
+          "line": 16,
+          "message": ".github/workflows/widgets.yml:16: job `unit` step 10 narrows Vitest project `widgets` with positional test file `src/bell.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: sudo -Bu ci vitest run --project widgets src/bell.test.ts",
+          "target": "src/bell.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 17,
+          "message": ".github/workflows/widgets.yml:17: job `unit` step 11 narrows Vitest project `widgets` with positional test file `src/no-update.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: sudo -Nu ci vitest run --project widgets src/no-update.test.ts",
+          "target": "src/no-update.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 18,
+          "message": ".github/workflows/widgets.yml:18: job `unit` step 12 narrows Vitest project `widgets` with positional test file `src/quiet.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: /usr/bin/time -qo timing.txt vitest run --project widgets src/quiet.test.ts",
+          "target": "src/quiet.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
           "line": 7,
           "message": ".github/workflows/widgets.yml:7: job `unit` step 1 narrows Vitest project `widgets` with positional test file `src/plain.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
           "rule": "github-actions-vitest-project-selection",

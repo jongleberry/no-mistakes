@@ -102,6 +102,10 @@ pub(crate) fn bfs_path_find(
 
         if let Some(neighbors) = graph.dependents_of_node(&current) {
             for (neighbor, kind) in neighbors {
+                // A re-export link counts only when its file is what changed.
+                if *kind == EdgeKind::RustReexport && current != *start {
+                    continue;
+                }
                 if owner_widened_files.contains(&current)
                     && !owner_widened_neighbor_allowed(
                         root,

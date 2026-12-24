@@ -84,6 +84,10 @@ pub(super) fn product_item(item: &syn::Item) -> bool {
         Item::Struct(i) => &i.attrs,
         Item::Trait(i) => &i.attrs,
         Item::Type(i) => &i.attrs,
+        Item::Use(i) => &i.attrs,
+        Item::Macro(i) => &i.attrs,
+        Item::Union(i) => &i.attrs,
+        Item::ExternCrate(i) => &i.attrs,
         _ => &[],
     };
     !attributes.iter().any(|attribute| {

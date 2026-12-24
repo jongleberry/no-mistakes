@@ -82,12 +82,19 @@ impl<'a> Resolver<'a, '_> {
         suffix: &[String],
         aliases_left: usize,
     ) {
+        // Imports that name themselves would expand again for every rival at
+        // every alias step, so a name is expanded once on a path.
+        let key = (module.clone(), name.to_string());
+        if !self.plan_mode || !self.expanding.borrow_mut().insert(key.clone()) {
+            return;
+        }
         for binding in self.modules.bindings_named(module, name) {
             let target = self.resolve_binding(module.clone(), binding, suffix, aliases_left);
             if let Some(target) = target {
                 self.targets.borrow_mut().push(target.file);
             }
         }
+        self.expanding.borrow_mut().remove(&key);
     }
 
     /// Records what the glob imports of `module` bring in under the first of
@@ -99,7 +106,7 @@ impl<'a> Resolver<'a, '_> {
         segments: &[String],
         aliases_left: usize,
     ) -> bool {
-        let Some(left) = aliases_left.checked_sub(1) else {
+        let Some(left) = aliases_left.checked_sub(1).filter(|_| self.plan_mode) else {
             return false;
         };
         let (Some(name), Some((_, parsed))) =

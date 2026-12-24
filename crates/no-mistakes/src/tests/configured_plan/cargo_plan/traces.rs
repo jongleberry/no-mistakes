@@ -121,7 +121,7 @@ pub(super) fn collect_traced_changed_files<'a>(
             .filter(|(_, test)| test.reasons.iter().any(|r| r.changed_file == rel))
             .map(|(path, _)| path.clone())
             .collect();
-        for package in proof::untested_binaries(facts, graph, file, &reached) {
+        for package in proof::untested_binaries(facts, proof.users(file), file, &reached) {
             if facts.owner(file) != Some(package.as_path()) {
                 other_binaries
                     .entry(file.clone())

@@ -13,13 +13,19 @@ impl RustTestFacts {
     /// Whether `path` is a test itself, so selecting it covers its own change.
     /// A source file with inline tests is not.
     pub fn is_test_file(&self, path: &Path) -> bool {
-        self.explicit_test(path)
-            || self.test_only_module(path)
-            || self.test_module_targets.get(path).is_some_and(|targets| {
-                targets
+        if self.test_only_module(path) {
+            return true;
+        }
+        let targets = self.test_module_targets.get(path);
+        let targets = targets.map_or(&[][..], Vec::as_slice);
+        // A file that a library or binary also builds is source, however a
+        // test mounts it.
+        let product = |flag| matches!(flag, "--lib" | "--bin");
+        !targets.iter().any(|t| product(t.target_flag))
+            && (self.explicit_test(path)
+                || targets
                     .iter()
-                    .any(|t| matches!(t.target_flag, "--test" | "--bench" | "--example"))
-            })
+                    .any(|t| matches!(t.target_flag, "--test" | "--bench" | "--example")))
     }
 
     /// Whether `path` is source code that also carries tests. Selecting those
@@ -51,6 +57,21 @@ impl RustTestFacts {
                     .iter()
                     .all(|t| matches!(t.target_flag, "--lib" | "--bin") && t.package_dir == package)
         })
+    }
+
+    /// Whether the integration test `test` compiles its own copy of `file`,
+    /// as `#[path]` does. It then tests that copy, not the code other files use.
+    pub fn mounts(&self, test: &Path, file: &Path) -> bool {
+        let of = |path| self.test_module_targets.get(path).into_iter().flatten();
+        test != file
+            && of(test).any(|a| {
+                a.target_flag == "--test"
+                    && of(file).any(|b| {
+                        b.target_flag == a.target_flag
+                            && b.target_name == a.target_name
+                            && b.package_dir == a.package_dir
+                    })
+            })
     }
 
     /// The package whose binary starts at `path`.

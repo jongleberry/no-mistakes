@@ -1,0 +1,1950 @@
+---
+source: crates/no-mistakes/tests/cargo_plan_snapshot.rs
+expression: report.concat()
+---
+alias Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `Cargo.toml` manifest changed
+alias src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2
+alias tests/a.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2
+alias tests/b.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2
+auto-bin Cargo.toml
+  --manifest-path Cargo.toml -p tool --bin main
+  --manifest-path Cargo.toml -p tool --test smoke
+  reason: `Cargo.toml` manifest changed
+auto-bin src/bin/checks/mod.rs
+  --manifest-path Cargo.toml -p tool --bin main -- checks::
+auto-bin src/bin/main.rs
+  --manifest-path Cargo.toml -p tool --bin main
+  --manifest-path Cargo.toml -p tool --test smoke
+  reason: `src/bin/main.rs` is reached only by unit tests, in a package with integration tests
+auto-bin tests/smoke.rs
+  --manifest-path Cargo.toml -p tool --test smoke
+auto-main Cargo.toml
+  --manifest-path Cargo.toml -p tool --bin tool
+  --manifest-path Cargo.toml -p tool --test smoke
+  reason: `Cargo.toml` manifest changed
+auto-main src/checks.rs
+  --manifest-path Cargo.toml -p tool --bin tool -- checks::
+auto-main src/main.rs
+  --manifest-path Cargo.toml -p tool --bin tool
+  --manifest-path Cargo.toml -p tool --test smoke
+  reason: `src/main.rs` is reached only by unit tests, in a package with integration tests
+auto-main tests/smoke.rs
+  --manifest-path Cargo.toml -p tool --test smoke
+bench-roots Cargo.toml
+  --manifest-path Cargo.toml -p subject --bench measure
+  --manifest-path Cargo.toml -p subject --bench shared
+  --manifest-path Cargo.toml -p subject --test smoke
+  reason: `Cargo.toml` manifest changed
+bench-roots benches/measure.rs
+  --manifest-path Cargo.toml -p subject --bench measure
+bench-roots tests/smoke.rs
+  --manifest-path Cargo.toml -p subject --bench shared
+  --manifest-path Cargo.toml -p subject --test smoke
+bounded-reader Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test joins
+  --manifest-path Cargo.toml -p subject --test opaque
+  --manifest-path Cargo.toml -p subject --test other_paths
+  reason: `Cargo.toml` manifest changed
+bounded-reader src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test joins
+  --manifest-path Cargo.toml -p subject --test opaque
+  --manifest-path Cargo.toml -p subject --test other_paths
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+bounded-reader tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test joins
+  --manifest-path Cargo.toml -p subject --test opaque
+  --manifest-path Cargo.toml -p subject --test other_paths
+  reason: `tests/joins.rs` has an unresolved fixture read at line 4
+bounded-reader tests/joins.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test joins
+  --manifest-path Cargo.toml -p subject --test opaque
+  --manifest-path Cargo.toml -p subject --test other_paths
+  reason: `tests/joins.rs` has an unresolved fixture read at line 4
+bounded-reader tests/opaque.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test joins
+  --manifest-path Cargo.toml -p subject --test opaque
+  --manifest-path Cargo.toml -p subject --test other_paths
+  reason: `tests/opaque.rs` has an unresolved fixture read at line 4
+bounded-reader tests/other_paths.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test joins
+  --manifest-path Cargo.toml -p subject --test opaque
+  --manifest-path Cargo.toml -p subject --test other_paths
+  reason: `tests/other_paths.rs` has an unresolved fixture read at line 10
+cargo-external-targets Cargo.toml
+  --manifest-path a/Cargo.toml -p declaring-a --test a-shared
+  --manifest-path a/Cargo.toml -p declaring-a --test foreign
+  --manifest-path a/Cargo.toml -p declaring-a --test unusual
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+cargo-external-targets a/Cargo.toml
+  --manifest-path a/Cargo.toml -p declaring-a --test a-shared
+  --manifest-path a/Cargo.toml -p declaring-a --test foreign
+  --manifest-path a/Cargo.toml -p declaring-a --test unusual
+  reason: `a/Cargo.toml` manifest changed
+cargo-external-targets a/src/lib.rs
+  --manifest-path a/Cargo.toml -p declaring-a --test a-shared
+  --manifest-path a/Cargo.toml -p declaring-a --test foreign
+  --manifest-path a/Cargo.toml -p declaring-a --test unusual
+  reason: `a/src/lib.rs` did not trace to any specific Cargo test
+cargo-external-targets b/Cargo.toml
+  --manifest-path a/Cargo.toml -p declaring-a --test a-shared
+  --manifest-path a/Cargo.toml -p declaring-a --test foreign
+  --manifest-path a/Cargo.toml -p declaring-a --test unusual
+  reason: `b/Cargo.toml` affects Cargo workspace dependencies
+cargo-external-targets b/src/lib.rs
+cargo-external-targets b/tests/physical.rs
+  --manifest-path a/Cargo.toml -p declaring-a --test foreign
+cargo-external-targets shared/entry.rs
+  --manifest-path a/Cargo.toml -p declaring-a --test unusual
+cargo-external-targets shared/helper.rs
+cargo-external-targets shared/tests/disabled.rs
+cargo-external-targets shared/tests/feature.rs
+cargo-external-targets shared/tests/smoke.rs
+  --manifest-path a/Cargo.toml -p declaring-a --test a-shared
+cargo-external-targets shared/tests/unrelated.rs
+cfg-reader Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `Cargo.toml` manifest changed
+cfg-reader src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 1
+cfg-reader tests/exact.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 1
+conditional-bins Cargo.toml
+  --manifest-path Cargo.toml -p forward-bins
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+conditional-bins hidden/Cargo.toml
+  --manifest-path Cargo.toml -p forward-bins
+  reason: `hidden/Cargo.toml` affects Cargo workspace dependencies
+conditional-bins hidden/src/lib.rs
+  --manifest-path Cargo.toml -p forward-bins --bin explicit
+conditional-bins image/Cargo.toml
+  --manifest-path Cargo.toml -p forward-bins
+  reason: `image/Cargo.toml` affects Cargo workspace dependencies
+conditional-bins image/src/lib.rs
+  --manifest-path Cargo.toml -p forward-bins
+conditional-bins src/bin/disabled.rs
+  --manifest-path Cargo.toml -p forward-bins
+  reason: `src/bin/disabled.rs` did not trace to a Cargo test outside its own inline tests
+conditional-bins src/bin/enabled.rs
+  --manifest-path Cargo.toml -p forward-bins
+  reason: `src/bin/enabled.rs` did not trace to a Cargo test outside its own inline tests
+conditional-bins src/bin/explicit.rs
+  --manifest-path Cargo.toml -p forward-bins
+  reason: `src/bin/explicit.rs` did not trace to a Cargo test outside its own inline tests
+conditional-bins weak/Cargo.toml
+  --manifest-path Cargo.toml -p forward-bins
+  reason: `weak/Cargo.toml` affects Cargo workspace dependencies
+conditional-bins weak/src/lib.rs
+conditional-forward Cargo.toml
+  --manifest-path Cargo.toml -p optional-deps
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+conditional-forward hidden/Cargo.toml
+  --manifest-path Cargo.toml -p optional-deps
+  reason: `hidden/Cargo.toml` affects Cargo workspace dependencies
+conditional-forward hidden/src/lib.rs
+  --manifest-path Cargo.toml -p optional-deps --test explicit
+conditional-forward image/Cargo.toml
+  --manifest-path Cargo.toml -p optional-deps
+  reason: `image/Cargo.toml` affects Cargo workspace dependencies
+conditional-forward image/src/lib.rs
+  --manifest-path Cargo.toml -p optional-deps
+conditional-forward tests/disabled.rs
+conditional-forward tests/enabled.rs
+  --manifest-path Cargo.toml -p optional-deps
+conditional-forward tests/explicit.rs
+  --manifest-path Cargo.toml -p optional-deps --test explicit
+conditional-forward weak/Cargo.toml
+  --manifest-path Cargo.toml -p optional-deps
+  reason: `weak/Cargo.toml` affects Cargo workspace dependencies
+conditional-forward weak/src/lib.rs
+config-both Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+config-both reader/Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `reader/Cargo.toml` affects Cargo workspace dependencies
+config-both reader/src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `reader/src/lib.rs` has an unresolved fixture read at line 2; no configured Cargo package owns it, so the configured Cargo suite is selected
+config-both tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+config-both tests/indirect.rs
+  --manifest-path Cargo.toml -p subject --test indirect
+config-home Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+config-home reader/Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `reader/Cargo.toml` affects Cargo workspace dependencies
+config-home reader/src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `reader/src/lib.rs` has an unresolved fixture read at line 2; no configured Cargo package owns it, so the configured Cargo suite is selected
+config-home tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+config-home tests/indirect.rs
+  --manifest-path Cargo.toml -p subject --test indirect
+config-patch Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+config-patch reader/Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `reader/Cargo.toml` affects Cargo workspace dependencies
+config-patch reader/src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `reader/src/lib.rs` has an unresolved fixture read at line 2; no configured Cargo package owns it, so the configured Cargo suite is selected
+config-patch tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `reader/src/lib.rs` has an unresolved fixture read at line 2; no configured Cargo package owns it, so the configured Cargo suite is selected
+config-patch tests/indirect.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `reader/src/lib.rs` has an unresolved fixture read at line 2; no configured Cargo package owns it, so the configured Cargo suite is selected
+constructors Cargo.toml
+  --manifest-path Cargo.toml -p constructors --test computed
+  --manifest-path Cargo.toml -p constructors --test literal
+  --manifest-path Cargo.toml -p constructors --test plain
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+constructors tests/computed.rs
+  --manifest-path Cargo.toml -p constructors --test computed
+  --manifest-path Cargo.toml -p constructors --test literal
+  --manifest-path Cargo.toml -p constructors --test plain
+  reason: `tests/computed.rs` has an unresolved fixture read at line 6
+constructors tests/helpers/mod.rs
+  --manifest-path Cargo.toml -p constructors --test computed
+  --manifest-path Cargo.toml -p constructors --test literal
+  --manifest-path Cargo.toml -p constructors --test plain
+  reason: `tests/helpers/mod.rs` has an unresolved fixture read at line 2
+constructors tests/literal.rs
+  --manifest-path Cargo.toml -p constructors --test computed
+  --manifest-path Cargo.toml -p constructors --test literal
+  --manifest-path Cargo.toml -p constructors --test plain
+  reason: `tests/literal.rs` has an unresolved fixture read at line 5
+constructors tests/plain.rs
+  --manifest-path Cargo.toml -p constructors --test computed
+  --manifest-path Cargo.toml -p constructors --test literal
+  --manifest-path Cargo.toml -p constructors --test plain
+  reason: `tests/computed.rs` has an unresolved fixture read at line 6
+custom-include Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `Cargo.toml` manifest changed
+custom-include src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `src/lib.rs` has an unresolved fixture read at line 3
+custom-include tests/exact.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `src/lib.rs` has an unresolved fixture read at line 3
+disabled-reader Cargo.toml
+  --manifest-path a/Cargo.toml -p reader --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+disabled-reader a/Cargo.toml
+  --manifest-path a/Cargo.toml -p reader --test smoke
+  reason: `a/Cargo.toml` manifest changed
+disabled-reader shared/tests/disabled.rs
+  --manifest-path a/Cargo.toml -p reader --test smoke
+disabled-reader shared/tests/smoke.rs
+  --manifest-path a/Cargo.toml -p reader --test smoke
+dynamic-root Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `Cargo.toml` manifest changed
+dynamic-root src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+dynamic-root tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `tests/opaque.rs` has an unresolved fixture read at line 4
+dynamic-root tests/opaque.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `tests/opaque.rs` has an unresolved fixture read at line 4
+excluded-disabled-reader Cargo.toml
+  --manifest-path a/Cargo.toml -p reader --test health
+  --manifest-path a/Cargo.toml -p reader --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+excluded-disabled-reader a/Cargo.toml
+  --manifest-path a/Cargo.toml -p reader --test health
+  --manifest-path a/Cargo.toml -p reader --test smoke
+  reason: `a/Cargo.toml` manifest changed
+excluded-disabled-reader a/src/lib.rs
+  --manifest-path a/Cargo.toml -p reader --test health
+excluded-disabled-reader shared/tests/disabled.rs
+  --manifest-path a/Cargo.toml -p reader --test smoke
+excluded-disabled-reader shared/tests/health.rs
+  --manifest-path a/Cargo.toml -p reader --test health
+excluded-disabled-reader shared/tests/mixed.rs
+  --manifest-path a/Cargo.toml -p reader --test health
+  --manifest-path a/Cargo.toml -p reader --test smoke
+excluded-disabled-reader shared/tests/smoke.rs
+  --manifest-path a/Cargo.toml -p reader --test smoke
+excluded-disabled-reader shared/tests/smoke/child.rs
+  --manifest-path a/Cargo.toml -p reader --test smoke -- child::
+feature Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `Cargo.toml` manifest changed
+feature src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `src/lib.rs` did not trace to a Cargo test outside its own inline tests
+feature tests/a.rs
+  --manifest-path Cargo.toml -p subject --test a
+feature tests/b.rs
+  --manifest-path Cargo.toml -p subject --test b
+filter-precision Cargo.toml
+  --manifest-path Cargo.toml -p subject --test other_suite
+  --manifest-path Cargo.toml -p subject --test suite
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+filter-precision tests/other_suite.rs
+  --manifest-path Cargo.toml -p subject --test other_suite
+filter-precision tests/suite/disjoint.rs
+  --manifest-path Cargo.toml -p subject --test suite -- disjoint::
+filter-precision tests/suite/first.rs
+  --manifest-path Cargo.toml -p subject --test suite -- --exact first::case
+filter-precision tests/suite/main.rs
+  --manifest-path Cargo.toml -p subject --test suite
+filter-precision tests/suite/outer/alternate.rs
+  --manifest-path Cargo.toml -p subject --test suite -- outer::
+filter-precision tests/suite/outer/redirected.rs
+  --manifest-path Cargo.toml -p subject --test suite -- outer::
+filter-precision tests/suite/outer/selected.rs
+  --manifest-path Cargo.toml -p subject --test suite -- --exact outer::selected::case
+filter-precision tests/suite/oversized.rs
+  --manifest-path Cargo.toml -p subject --test suite -- oversized::
+filter-precision tests/suite/uncertain.rs
+  --manifest-path Cargo.toml -p subject --test suite -- uncertain::
+filter-precision tests/suite/unicode_module.rs
+  --manifest-path Cargo.toml -p subject --test suite
+filter-precision tests/suite/unicode_spelling.rs
+  --manifest-path Cargo.toml -p subject --test suite -- unicode_spelling::
+fixture Cargo.toml
+  --manifest-path crates/app/Cargo.toml -p app --test suite
+  --manifest-path crates/core/Cargo.toml -p core --lib
+  --manifest-path crates/proc_ext/Cargo.toml -p proc_ext --lib
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+fixture crates/app/Cargo.toml
+  --manifest-path crates/app/Cargo.toml -p app --test suite
+  reason: `crates/app/Cargo.toml` manifest changed
+fixture crates/app/build.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite
+  reason: `crates/app/build.rs` requires dependent crate rebuild
+fixture crates/app/src/lib.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite -E test(/^sub_b::/)
+fixture crates/app/src/unreferenced.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite
+  reason: `crates/app/src/unreferenced.rs` did not trace to any specific Cargo test
+fixture crates/app/tests/common/mod.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite -E test(/^sub_a::/)
+fixture crates/app/tests/shared_root.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite -E test(/^shared_root::/)
+fixture crates/app/tests/sub_a.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite -E test(/^sub_a::/)
+fixture crates/app/tests/sub_b.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite -E test(/^sub_b::/)
+fixture crates/app/tests/sub_fixture.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite -E test(/^sub_fixture::/)
+fixture crates/app/tests/suite.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite
+fixture crates/core/Cargo.toml
+  --manifest-path crates/app/Cargo.toml -p app --test suite
+  --manifest-path crates/core/Cargo.toml -p core --lib
+  reason: `crates/core/Cargo.toml` manifest changed
+fixture crates/core/src/alpha.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite -E test(/^sub_a::/)
+  --manifest-path crates/core/Cargo.toml -p core --lib -E test(/^alpha::tests::/)
+fixture crates/core/src/beta.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite -E test(/^sub_b::/)
+  --manifest-path crates/core/Cargo.toml -p core --lib -E test(/^beta::tests::/)
+fixture crates/core/src/beta/tests.rs
+  --manifest-path crates/core/Cargo.toml -p core --lib -E test(/^beta::tests::/)
+fixture crates/core/src/broken.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite
+  --manifest-path crates/core/Cargo.toml -p core --lib
+  reason: `crates/core/src/broken.rs` could not be parsed statically at line 1
+fixture crates/core/src/exported_macros.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite
+  --manifest-path crates/core/Cargo.toml -p core --lib
+  reason: `crates/core/src/exported_macros.rs` requires dependent crate rebuild
+fixture crates/core/src/lib.rs
+  --manifest-path crates/core/Cargo.toml -p core --lib
+  reason: `crates/core/src/lib.rs` did not trace to any specific Cargo test
+fixture crates/core/src/macros.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite
+  --manifest-path crates/core/Cargo.toml -p core --lib
+  reason: `crates/core/src/macros.rs` defines a macro at line 1
+fixture crates/proc_ext/Cargo.toml
+  --manifest-path crates/app/Cargo.toml -p app --test suite
+  --manifest-path crates/proc_ext/Cargo.toml -p proc_ext --lib
+  reason: `crates/proc_ext/Cargo.toml` manifest changed
+fixture crates/proc_ext/src/lib.rs
+  --manifest-path crates/app/Cargo.toml -p app --test suite
+  --manifest-path crates/proc_ext/Cargo.toml -p proc_ext --lib
+  reason: `crates/proc_ext/src/lib.rs` requires dependent crate rebuild
+format-arguments Cargo.toml
+  --manifest-path Cargo.toml -p subject --test render
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+format-arguments src/lib.rs
+  --manifest-path Cargo.toml -p subject --test render
+format-arguments tests/render.rs
+  --manifest-path Cargo.toml -p subject --test render
+format-arguments tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test unrelated
+format-conditional Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `Cargo.toml` manifest changed
+format-conditional src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `src/lib.rs` requires dependent crate rebuild
+format-conditional tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 6
+format-conditional tests/render.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 6
+format-disjoint Cargo.toml
+  --manifest-path Cargo.toml -p subject --test render
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+format-disjoint src/lib.rs
+  --manifest-path Cargo.toml -p subject --test render
+format-disjoint tests/render.rs
+  --manifest-path Cargo.toml -p subject --test render
+format-disjoint tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test render
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/unrelated.rs` defines a macro at line 1
+format-excluded Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `Cargo.toml` manifest changed
+format-excluded src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `src/lib.rs` requires dependent crate rebuild
+format-excluded tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+format-excluded tests/render.rs
+  --manifest-path Cargo.toml -p subject --test render
+format-imported Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `Cargo.toml` manifest changed
+format-imported src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `src/lib.rs` requires dependent crate rebuild
+format-imported tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 6
+format-imported tests/render.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 6
+format-inherited Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+format-inherited src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/render/child.rs` contains a macro invocation Cargo cannot judge statically at line 3
+format-inherited tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/render/child.rs` contains a macro invocation Cargo cannot judge statically at line 3
+format-inherited tests/render/child.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/render/child.rs` contains a macro invocation Cargo cannot judge statically at line 3
+format-inherited tests/render/main.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/render/main.rs` defines a macro at line 1
+format-inherited tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/render/child.rs` contains a macro invocation Cargo cannot judge statically at line 3
+format-reader Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `Cargo.toml` manifest changed
+format-reader src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `tests/opaque.rs` contains a macro invocation Cargo cannot judge statically at line 4
+format-reader tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `tests/opaque.rs` contains a macro invocation Cargo cannot judge statically at line 4
+format-reader tests/opaque.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `tests/opaque.rs` contains a macro invocation Cargo cannot judge statically at line 4
+format-shadow Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+format-shadow src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+format-shadow tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+format-shadow tests/render.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+format-shadow tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+forward-bins Cargo.toml
+  --manifest-path Cargo.toml -p forward-bins --bin enabled
+  --manifest-path Cargo.toml -p forward-bins --bin explicit
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+forward-bins hidden/Cargo.toml
+  --manifest-path Cargo.toml -p forward-bins --bin enabled
+  --manifest-path Cargo.toml -p forward-bins --bin explicit
+  reason: `hidden/Cargo.toml` affects Cargo workspace dependencies
+forward-bins hidden/src/lib.rs
+  --manifest-path Cargo.toml -p forward-bins --bin explicit
+forward-bins image/Cargo.toml
+  --manifest-path Cargo.toml -p forward-bins --bin enabled
+  --manifest-path Cargo.toml -p forward-bins --bin explicit
+  reason: `image/Cargo.toml` affects Cargo workspace dependencies
+forward-bins image/src/lib.rs
+  --manifest-path Cargo.toml -p forward-bins --bin enabled
+forward-bins src/bin/disabled.rs
+  --manifest-path Cargo.toml -p forward-bins --bin enabled
+  --manifest-path Cargo.toml -p forward-bins --bin explicit
+  reason: `src/bin/disabled.rs` did not trace to a Cargo test outside its own inline tests
+forward-bins src/bin/enabled.rs
+  --manifest-path Cargo.toml -p forward-bins --bin enabled
+  --manifest-path Cargo.toml -p forward-bins --bin explicit
+  reason: `src/bin/enabled.rs` did not trace to a Cargo test outside its own inline tests
+forward-bins src/bin/explicit.rs
+  --manifest-path Cargo.toml -p forward-bins --bin enabled
+  --manifest-path Cargo.toml -p forward-bins --bin explicit
+  reason: `src/bin/explicit.rs` did not trace to a Cargo test outside its own inline tests
+forward-bins weak/Cargo.toml
+  --manifest-path Cargo.toml -p forward-bins --bin enabled
+  --manifest-path Cargo.toml -p forward-bins --bin explicit
+  reason: `weak/Cargo.toml` affects Cargo workspace dependencies
+forward-bins weak/src/lib.rs
+forward-extras Cargo.toml
+  --manifest-path Cargo.toml -p forward-extras --bench enabled
+  --manifest-path Cargo.toml -p forward-extras --bench explicit
+  --manifest-path Cargo.toml -p forward-extras --example enabled
+  --manifest-path Cargo.toml -p forward-extras --example explicit
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+forward-extras benches/disabled.rs
+  --manifest-path Cargo.toml -p forward-extras --bench enabled
+  --manifest-path Cargo.toml -p forward-extras --bench explicit
+  --manifest-path Cargo.toml -p forward-extras --example enabled
+  --manifest-path Cargo.toml -p forward-extras --example explicit
+  reason: `benches/disabled.rs` did not trace to any specific Cargo test
+forward-extras benches/enabled.rs
+  --manifest-path Cargo.toml -p forward-extras --bench enabled
+forward-extras benches/explicit.rs
+  --manifest-path Cargo.toml -p forward-extras --bench explicit
+forward-extras examples/disabled.rs
+  --manifest-path Cargo.toml -p forward-extras --bench enabled
+  --manifest-path Cargo.toml -p forward-extras --bench explicit
+  --manifest-path Cargo.toml -p forward-extras --example enabled
+  --manifest-path Cargo.toml -p forward-extras --example explicit
+  reason: `examples/disabled.rs` did not trace to a Cargo test outside its own inline tests
+forward-extras examples/enabled.rs
+  --manifest-path Cargo.toml -p forward-extras --example enabled
+forward-extras examples/explicit.rs
+  --manifest-path Cargo.toml -p forward-extras --example explicit
+forward-extras hidden/Cargo.toml
+  --manifest-path Cargo.toml -p forward-extras --bench enabled
+  --manifest-path Cargo.toml -p forward-extras --bench explicit
+  --manifest-path Cargo.toml -p forward-extras --example enabled
+  --manifest-path Cargo.toml -p forward-extras --example explicit
+  reason: `hidden/Cargo.toml` affects Cargo workspace dependencies
+forward-extras hidden/src/lib.rs
+  --manifest-path Cargo.toml -p forward-extras --bench explicit
+  --manifest-path Cargo.toml -p forward-extras --example explicit
+forward-extras image/Cargo.toml
+  --manifest-path Cargo.toml -p forward-extras --bench enabled
+  --manifest-path Cargo.toml -p forward-extras --bench explicit
+  --manifest-path Cargo.toml -p forward-extras --example enabled
+  --manifest-path Cargo.toml -p forward-extras --example explicit
+  reason: `image/Cargo.toml` affects Cargo workspace dependencies
+forward-extras image/src/lib.rs
+  --manifest-path Cargo.toml -p forward-extras --bench enabled
+  --manifest-path Cargo.toml -p forward-extras --example enabled
+forward-extras weak/Cargo.toml
+  --manifest-path Cargo.toml -p forward-extras --bench enabled
+  --manifest-path Cargo.toml -p forward-extras --bench explicit
+  --manifest-path Cargo.toml -p forward-extras --example enabled
+  --manifest-path Cargo.toml -p forward-extras --example explicit
+  reason: `weak/Cargo.toml` affects Cargo workspace dependencies
+forward-extras weak/src/lib.rs
+generated-include Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test smoke
+  reason: `Cargo.toml` manifest changed
+generated-include src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test smoke
+  reason: `src/lib.rs` has an include Cargo cannot resolve at line 1
+generated-include tests/smoke.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test smoke
+  reason: `src/lib.rs` has an include Cargo cannot resolve at line 1
+generated-library Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  reason: `Cargo.toml` manifest changed
+generated-library src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  reason: `src/lib.rs` has an include Cargo cannot resolve at line 1
+glob-standard Cargo.toml
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `Cargo.toml` manifest changed
+glob-standard src/hidden.rs
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `tests/consumer.rs` contains a macro invocation Cargo cannot judge statically at line 4
+glob-standard src/lib.rs
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `src/lib.rs` requires dependent crate rebuild
+glob-standard tests/consumer.rs
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `tests/consumer.rs` contains a macro invocation Cargo cannot judge statically at line 4
+glob-standard tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `tests/consumer.rs` contains a macro invocation Cargo cannot judge statically at line 4
+includes-fixture Cargo.toml
+  --manifest-path Cargo.toml -p inc_pkg --lib
+  --manifest-path Cargo.toml -p inc_pkg --test computed_reader
+  --manifest-path Cargo.toml -p inc_pkg --test file_reader
+  --manifest-path Cargo.toml -p inc_pkg --test main
+  --manifest-path Cargo.toml -p inc_pkg --test multi_attach
+  --manifest-path Cargo.toml -p inc_pkg --test nested_suite
+  --manifest-path Cargo.toml -p inc_pkg --test portable_reader
+  --manifest-path Cargo.toml -p inc_pkg --test root_reader
+  reason: `Cargo.toml` manifest changed
+includes-fixture dep_pkg/Cargo.toml
+  --manifest-path Cargo.toml -p inc_pkg --lib
+  --manifest-path Cargo.toml -p inc_pkg --test computed_reader
+  --manifest-path Cargo.toml -p inc_pkg --test file_reader
+  --manifest-path Cargo.toml -p inc_pkg --test main
+  --manifest-path Cargo.toml -p inc_pkg --test multi_attach
+  --manifest-path Cargo.toml -p inc_pkg --test nested_suite
+  --manifest-path Cargo.toml -p inc_pkg --test portable_reader
+  --manifest-path Cargo.toml -p inc_pkg --test root_reader
+  --manifest-path dep_pkg/Cargo.toml -p dep_pkg --lib
+  reason: `dep_pkg/Cargo.toml` manifest changed
+includes-fixture dep_pkg/src/lib.rs
+  --manifest-path Cargo.toml -p inc_pkg --lib -- included_host::
+includes-fixture src/helpers_host.rs
+  --manifest-path Cargo.toml -p inc_pkg --lib -- helpers_host::tests::
+includes-fixture src/included_host.rs
+  --manifest-path Cargo.toml -p inc_pkg --lib
+  --manifest-path Cargo.toml -p inc_pkg --test computed_reader
+  --manifest-path Cargo.toml -p inc_pkg --test file_reader
+  --manifest-path Cargo.toml -p inc_pkg --test main
+  --manifest-path Cargo.toml -p inc_pkg --test multi_attach
+  --manifest-path Cargo.toml -p inc_pkg --test nested_suite
+  --manifest-path Cargo.toml -p inc_pkg --test portable_reader
+  --manifest-path Cargo.toml -p inc_pkg --test root_reader
+  reason: `src/included_host.rs` is reached only by unit tests, in a package with integration tests
+includes-fixture src/included_part.rs
+  --manifest-path Cargo.toml -p inc_pkg --lib -- included_host::
+includes-fixture src/lib.rs
+  --manifest-path Cargo.toml -p inc_pkg --lib
+  --manifest-path Cargo.toml -p inc_pkg --test computed_reader
+  --manifest-path Cargo.toml -p inc_pkg --test file_reader
+  --manifest-path Cargo.toml -p inc_pkg --test main
+  --manifest-path Cargo.toml -p inc_pkg --test multi_attach
+  --manifest-path Cargo.toml -p inc_pkg --test nested_suite
+  --manifest-path Cargo.toml -p inc_pkg --test portable_reader
+  --manifest-path Cargo.toml -p inc_pkg --test root_reader
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+includes-fixture src/manifest_inc.rs
+  --manifest-path Cargo.toml -p inc_pkg --lib -- included_host::
+includes-fixture tests/common/shared_case.rs
+  --manifest-path Cargo.toml -p inc_pkg --test multi_attach -- first:: second::
+includes-fixture tests/computed_reader.rs
+  --manifest-path Cargo.toml -p inc_pkg --test computed_reader
+includes-fixture tests/file_reader.rs
+  --manifest-path Cargo.toml -p inc_pkg --test file_reader
+includes-fixture tests/main.rs
+  --manifest-path Cargo.toml -p inc_pkg --test main
+includes-fixture tests/multi_attach.rs
+  --manifest-path Cargo.toml -p inc_pkg --test multi_attach
+includes-fixture tests/nested_suite/main.rs
+  --manifest-path Cargo.toml -p inc_pkg --test nested_suite
+includes-fixture tests/portable_reader.rs
+  --manifest-path Cargo.toml -p inc_pkg --test portable_reader
+includes-fixture tests/root_reader.rs
+  --manifest-path Cargo.toml -p inc_pkg --test root_reader
+inline-binary Cargo.toml
+  --manifest-path Cargo.toml -p demo --bin demo
+  --manifest-path Cargo.toml -p demo --test cli
+  reason: `Cargo.toml` manifest changed
+inline-binary src/config.rs
+  --manifest-path Cargo.toml -p demo --bin demo
+  --manifest-path Cargo.toml -p demo --test cli
+  reason: `src/config.rs` did not trace to a Cargo test outside its own inline tests
+inline-binary src/main.rs
+  --manifest-path Cargo.toml -p demo --bin demo
+  --manifest-path Cargo.toml -p demo --test cli
+  reason: `src/main.rs` did not trace to any specific Cargo test
+inline-binary tests/cli.rs
+  --manifest-path Cargo.toml -p demo --test cli
+inline-binary-main-tests Cargo.toml
+  --manifest-path Cargo.toml -p demo --bin demo
+  --manifest-path Cargo.toml -p demo --test cli
+  reason: `Cargo.toml` manifest changed
+inline-binary-main-tests src/config.rs
+  --manifest-path Cargo.toml -p demo --bin demo
+  --manifest-path Cargo.toml -p demo --test cli
+  reason: `src/config.rs` is reached only by unit tests, in a package with integration tests
+inline-binary-main-tests src/main.rs
+  --manifest-path Cargo.toml -p demo --bin demo
+  --manifest-path Cargo.toml -p demo --test cli
+  reason: `src/main.rs` did not trace to a Cargo test outside its own inline tests
+inline-binary-main-tests tests/cli.rs
+  --manifest-path Cargo.toml -p demo --test cli
+inline-binary-only Cargo.toml
+  --manifest-path Cargo.toml -p demo --bin demo
+  reason: `Cargo.toml` manifest changed
+inline-binary-only src/config.rs
+  --manifest-path Cargo.toml -p demo --bin demo
+inline-binary-only src/main.rs
+  --manifest-path Cargo.toml -p demo --bin demo
+  reason: `src/main.rs` did not trace to a Cargo test outside its own inline tests
+inline-impl Cargo.toml
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test url
+  reason: `Cargo.toml` manifest changed
+inline-impl src/client.rs
+  --manifest-path Cargo.toml -p demo --lib -- client::requests::tests::
+  --manifest-path Cargo.toml -p demo --test url
+inline-impl src/client/requests.rs
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test url
+  reason: `src/client/requests.rs` did not trace to a Cargo test outside its own inline tests
+inline-impl src/leaf.rs
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test url
+  reason: `src/leaf.rs` is reached only by unit tests, in a package with integration tests
+inline-impl src/lib.rs
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test url
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+inline-impl src/top.rs
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test url
+  reason: `src/top.rs` did not trace to a Cargo test outside its own inline tests
+inline-impl src/user.rs
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test url
+  reason: `src/user.rs` did not trace to a Cargo test outside its own inline tests
+inline-impl tests/url.rs
+  --manifest-path Cargo.toml -p demo --test url
+inline-reached Cargo.toml
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test code
+  --manifest-path Cargo.toml -p demo --test name
+  reason: `Cargo.toml` manifest changed
+inline-reached src/config.rs
+  --manifest-path Cargo.toml -p demo --lib -- config::tests::
+  --manifest-path Cargo.toml -p demo --test code
+inline-reached src/lib.rs
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test code
+  --manifest-path Cargo.toml -p demo --test name
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+inline-reached src/main.rs
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test code
+  --manifest-path Cargo.toml -p demo --test name
+  reason: `src/main.rs` did not trace to any specific Cargo test
+inline-reached src/other.rs
+  --manifest-path Cargo.toml -p demo --test name
+inline-reached tests/code.rs
+  --manifest-path Cargo.toml -p demo --test code
+inline-reached tests/name.rs
+  --manifest-path Cargo.toml -p demo --test name
+item-builtin Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+item-builtin tests/common/shared.rs
+  --manifest-path Cargo.toml -p subject --test indirect
+item-builtin tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+item-builtin tests/indirect.rs
+  --manifest-path Cargo.toml -p subject --test indirect
+item-shadow Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+item-shadow src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `src/lib.rs` requires dependent crate rebuild
+item-shadow tests/common/shared.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `tests/indirect.rs` contains a macro invocation Cargo cannot judge statically
+item-shadow tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `tests/indirect.rs` contains a macro invocation Cargo cannot judge statically
+item-shadow tests/indirect.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `tests/indirect.rs` contains a macro invocation Cargo cannot judge statically
+legacy-bench Cargo.toml
+  --manifest-path Cargo.toml -p subject --bench bench
+  reason: `Cargo.toml` manifest changed
+legacy-bench src/bench.rs
+  --manifest-path Cargo.toml -p subject --bench bench
+legacy-bench src/disabled.rs
+  --manifest-path Cargo.toml -p subject --bench bench
+  reason: `src/disabled.rs` did not trace to any specific Cargo test
+legacy-bench src/lib.rs
+  --manifest-path Cargo.toml -p subject --bench bench
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+legacy-bin Cargo.toml
+  --manifest-path Cargo.toml -p tool --bin tool
+  --manifest-path Cargo.toml -p tool --test smoke
+  reason: `Cargo.toml` manifest changed
+legacy-bin src/bin/tool.rs
+  --manifest-path Cargo.toml -p tool --bin tool
+  --manifest-path Cargo.toml -p tool --test smoke
+  reason: `src/bin/tool.rs` did not trace to any specific Cargo test
+legacy-bin src/checks.rs
+  --manifest-path Cargo.toml -p tool --bin tool -- checks::
+legacy-bin src/main.rs
+  --manifest-path Cargo.toml -p tool --bin tool
+  --manifest-path Cargo.toml -p tool --test smoke
+  reason: `src/main.rs` is reached only by unit tests, in a package with integration tests
+legacy-bin tests/smoke.rs
+  --manifest-path Cargo.toml -p tool --test smoke
+legacy-main-bench Cargo.toml
+  --manifest-path Cargo.toml -p subject --bench measure
+  reason: `Cargo.toml` manifest changed
+legacy-main-bench src/cli.rs
+  --manifest-path Cargo.toml -p subject --bench measure
+  reason: `src/cli.rs` did not trace to any specific Cargo test
+legacy-main-bench src/main.rs
+  --manifest-path Cargo.toml -p subject --bench measure
+legacy-patch Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+legacy-patch app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+legacy-patch app/tests/a.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+legacy-patch app/tests/b.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+legacy-patch tool/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/Cargo.toml` affects Cargo workspace dependencies
+legacy-patch tool/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+legacy-patch tool/tests/tool.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+library-alias Cargo.toml
+  --manifest-path Cargo.toml -p subject --test read
+  reason: `Cargo.toml` manifest changed
+library-alias src/lib.rs
+  --manifest-path Cargo.toml -p subject --test read
+  reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2
+library-alias tests/read.rs
+  --manifest-path Cargo.toml -p subject --test read
+  reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2
+macro-input Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+macro-input tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `tests/indirect.rs` has an unresolved fixture read at line 1
+macro-input tests/indirect.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `tests/indirect.rs` has an unresolved fixture read at line 1
+macro-invoked Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+macro-invoked tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `tests/indirect.rs` has an unresolved fixture read at line 1
+macro-invoked tests/indirect.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `tests/indirect.rs` has an unresolved fixture read at line 1
+macro-pure Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+macro-pure tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+macro-pure tests/indirect.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `tests/indirect.rs` defines a macro at line 1
+member-config-patch Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+member-config-patch app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+member-config-patch app/tests/a.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+member-config-patch app/tests/b.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+member-config-patch tool/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/Cargo.toml` affects Cargo workspace dependencies
+member-config-patch tool/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+member-config-patch tool/tests/tool.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+member-fixture Cargo.toml
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  --manifest-path fixtures/client/Cargo.toml -p client --lib
+  --manifest-path test-cases/consumer/Cargo.toml -p consumer --lib
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+member-fixture engine/Cargo.toml
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  --manifest-path fixtures/client/Cargo.toml -p client --lib
+  --manifest-path test-cases/consumer/Cargo.toml -p consumer --lib
+  reason: `engine/Cargo.toml` manifest changed
+member-fixture engine/src/api.rs
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib -- api::tests::
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  --manifest-path fixtures/client/Cargo.toml -p client --lib
+  --manifest-path test-cases/consumer/Cargo.toml -p consumer --lib
+member-fixture engine/src/bin/standard.rs
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  reason: `engine/src/bin/standard.rs` did not trace to a Cargo test outside its own inline tests
+member-fixture engine/src/bin/tool.rs
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  reason: `engine/src/bin/tool.rs` did not trace to a Cargo test outside its own inline tests
+member-fixture engine/src/host.rs
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  reason: `engine/src/host.rs` is reached only by unit tests, in a package with integration tests
+member-fixture engine/src/lib.rs
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  reason: `engine/src/lib.rs` did not trace to any specific Cargo test
+member-fixture engine/src/shared.rs
+  --manifest-path engine/Cargo.toml -p engine --lib -- host::outer::inner::tests:: host::sibling::tests::
+member-fixture engine/tests/optional.rs
+member-fixture engine/tests/ordinary.rs
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+member-fixture fixtures/client/Cargo.toml
+  --manifest-path fixtures/client/Cargo.toml -p client --lib
+  reason: `fixtures/client/Cargo.toml` manifest changed
+member-fixture fixtures/client/src/lib.rs
+  --manifest-path fixtures/client/Cargo.toml -p client --lib
+member-fixture fixtures/ignored/Cargo.toml
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  --manifest-path fixtures/client/Cargo.toml -p client --lib
+  --manifest-path test-cases/consumer/Cargo.toml -p consumer --lib
+  reason: `fixtures/ignored/Cargo.toml` affects Cargo workspace dependencies
+member-fixture fixtures/ignored/src/lib.rs
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  --manifest-path fixtures/client/Cargo.toml -p client --lib
+  --manifest-path test-cases/consumer/Cargo.toml -p consumer --lib
+  reason: fixture `fixtures/ignored/src/lib.rs` matched no static Cargo test reference
+member-fixture fixtures/ignored/tests/smoke.rs
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  --manifest-path fixtures/client/Cargo.toml -p client --lib
+  --manifest-path test-cases/consumer/Cargo.toml -p consumer --lib
+  reason: fixture `fixtures/ignored/tests/smoke.rs` matched no static Cargo test reference
+member-fixture test-cases/consumer/Cargo.toml
+  --manifest-path test-cases/consumer/Cargo.toml -p consumer --lib
+  reason: `test-cases/consumer/Cargo.toml` manifest changed
+member-fixture test-cases/consumer/src/lib.rs
+  --manifest-path test-cases/consumer/Cargo.toml -p consumer --lib
+member-fixture test-cases/implicit/Cargo.toml
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  --manifest-path fixtures/client/Cargo.toml -p client --lib
+  --manifest-path test-cases/consumer/Cargo.toml -p consumer --lib
+  reason: `test-cases/implicit/Cargo.toml` affects Cargo workspace dependencies
+member-fixture test-cases/implicit/src/lib.rs
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  --manifest-path fixtures/client/Cargo.toml -p client --lib
+  --manifest-path test-cases/consumer/Cargo.toml -p consumer --lib
+  reason: fixture `test-cases/implicit/src/lib.rs` matched no static Cargo test reference
+member-fixture test-cases/implicit/tests/smoke.rs
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  --manifest-path fixtures/client/Cargo.toml -p client --lib
+  --manifest-path test-cases/consumer/Cargo.toml -p consumer --lib
+  reason: fixture `test-cases/implicit/tests/smoke.rs` matched no static Cargo test reference
+member-fixture test-cases/indirect/Cargo.toml
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  --manifest-path fixtures/client/Cargo.toml -p client --lib
+  --manifest-path test-cases/consumer/Cargo.toml -p consumer --lib
+  reason: `test-cases/indirect/Cargo.toml` affects Cargo workspace dependencies
+member-fixture test-cases/indirect/src/lib.rs
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  --manifest-path fixtures/client/Cargo.toml -p client --lib
+  --manifest-path test-cases/consumer/Cargo.toml -p consumer --lib
+  reason: fixture `test-cases/indirect/src/lib.rs` matched no static Cargo test reference
+member-fixture test-cases/indirect/tests/smoke.rs
+  --manifest-path engine/Cargo.toml -p engine --bin standard
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test ordinary
+  --manifest-path fixtures/client/Cargo.toml -p client --lib
+  --manifest-path test-cases/consumer/Cargo.toml -p consumer --lib
+  reason: fixture `test-cases/indirect/tests/smoke.rs` matched no static Cargo test reference
+merged-filter-budget Cargo.toml
+  --manifest-path Cargo.toml -p subject --test suite
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+merged-filter-budget tests/suite/boundary.rs
+  --manifest-path Cargo.toml -p subject --test suite -- boundary::
+merged-filter-budget tests/suite/collision.rs
+  --manifest-path Cargo.toml -p subject --test suite -- collision::
+merged-filter-budget tests/suite/left.rs
+  --manifest-path Cargo.toml -p subject --test suite -- left::preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_00000000000000000000000000000000000000000::
+merged-filter-budget tests/suite/main.rs
+  --manifest-path Cargo.toml -p subject --test suite
+merged-filter-budget tests/suite/overflowed.rs
+  --manifest-path Cargo.toml -p subject --test suite -- overflowed::preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_case::
+merged-filter-budget tests/suite/right.rs
+  --manifest-path Cargo.toml -p subject --test suite -- right::preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_preserve_all_selected_tests_when_combining_long_module_filters_00000000000000000000000000000000000000000::
+mixed-modules Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  reason: `Cargo.toml` manifest changed
+mixed-modules src/external.rs
+  --manifest-path Cargo.toml -p subject --lib -- --exact external::sibling
+mixed-modules src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  reason: `src/lib.rs` did not trace to a Cargo test outside its own inline tests
+mixed-modules src/outer.rs
+  --manifest-path Cargo.toml -p subject --lib
+  reason: `src/outer.rs` did not trace to a Cargo test outside its own inline tests
+mixed-modules src/outer/external.rs
+  --manifest-path Cargo.toml -p subject --lib -- outer::external::
+mixed-native Cargo.toml
+  --manifest-path Cargo.toml -p subject --test smoke
+  reason: `Cargo.toml` manifest changed
+mixed-native tests/smoke.rs
+  --manifest-path Cargo.toml -p subject --test smoke
+mounted-source Cargo.toml
+  --manifest-path Cargo.toml -p demo --bin demo
+  --manifest-path Cargo.toml -p demo --test cli
+  --manifest-path Cargo.toml -p demo --test unit
+  reason: `Cargo.toml` manifest changed
+mounted-source src/config.rs
+  --manifest-path Cargo.toml -p demo --bin demo
+  --manifest-path Cargo.toml -p demo --test cli
+  --manifest-path Cargo.toml -p demo --test unit
+  reason: `src/config.rs` is reached only by unit tests, in a package with integration tests
+mounted-source src/main.rs
+  --manifest-path Cargo.toml -p demo --bin demo
+  --manifest-path Cargo.toml -p demo --test cli
+  --manifest-path Cargo.toml -p demo --test unit
+  reason: `src/main.rs` did not trace to any specific Cargo test
+mounted-source tests/cli.rs
+  --manifest-path Cargo.toml -p demo --test cli
+mounted-source tests/unit.rs
+  --manifest-path Cargo.toml -p demo --test unit
+multiple-patches Cargo.toml
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  --manifest-path new/Cargo.toml -p engine --lib
+  --manifest-path old/Cargo.toml -p engine --lib
+  --manifest-path unrelated/Cargo.toml -p unrelated --lib
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+multiple-patches consumer/Cargo.toml
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `consumer/Cargo.toml` manifest changed
+multiple-patches consumer/src/lib.rs
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+multiple-patches new/Cargo.toml
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  --manifest-path new/Cargo.toml -p engine --lib
+  reason: `new/Cargo.toml` manifest changed
+multiple-patches new/src/lib.rs
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  --manifest-path new/Cargo.toml -p engine --lib
+  reason: `new/src/lib.rs` requires dependent crate rebuild
+multiple-patches old/Cargo.toml
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  --manifest-path old/Cargo.toml -p engine --lib
+  reason: `old/Cargo.toml` manifest changed
+multiple-patches old/src/lib.rs
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  --manifest-path old/Cargo.toml -p engine --lib
+  reason: `old/src/lib.rs` requires dependent crate rebuild
+multiple-patches unrelated/Cargo.toml
+  --manifest-path unrelated/Cargo.toml -p unrelated --lib
+  reason: `unrelated/Cargo.toml` manifest changed
+multiple-patches unrelated/src/lib.rs
+  --manifest-path unrelated/Cargo.toml -p unrelated --lib
+nested-filter Cargo.toml
+  --manifest-path Cargo.toml -p subject --test suite
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+nested-filter tests/suite/first.rs
+  --manifest-path Cargo.toml -p subject --test suite -- --exact first::another first::case
+nested-filter tests/suite/main.rs
+  --manifest-path Cargo.toml -p subject --test suite
+nested-filter tests/suite/uncertain.rs
+  --manifest-path Cargo.toml -p subject --test suite -- uncertain::
+opaque Cargo.toml
+  --manifest-path Cargo.toml -p opaque --test bytes
+  --manifest-path Cargo.toml -p opaque --test exact
+  --manifest-path Cargo.toml -p opaque --test text
+  reason: `Cargo.toml` manifest changed
+opaque tests/bytes.rs
+  --manifest-path Cargo.toml -p opaque --test bytes
+  --manifest-path Cargo.toml -p opaque --test exact
+  --manifest-path Cargo.toml -p opaque --test text
+  reason: `tests/bytes.rs` has an unresolved fixture read at line 3
+opaque tests/exact.rs
+  --manifest-path Cargo.toml -p opaque --test bytes
+  --manifest-path Cargo.toml -p opaque --test exact
+  --manifest-path Cargo.toml -p opaque --test text
+  reason: `tests/bytes.rs` has an unresolved fixture read at line 3
+opaque tests/text.rs
+  --manifest-path Cargo.toml -p opaque --test bytes
+  --manifest-path Cargo.toml -p opaque --test exact
+  --manifest-path Cargo.toml -p opaque --test text
+  reason: `tests/text.rs` has an unresolved fixture read at line 3
+opaque-cfg Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `Cargo.toml` manifest changed
+opaque-cfg src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 1
+opaque-cfg tests/a.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 1
+opaque-cfg tests/b.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 1
+opaque-disabled-reader Cargo.toml
+  --manifest-path a/Cargo.toml -p reader --test health
+  --manifest-path a/Cargo.toml -p reader --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+opaque-disabled-reader a/Cargo.toml
+  --manifest-path a/Cargo.toml -p reader --test health
+  --manifest-path a/Cargo.toml -p reader --test smoke
+  reason: `a/Cargo.toml` manifest changed
+opaque-disabled-reader shared/tests/disabled.rs
+  --manifest-path a/Cargo.toml -p reader --test health
+  --manifest-path a/Cargo.toml -p reader --test smoke
+  reason: `shared/tests/health.rs` has an unresolved fixture read at line 4
+opaque-disabled-reader shared/tests/health.rs
+  --manifest-path a/Cargo.toml -p reader --test health
+  --manifest-path a/Cargo.toml -p reader --test smoke
+  reason: `shared/tests/health.rs` has an unresolved fixture read at line 4
+opaque-disabled-reader shared/tests/smoke.rs
+  --manifest-path a/Cargo.toml -p reader --test health
+  --manifest-path a/Cargo.toml -p reader --test smoke
+  reason: `shared/tests/health.rs` has an unresolved fixture read at line 4
+opaque-expression Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `Cargo.toml` manifest changed
+opaque-expression src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `tests/opaque.rs` contains a macro invocation Cargo cannot judge statically at line 7
+opaque-expression tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `tests/opaque.rs` contains a macro invocation Cargo cannot judge statically at line 7
+opaque-expression tests/opaque.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `tests/opaque.rs` contains a macro invocation Cargo cannot judge statically at line 7
+opaque-item Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  reason: `Cargo.toml` manifest changed
+opaque-item src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  reason: `src/lib.rs` defines a macro at line 1
+opaque-item src/macro_host.rs
+  --manifest-path Cargo.toml -p subject --lib
+  reason: `src/macro_host.rs` contains a macro invocation Cargo cannot judge statically at line 7
+opaque-join Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `Cargo.toml` manifest changed
+opaque-join src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+opaque-join tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `tests/opaque.rs` has an unresolved fixture read at line 2
+opaque-join tests/opaque.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `tests/opaque.rs` has an unresolved fixture read at line 2
+opaque-library Cargo.toml
+  --manifest-path Cargo.toml -p opaque-source --lib
+  --manifest-path Cargo.toml -p opaque-source --test exact
+  reason: `Cargo.toml` manifest changed
+opaque-library src/lib.rs
+  --manifest-path Cargo.toml -p opaque-source --lib
+  --manifest-path Cargo.toml -p opaque-source --test exact
+  reason: `src/lib.rs` has an include Cargo cannot resolve at line 1
+opaque-library tests/common/shared.rs
+  --manifest-path Cargo.toml -p opaque-source --lib
+  --manifest-path Cargo.toml -p opaque-source --test exact
+  reason: `src/lib.rs` has an include Cargo cannot resolve at line 1
+opaque-library tests/exact.rs
+  --manifest-path Cargo.toml -p opaque-source --lib
+  --manifest-path Cargo.toml -p opaque-source --test exact
+  reason: `src/lib.rs` has an include Cargo cannot resolve at line 1
+opaque-source Cargo.toml
+  --manifest-path Cargo.toml -p opaque-source --test exact
+  --manifest-path Cargo.toml -p opaque-source --test indirect
+  reason: `Cargo.toml` manifest changed
+opaque-source tests/common/shared.rs
+  --manifest-path Cargo.toml -p opaque-source --test exact
+  --manifest-path Cargo.toml -p opaque-source --test indirect
+  reason: `tests/indirect.rs` has an include Cargo cannot resolve at line 1
+opaque-source tests/exact.rs
+  --manifest-path Cargo.toml -p opaque-source --test exact
+  --manifest-path Cargo.toml -p opaque-source --test indirect
+  reason: `tests/indirect.rs` has an include Cargo cannot resolve at line 1
+opaque-source tests/indirect.rs
+  --manifest-path Cargo.toml -p opaque-source --test exact
+  --manifest-path Cargo.toml -p opaque-source --test indirect
+  reason: `tests/indirect.rs` has an include Cargo cannot resolve at line 1
+opaque-trigger Cargo.toml
+  --manifest-path core/Cargo.toml -p core --lib
+  --manifest-path core/Cargo.toml -p core --test local
+  --manifest-path smoke/Cargo.toml -p smoke --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+opaque-trigger core/Cargo.toml
+  --manifest-path core/Cargo.toml -p core --lib
+  --manifest-path core/Cargo.toml -p core --test local
+  reason: `core/Cargo.toml` manifest changed
+opaque-trigger core/src/lib.rs
+  --manifest-path core/Cargo.toml -p core --lib
+  --manifest-path core/Cargo.toml -p core --test local
+  --manifest-path smoke/Cargo.toml -p smoke --test smoke
+  reason: `core/src/lib.rs` has an include Cargo cannot resolve at line 1
+opaque-trigger core/src/part.rs
+  --manifest-path core/Cargo.toml -p core --lib
+  --manifest-path core/Cargo.toml -p core --test local
+  reason: `core/src/part.rs` did not trace to any specific Cargo test
+opaque-trigger core/tests/local.rs
+  --manifest-path core/Cargo.toml -p core --lib
+  --manifest-path core/Cargo.toml -p core --test local
+  reason: `core/src/lib.rs` has an include Cargo cannot resolve at line 1
+opaque-trigger smoke/Cargo.toml
+  --manifest-path core/Cargo.toml -p core --lib
+  --manifest-path core/Cargo.toml -p core --test local
+  --manifest-path smoke/Cargo.toml -p smoke --test smoke
+  reason: `core/src/lib.rs` has an include Cargo cannot resolve at line 1; `smoke/Cargo.toml` manifest changed
+opaque-trigger smoke/tests/smoke.rs
+  --manifest-path core/Cargo.toml -p core --lib
+  --manifest-path core/Cargo.toml -p core --test local
+  --manifest-path smoke/Cargo.toml -p smoke --test smoke
+  reason: `core/src/lib.rs` has an include Cargo cannot resolve at line 1
+optional-deps Cargo.toml
+  --manifest-path Cargo.toml -p optional-deps --test enabled
+  --manifest-path Cargo.toml -p optional-deps --test explicit
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+optional-deps hidden/Cargo.toml
+  --manifest-path Cargo.toml -p optional-deps --test enabled
+  --manifest-path Cargo.toml -p optional-deps --test explicit
+  reason: `hidden/Cargo.toml` affects Cargo workspace dependencies
+optional-deps hidden/src/lib.rs
+  --manifest-path Cargo.toml -p optional-deps --test explicit
+optional-deps image/Cargo.toml
+  --manifest-path Cargo.toml -p optional-deps --test enabled
+  --manifest-path Cargo.toml -p optional-deps --test explicit
+  reason: `image/Cargo.toml` affects Cargo workspace dependencies
+optional-deps image/src/lib.rs
+  --manifest-path Cargo.toml -p optional-deps --test enabled
+optional-deps tests/disabled.rs
+optional-deps tests/enabled.rs
+  --manifest-path Cargo.toml -p optional-deps --test enabled
+optional-deps tests/explicit.rs
+  --manifest-path Cargo.toml -p optional-deps --test explicit
+optional-deps weak/Cargo.toml
+  --manifest-path Cargo.toml -p optional-deps --test enabled
+  --manifest-path Cargo.toml -p optional-deps --test explicit
+  reason: `weak/Cargo.toml` affects Cargo workspace dependencies
+optional-deps weak/src/lib.rs
+other-binary Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test cli
+  --manifest-path engine/Cargo.toml -p engine --test code
+  --manifest-path engine/Cargo.toml -p engine --test name
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+other-binary app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test cli
+  reason: `app/Cargo.toml` manifest changed
+other-binary app/src/main.rs
+  --manifest-path app/Cargo.toml -p app --test cli
+  reason: `app/src/main.rs` did not trace to any specific Cargo test
+other-binary app/tests/cli.rs
+  --manifest-path app/Cargo.toml -p app --test cli
+other-binary engine/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test cli
+  --manifest-path engine/Cargo.toml -p engine --test code
+  --manifest-path engine/Cargo.toml -p engine --test name
+  reason: `engine/Cargo.toml` manifest changed
+other-binary engine/src/code.rs
+  --manifest-path app/Cargo.toml -p app --test cli
+  --manifest-path engine/Cargo.toml -p engine --test code
+  reason: `engine/src/code.rs` is used by a binary of another package, so that package's integration tests are selected
+other-binary engine/src/lib.rs
+  --manifest-path engine/Cargo.toml -p engine --test code
+  --manifest-path engine/Cargo.toml -p engine --test name
+  reason: `engine/src/lib.rs` did not trace to any specific Cargo test
+other-binary engine/src/name.rs
+  --manifest-path engine/Cargo.toml -p engine --test name
+other-binary engine/tests/code.rs
+  --manifest-path engine/Cargo.toml -p engine --test code
+other-binary engine/tests/name.rs
+  --manifest-path engine/Cargo.toml -p engine --test name
+patched Cargo.toml
+  --manifest-path consumer/Cargo.toml -p consumer --bench custom
+  --manifest-path consumer/Cargo.toml -p consumer --bench fast
+  --manifest-path consumer/Cargo.toml -p consumer --example explicit
+  --manifest-path consumer/Cargo.toml -p consumer --example nested
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path other/Cargo.toml -p other --lib
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+patched consumer/Cargo.toml
+  --manifest-path consumer/Cargo.toml -p consumer --bench custom
+  --manifest-path consumer/Cargo.toml -p consumer --bench fast
+  --manifest-path consumer/Cargo.toml -p consumer --example explicit
+  --manifest-path consumer/Cargo.toml -p consumer --example nested
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `consumer/Cargo.toml` manifest changed
+patched consumer/benches/default.rs
+  --manifest-path consumer/Cargo.toml -p consumer --bench custom
+  --manifest-path consumer/Cargo.toml -p consumer --bench fast
+  --manifest-path consumer/Cargo.toml -p consumer --example explicit
+  --manifest-path consumer/Cargo.toml -p consumer --example nested
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `consumer/benches/default.rs` did not trace to any specific Cargo test
+patched consumer/benches/fast.rs
+  --manifest-path consumer/Cargo.toml -p consumer --bench fast
+patched consumer/benches/gated.rs
+  --manifest-path consumer/Cargo.toml -p consumer --bench custom
+  --manifest-path consumer/Cargo.toml -p consumer --bench fast
+  --manifest-path consumer/Cargo.toml -p consumer --example explicit
+  --manifest-path consumer/Cargo.toml -p consumer --example nested
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `consumer/benches/gated.rs` did not trace to any specific Cargo test
+patched consumer/custom/demo.rs
+  --manifest-path consumer/Cargo.toml -p consumer --example explicit
+patched consumer/custom/perf.rs
+  --manifest-path consumer/Cargo.toml -p consumer --bench custom
+patched consumer/examples/disabled.rs
+  --manifest-path consumer/Cargo.toml -p consumer --bench custom
+  --manifest-path consumer/Cargo.toml -p consumer --bench fast
+  --manifest-path consumer/Cargo.toml -p consumer --example explicit
+  --manifest-path consumer/Cargo.toml -p consumer --example nested
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `consumer/examples/disabled.rs` did not trace to a Cargo test outside its own inline tests
+patched consumer/examples/nested/main.rs
+  --manifest-path consumer/Cargo.toml -p consumer --example nested
+patched consumer/examples/ordinary.rs
+  --manifest-path consumer/Cargo.toml -p consumer --bench custom
+  --manifest-path consumer/Cargo.toml -p consumer --bench fast
+  --manifest-path consumer/Cargo.toml -p consumer --example explicit
+  --manifest-path consumer/Cargo.toml -p consumer --example nested
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `consumer/examples/ordinary.rs` did not trace to a Cargo test outside its own inline tests
+patched consumer/src/lib.rs
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+patched engine/Cargo.toml
+  --manifest-path consumer/Cargo.toml -p consumer --bench custom
+  --manifest-path consumer/Cargo.toml -p consumer --bench fast
+  --manifest-path consumer/Cargo.toml -p consumer --example explicit
+  --manifest-path consumer/Cargo.toml -p consumer --example nested
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  --manifest-path engine/Cargo.toml -p engine --lib
+  reason: `engine/Cargo.toml` manifest changed
+patched engine/build.rs
+  --manifest-path consumer/Cargo.toml -p consumer --bench custom
+  --manifest-path consumer/Cargo.toml -p consumer --bench fast
+  --manifest-path consumer/Cargo.toml -p consumer --example explicit
+  --manifest-path consumer/Cargo.toml -p consumer --example nested
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  --manifest-path engine/Cargo.toml -p engine --lib
+  reason: `engine/build.rs` requires dependent crate rebuild
+patched engine/src/lib.rs
+  --manifest-path engine/Cargo.toml -p engine --lib
+patched other/Cargo.toml
+  --manifest-path other/Cargo.toml -p other --lib
+  reason: `other/Cargo.toml` manifest changed
+patched other/src/lib.rs
+  --manifest-path other/Cargo.toml -p other --lib
+patched-reader Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+patched-reader app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+patched-reader app/tests/a.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+patched-reader app/tests/b.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+patched-reader tool/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/Cargo.toml` affects Cargo workspace dependencies
+patched-reader tool/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+patched-reader tool/tests/tool.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+production-include Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `Cargo.toml` manifest changed
+production-include src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `src/lib.rs` has an include Cargo cannot resolve at line 1
+production-include src/shared.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `src/lib.rs` has an include Cargo cannot resolve at line 1
+production-include tests/consumer.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `src/lib.rs` has an include Cargo cannot resolve at line 1
+production-include tests/exact.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `src/lib.rs` has an include Cargo cannot resolve at line 1
+reader-scope Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+reader-scope app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `app/Cargo.toml` manifest changed
+reader-scope app/tests/a.rs
+  --manifest-path app/Cargo.toml -p app --test a
+reader-scope app/tests/b.rs
+  --manifest-path app/Cargo.toml -p app --test b
+reader-scope bridge/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `bridge/Cargo.toml` affects Cargo workspace dependencies
+reader-scope bridge/src/lib.rs
+reader-scope client/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `client/Cargo.toml` affects Cargo workspace dependencies
+reader-scope client/tests/a.rs
+reader-scope tool/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/Cargo.toml` affects Cargo workspace dependencies
+reader-scope tool/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path app/Cargo.toml -p app --test b
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+reader-scope tool/tests/tool.rs
+reexport Cargo.toml
+  --manifest-path parser/Cargo.toml -p parser --test area
+  --manifest-path parser/Cargo.toml -p parser --test group
+  --manifest-path parser/Cargo.toml -p parser --test module_alias
+  --manifest-path parser/Cargo.toml -p parser --test parse
+  --manifest-path parser/Cargo.toml -p parser --test separator
+  --manifest-path parser/Cargo.toml -p parser --test version
+  --manifest-path report/Cargo.toml -p report --test reexport
+  --manifest-path report/Cargo.toml -p report --test report
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+reexport parser/Cargo.toml
+  --manifest-path parser/Cargo.toml -p parser --test area
+  --manifest-path parser/Cargo.toml -p parser --test group
+  --manifest-path parser/Cargo.toml -p parser --test module_alias
+  --manifest-path parser/Cargo.toml -p parser --test parse
+  --manifest-path parser/Cargo.toml -p parser --test separator
+  --manifest-path parser/Cargo.toml -p parser --test version
+  --manifest-path report/Cargo.toml -p report --test reexport
+  --manifest-path report/Cargo.toml -p report --test report
+  reason: `parser/Cargo.toml` manifest changed
+reexport parser/src/lib.rs
+  --manifest-path parser/Cargo.toml -p parser --test area
+  --manifest-path parser/Cargo.toml -p parser --test group
+  --manifest-path parser/Cargo.toml -p parser --test module_alias
+  --manifest-path parser/Cargo.toml -p parser --test parse
+  --manifest-path parser/Cargo.toml -p parser --test separator
+  --manifest-path parser/Cargo.toml -p parser --test version
+  --manifest-path report/Cargo.toml -p report --test reexport
+  --manifest-path report/Cargo.toml -p report --test report
+reexport parser/src/shapes.rs
+  --manifest-path parser/Cargo.toml -p parser --test area
+  --manifest-path parser/Cargo.toml -p parser --test version
+reexport parser/src/shapes/square.rs
+  --manifest-path parser/Cargo.toml -p parser --test area
+  --manifest-path parser/Cargo.toml -p parser --test version
+reexport parser/src/unexported.rs
+  --manifest-path parser/Cargo.toml -p parser --test area
+  --manifest-path parser/Cargo.toml -p parser --test group
+  --manifest-path parser/Cargo.toml -p parser --test module_alias
+  --manifest-path parser/Cargo.toml -p parser --test parse
+  --manifest-path parser/Cargo.toml -p parser --test separator
+  --manifest-path parser/Cargo.toml -p parser --test version
+  reason: `parser/src/unexported.rs` did not trace to any specific Cargo test
+reexport parser/src/v1.rs
+  --manifest-path parser/Cargo.toml -p parser --test area
+  --manifest-path parser/Cargo.toml -p parser --test separator
+  --manifest-path parser/Cargo.toml -p parser --test version
+reexport parser/src/v2.rs
+  --manifest-path parser/Cargo.toml -p parser --test area
+  --manifest-path parser/Cargo.toml -p parser --test module_alias
+  --manifest-path parser/Cargo.toml -p parser --test parse
+  --manifest-path parser/Cargo.toml -p parser --test separator
+  --manifest-path parser/Cargo.toml -p parser --test version
+  --manifest-path report/Cargo.toml -p report --test reexport
+  --manifest-path report/Cargo.toml -p report --test report
+reexport parser/src/v3.rs
+  --manifest-path parser/Cargo.toml -p parser --test area
+  --manifest-path parser/Cargo.toml -p parser --test group
+  --manifest-path parser/Cargo.toml -p parser --test version
+reexport parser/tests/area.rs
+  --manifest-path parser/Cargo.toml -p parser --test area
+reexport parser/tests/group.rs
+  --manifest-path parser/Cargo.toml -p parser --test group
+reexport parser/tests/module_alias.rs
+  --manifest-path parser/Cargo.toml -p parser --test module_alias
+reexport parser/tests/parse.rs
+  --manifest-path parser/Cargo.toml -p parser --test parse
+reexport parser/tests/separator.rs
+  --manifest-path parser/Cargo.toml -p parser --test separator
+reexport parser/tests/version.rs
+  --manifest-path parser/Cargo.toml -p parser --test version
+reexport report/Cargo.toml
+  --manifest-path report/Cargo.toml -p report --test reexport
+  --manifest-path report/Cargo.toml -p report --test report
+  reason: `report/Cargo.toml` manifest changed
+reexport report/src/lib.rs
+  --manifest-path report/Cargo.toml -p report --test reexport
+  --manifest-path report/Cargo.toml -p report --test report
+reexport report/tests/reexport.rs
+  --manifest-path report/Cargo.toml -p report --test reexport
+reexport report/tests/report.rs
+  --manifest-path report/Cargo.toml -p report --test report
+reexport-partial Cargo.toml
+  --manifest-path Cargo.toml -p demo --test trim
+  --manifest-path Cargo.toml -p demo --test url
+  reason: `Cargo.toml` manifest changed
+reexport-partial src/client.rs
+  --manifest-path Cargo.toml -p demo --test url
+reexport-partial src/lib.rs
+  --manifest-path Cargo.toml -p demo --test trim
+  --manifest-path Cargo.toml -p demo --test url
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+reexport-partial src/text.rs
+  --manifest-path Cargo.toml -p demo --test trim
+reexport-partial tests/trim.rs
+  --manifest-path Cargo.toml -p demo --test trim
+reexport-partial tests/url.rs
+  --manifest-path Cargo.toml -p demo --test url
+reexport-platform Cargo.toml
+  --manifest-path Cargo.toml -p demo --test platform
+  --manifest-path Cargo.toml -p demo --test trim
+  reason: `Cargo.toml` manifest changed
+reexport-platform src/lib.rs
+  --manifest-path Cargo.toml -p demo --test platform
+  --manifest-path Cargo.toml -p demo --test trim
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+reexport-platform src/text.rs
+  --manifest-path Cargo.toml -p demo --test trim
+reexport-platform src/unix.rs
+  --manifest-path Cargo.toml -p demo --test platform
+  --manifest-path Cargo.toml -p demo --test trim
+  reason: `src/unix.rs` did not trace to any specific Cargo test
+reexport-platform src/windows.rs
+  --manifest-path Cargo.toml -p demo --test platform
+  --manifest-path Cargo.toml -p demo --test trim
+  reason: `src/windows.rs` did not trace to any specific Cargo test
+reexport-platform tests/platform.rs
+  --manifest-path Cargo.toml -p demo --test platform
+reexport-platform tests/trim.rs
+  --manifest-path Cargo.toml -p demo --test trim
+rival-imports Cargo.toml
+  --manifest-path Cargo.toml -p demo --test report
+  reason: `Cargo.toml` manifest changed
+rival-imports src/lib.rs
+  --manifest-path Cargo.toml -p demo --test report
+  reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 9
+rival-imports tests/report.rs
+  --manifest-path Cargo.toml -p demo --test report
+  reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 9
+shadow Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `Cargo.toml` manifest changed
+shadow src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `src/lib.rs` has an unresolved fixture read at line 1
+shadow tests/a.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `src/lib.rs` has an unresolved fixture read at line 1
+shadow tests/b.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `src/lib.rs` has an unresolved fixture read at line 1
+shadowed-standard Cargo.toml
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `Cargo.toml` manifest changed
+shadowed-standard src/hidden.rs
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `tests/consumer.rs` contains a macro invocation Cargo cannot judge statically at line 3
+shadowed-standard src/lib.rs
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `src/lib.rs` requires dependent crate rebuild
+shadowed-standard tests/consumer.rs
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `tests/consumer.rs` contains a macro invocation Cargo cannot judge statically at line 3
+shadowed-standard tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `tests/consumer.rs` contains a macro invocation Cargo cannot judge statically at line 3
+static-arguments Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test joins
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+static-arguments src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+static-arguments tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+static-arguments tests/joins.rs
+  --manifest-path Cargo.toml -p subject --test joins
+static-arguments tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test unrelated
+std-alias Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `replacement/src/lib.rs` requires workspace fallback
+std-alias replacement/Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `replacement/Cargo.toml` affects Cargo workspace dependencies
+std-alias replacement/src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `replacement/src/lib.rs` requires workspace fallback
+std-alias src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `replacement/src/lib.rs` requires workspace fallback
+std-alias tests/a.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `replacement/src/lib.rs` requires workspace fallback
+std-alias tests/b.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test a
+  --manifest-path Cargo.toml -p subject --test b
+  reason: `replacement/src/lib.rs` requires workspace fallback
+std-alias-reader Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+std-alias-reader replacement/Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `replacement/Cargo.toml` affects Cargo workspace dependencies
+std-alias-reader replacement/src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `replacement/src/lib.rs` requires workspace fallback
+std-alias-reader tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `tests/indirect.rs` contains a macro invocation Cargo cannot judge statically
+std-alias-reader tests/indirect.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `tests/indirect.rs` contains a macro invocation Cargo cannot judge statically
+test-only-items Cargo.toml
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test width
+  reason: `Cargo.toml` manifest changed
+test-only-items src/helpers.rs
+  --manifest-path Cargo.toml -p demo --lib -- helpers::
+test-only-items src/lib.rs
+  --manifest-path Cargo.toml -p demo --test width
+test-only-items tests/width.rs
+  --manifest-path Cargo.toml -p demo --test width
+uncertain-filter Cargo.toml
+  --manifest-path Cargo.toml -p subject --test suite
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+uncertain-filter tests/suite/alternate.rs
+  --manifest-path Cargo.toml -p subject --test suite -- redirected::
+uncertain-filter tests/suite/main.rs
+  --manifest-path Cargo.toml -p subject --test suite
+uncertain-filter tests/suite/outer/match.rs
+  --manifest-path Cargo.toml -p subject --test suite -- outer::
+uncertain-filter tests/suite/plain.rs
+  --manifest-path Cargo.toml -p subject --test suite -- --exact plain::case
+uncertain-filter tests/suite/redirected.rs
+  --manifest-path Cargo.toml -p subject --test suite -- redirected::
+uncertain-filter tests/suite/redundant.rs
+  --manifest-path Cargo.toml -p subject --test suite -- redundant::
+uncertain-filter tests/suite/type.rs
+  --manifest-path Cargo.toml -p subject --test suite -- type::
+unit-only Cargo.toml
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test url
+  reason: `Cargo.toml` manifest changed
+unit-only src/client.rs
+  --manifest-path Cargo.toml -p demo --lib -- client::requests::tests::
+  --manifest-path Cargo.toml -p demo --test url
+unit-only src/client/requests.rs
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test url
+  reason: `src/client/requests.rs` is reached only by unit tests, in a package with integration tests
+unit-only src/client/requests/tests.rs
+  --manifest-path Cargo.toml -p demo --lib -- client::requests::tests::
+unit-only src/lib.rs
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test url
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+unit-only tests/url.rs
+  --manifest-path Cargo.toml -p demo --test url
+unit-only-library Cargo.toml
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `Cargo.toml` manifest changed
+unit-only-library src/client.rs
+  --manifest-path Cargo.toml -p demo --lib -- client::requests::tests::
+unit-only-library src/client/requests.rs
+  --manifest-path Cargo.toml -p demo --lib -- client::requests::tests::
+unit-only-library src/client/requests/tests.rs
+  --manifest-path Cargo.toml -p demo --lib -- client::requests::tests::
+unit-only-library src/lib.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+unknown-path-join Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `Cargo.toml` manifest changed
+unknown-path-join src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `tests/opaque.rs` contains a macro invocation Cargo cannot judge statically at line 3
+unknown-path-join tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `tests/opaque.rs` contains a macro invocation Cargo cannot judge statically at line 3
+unknown-path-join tests/opaque.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test opaque
+  reason: `tests/opaque.rs` contains a macro invocation Cargo cannot judge statically at line 3
+unresolved-include Cargo.toml
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `Cargo.toml` manifest changed
+unresolved-include src/lib.rs
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `src/lib.rs` has an include Cargo cannot resolve
+unresolved-include tests/consumer.rs
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `src/lib.rs` has an include Cargo cannot resolve
+unresolved-include tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test consumer
+  --manifest-path Cargo.toml -p subject --test exact
+  reason: `src/lib.rs` has an include Cargo cannot resolve
+view-reuse Cargo.toml
+  --manifest-path a/Cargo.toml -p reader --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+view-reuse a/Cargo.toml
+  --manifest-path a/Cargo.toml -p reader --test smoke
+  reason: `a/Cargo.toml` manifest changed
+view-reuse a/tests/disabled.rs
+view-reuse a/tests/smoke.rs
+  --manifest-path a/Cargo.toml -p reader --test smoke
+virtual Cargo.toml
+  --manifest-path Cargo.toml -p host --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+virtual nested/Cargo.toml
+  --manifest-path Cargo.toml -p host --test smoke
+  reason: `nested/Cargo.toml` affects Cargo workspace dependencies
+virtual tests/smoke.rs
+  --manifest-path Cargo.toml -p host --test smoke
+virtual-member Cargo.toml
+  --manifest-path Cargo.toml -p host --test smoke
+  --manifest-path nested/app/Cargo.toml -p app --test smoke
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+virtual-member nested/Cargo.toml
+  --manifest-path Cargo.toml -p host --test smoke
+  --manifest-path nested/app/Cargo.toml -p app --test smoke
+  reason: `nested/Cargo.toml` affects Cargo workspace dependencies
+virtual-member nested/app/Cargo.toml
+  --manifest-path nested/app/Cargo.toml -p app --test smoke
+  reason: `nested/app/Cargo.toml` manifest changed
+virtual-member nested/app/tests/smoke.rs
+  --manifest-path nested/app/Cargo.toml -p app --test smoke
+virtual-member tests/smoke.rs
+  --manifest-path Cargo.toml -p host --test smoke

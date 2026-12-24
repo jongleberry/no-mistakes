@@ -42,7 +42,7 @@ impl<'a> Proof<'a> {
         }
         if let Some(package) = facts.owner(changed) {
             if facts.is_source_file(changed)
-                && facts.unit_test_of(test, package)
+                && (facts.unit_test_of(test, package) || facts.mounts(test, changed))
                 && self.has_integration_tests(package)
             {
                 self.unit_only.insert(changed.to_path_buf());
@@ -57,6 +57,18 @@ impl<'a> Proof<'a> {
             )
         });
         named.contains(test) || !all.contains(test)
+    }
+
+    /// Every file that uses `changed`, through any link.
+    pub(super) fn users(&mut self, changed: &Path) -> &PathSet {
+        let (facts, graph) = (self.facts, self.graph);
+        let reach = self.reach.entry(changed.to_path_buf()).or_insert_with(|| {
+            (
+                dependents(facts, graph, changed, true),
+                dependents(facts, graph, changed, false),
+            )
+        });
+        &reach.0
     }
 
     /// Whether the plan could run an integration test of `package`.
@@ -115,20 +127,20 @@ fn dependents(
 /// tests is among the traced tests.
 pub(super) fn untested_binaries(
     facts: &RustTestFacts,
-    graph: &DepGraph,
+    users: &PathSet,
     changed: &Path,
     reached: &[PathBuf],
 ) -> Vec<PathBuf> {
-    let mut users = dependents(facts, graph, changed, true);
-    users.insert(changed.to_path_buf());
     let mut packages: Vec<_> = users
         .iter()
+        .map(PathBuf::as_path)
+        .chain([changed])
         .filter_map(|file| facts.binary_entry_package(file))
         .filter(|package| {
             facts.has_integration_tests(package)
-                && !reached
-                    .iter()
-                    .any(|test| facts.integration_test_of(test, package))
+                && !reached.iter().any(|test| {
+                    facts.integration_test_of(test, package) && !facts.mounts(test, changed)
+                })
         })
         .map(Path::to_path_buf)
         .collect();

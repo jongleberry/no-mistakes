@@ -56,6 +56,58 @@ fn inline_tests_alone_do_not_prove_the_users_of_a_source_file() {
 }
 
 #[test]
+fn a_source_file_that_a_test_mounts_is_still_source() {
+    let (tests, reason) = plan("mounted-source", "src/config.rs");
+    assert!(tests.iter().any(|t| t == "tests/cli.rs"), "{tests:?}");
+    assert_eq!(reason, Some(format!("`src/config.rs` {UNIT_ONLY}")));
+}
+
+#[test]
+fn conditional_imports_that_name_themselves_are_expanded_once() {
+    let (tests, _) = plan("rival-imports", "src/lib.rs");
+    assert_eq!(tests, ["tests/report.rs"]);
+}
+
+#[test]
+fn test_only_items_leave_a_file_its_own_proof() {
+    let (tests, reason) = plan("test-only-items", "src/helpers.rs");
+    assert_eq!(tests, ["src/helpers.rs"]);
+    assert_eq!(reason, None);
+}
+
+#[test]
+fn another_packages_filtered_tests_are_not_announced() {
+    let narrowing = ["--include-glob", "engine/**"];
+    let (tests, reason) = plan_with("other-binary", "engine/src/code.rs", &narrowing);
+    assert_eq!(tests, ["engine/tests/code.rs"]);
+    assert_eq!(reason, None);
+}
+
+#[test]
+fn a_plan_for_every_framework_follows_re_exports_from_the_changed_file_only() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/test-plan/cargo-workspace-plan/reexport");
+    let output = run(&[
+        "tests",
+        "plan",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "parser/src/shapes/square.rs",
+        "--format",
+        "json",
+    ]);
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let tests: Vec<_> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(tests, ["parser/tests/area.rs", "parser/tests/version.rs"]);
+}
+
+#[test]
 fn a_binary_needs_its_integration_tests_even_when_none_can_run() {
     let narrowing = ["--environment", "ci"];
     let (tests, reason) = plan_with("inline-binary-main-tests", "src/config.rs", &narrowing);
@@ -80,6 +132,7 @@ fn a_binary_without_integration_tests_stays_narrow() {
 #[test]
 fn a_file_nothing_re_exports_does_not_reach_users_of_the_re_exporting_file() {
     let (tests, reason) = plan("reexport", "parser/src/unexported.rs");
+    assert!(tests.iter().any(|t| t == "parser/tests/parse.rs"), "{tests:?}");
     assert!(tests.iter().all(|t| t.starts_with("parser/")), "{tests:?}");
     assert!(reason.is_some_and(|r| r.ends_with("did not trace to any specific Cargo test")));
 }

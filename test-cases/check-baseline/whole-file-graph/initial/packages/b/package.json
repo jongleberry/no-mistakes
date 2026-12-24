@@ -1,0 +1,4 @@
+{
+  "name": "@example/b",
+  "dependencies": { "@example/a": "workspace:*" }
+}

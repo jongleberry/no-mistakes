@@ -111,7 +111,7 @@ impl Inputs<'_> {
         findings: &mut PostgresFindings,
     ) {
         *ordinal += 1;
-        let file = if crate::codebase::ts_source::matching_disable_directive(
+        let file = if crate::codebase::ts_source::written_disable_directive(
             self.source,
             Some(call.line),
             RULE_ID,

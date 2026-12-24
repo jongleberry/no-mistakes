@@ -70,7 +70,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "new": [
           {
             "file": "src/alias.ts",
-            "fingerprint": "aa577caad1c7711939f60dd2fa76adb2",
+            "fingerprint": "fd0b144ead14ceaf0e46ac38a95a8c08",
             "kind": "unproven-query",
             "line": 3,
             "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",

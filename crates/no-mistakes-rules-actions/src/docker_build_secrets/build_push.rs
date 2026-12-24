@@ -1,5 +1,8 @@
 use super::action_step::StepEnv;
-use super::findings::{build_args_secret_message, finding, unresolved};
+use super::env_bindings::EnvBindings;
+use super::findings::{
+    build_args_secret_message, build_args_variable_message, finding, unresolved,
+};
 use super::options::is_valid_env_name;
 use super::secret_expr::evaluate_secret_value;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
@@ -7,6 +10,7 @@ use serde_yaml::Value;
 
 pub(super) fn inspect_build_push_step(
     env: &StepEnv<'_>,
+    bindings: &EnvBindings,
     uses: &str,
     step: &serde_yaml::Mapping,
     step_id: Option<usize>,
@@ -29,7 +33,7 @@ pub(super) fn inspect_build_push_step(
         Value::String(text) => {
             for (offset, raw_line) in text.lines().enumerate() {
                 let line = base_line + offset;
-                inspect_build_arg_entry(env, uses, raw_line, line, diagnostics);
+                inspect_build_arg_entry(env, bindings, uses, raw_line, line, diagnostics);
             }
         }
         Value::Sequence(items) => {
@@ -39,7 +43,7 @@ pub(super) fn inspect_build_push_step(
                     .and_then(|nodes| nodes.get(idx))
                     .map_or(base_line, |id| env.document.resolved(*id).line);
                 if let Some(entry) = item.as_str() {
-                    inspect_build_arg_entry(env, uses, entry, item_line, diagnostics);
+                    inspect_build_arg_entry(env, bindings, uses, entry, item_line, diagnostics);
                 } else {
                     diagnostics.unanalyzable(
                         env.policy,
@@ -67,6 +71,7 @@ pub(super) fn inspect_build_push_step(
 
 fn inspect_build_arg_entry(
     env: &StepEnv<'_>,
+    bindings: &EnvBindings,
     uses: &str,
     raw_line: &str,
     line: usize,
@@ -95,10 +100,13 @@ fn inspect_build_arg_entry(
             ),
         );
     }
-    let Some(secret_name) = hit else {
+    let msg = if let Some(secret_name) = hit {
+        build_args_secret_message(env.rel, line, uses, arg_name, secret_name.as_deref())
+    } else if let Some(name) = bindings.secret_reference(trimmed, env.options) {
+        build_args_variable_message(env.rel, line, uses, arg_name, &name)
+    } else {
         return;
     };
-    let msg = build_args_secret_message(env.rel, line, uses, arg_name, secret_name.as_deref());
     diagnostics
         .findings
         .push(finding(env.rel, line, env.target, msg));

@@ -1,0 +1,6 @@
+{
+  "name": "app",
+  "workspaces": {
+    "packages": ["../packages/unused"]
+  }
+}

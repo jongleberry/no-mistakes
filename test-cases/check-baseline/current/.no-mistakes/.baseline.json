@@ -70,24 +70,6 @@
     {
       "kind": "unanalyzable",
       "file": "src/orders.ts",
-      "fingerprint": "1e250867ffb032d6ea114cd7bdfb78f5",
-      "count": 1,
-      "analysisProfiles": [
-        "f9c2747cc0ff25602b8cf06f79b9a354"
-      ]
-    },
-    {
-      "kind": "unanalyzable",
-      "file": "src/orders.ts",
-      "fingerprint": "4a6bb6778e434c849a91203176193e14",
-      "count": 1,
-      "analysisProfiles": [
-        "f9c2747cc0ff25602b8cf06f79b9a354"
-      ]
-    },
-    {
-      "kind": "unanalyzable",
-      "file": "src/orders.ts",
       "fingerprint": "56757b9cd87cbb0f198607db82f2ef26",
       "count": 1,
       "analysisProfiles": [
@@ -97,7 +79,25 @@
     {
       "kind": "unanalyzable",
       "file": "src/orders.ts",
+      "fingerprint": "9ce39cbc4ae72ab9c0f5266dde91773e",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/orders.ts",
       "fingerprint": "ce85f2bf244752d13cc5faf1bedb3912",
+      "count": 1,
+      "analysisProfiles": [
+        "f9c2747cc0ff25602b8cf06f79b9a354"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/orders.ts",
+      "fingerprint": "faf2ddfb326ecdc986f03ab86adcf414",
       "count": 1,
       "analysisProfiles": [
         "f9c2747cc0ff25602b8cf06f79b9a354"

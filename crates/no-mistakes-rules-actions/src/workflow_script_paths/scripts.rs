@@ -1,6 +1,7 @@
 use crate::run_scripts::is_bourne_step;
 mod argument;
 mod cd;
+mod moved;
 mod paths;
 mod pipeline;
 mod scan;

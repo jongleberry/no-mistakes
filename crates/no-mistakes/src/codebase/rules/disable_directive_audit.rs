@@ -5,6 +5,7 @@ use super::suppression::SuppressionDirective;
 use super::{RuleFinding, SuppressedFinding};
 mod consumed;
 mod deferred;
+mod eslint_plugin_rules;
 mod known_rules;
 pub(crate) use known_rules::known_rule;
 mod postgres;
@@ -12,14 +13,16 @@ mod prepare;
 mod scan;
 mod scopes;
 mod selector_exclusions;
+mod status;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{DisableDirectivePolicy, NoMistakesConfig};
 use analysis_gaps::AnalysisGaps;
 use anyhow::Result;
 #[doc(hidden)]
 pub use consumed::ConsumedDisableDirective;
-use deferred::DeferredDuplicateBodyAudit;
-use scan::{DirectiveStatus, PreparedComment, INVALID_DISABLE_DIRECTIVE, UNUSED_DISABLE_DIRECTIVE};
+use deferred::{DeferredDuplicateBodyAudit, DeferredJavascriptAudit};
+use scan::{INVALID_DISABLE_DIRECTIVE, UNUSED_DISABLE_DIRECTIVE};
+use status::{DirectiveStatus, PreparedComment};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -42,6 +45,7 @@ pub struct PreparedDisableDirectives {
     root: PathBuf,
     comments: Vec<PreparedComment>,
     deferred_duplicate_bodies: Vec<DeferredDuplicateBodyAudit>,
+    deferred_javascript: Vec<DeferredJavascriptAudit>,
     read_failures: Vec<RuleFinding>,
     baseline_paths: BTreeSet<PathBuf>,
     selector_skipped: BTreeMap<PathBuf, BTreeSet<String>>,
@@ -56,7 +60,9 @@ pub struct DirectiveAudit {
 impl PreparedDisableDirectives {
     #[doc(hidden)]
     pub fn is_empty(&self) -> bool {
-        self.comments.is_empty() && self.deferred_duplicate_bodies.is_empty()
+        self.comments.is_empty()
+            && self.deferred_duplicate_bodies.is_empty()
+            && self.deferred_javascript.is_empty()
     }
 
     /// Finalization only matches retained comments to consumed provenance.
@@ -92,7 +98,7 @@ impl PreparedDisableDirectives {
             let (rule, detail) = match comment.status {
                 DirectiveStatus::Enabled => (UNUSED_DISABLE_DIRECTIVE, format!("directive for `{}` suppressed no findings in this invocation", comment.rule)),
                 DirectiveStatus::Disabled => (INVALID_DISABLE_DIRECTIVE, format!("directive names disabled or out-of-scope rule `{}`", comment.rule)),
-                DirectiveStatus::IneffectivePlacement => (INVALID_DISABLE_DIRECTIVE, format!("directive for `{}` in a Rust documentation comment cannot suppress findings; use a plain `//` comment instead", comment.rule)),
+                DirectiveStatus::IneffectivePlacement(reason) => (INVALID_DISABLE_DIRECTIVE, format!("directive for `{}` {}", comment.rule, reason.detail())),
                 DirectiveStatus::Unknown => (INVALID_DISABLE_DIRECTIVE, format!("directive names unknown rule `{}`", comment.rule)),
             };
             Some(RuleFinding { causes: Vec::new(),

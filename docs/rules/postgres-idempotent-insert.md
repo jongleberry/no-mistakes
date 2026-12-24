@@ -34,6 +34,16 @@ omitted columns, `SELECT *`, SELECT column references, and sources without a
 column list still fail. Disjunctive `WHERE` and constant `SET` plus a matching
 `WHERE` still fail.
 
+A `SET` value may also be computed, as in `name = trim(EXCLUDED.name)`, because
+the same input gives the same result on every replay. That holds when the value
+reads only constants and `EXCLUDED` columns through arithmetic, `||`, casts and
+built-in functions that give the same result under the same session settings. A
+value that reads the target row, such as
+`visits = users.visits + 1`, changes again on each replay, and a function the
+rule does not know may do so too, so both are findings. Date arithmetic counts as
+arithmetic: `due = EXCLUDED.due + 7` and `at = EXCLUDED.at + '1 day'` are
+accepted, but a value with an `interval '1 day'` literal is a finding.
+
 A `SET` target that writes part of a column (a subscript, a slice, or a field of
 a composite) must also choose the same part on every replay. A subscript or
 slice bound is stable when everything in it is a constant, an `EXCLUDED` value

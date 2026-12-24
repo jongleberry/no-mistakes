@@ -12,10 +12,23 @@ pub(super) struct UrlBindings<'a> {
 
 impl<'a> UrlBindings<'a> {
     pub(super) fn new(values: &'a Mapping, script: &str, parsed: &words::Parse) -> Option<Self> {
+        Self::observe(values, FxHashSet::default(), script, parsed)
+    }
+
+    /// The bindings a nested script inherits, less the names it writes.
+    pub(super) fn nested(&self, script: &str, parsed: &words::Parse) -> Option<Self> {
+        Self::observe(self.values, self.shadowed.clone(), script, parsed)
+    }
+
+    fn observe(
+        values: &'a Mapping,
+        mut shadowed: FxHashSet<String>,
+        script: &str,
+        parsed: &words::Parse,
+    ) -> Option<Self> {
         if script.contains("${{") {
             return None;
         }
-        let mut shadowed = FxHashSet::default();
         for command in &parsed.commands {
             writes::observe(&command.words, |key| {
                 if values.contains_key(key) {

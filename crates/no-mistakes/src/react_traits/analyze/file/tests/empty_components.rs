@@ -31,7 +31,7 @@ fn empty_component_proof_preserves_complete_file_analysis_and_skips_detail_work(
             let _restore = Restore;
             let observer = crate::diagnostics::InvocationObserver::new(true);
             let result = crate::diagnostics::with_observer(Some(observer.clone()), || {
-                analyze_file(&root.join("src").join(name), root).unwrap()
+                analyze_file(&root.join("src").join(name), root, None).unwrap()
             });
             let passes = observer
                 .snapshot()

@@ -28,8 +28,9 @@ versions and `resolved` URLs; Yarn Berry checks `resolution` (flagging `patch:`,
 `git`, `tarball`, `file:`, `link:`, `portal:`, and other non-registry schemes
 while unwrapping `virtual:`); Yarn Classic checks header specifiers and
 `resolved` URLs; Bun `bun.lock` parses JSONC and checks package tuple origins.
-Registry tarballs matching `/-/...tgz` or `npm.pkg.github.com/download/...` are
-allowed.
+In every lockfile format, http(s) registry tarballs matching `/-/...tgz` or
+`npm.pkg.github.com/download/...` are allowed, including a pnpm `tarball`
+resolution.
 A lockfile that cannot be parsed, or whose pnpm leading document is not an env
 lockfile, is reported instead of passing with no findings. A configured lockfile
 path that does not exist produces an `unanalyzable` diagnostic. This deliberately

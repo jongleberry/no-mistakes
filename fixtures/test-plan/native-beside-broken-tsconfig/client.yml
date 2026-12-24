@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: route-consistency
+    scope: repository
+    options:
+      frontendRoot: web/app
+tests:
+  go:
+    modules: [client]

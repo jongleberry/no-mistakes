@@ -2,6 +2,7 @@ use super::{
     import_line_at, record_eager_require, ExtractedImport, ImportCollector, ImportKind,
     ImportOperationFlags,
 };
+use oxc_ast::ast::TSModuleReference;
 
 impl ImportCollector {
     pub(super) fn push(&mut self, specifier: &str, kind: ImportKind, byte_offset: usize) {
@@ -85,5 +86,33 @@ impl ImportCollector {
                 computed: flags.computed,
             });
         }
+    }
+
+    pub(super) fn note_import_equals_require(
+        &mut self,
+        declaration: &oxc_ast::ast::TSImportEqualsDeclaration<'_>,
+    ) {
+        let TSModuleReference::ExternalModuleReference(reference) = &declaration.module_reference
+        else {
+            return;
+        };
+        let kind = if declaration.import_kind.is_type() {
+            ImportKind::Type
+        } else {
+            ImportKind::Require
+        };
+        let line = import_line_at(&self.line_starts, declaration.span.start as usize);
+        self.namespace.facts.import_equals.push(ExtractedImport {
+            specifier: crate::ast::js_literal(&reference.expression).into_owned(),
+            kind,
+            line,
+            function_scope: None,
+            function_scope_id: None,
+            side_effect_only: false,
+            re_export: false,
+            runtime_reachable: false,
+            mixed_type_and_value: false,
+            computed: false,
+        });
     }
 }

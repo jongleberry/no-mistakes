@@ -57,7 +57,6 @@ pub fn callable_file_index_fixture(entries: usize) -> CallableFileIndexFixture {
             target_identity: CallTargetIdentity::Unknown,
             callee_binding_scope: Some(0),
             static_arg: None,
-            static_cwd: None,
         });
     }
     for class in 0..class_count {
@@ -86,7 +85,6 @@ pub fn callable_file_index_fixture(entries: usize) -> CallableFileIndexFixture {
             target_identity: CallTargetIdentity::RepositoryFunction,
             callee_binding_scope: Some(0),
             static_arg: None,
-            static_cwd: None,
         });
     }
     CallableFileIndexFixture { facts, entries }

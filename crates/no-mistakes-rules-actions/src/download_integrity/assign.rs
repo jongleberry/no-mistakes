@@ -40,7 +40,7 @@ pub(super) mod probe;
 #[path = "assign/probe_disabled.rs"]
 mod probe;
 
-fn reference_name(text: &str) -> &str {
+pub(super) fn reference_name(text: &str) -> &str {
     text.strip_prefix('{')
         .and_then(|text| text.strip_suffix('}'))
         .unwrap_or(text)

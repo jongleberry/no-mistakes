@@ -1,0 +1,8 @@
+queues:
+  unboundedJobRetention: true
+  jobStateAsRecord: true
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["tests/**/*.test.ts"]

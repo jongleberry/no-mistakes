@@ -59,14 +59,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/use.ts",
-            "fingerprint": "9f7aa8802af4b881649e3f4c3a5ea3b9",
-            "kind": "unproven-query",
-            "line": 4,
-            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
-            "sourceLine": "client.query(opaque);"
-          },
-          {
-            "file": "src/use.ts",
             "fingerprint": "a0db353ca1c676d9e80ac8e955bd80eb",
             "kind": "unproven-query",
             "line": 12,
@@ -79,6 +71,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "line": 5,
             "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
             "sourceLine": "client.query(build());"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "daf0f464b7e8924eef1c164e1df31b16",
+            "kind": "unproven-query",
+            "line": 4,
+            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+            "sourceLine": "client.query(opaque);"
           },
           {
             "file": "src/use.ts",
@@ -151,14 +151,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/use.ts",
-            "fingerprint": "9f7aa8802af4b881649e3f4c3a5ea3b9",
-            "kind": "unproven-query",
-            "line": 4,
-            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
-            "sourceLine": "client.query(opaque);"
-          },
-          {
-            "file": "src/use.ts",
             "fingerprint": "a0db353ca1c676d9e80ac8e955bd80eb",
             "kind": "unproven-query",
             "line": 12,
@@ -174,11 +166,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/use.ts",
-            "fingerprint": "e96af485daa4705b1bb2cdaca44b7b59",
+            "fingerprint": "ce184edb49b0078dc6fd2e0cee8e9bc9",
             "kind": "unproven-query",
             "line": 3,
             "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
             "sourceLine": "client.query(alias);"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "daf0f464b7e8924eef1c164e1df31b16",
+            "kind": "unproven-query",
+            "line": 4,
+            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+            "sourceLine": "client.query(opaque);"
           },
           {
             "file": "src/use.ts",

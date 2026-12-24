@@ -8,7 +8,7 @@ use std::path::Path;
 pub(crate) enum PackageLink {
     /// A test file and a file that `go test` compiles into the same run.
     Tested,
-    /// A use of an unexported package-level name and a file that declares it.
+    /// A use of a package-level name and a file that declares it.
     Used,
 }
 
@@ -25,7 +25,7 @@ pub(crate) fn links<'a>(
         if !is_test(path) {
             sources.entry(package).or_default().push(path);
         }
-        for name in names.declarations.iter().filter(|name| unexported(name)) {
+        for name in &names.declarations {
             let name = name.as_str();
             declared.entry((package, name)).or_default().push(path);
         }
@@ -66,8 +66,4 @@ fn is_test(path: &Path) -> bool {
     path.file_name()
         .and_then(|name| name.to_str())
         .is_some_and(|name| name.ends_with("_test.go"))
-}
-
-fn unexported(name: &str) -> bool {
-    !name.starts_with(char::is_uppercase)
 }

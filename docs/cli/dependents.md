@@ -13,7 +13,8 @@ extra one. `symbols --mode signature-impact` and symbol test plans use the same
 reads, but their answers can differ. For `export * as ns`, `dependents` keeps
 every file that imports `ns`, while signature impact lists only the files that
 read the symbol through it. A test plan can also select a test that takes
-another name from the same barrel.
+another name from the same barrel or exported namespace. It can miss a test
+file that has exports of its own and uses an import only inside a callback.
 
 Workspace imports use the importing project's TypeScript `customConditions`.
 An export with a Bun branch can therefore have different dependents from

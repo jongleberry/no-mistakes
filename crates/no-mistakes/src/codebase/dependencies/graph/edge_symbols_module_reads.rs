@@ -20,46 +20,26 @@ pub(crate) fn symbol_module_reads(
 
 /// Loads whose reads the per-symbol walk cannot trace to a call or reference:
 /// `import()`, `require()`, `import("x")` types and a namespace passed on whole.
-/// It traces a namespace read by member already.
+/// It traces a namespace read by member already, but in a file without exports,
+/// such as a test, only at the top level.
 fn untraced_module_reads(
     file: &crate::codebase::ts_source::facts::TsFileFacts,
 ) -> impl Iterator<Item = &ModuleRead> {
-    symbol_module_reads(file).filter(|read| read.names.is_none() || read.namespace.is_none())
+    let symbols = file.symbols.as_ref();
+    let no_exports = symbols.is_some_and(|symbols| symbols.exports.is_empty());
+    symbol_module_reads(file)
+        .filter(move |read| no_exports || read.names.is_none() || read.namespace.is_none())
 }
 
 impl DepGraph {
-    /// Whether the edge only says that a whole-module load may read the symbol.
+    /// Whether the edge only says that a load or a namespace may read the symbol.
     pub(crate) fn is_module_read_edge(&self, from: &NodeId, to: &NodeId, kind: EdgeKind) -> bool {
-        matches!((from, to), (NodeId::File(_), NodeId::Symbol { .. }))
+        matches!(to, NodeId::Symbol { .. })
             && self
                 .selector_import_sites
                 .module_read_edges
                 .contains(&(from.clone(), to.clone(), kind))
     }
-}
-
-/// Whether `symbol` is a namespace: `export * as ns`, or an `import * as ns`
-/// that the file exports again. An exported function that loads a module has an
-/// edge to the module as well, but reading the function reads no export of it.
-fn exports_namespace(
-    file: Option<&crate::codebase::ts_source::facts::TsFileFacts>,
-    symbol: &str,
-) -> bool {
-    let Some(symbols) = file.and_then(|file| file.symbols.as_ref()) else {
-        return false;
-    };
-    let mut exports = symbols.exports.iter();
-    exports.any(|export| {
-        export_symbol_name(export) == symbol
-            && match &export.kind {
-                ExportKind::ReExport { imported, .. } => imported == "*",
-                _ => {
-                    let local = export_local_name(export);
-                    let mut imports = symbols.imports.iter();
-                    imports.any(|import| import.imported == "*" && import.local == local)
-                }
-            }
-    })
 }
 
 /// Connects the importing file to each symbol such a load may read, unless one
@@ -83,19 +63,14 @@ fn collect_module_read_edges(
         .collect();
     let importers: FxHashSet<&Path> = reads.iter().map(|(path, ..)| *path).collect();
     let mut exports: FxHashMap<&Path, Vec<(&NodeId, &str)>> = fx_map();
-    let mut namespaces: FxHashMap<&NodeId, &Path> = fx_map();
+    let namespaces = exported_namespaces(edges, facts, &resolve);
     let mut traced: FxHashSet<(&Path, &NodeId)> = fx_set();
-    for (from, to, _) in edges.iter().filter(|_| !reads.is_empty()) {
+    let idle = reads.is_empty() && namespaces.is_empty();
+    for (from, to, _) in edges.iter().filter(|_| !idle) {
         match (from, to) {
             (NodeId::File(from), NodeId::Symbol { file, symbol, .. }) if from == file => {
                 let owner = exports.entry(file.as_ref()).or_default();
                 owner.push((to, symbol.as_ref()));
-            }
-            // Reading an exported namespace may read any export of the module.
-            (NodeId::Symbol { file, symbol, .. }, NodeId::File(module)) => {
-                if exports_namespace(facts.get_ts_facts(file), symbol) {
-                    namespaces.insert(from, module.as_ref());
-                }
             }
             _ => {
                 let importer = from.as_file().filter(|file| importers.contains(file));
@@ -103,7 +78,7 @@ fn collect_module_read_edges(
             }
         }
     }
-    let mut found = Vec::new();
+    let mut found = namespace_read_edges(edges, &namespaces, &exports);
     for (path, target, kind, names) in &reads {
         let mut modules = vec![(target.as_ref(), *names)];
         let mut visited: FxHashSet<&Path> = fx_set();

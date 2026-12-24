@@ -62,12 +62,16 @@ fn dependents_lists_every_importer_that_may_use_the_symbol() {
 /// `dependents`; signature impact reads their members instead.
 #[test]
 fn signature_impact_reports_the_same_importers() {
-    let broader = set(&[
-        "src/barrel/use-namespace-other.ts",
+    let reads_price = [
         "src/barrel/use-namespace.ts",
-        "src/types/star.ts",
-    ]);
+        "tests/barrel-namespace-passed-on.test.ts",
+        "tests/barrel-namespace.test.ts",
+    ];
     for (symbol, importers) in expected() {
+        let mut broader = set(&["src/barrel/use-namespace-other.ts", "src/types/star.ts"]);
+        if symbol != "src/price.ts#price" {
+            broader.extend(set(&reads_price));
+        }
         let (file, name) = symbol.split_once('#').unwrap();
         let mode = ["symbols", file, "--mode", "signature-impact"];
         let report = query(&[&mode[..], &["--symbol", name]].concat());
@@ -121,7 +125,11 @@ fn flow_leaves_out_loads_that_only_may_read_a_symbol() {
 #[test]
 fn tests_plan_and_impact_select_the_tests_behind_those_importers() {
     for (symbol, _) in expected() {
-        let reached: Files = dependents(&symbol, &["--filter", "tests/**"]);
+        let mut reached: Files = dependents(&symbol, &["--filter", "tests/**"]);
+        if symbol != "src/price.ts#price" {
+            // `dependents` keeps every importer of `export * as ns`; it reads `price`.
+            reached.remove("tests/use-namespace.test.ts");
+        }
         for command in [&["plan", "--entrypoint"][..], &["impact"]] {
             let report = query(&[&["tests"], command, &[symbol.as_str(), "--symbols"]].concat());
             let selected = files(&report["selected_tests"], "test_file");
@@ -136,14 +144,46 @@ fn tests_plan_and_impact_select_the_tests_behind_those_importers() {
     assert_eq!(
         price,
         set(&[
+            "tests/barrel-namespace-passed-on.test.ts",
+            "tests/barrel-namespace.test.ts",
             "tests/barrel.test.ts",
+            "tests/namespace-beside-setup.test.ts",
+            "tests/namespace-member.test.ts",
             "tests/namespace.test.ts",
             "tests/require-star.test.cjs",
             "tests/star.test.ts",
             "tests/then.test.ts",
+            "tests/use-namespace-destructured.test.ts",
+            "tests/use-namespace.test.ts",
             "tests/whole.test.ts",
         ])
     );
+}
+
+/// Without an exact member, a reader of an exported namespace may read any export.
+#[test]
+fn tests_impact_selects_the_tests_behind_a_static_namespace() {
+    let selected = |symbol: &str| {
+        let report = query(&["tests", "impact", symbol, "--symbols"]);
+        files(&report["selected_tests"], "test_file")
+    };
+    let (price, tax) = (selected("src/price.ts#price"), selected("src/price.ts#tax"));
+    let cases = [
+        ("barrel-namespace", true, true),
+        ("barrel-namespace-passed-on", true, true),
+        ("namespace-beside-setup", true, true),
+        ("use-namespace-destructured", true, true),
+        ("use-namespace", true, false),
+        ("namespace-member", true, false),
+        ("namespace-member-other", false, true),
+    ];
+    for (name, reads_price, reads_tax) in cases {
+        let test = format!("tests/{name}.test.ts");
+        let found = (price.contains(&test), tax.contains(&test));
+        assert_eq!(found, (reads_price, reads_tax), "{name}");
+    }
+    assert_eq!(selected("src/setup.ts#locale"), Files::new());
+    assert!(selected("src/setup.ts").contains("tests/namespace-beside-setup.test.ts"));
 }
 
 #[test]

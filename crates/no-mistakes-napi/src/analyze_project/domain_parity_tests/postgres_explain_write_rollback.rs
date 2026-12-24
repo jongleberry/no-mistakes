@@ -57,7 +57,7 @@ fn prepared_explain_write_rollback_embedded_check_matches_standalone() {
         .iter()
         .all(|f| f["rule"] == "postgres-explain-write-rollback"));
     let advisories = standalone["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 3);
+    assert_eq!(advisories.len(), 4);
     assert_eq!(aggregate["reports"][0]["result"], standalone);
 }
 

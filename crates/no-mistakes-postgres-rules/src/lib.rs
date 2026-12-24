@@ -61,3 +61,4 @@ pub mod table_shape;
 pub mod unanalyzable_schema;
 pub mod undeclared_executors;
 pub mod unmatched_executors;
+mod unread;

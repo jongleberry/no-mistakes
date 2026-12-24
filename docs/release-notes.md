@@ -95,6 +95,36 @@ review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
 
+### Baseline and allowlist rows for deleted files fail `check`
+
+`no-mistakes check` can now exit 1 where it exited 0, without a change in the
+configuration:
+
+- A `complexity` or `crap` row whose file was deleted is a finding of that rule.
+  This covers `baselineFile`, `fileTotals` and inline `exceptions`, whatever
+  `reportUnusedAllowEntries` says.
+- A `duplication` row in `baselineFile` whose file was deleted, or whose clone
+  is gone, is reported as `unused-allow-entry`. So is an `allowlist` path of
+  `test-no-retries` or `playwright-no-serial` whose file was deleted. These fail
+  with `reportUnusedAllowEntries: report`, and with `baselineRatchet`, because
+  the new advisory is not in its baseline.
+
+Each finding names the file and the line of the row. Delete that row, or correct
+its path if the file was renamed. The
+[saved example](../test-cases/check/deleted-exception-files/fixture) has one row
+of each kind.
+
+Without Git, every file missing from disk counts as deleted. In an unpacked
+archive or a container image, run `check` on a full copy and keep the row. Two
+`duplication` entries that check the same files need
+[separate baseline files](../plugins/no-mistakes/skills/no-mistakes/references/rules/duplication.md#stale-exceptions).
+
+`baselineRatchet` rows written by an earlier version stay valid. Run
+`no-mistakes check --write-baseline` once, and commit the reviewed file, so that
+a row notices when the SQL in a variable changes, or when a finding about a whole
+file is about something else. An earlier version does not read the new rows, so
+upgrade every machine and CI job first.
+
 ### Batched queue reports return `empty-glob`
 
 The `queueCheck` and `queues` reports of `analyzeProject()` now return the

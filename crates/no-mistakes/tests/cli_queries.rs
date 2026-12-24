@@ -271,12 +271,13 @@ fn each_worker_reaches_the_processors_its_handler_uses() {
     }
 }
 
-#[test]
-fn two_queues_of_one_file_share_a_job_of_the_same_name() {
-    let root = fixture("queue-worker-processors").with_file_name("shared-job-name");
+/// The processors modules that `producer` reaches in a folder beside the
+/// `queue-worker-processors` fixture.
+fn reached_processors(folder: &str, producer: &str) -> Vec<String> {
+    let root = fixture("queue-worker-processors").with_file_name(folder);
     let output = run(&[
         "dependencies",
-        "cleanup.ts",
+        producer,
         "--root",
         root.to_str().unwrap(),
         "--format",
@@ -285,9 +286,49 @@ fn two_queues_of_one_file_share_a_job_of_the_same_name() {
     assert!(output.status.success());
     let report = json(&output);
     let files = report["files"].as_array().unwrap();
-    let reached: Vec<_> = files.iter().filter_map(|f| f["path"].as_str()).collect();
-    assert!(reached.contains(&"email/processors.ts"));
-    assert!(reached.contains(&"sms/processors.ts"));
+    let paths = files.iter().filter_map(|file| file["path"].as_str());
+    let modules = paths.filter_map(|path| path.strip_suffix("/processors.ts"));
+    let mut modules: Vec<_> = modules.map(str::to_string).collect();
+    modules.sort();
+    modules
+}
+
+#[test]
+fn a_producer_reaches_the_processors_of_its_own_queue() {
+    assert_eq!(
+        reached_processors("shared-job-name", "cleanup.ts"),
+        ["email"]
+    );
+    let root = fixture("queue-worker-processors").with_file_name("shared-job-name");
+    let output = run(&["check", "--root", root.to_str().unwrap()]);
+    assert!(output.status.success());
+}
+
+#[test]
+fn two_queues_that_both_add_a_job_share_it() {
+    for producer in ["cleanup.ts", "sms-cleanup.ts"] {
+        assert_eq!(
+            reached_processors("shared-job-both-queues", producer),
+            ["email", "sms"],
+            "{producer}"
+        );
+    }
+}
+
+#[test]
+fn an_import_that_does_not_show_its_queue_reaches_every_queue_of_the_file() {
+    for (producer, modules) in [
+        ("renamed.ts", &["email"][..]),
+        ("default.ts", &["sms"]),
+        ("reassigned.ts", &["email", "sms"]),
+        ("chosen.ts", &["email", "sms"]),
+    ] {
+        assert_eq!(
+            reached_processors("shared-job-imports", producer),
+            modules,
+            "{producer}"
+        );
+    }
 }
 
 #[test]

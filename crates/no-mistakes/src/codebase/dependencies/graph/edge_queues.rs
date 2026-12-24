@@ -32,22 +32,15 @@ fn collect_dashboard_queue_relationships(
         .expect("globset with one validated queue pattern should build");
 
     // Phase 1: Find queue-def files and their queue names.
-    let queue_name_to_defs = queue_definition_files(root, files, facts, &gs);
-    if queue_name_to_defs.is_empty() {
+    let definitions = QueueDefinitions::collect(root, files, facts, &gs);
+    if definitions.files_by_name.is_empty() {
         return Vec::new();
     }
 
-    // Phase 2: For each file, extract queue usage. Collect:
-    //   - EnqueueSites: (queue_def_file, job_name) per source file
-    //   - WorkerSites: (queue_def_file, processor_file, job_names) per source file
-
-    // enqueue_sites: (source_file, queue_def_file, job_name)
-    let mut enqueue_sites: Vec<(PathBuf, PathBuf, String)> = Vec::new();
-    // worker_sites: (worker_file, queue_def_file, processor_file, job_names)
-    let mut worker_sites: Vec<(PathBuf, PathBuf, PathBuf, Vec<String>)> = Vec::new();
+    // Phase 2: the jobs that each file adds, and the jobs that its workers handle.
+    let mut enqueue_sites: Vec<EnqueueSite> = Vec::new();
+    let mut worker_sites: Vec<WorkerSite> = Vec::new();
     let mut processor_job_names: HashMap<PathBuf, Vec<String>> = HashMap::new();
-
-    let queue_def_paths: HashSet<&PathBuf> = queue_name_to_defs.values().flatten().collect();
 
     for path in files {
         let Some(usage) = facts
@@ -65,7 +58,7 @@ fn collect_dashboard_queue_relationships(
                 .resolve(import_spec, path)
                 .and_then(|resolved| graph_files.visible_path(&resolved))
             {
-                if queue_def_paths.contains(&resolved.to_path_buf()) {
+                if definitions.by_file.contains_key(resolved) {
                     binding_to_queue_def.insert(local_binding.clone(), resolved.to_path_buf());
                 }
             }
@@ -73,20 +66,30 @@ fn collect_dashboard_queue_relationships(
 
         // Enqueue sites.
         for call in usage.enqueue_calls.iter().filter(|call| !call.receiver_hidden) {
-            if let (Some(queue_def), Some(job)) =
+            let (Some(queue_def), Some(job)) =
                 (binding_to_queue_def.get(&call.binding), &call.job)
-            {
-                enqueue_sites.push((path.clone(), queue_def.clone(), job.clone()));
+            else {
+                continue;
+            };
+            let mut names = usage.imported_names.iter();
+            let exported = names
+                .find(|(local, _)| *local == call.binding)
+                .map(|(_, exported)| exported.as_str());
+            for queue in definitions.imported(queue_def, exported) {
+                enqueue_sites.push(EnqueueSite {
+                    file: path.clone(),
+                    queue: (queue_def.clone(), queue.to_string()),
+                    job: job.clone(),
+                });
             }
         }
 
         // Worker registrations.
         for worker in &usage.worker_declarations {
-            let Some(queue_defs) = worker
-                .queue_name
-                .as_ref()
-                .and_then(|name| queue_name_to_defs.get(name))
-            else {
+            let Some(queue) = worker.queue_name.as_deref() else {
+                continue;
+            };
+            let Some(queue_defs) = definitions.files_by_name.get(queue) else {
                 continue;
             };
             for specifier in &worker.processors_specifiers {
@@ -107,63 +110,18 @@ fn collect_dashboard_queue_relationships(
                     continue;
                 }
                 for queue_def in queue_defs {
-                    worker_sites.push((
-                        path.clone(),
-                        queue_def.clone(),
-                        processors_file.clone(),
-                        job_names.clone(),
-                    ));
+                    worker_sites.push(WorkerSite {
+                        file: path.clone(),
+                        queue: (queue_def.to_path_buf(), queue.to_string()),
+                        processors: processors_file.clone(),
+                        jobs: job_names.clone(),
+                    });
                 }
             }
         }
     }
 
-    // Phase 3: Build QueueJob nodes for matched (queue, job) pairs.
-    // A job is "matched" if it appears in BOTH an enqueue site AND a worker.
-    // Build index: (queue_def, job) → [enqueue_files]
-    let mut enqueue_index: HashMap<(PathBuf, String), Vec<PathBuf>> = HashMap::new();
-    for (src, queue_def, job) in &enqueue_sites {
-        enqueue_index
-            .entry((queue_def.clone(), job.clone()))
-            .or_default()
-            .push(src.clone());
-    }
-
-    let mut relationships = Vec::new();
-    for (worker_file, queue_def, processor_file, job_names) in &worker_sites {
-        for job in job_names {
-            let key = (queue_def.clone(), job.clone());
-            let Some(enqueue_files) = enqueue_index.get(&key) else {
-                continue;
-            };
-
-            let queue_job = NodeId::queue_job_in(interner, queue_def.clone(), job.clone());
-
-            // Enqueue site → QueueJob.
-            for enqueue_file in enqueue_files {
-                relationships.push(DashboardQueueRelationship::new(
-                    NodeId::file_in(interner, enqueue_file),
-                    queue_job.clone(),
-                    EdgeKind::QueueEnqueue,
-                ));
-            }
-
-            // QueueJob → processor file.
-            relationships.push(DashboardQueueRelationship::new(
-                queue_job.clone(),
-                NodeId::file_in(interner, processor_file),
-                EdgeKind::QueueWorker,
-            ));
-            if worker_file != processor_file {
-                relationships.push(DashboardQueueRelationship::new(
-                    queue_job,
-                    NodeId::file_in(interner, worker_file),
-                    EdgeKind::QueueWorker,
-                ));
-            }
-        }
-    }
-    relationships
+    matched_queue_relationships(&enqueue_sites, &worker_sites, interner)
 }
 
 fn collect_queue_edges(

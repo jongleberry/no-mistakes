@@ -36,6 +36,11 @@ pub fn extract_queue_usage_from_program(
                     match spec {
                         ImportDeclarationSpecifier::ImportSpecifier(s) => {
                             let local = s.local.name.as_str().to_string();
+                            let exported =
+                                no_mistakes_ts_facts::ast::module_export_name(&s.imported);
+                            usage
+                                .imported_names
+                                .push((local.clone(), exported.into_owned()));
                             usage.imports.push((local, src.to_string()));
                         }
                         ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => {
@@ -58,6 +63,9 @@ pub fn extract_queue_usage_from_program(
                 for spec in specifiers {
                     if let ImportDeclarationSpecifier::ImportDefaultSpecifier(s) = spec {
                         let local = s.local.name.as_str().to_string();
+                        usage
+                            .imported_names
+                            .push((local.clone(), "default".to_string()));
                         usage.imports.push((local, src.to_string()));
                     }
                 }

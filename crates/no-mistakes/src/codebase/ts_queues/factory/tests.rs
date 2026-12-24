@@ -438,3 +438,41 @@ fn every_queue_of_a_file_is_recorded_in_source_order() {
         ]
     );
 }
+
+#[test]
+fn a_queue_records_the_names_it_is_exported_by() {
+    let source = queue_fixture_source("factory-exported-queues.ts");
+    let allocator = oxc_allocator::Allocator::default();
+    let parsed = no_mistakes_ts_facts::ast::parse(
+        std::path::Path::new("factory-exported-queues.ts"),
+        &allocator,
+        &source,
+        oxc_span::SourceType::ts(),
+    );
+    let queues = find_queue_definitions_from_program(
+        &parsed.program,
+        &source,
+        "@factory/pkg",
+        "createQueue",
+    );
+    let exported: Vec<_> = queues
+        .iter()
+        .map(|queue| {
+            (
+                queue.name.as_deref().unwrap_or("?"),
+                queue.exported.join(" "),
+            )
+        })
+        .collect();
+    let expected = [
+        ("direct", "direct alsoDirect"),
+        ("renamed", "mail"),
+        ("default", "default"),
+        ("private", ""),
+        ("reassignable", ""),
+        ("destructured", ""),
+        ("?", "wrapped"),
+        ("statement", ""),
+    ];
+    assert_eq!(exported, expected.map(|(name, by)| (name, by.to_string())));
+}

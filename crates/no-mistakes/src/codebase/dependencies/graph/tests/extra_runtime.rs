@@ -180,6 +180,7 @@ fn queue_edges_skip_files_missing_shared_queue_facts() {
             queue_definitions: vec![crate::codebase::ts_queues::factory::QueueDefinition {
                 line: 1,
                 name: Some("emails".to_string()),
+                exported: Vec::new(),
             }],
             ..Default::default()
         },

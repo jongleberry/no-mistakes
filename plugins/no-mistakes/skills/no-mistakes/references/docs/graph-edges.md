@@ -369,9 +369,11 @@ class method, or another worker's handler, so that dependents of a processor do
 not miss a producer because of the syntax around it. A local name that hides an
 imported queue gives no edge.
 
-A job node is a definition file and a job name. A file can define several
-queues, and two of them that handle a job of the same name share one node. A
-wrong edge there costs a test run; a missing one could skip a test.
+A file can define several queues. A job is matched by its queue, so a producer
+of one queue does not reach the processors of another. The job node is only a
+definition file and a job name, so two queues of one file share it when both add
+and handle a job of the same name. A wrong edge there costs a test run; a
+missing one could skip a test.
 
 Static tRPC routers and client calls produce virtual procedure nodes:
 

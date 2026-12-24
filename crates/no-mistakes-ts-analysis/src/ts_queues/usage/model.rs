@@ -27,6 +27,8 @@ pub struct WorkerDeclaration {
 pub struct QueueUsage {
     /// `(local_binding, import_specifier)` pairs for named imports.
     pub imports: Vec<(String, String)>,
+    /// `(local_binding, exported_name)` for each of `imports`.
+    pub imported_names: Vec<(String, String)>,
     pub enqueue_calls: Vec<EnqueueCall>,
     pub worker_declarations: Vec<WorkerDeclaration>,
 }

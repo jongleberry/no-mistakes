@@ -249,8 +249,8 @@ Not read: a receiver that is not a plain name (`this.queue.add()`,
 not a string literal or, for a queue, a top-level `const` string.
 
 A dashboard queue job is a definition file and a job name. Two queues of one
-file that handle a job of the same name share it, so dependents of either
-processor include the producers of both.
+file that both add and handle a job of the same name share it, so dependents of
+either processor include the producers of both.
 
 Text-based Playwright selector edges are approximate. Prefer exact configured
 test ID attributes and literal locator values for strong route/component

@@ -5,6 +5,9 @@ pub struct QueueDefinition {
     /// `None` when the call is inside another call, whose name is not read.
     /// `<unknown>` when the name argument is not a string that can be read.
     pub name: Option<String>,
+    /// The names another file can import this queue by. Empty when the file
+    /// does not show them, as for a `let` that can hold another queue later.
+    pub exported: Vec<String>,
 }
 
 /// The line of the first factory call and the first name read from one.
@@ -43,6 +46,7 @@ pub fn find_queue_definitions_from_program(
         source,
         bindings: collect_factory_import_bindings(program),
         const_strings: collect_const_string_bindings(&program.body),
+        exported: collect_exported_names(&program.body),
         specifier: factory_specifier,
         function: factory_function,
     };
@@ -57,6 +61,7 @@ struct FactoryWalk<'a> {
     source: &'a str,
     bindings: HashMap<String, (String, String)>,
     const_strings: HashMap<String, String>,
+    exported: HashMap<String, Vec<String>>,
     specifier: &'a str,
     function: &'a str,
 }
@@ -84,38 +89,6 @@ fn collect_factory_import_bindings(program: &Program<'_>) -> HashMap<String, (St
     bindings
 }
 
-fn collect_const_string_bindings(stmts: &[Statement<'_>]) -> HashMap<String, String> {
-    let mut map = HashMap::new();
-    for stmt in stmts {
-        let var_decl = match stmt {
-            Statement::VariableDeclaration(v) => v,
-            Statement::ExportDeclaration(e) => {
-                if let oxc_ast::ast::Declaration::VariableDeclaration(v) = &e.declaration {
-                    v
-                } else {
-                    continue;
-                }
-            }
-            _ => continue,
-        };
-        if var_decl.kind != oxc_ast::ast::VariableDeclarationKind::Const {
-            continue;
-        }
-        for decl in &var_decl.declarations {
-            let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &decl.id else {
-                continue;
-            };
-            if let Some(Expression::StringLiteral(s)) = &decl.init {
-                map.insert(
-                    id.name.as_str().to_string(),
-                    no_mistakes_ts_facts::ast::js_literal(s).into_owned(),
-                );
-            }
-        }
-    }
-    map
-}
-
 fn factory_facts_in_stmt(
     stmt: &Statement<'_>,
     walk: &FactoryWalk<'_>,
@@ -124,24 +97,35 @@ fn factory_facts_in_stmt(
     match stmt {
         Statement::ExpressionStatement(e) => factory_facts_in_expr(&e.expression, walk, queues),
         Statement::VariableDeclaration(v) => {
-            factory_facts_in_var_decls(&v.declarations, walk, queues);
+            factory_facts_in_var_decl(v, walk, queues);
         }
         Statement::ExportDeclaration(e) => {
             if let oxc_ast::ast::Declaration::VariableDeclaration(v) = &e.declaration {
-                factory_facts_in_var_decls(&v.declarations, walk, queues);
+                factory_facts_in_var_decl(v, walk, queues);
             }
         }
         _ => {}
     }
 }
 
-fn factory_facts_in_var_decls(
-    declarations: &[oxc_ast::ast::VariableDeclarator<'_>],
+fn factory_facts_in_var_decl(
+    variables: &oxc_ast::ast::VariableDeclaration<'_>,
     walk: &FactoryWalk<'_>,
     queues: &mut Vec<QueueDefinition>,
 ) {
-    for init in declarations.iter().filter_map(|decl| decl.init.as_ref()) {
+    let is_const = variables.kind == oxc_ast::ast::VariableDeclarationKind::Const;
+    for declarator in &variables.declarations {
+        let Some(init) = &declarator.init else {
+            continue;
+        };
+        let first = queues.len();
         factory_facts_in_expr(init, walk, queues);
+        let binding = declared_name(declarator).filter(|_| is_const);
+        if let Some(exported) = binding.and_then(|name| walk.exported.get(name)) {
+            for queue in &mut queues[first..] {
+                queue.exported.clone_from(exported);
+            }
+        }
     }
 }
 
@@ -170,9 +154,14 @@ fn factory_facts_in_call(
         return Some(QueueDefinition {
             line: byte_offset_to_line(walk.source, call.span.start as usize),
             name: Some(resolve_queue_name(call, &walk.const_strings)),
+            exported: Vec::new(),
         });
     }
-    nested_factory_call_line(call, walk).map(|line| QueueDefinition { line, name: None })
+    nested_factory_call_line(call, walk).map(|line| QueueDefinition {
+        line,
+        name: None,
+        exported: Vec::new(),
+    })
 }
 
 fn is_factory_callee(callee: &Expression<'_>, walk: &FactoryWalk<'_>) -> bool {

@@ -71,6 +71,7 @@ pub(super) fn collect(
                 } else {
                     crate::check_ratchet::fingerprint(site.prefixes)
                 },
+                legacy_fingerprints: Vec::new(),
                 unproven: false,
                 uncertain: false,
                 exemption: reasons.get(&site.line).cloned(),

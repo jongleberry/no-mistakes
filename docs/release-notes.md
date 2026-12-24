@@ -2,6 +2,27 @@
 
 ## Breaking
 
+### `resolve-check` passes an import of a git-ignored file
+
+An import of a file that Git ignores, such as a generated module, was
+`unresolved`. It now has the new status `ignored` and an `ignoredBy` object with
+the file and the ignore rule. It does not fail the check, so the command can exit
+0 where it exited 1, and `resolveCheck()` and the `resolveCheckDependencies`
+report can return `allResolve: true`.
+
+Who is affected, and what to do:
+
+- A caller that reads `status`: handle `ignored`. The row has no `resolved`
+  value and its specifier is not under `unresolved`.
+- A caller that relied on the failure, for example to notice that generated files
+  are missing: fail on rows whose `status` is `ignored`.
+
+A type import of `./x.mts`, `./x.cts`, `./x.ts` or `./x.tsx` now resolves to
+`x.d.mts`, `x.d.cts` or `x.d.ts` when nothing else matches, as in TypeScript. The
+graph gains these `type-import` edges, so `dependents` and `tests plan` can return
+more files, and [`forbidden-dependencies`](rules/forbidden-dependencies.md) can
+report a path through one.
+
 ### `resolve-check` can exit 1 for a missing worker script
 
 `resolve-check` now checks each literal `new URL("./file", import.meta.url)`.

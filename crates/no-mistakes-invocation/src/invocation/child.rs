@@ -1,6 +1,6 @@
 use super::deadline::remaining_timeout;
 use std::io::Read;
-use std::process::{Command, Output, Stdio};
+use std::process::{Command, Output};
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
@@ -43,35 +43,9 @@ fn spawn_group(command: &mut Command) -> std::io::Result<(std::process::Child, P
     Ok((child, process_tree))
 }
 
-/// Run a child process without allowing it to outlive the active invocation deadline.
-pub fn command_output(command: &mut Command) -> std::io::Result<Output> {
-    if remaining_timeout()?.is_none() {
-        return command.output();
-    }
-
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    let (mut child, process_tree) = spawn_group(command)?;
-    let stdout = child.stdout.take().expect("child stdout must be piped");
-    let stderr = child.stderr.take().expect("child stderr must be piped");
-    let stdout_reader = spawn_reader(stdout);
-    let stderr_reader = spawn_reader(stderr);
-
-    let status = match wait::wait_until_deadline(&mut child) {
-        Ok(status) => status,
-        Err(err) => {
-            return cleanup_wait_error(child, &process_tree, stdout_reader, stderr_reader, err)
-        }
-    };
-    collect_output(
-        status,
-        [&stdout_reader, &stderr_reader],
-        &mut child,
-        &process_tree,
-    )
-}
+#[path = "child/run.rs"]
+mod run;
+pub use run::{command_output, command_output_with_input};
 
 fn collect_output(
     status: std::process::ExitStatus,

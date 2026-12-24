@@ -1,5 +1,5 @@
 use super::{
-    classify, classify_resolution_operations, module_url_rows, unresolved_glob_alias_rows,
+    classify, classify_resolution_operations, ignored, module_url_rows, unresolved_glob_alias_rows,
     ImportRow, ResolveCheckArgs, ResolveCheckReport, Status,
 };
 use crate::codebase::dependencies::extract::is_indexable;
@@ -26,7 +26,7 @@ fn compute_target(
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
     resolver: &ImportResolver<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-) -> Result<ResolveCheckReport> {
+) -> Result<(String, Vec<ImportRow>)> {
     let mut rows = Vec::new();
     for imp in &facts.imports {
         rows.extend(classify_resolution_operations(imp, |operation| {
@@ -43,18 +43,8 @@ fn compute_target(
         &target.root,
         target.visible_files(),
     ));
-    let imports: Vec<ImportRow> = rows;
-    let unresolved: Vec<String> = imports
-        .iter()
-        .filter(|row| row.status == Status::Unresolved)
-        .map(|row| row.specifier.clone())
-        .collect();
-    Ok(ResolveCheckReport {
-        file: super::super::shared::rel_str(&target.abs_file, &target.root),
-        all_resolve: unresolved.is_empty(),
-        imports,
-        unresolved,
-    })
+    let file = super::super::shared::rel_str(&target.abs_file, &target.root);
+    Ok((file, rows))
 }
 
 fn target_imports<'a>(
@@ -130,7 +120,7 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
         assignments.push(index);
     }
     let resolvers = resolvers.into_iter().collect::<Result<Vec<_>>>()?;
-    let mut reports = targets
+    let rows = targets
         .par_iter()
         .zip(assignments)
         .map(|(target, index)| {
@@ -142,6 +132,7 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
             )
         })
         .collect::<Result<Vec<_>>>()?;
+    let mut reports = ignored::file_reports(&first.root, rows)?;
     reports.sort_by(|left, right| left.file.cmp(&right.file));
     Ok(reports)
 }

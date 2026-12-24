@@ -145,8 +145,23 @@ export interface ResolveCheckFilesOptions {
   tsconfig?: string;
 }
 
-/** `unknown` is only for a `url` row whose target is not in the project; the file may or may not exist. */
-export type ImportResolutionStatus = "resolved" | "unresolved" | "external" | "unknown";
+/**
+ * `unknown` is only for a `url` row whose target is not in the project; the file may or may not exist.
+ * `ignored` is a target that Git ignores; it does not fail the check.
+ */
+export type ImportResolutionStatus = "resolved" | "unresolved" | "external" | "unknown" | "ignored";
+
+/** The ignored file behind an `ignored` row, and the ignore rule that Git reports for it. */
+export interface ResolveCheckIgnoredBy {
+  /** Root-relative path of the ignored file, which a fresh checkout may not have. */
+  path: string;
+  /** The ignore file, relative to the repository root, or absolute for a global one. */
+  source: string;
+  /** Line of the rule in `source`. */
+  line: number;
+  /** The rule as written. */
+  pattern: string;
+}
 
 export interface ResolveCheckImport {
   specifier: string;
@@ -161,6 +176,8 @@ export interface ResolveCheckImport {
    * Computed imports are always `unresolved`.
    */
   computed: boolean;
+  /** Present only when `status` is `ignored`. */
+  ignoredBy?: ResolveCheckIgnoredBy;
 }
 
 export interface ResolveCheckResult {

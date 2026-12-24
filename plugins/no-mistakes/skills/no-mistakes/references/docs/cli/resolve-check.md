@@ -35,6 +35,35 @@ matching `import()`. Package string literals such as `import('express')` stay
 the offending specifiers under `unresolved`. Graph edges remain literal-only:
 computed imports do not become module neighbors.
 
+An import of a file that Git ignores, such as a generated module, is `ignored`
+rather than `unresolved`. It does not fail the check, is not listed under
+`unresolved`, and has no `resolved` value. The row names the file and the rule, so
+a real mistake hidden by a broad pattern stays visible:
+
+```json
+"ignoredBy": { "path": "src/generated.mts", "source": ".gitignore", "line": 1, "pattern": "generated.mts" }
+```
+
+`path` is relative to `--root`. `source`, `line` and `pattern` are what
+`git check-ignore --verbose` reports: `source` is relative to the repository root,
+or absolute for a global excludes file. Human and Markdown output show the same,
+and `--format paths` does not list the file.
+
+A row is `ignored` only when the specifier is a literal, the file is one that the
+specifier resolves to inside `--root`, Git ignores it, and either it is on disk or
+a declaration file beside it (`x.d.mts` for `x.mts` or `x.mjs`) is visible, as in
+a fresh checkout. A pattern alone is not enough: with `*.js` ignored, the typo
+`./typo.js` stays `unresolved`. This covers relative imports, tsconfig aliases,
+missing `Worker` scripts, and workspace packages whose entry is named in
+`exports`. These stay `unresolved`:
+
+- a workspace package that names its ignored entry only in `main`;
+- a file behind a symlinked directory or inside a submodule or nested repository;
+- every file outside a Git repository.
+
+For an ignored file that is on disk and should be checked like any other, remove
+it from the ignore rules.
+
 Bare imports naming a workspace package use the same visible workspace resolver
 as dependency graph `workspace` edges. Static, type, and literal dynamic imports
 resolve package `exports` or `main` to root-relative targets; recognized workspace
@@ -55,7 +84,8 @@ npm package whose fallback target is absent is reported `unresolved` rather than
 `baseUrl`-relative import like `src/typo` is indistinguishable from a bare npm
 package and is reported `external` rather than `unresolved`. Emitted `.js`/`.mjs`/`.cjs` specifiers resolve to their `.ts`/`.mts`/`.cts`
 sources (NodeNext/ESM), and a type-only import resolves declaration (`.d.ts`)
-modules. A mixed inline declaration such as `import { type Type, value }`
+modules; when nothing else matches `./x.mts`, `./x.cts`, `./x.ts` or `./x.tsx`, it
+reads `x.d.mts`, `x.d.cts` or `x.d.ts`, as TypeScript does. A mixed inline declaration such as `import { type Type, value }`
 produces separate static and type rows because those operations can resolve
 different conditional workspace `exports` targets. TypeScript
 `import x = require()` declarations are not checked.

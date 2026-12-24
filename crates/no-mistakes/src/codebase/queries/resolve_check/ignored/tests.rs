@@ -1,0 +1,221 @@
+use super::super::batch::{batch_report, compute_many};
+use super::super::{
+    batch_report_from_prepared_facts, PreparedResolveCheckResolution, ResolveCheckArgs,
+};
+use crate::codebase::queries::render::render;
+use crate::codebase::queries::shared::resolve_targets;
+use crate::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
+use crate::test_support::{git_add_all, git_add_force, git_init, materialize_gitignore_fixture};
+use std::path::{Path, PathBuf};
+use tempfile::TempDir;
+
+fn ignored_fixture() -> TempDir {
+    let fixture = materialize_gitignore_fixture("resolve-check-ignored");
+    let nested = fixture.path().join("src/nested");
+    std::fs::rename(nested.join(".gitignore.fixture"), nested.join(".gitignore")).unwrap();
+    fixture
+}
+
+fn repository() -> TempDir {
+    let fixture = ignored_fixture();
+    git_init(fixture.path());
+    git_add_all(fixture.path());
+    git_add_force(fixture.path(), &["src/tracked.ts"]);
+    fixture
+}
+
+fn args(root: &Path, files: &[&str]) -> ResolveCheckArgs {
+    ResolveCheckArgs {
+        files: files.iter().map(PathBuf::from).collect(),
+        root: Some(root.to_path_buf()),
+        tsconfig: None,
+        format: None,
+        json: false,
+    }
+}
+
+fn report(root: &Path, files: &[&str]) -> serde_json::Value {
+    serde_json::to_value(batch_report(compute_many(&args(root, files)).unwrap())).unwrap()
+}
+
+/// `specifier status` for each row, with the ignored file and rule.
+fn rows(file_report: &serde_json::Value) -> Vec<String> {
+    let text = |value: &serde_json::Value| value.as_str().unwrap().to_string();
+    file_report["imports"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| {
+            let summary = format!("{} {}", text(&row["specifier"]), text(&row["status"]));
+            let by = &row["ignoredBy"];
+            if by.is_null() {
+                return summary;
+            }
+            assert!(row.get("resolved").is_none());
+            format!(
+                "{summary} {} {}:{} {}",
+                text(&by["path"]),
+                text(&by["source"]),
+                by["line"],
+                text(&by["pattern"])
+            )
+        })
+        .collect()
+}
+
+const GENERATED: &str = "ignored src/generated.mts .gitignore:1 generated.mts";
+
+#[test]
+fn an_import_of_an_ignored_file_is_ignored_and_names_the_rule() {
+    let fixture = repository();
+    let value = report(fixture.path(), &["src/main.ts", "src/second.ts"]);
+    let main = &value["results"][0];
+    let expected = [
+        format!("./generated.mts {GENERATED}"),
+        "./generated.mts resolved".to_string(),
+        "./fresh.mts ignored src/fresh.mts .gitignore:2 fresh.mts".to_string(),
+        "./built/bundle ignored src/built/bundle.js .gitignore:7 built/".to_string(),
+        "./nested/local ignored src/nested/local.ts src/nested/.gitignore:1 local.ts".to_string(),
+        "@gen/types ignored src/gen/types.ts .gitignore:8 gen/".to_string(),
+        "@fixture/pkg ignored packages/pkg/lib/index.js .gitignore:9 *.js".to_string(),
+        format!("./generated.mjs {GENERATED}"),
+        format!("./generated.mts {GENERATED}"),
+        "./kept resolved".to_string(),
+        "./tracked resolved".to_string(),
+        "./shadow resolved".to_string(),
+        "@fixture/main-only unresolved".to_string(),
+        "./missing unresolved".to_string(),
+        "./typo.js unresolved".to_string(),
+        "./negated.mts unresolved".to_string(),
+        "./decl-only.mjs unresolved".to_string(),
+        "./built unresolved".to_string(),
+        "./${}.mts unresolved".to_string(),
+        "./fresh.worker.js ignored src/fresh.worker.js .gitignore:9 *.js".to_string(),
+        "./missing.worker.js unresolved".to_string(),
+        "./output.json unknown".to_string(),
+    ];
+    assert_eq!(rows(main), expected);
+    assert_eq!(
+        main["unresolved"],
+        serde_json::json!([
+            "@fixture/main-only",
+            "./missing",
+            "./typo.js",
+            "./negated.mts",
+            "./decl-only.mjs",
+            "./built",
+            "./${}.mts",
+            "./missing.worker.js"
+        ])
+    );
+    // A file whose only misses are ignored passes.
+    assert_eq!(value["results"][1]["allResolve"], true);
+    assert_eq!(value["unresolvedFiles"], serde_json::json!(["src/main.ts"]));
+}
+
+#[test]
+fn text_formats_name_the_rule_and_paths_leave_the_row_out() {
+    let fixture = repository();
+    let reports = compute_many(&args(fixture.path(), &["src/second.ts"])).unwrap();
+    let batch = batch_report(reports);
+    let text = |format| {
+        let mut output = Vec::new();
+        render(&batch, format, &mut output).unwrap();
+        String::from_utf8(output).unwrap()
+    };
+    let human = text(crate::cli::Format::Human);
+    assert!(human.contains(
+        "  ignored  ./generated.mts -> src/generated.mts (.gitignore:1: generated.mts)\n"
+    ));
+    let markdown = text(crate::cli::Format::Md);
+    assert!(markdown.contains(
+        "- ignored: `./generated.mts` → `src/generated.mts` (`.gitignore:1`: `generated.mts`)\n"
+    ));
+    assert_eq!(text(crate::cli::Format::Paths), "");
+}
+
+#[test]
+fn a_target_outside_the_root_or_in_a_submodule_stays_unresolved() {
+    let fixture = repository();
+    let below = report(&fixture.path().join("src"), &["second.ts"]);
+    assert_eq!(
+        rows(&below["results"][0]),
+        [
+            "./generated.mts ignored generated.mts .gitignore:1 generated.mts",
+            "../packages/pkg/lib/index.js unresolved",
+        ]
+    );
+
+    git_init(&fixture.path().join("src/nested"));
+    let with_submodule = report(fixture.path(), &["src/main.ts"]);
+    let main = rows(&with_submodule["results"][0]);
+    assert!(main.contains(&"./nested/local unresolved".to_string()));
+    assert!(main.contains(&format!("./generated.mts {GENERATED}")));
+}
+
+#[test]
+fn outside_a_repository_nothing_is_ignored() {
+    let fixture = ignored_fixture();
+    let value = report(fixture.path(), &["src/second.ts"]);
+    assert!(rows(&value["results"][0])
+        .iter()
+        .all(|row| !row.contains(" ignored ")));
+}
+
+#[test]
+fn a_prepared_report_has_the_same_rows() {
+    let fixture = repository();
+    let files = ["src/main.ts", "src/second.ts"];
+    let targets = resolve_targets(&files.map(PathBuf::from), Some(fixture.path()), None).unwrap();
+    let paths = targets
+        .iter()
+        .map(|target| target.abs_file.clone())
+        .collect::<Vec<_>>();
+    let plan = TsFactPlan {
+        imports: true,
+        resources: true,
+        ..TsFactPlan::default()
+    };
+    let facts = collect_ts_facts(&paths, plan);
+    let prepared = batch_report_from_prepared_facts(
+        &targets[0].root,
+        paths,
+        &facts,
+        PreparedResolveCheckResolution {
+            visible: targets[0].visible_files(),
+            source_store: &targets[0].sources,
+            explicit_tsconfig: None,
+            session: &targets[0].session,
+            workspace: &targets[0].session.workspace(&targets[0].root),
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        serde_json::to_value(prepared).unwrap(),
+        report(fixture.path(), &files)
+    );
+}
+
+#[test]
+fn only_a_type_import_resolves_to_a_declaration() {
+    let root = super::super::tests::named_fixture("resolve-check-type-declarations");
+    let value = report(&root, &["types.ts", "values.ts"]);
+    let resolved: Vec<&str> = value["results"][0]["imports"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["resolved"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        resolved,
+        [
+            "mts-only.d.mts",
+            "cts-only.d.cts",
+            "ts-only.d.ts",
+            "tsx-only.d.ts"
+        ]
+    );
+    assert!(rows(&value["results"][1])
+        .iter()
+        .all(|row| row.ends_with(" unresolved")));
+}

@@ -96,9 +96,11 @@ test("resolveCheck declarations mirror its mutually exclusive runtime inputs", (
   assert.match(declarations, /computed: boolean;/);
   assert.match(
     declarations,
-    /ImportResolutionStatus = "resolved" \| "unresolved" \| "external" \| "unknown";/,
+    /ImportResolutionStatus = "resolved" \| "unresolved" \| "external" \| "unknown" \| "ignored";/,
   );
   assert.match(declarations, /"require-resolve" \| "url";/);
+  assert.match(declarations, /export interface ResolveCheckIgnoredBy {/);
+  assert.match(declarations, /ignoredBy\?: ResolveCheckIgnoredBy;/);
 });
 
 test("resource call kinds declare module URL references", () => {

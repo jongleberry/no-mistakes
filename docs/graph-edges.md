@@ -1022,14 +1022,18 @@ dependency between packages that never see each other.
 
 A `go-ref` edge stays in the file's own package or leads to a package that an
 import path names. The import path of a configured folder is the module line of
-the nearest `go.mod` at or above it, plus the folder below that file. A folder
-below `vendor/` is imported by the path after it. An import reaches exactly the
-package with its path, for `go-ref` and `go-import` alike.
+the nearest `go.mod` at or above it, plus the folder below that file. An import
+reaches the package with its path, for `go-ref` and `go-import` alike.
+
+A folder below `vendor/` is imported by the path after it, and only from below
+the folder that holds that `vendor/`, so two modules that vendor one package
+keep their own copy. Where a configured folder also has that import path, the
+import reaches both.
 
 A folder with no `go.mod` at or above it, or whose nearest one names no module,
-is known only by its folder. An import reaches every such folder that ends the
-import path, so it can also reach one that only shares that end, even from a
-standard library import.
+is known only by its folder. Where no package has exactly the import path, an
+import reaches every such folder that ends it, so it can also reach one that
+only shares that end, even from a standard library import.
 
 A `rust-use` edge follows a written path into any declared dependency. A name
 with no path to follow, such as a method whose `impl` is in another file, links

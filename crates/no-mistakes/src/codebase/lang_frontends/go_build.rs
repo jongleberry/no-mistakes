@@ -1,6 +1,7 @@
 use super::{
     configured_roots, exclude_nested_go_modules, files_under, folder_import_path,
-    folder_only_modules, parse_go_file, HashMap, LangFactMap, Path, PathBuf, SourceStore,
+    folder_only_modules, parse_go_file, vendored_modules, HashMap, LangFactMap, Path, PathBuf,
+    SourceStore,
 };
 use crate::config::v2::schema::GoBuild;
 use no_mistakes_invocation::RepoPath;
@@ -54,6 +55,7 @@ pub(crate) fn collect(
         parse_go_file(path, &roots, modules, &manifests, root, sources)
     });
     facts.suffix_modules = folder_only_modules(&facts, &roots, &manifests, root);
+    facts.vendored_modules = vendored_modules(&facts, root);
     super::super::go_interfaces::normalize(&mut facts);
     if !failures.is_empty() {
         let files: Vec<_> = failures

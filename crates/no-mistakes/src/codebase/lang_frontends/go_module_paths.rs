@@ -1,7 +1,7 @@
 //! The import path of a Go file's package.
 use super::super::facts::LangFactMap;
 use crate::codebase::ts_source::SourceStore;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -41,13 +41,73 @@ pub(super) fn folder_import_path(
     })
 }
 
-/// A file below `vendor/` is imported by the path after it.
-pub(super) fn vendored_import_path(path: &Path, repository: &Path) -> Option<String> {
+/// A package below `vendor/`: the folder that holds that `vendor/`, and the
+/// import path, which is the path after it.
+fn vendored_package<'a>(path: &'a Path, repository: &Path) -> Option<(&'a Path, String)> {
+    let folder = path.parent()?;
+    let vendor = folder
+        .ancestors()
+        .skip(1)
+        .take_while(|above| above.starts_with(repository))
+        .find(|above| above.file_name().is_some_and(|name| name == "vendor"))?;
+    let imported = folder.strip_prefix(vendor).ok()?;
+    let imported = no_mistakes_invocation::RepoPath::slash_os_display(imported);
+    Some((vendor.parent()?, imported))
+}
+
+/// The module of a vendored file. Two folders can vendor one import path, so
+/// the copy's own folder names it.
+pub(super) fn vendored_module(path: &Path, repository: &Path) -> Option<String> {
+    vendored_package(path, repository)?;
     let folder = path.parent()?.strip_prefix(repository).ok()?;
-    let folder = no_mistakes_invocation::RepoPath::slash_os_display(folder);
-    let folder = format!("/{folder}");
-    let (_, imported) = folder.rsplit_once("/vendor/")?;
-    Some(imported.to_string())
+    Some(no_mistakes_invocation::RepoPath::slash_os_display(folder))
+}
+
+/// Every vendored copy of each import path, by the folder whose `vendor/` it is.
+pub(super) fn vendored_modules(
+    facts: &LangFactMap,
+    repository: &Path,
+) -> BTreeMap<String, BTreeMap<PathBuf, String>> {
+    let mut copies = BTreeMap::<_, BTreeMap<_, _>>::new();
+    for file in facts.files.values() {
+        let package = vendored_package(&file.path, repository);
+        if let Some(((owner, imported), module)) = package.zip(file.module.clone()) {
+            let by_owner = copies.entry(imported).or_default();
+            by_owner.insert(owner.to_path_buf(), module);
+        }
+    }
+    copies
+}
+
+impl LangFactMap {
+    /// The modules that `import` reaches from the file `importer`, for every Go
+    /// edge. A vendored copy is reached only from below its `vendor/`, the
+    /// nearest one first. A module that no `go.mod` names is known by its folder
+    /// alone, so where no package has exactly the path, every such folder that
+    /// ends it is reached.
+    pub(crate) fn go_modules<'a>(&'a self, importer: &Path, import: &'a str) -> Vec<&'a str> {
+        let vendored = self.vendored_modules.get(import).and_then(|copies| {
+            let mut above = importer.ancestors();
+            above.find_map(|folder| copies.get(folder))
+        });
+        let named = (self.files_by_module.contains_key(import)
+            && !self.suffix_modules.contains(import))
+        .then_some(import);
+        let exact: Vec<_> = vendored
+            .map(String::as_str)
+            .into_iter()
+            .chain(named)
+            .collect();
+        if !exact.is_empty() {
+            return exact;
+        }
+        let starts =
+            std::iter::once(0).chain(import.match_indices('/').map(|(offset, _)| offset + 1));
+        let suffixes = starts.map(|start| &import[start..]);
+        suffixes
+            .filter(|suffix| self.suffix_modules.contains(*suffix))
+            .collect()
+    }
 }
 
 /// The modules that no `go.mod` names, so only their folder is known.
@@ -59,7 +119,7 @@ pub(super) fn folder_only_modules(
 ) -> BTreeSet<String> {
     let files = facts.files.values();
     files
-        .filter(|file| vendored_import_path(&file.path, repository).is_none())
+        .filter(|file| vendored_package(&file.path, repository).is_none())
         .filter(|file| {
             let owner = roots
                 .iter()

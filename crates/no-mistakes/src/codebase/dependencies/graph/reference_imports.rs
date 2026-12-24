@@ -34,30 +34,20 @@ impl<'a> ReferenceImports<'a> {
         index
     }
 
-    /// A Go import path names one directory. Only the module with that path is
-    /// reached. A module that no `go.mod` names is known by its folder alone, so
-    /// every one that ends the import path is reached.
-    fn go(file: &'a LangFileFacts, facts: &LangFactMap) -> Self {
+    /// A Go name is reached only in a module that an import path leads to.
+    fn go(file: &'a LangFileFacts, facts: &'a LangFactMap) -> Self {
         let mut index = Self::default();
         for import in &file.imports {
             #[cfg(feature = "test-instrumentation")]
             IMPORT_VISITS.with(|count| count.set(count.get() + 1));
-            let folder_only = |module: &str| facts.suffix_modules.contains(module);
-            if facts.files_by_module.contains_key(import) && !folder_only(import) {
-                index.open_modules.insert(import);
-                continue;
-            }
-            let starts = std::iter::once(0)
-                .chain(import.match_indices('/').map(|(offset, _)| offset + 1));
-            let suffixes = starts.map(|start| &import[start..]);
             index
                 .open_modules
-                .extend(suffixes.filter(|suffix| folder_only(suffix)));
+                .extend(facts.go_modules(&file.path, import));
         }
         index
     }
 
-    fn for_kind(kind: EdgeKind, file: &'a LangFileFacts, facts: &LangFactMap) -> Self {
+    fn for_kind(kind: EdgeKind, file: &'a LangFileFacts, facts: &'a LangFactMap) -> Self {
         if kind == EdgeKind::GoReference {
             Self::go(file, facts)
         } else {
@@ -96,6 +86,20 @@ impl<'a> ReferenceImports<'a> {
                 .module
                 .as_deref()
                 .is_some_and(|module| self.reaches(module, reference, by_name))
+    }
+}
+
+/// The modules that one import of `file` leads to, for an import edge.
+fn imported_modules<'a>(
+    facts: &'a LangFactMap,
+    file: &LangFileFacts,
+    import: &'a str,
+    kind: EdgeKind,
+) -> Vec<&'a str> {
+    if kind == EdgeKind::GoImport {
+        facts.go_modules(&file.path, import)
+    } else {
+        vec![import]
     }
 }
 

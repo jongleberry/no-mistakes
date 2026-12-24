@@ -198,6 +198,7 @@ fn rust_files_compiled_from_another_folder_keep_their_names() {
             "crates/kit/src/part.rs",
             "crates/kit/src/cond.rs",
             "crates/kit/src/by_loner.rs",
+            "crates/kit/src/spaced.rs",
         ],
         &widget,
     );
@@ -284,6 +285,56 @@ fn go_folders_are_imported_by_the_path_from_their_go_mod() {
         &["app/main.go"],
         &["lib/store/store.go"],
     );
+}
+
+#[test]
+fn go_vendored_packages_stay_inside_their_module() {
+    let root = fixture("go-vendor-per-module");
+    let shared = "shared/shared.go";
+    let rootdep = "vendor/example.com/rootdep/rootdep.go";
+    let billing = [
+        "billing/vendor/example.com/lib/lib.go",
+        "billing/vendor/example.com/shared/shared.go",
+        shared,
+    ];
+    let cases: [(&str, &[&str]); 4] = [
+        ("billing/main.go", &billing),
+        // A vendored package imports its neighbor in the same `vendor/`.
+        (
+            "billing/vendor/example.com/lib/lib.go",
+            &["billing/vendor/example.com/dep/dep.go"],
+        ),
+        ("search/main.go", &["search/vendor/example.com/lib/lib.go"]),
+        ("gateway/main.go", &[shared, rootdep]),
+    ];
+    for (file, expected) in cases {
+        let args = ["dependencies", file, "--depth", "1", "--format", "json"];
+        let report: serde_json::Value = serde_json::from_str(&query(&root, &args)).unwrap();
+        let found: Vec<_> = report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| (entry["path"].as_str().unwrap(), entry["via"].to_string()))
+            .collect();
+        let both = r#"["go-import","go-ref"]"#.to_string();
+        let expected: Vec<_> = expected.iter().map(|path| (*path, both.clone())).collect();
+        assert_eq!(found, expected, "{file}");
+    }
+}
+
+#[test]
+fn go_blank_imports_reach_folders_without_a_go_mod() {
+    let name = "go-blank-import-folder";
+    assert_direct(name, &["app/main.go"], &["store/store.go"]);
+    let root = fixture(name);
+    let plan = |changed: &str| {
+        let args = ["tests", "plan", "go", "--changed-file", changed];
+        query(&root, &[&args[..], &["--format", "paths"]].concat())
+    };
+    let selected = plan("store/store.go");
+    assert!(selected.contains("app/main_test.go"), "{selected}");
+    let other = plan("audit/audit.go");
+    assert!(!other.contains("app/main_test.go"), "{other}");
 }
 
 #[test]

@@ -29,7 +29,8 @@ fn emit_lang_edges(
     };
     for (source, file) in facts.files.values().enumerate() {
         for import in &file.imports {
-            if let Some(targets) = facts.files_by_module.get(import) {
+            let modules = imported_modules(facts, file, import, import_kind).into_iter();
+            for targets in modules.filter_map(|module| facts.files_by_module.get(module)) {
                 let scoped: std::collections::BTreeSet<_> = targets
                     .iter()
                     .filter(|target| {

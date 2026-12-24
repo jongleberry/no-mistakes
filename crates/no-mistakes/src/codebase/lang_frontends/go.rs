@@ -8,7 +8,8 @@ mod http;
 #[path = "go_module_paths.rs"]
 mod module_paths;
 use crate::codebase::ts_source::SourceStore;
-use module_paths::{folder_import_path, folder_only_modules, go_import_path, vendored_import_path};
+use module_paths::{folder_import_path, folder_only_modules, go_import_path};
+use module_paths::{vendored_module, vendored_modules};
 use regex::Regex;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -31,7 +32,7 @@ fn parse_go_file(
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, modules);
     let module =
-        vendored_import_path(path, repository).or_else(|| go_import_path(path, roots, manifests));
+        vendored_module(path, repository).or_else(|| go_import_path(path, roots, manifests));
     let declaration_lines = declarations::extract_go_declarations(&symbols);
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     let parsed_go = http::parse_go(&source);

@@ -25,8 +25,9 @@ pub(super) fn unlisted_links(
             // file takes no other one.
             // ast-grep-ignore: no-discarded-source-read
             let source = sources.read_path(path).ok()?;
-            // Without either word, a file cannot name another one.
-            if !source.contains("path") && !source.contains("include!") {
+            // Without either word, a file takes none from another folder: a plain
+            // `mod child;` stays below its own. `include !(..)` is one macro too.
+            if !source.contains("path") && !source.contains("include") {
                 return None;
             }
             let file = syn::parse_file(&source).ok()?;

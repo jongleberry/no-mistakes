@@ -157,12 +157,24 @@ exits 2. A plan reports these gaps:
   root. Remove `projects` from it. See the
   [saved example](../fixtures/test-plan/jest-project-forms/lone-own-folder-in-package).
 
+### A repeated name no longer links two Rust or Go packages
+
+[`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited
+0. This affects repositories with several Rust or Go packages that repeat a
+name. A shared name no longer links two packages that cannot use each other, so
+an export that only such a link kept alive is now reported. A few forms that use
+a name are not read, such as an `include!` inside a `macro_rules!` body, and can
+make a used export look dead.
+
+When you upgrade: remove the export. Keep it when its use is one of the forms
+that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
+
 ## Checks that can start reporting
 
-- [`dead-exports`](cli/dead-exports.md) can newly report a Rust or Go export,
-  and exit 1, when only a repeated name kept it alive. A shared name no longer
-  links two packages that cannot use each other, see
-  [names that repeat](graph-edges.md#names-that-repeat).
+- `forbidden-dependencies` can newly report a Go import. A configured folder
+  below a parent `go.mod` and a vendored package now have an import path, and a
+  blank or other import now reaches a folder without `go.mod` by the end of its
+  path, as a use of its names already did.
 - Queue policies now run in `no-mistakes check` as soon as their own key under
   `queues` is set: `requiredJobOptions`, `requiredJobOptionsByQueue`,
   `singleFlight`, `unboundedJobRetention` and `jobStateAsRecord`. They used to

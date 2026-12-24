@@ -56,6 +56,9 @@ pub(crate) struct LangFactMap {
     /// Go modules known only by their folder, as no `go.mod` names them. An
     /// import reaches each one that ends its path.
     pub suffix_modules: BTreeSet<String>,
+    /// The vendored copies of each Go import path, by the folder whose `vendor/`
+    /// holds them.
+    pub vendored_modules: BTreeMap<String, BTreeMap<PathBuf, String>>,
     pub files_by_package: HashMap<String, BTreeSet<PathBuf>>,
     pub package_roots: BTreeMap<String, PathBuf>,
     pub package_path_deps: BTreeSet<(String, String)>,

@@ -482,8 +482,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) now
   treat a parameter typed as a `pg` pool, such as `count(db: Pool)`, as a pool.
   A function that runs `await db.connect()` and then calls `db.query()` or
-  `fetch()` before the release used to pass. Query on the checked-out client,
-  move the external call, or release the client first.
+  `fetch()` before the release used to pass. The callback of a configured
+  `transactionHelpers` entry now also counts as held when the rule does not know
+  the pool argument, as in `withTransaction(getPool(), async () => fetch(url))`.
+  Query on the checked-out client, move the external call, or release the client
+  first.
 - `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
   such as `./components/button.tsx`, an absolute path, or the exact path of a
   dynamic page such as `app/[slug]/page.tsx` used to match no file, so its

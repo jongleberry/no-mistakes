@@ -107,3 +107,16 @@ export async function statics() {
   await one(query, Built.lock) // static getter
   await one(query, Alias.lock) // alias of a class
 }
+
+export async function writtenThroughCast() {
+  await using query = await beginTransaction()
+  const asserted: { text?: string } = {}
+  asserted!.text = SQL.lock
+  const cast = {}
+  ;(cast as { text: string }).text = SQL.lock
+  const nested: { inner: { text?: string } } = { inner: {} }
+  ;(nested.inner as { text: string })!.text = SQL.lock
+  await one(query, asserted) // written through `!`
+  await one(query, cast) // written through `as`
+  await one(query, nested) // written below a cast member
+}

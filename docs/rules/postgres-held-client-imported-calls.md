@@ -495,10 +495,12 @@ func (s *Store) Find(ctx context.Context, name string) error {
 }
 ```
 
-The code does not always show the type of the new variable, as in
-`for _, pool := range pools`. A file that uses a driver then reads it like the
+`for _, pool := range pools` and `var pool Source` show no pool type and give the
+new variable no value to read. A file that uses a driver then reads it like the
 one it hides, because a second checkout from it should not be missed. In other
-files its type is unknown.
+files its type is unknown. `pool := pick()` and `pool := pools[0]` give it a value
+whose type the rule does not follow, so its type is unknown in every file. In a
+file that uses a driver, a checkout from it is reported as unproven.
 
 So a real pool stays quiet when a file without a driver reaches it in a way
 that shows no pool type:

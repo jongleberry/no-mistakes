@@ -15,7 +15,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "agents/demo/README.md",
           "line": 1,
           "message": "agents/demo/README.md: missing required heading \"## Perf\"",
-          "rule": "required-doc-section"
+          "rule": "required-doc-section",
+          "target": "## Perf"
         }
       ],
       "warnings": []

@@ -56,6 +56,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/arguments-reported.mts",
+          "line": 119,
+          "message": "src/arguments-reported.mts:119: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await one(query, asserted) // written through `!`",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/arguments-reported.mts",
+          "line": 120,
+          "message": "src/arguments-reported.mts:120: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await one(query, cast) // written through `as`",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/arguments-reported.mts",
+          "line": 121,
+          "message": "src/arguments-reported.mts:121: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await one(query, nested) // written below a cast member",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/arguments-reported.mts",
           "line": 20,
           "message": "src/arguments-reported.mts:20: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
@@ -1415,6 +1439,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/arguments-reported.mts:108: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "await one(query, Alias.lock) // alias of a class",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/arguments-reported.mts",
+          "line": 119,
+          "message": "src/arguments-reported.mts:119: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await one(query, asserted) // written through `!`",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/arguments-reported.mts",
+          "line": 120,
+          "message": "src/arguments-reported.mts:120: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await one(query, cast) // written through `as`",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/arguments-reported.mts",
+          "line": 121,
+          "message": "src/arguments-reported.mts:121: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await one(query, nested) // written below a cast member",
           "target": "unanalyzable"
         },
         {

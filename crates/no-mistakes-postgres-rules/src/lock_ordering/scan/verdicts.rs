@@ -3,6 +3,7 @@ use super::super::catalog_check::{
 };
 use super::super::directive::{contains_for_update, has_safe_variant_directive};
 use super::CompiledOptions;
+use crate::lock_reason::SourceWaiver;
 use no_mistakes_postgres_engine::{
     EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlKind, SchemaCatalog, SqlBranchJudgment,
     SqlStatementFileFacts, SqlVerdictStatus,
@@ -10,7 +11,7 @@ use no_mistakes_postgres_engine::{
 use no_mistakes_postgres_sql::LockingSelectMetadata;
 use std::borrow::Cow;
 pub fn evaluate_versions<'a>(
-    waived: bool,
+    waiver: &SourceWaiver,
     embedded: &EmbeddedSqlFileFacts,
     call_index: usize,
     opts: &CompiledOptions,
@@ -19,14 +20,17 @@ pub fn evaluate_versions<'a>(
     prepared: impl Fn(usize) -> Option<&'a SqlStatementFileFacts>,
 ) -> (bool, Vec<Vec<SqlBranchJudgment>>) {
     let original = &embedded.calls[call_index];
-    let safe = |sql: &str| has_safe_variant_directive(waived, sql, &opts.safe_directive);
-    let exempt = safe(original.sql_text.as_deref().unwrap_or_default());
+    let safe = |waived, sql: &str| has_safe_variant_directive(waived, sql, &opts.safe_directive);
+    let exempt = safe(
+        waiver.whole(),
+        original.sql_text.as_deref().unwrap_or_default(),
+    );
     let versions = original
         .statement_calls()
         .enumerate()
         .map(|(index, version)| {
             let sql = version.sql_text.as_deref().unwrap_or_default();
-            let safe = safe(sql);
+            let safe = safe(waiver.version(index), sql);
             let metadata =
                 if version.kind == EmbeddedSqlKind::Dynamic || safe || !contains_for_update(sql) {
                     Err("metadata-not-required")

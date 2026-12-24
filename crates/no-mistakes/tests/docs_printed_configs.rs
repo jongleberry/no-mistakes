@@ -51,10 +51,16 @@ const ACTIONS_KEYS: &[&str] = &[
 const PARTIAL: &str = "# Partial: ";
 
 /// Configurations printed to show the error they give: page and error text.
-const PRINTED_ERRORS: &[(&str, &str)] = &[(
-    "references/rules/no-mistakes-config.md",
-    "unknown field `unknownKey`",
-)];
+const PRINTED_ERRORS: &[(&str, &str)] = &[
+    (
+        "references/rules/no-mistakes-config.md",
+        "unknown field `unknownKey`",
+    ),
+    (
+        "references/rules/README.md",
+        "(rule `unique-exports`) has no target, so it never runs",
+    ),
+];
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")

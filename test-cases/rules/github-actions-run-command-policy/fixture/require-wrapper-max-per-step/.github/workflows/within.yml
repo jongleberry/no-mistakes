@@ -64,3 +64,25 @@ jobs:
           timeout 5 ./a.sh
           # no-mistakes-disable-next-line github-actions-run-command-policy
           timeout 5 ./b.sh
+      - name: early-exit
+        run: |
+          if [ -z "$TOKEN" ]; then
+            timeout 5 ./notify.sh
+            exit 0
+          fi
+          timeout 60 ./deploy.sh
+      - name: jobs-at-the-same-time
+        run: |
+          timeout 60 ./unit.sh &
+          timeout 60 ./lint.sh &
+          wait
+      - name: background
+        run: |
+          timeout 5 ./a.sh &
+          timeout 5 ./b.sh
+      - name: loop-that-ends-after-one
+        run: |
+          for host in a b c; do
+            timeout 5 ./deploy.sh "$host"
+            break
+          done

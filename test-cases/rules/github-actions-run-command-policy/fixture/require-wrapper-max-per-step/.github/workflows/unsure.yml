@@ -1,0 +1,48 @@
+name: unsure
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: loop-over-files
+        run: |
+          for file in *.txt; do
+            timeout 5 ./a.sh "$file"
+          done
+      - name: loop-condition
+        run: |
+          until timeout 5 ./ready.sh; do
+            read -r -t 1 || true
+          done
+      - name: arithmetic-loop
+        run: |
+          for ((i = 0; i < 3; i++)); do
+            timeout 5 ./a.sh
+          done
+      - name: loop-in-a-pipe
+        run: |
+          timeout 5 ./list.sh | while read -r name; do
+            timeout 5 ./a.sh "$name"
+          done
+      - name: xargs-repeats-the-wrapper
+        run: |
+          timeout 5 ./list.sh | xargs -n1 timeout 5 ./a.sh
+      - name: conditions-that-exclude-each-other
+        run: |
+          if [ "$TARGET" = web ]; then
+            timeout 5 ./web.sh
+          fi
+          if [ "$TARGET" != web ]; then
+            timeout 5 ./app.sh
+          fi
+      - name: loop-that-skips
+        run: |
+          for name in a b; do
+            [ -d "$name" ] || continue
+            timeout 5 ./a.sh "$name"
+          done
+      - name: waits-for-one-job
+        run: |
+          timeout 5 ./a.sh &
+          wait "$!"
+          timeout 5 ./b.sh

@@ -609,6 +609,21 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- [Locks on written rows](rules/postgres-lock-written-rows-only.md) now
+  follows a helper that calls the transaction directly, as in
+  `await saveOrder(id, query)` with `query` from a transaction factory. `check`
+  can newly fail in these ways:
+  - A lock finding inside the helper was hidden before. Fix the lock.
+  - A new `unanalyzable` appears where there was none, because the helper is now
+    followed to a call where its transaction is not known. One case: the helper
+    is also called inside `withTransaction`, and another caller passes a
+    `beginTransaction()` result from inside a callback given to `retry()`. Open
+    the transaction in the function that calls the helper, here inside that
+    callback.
+  - A saved baseline holds an `unanalyzable` entry for a call that is now
+    followed. The entry is stale: run `check` with `--write-baseline`.
+  - A disable comment for such an `unanalyzable` is now unused. Delete it. With
+    `reportUnusedDisableDirectives: report`, it makes `check` exit 1.
 - [Foreign key indexes](rules/postgres-fk-index.md) are now judged by the schema
   that all migrations leave. A repository can newly fail without a change to its
   configuration:
@@ -662,13 +677,16 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Migration notes
 
-- [`github-actions-run-command-policy`](rules/github-actions-run-command-policy.md)
-  now applies a `requireWrapper.except` entry to a script in a variable folder, such
-  as `"$GITHUB_ACTION_PATH/local.sh"`. Delete a disable comment that covered one if
-  the audit flags it. The default advice names `except` only where an entry can
-  excuse the command. The new `requireWrapper.maxPerStep` limits
-  [wrapped commands in a step](rules/github-actions-run-command-policy.md#more-than-one-wrapped-command-in-a-step)
-  and is off unless it is set.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
+  Python, C# and Swift: a handler no longer reports a connection that was
+  checked out before its `try` or `do` when every error of the body left it
+  released. The usual form is an inner handler for the same error type, or an
+  inner `finally`, that releases. A `try` inside a handler or `finally` body
+  still starts with the connection held. With an existing baseline, a
+  suppressed finding of this kind becomes stale and `check` exits 1; run
+  `no-mistakes check --write-baseline` and commit the result. The
+  [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/outer-handler-same-type)
+  holds the quiet form and the forms that stay reported.
 - [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
   more `import()` forms in a story, so some findings go away. Where the rule is
   advisory and uses `baselineRatchet`, the rows for those findings are stale and
@@ -691,6 +709,15 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   can make a suppression unnecessary. Four covered lines and one uncovered
   line meet an 80% pooled threshold. Delete the unused directive if the audit
   flags it, even if the per-file check previously needed it.
+- [`github-actions-run-command-policy`](rules/github-actions-run-command-policy.md)
+  now applies a `requireWrapper.except` entry to a script in a variable folder, such
+  as `"$GITHUB_ACTION_PATH/local.sh"`. Delete a disable comment that covered one if
+  the audit flags it. The default advice names `except` only where an entry can
+  excuse the command.
+- `github-actions-run-command-policy` has a new option,
+  `requireWrapper.maxPerStep`. It limits how many
+  [wrapped commands run one after another in a step](rules/github-actions-run-command-policy.md#more-than-one-wrapped-command-in-a-step),
+  because their time limits add up. It is off unless it is set.
 - [Migration replay](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md#postgresql-schema-supplements) can leave
   a domain cast unresolved after an unqualified call that could invoke an
   overload. Use the `pg_catalog.` qualifier for intended built-ins.

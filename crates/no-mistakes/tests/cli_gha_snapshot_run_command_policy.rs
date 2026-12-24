@@ -113,22 +113,34 @@ fn github_actions_run_command_policy_require_wrapper_json_matches_snapshot() {
 }
 
 #[test]
-fn github_actions_run_command_policy_wrapper_limits_json_matches_snapshot() {
+fn github_actions_run_command_policy_wrapper_except_json_matches_snapshot() {
     let own = |name: &str| {
         let root = rules_path(RULE, "fixture", name);
         (root.clone(), root.join(".no-mistakes.yml"))
     };
     let (gaps, gaps_config) = own("require-wrapper-gaps");
     let (paths, paths_config) = own("require-wrapper-variable-path");
-    let (steps, steps_config) = own("require-wrapper-max-per-step");
-    let max_one = rules_path(RULE, "configs", "require-wrapper-max-one.yml");
     assert_saved_fixture(
-        "github_actions_run_command_policy_wrapper_limits",
+        "github_actions_run_command_policy_wrapper_except",
         &[
-            ("issue-without-a-limit", gaps.clone(), gaps_config),
-            ("issue-max-one", gaps, max_one),
+            ("issue", gaps, gaps_config),
             ("variable-path", paths, paths_config),
-            ("max-per-step", steps, steps_config),
+        ],
+    );
+}
+
+#[test]
+fn github_actions_run_command_policy_wrapper_max_per_step_json_matches_snapshot() {
+    let fixture = |name: &str| rules_path(RULE, "fixture", name);
+    let config = |name: &str| rules_path(RULE, "configs", &format!("require-wrapper-{name}.yml"));
+    let steps = fixture("require-wrapper-max-per-step");
+    let own = steps.join(".no-mistakes.yml");
+    assert_saved_fixture(
+        "github_actions_run_command_policy_wrapper_max_per_step",
+        &[
+            ("issue", fixture("require-wrapper-gaps"), config("max-one")),
+            ("one", steps.clone(), own),
+            ("two", steps, config("max-two")),
         ],
     );
 }

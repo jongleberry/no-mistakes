@@ -2,7 +2,7 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
-  "issue-max-one": {
+  "issue": {
     "exitCode": 1,
     "report": {
       "advisories": [],
@@ -18,216 +18,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-run-command-policy",
           "sourceLine": "run: timeout -k 2s 30 ./a.sh && curl -fsS https://example.com",
           "target": "curl"
-        },
-        {
-          "file": ".github/actions/a/action.yml",
-          "line": 13,
-          "message": ".github/actions/a/action.yml:13: composite step 4 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "run: timeout -k 2s 30 ./a.sh && timeout -k 2s 30 ./b.sh",
-          "target": "timeout"
-        }
-      ],
-      "skills": [
-        {
-          "name": "github-actions-rules",
-          "rules": [
-            "github-actions-run-command-policy"
-          ]
-        }
-      ],
-      "warnings": []
-    }
-  },
-  "issue-without-a-limit": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": ".github/actions/a/action.yml",
-          "line": 11,
-          "message": ".github/actions/a/action.yml:11: composite step 3 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "run: timeout -k 2s 30 ./a.sh && curl -fsS https://example.com",
-          "target": "curl"
-        }
-      ],
-      "skills": [
-        {
-          "name": "github-actions-rules",
-          "rules": [
-            "github-actions-run-command-policy"
-          ]
-        }
-      ],
-      "warnings": []
-    }
-  },
-  "max-per-step": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 10,
-          "message": ".github/workflows/over.yml:10: job `build` step 1 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "timeout 5 ./b.sh",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 12,
-          "message": ".github/workflows/over.yml:12: job `build` step 2 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "run: timeout 5 ./a.sh && timeout 5 ./b.sh",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 16,
-          "message": ".github/workflows/over.yml:16: job `build` step 3 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "timeout 5 ./b.sh",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 21,
-          "message": ".github/workflows/over.yml:21: job `build` step 4 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "elif timeout 5 ./b.sh; then",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 30,
-          "message": ".github/workflows/over.yml:30: job `build` step 5 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "timeout 5 ./c.sh",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 36,
-          "message": ".github/workflows/over.yml:36: job `build` step 6 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "b) timeout 5 ./b.sh ;;",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 41,
-          "message": ".github/workflows/over.yml:41: job `build` step 7 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "timeout 5 ./a.sh \"$file\"",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 45,
-          "message": ".github/workflows/over.yml:45: job `build` step 8 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "until timeout 5 ./ready.sh; do",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 51,
-          "message": ".github/workflows/over.yml:51: job `build` step 9 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "timeout 5 ./a.sh",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 56,
-          "message": ".github/workflows/over.yml:56: job `build` step 10 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "timeout 5 ./a.sh \"$name\"",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 62,
-          "message": ".github/workflows/over.yml:62: job `build` step 11 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "build b",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 67,
-          "message": ".github/workflows/over.yml:67: job `build` step 12 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "two",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 70,
-          "message": ".github/workflows/over.yml:70: job `build` step 13 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "timeout 5 ./a.sh \"$(timeout 5 ./b.sh)\"",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 73,
-          "message": ".github/workflows/over.yml:73: job `build` step 14 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "bash -c 'timeout 5 ./a.sh; timeout 5 ./b.sh'",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 77,
-          "message": ".github/workflows/over.yml:77: job `build` step 15 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "timeout 5 ./a.sh",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 82,
-          "message": ".github/workflows/over.yml:82: job `build` step 16 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "timeout 5 ./a.sh",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 86,
-          "message": ".github/workflows/over.yml:86: job `build` step 17 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "$(timeout 5 ./b.sh)",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 91,
-          "message": ".github/workflows/over.yml:91: job `build` step 18 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "timeout 5 ./b.sh",
-          "target": "timeout"
-        },
-        {
-          "file": ".github/workflows/over.yml",
-          "line": 94,
-          "message": ".github/workflows/over.yml:94: job `build` step 19 can start more than 1 command under `timeout` one after another, and their limits add up. Start one script or one `bash -c` under `timeout`, or split the step.",
-          "rule": "github-actions-run-command-policy",
-          "sourceLine": "timeout 5 ./list.sh | xargs -n1 timeout 5 ./a.sh",
-          "target": "timeout"
         }
       ],
       "skills": [
@@ -429,7 +219,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/actions/probe/action.yml",
           "line": 64,
-          "message": ".github/actions/probe/action.yml:64: composite step 7 runs `\"$DIR/timeout\"` outside `timeout`. Run it under `timeout`, or list `timeout` in `requireWrapper.except`.",
+          "message": ".github/actions/probe/action.yml:64: composite step 7 runs `\"$DIR/timeout\"` outside `timeout`. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "\"$DIR/timeout\" 5 curl -f x",
           "target": "\"$DIR/timeout\""
@@ -437,7 +227,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/actions/probe/action.yml",
           "line": 65,
-          "message": ".github/actions/probe/action.yml:65: composite step 7 runs `/opt/$VERSION/timeout` outside `timeout`. Run it under `timeout`, or list `timeout` in `requireWrapper.except`.",
+          "message": ".github/actions/probe/action.yml:65: composite step 7 runs `/opt/$VERSION/timeout` outside `timeout`. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "/opt/$VERSION/timeout 5 curl -f x",
           "target": "/opt/$VERSION/timeout"

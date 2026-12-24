@@ -115,8 +115,10 @@ impl Run<'_, '_> {
         }
         let words = self.words.named(index);
         let name = matcher::command_name(&words[index]);
-        // An entry is one word, so it cannot name a file with a space.
-        let mut except = (!name.contains(char::is_whitespace)).then_some(name);
+        // An entry is one word, so it cannot name a file with a space. One for
+        // the wrapper's own name would pass every such call.
+        let own = name == self.script.context.wrapper.command;
+        let mut except = (!own && !name.contains(char::is_whitespace)).then_some(name);
         let mut reason = reason.map(str::to_string);
         for entry in &self.script.context.wrapper.except {
             let dynamic = self.words.dynamic[index];

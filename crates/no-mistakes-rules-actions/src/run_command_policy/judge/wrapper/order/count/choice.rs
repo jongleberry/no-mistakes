@@ -22,7 +22,9 @@ impl Count<'_> {
     fn option(&mut self, chosen: bool, before: Flow, branch: &Runs, counts: &mut bool) -> Flow {
         let seen = self.seen;
         self.chosen = chosen;
+        self.branches += 1;
         let flow = before.then(self.flow(branch));
+        self.branches -= 1;
         *counts |= self.seen > seen;
         flow
     }
@@ -39,6 +41,13 @@ impl Count<'_> {
 
     pub(super) fn list(&mut self, first: &Runs, rest: &[(bool, Runs)], test: bool) -> Flow {
         let first = self.flow(first);
+        self.branches += usize::from(test);
+        let flow = self.rest(first, rest, test);
+        self.branches -= usize::from(test);
+        flow
+    }
+
+    fn rest(&mut self, first: Flow, rest: &[(bool, Runs)], test: bool) -> Flow {
         if test && self.chosen && !self.possible {
             return rest.iter().fold(first, |flow, (_, part)| {
                 let part = self.flow(part);
@@ -86,7 +95,9 @@ impl Count<'_> {
         let condition = self.flow(condition);
         let chosen = self.chosen;
         let seen = self.seen;
+        self.branches += 1;
         let body = self.flow(body);
+        self.branches -= 1;
         self.inside -= 1;
         if self.possible {
             let (next, leaves) = condition.then(body).round();

@@ -186,6 +186,9 @@ fn conditions_that_may_exclude_each_other_are_not_a_finding() {
     let lists = "[ \"$X\" = a ] && timeout 1 a\n[ \"$X\" = a ] || timeout 1 b";
     let flag = "[ -n \"$X\" ] && { timeout 1 a; done=1; }\n[ -n \"$done\" ] || timeout 1 b";
     let both = "if [ \"$X\" = a ]; then\ntimeout 1 a\nfi\nif [ -n \"$Y\" ]; then\ntimeout 1 b\nelse\ntimeout 1 c\nfi";
+    let called = "f() { case \"$X\" in a) timeout 1 a ;; b) timeout 1 a; timeout 1 b ;; esac; }\nif [ \"$X\" = a ]; then f; fi";
+    let same = "f() { case \"$X\" in a) timeout 1 a ;; b) timeout 1 a; timeout 1 b ;; esac; }\nf";
+    let nested = "if [ \"$X\" = a ]; then bash -c '[ \"$X\" = b ] && timeout 1 a; timeout 1 b'; fi";
     let shell = "[ -n \"$X\" ] && timeout 1 a\nbash -c '[ -n \"$X\" ] || timeout 1 b'";
     check(&[
         (1, twice, Unsure(5)),
@@ -195,6 +198,9 @@ fn conditions_that_may_exclude_each_other_are_not_a_finding() {
         // Every branch of the second one starts a command.
         (1, both, Over(7)),
         (1, shell, Unsure(2)),
+        (1, called, Unsure(2)),
+        (1, same, Over(2)),
+        (1, nested, Unsure(1)),
         (1, "[ -n \"$X\" ] && timeout 1 a\ntimeout 1 b", Over(2)),
         (
             1,
@@ -249,7 +255,6 @@ fn an_arm_that_falls_through_adds_the_next_one() {
         (1, &case(";;&"), Over(3)),
         (1, &after, Over(4)),
         (1, &some, Unsure(3)),
-        (1, "case x in a) timeout 1 a ;& esac", Within),
     ]);
 }
 
@@ -272,6 +277,7 @@ fn a_script_that_does_not_parse_is_not_counted() {
     for script in [
         "timeout 1 a\ntimeout 1 b\nif x",
         "timeout 1 a\nbash -c 'timeout 1 b\nif x'",
+        "timeout 1 a\ntimeout 1 b\ncase x in a) timeout 1 c ;&\nesac",
     ] {
         let hits = scan_script_with_env(script, &compiled, &EnvState::default());
         let limit = |kind: &HitKind| matches!(kind, HitKind::OverLimit { .. });

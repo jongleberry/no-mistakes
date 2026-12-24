@@ -35,26 +35,6 @@ jobs:
             a) timeout 5 ./a.sh ;&
             b) timeout 5 ./b.sh ;;
           esac
-      - name: loop-over-files
-        run: |
-          for file in *.txt; do
-            timeout 5 ./a.sh "$file"
-          done
-      - name: loop-condition
-        run: |
-          until timeout 5 ./ready.sh; do
-            read -r -t 1 || true
-          done
-      - name: arithmetic-loop
-        run: |
-          for ((i = 0; i < 3; i++)); do
-            timeout 5 ./a.sh
-          done
-      - name: loop-in-a-pipe
-        run: |
-          timeout 5 ./list.sh | while read -r name; do
-            timeout 5 ./a.sh "$name"
-          done
       - name: function-called-twice
         run: |
           build() { timeout 5 ./build.sh "$1"; }
@@ -85,10 +65,22 @@ jobs:
           timeout 5 ./a.sh <<EOF
           $(timeout 5 ./b.sh)
           EOF
-      - name: background
+      - name: after-the-jobs-are-done
         run: |
           timeout 5 ./a.sh &
-          timeout 5 ./b.sh
-      - name: xargs-repeats-the-wrapper
+          timeout 5 ./b.sh &
+          wait
+          timeout 5 ./c.sh
+      - name: guard-before-two
         run: |
-          timeout 5 ./list.sh | xargs -n1 timeout 5 ./a.sh
+          [ -n "$TOKEN" ] || exit 1
+          timeout 5 ./a.sh
+          timeout 5 ./b.sh
+      - name: branch-that-exits-after-two
+        run: |
+          if [ -z "$TOKEN" ]; then
+            timeout 5 ./a.sh
+            timeout 5 ./b.sh
+            exit 0
+          fi
+          timeout 5 ./c.sh

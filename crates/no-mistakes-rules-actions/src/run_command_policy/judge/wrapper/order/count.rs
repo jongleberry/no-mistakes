@@ -8,6 +8,7 @@ use super::flow::Flow;
 use super::path::Path;
 use super::{Counts, Runs, Shell};
 
+mod call;
 mod choice;
 
 /// Bounds functions that call each other over and over.
@@ -28,6 +29,8 @@ pub(super) struct Count<'a> {
     silent: bool,
     /// A condition has been chosen, so later ones may depend on it.
     chosen: bool,
+    /// Conditions around the current part.
+    branches: usize,
     /// Loops, functions and subshells around the current part.
     inside: usize,
     /// Wrapped commands seen, to tell whether a branch holds one.
@@ -45,6 +48,7 @@ impl<'a> Count<'a> {
             until,
             silent: false,
             chosen: reading == Reading::Least,
+            branches: 0,
             inside: 0,
             seen: 0,
             calls: Vec::new(),
@@ -113,7 +117,7 @@ impl<'a> Count<'a> {
         self.seen += usize::from(counts.possible > 0);
         let count = if self.possible {
             counts.possible
-        } else if self.chosen {
+        } else if self.chosen || self.branches > 0 {
             counts.least
         } else {
             self.chosen = counts.least < counts.certain;
@@ -142,49 +146,5 @@ impl<'a> Count<'a> {
         let flow = self.flow(body);
         self.inside -= 1;
         flow.ended().apart(self.possible)
-    }
-
-    fn call(&mut self, name: &str, line: usize) -> Flow {
-        if self.calls.iter().any(|call| call == name) {
-            self.recursive = true;
-            return if self.possible {
-                Flow::UNIT
-            } else {
-                Flow::STOP
-            };
-        }
-        let bodies = self.shell.bodies.borrow();
-        let Some(bodies) = bodies.get(name) else {
-            return Flow::UNIT;
-        };
-        let (silent, until, seen) = (self.silent, self.until, self.seen);
-        // The call is what goes over the limit, not a line of the function.
-        self.silent |= line > until;
-        self.until = usize::MAX;
-        self.inside += 1;
-        self.calls.push(name.to_string());
-        let options: Vec<Flow> = bodies.iter().map(|body| self.flow(body)).collect();
-        self.calls.pop();
-        self.inside -= 1;
-        let endless = std::mem::take(&mut self.recursive) && self.possible && self.seen > seen;
-        let flow = if endless {
-            self.uncounted()
-        } else {
-            self.one_of(&options)
-        };
-        (self.silent, self.until) = (silent, until);
-        flow.called()
-    }
-
-    /// Which definition of a function holds is not followed.
-    fn one_of(&self, options: &[Flow]) -> Flow {
-        match options {
-            [only] => *only,
-            _ if self.possible => options.iter().copied().fold(Flow::NONE, Flow::either),
-            _ => {
-                let called: Vec<Flow> = options.iter().map(|option| option.called()).collect();
-                Flow::least(&called)
-            }
-        }
     }
 }

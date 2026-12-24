@@ -179,8 +179,9 @@ For TypeScript and JavaScript queue edges, `<name>.add(...)`,
 any expression or statement, including an optional call `<name>?.add(...)`. A
 local declaration or parameter that hides an imported name gives no producer.
 Not read: a receiver that is not a plain name (`this.queue.add()`,
-`queues.email.add()`), `new ns.Worker(...)`, and a queue or job name that is not
-a string literal.
+`queues.email.add()`), `new ns.Worker(...)`, an `addBulk` argument that is not an
+array literal (`addBulk(ids.map(...))`), and a queue or job name that is not a
+string literal.
 
 Text-based Playwright selector edges are approximate. Prefer exact configured
 test ID attributes and literal locator values for strong route/component

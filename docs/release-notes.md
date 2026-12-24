@@ -82,6 +82,15 @@ tool upgrade together.
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline
   ratchet even if the test files have not changed.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) can now report a
+  file reached through a queue producer or worker that used to be missed, such
+  as one inside a loop, a class member, `switch`, `finally` or a callback. The
+  rule follows queue edges when `relationships` is omitted, so `check` can then
+  exit 1. A parameter or local variable that hides an imported queue no longer
+  gives an edge, so a finding can also disappear. The
+  [saved example](../test-cases/codebase-analysis/queue-producer-forms) has a
+  producer in a loop, one in a class method and a parameter that hides the
+  queue.
 - [Queue calls in transactions](rules/queue-no-enqueue-in-transaction.md#when-an-override-can-return-a-queue)
   previously treated as local can now report `unanalyzable` when an override
   may return a queue. This includes exported concrete and abstract bases and

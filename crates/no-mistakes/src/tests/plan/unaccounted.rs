@@ -15,7 +15,7 @@ impl TestPlan {
     pub(crate) fn unaccounted_warning(&self) -> Option<String> {
         (!self.unaccounted_changed_files.is_empty()).then(|| {
             format!(
-                "No selected test or reason accounted for these changed files: {}",
+                "The selected tests may not cover these changed files: {}",
                 self.unaccounted_changed_files.join(", ")
             )
         })

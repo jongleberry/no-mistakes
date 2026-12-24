@@ -81,6 +81,9 @@ lists each changed path that is neither a selected test nor the
 `changed_file` of a selected test’s reason. The comparison uses the selection
 after limits and filters. A manual symlink keeps its supplied inventory path,
 but a selected test or reason for its resolved target also accounts for it.
+A helper deleted from a test folder (Python, PHP, Java, Kotlin, Elixir, Dart) can
+be listed although a reason names it: the tests of its package account for it only
+when the plan has every test in scope and tests of every configured package.
 The plan omits the field when every path is accounted for.
 Explain and Markdown output warn about these paths. Paths and commands stay
 machine-readable.

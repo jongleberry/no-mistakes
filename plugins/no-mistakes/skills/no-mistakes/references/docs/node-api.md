@@ -1732,7 +1732,9 @@ the plan keeps local C# candidates. A successful MSBuild result takes precedence
 
 For every framework, `testsPlan()` returns `unaccountedChangedFiles` when a
 changed path is absent from both selected test paths and their reasons’
-`changedFile` values. The list reflects filters and limits before optional
+`changedFile` values. It also has a helper deleted from a test folder (Python,
+PHP, Java, Kotlin, Elixir, Dart) that a reason names, when only the tests of its
+package were added for it and tests elsewhere may use it. The list reflects filters and limits before optional
 environment fallback. With `unaccountedChangedFilesFallback` enabled, the
 plan keeps that list and reports `fallbackTriggered` and `fallbackReason`.
 

@@ -43,7 +43,7 @@ fn asset_gap_is_visible_without_widening() {
     assert!(report["comment"]
         .as_str()
         .unwrap()
-        .contains("⚠️ No selected test"));
+        .contains("⚠️ The selected tests may not cover"));
     assert_eq!(render(&["--format", "paths"]).trim(), "tests/ClockTests.cs");
     insta::assert_snapshot!(render(&["--format", "explain"]));
 }

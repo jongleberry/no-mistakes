@@ -191,7 +191,9 @@ changes:
 
 An environment with `unaccountedChangedFilesFallback: true` selects every
 eligible test when any changed path lacks both a direct selection and a
-reason. This overrides group and environment budgets while respecting
+reason. A helper deleted from a test folder (Python, PHP, Java, Kotlin, Elixir,
+Dart) also causes this when only the tests of its package were added for it and
+tests elsewhere may use it. This overrides group and environment budgets while respecting
 include and exclude filters and the requested slice. The plan records
 `fallback_triggered`, explains why in `fallback_reason` and groups additional
 picks under `unaccounted`. Generic and direct-owner plans bypass environment

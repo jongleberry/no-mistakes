@@ -5,7 +5,7 @@ expression: "render(&[\"--format\", \"explain\"])"
 ---
 Test plan: 1 selected test(s)
 Fallback: not triggered
-Warning: No selected test or reason accounted for these changed files: src/Page.xaml
+Warning: The selected tests may not cover these changed files: src/Page.xaml
 Inventory (repository): 9 file(s) (repository: 9)
 
 Changed files (2):

@@ -449,3 +449,22 @@ fn exercises_custom_messages_and_runner_defaults() {
         custom_diag.findings[0].message
     );
 }
+
+#[test]
+fn words_after_a_redirect_are_arguments_and_targets_are_not() {
+    for script in [
+        "gh api >out.json repos/x/y?a=1\n",
+        "gh api 2>&- repos/x/y?a=1\n",
+        "true && ! gh api >out.json repos/x/y?a=1\n",
+        "gh api <<EOF >out.json repos/x/y?a=1\nbody\nEOF\n",
+    ] {
+        assert_eq!(check_sh(script).findings.len(), 1, "{script:?}");
+    }
+    for script in [
+        "gh api repos/x/y >out?.json 2>&1\n",
+        "gh api <<<\"$body\" repos/x/y\n",
+        "gh api repos/x/y >\"$dir\"/out?.json\n",
+    ] {
+        assert!(check_sh(script).findings.is_empty(), "{script:?}");
+    }
+}

@@ -3,7 +3,7 @@ use crate::fetch::types::SkippedHttpHelperCall;
 
 #[derive(Default)]
 struct GraphFactDiagnostics {
-    go_interface_gaps: Vec<(PathBuf, String)>,
+    go: go_graph_facts::GoGraphFacts,
     parse_errors: HashMap<PathBuf, String>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
 }
@@ -62,6 +62,11 @@ fn record_go_diagnostics(
             &lang_config_from_options(options),
             &sources,
         );
+        if inputs.plan.correspondence_frontends {
+            let symbols = native.correspondence(&sources);
+            let go = &mut fact_diagnostics.go;
+            go.record_subjects(&native.go, symbols, &inputs.interner);
+        }
         for path in &native.go.unread_files {
             fact_diagnostics
                 .parse_errors
@@ -71,7 +76,8 @@ fn record_go_diagnostics(
             if let Some(types) = &file.go_types {
                 for detail in &types.unsupported_interfaces {
                     fact_diagnostics
-                        .go_interface_gaps
+                        .go
+                        .interface_gaps
                         .push((file.path.clone(), detail.clone()));
                 }
                 continue;

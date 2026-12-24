@@ -1,0 +1,19 @@
+version: 2
+projects:
+  backend:
+    type: server
+    root: .
+    routes:
+      - server/routes/*.ts
+      - swift-packages/server/Sources/ServerApi/Routes/**
+    queues:
+      enqueues:
+        - server/**
+tests:
+  swift:
+    packages:
+      - swift-packages/server
+      - swift-packages/clients
+  python:
+    packages:
+      - pycaller

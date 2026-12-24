@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Workspace version = "1.0">
+   <FileRef location = "group:Shop/Shop.xcodeproj"></FileRef>
+   <FileRef location = "group:Fork/Fork.xcodeproj"></FileRef>
+   <FileRef location = "group:Broken/Broken.xcodeproj"></FileRef>
+   <FileRef location = "group:Packages/Theme"></FileRef>
+   <FileRef location = "group:Legacy/ThemeOld"></FileRef>
+   <FileRef location = "group:Packages/Networking"></FileRef>
+   <FileRef location = "group:Packages/Images"></FileRef>
+   <FileRef location = "group:Packages/Generated"></FileRef>
+</Workspace>

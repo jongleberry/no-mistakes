@@ -1,0 +1,204 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "npgsql": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "App/Named.cs",
+          "line": 40,
+          "message": "App/Named.cs:40: postgres-bounded-statements application #0 has unresolved SQL for delete, select, update: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await joined.ExecuteNonQueryAsync();",
+          "target": "delete, select, update"
+        },
+        {
+          "file": "App/Positional.cs",
+          "line": 40,
+          "message": "App/Positional.cs:40: postgres-bounded-statements application #0 has unresolved SQL for delete, select, update: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await joined.ExecuteNonQueryAsync();",
+          "target": "delete, select, update"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "App/Named.cs",
+          "line": 43,
+          "message": "App/Named.cs:43: DELETE can remove every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await using var all = new NpgsqlCommand(\"DELETE FROM orders\", db);",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Named.cs",
+          "line": 45,
+          "message": "App/Named.cs:45: DELETE can remove every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await using var quoted = new NpgsqlCommand(\"DELETE FROM orders WHERE title = '@id'\", db);",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Named.cs",
+          "line": 47,
+          "message": "App/Named.cs:47: DELETE can remove every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await using var contains = new NpgsqlCommand(\"DELETE FROM orders WHERE tags @> @tags\", db);",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Named.cs",
+          "line": 49,
+          "message": "App/Named.cs:49: DELETE can remove every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await using var comment = new NpgsqlCommand(\"DELETE FROM orders WHERE title = @title -- @id\", db);",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Named.cs",
+          "line": 52,
+          "message": "App/Named.cs:52: UPDATE can change every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE orders",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Named.cs",
+          "line": 56,
+          "message": "App/Named.cs:56: UPDATE can change every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE orders",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Named.cs",
+          "line": 83,
+          "message": "App/Named.cs:83: DELETE can remove every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await using var title = new NpgsqlCommand(\"DELETE FROM orders WHERE title = @title\", db);",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Named.cs",
+          "line": 85,
+          "message": "App/Named.cs:85: DELETE can remove every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await using var open = new NpgsqlCommand(\"DELETE FROM orders WHERE id >= @a AND id <= @b\", db);",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Named.cs",
+          "line": 89,
+          "message": "App/Named.cs:89: DELETE can remove every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM orders WHERE title = @title",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Named.cs",
+          "line": 92,
+          "message": "App/Named.cs:92: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await using var skip = new NpgsqlCommand(\"SELECT id FROM orders ORDER BY id LIMIT 10 OFFSET @skip\", db);",
+          "target": "offset"
+        },
+        {
+          "file": "App/Positional.cs",
+          "line": 43,
+          "message": "App/Positional.cs:43: DELETE can remove every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await using var all = new NpgsqlCommand(\"DELETE FROM orders\", db);",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Positional.cs",
+          "line": 45,
+          "message": "App/Positional.cs:45: DELETE can remove every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await using var quoted = new NpgsqlCommand(\"DELETE FROM orders WHERE title = '@id'\", db);",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Positional.cs",
+          "line": 47,
+          "message": "App/Positional.cs:47: DELETE can remove every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await using var contains = new NpgsqlCommand(\"DELETE FROM orders WHERE tags @> $1\", db);",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Positional.cs",
+          "line": 49,
+          "message": "App/Positional.cs:49: DELETE can remove every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await using var comment = new NpgsqlCommand(\"DELETE FROM orders WHERE title = $1 -- @id\", db);",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Positional.cs",
+          "line": 52,
+          "message": "App/Positional.cs:52: UPDATE can change every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE orders",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Positional.cs",
+          "line": 56,
+          "message": "App/Positional.cs:56: UPDATE can change every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE orders",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Positional.cs",
+          "line": 83,
+          "message": "App/Positional.cs:83: DELETE can remove every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await using var title = new NpgsqlCommand(\"DELETE FROM orders WHERE title = $1\", db);",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Positional.cs",
+          "line": 85,
+          "message": "App/Positional.cs:85: DELETE can remove every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await using var open = new NpgsqlCommand(\"DELETE FROM orders WHERE id >= $1 AND id <= $2\", db);",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Positional.cs",
+          "line": 89,
+          "message": "App/Positional.cs:89: DELETE can remove every row of public.orders; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM orders WHERE title = $2",
+          "target": "table:public.orders"
+        },
+        {
+          "file": "App/Positional.cs",
+          "line": 92,
+          "message": "App/Positional.cs:92: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await using var skip = new NpgsqlCommand(\"SELECT id FROM orders ORDER BY id LIMIT 10 OFFSET $1\", db);",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

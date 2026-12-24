@@ -3,7 +3,7 @@ export function run(flag: boolean) {
   query(flag
     ? "SELECT id FROM accounts WHERE id = ANY($1) ORDER BY id FOR UPDATE"
     : "SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE");
-  // Projection subqueries and INSERT sources retain the existing lock traversal boundary.
+  // The traversal skips projection subqueries and reads INSERT sources.
   query(flag
     ? "SELECT (SELECT id FROM accounts FOR UPDATE) FROM pending WHERE id = 1"
     : "SELECT (SELECT id FROM accounts FOR UPDATE) FROM pending WHERE id = 2");

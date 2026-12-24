@@ -677,6 +677,7 @@ export async function read(): Promise<Widget | null> {
         props: new Set(),
         unresolved: new Set(["a", "b", "c"]),
         declared: new Set(["a", "b", "c"]),
+        open: true,
       },
     );
     assert.deepEqual(
@@ -689,6 +690,7 @@ export async function read(): Promise<Widget | null> {
         props: new Set(["p"]),
         unresolved: new Set(["u"]),
         declared: new Set(["u", "p"]),
+        open: true,
       },
     );
 

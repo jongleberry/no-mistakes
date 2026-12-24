@@ -68,7 +68,7 @@ impl<'a> PreparedConfigResolver<'a> {
         config: &NoMistakesConfig,
         manifest_inputs: impl FnOnce() -> (Arc<Vec<PathBuf>>, Arc<IndexedWorkspaceMap>),
     ) -> Option<Self> {
-        let next = config.rule_configured(super::RULE_ID);
+        let next = super::needs_project_imports(config);
         if !super::super::postgres_sql_statement_policy::needs_manifest_imports(config) {
             return next.then(|| Self::new(catalog, files, session));
         }
@@ -92,7 +92,13 @@ impl<'a> PreparedConfigResolver<'a> {
     }
 
     pub(super) fn resolve_alias(&self, specifier: &str, from: &Path) -> Option<Option<PathBuf>> {
-        self.next.as_ref().unwrap_or(&self.resolver).resolve_path_alias(specifier, from)
+        self.project_imports().resolve_path_alias(specifier, from)
+    }
+
+    /// The ordinary project projection: the request's catalog and files,
+    /// without the extra ownership prepared for manifest imports.
+    pub(crate) fn project_imports(&self) -> &ScopedImportResolver<'a> {
+        self.next.as_ref().unwrap_or(&self.resolver)
     }
 }
 
@@ -191,16 +197,4 @@ pub(crate) fn with_standalone<T>(
         "standalone config resolver requires a configured consumer",
         run,
     )
-}
-
-impl no_mistakes_playwright::nextjs_redirect_destinations::AliasResolver
-    for PreparedConfigResolver<'_>
-{
-    fn resolve_alias(
-        &self,
-        specifier: &str,
-        from: &std::path::Path,
-    ) -> Option<Option<std::path::PathBuf>> {
-        self.resolve_alias(specifier, from)
-    }
 }

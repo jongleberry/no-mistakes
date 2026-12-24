@@ -2,10 +2,12 @@
 
 const { unwrapSequence } = require("./async-ast");
 const { enclosingTypeParameter, nearestDeclarations } = require("./react-nullish-declarations");
+const { externalProps } = require("./react-nullish-library-types");
+const { literalProps } = require("./react-nullish-literal-props");
 const {
   UNSUBSTITUTED,
-  appliedStatus,
   intersectedProps,
+  isOpen,
   withAliasSubstitutions,
 } = require("./react-nullish-substitutions");
 const {
@@ -13,7 +15,6 @@ const {
   computedKey,
   keyName,
   reactTypeStatus,
-  typeAnnotation,
   typeName,
 } = require("../react-node-types");
 
@@ -37,6 +38,7 @@ function mergeInterfaceBody(declarations, facts, seen, type, substitutions) {
   const inheritedDeclared = new Set();
   const inheritedProps = new Set();
   const inheritedUnresolved = new Set();
+  let open = false;
   for (const declaration of declarations) {
     const applied = withAliasSubstitutions(declaration, type, substitutions);
     const own = classifiedProps(
@@ -45,12 +47,14 @@ function mergeInterfaceBody(declarations, facts, seen, type, substitutions) {
       seen,
       applied,
     );
+    if (own.open) open = true;
     for (const key of own.declared) {
       const incoming = own.props.has(key) ? "yes" : own.unresolved.has(key) ? "unresolved" : "no";
       noteStatus(status, key, incoming);
     }
     for (const heritage of declaration.extends || []) {
       const inherited = inheritedFacts(heritage, facts, seen, applied);
+      if (isOpen(inherited)) open = true;
       for (const key of inherited?.declared || []) inheritedDeclared.add(key);
       for (const key of inherited?.props || []) inheritedProps.add(key);
       for (const key of inherited?.unresolved || []) inheritedUnresolved.add(key);
@@ -66,18 +70,17 @@ function mergeInterfaceBody(declarations, facts, seen, type, substitutions) {
   for (const key of inheritedUnresolved)
     if (!status.has(key) && !props.has(key)) unresolved.add(key);
   for (const key of status.keys()) inheritedDeclared.add(key);
-  return { props, unresolved, declared: inheritedDeclared };
+  return { props, unresolved, declared: inheritedDeclared, open };
 }
 
 function inheritedFacts(heritage, facts, seen, substitutions) {
   const expression = heritage?.expression;
-  if (expression?.type !== "Identifier") return null;
-  const nested = nearestDeclarations(heritage, expression.name);
+  const name = expression?.type === "Identifier" ? expression.name : null;
+  const nested = name && nearestDeclarations(heritage, name);
   if (!nested)
-    return {
-      props: facts.objectProps.get(expression.name) || null,
-      unresolved: facts.unresolvedObjectProps?.get(expression.name) || null,
-    };
+    return externalProps(heritage, name, facts, (type) =>
+      classifiedProps(type, facts, seen, substitutions),
+    );
   if (nested.some((item) => seen.has(item))) return null;
   if (nested.length === 1 && nested[0].type === "TSTypeAliasDeclaration")
     return classifiedAlias(nested[0], heritage, facts, seen, substitutions);
@@ -101,29 +104,13 @@ function classifiedAlias(alias, type, facts, seen, substitutions) {
 }
 
 function classifiedProps(type, facts, seen = new Set(), substitutions = null) {
-  if (type?.type === "TSIntersectionType")
-    return intersectedProps(type.types, (part) =>
+  if (type?.type === "TSIntersectionType") {
+    const merged = intersectedProps(type.types, (part) =>
       classifiedProps(part, facts, seen, substitutions),
     );
-  if (type?.type === "TSTypeLiteral") {
-    const props = new Set();
-    const unresolved = new Set();
-    const declared = new Set();
-    for (const member of type.members) {
-      const getter = member.type === "TSMethodSignature" && member.kind === "get";
-      if (member.type !== "TSPropertySignature" && !getter) continue;
-      const name = member.computed ? computedKey(member.key, facts.context) : keyName(member.key);
-      if (name == null) continue;
-      declared.add(name);
-      const annotation = getter
-        ? typeAnnotation({ typeAnnotation: member.returnType })
-        : typeAnnotation(member);
-      const status = appliedStatus(annotation, facts, substitutions);
-      if (status === "yes") props.add(name);
-      else if (status === "unresolved") unresolved.add(name);
-    }
-    return { props, unresolved, declared };
+    return facts.libraryTypes && merged.open ? { props: null, unresolved: null } : merged;
   }
+  if (type?.type === "TSTypeLiteral") return literalProps(type, facts, substitutions);
   const name = typeName(type);
   const local = name && !name.includes(".") ? nearestDeclarations(type, name) : null;
   const parameter = name && !name.includes(".") ? enclosingTypeParameter(type, name, local) : null;
@@ -154,10 +141,9 @@ function classifiedProps(type, facts, seen = new Set(), substitutions = null) {
     return classifiedAlias(local[0], type, facts, seen, substitutions);
   if (local?.length && local.every((item) => item.type === "TSInterfaceDeclaration"))
     return mergeInterfaces(local, facts, seen, type, substitutions);
-  return {
-    props: name ? facts.objectProps.get(name) || null : null,
-    unresolved: name ? facts.unresolvedObjectProps?.get(name) || null : null,
-  };
+  return externalProps(type, name, facts, (part) =>
+    classifiedProps(part, facts, seen, substitutions),
+  );
 }
 
 function assertedObjectFacts(node, facts) {

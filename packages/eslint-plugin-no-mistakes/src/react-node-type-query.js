@@ -96,11 +96,17 @@ function assertedType(node) {
   return null;
 }
 
-function qualifierShadowsImport(typeNode, facts) {
-  const root = typeNode?.typeName?.type === "TSQualifiedName" ? typeNode.typeName.left : null;
+function rootShadowsImport(root, facts) {
   if (root?.type !== "Identifier" || !facts.context) return false;
   const variable = resolveVariable(root, facts.context);
   return Boolean(variable?.defs.some((def) => TYPE_SHADOW.has(def.type)));
+}
+
+function qualifierShadowsImport(typeNode, facts) {
+  return (
+    typeNode?.typeName?.type === "TSQualifiedName" &&
+    rootShadowsImport(typeNode.typeName.left, facts)
+  );
 }
 
 function unionTypeStatus(types, classify) {
@@ -204,6 +210,7 @@ module.exports = {
   keyName,
   qualifierText,
   reactTypeStatus,
+  rootShadowsImport,
   unionTypeStatus,
   typeAnnotation,
   typeName,

@@ -35,6 +35,25 @@ impl CheckFinding {
     pub fn is_advisory(&self) -> bool {
         self.severity == Some(CheckSeverity::Advisory)
     }
+
+    /// Enabled by its own top-level `queues` key, so it needs no producer or
+    /// worker globs.
+    pub fn is_standalone_policy(&self) -> bool {
+        STANDALONE_POLICIES.contains(&self.kind.as_str())
+    }
+}
+
+const STANDALONE_POLICIES: [&str; 4] = [
+    "job-state-as-record",
+    "missing-job-option",
+    "single-flight-ordering",
+    "unbounded-job-retention",
+];
+
+impl Diagnostic {
+    pub fn is_standalone_policy(&self) -> bool {
+        self.kind == DiagnosticKind::PolicyAbstention
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -52,10 +71,11 @@ pub fn format_diagnostic(diagnostic: &Diagnostic) -> String {
 }
 
 pub fn is_check_warning(diagnostic: &Diagnostic) -> bool {
-    matches!(
-        diagnostic.kind,
-        DiagnosticKind::WorkerRateLimitUnresolved | DiagnosticKind::CheckAbstention
-    )
+    diagnostic.is_standalone_policy()
+        || matches!(
+            diagnostic.kind,
+            DiagnosticKind::WorkerRateLimitUnresolved | DiagnosticKind::CheckAbstention
+        )
 }
 
 pub fn format_aggregate_warning(diagnostic: &Diagnostic) -> String {
@@ -104,7 +124,7 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
                 facts
                     .check_abstentions
                     .iter()
-                    .map(|&(line, message)| (line, message, DiagnosticKind::CheckAbstention))
+                    .map(|&(line, message)| (line, message, DiagnosticKind::PolicyAbstention))
                     .chain(
                         facts.debounce_ttl_abstentions.iter().map(|&line| {
                             (line, DEBOUNCE_TTL_ABSTENTION, DiagnosticKind::AnalysisNote)

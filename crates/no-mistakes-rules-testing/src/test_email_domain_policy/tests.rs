@@ -4,7 +4,7 @@ use super::*;
 use crate::test_support::{discover_files, test_case_path, FsSources};
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use no_mistakes_rule_kernel::paths::relative_slash_path;
-use no_mistakes_rule_kernel::source_access::{read_language_source, read_source};
+use no_mistakes_rule_kernel::source_access::read_language_source;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -191,7 +191,7 @@ fn non_ascii_source_disables_the_domain_prefilter() {
     let root = fixture("unicode");
     let path = root.join("src/send.test.mts");
     let filtered = check_file(&root, &path, &opts);
-    let content = read_source(&FsSources::default(), &path).expect("unicode fixture");
+    let content = read_language_source(&FsSources::default(), &path).expect("unicode fixture");
     let unfiltered = scan_email_lines("src/send.test.mts", &content, &opts, None);
     assert_eq!(filtered, unfiltered);
     assert_eq!(filtered.len(), 1, "{filtered:?}");

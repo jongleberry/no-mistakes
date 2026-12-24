@@ -57,9 +57,9 @@ pub struct TsFileFacts {
     pub builtin_callback_calls: crate::fx::FxHashMap<(u32, u32), Option<&'static [usize]>>,
     pub known_nonbuiltin_receiver_calls: crate::fx::FxHashSet<(u32, u32)>,
     pub module_bindings: Option<Arc<super::module_facts::TypeScriptModuleFacts>>,
-    /// A source read or collector failure. Consumers that need a complete
-    /// answer must surface this instead of treating the empty facts as a
-    /// successful analysis result.
+    pub module_reads: Vec<super::module_facts::ModuleRead>,
+    /// A source read or collector failure. Consumers that need a complete answer
+    /// must surface this instead of treating the empty facts as a successful result.
     pub operational_error: Option<String>,
     /// Parser diagnostic for this source file. Facts may contain the parser's
     /// recovered AST, but consumers that require sound syntax can reject it.

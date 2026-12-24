@@ -19,6 +19,7 @@ fn language_frontend_str(kind: &EdgeKind) -> Option<&'static str> {
         EdgeKind::GoImplements => "go-implements",
         EdgeKind::RustUse => "rust-use",
         EdgeKind::RustMod => "rust-mod",
+        EdgeKind::RustReexport => "rust-reexport",
         EdgeKind::RustPackage => "rust-package",
         EdgeKind::RubyRequire => "ruby-require",
         EdgeKind::RubyReference => "ruby-ref",

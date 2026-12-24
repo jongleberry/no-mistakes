@@ -1262,9 +1262,10 @@ reports with the sibling compiled CLI, including SQL advisory aggregation.
 The Linux JavaScript job builds the CLI before the addon so both artifacts are
 available to these parity tests, as in the native platform matrix.
 
-When a Rust rule changes findings or advisories, run its compiled API parity
-tests alongside its Rust snapshots before pushing. The declaration checks and
-ordinary JavaScript discovery do not execute the native rule implementation.
+When a Rust rule changes findings or advisories, its compiled API parity tests
+cover it alongside its Rust snapshots; run the ones you add or change. The
+declaration checks and ordinary JavaScript discovery do not execute the native
+rule implementation.
 For PostgreSQL catalog bounds, build the CLI and addon as above, copy the shared
 library to a `.node` file, then run the focused CJS/ESM/project-report replay:
 

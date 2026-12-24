@@ -71,6 +71,7 @@ Fix: add the file to a tsconfig `include`/`files` set, or give it a reasoned
 `allow` entry.
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - path: orphan.ts
     reason: generated script excluded from the app program

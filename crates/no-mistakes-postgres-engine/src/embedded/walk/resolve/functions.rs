@@ -36,6 +36,7 @@ pub struct LocalFunctions {
     parameter_builders: HashMap<String, parameter::ParameterBuilder>,
     tag_shadows: TagShadows,
     programs: FxHashMap<String, std::sync::Arc<super::super::super::helpers::program::Program>>,
+    silent: programs::Silent,
     declared_elsewhere: crate::fx::FxHashSet<String>,
     /// Constant `.join()` calls the walk proved, for `programs`.
     pub(in crate::embedded::walk) joins: FxHashMap<(u32, u32), String>,
@@ -66,6 +67,7 @@ impl LocalFunctions {
                 &super::super::super::bindings::sql_statement_type_bindings(program),
             ),
             programs: Default::default(),
+            silent: Default::default(),
             declared_elsewhere: bodies::collect(program),
             joins: Default::default(),
         }

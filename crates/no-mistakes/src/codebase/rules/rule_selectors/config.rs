@@ -49,6 +49,17 @@ impl RuleSelection {
             }
         }
         let react_rule = "assert-no-fetch";
+        if self.skip_decision(react_rule).is_some() {
+            // An entry without a target was not decided above.
+            for rule in config
+                .rules
+                .iter_mut()
+                .filter(|rule| rule.rule == react_rule)
+            {
+                rule.selector_skipped |= rule.enabled;
+                rule.enabled = false;
+            }
+        }
         if crate::react_traits::prepare_check_from_loaded_config(config, false).enabled() {
             if let Some((reason, selector)) = self.skip_decision(react_rule) {
                 config.assert_no_fetch = Some(false);

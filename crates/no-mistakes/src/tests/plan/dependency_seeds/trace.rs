@@ -1,5 +1,5 @@
 use super::super::{
-    bfs_path_find, impact_reason_label, path_confidence, relative_path, slash_node_name,
+    bfs_path_find_from, impact_reason_label, path_confidence, relative_path, slash_node_name,
     via_details_from_edges, ImpactReason, SelectedTest,
 };
 use crate::tests::configured_plan::lockfile_seeds::package_scope::{
@@ -37,16 +37,13 @@ pub(super) fn trace_lockfile_seed(
         selected_map,
         seeded_any_test,
     } = state;
-    if let Some(test_path) = start
-        .node
-        .as_file()
-        .filter(|path| test_filter.is_match(root, path))
-    {
+    if let Some(test_path) = start.file().filter(|path| test_filter.is_match(root, path)) {
         *seeded_any_test = true;
         let (path, edges) = prefix_package_path(root, start, Vec::new(), Vec::new());
         insert_lockfile_candidate(root, test_path, lockfile_rel, path, edges, selected_map);
     }
-    let (reachable_tests, path_parents) = bfs_path_find(graph, &start.node, test_filter, root);
+    let (reachable_tests, path_parents) =
+        bfs_path_find_from(graph, &start.nodes, test_filter, root);
     for (test_node, edge_path) in reachable_tests {
         if let Some(test_path) = test_node.as_file().map(Path::to_path_buf) {
             *seeded_any_test = true;

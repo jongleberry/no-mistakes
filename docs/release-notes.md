@@ -339,6 +339,14 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   nothing calls stays quiet. A test plan that reaches the file can now report
   `dynamic-resource-path`, `dynamic-resource-pattern`, `dynamic-resource-cwd`
   or `unsupported-resource-pattern` for a read in such a callback.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) follows
+  [`route` edges](graph-edges.md) when `relationships` is omitted, so it can
+  now report a path through a navigation in an inline handler, `try`,
+  `switch`, a loop or a similar place. An awaited `fetch("/api/x")` now also
+  gives a `route` edge, and backend route registrations are read in the same
+  places. [`server contracts`](cli/server-contracts.md) can list more client references
+  and mismatches. `app.get("env")` no longer counts as a route. Test plans can
+  select more tests through the new `route` edges.
 - [Test plans](test-plan.md) can now select more tests after a key change in a
   JSON catalog listed in `testPlan.jsonAssets` that a test body also reads. The
   read is a use of the catalog that key analysis cannot trace, so every test

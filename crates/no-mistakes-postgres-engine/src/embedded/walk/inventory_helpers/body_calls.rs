@@ -13,6 +13,9 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
             call.callee.get_member_expr()
         {
             if m.property.name != "query" {
+                for origin in walker.tracked_origins(&m.object) {
+                    walker.record_method_use(call, origin);
+                }
                 walker.visit_quiet(&m.object);
                 return;
             }
@@ -23,6 +26,7 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
         if call.arguments.is_empty()
             && matches!(&tracked.origin, ExecutorOrigin::ParamProp(_, key) if key != "query")
         {
+            walker.record_method_use(call, tracked.origin.clone());
             return;
         }
         let span = (call.span.start, call.span.end);
@@ -50,7 +54,7 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
     if library
         && !matches!(&callee, Some(HelperCallee::Name(name)) if walker.ctx.executor_bindings.contains(name))
     {
-        super::body_options::library_call(walker, call);
+        super::body_library::library_call(walker, call);
         return;
     }
     let mut saw_spread = false;

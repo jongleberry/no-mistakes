@@ -16,7 +16,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "agents/demo/README.md: missing required heading \"## Perf\"",
           "rule": "required-doc-section",
-          "sourceLine": "### Perf"
+          "sourceLine": "### Perf",
+          "target": "## Perf"
         }
       ],
       "warnings": []
@@ -36,7 +37,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "agents/demo/README.md: missing required heading \"## Perf\"",
           "rule": "required-doc-section",
-          "sourceLine": "### Perf"
+          "sourceLine": "### Perf",
+          "target": "## Perf"
         }
       ],
       "warnings": []
@@ -56,7 +58,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "agents/demo/README.md: missing required heading \"## Perf\"",
           "rule": "required-doc-section",
-          "sourceLine": "# Perf"
+          "sourceLine": "# Perf",
+          "target": "## Perf"
         }
       ],
       "warnings": []
@@ -76,7 +79,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "agents/demo/README.md: missing required heading \"## Perf\"",
           "rule": "required-doc-section",
-          "sourceLine": "# Demo"
+          "sourceLine": "# Demo",
+          "target": "## Perf"
         }
       ],
       "warnings": []

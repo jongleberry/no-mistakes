@@ -23,7 +23,7 @@ impl PreparedScopePlan {
     ) -> Result<PreparedScope> {
         if let Some(check) = &mut self.check {
             let sources = check.prepared.visible_paths.source_store_for(&self.root);
-            check.disable_directives.complete_duplicate_body_audit(&sources, &check.session)?;
+            check.disable_directives.complete_deferred_audit(&sources, &check.session)?;
         }
         let graph_facts = facts.graph_view_with_supplemental(&symbol_facts);
         let check_facts = facts.fact_view_filling_missing(&call_site_facts);
@@ -54,7 +54,7 @@ impl PreparedScopePlan {
             })
             .flatten();
         if incomplete_value_flow {
-            let mut plan = graph_build_plan(&self.options)?;
+            let mut plan = graph_build_plan(&self.demand_options)?;
             if let Some(partial) = partial_check_plan {
                 plan.include(partial);
             }
@@ -67,43 +67,12 @@ impl PreparedScopePlan {
             && graph_fact_files
                 .iter()
                 .all(|path| traversal_graph.contains_visible(path));
-        let check_graph = self
+        let check_graph_plan = self
             .check
             .as_ref()
             .and_then(SharedCheckContext::graph_plan)
             .filter(|_| check_shares_traversal_graph_universe)
-            .map(|plan| {
-                self.traversal
-                    .prepare_canonical_graph_with_check_facts(&graph_facts)?;
-                // Rules may read the graph without an edge filter, so symbol
-                // nodes or calls of another report must not reach them.
-                let plan = partial_check_plan.unwrap_or(plan);
-                if self.traversal.build_plan().adds_opt_in_projection(plan) {
-                    self.traversal.graph_with_check_facts(plan, &graph_facts)
-                } else {
-                    self.traversal.graph_shared()
-                }
-            })
-            .transpose()?;
-        let reuse_calls = if self.ordinary_calls.is_some() && self.traversal.build_plan().calls {
-            Some(self.traversal.graph_shared()?)
-        } else {
-            None
-        };
-        let ordinary_calls = self
-            .ordinary_calls
-            .take()
-            .map(|calls| {
-                let reuse = reuse_calls.as_ref().map(|graph| {
-                    (
-                        self.traversal.graph_files(),
-                        self.traversal.tsconfig_catalog(),
-                        graph.clone(),
-                    )
-                });
-                calls.materialize(self.traversal.prepared_facts(), reuse)
-            })
-            .transpose()?;
+            .map(|plan| partial_check_plan.unwrap_or(plan));
         let server = has_server_report(&self.options).then(|| {
             let facts = domain_facts.as_ref().unwrap_or(&facts);
             no_mistakes::server_routes::prepare_analysis_with_shared_facts_and_session(
@@ -117,7 +86,8 @@ impl PreparedScopePlan {
         });
         Ok(PreparedScope {
             options: self.options,
-            ordinary_calls,
+            ordinary_call_plan: self.ordinary_calls,
+            ordinary_calls: None,
             traversal: self.traversal,
             facts,
             check_facts,
@@ -127,7 +97,8 @@ impl PreparedScopePlan {
             server,
             check: self.check,
             ci_topology: self.ci_topology,
-            check_graph,
+            check_graph_plan,
+            check_graph: None,
             playwright: self.playwright,
             queue_reports: QueueReports::default(),
             queue_traversal_keys: self.queue_traversal_keys,

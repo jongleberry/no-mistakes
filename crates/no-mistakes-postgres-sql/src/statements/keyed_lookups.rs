@@ -1,4 +1,4 @@
-mod builtins;
+pub(super) mod builtins;
 mod conditions;
 mod dml;
 mod expr_norm;

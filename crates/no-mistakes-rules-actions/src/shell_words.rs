@@ -1,7 +1,10 @@
 mod heredoc;
-mod redirect;
+pub(crate) mod redirect;
+mod scan_redirect;
 #[cfg(test)]
 mod tests;
+
+use redirect::RedirectReader;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Word {

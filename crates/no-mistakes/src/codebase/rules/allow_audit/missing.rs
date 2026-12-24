@@ -19,12 +19,22 @@ impl MissingFiles {
         rule: &RuleDef,
         sources: Option<&SourceStore>,
     ) -> Option<Self> {
-        if config.missing_allow_audit_scope_incomplete
-            || config.effective_unused_allow_policy(rule) == DisableDirectivePolicy::Ignore
-        {
+        if config.effective_unused_allow_policy(rule) == DisableDirectivePolicy::Ignore {
             return None;
         }
-        let sources = sources.filter(|sources| sources.inventory_is_complete())?;
+        Self::complete(root, config, rule, sources?)
+    }
+
+    /// The proof itself, for stale rows that no `reportUnusedAllowEntries` policy governs.
+    pub(crate) fn complete(
+        root: &Path,
+        config: &NoMistakesConfig,
+        rule: &RuleDef,
+        sources: &SourceStore,
+    ) -> Option<Self> {
+        if config.missing_allow_audit_scope_incomplete || !sources.inventory_is_complete() {
+            return None;
+        }
         let mut inferred = sources.inferred_roots_for_projects(
             root,
             rule.projects
@@ -67,13 +77,35 @@ impl MissingFiles {
     }
 
     pub(crate) fn contains(&self, selector: &str) -> bool {
-        if !is_literal_file(selector) {
-            return false;
-        }
-        let path = crate::codebase::ts_resolver::normalize_path(&self.root.join(selector));
+        is_literal_file(selector) && self.lacks_file(selector)
+    }
+
+    /// `file` is a path and never a glob: `app/[id]/page.tsx` names one file.
+    pub(crate) fn lacks_file(&self, file: &str) -> bool {
+        let path = crate::codebase::ts_resolver::normalize_path(&self.root.join(file));
         self.includes_path(&path)
             && self.inventory.id_for_normalized_path(&path).is_none()
             && path.try_exists().is_ok_and(|exists| !exists)
+    }
+
+    /// `file` is a path, as in `lacks_file`. One that Git still tracks can be absent only from a sparse checkout.
+    pub(super) fn is_deleted(
+        &self,
+        file: &str,
+        git_index: impl FnOnce() -> Arc<Vec<PathBuf>>,
+    ) -> bool {
+        self.lacks_file(file) && {
+            let path = crate::codebase::ts_resolver::normalize_path(&self.root.join(file));
+            let compare =
+                |entry: &PathBuf| crate::codebase::ts_source::cmp_os_str_paths(entry, &path);
+            git_index().binary_search_by(compare).is_err()
+        }
+    }
+
+    pub(super) fn includes_file(&self, file: &str) -> bool {
+        self.includes_path(&crate::codebase::ts_resolver::normalize_path(
+            &self.root.join(file),
+        ))
     }
 
     pub(crate) fn includes_path(&self, path: &Path) -> bool {

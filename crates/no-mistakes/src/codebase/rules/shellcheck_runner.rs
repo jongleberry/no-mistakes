@@ -14,6 +14,7 @@ use execution::run_shellcheck;
 mod options;
 pub(crate) use options::Options;
 mod selection;
+mod shebang;
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
     let rules = config.rule_applications(RULE_ID);

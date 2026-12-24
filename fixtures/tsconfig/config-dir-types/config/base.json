@@ -1,0 +1,6 @@
+{
+  "compilerOptions": {
+    "typeRoots": ["${configDir}/types", "./shared-types"],
+    "types": ["${configDir}/globals.d.ts"]
+  }
+}

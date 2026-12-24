@@ -28,7 +28,6 @@ fn record_object_value_references(
                 target_identity: CallTargetIdentity::Unknown,
                 callee_binding_scope,
                 static_arg: None,
-                static_cwd: None,
             });
         }
     }
@@ -58,7 +57,6 @@ fn record_object_computed_key_reference(
         target_identity: CallTargetIdentity::Unknown,
         callee_binding_scope,
         static_arg: None,
-        static_cwd: None,
     });
 }
 

@@ -1,0 +1,9 @@
+version: 2
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [pool]
+      relations: [{ table: users, requireColumns: [tenant_id] }]

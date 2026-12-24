@@ -18,7 +18,8 @@ pub struct Word {
 
 impl Word {
     /// The script a shell receives when it is handed this word to run. `text`
-    /// keeps the backslashes that Bash removes inside `"…"`.
+    /// keeps the backslashes that Bash removes inside `"…"`, except in words
+    /// read along with their nested commands, which already lack them.
     pub fn script(&self) -> Cow<'_, str> {
         if !self.quotes.escaped() {
             return Cow::Borrowed(&self.text);
@@ -49,6 +50,8 @@ pub struct Command {
     pub words: Vec<Word>,
 }
 
+mod dialect;
+pub(super) use dialect::Dialect;
 mod expansion;
 mod heredoc_body;
 pub use heredoc_body::next_substitution;
@@ -70,6 +73,8 @@ pub struct Parse {
     /// Nested bodies as `(line, char_start, body)` in the parent script. For a
     /// here-document substitution, `char_start` is the `<<` operator's offset.
     pub substitutions: Vec<(usize, usize, String)>,
+    /// The `char_start` of each of those that is `<(...)` or `>(...)`.
+    pub(super) process_substitutions: Vec<usize>,
     pub(super) skip_lines: Vec<usize>,
     // Character offsets in the unmodified shell source.
     pub heredoc_ranges: Vec<Range<usize>>,
@@ -85,12 +90,18 @@ pub fn parse(script: &str) -> Parse {
 }
 
 pub fn parse_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
-    scan::run(script, strict, collect_skips, false, false)
+    let dialect = Dialect::Plain { literal: false };
+    scan::run(script, strict, collect_skips, false, dialect)
 }
 
-/// `parse_ordered` for a step whose shell may not be a Bourne one.
-pub fn parse_step(script: &str, strict: bool, collect_skips: bool, literal: bool) -> Parse {
-    scan::run(script, strict, collect_skips, false, literal)
+/// `parse_ordered` for a rule that also reads nested commands.
+pub(super) fn parse_step(
+    script: &str,
+    dialect: Dialect,
+    strict: bool,
+    collect_skips: bool,
+) -> Parse {
+    scan::run(script, strict, collect_skips, false, dialect)
 }
 
 pub fn parse_with_quoted_variadics(script: &str) -> Parse {
@@ -99,7 +110,7 @@ pub fn parse_with_quoted_variadics(script: &str) -> Parse {
 
 /// `literal`: the step's shell is not a Bourne one, so `\` escapes no quote.
 pub fn parse_variadics_step(script: &str, literal: bool) -> Parse {
-    scan::run(script, false, false, true, literal)
+    scan::run(script, false, false, true, Dialect::Plain { literal })
 }
 
 pub fn expansion_char_end(chars: &[char], start: usize) -> usize {
@@ -149,10 +160,21 @@ fn flush_command(current: &mut Command, commands: &mut Vec<Command>, wordless: b
     }
 }
 
-mod lead;
+pub mod lead;
 
 pub fn command_at(words: &[Word]) -> Option<(String, usize)> {
     lead::command_at(words)
+}
+
+/// The folders that `env -C` and `sudo -D` move to before the command.
+pub fn command_folders(words: &[Word]) -> Vec<lead::Folder<'_>> {
+    lead::folders(words)
+}
+
+/// The index past the options of the launcher `name` and their values, which
+/// start at `index`.
+pub fn skip_options(name: &str, words: &[Word], index: usize) -> usize {
+    lead::skip_options(name, words, index, &mut Vec::new())
 }
 
 pub fn is_assignment(text: &str) -> bool {

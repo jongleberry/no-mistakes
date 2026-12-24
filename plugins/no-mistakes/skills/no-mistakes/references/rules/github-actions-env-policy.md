@@ -28,7 +28,9 @@ Set `unused` to opt in to unused-env analysis. The check reads `${{ env.NAME }}`
 expressions, `if:` conditions with or without `${{ }}`, shell and PowerShell
 variables in `run:` blocks, `with:` input values, and tracked scripts and
 local actions invoked in the variable's scope, including the `runs.pre` and
-`runs.post` entry points of local JavaScript actions. JavaScript, Python, and
+`runs.post` entry points of local JavaScript actions. The repository files that
+`node`, `tsx` and `ts-node` preload (`--import ./x.mjs`) are read too.
+JavaScript, Python, and
 shell files are parsed for environment reads. `shell` and `working-directory`
 resolve from step to job to workflow defaults; when no shell is configured,
 the default is chosen from `runs-on` — bash on Linux and macOS, PowerShell on
@@ -59,7 +61,8 @@ that may read environment variables itself — is an unseen reader, exactly like
 a remote action: the variable is not called unused, and the unanalyzable
 policy records why, naming the command. Remote actions, reusable workflows
 without analyzable tracked code, dynamic commands, unsupported languages,
-missing or untracked files, unparsable files, and dynamic whole-environment
+missing or untracked files, a script that pnpm, npm or npx runs in workspace
+packages (its folder is not known), unparsable files, and dynamic whole-environment
 access are opaque the same way. So is a PowerShell read of the whole
 environment or of a computed name (`Env:` alone or with a wildcard,
 `GetEnvironmentVariables()`, or `GetEnvironmentVariable` without a literal

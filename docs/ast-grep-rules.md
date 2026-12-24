@@ -166,6 +166,15 @@ never spells these identifiers, so this rule does not see that call. Keep the
 scan names on the shared cache path instead of aliasing them into an edge
 producer.
 
+### `no-line-scanned-suppression`
+
+A rule that decides on its own whether a finding is suppressed has to see the same
+comments as the shared filter and the audit. `unique-exports` once read them line
+by line. An apostrophe in JSX text then hid a comment from the rule but not from
+the audit, so one comment gave two contradicting findings. The rule bans new
+callers of the line scanner outside the shared list and two rules that only ask
+about the first line, which no earlier line can hide.
+
 ### One-pass gateway guards
 
 Four narrow rules protect the shared analysis boundary:
@@ -190,7 +199,6 @@ Four narrow rules protect the shared analysis boundary:
   so this rule's `**/tests/**` test-directory ignore does not exclude it; update
   the rule's `files`/`ignores` if those files move under a `tests/` directory or
   a dedicated testing crate.
-
 
 The analysis clock policy is enforced by Clippy `disallowed_methods` in
 `clippy.toml`; documented expectations identify observer and deadline clock owners.
@@ -384,11 +392,12 @@ and convert to/from OS paths at I/O boundaries using `RepoPath::from_os_path`,
 
 ### `no-discarded-source-read`
 
-Flags a read (`read_path`, `read_source_path`, `read_source`) whose error is
-thrown away. The file then disappears from the result, and a user sees an
-incomplete answer that looks complete. That was the most frequent defect of two
-months that a static check could have stopped (#8770), and
-`clippy::unused_result_ok` does not see it, because the text itself is used.
+Flags a read (`read_path`, `read_source_path`, `read_source`,
+`read_prepared_or_open`, `read_any_encoding`) whose error is thrown away. The
+file then disappears from the result, and a user sees an incomplete answer that
+looks complete. That was the most frequent defect of two months that a static
+check could have stopped (#8770), and `clippy::unused_result_ok` does not see
+it, because the text itself is used.
 
 ```rust
 let source = sources.read_path(path).ok()?; // flagged: the error is lost
@@ -401,21 +410,29 @@ let source = match sources.read_source_path(path) {
 
 The rule covers `.ok()`, `.unwrap_or(..)`, `.unwrap_or_default()`, `.map_or(..)`,
 `.is_ok_and(..)`, `.unwrap_or_else(|_| ..)`, `let Ok(..) = .. else`,
-`if let Ok(..)`, `while let Ok(..)`, and a `match` in which no arm binds the
-error. A name such as `|_error|` is the same as `|_|`. Steps through `.map(..)`
-and `.and_then(..)` do not hide the read, because the error passes through them.
+`if let Ok(..)`, `while let Ok(..)`, `if let Err(_)`, and a `match` with an arm
+that drops the error. A name such as `|_error|` is the same as `|_|`. Steps
+through `.map(..)` and `.and_then(..)` do not hide the read, because the error
+passes through them.
 `.map_err(..)` ends the search when its closure sees the error, because it can
 report it. `.map_err(|_| ..)` does not: the error is gone.
 A closure, arm or `else` block that returns an `Err` of its own passes, because
 the failure is still reported. Every way out must do so: a block that also has
 `return Ok(None)` or `continue` is flagged, and so is a `match` with one arm that
-returns `Err` and another that drops the error. `.is_ok()` and `.is_err()` pass too: there, whether
-the file can be read is the answer.
+returns `Err` and another that drops the error. A `match` passes when an arm
+binds the error and does more than return it, such as reporting a file that the
+user named, because that arm shows that the failure was considered. An arm such as
+`other => other` or `other => other?` hands the error on, so it drops nothing.
+`.is_ok()` and `.is_err()` pass too: there, whether the file can be read is the
+answer.
 
 Two helpers in `no-mistakes-rule-kernel` return no error on purpose.
 `reread_source` is for text this run already read, or whose failure another read
 reports. `read_language_source` is for the rules that document skipping an
 unreadable file. Each excuses its one call with an `ast-grep-ignore` comment.
+Elsewhere, put the reason why the failure cannot mislead a user above that
+comment. Do not add a helper that returns `Option`: it hides the error from this
+rule, and one such helper lost the links of Markdown files (#8925).
 
 The rule does not see:
 

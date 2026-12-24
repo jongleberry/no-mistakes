@@ -48,5 +48,8 @@ pub(super) fn project(
                 });
     }
     value.set_path(path.to_path_buf());
+    value.set_rollback_lines(
+        no_mistakes_postgres_sql::rollback_sections::rollback_sections(prepared.tokens()),
+    );
     Arc::new(value)
 }

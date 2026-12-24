@@ -1,3 +1,4 @@
+pub(crate) use crate::shell_escapes::{push_ansi_c, push_double_quoted, push_unquoted};
 use tree_sitter::{Node, Parser, Tree};
 
 pub(super) fn strip_comments(script: &str) -> Vec<&str> {
@@ -51,6 +52,47 @@ pub(super) fn mentions_path(script: &str, target: &str) -> bool {
         push_children(node, child_in_word, &mut pending);
     }
     false
+}
+
+/// One word after a command name, as the script writes it but without the
+/// quotes around the whole word.
+pub(super) struct Argument<'a> {
+    pub(super) text: &'a str,
+    /// Single quotes keep `$` as text.
+    pub(super) literal: bool,
+}
+
+/// The name and the arguments of the command that `script` starts with.
+pub(super) fn leading_command(script: &str) -> Option<(&str, Vec<Argument<'_>>)> {
+    let tree = parse(script)?;
+    let mut node = tree.root_node();
+    while node.kind() != "command" {
+        node = node.named_child(0)?;
+    }
+    let name = node.child_by_field_name("name")?;
+    let mut cursor = node.walk();
+    let arguments = node
+        .children_by_field_name("argument", &mut cursor)
+        .map(|argument| {
+            let text = &script[argument.byte_range()];
+            let quote = match argument.kind() {
+                "raw_string" => '\'',
+                "string" => '"',
+                _ => {
+                    return Argument {
+                        text,
+                        literal: false,
+                    }
+                }
+            };
+            let text = text.strip_prefix(quote).unwrap_or(text);
+            Argument {
+                text: text.strip_suffix(quote).unwrap_or(text),
+                literal: quote == '\'',
+            }
+        })
+        .collect();
+    Some((&script[name.byte_range()], arguments))
 }
 
 fn parse(script: &str) -> Option<Tree> {
@@ -125,56 +167,6 @@ fn decode_double_quoted(script: &str, node: Node<'_>, out: &mut String) {
         } else {
             out.push_str(&script[child.byte_range()]);
         }
-    }
-}
-
-pub(crate) fn push_unquoted(raw: &str, out: &mut String) {
-    let mut chars = raw.chars();
-    while let Some(ch) = chars.next() {
-        if ch == '\\' {
-            if let Some(next) = chars.next() {
-                out.push(next);
-            }
-        } else {
-            out.push(ch);
-        }
-    }
-}
-
-pub(crate) fn push_double_quoted(raw: &str, out: &mut String) {
-    let mut chars = raw.chars();
-    while let Some(ch) = chars.next() {
-        if ch != '\\' {
-            out.push(ch);
-            continue;
-        }
-        let Some(next) = chars.next() else { break };
-        if next == '\n' {
-            continue;
-        }
-        if !matches!(next, '$' | '`' | '"' | '\\') {
-            out.push('\\');
-        }
-        out.push(next);
-    }
-}
-
-pub(crate) fn push_ansi_c(raw: &str, out: &mut String) {
-    let inner = raw
-        .strip_prefix("$'")
-        .and_then(|rest| rest.strip_suffix('\''))
-        .unwrap_or(raw);
-    let mut chars = inner.chars();
-    while let Some(ch) = chars.next() {
-        if ch != '\\' {
-            out.push(ch);
-            continue;
-        }
-        let Some(next) = chars.next() else { break };
-        if !matches!(next, '\\' | '\'' | '"') {
-            out.push('\\');
-        }
-        out.push(next);
     }
 }
 

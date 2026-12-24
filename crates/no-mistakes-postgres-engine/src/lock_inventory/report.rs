@@ -111,7 +111,9 @@ fn append_file(
             } else {
                 if site.inserted_row != 0 {
                     let id = (entry.file.clone(), entry.key.clone());
-                    report.inserted_rows.insert(id, site.inserted_row);
+                    report
+                        .inserted_rows
+                        .insert(id, (site.column, site.inserted_row));
                 }
                 report.unmarked.push(entry.clone());
             }

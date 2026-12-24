@@ -2,14 +2,15 @@ use no_mistakes_postgres_engine::lock_inventory::LockInventoryReport;
 pub const RULE_ID: &str = "postgres-lock-inventory";
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
-/// The findings of a report, each with its row in inserted text, or 0. Two
-/// equal findings are one finding only when their rows are equal too.
-pub fn report_findings(report: LockInventoryReport) -> Vec<(usize, RuleFinding)> {
+/// The findings of a report, each with its site's byte offset and place in
+/// inserted text, or zeros. Two equal findings are one only when these are
+/// equal too.
+pub fn report_findings(report: LockInventoryReport) -> Vec<((usize, usize), RuleFinding)> {
     let mut findings = Vec::new();
     let mut rows = Vec::new();
     for site in report.unmarked {
         let id = (site.file.clone(), site.key);
-        let row = report.inserted_rows.get(&id).copied().unwrap_or(0);
+        let row = report.inserted_rows.get(&id).copied().unwrap_or_default();
         rows.push((row, finding(
             site.file,
             site.line,
@@ -91,7 +92,11 @@ pub fn report_findings(report: LockInventoryReport) -> Vec<(usize, RuleFinding)>
             "stale-baseline".into(),
         ));
     }
-    rows.extend(findings.into_iter().map(|finding| (0, finding)));
+    rows.extend(
+        findings
+            .into_iter()
+            .map(|finding| (Default::default(), finding)),
+    );
     rows
 }
 

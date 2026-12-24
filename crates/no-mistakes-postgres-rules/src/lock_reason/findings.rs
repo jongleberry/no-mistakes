@@ -15,9 +15,9 @@ pub const ADVISORY_GAP: &str = "advisory lock call could not be matched to its S
 pub struct FileOutcome {
     pub findings: Vec<RuleFinding>,
     pub unmarked: Vec<(SiteIdentity, RuleFinding)>,
-    /// Findings of locks in inserted text, with each lock's place among those
-    /// that read alike. Equal findings here are one only for an equal place.
-    pub placed: Vec<(usize, RuleFinding)>,
+    /// Findings of locks in inserted text, with each lock's byte offset and
+    /// its place there. Equal findings here are one only when both are equal.
+    pub placed: Vec<((usize, usize), RuleFinding)>,
     pub unanalyzable: Vec<RuleFinding>,
     pub rule_local_gaps: Vec<RuleFinding>,
 }
@@ -96,7 +96,7 @@ impl FileOutcome {
     pub fn report(&mut self, site: &SiteIdentity, finding: RuleFinding) {
         match site.place {
             0 => self.findings.push(finding),
-            place => self.placed.push((place, finding)),
+            place => self.placed.push(((site.column, place), finding)),
         }
     }
 

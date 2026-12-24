@@ -14,7 +14,10 @@ pub(super) fn check_embedded_locks(
         .iter()
         .filter(|lock| is_lock_category(&lock.category))
         .map(|lock| {
-            let origin = positions.origin(lock.line, lock.column);
+            let mut origin = positions.origin(lock.line, lock.column);
+            origin.2 = origin
+                .2
+                .or_else(|| check.variant_offset(positions, lock.line, lock.column));
             let report_line = if origin.0.is_some() || check.helper_application {
                 check.call_line
             } else {
@@ -25,9 +28,9 @@ pub(super) fn check_embedded_locks(
         .collect();
     let alike: Vec<_> = locks
         .iter()
-        .map(|(lock, _, report_line)| {
+        .map(|(lock, origin, report_line)| {
             let inserted = positions.inserted_row(lock.line, lock.column) != 0;
-            ((*report_line, &lock.category), inserted)
+            ((*report_line, &lock.category, origin.2), inserted)
         })
         .collect();
     for ((lock, origin, report_line), place) in locks.into_iter().zip(places(&alike)) {
@@ -61,7 +64,7 @@ pub(super) fn check_embedded_locks(
                     source_file,
                     origin_line,
                     identity_column,
-                    offset.or_else(|| check.variant_offset(positions, lock.line, lock.column)),
+                    offset,
                     check.call_start,
                 )
                 .placed(place),

@@ -147,16 +147,19 @@ fn version_sites(
             .iter()
             .map(|lock| {
                 let (file, line, column) = positions.source(lock.line, lock.column);
+                let offset = positions.origin(lock.line, lock.column).2;
                 let inserted = positions.inserted_row(lock.line, lock.column) != 0;
-                (lock, file, line, column, inserted)
+                (lock, file, line, column, offset, inserted)
             })
             .collect();
         let alike: Vec<_> = locks
             .iter()
-            .map(|(lock, file, line, _, inserted)| ((file, *line, &lock.category), *inserted))
+            .map(|(lock, file, line, _, offset, inserted)| {
+                ((file, *line, &lock.category, *offset), *inserted)
+            })
             .collect();
         let places = super::places(&alike);
-        for ((lock, source_file, line, column, _), place) in locks.into_iter().zip(places) {
+        for ((lock, source_file, line, column, ..), place) in locks.into_iter().zip(places) {
             let site = Occurrence {
                 line,
                 inserted_row: place,

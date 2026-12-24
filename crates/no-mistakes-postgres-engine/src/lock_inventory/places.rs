@@ -4,10 +4,10 @@ use std::collections::{BTreeMap, BTreeSet};
 /// among the locks that share its key, when one of those is in inserted text,
 /// and else 0.
 ///
-/// The key is what would make two findings read alike. Lines of inserted text
-/// share a source line and can share a byte offset, so only this order tells
-/// such locks apart. Unlike a line counted from the start of the inserted
-/// text, it does not move when an optional part elsewhere changes.
+/// The key is what would make two findings read alike, with the byte offset of
+/// the text the lock is in. Lines of inserted text share a source line and that
+/// offset, so only their order tells such locks apart. A lock in other text, as
+/// in an optional part, has another offset and so does not renumber them.
 pub fn places<K: Ord>(locks: &[(K, bool)]) -> Vec<usize> {
     let inserted: BTreeSet<&K> = locks
         .iter()

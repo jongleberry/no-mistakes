@@ -78,7 +78,7 @@ pub(crate) fn check_with_files_sources_and_facts(
             |(index, (rule, options))| match collect_application(&context, index, rule, options) {
                 Ok(report) => Ok(findings::report_findings(report)),
                 Err(error) if error.is::<baseline::InvalidBaseline>() => {
-                    Ok(vec![(0, findings::finding(
+                    Ok(vec![(Default::default(), findings::finding(
                         options.baseline_file.clone(),
                         1,
                         format!(

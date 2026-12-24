@@ -1,0 +1,19 @@
+rules:
+  - name: optconst
+    rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ['src/optconst.mts']
+    options:
+      importSpecifier: '@db/client'
+      executorTypeNames: [TxQuery]
+      maxUnmarked: 2
+  - name: optlock
+    rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ['src/optlock.mts']
+    options:
+      importSpecifier: '@db/client'
+      executorTypeNames: [TxQuery]
+      maxUnmarked: 3

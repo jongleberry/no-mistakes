@@ -60,6 +60,7 @@ fn postgres_inserted_two_sites_check_json_snapshot() {
         &[
             ("max-zero", root.clone(), root.join("max-zero.yml")),
             ("max-one", root.clone(), root.join("max-one.yml")),
+            ("exact", root.clone(), root.join("exact.yml")),
         ],
         &[],
         &[],
@@ -80,6 +81,8 @@ fn postgres_inserted_two_sites_check_json_snapshot() {
         }
         assert_eq!(count(case, "postgres-lock-reason", "src/marked.mts"), 0);
     }
+    // Each ceiling is the real number of locks, so one counted twice fails.
+    assert_eq!(reports["exact"]["exitCode"], 0);
     // Both rules agree, here without the inventory's new-site findings.
     let unmarked = |rule: &str, file: &str| {
         reports["max-zero"]["report"]["rules"]
@@ -95,7 +98,9 @@ fn postgres_inserted_two_sites_check_json_snapshot() {
     for (file, expected) in [
         ("src/optional.mts", 2),
         ("src/shifted.mts", 2),
-        ("src/ternary.mts", 2),
+        ("src/ternary.mts", 4),
+        ("src/optconst.mts", 2),
+        ("src/optlock.mts", 3),
         ("src/sameline.mts", 2),
         ("src/window-inside.mts", 0),
         ("src/window-outside.mts", 2),

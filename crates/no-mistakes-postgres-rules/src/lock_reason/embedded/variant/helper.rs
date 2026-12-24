@@ -24,14 +24,16 @@ pub(super) fn check_embedded_helpers(
         .iter()
         .map(|&(index, _)| {
             let (line, column, imported) = origins::helper_site(statement, index);
-            let (path, origin_line, ..) = positions.origin(line, column);
+            let (path, origin_line, offset, _) = positions.origin(line, column);
+            let offset = offset.or_else(|| check.variant_offset(positions, line, column));
             let at_call = imported.is_some() || path.is_some() || check.helper_application;
             let report_line = if at_call {
                 check.call_line
             } else {
                 origin_line
             };
-            (report_line, positions.inserted_row(line, column) != 0)
+            let inserted = positions.inserted_row(line, column) != 0;
+            ((report_line, offset), inserted)
         })
         .collect();
     for ((index, function), place) in helpers.into_iter().zip(places(&alike)) {

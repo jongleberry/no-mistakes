@@ -143,7 +143,7 @@ pub fn diagnostics_with_files_sources_and_facts(
 
 /// Add the findings of locks in inserted text. Two of them read alike, so only
 /// two readings of one place are one finding.
-fn place(findings: &mut Vec<RuleFinding>, mut placed: Vec<(usize, RuleFinding)>) {
+fn place(findings: &mut Vec<RuleFinding>, mut placed: Vec<((usize, usize), RuleFinding)>) {
     let mut seen = std::collections::HashSet::new();
     placed.retain(|(place, finding)| {
         seen.insert((*place, finding.file.clone(), finding.line, finding.message.clone()))

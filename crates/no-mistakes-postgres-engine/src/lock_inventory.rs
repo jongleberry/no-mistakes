@@ -134,10 +134,11 @@ pub(super) fn split_sql_statements(
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Occurrence {
     pub line: usize,
-    /// From [`places`]: tells locks in inserted text apart, and sorts them in
-    /// the order of the SQL, ahead of their columns. 0 elsewhere.
-    pub inserted_row: usize,
     pub column: usize,
+    /// From [`places`]: tells locks in inserted text apart when they share
+    /// `column`, their byte offset, and sorts them in the order of the SQL.
+    /// 0 elsewhere.
+    pub inserted_row: usize,
     pub category: String,
     pub fingerprint: String,
     pub legacy_fingerprint: Option<String>,

@@ -35,11 +35,13 @@ export interface ResourceCallSite {
   line: number;
 }
 
-/** Static runtime filesystem API that created a resource dependency edge. */
+/** Static file read, glob or `new URL("./file", import.meta.url)` that created a resource edge. */
 export type ResourceCallKind =
   | "read-file"
   | "read-file-sync"
   | "read-directory"
   | "read-directory-sync"
   | "glob"
-  | "glob-sync";
+  | "glob-sync"
+  | "module-url"
+  | "worker-url";

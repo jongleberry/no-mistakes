@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "zod/lib";
+import { z } from "@fixture/schema/lib";
 
 test("legacy subpath", () => {
   expect(z).toBeDefined();

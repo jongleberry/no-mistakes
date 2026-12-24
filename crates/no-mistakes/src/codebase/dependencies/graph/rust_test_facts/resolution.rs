@@ -1,11 +1,13 @@
 use super::manifests::Package;
 use super::modules::{Module, Modules};
 use super::syntax::ScopedPath;
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
+use std::cell::RefCell;
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
 mod lexical;
+mod reexports;
 use lexical::LexicalPath;
 
 pub(super) struct Resolver<'a, 'facts> {
@@ -14,6 +16,12 @@ pub(super) struct Resolver<'a, 'facts> {
     pub(super) crate_names: &'facts FxHashMap<&'a str, Vec<&'a Path>>,
     pub(super) dep_aliases: &'facts FxHashMap<(&'a Path, &'a str), &'a Path>,
     pub(super) plan_mode: bool,
+    /// Files with an import that the current path went through.
+    pub(super) through: RefCell<Vec<&'a Path>>,
+    /// Files the path can end in besides the one it resolves to.
+    pub(super) targets: RefCell<Vec<&'a Path>>,
+    pub(super) searched: RefCell<FxHashSet<(Module<'a>, String)>>,
+    pub(super) expanded: RefCell<FxHashSet<reexports::Expansion<'a>>>,
 }
 
 impl<'a> Resolver<'a, '_> {
@@ -54,6 +62,7 @@ impl<'a> Resolver<'a, '_> {
             }
             if path.import.is_some() {
                 if let Some((root, binding)) = self.extern_prelude(current.file, head) {
+                    self.pass_through(root.file);
                     return self.resolve_binding(root, binding?, rest, aliases_left);
                 }
             }
@@ -168,13 +177,18 @@ impl<'a> Resolver<'a, '_> {
             if let Some(child) = self.modules.child(&module, segment) {
                 module = child?;
             } else if let Some(binding) = self.modules.binding(&module, segment) {
-                return self.resolve_binding(
-                    module,
-                    binding?,
-                    &segments[position + 1..],
-                    aliases_left,
-                );
+                // Conditional imports leave the name open, and still decide it.
+                self.pass_through(module.file);
+                let suffix = &segments[position + 1..];
+                let Some(binding) = binding else {
+                    self.pass_rivals(&module, segment, suffix, aliases_left);
+                    return None;
+                };
+                return self.resolve_binding(module, binding, suffix, aliases_left);
             } else {
+                if !self.holds(&module, segment) {
+                    self.through_globs(&module, &segments[position..], aliases_left);
+                }
                 let resolved =
                     position == segments.len() - 1 || self.modules.declares_type(&module, segment);
                 return resolved.then_some(module);

@@ -1,0 +1,9 @@
+CREATE TABLE menus (id bigint);
+CREATE TABLE product_skus (id bigint);
+CREATE TABLE partner_apis (id bigint);
+CREATE TABLE order_bonus (id bigint);
+CREATE TABLE status_items (id bigint);
+CREATE TABLE order_status (id bigint);
+CREATE TABLE chart_axis (id bigint);
+CREATE TABLE home_address (id bigint);
+CREATE TABLE order_line (id bigint);

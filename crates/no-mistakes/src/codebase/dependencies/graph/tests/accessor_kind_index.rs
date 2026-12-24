@@ -44,7 +44,6 @@ fn own_static_accessor_descriptor_blocks_inherited_kind() {
                 target_identity: CallTargetIdentity::RepositoryFunction,
                 callee_binding_scope: Some(0),
                 static_arg: None,
-                static_cwd: None,
             },
             FunctionCall {
                 caller: Some("GetterOnly".to_string()),
@@ -58,7 +57,6 @@ fn own_static_accessor_descriptor_blocks_inherited_kind() {
                 target_identity: CallTargetIdentity::RepositoryFunction,
                 callee_binding_scope: Some(0),
                 static_arg: None,
-                static_cwd: None,
             },
         ],
         ..Default::default()

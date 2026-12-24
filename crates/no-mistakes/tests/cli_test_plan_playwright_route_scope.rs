@@ -305,22 +305,22 @@ fn imported_projects_keep_the_runner_inventory_during_graph_preparation() {
 
 #[test]
 fn imported_projects_keep_route_only_dependents_and_test_targets() {
-    let fixture = "playwright-imported-projects";
-    let page = "app/orders/page.tsx";
+    let (fixture, page) = ("playwright-imported-projects", "app/orders/page.tsx");
     let plan = report_for(
         fixture,
         &["tests", "plan", "playwright", "--changed-file", page],
     );
-    let selected = &plan["selected_tests"][0];
-    assert_eq!(selected["test_file"], "browser/route.spec.ts", "{plan}");
-    assert_eq!(selected["reasons"][0]["via"], json!(["route"]));
-    assert_eq!(selected["targets"][0]["project"], "browser");
     let graph = report_for(fixture, &["dependents", page]);
-    assert_eq!(
-        graph["files"][0]["path"], "browser/route.spec.ts",
-        "{graph}"
-    );
-    assert_eq!(graph["files"][0]["via"], json!(["route-test"]));
+    // orders.spec.ts opens the page through an imported constant.
+    let specs = ["browser/orders.spec.ts", "browser/route.spec.ts"];
+    for (index, spec) in specs.into_iter().enumerate() {
+        let selected = &plan["selected_tests"][index];
+        assert_eq!(selected["test_file"], spec, "{plan}");
+        assert_eq!(selected["reasons"][0]["via"], json!(["route"]));
+        assert_eq!(selected["targets"][0]["project"], "browser");
+        assert_eq!(graph["files"][index]["path"], spec, "{graph}");
+        assert_eq!(graph["files"][index]["via"], json!(["route-test"]));
+    }
 }
 
 #[test]

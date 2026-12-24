@@ -8,8 +8,16 @@ fn edge_kind_for_import(import: &ExtractedImport) -> EdgeKind {
     }
 }
 
-/// Reachable `import()` stays `DynamicImport`. Unproven `import()` (JSX
-/// handlers, uncalled loaders) is still a graph edge, tagged separately.
+/// The module references of one file, with `import x = require("./x")`, which
+/// only the graph follows.
+fn module_references(
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+) -> impl Iterator<Item = &ExtractedImport> {
+    facts.imports.iter().chain(&facts.namespaces.import_equals)
+}
+
+/// Unproven `import()` and `require()` (event handlers, test callbacks, uncalled
+/// loaders) are still graph edges, tagged apart from proven ones.
 fn graph_edge_kind_for_extracted_import(
     import: &ExtractedImport,
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
@@ -21,6 +29,7 @@ fn graph_edge_kind_for_extracted_import(
     let reachable_import = import_is_reachable(import, facts, reachable);
     match import.kind {
         ImportKind::Dynamic if !reachable_import => Some(EdgeKind::ConditionalDynamicImport),
+        ImportKind::Require if !reachable_import => Some(EdgeKind::ConditionalRequire),
         _ if !reachable_import => None,
         _ => Some(edge_kind_for_import(import)),
     }

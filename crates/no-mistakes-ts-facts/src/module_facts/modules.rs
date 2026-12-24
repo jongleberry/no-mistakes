@@ -1,6 +1,6 @@
 use super::{
-    ModuleBinding, ModuleDiagnostic, ModuleExport, ModuleImport, ModuleImportBinding, ModuleLoad,
-    ModuleMockCall, RequireBinding, TypeScriptModuleFacts,
+    ImportEquals, ModuleBinding, ModuleDiagnostic, ModuleExport, ModuleImport, ModuleImportBinding,
+    ModuleLoad, ModuleMockCall, RequireBinding, TypeScriptModuleFacts,
 };
 use oxc_ast::{
     ast::{
@@ -82,17 +82,9 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
                 }
             }
             AstKind::ImportExpression(value) => {
-                if selectors::discarded::unused(node.id(), semantic) {
-                    facts.discarded_dynamic_imports.insert(value.span.start);
-                }
+                selectors::collect(value, node.id(), semantic, facts);
                 if mocks::typed_mock_import(value, node.id(), semantic) {
                     facts.mock_import_spans.push(value.span.into());
-                }
-                let mut calls = Vec::new();
-                if let Some(names) = selectors::proven(node.id(), semantic, &mut calls) {
-                    facts
-                        .dynamic_import_selectors
-                        .push((value.span.start, names, calls));
                 }
                 loads::dynamic(value, facts);
                 static_dynamic.collect(value, node.id(), facts);
@@ -109,9 +101,12 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
                 loads::created_escape(value, node.id(), semantic, &mut node_loaders, facts);
                 exports::commonjs_reference(value, node.id(), semantic, &mut assignments, facts);
             }
+            AstKind::TSImportEqualsDeclaration(value) => {
+                imports::equals(value, facts);
+                unsupported(facts, value.span, UNSUPPORTED_FORM);
+            }
             AstKind::TSExternalModuleDeclaration(_)
             | AstKind::TSNamespaceDeclaration(_)
-            | AstKind::TSImportEqualsDeclaration(_)
             | AstKind::TSExportAssignment(_)
             | AstKind::TSNamespaceExportDeclaration(_)
             | AstKind::WithStatement(_) => {

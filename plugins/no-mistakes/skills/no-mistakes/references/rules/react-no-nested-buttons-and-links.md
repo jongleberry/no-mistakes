@@ -5,6 +5,9 @@ button or statically linked anchor in JSX or TSX.
 
 ```yaml
 version: 2
+projects:
+  web:
+    root: web
 rules:
   - rule: react-no-nested-buttons-and-links
     projects: [web]

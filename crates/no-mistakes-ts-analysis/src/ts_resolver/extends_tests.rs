@@ -168,3 +168,15 @@ fn resolver_caches_results_and_returns_consistent_value() {
     assert_eq!(first, second);
     assert_eq!(first, Some(dep));
 }
+
+#[test]
+fn load_tsconfig_expands_config_dir_in_base_url() {
+    let root = saved_resolver_fixture("load-tsconfig-expands-config-dir-in-base-url");
+    let web = root.path().join("apps").join("web");
+
+    let tc = load_tsconfig(&web.join("tsconfig.json")).unwrap();
+    assert_eq!(
+        resolve_import("thing", &web.join("src").join("main.ts"), &tc),
+        Some(web.join("src").join("thing.ts"))
+    );
+}

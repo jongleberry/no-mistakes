@@ -78,6 +78,8 @@ mod tests_check_images;
 #[cfg(test)]
 mod tests_check_timing;
 #[cfg(test)]
+mod tests_path_spellings;
+#[cfg(test)]
 mod tests_queue_waits;
 #[cfg(test)]
 #[cfg(test)]

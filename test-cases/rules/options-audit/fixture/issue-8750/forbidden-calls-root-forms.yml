@@ -1,0 +1,14 @@
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots:
+        - glob: ""
+      targets: [{ global: fetch }]
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots:
+        - files: src/**
+          callbackOf: { global: " ", argument: 1 }
+      targets: [{ global: fetch }]

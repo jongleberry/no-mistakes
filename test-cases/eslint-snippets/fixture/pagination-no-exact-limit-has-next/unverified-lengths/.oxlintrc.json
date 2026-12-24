@@ -1,0 +1,9 @@
+{
+  "jsPlugins": [{ "name": "no-mistakes", "specifier": "../../../../../packages/eslint-plugin-no-mistakes/src/index.js" }],
+  "rules": {
+    "no-mistakes/pagination-no-exact-limit-has-next": [
+      "error",
+      { "rowProperties": ["rows"], "checkUnverifiedLengths": ["hasNext"], "literalFetchSizes": true }
+    ]
+  }
+}

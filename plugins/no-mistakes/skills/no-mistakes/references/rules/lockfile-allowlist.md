@@ -58,11 +58,21 @@ Allows only configured package-manager lock files.
 rules:
   - rule: lockfile-allowlist
     scope: repository
-    options:
-      allowed: [pnpm-lock.yaml]
 ```
 
 Counterexample: adding `package-lock.json` to a pnpm workspace.
+
+Use `allowed` for a lockfile that the rule would report. `pnpm-lock.yaml` is
+not a banned name, so listing it does nothing and gives an
+`unused-allow-entry` advisory:
+
+```yaml
+rules:
+  - rule: lockfile-allowlist
+    scope: repository
+    options:
+      allowed: [examples/npm-install/package-lock.json]
+```
 
 ## Fix
 

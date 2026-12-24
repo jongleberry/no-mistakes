@@ -43,7 +43,7 @@ pub(super) fn collect(
                 }
                 names
             }
-            RouteKind::Dynamic if module.discarded_dynamic_imports.contains(&site.start) => &[],
+            RouteKind::Dynamic if module.discarded_loads.contains(&site.start) => &[],
             RouteKind::Dynamic => {
                 let Some(names) = dynamic_names(graph, facts, module, site.start, target) else {
                     continue;

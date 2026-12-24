@@ -131,6 +131,7 @@ fn affected(proof: &mut Proof<'_, '_>, producer: &Path) -> Option<Vec<PathBuf>> 
                         if matches!(
                             kind,
                             EdgeKind::Require
+                                | EdgeKind::ConditionalRequire
                                 | EdgeKind::DynamicImport
                                 | EdgeKind::ConditionalDynamicImport
                         ) {

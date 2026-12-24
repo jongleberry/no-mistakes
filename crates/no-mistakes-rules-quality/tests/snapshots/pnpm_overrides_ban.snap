@@ -259,6 +259,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "fail_resolutions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package.json",
+          "line": 4,
+          "message": "package.json: top-level \"resolutions\" is banned. Fix dependency metadata upstream or upgrade the parent dependency instead.",
+          "rule": "pnpm-overrides-ban",
+          "sourceLine": "\"resolutions\": {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "fail_workspace": {
     "exitCode": 1,
     "report": {
@@ -313,6 +341,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ]
         }
       ],
+      "warnings": []
+    }
+  },
+  "nested_resolutions": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

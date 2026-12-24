@@ -66,6 +66,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "compound_extension": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/cart.test.js",
+          "line": 1,
+          "message": "backend/cart.test.js: file uses .test.js extension — align with scope policy",
+          "rule": "file-extension-policy",
+          "sourceLine": "export {};"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "declaration_dts": {
     "exitCode": 0,
     "report": {

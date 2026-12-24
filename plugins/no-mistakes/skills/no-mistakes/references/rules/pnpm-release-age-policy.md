@@ -5,7 +5,10 @@ Flags drift between pnpm `minimumReleaseAgeExclude` (or Bun `bunfig.toml`
 is set), the exemption registries in the rule's YAML options, Dependabot npm
 `cooldown.exclude`, and the active package graph.
 
-Empty options report nothing.
+Empty options report nothing. Any one of `permanentPackages`,
+`temporaryGroups`, `temporarySelectors` or `scopedPrefixes` turns on the whole
+comparison. With `scopedPrefixes` alone, the registry is empty, so each listed
+release-age exclusion is also reported as unregistered.
 
 ```yaml
 rules:

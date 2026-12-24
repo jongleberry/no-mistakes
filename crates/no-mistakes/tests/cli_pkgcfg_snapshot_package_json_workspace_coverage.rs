@@ -158,6 +158,21 @@ fn package_json_workspace_coverage_json_matches_snapshot() {
                 root("stale-roots-allowlisted"),
                 config("stale-roots-allowlisted.yml"),
             ),
+            (
+                "unmatched_without_package_roots",
+                root("unmatched-no-roots"),
+                config("no-roots.yml"),
+            ),
+            (
+                "matched_without_package_roots",
+                root("unmatched-no-roots-control"),
+                config("no-roots.yml"),
+            ),
+            (
+                "settings_only_workspace",
+                root("settings-only-workspace"),
+                config("no-roots.yml"),
+            ),
         ],
     );
 }

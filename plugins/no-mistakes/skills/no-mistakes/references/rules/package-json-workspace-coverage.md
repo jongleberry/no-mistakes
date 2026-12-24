@@ -45,6 +45,8 @@ guess which list wins. Coverage is still judged against the root file's own
 package directories must be covered (existing directories with no `package.json`
 are fine), `allowlist` names intentional non-workspace package manifests, and
 `requireNamedPackage` defaults to `false`.
+Without `packageRoots`, the rule still reports workspace entries that match no
+package directory and `packages` conflicts, but checks no package directory.
 The rule reads the repository workspace configuration; it has no
 `workspaceFile` or `workspaceField` rule options. Shared rule `include`/`exclude`
 filters still apply.

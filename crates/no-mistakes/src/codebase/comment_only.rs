@@ -1,3 +1,5 @@
+mod parsed;
+
 /// Classification of a file's content.
 #[derive(Debug, PartialEq, Eq)]
 pub enum ContentKind {
@@ -16,6 +18,8 @@ pub enum ContentKind {
 /// - Known extension with at least one non-comment line → `HasContent`
 /// - Unknown extension → always `HasContent`
 pub fn classify_content(content: &str, ext: &str) -> ContentKind {
+    // A byte order mark is an encoding marker, not content.
+    let content = content.strip_prefix('\u{feff}').unwrap_or(content);
     if content.trim().is_empty() {
         return ContentKind::Empty;
     }
@@ -25,8 +29,12 @@ pub fn classify_content(content: &str, ext: &str) -> ContentKind {
             kind(has_real_content_block(content, "//"))
         }
         "sql" => kind(has_real_content_block(content, "--")),
-        "rs" | "css" => kind(has_real_content_block(content, "//")),
-        "md" => kind(has_real_content_markdown(content)),
+        "rs" | "css" | "scss" => kind(has_real_content_block(content, "//")),
+        // HTML has the `<!-- -->` comments that Markdown borrows from it.
+        "md" | "html" | "htm" => kind(has_real_content_markdown(content)),
+        "py" | "pyi" => kind(parsed::has_real_content_python(content)),
+        "sh" | "bash" => kind(parsed::has_real_content_shell(content)),
+        "yml" | "yaml" => kind(parsed::has_real_content_yaml(content)),
         _ => ContentKind::HasContent,
     }
 }

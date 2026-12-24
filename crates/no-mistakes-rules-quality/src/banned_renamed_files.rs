@@ -30,7 +30,7 @@ pub(crate) struct BannedBasename {
 pub struct Options {
     pub(crate) scope: Option<String>,
     pub(crate) banned_basenames: Vec<BannedBasename>,
-    pub(crate) extensions: Vec<String>,
+    pub(crate) extensions: Option<Vec<String>>,
 }
 
 pub fn scan(root: &Path, opts: &Options, files: &[PathBuf]) -> Result<Vec<RuleFinding>> {
@@ -72,7 +72,11 @@ fn check_file(
             matches(
                 file_name,
                 banned,
-                banned.def.extensions.as_deref().unwrap_or(&opts.extensions),
+                banned
+                    .def
+                    .extensions
+                    .as_deref()
+                    .or(opts.extensions.as_deref()),
             )
         })
         .map(|banned| RuleFinding {

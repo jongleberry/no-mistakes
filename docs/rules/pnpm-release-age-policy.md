@@ -33,7 +33,8 @@ temporary releases.
 
 ## What it catches/requires
 
-The configured policy must agree across pnpm workspace settings, Dependabot
+The policy is checked once any registry is set, including `scopedPrefixes`
+alone. The configured policy must agree across pnpm workspace settings, Dependabot
 cooldown exclusions, package manifests, and the active lockfile. Temporary
 exceptions must identify a package version, reason, and removal date. A local
 `include` that owns `minimumReleaseAgeExclude` supplies that list. When the

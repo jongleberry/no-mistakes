@@ -43,6 +43,15 @@ pub fn package(
             format!("top-level \"overrides\" is banned. {FIX}"),
         ));
     }
+    // pnpm applies Yarn's `resolutions` field as overrides.
+    if object.contains_key("resolutions") {
+        findings.push(finding(
+            root,
+            path,
+            json_key_line(source, "resolutions"),
+            format!("top-level \"resolutions\" is banned. {FIX}"),
+        ));
+    }
     if object
         .get("pnpm")
         .and_then(serde_json::Value::as_object)

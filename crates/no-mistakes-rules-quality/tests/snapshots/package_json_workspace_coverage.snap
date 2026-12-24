@@ -212,6 +212,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "matched_without_package_roots": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "missing_roots": {
     "exitCode": 1,
     "report": {
@@ -275,6 +287,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "scoped_present": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "settings_only_workspace": {
     "exitCode": 0,
     "report": {
       "advisories": [],
@@ -562,6 +586,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "unmatched_without_package_roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: workspace pattern \"apps/*\" does not correspond to a package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{ \"name\": \"root\", \"private\": true, \"workspaces\": [\"packages/*\", \"apps/*\"] }"
+        }
+      ],
       "warnings": []
     }
   },

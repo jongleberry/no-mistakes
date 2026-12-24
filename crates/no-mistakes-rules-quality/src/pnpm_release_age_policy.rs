@@ -37,6 +37,7 @@ impl Options {
         !self.permanent_packages.is_empty()
             || !self.temporary_selectors.is_empty()
             || !self.temporary_groups.is_empty()
+            || !self.scoped_prefixes.is_empty()
     }
 
     pub fn validate(&self) -> anyhow::Result<()> {

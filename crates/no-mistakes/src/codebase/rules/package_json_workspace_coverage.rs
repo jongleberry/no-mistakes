@@ -85,10 +85,6 @@ fn scan(
     all_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Result<Vec<RuleFinding>> {
-    if opts.package_roots.is_empty() {
-        return Ok(Vec::new());
-    }
-
     let coverage_scope::WorkspaceCoverage {
         mut findings,
         workspace_globs,

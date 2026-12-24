@@ -10,7 +10,8 @@ rules:
 ```
 
 Counterexample: `pnpm-workspace.yaml` with a top-level `overrides` map, or a
-workspace `package.json` with top-level `overrides` or `pnpm.overrides`.
+workspace `package.json` with top-level `overrides`, `resolutions` or
+`pnpm.overrides`.
 
 Fix: remove the override and fix dependency metadata upstream, or upgrade the
 parent dependency instead. Keep `packageExtensions` when a package needs
@@ -24,7 +25,8 @@ more than forcing a transitive version from the root manifest.
 ## What it catches/requires
 
 It rejects pnpm `overrides` in `pnpm-workspace.yaml` and workspace manifests,
-including `pnpm.overrides`. A local `include` of `./` or `../` YAML that owns
+including `pnpm.overrides`. It also rejects a top-level `resolutions` field in a
+manifest, which pnpm applies as overrides. A local `include` of `./` or `../` YAML that owns
 `overrides` is read from the workspace root, and an `overrides` map that
 exists only in that file is banned the same way. When the root file and a
 local include both claim `overrides`, every file that defines the key is

@@ -9,7 +9,9 @@ workspace list so installs and graph analysis agree.
 
 It reports selected package directories omitted from configured workspace globs,
 workspace entries that do not correspond to a package directory, and configured
-package roots whose directory does not exist. `packageRoots` entries are
+package roots whose directory does not exist. Unmatched workspace entries are
+reported with or without `packageRoots`; package directories are checked only
+under a configured root. `packageRoots` entries are
 literal directories relative to the repository root (globs and paths that
 escape the repository root are reported as missing). An existing directory
 without a `package.json`—including hidden directories such as `.github`,

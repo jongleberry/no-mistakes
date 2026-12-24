@@ -59,7 +59,7 @@ it, so they still need `scope: repository` or `projects`.
 
 Set `enabled: false` to keep an entry that should not run. An
 `assert-no-fetch` entry needs no target, because `reactTraits` turns that check
-on.
+on. While `reactTraits.assertNoFetch` is off, the entry gives a warning.
 
 ### Severity
 

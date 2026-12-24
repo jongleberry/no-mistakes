@@ -21,8 +21,11 @@ fn markdown_files(dir: &Path, files: &mut Vec<PathBuf>) {
 /// Entries of a full configuration example whose target stops the run.
 /// Projects that the example only names count as declared.
 fn untargeted_entries(code: &str) -> Vec<String> {
-    let Ok(Value::Mapping(mut document)) = serde_yaml::from_str::<Value>(code) else {
-        return Vec::new();
+    let mut document = match serde_yaml::from_str::<Value>(code) {
+        Ok(Value::Mapping(document)) => document,
+        // A `.no-mistakes/rules/` file lists the entries without a `rules` key.
+        Ok(entries @ Value::Sequence(_)) => Mapping::from_iter([("rules".into(), entries)]),
+        _ => return Vec::new(),
     };
     let Some(Value::Sequence(rules)) = document.get("rules").cloned() else {
         return Vec::new();
@@ -88,6 +91,8 @@ fn documented_rule_entries_have_a_target() {
 fn an_example_entry_with_a_wrong_target_is_found() {
     let untargeted = "rules:\n  - rule: unique-exports\n    include: [\"src/**\"]\n";
     assert!(untargeted_entries(untargeted)[0].contains("has no target"));
+    let fragment = "- rule: unique-exports\n";
+    assert!(untargeted_entries(fragment)[0].contains("has no target"));
     let unread = "rules:\n  - rule: unique-exports\n    scope: repository\n    tests:\n      vitest: [unit]\n";
     assert!(untargeted_entries(unread)[0].contains("never reads"));
     let targeted = "rules:\n  - rule: unique-exports\n    projects: [web]\n";

@@ -3,7 +3,7 @@ use crate::config::v2::schema::{rule_reads_runner, supported_test_targets, RuleD
 use crate::config::v2::NoMistakesConfig;
 
 /// `reactTraits` turns this check on, so its entry needs no target.
-const RUNS_WITHOUT_ENTRY: &str = "assert-no-fetch";
+pub(in crate::codebase::rules) const ASSERT_NO_FETCH: &str = "assert-no-fetch";
 
 /// Why an enabled entry selects nothing, or names a runner its rule never reads.
 #[doc(hidden)]
@@ -18,7 +18,7 @@ pub fn rule_target_errors(config: &NoMistakesConfig, rule: &RuleDef) -> Vec<(Con
     .filter(|(_, names)| !names.is_empty())
     .map(|(runner, _)| runner)
     .collect();
-    if rule.rule != RUNS_WITHOUT_ENTRY && !config.rule_has_effective_target(rule) {
+    if rule.rule != ASSERT_NO_FETCH && !config.rule_has_effective_target(rule) {
         return vec![(ConfigPath::default(), missing_target(rule, &runners))];
     }
     runners

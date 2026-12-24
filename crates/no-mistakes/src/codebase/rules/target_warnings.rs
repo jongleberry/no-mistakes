@@ -1,11 +1,12 @@
-//! Non-failing `check` warnings for rule entries that name an unknown project.
-use super::integration_test_no_mocks;
+//! Non-failing `check` warnings for rule entries that select nothing.
+use super::{integration_test_no_mocks, validate_options::ASSERT_NO_FETCH};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::source_locations::ConfigPath;
 use crate::config::v2::NoMistakesConfig;
 use std::path::{Path, PathBuf};
 
-/// Loads the runner projects that rule entries name, and warns about unknown names.
+/// Loads the runner projects that rule entries name. Warns about unknown names
+/// and about an `assert-no-fetch` entry while that check is off.
 pub fn prepare_runner_projects(
     root: &Path,
     config: &mut NoMistakesConfig,
@@ -23,6 +24,17 @@ pub fn prepare_runner_projects(
                 "{place}: rules[{index}] ({}) names the {runner} project `{name}`, which is not in `tests.{runner}.projects` or in a {runner} config that could be read, so it selects no files; fix the name or declare the project",
                 rule.rule
             ));
+        }
+    }
+    if !crate::react_traits::prepare_check_from_loaded_config(config, false).enabled() {
+        for (index, rule) in config.rules.iter().enumerate() {
+            if rule.enabled && rule.rule == ASSERT_NO_FETCH {
+                let entry = ConfigPath::default().key("rules").index(index);
+                let place = location(root, config, sources, entry.clone(), &entry);
+                warnings.push(format!(
+                    "{place}: rules[{index}] ({ASSERT_NO_FETCH}) does nothing while `reactTraits.assertNoFetch` is off; set it to `true` or remove the entry"
+                ));
+            }
         }
     }
     config.analysis_warnings.extend(warnings);

@@ -5,7 +5,7 @@ const addon = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH;
 const fixtures = join(__dirname, "../../../../test-cases/rules/options-audit/fixture");
 
 test(
-  "check() rejects invalid configuration and returns target warnings",
+  "check() rejects invalid options and entries that never run, and returns warnings",
   { skip: !addon?.endsWith(".node") },
   async () => {
     const cjs = require("../../index.js");
@@ -22,10 +22,15 @@ test(
         await assert.rejects(api.check({ root: invalid, config: join(invalid, config) }), message);
       }
       const root = join(fixtures, "issue-8749");
-      const report = await api.check({ root, config: join(root, "no-target.yml") });
-      assert.deepEqual(report.rules, []);
-      assert.equal(report.warnings.length, 1);
-      assert.match(report.warnings[0], /rules\[0\] \(unique-exports\) has no target/);
+      for (const [config, message] of [
+        ["no-target.yml", /rules\[0\] \(rule `unique-exports`\) has no target/],
+        ["unread-vitest.yml", /sets `tests\.vitest`, which this rule never reads/],
+      ]) {
+        await assert.rejects(api.check({ root, config: join(root, config) }), message);
+      }
+      const unknown = await api.check({ root, config: join(root, "mocks-unknown.yml") });
+      assert.equal(unknown.warnings.length, 1);
+      assert.match(unknown.warnings[0], /names the vitest project `untt`/);
       const targeted = await api.check({ root, config: join(root, "repository.yml") });
       assert.deepEqual(targeted.warnings, []);
     }

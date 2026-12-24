@@ -32,6 +32,7 @@ mod session;
 
 pub use session::validate_rule_options_for_session;
 pub use targets::rule_target_errors;
+pub(super) use targets::ASSERT_NO_FETCH;
 
 pub(super) type ValidationContext<'a> =
     no_mistakes_rule_kernel::validate_options::ValidationContext<'a, NoMistakesConfig>;

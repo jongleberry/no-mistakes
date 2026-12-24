@@ -399,7 +399,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "react-traits-off": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "react-traits-off.yml:4: rules[0] (assert-no-fetch) does nothing while `reactTraits.assertNoFetch` is off; set it to `true` or remove the entry"
+      ]
+    }
+  },
   "react-traits-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [
+        {
+          "component": "default",
+          "detail": "GET /api/orders",
+          "file": "dashboard/app/page.tsx",
+          "rule": "assert-no-fetch"
+        }
+      ],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "react-traits-root-key": {
     "exitCode": 1,
     "report": {
       "advisories": [],

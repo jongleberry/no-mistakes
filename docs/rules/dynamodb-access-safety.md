@@ -142,6 +142,15 @@ read costs. The post-read advisory therefore covers a `FilterExpression` built
 elsewhere, such as a variable, a parameter or a function result, including one
 that may be absent. Only a value that is provably absent is ignored.
 
+An optional filter is usually added on one path only, and that path pays the
+same read cost. In TypeScript the advisory therefore follows a conditional
+spread (`...(filter && { FilterExpression: filter })`) and an assignment inside
+a branch (`if (filter) input.FilterExpression = filter`). In Rust it follows a
+builder that a `match` or an `if ... else` returns as its value. A sort-key
+condition added together with the filter still narrows the read, so that query
+stays quiet. A spread of an object whose keys are unknown, such as
+`...(on && extra)`, could replace any field and proves nothing either way.
+
 On TypeScript reads, inspecting or logging a continuation key still leaves
 the items unpaginated. A returned continuation key or a cursor carried into
 the next request provides evidence that the result can be continued.

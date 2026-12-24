@@ -142,8 +142,7 @@ impl<'ast> Visit<'ast> for RustCollector<'_> {
         if self.assign_future(node) {
             return;
         }
-        visit::visit_expr_assign(self, node);
-        self.record_assign_binding(node);
+        self.visit_assign_binding(node);
     }
 
     fn visit_expr_for_loop(&mut self, node: &'ast ExprForLoop) {

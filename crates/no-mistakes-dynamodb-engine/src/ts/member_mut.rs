@@ -1,8 +1,9 @@
-use super::literals::{unwrap_ast, ObjectEntry, StaticExpr};
+use super::literals::{capture_static_expr, unwrap_ast, ObjectEntry, StaticExpr};
 use super::visit::TsCollector;
 use no_mistakes_ts_facts::ast::js_literal;
-use oxc_ast::ast::{BlockStatement, Expression, FunctionBody};
+use oxc_ast::ast::{AssignmentExpression, BlockStatement, Expression, FunctionBody};
 use oxc_ast_visit::walk;
+use oxc_syntax::operator::AssignmentOperator;
 
 pub(super) fn computed_prop_name(expr: &Expression<'_>) -> Option<String> {
     match unwrap_ast(expr) {
@@ -12,11 +13,25 @@ pub(super) fn computed_prop_name(expr: &Expression<'_>) -> Option<String> {
 }
 
 impl<'a> TsCollector<'a> {
+    /// Assigning an absent value removes the field. Any other value is unknown.
+    pub(super) fn assigned_member_value(&self, assign: &AssignmentExpression<'_>) -> StaticExpr {
+        let absent = assign.operator == AssignmentOperator::Assign
+            && matches!(
+                capture_static_expr(&assign.right, &self.consts),
+                StaticExpr::Undefined | StaticExpr::Null
+            );
+        if absent {
+            StaticExpr::Undefined
+        } else {
+            StaticExpr::Dynamic
+        }
+    }
+
     pub(super) fn invalidate_member_target<'b>(
         &mut self,
         mut cur: &'b Expression<'b>,
         outer_prop: Option<String>,
-        is_delete: bool,
+        value: StaticExpr,
     ) {
         let mut inner_prop = outer_prop;
         let mut depth = 1usize;
@@ -34,8 +49,8 @@ impl<'a> TsCollector<'a> {
                         }),
                     ) = (inner_prop, self.consts.get_mut(root))
                     {
-                        let replacement = if is_delete && depth == 1 {
-                            StaticExpr::Undefined
+                        let replacement = if depth == 1 {
+                            value
                         } else {
                             StaticExpr::Dynamic
                         };
@@ -68,11 +83,15 @@ impl<'a> TsCollector<'a> {
                 self.invalidate_member_target(
                     &m.object,
                     Some(m.property.name.as_str().to_owned()),
-                    true,
+                    StaticExpr::Undefined,
                 );
             }
             Expression::ComputedMemberExpression(m) => {
-                self.invalidate_member_target(&m.object, computed_prop_name(&m.expression), true);
+                self.invalidate_member_target(
+                    &m.object,
+                    computed_prop_name(&m.expression),
+                    StaticExpr::Undefined,
+                );
             }
             _ => {}
         }

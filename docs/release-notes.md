@@ -99,6 +99,16 @@ tool upgrade together.
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- [DynamoDB access safety](rules/dynamodb-access-safety.md) can now report
+  `post-read-filtering` when a `FilterExpression` is added on one path only:
+  a conditional spread or an assignment inside a branch in TypeScript, or a
+  builder returned by a `match` or an `if ... else` in Rust. The other checks
+  reach these calls too. A Rust call on such a builder was not seen before, so
+  a scan there is now reported. The fields next to a TypeScript conditional
+  spread are now read, so a missing tenant key or TTL attribute can be reported
+  where the table name was `unanalyzable`. The
+  [saved examples](../test-cases/rules/dynamodb-access-safety/fixture/conditional-filters/src)
+  show each form next to queries that stay quiet.
 
 ## Migration notes
 

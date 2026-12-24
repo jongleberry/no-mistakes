@@ -171,7 +171,8 @@ to inspect the plan without executing the write.
 
 Before parsing a script for this rule, the check looks for an `EXPLAIN` keyword
 that can start a statement: the first token, the first one after a `;`, or the
-first one on a line (after a psql command, or where a `;` is missing). Comments,
+first one on a line or after `\\` (after a psql command, or where a `;` is
+missing). Comments,
 string literals, quoted identifiers and names such as `AS explain` do not count,
 except in the body of a `DO` block, which runs (see
 [unread and unparsed queries](#unread-and-unparsed-queries)).

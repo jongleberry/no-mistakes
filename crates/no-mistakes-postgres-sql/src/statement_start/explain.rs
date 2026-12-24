@@ -54,6 +54,10 @@ fn at_statement_start(tokens: &[TokenWithSpan], lines: bool) -> bool {
                 start |= lines;
             }
             Token::Whitespace(_) => {}
+            // psql ends a command with `\\`, and SQL can follow on the same line.
+            Token::Backslash if lines && index > 0 => {
+                start = tokens[index - 1].token == Token::Backslash;
+            }
             Token::SemiColon => start = true,
             Token::Word(word) if start && word.quote_style.is_none() => {
                 if word.keyword == Keyword::EXPLAIN

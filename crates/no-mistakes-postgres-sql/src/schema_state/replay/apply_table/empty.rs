@@ -32,6 +32,7 @@ pub(in crate::schema_state::replay) fn empty_relation(
         foreign_keys: BTreeMap::new(),
         check_constraints: BTreeMap::new(),
         indexes: BTreeMap::new(),
+        removed_indexes: Vec::new(),
         view: None,
         triggers: BTreeMap::new(),
         policies: BTreeMap::new(),

@@ -22,8 +22,8 @@ Unicode identifiers (`U&"..."` with optional `UESCAPE`). Declaration modifiers,
 nested comments, and recovered static `EXECUTE` statements retain their source
 locations. `RECURSIVE VIEW` names and explicit columns are retained even when the SQL
 parser cannot construct that view AST. Omitted-language or explicit
-`plpgsql` `DO` bodies, and plpgsql function and procedure bodies, contribute
-recovered PostgreSQL declarations; other languages remain opaque. `DO LANGUAGE` bodies use their original
+`plpgsql` `DO` bodies contribute recovered PostgreSQL declarations. Stored
+function and procedure bodies and other languages are opaque. `DO LANGUAGE` bodies use their original
 source lines. Routine-body declarations do not consume an outer declaration's line.
 At the default 63-byte limit, the finding shows PostgreSQL's truncated prefix
 on a character boundary. A smaller `maxBytes` reports the configured naming

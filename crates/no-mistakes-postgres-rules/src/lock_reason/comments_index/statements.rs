@@ -1,4 +1,5 @@
 use super::CommentIndex;
+use no_mistakes_postgres_engine::lock_reason::LockReasonSyntax;
 
 impl CommentIndex {
     /// The innermost statement containing `offset` as `(start, end, cut)`, in
@@ -22,6 +23,27 @@ impl CommentIndex {
             Some(&open) if open < end => Some((start, open, true)),
             _ => Some((start, end, false)),
         }
+    }
+
+    pub(super) fn index_statement_heads(&mut self, syntax: &LockReasonSyntax) {
+        self.statement_heads = syntax
+            .ordering_statements
+            .iter()
+            .filter(|statement| statement.is_statement)
+            .map(|statement| (statement.start, statement.end))
+            .collect();
+    }
+
+    /// The start of the innermost TypeScript statement containing `offset`.
+    pub(super) fn statement_head(&self, offset: u32) -> Option<u32> {
+        let upto = self
+            .statement_heads
+            .partition_point(|&(start, _)| start <= offset);
+        self.statement_heads[..upto]
+            .iter()
+            .rev()
+            .find(|&&(_, end)| offset < end)
+            .map(|&(start, _)| start)
     }
 
     fn ordering_statement_at(&self, offset: u32) -> Option<(u32, u32, bool)> {

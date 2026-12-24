@@ -37,6 +37,23 @@ is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
 
+### `${configDir}` in `baseUrl` is read
+
+`no-mistakes queues check` and `no-mistakes check` can now exit 1 where they
+exited 0. A tsconfig with `baseUrl: "${configDir}/src"`, its own or inherited
+through `extends`, used to lose every import that needs that `baseUrl` when it
+was passed with `--tsconfig`. Those imports now resolve, so a job without a
+worker or a forbidden dependency behind one is found.
+
+Without `--tsconfig`, `server routes` reads the root `tsconfig.json` in the same
+way. A router imported through such a `baseUrl` now gets its mount prefix:
+`/api/admin/*` instead of `/admin/*`. Update a saved list or a filter that holds
+the old route.
+
+When you upgrade: fix the reported finding, or suppress it with a reason. The
+[saved example](../crates/no-mistakes/fixtures/ts-resolver/load-tsconfig-expands-config-dir-in-base-url)
+has such a shared config.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it
@@ -49,6 +66,33 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 `--write-baseline` to prune them and commit the reviewed baseline.
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
+
+### Each unread helper call gets its own lock-reason advisory
+
+[`postgres-lock-reason`](rules/postgres-lock-reason.md#helpers-that-take-an-executor)
+no longer advises on a call to a helper it has read. A call whose SQL it could
+not read now gets an advisory of its own, also when it is not the first such
+call of its transaction. `no-mistakes check` can therefore exit 1 where it
+previously exited 0.
+
+This includes calls that had none before even as the only call of their
+transaction: a method that cannot be followed, such as `repo.claim(id, query)`
+or `adapter.lock(query)`, and an options argument such as `save({ query })`. A
+library function of `importSpecifier` keeps one when another argument can be SQL
+text, such as `one(query, buildSql(id))`.
+
+When you upgrade with a saved baseline, each such call is a new entry. Make its
+SQL readable, or accept it with `--write-baseline --allow-growth`.
+
+A `no-mistakes-disable` comment above a call that is now silent is unused: remove
+it. With `reportUnusedDisableDirectives: report`, leaving it fails the run. A
+later call with its own advisory needs its own comment.
+
+[`postgres-lock-inventory`](rules/postgres-lock-inventory.md) can list one more
+lock: a helper that starts a transaction callback is now followed when an option
+beside `query` is a template, a call or a spread, as in
+``transaction({ query, label: `job ${id}` }, async (tx) => { ... })``. Review the
+lock and add it to the baseline.
 
 ### One file that does not parse can reject a batch with `check`
 
@@ -145,12 +189,24 @@ exits 2. A plan reports these gaps:
 - [Unmocked dynamic imports](rules/test-no-unmocked-dynamic-imports.md) now
   reports a Jest `testMatch` or `testRegex` that is not a literal pattern or a
   list of literal patterns, so a check that passes today can fail at the default
-  `unanalyzable: report`. An entry with `projects` reads only the configs that
-  reach a project root, and an entry with `include` reports only a config that
-  names setup files. Write the patterns as a literal list, or set
-  `unanalyzable: advise`. The
+  `unanalyzable: report`. An entry with `projects` reads a config when its
+  `rootDir`, or without one its folder, is inside a project root or contains
+  one, and also when `rootDir` cannot be read. An entry with `include` reports
+  only a config that names setup files. Write the patterns as a literal list, or
+  set `unanalyzable: advise`. The
   [saved example](../test-cases/rules/test-no-unmocked-dynamic-imports/fixture/computed-matcher)
   holds a computed matcher.
+- Queue policies now run in `no-mistakes check` as soon as their own key under
+  `queues` is set: `requiredJobOptions`, `requiredJobOptionsByQueue`,
+  `singleFlight`, `unboundedJobRetention` and `jobStateAsRecord`. They used to
+  stay silent unless a project also declared producer or worker globs, so
+  `check` can now exit 1 with an unchanged configuration. `queues check`
+  already reported these findings. The saved examples show
+  [the first three](../fixtures/check/queue-standalone-options) and
+  [the last two](../fixtures/check/queue-standalone-policies). An `allowPaths`
+  entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
+  is now reported as an advisory too, and fails the check with
+  `reportUnusedAllowEntries: report`.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check
@@ -172,8 +228,15 @@ exits 2. A plan reports these gaps:
   [`resource` edge](graph-edges.md). In the
   [saved example](../fixtures/test-plan/test-body-resources/src/api.ts), a
   rule that forbids `data/**` now reports `data/route.json`. The function that
-  nothing calls stays quiet. A computed path in such a callback now produces a
-  `dynamic-resource-path` warning in a test plan that reaches the file.
+  nothing calls stays quiet. A test plan that reaches the file can now report
+  `dynamic-resource-path`, `dynamic-resource-pattern`, `dynamic-resource-cwd`
+  or `unsupported-resource-pattern` for a read in such a callback.
+- [Test plans](test-plan.md) can now select more tests after a key change in a
+  JSON catalog listed in `testPlan.jsonAssets` that a test body also reads. The
+  read is a use of the catalog that key analysis cannot trace, so every test
+  that uses the catalog runs, with a `json-asset-key-fallback` warning. A
+  catalog that no test body reads is still narrowed by key. See the
+  [saved example](../fixtures/test-plan/json-asset-body-reads/src/entries.test.ts).
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline

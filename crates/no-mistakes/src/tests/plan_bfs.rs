@@ -1,37 +1,3 @@
-pub(crate) fn slash_node_name(node: &NodeId, root: &Path) -> String {
-    match node {
-        NodeId::File(p) => no_mistakes::codebase::ts_source::relative_slash_path(root, p),
-        NodeId::Symbol { file, symbol, .. } => {
-            let rel = no_mistakes::codebase::ts_source::relative_slash_path(root, file);
-            format!("{}#{}", rel, symbol)
-        }
-        NodeId::Module(specifier) => specifier.to_string(),
-        NodeId::QueueJob { queue_file, job } => {
-            let rel = no_mistakes::codebase::ts_source::relative_slash_path(root, queue_file);
-            format!("{}#{}", rel, job)
-        }
-        NodeId::WorkflowJob { workflow_file, job } => {
-            let rel = no_mistakes::codebase::ts_source::relative_slash_path(root, workflow_file);
-            format!("{}#job:{job}", rel)
-        }
-        NodeId::WorkflowStep {
-            workflow_file,
-            job,
-            step,
-        } => {
-            let rel = no_mistakes::codebase::ts_source::relative_slash_path(root, workflow_file);
-            format!("{}#job:{job}/step:{step}", rel)
-        }
-        NodeId::TrpcProcedure {
-            router_file,
-            procedure,
-        } => {
-            let rel = no_mistakes::codebase::ts_source::relative_slash_path(root, router_file);
-            format!("{}#procedure:{procedure}", rel)
-        }
-    }
-}
-
 pub(crate) fn relative_path(root: &Path, absolute: &Path) -> String {
     no_mistakes::codebase::ts_source::relative_slash_path(root, absolute)
 }
@@ -116,6 +82,10 @@ pub(crate) fn bfs_path_find_from(
 
         if let Some(neighbors) = graph.dependents_of_node(&current) {
             for (neighbor, kind) in neighbors {
+                // A re-export link counts only when its file is what changed.
+                if *kind == EdgeKind::RustReexport && !starts.contains(&current) {
+                    continue;
+                }
                 if owner_widened_files.contains(&current)
                     && !owner_widened_neighbor_allowed(
                         root,
@@ -148,11 +118,9 @@ pub(crate) fn bfs_path_find_from(
                             owner_widened_files.insert(neighbor.clone());
                         }
                     }
-                    if !visited.contains(neighbor) {
-                        visited.insert(neighbor.clone());
-                        parents.insert(neighbor.clone(), (current.clone(), *kind));
-                        queue.push_back(neighbor.clone());
-                    }
+                    visited.insert(neighbor.clone());
+                    parents.insert(neighbor.clone(), (current.clone(), *kind));
+                    queue.push_back(neighbor.clone());
                 }
             }
         }
@@ -192,3 +160,7 @@ pub(crate) fn path_confidence(edges: &[EdgeKind]) -> Confidence {
 }
 
 include!("impact_reason_label.rs");
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "plan_bfs_tests.rs"]
+mod bfs_tests;

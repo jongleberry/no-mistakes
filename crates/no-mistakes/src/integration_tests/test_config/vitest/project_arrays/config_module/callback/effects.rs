@@ -1,20 +1,23 @@
 use super::super::calls;
 use super::objects::config_root::node_function;
-use super::{Ctx, Unstable};
+use super::Ctx;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, CallExpression, Expression,
-    Function, FunctionBody, IdentifierReference, NewExpression, ObjectProperty, Program, Statement,
-    StaticMemberExpression, UnaryExpression, UnaryOperator, UpdateExpression,
+    Function, IdentifierReference, NewExpression, ObjectProperty, StaticMemberExpression,
+    UnaryExpression, UnaryOperator, UpdateExpression, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
+mod called;
 mod constants;
 pub(super) mod fields;
 mod returns;
+mod statements;
 pub(super) use returns::return_count;
+pub(super) use statements::{changed_by_module, changed_names};
 
 /// Every name an expression reads, through local values and functions too.
 pub(super) fn mentioned<'a>(value: &Expression<'a>, ctx: &Ctx<'a, '_>) -> BTreeSet<String> {
@@ -24,51 +27,6 @@ pub(super) fn mentioned<'a>(value: &Expression<'a>, ctx: &Ctx<'a, '_>) -> BTreeS
     };
     mentions.visit_expression(value);
     mentions.names
-}
-
-/// Names that a statement of the module changes after it declares them.
-pub(super) fn changed_by_module(program: &Program<'_>, ctx: &Ctx<'_, '_>) -> Unstable {
-    let statements = program.body.iter();
-    changed(
-        statements.filter(|item| !item.is_module_declaration() && !item.is_declaration()),
-        ctx,
-    )
-}
-
-/// Declared names that a call or an assignment before the `return` can change.
-pub(super) fn changed_names<'a>(body: &FunctionBody<'a>, ctx: &Ctx<'a, '_>) -> Unstable {
-    let statements = body.statements.iter();
-    changed(
-        statements.take_while(|item| !matches!(item, Statement::ReturnStatement(_))),
-        ctx,
-    )
-}
-
-fn changed<'s, 'a: 's>(
-    statements: impl Iterator<Item = &'s Statement<'a>> + Clone,
-    ctx: &Ctx<'a, '_>,
-) -> Unstable {
-    let names = |spreads| {
-        let mut effects = Effects {
-            mentions: Mentions {
-                names: BTreeSet::new(),
-                ctx,
-            },
-            spreads,
-            initializer: false,
-        };
-        for statement in statements.clone() {
-            effects.initializer = matches!(statement, Statement::VariableDeclaration(_));
-            effects.visit_statement(statement);
-        }
-        let mut names = effects.mentions.names;
-        names.retain(|name| !constants::is_constant(name, ctx));
-        names
-    };
-    Unstable {
-        names: names(false),
-        spreads: names(true),
-    }
 }
 
 struct Mentions<'a, 'c, 'r> {
@@ -104,6 +62,8 @@ struct Effects<'a, 'c, 'r> {
     /// Inside the first value of a local. An imported function called there gives a
     /// value; it is not taken to change its arguments.
     initializer: bool,
+    /// Local functions that were called, and whether their body changes anything.
+    called: BTreeMap<String, bool>,
 }
 
 impl<'a> Effects<'a, '_, '_> {
@@ -140,12 +100,21 @@ impl<'a> Visit<'a> for Effects<'a, '_, '_> {
         self.initializer = initializer;
     }
 
+    fn visit_variable_declarator(&mut self, variable: &VariableDeclarator<'a>) {
+        let initializer = std::mem::replace(&mut self.initializer, true);
+        walk::walk_variable_declarator(self, variable);
+        self.initializer = initializer;
+    }
+
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if calls::role(&call.callee, None, self.mentions.ctx).is_some() {
             return walk::walk_arguments(self, &call.arguments);
         }
         if self.only_reads(&call.callee) {
             return walk::walk_arguments(self, &call.arguments);
+        }
+        if self.visit_local_call(call) {
+            return;
         }
         // A call cannot change the imported binding that it runs.
         match &call.callee {
@@ -163,6 +132,9 @@ impl<'a> Visit<'a> for Effects<'a, '_, '_> {
     }
 
     fn visit_new_expression(&mut self, expression: &NewExpression<'a>) {
+        if self.initializer {
+            return walk::walk_arguments(self, &expression.arguments);
+        }
         self.mentions.visit_arguments(&expression.arguments);
     }
 

@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      relationships: [resource]
+      roots: [src/api.ts]
+      forbiddenFiles: ["data/**"]

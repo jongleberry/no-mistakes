@@ -56,7 +56,8 @@ pub(super) fn from_facts(
                 .map(|policy| (policy.include.clone(), Vec::new(), policy.exclude.clone()))
                 .unwrap_or_else(|| {
                     (
-                        project.proven_include(),
+                        // Holds only what rules judge, as for the other rules.
+                        project.include.clone(),
                         project.unproven_include.clone(),
                         project.exclude.clone(),
                     )
@@ -90,8 +91,8 @@ pub(super) fn from_facts(
                     unproven,
                 })
             };
-            // A test that only this config can own would run with its setup files, so
-            // an import they mock is no finding. The config itself is reported.
+            // A test that only these patterns match is not judged. Next to a declared
+            // project, an import that these setups mock is no finding.
             let possible = (!unproven.is_empty()).then(|| data(&unproven, true));
             std::iter::once(data(&include, false)).chain(possible)
         })

@@ -42,6 +42,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "allowed_found_index": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "comments.post_id",
+          "line": 1,
+          "message": "stale postgres-fk-index allowedColumns entry: comments.post_id",
+          "rule": "postgres-fk-index",
+          "target": "comments.post_id"
+        },
+        {
+          "file": "events_0.owner_id",
+          "line": 1,
+          "message": "stale postgres-fk-index allowedColumns entry: events_0.owner_id",
+          "rule": "postgres-fk-index",
+          "target": "events_0.owner_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "allowed_table": {
     "exitCode": 0,
     "report": {
@@ -165,6 +200,391 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dynamic_index_branch_names": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_tidy.sql",
+          "line": 11,
+          "message": "cannot prove after this statement that `votes.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "statement := 'ALTER INDEX votes_post_id_idx RENAME TO votes_post_idx';",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_index_branches": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_tidy.sql",
+          "line": 11,
+          "message": "cannot prove after this statement that `votes.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "statement := format('ALTER INDEX %I RENAME TO %I', found.name, found.new_name);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_index_changes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_changes.sql",
+          "line": 8,
+          "message": "migrations/002_changes.sql:8: SQL statement `ALTER INDEX dynamic_identifier SET (fillfactor = 70` could not be analyzed for postgres-fk-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-fk-index: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-fk-index",
+          "sourceLine": "EXECUTE format('ALTER INDEX %I SET (fillfactor = 70)', part.name);",
+          "target": "ALTER INDEX dynamic_identifier SET (fillfactor = 70"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/003_drop.sql",
+          "line": 1,
+          "message": "votes.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_tables.sql:8",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX votes_post_id_idx;",
+          "target": "votes.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_index_drop": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_drop.sql",
+          "line": 5,
+          "message": "cannot prove after this statement that `comments.post_id` (and 1 more) still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "EXECUTE format('DROP INDEX %I', unused.indexrelname);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_index_joined_drop": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_replace.sql",
+          "line": 6,
+          "message": "cannot prove after this statement that `likes.post_id` (and 1 more) still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "EXECUTE format('DROP INDEX %I', swap.name || '_post_id_idx');",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_index_joined_rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002_rename.sql",
+          "line": 9,
+          "message": "likes.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_tables.sql:4",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX likes_post_id_idx;",
+          "target": "likes.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_index_names": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/003_drops.sql",
+          "line": 11,
+          "message": "cannot prove after this statement that `flags.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "ALTER TABLE flags DROP CONSTRAINT old_flags_post_id_key;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/003_drops.sql",
+          "line": 5,
+          "message": "cannot prove after this statement that `votes.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX old_votes_post_id_idx;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/003_drops.sql",
+          "line": 7,
+          "message": "cannot prove after this statement that `likes.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX IF EXISTS likes_post_id_idx;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/003_drops.sql",
+          "line": 9,
+          "message": "pins.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_tables.sql:8",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX IF EXISTS pins_post_id_idx;",
+          "target": "pins.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_index_rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001_tables.sql",
+          "line": 8,
+          "message": "pins.post_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE post_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "CREATE TABLE pins (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id));",
+          "target": "pins.post_id"
+        },
+        {
+          "file": "migrations/002_drop_before.sql",
+          "line": 1,
+          "message": "votes.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_tables.sql:4",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX votes_post_id_idx;",
+          "target": "votes.post_id"
+        },
+        {
+          "file": "migrations/004_drop_after.sql",
+          "line": 1,
+          "message": "likes.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_tables.sql:6",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX likes_post_id_idx;",
+          "target": "likes.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_index_swap": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/003_drops.sql",
+          "line": 3,
+          "message": "cannot prove after this statement that `votes.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX votes_post_id_idx;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/003_drops.sql",
+          "line": 5,
+          "message": "cannot prove after this statement that `likes.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX likes_post_id_v2;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_index_unread": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_jobs.sql",
+          "line": 6,
+          "message": "cannot prove after this statement that `votes.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "EXECUTE format('ALTER INDEX %I RENAME TO %I', job.built, job.final);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_index_unread_comment": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_jobs.sql",
+          "line": 6,
+          "message": "cannot prove after this statement that `votes.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "EXECUTE format('COMMENT ON INDEX %I IS %L', job.name, 'checked');",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/002_jobs.sql",
+          "line": 7,
+          "message": "migrations/002_jobs.sql:7: SQL statement `EXECUTE 'DROP INDEX ' || quote_ident(job.cleanup` could not be analyzed for postgres-fk-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-fk-index: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-fk-index",
+          "sourceLine": "EXECUTE 'DROP INDEX ' || quote_ident(job.cleanup);",
+          "target": "EXECUTE 'DROP INDEX ' || quote_ident(job.cleanup"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "empty_directive": {
     "exitCode": 1,
     "report": {
@@ -183,6 +603,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "comments.post_id"
         }
       ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "exclude_constraint": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_cleanings.sql",
+          "line": 3,
+          "message": "cannot prove after this statement that `cleanings.site_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "CREATE TABLE cleanings (id uuid PRIMARY KEY, site_id uuid, room_id uuid, floor_id uuid, during tstzrange,",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "skills": [
         {
           "name": "postgresql-rules",
@@ -733,6 +1182,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "DROP INDEX reads_post_id_idx;",
           "target": "reads.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "key_beside_check": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001_create.sql",
+          "line": 6,
+          "message": "reads.post_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE post_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "CREATE TABLE reads (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id) CHECK (post_id IS NOT NULL));",
+          "target": "reads.post_id"
+        },
+        {
+          "file": "migrations/002_rename.sql",
+          "line": 5,
+          "message": "votes.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_create.sql:4",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX votes_post_id_idx;",
+          "target": "votes.post_id"
         }
       ],
       "skills": [
@@ -1335,6 +1821,89 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "ALTER TABLE comments ADD FOREIGN KEY (post_id) REFERENCES posts (id);",
           "target": "comments.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "undeclared_index_attach": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_attach.sql",
+          "line": 4,
+          "message": "cannot prove after this statement that `visits_0.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX visits_by_hand_idx;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "undeclared_index_rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_rename.sql",
+          "line": 12,
+          "message": "cannot prove after this statement that `flags.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "ALTER INDEX flags_built_by_hand_idx RENAME TO flags_post_id_idx;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001_tables.sql",
+          "line": 8,
+          "message": "pins.post_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE post_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "CREATE TABLE pins (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id));",
+          "target": "pins.post_id"
+        },
+        {
+          "file": "migrations/002_rename.sql",
+          "line": 1,
+          "message": "votes.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_tables.sql:4",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX votes_post_id_idx;",
+          "target": "votes.post_id"
+        },
+        {
+          "file": "migrations/002_rename.sql",
+          "line": 8,
+          "message": "likes.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_tables.sql:6",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX likes_post_id_idx;",
+          "target": "likes.post_id"
         }
       ],
       "skills": [

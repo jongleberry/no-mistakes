@@ -111,7 +111,8 @@ Setups come from every form in
 [Vitest config forms](../tests.md#vitest-config-forms), including `mergeConfig`
 with an imported base and callbacks with parameters. When part of a config is
 not read, the setups of the read parts still count, and the check lists the
-config under `incomplete` with its line. Declared `tests.vitest.projects` do not
+config under `incomplete` with its line. A test that only the unread part can own
+is not judged, because its setups are not known. Declared `tests.vitest.projects` do not
 clear that entry, because this rule still needs the config's setups; write the
 config in a form that is read. Comments and strings do not declare setups.
 Repository checks also preserve unnamed Vitest executions independently.

@@ -243,6 +243,22 @@ Read a plan by group: `direct` holds changed tests and tests one import hop
 away; `dependencies` holds multi-hop and resource paths. Run every group the
 plan lists (Playwright plans can also carry `coverage` and `sample`).
 
+A Vitest or Playwright plan follows only the names a file imports from a pure
+barrel, a file that does nothing but re-export. This includes components: a
+page that renders `Button` from `@/ui` is not selected when only `Modal`
+changes. When a sibling's tests are selected, look for one of these:
+
+- A namespace import, `import()` or `require()` of the barrel.
+- Code of its own in the barrel.
+- A sibling that can act while it loads, because the page loads it too. Any
+  top-level call counts, such as `register(...)` or `forwardRef(...)`, and so
+  does an imported stylesheet. To narrow the plan, import the component from its
+  own file.
+
+A Playwright plan applies the last point only to components that the page
+renders. For another export with top-level effects, such as an API client, list
+the file under `testPlan.playwright.fullSuiteTriggers`.
+
 For Vitest, a `dependencies` reason through a pure barrel can name the
 selected re-export as `file#export`. Use `tests why` to inspect a narrowed
 path. Namespace imports, dynamic imports, literal `vi.importActual` or
@@ -251,7 +267,7 @@ For an initialization path, look for static runtime imports, workspace
 re-exports, or a module-scope `await import()` or `require()` of a local
 file or workspace package. Check both the TypeScript alias and the
 workspace entry when they resolve to different files. Check for imported
-assets, tracked file reads and immediately invoked functions, including
+assets, file reads and immediately invoked functions, including
 `.call` and `.apply`. An immediate call inside a deferred loader runs
 when the loader is called.
 Supply a unified diff to compare the previous initializer and the order
@@ -360,7 +376,8 @@ projects" with the config and line, and `check` lists the config under
   `base.include = [...]` when the config spreads `base`. Writes to fields that do not select tests, such as
   `config.test.reporters`, and `console` or `JSON` calls are fine. So are calls that
   only give a `const` its value, such as `configDefaults.exclude.concat([...])` or
-  an imported helper, but not `const count = include.push(...)`. So are
+  an imported helper, but not `const count = include.push(...)`, at the top level or
+  in a callback. So are
   statements that only use `process`, `__dirname`, `__filename`, Node's `path` and
   `url` modules, or a `const` string, number or path, such as
   `process.env.TZ = 'UTC'` or `dotenv.config({ path: path.resolve(__dirname, '.env') })`.
@@ -369,10 +386,15 @@ projects" with the config and line, and `check` lists the config under
   incomplete. Declare the constant in the config, or build the path from
   `__dirname`.
 
-The parts that were read still apply. When `include` or `root` is not read, a plan
+The parts that were read still apply, also the ones of a partly read `extends` base.
+When `include` or `root` is not read, a plan
 also keeps every test that Vitest's default `include` matches, so it can be too
-broad but does not lose those tests. Rules and integration suites judge only the
-patterns that were read, and none when `root` was not read. The exception is a plain
+broad but does not lose those tests. The same holds when a part that can add
+`include` patterns or projects is not read: an argument of `mergeConfig` in any
+position, a call around the config, a part of an `extends` base, or an entry of
+`projects` next to one that is read. Rules and integration suites judge only the
+patterns that were read, and none when `root` was not read, so a test that only the
+default `include` matches gets no finding. The exception is a plain
 object or `defineConfig(() => ({ ... }))`: with an unread `root` it is still judged as
 if the config's own folder were the root, and it is reported. A parameter in another field, such as `define`,
 `test.env` or `test.retry`, changes nothing, also inside an entry of `projects`.

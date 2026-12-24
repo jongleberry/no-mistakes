@@ -49,11 +49,9 @@ fn describe(fixture_name: &str, form: &str, changed: &str) -> String {
     let report: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
     let mut text = format!("{changed}: fallback={}\n", report.fallback_triggered);
     for test in &report.selected_tests {
-        let args = test
-            .targets
-            .first()
-            .map(|target| target.runner_args.join(" "));
-        writeln!(text, "  {}", args.unwrap_or_default()).unwrap();
+        for target in &test.targets {
+            writeln!(text, "  {}", target.runner_args.join(" ")).unwrap();
+        }
     }
     for warning in &report.warnings {
         let line = warning.line.unwrap_or_default();

@@ -2,9 +2,8 @@
 //! configured wrapper.
 //!
 //! The word scanner the command policies use splits on separators, so it cannot
-//! tell a `case` pattern or a `for` header from a command. This pass needs every
-//! command and nothing else, so it walks the Bash grammar and lexes the words of
-//! each command.
+//! tell a `for` header from a command. This pass needs every command and nothing
+//! else, so it walks the Bash grammar and lexes the words of each command.
 //!
 //! It also applies the `commands` entries to what the wrapper starts, where the
 //! command pass does not read it, and lexes a whole text to follow `requireEnv`.
@@ -21,7 +20,6 @@ use tree_sitter::Node;
 mod builtins;
 mod functions;
 mod heredoc;
-mod launchers;
 mod parse;
 mod policies;
 mod resolve;
@@ -30,6 +28,7 @@ mod starts;
 #[cfg(test)]
 mod tests;
 mod under;
+mod variable;
 mod words;
 
 /// What one text is checked against, and how it is reached.
@@ -61,13 +60,21 @@ struct Script<'a> {
 }
 
 impl Script<'_> {
-    fn report(&self, word: &Word, reason: Option<String>, hits: &mut Vec<Hit>) {
+    /// `except` is the name an entry needs, or `None` when no entry can help.
+    fn report(
+        &self,
+        word: &Word,
+        reason: Option<String>,
+        except: Option<String>,
+        hits: &mut Vec<Hit>,
+    ) {
         hits.push(Hit {
             line: word.line,
             kind: HitKind::Unwrapped {
                 command: word.text.clone(),
                 wrapper: self.context.wrapper.command.clone(),
                 reason,
+                except,
             },
         });
     }

@@ -46,13 +46,7 @@ pub fn write_paths(entries: &[NodeEntry], root_dir: &Path, w: &mut dyn Write) ->
                 let rel = file.strip_prefix(root_dir).unwrap_or(file);
                 writeln!(w, "{}#{}", rel.display(), symbol)?;
             }
-            NodeId::QueueJob { queue_file, job } => {
-                let rel = queue_file
-                    .strip_prefix(root_dir)
-                    .unwrap_or(queue_file.as_ref());
-                writeln!(w, "{}#{}", rel.display(), job)?;
-            }
-            NodeId::WorkflowJob { .. } | NodeId::WorkflowStep { .. } => {
+            NodeId::QueueJob { .. } | NodeId::WorkflowJob { .. } | NodeId::WorkflowStep { .. } => {
                 writeln!(w, "{}", entry.node.display_name(root_dir))?;
             }
             NodeId::TrpcProcedure { .. } => {

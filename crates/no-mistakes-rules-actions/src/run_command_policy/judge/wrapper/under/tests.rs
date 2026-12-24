@@ -1,7 +1,7 @@
 //! A command under the wrapper gives what the command pass gives without it.
 
 use super::super::super::{scan_script_with_env, EnvState, Hit, HitKind};
-use super::super::resolve::BUILTINS;
+use super::super::builtins::BUILTINS;
 use super::is_diagnostic;
 use crate::run_command_policy::options::tests::compile_yaml;
 use crate::run_command_policy::options::CompiledOptions;

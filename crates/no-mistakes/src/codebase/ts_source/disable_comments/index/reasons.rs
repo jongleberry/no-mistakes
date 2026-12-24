@@ -3,7 +3,7 @@ use no_mistakes_rule_kernel::suppression::{SuppressionDirective, SuppressionDire
 
 pub(super) type FileDirective = (u32, Option<Box<str>>);
 
-pub(super) fn rule_reason<'a>(part: &'a str, rule: &str) -> Option<&'a str> {
+pub(in super::super) fn rule_reason<'a>(part: &'a str, rule: &str) -> Option<&'a str> {
     if super::named_rule(part) != rule {
         return None;
     }
@@ -12,27 +12,27 @@ pub(super) fn rule_reason<'a>(part: &'a str, rule: &str) -> Option<&'a str> {
     (!reason.is_empty()).then_some(reason)
 }
 
+pub(crate) fn project_directive(directive: DisableDirective) -> SuppressionDirective {
+    let (kind, line) = match directive {
+        DisableDirective::File { line } => (SuppressionDirectiveKind::File, line),
+        DisableDirective::Line { line } => (SuppressionDirectiveKind::Line, line),
+        DisableDirective::NextLine { line } => (SuppressionDirectiveKind::NextLine, line),
+    };
+    SuppressionDirective {
+        kind,
+        line: line as usize,
+    }
+}
+
 impl<S: AsRef<str>> DisableCommentIndex<S> {
+    #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
     pub(crate) fn line_reason(
         &self,
         rule: &str,
         line: u32,
         track_quotes: bool,
     ) -> Option<(String, SuppressionDirective)> {
-        let directive = match self.matching(rule, Some(line), track_quotes)? {
-            DisableDirective::File { line } => SuppressionDirective {
-                kind: SuppressionDirectiveKind::File,
-                line: line as usize,
-            },
-            DisableDirective::Line { line } => SuppressionDirective {
-                kind: SuppressionDirectiveKind::Line,
-                line: line as usize,
-            },
-            DisableDirective::NextLine { line } => SuppressionDirective {
-                kind: SuppressionDirectiveKind::NextLine,
-                line: line as usize,
-            },
-        };
+        let directive = project_directive(self.matching(rule, Some(line), track_quotes)?);
         Some((
             self.directive_reason(rule, &directive, track_quotes)?,
             directive,

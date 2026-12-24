@@ -1,6 +1,9 @@
 //! Go path, selector, and assignment-statement helpers.
 use super::super::model::{FuncIr, StmtIr};
+use super::decls::extract_declaration;
 use super::exprs::{extract_assign, extract_expr_effects};
+use super::names::{hide, hide_all};
+use super::scopes::declared_names;
 use super::{extract_func_with_name, GoCtx};
 use tree_sitter::Node;
 
@@ -68,22 +71,45 @@ pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
         return;
     };
     let (lhs_nodes, rhs_nodes) = (named_children(lhs), named_children(rhs));
+    let new = declared_names(node, ctx);
     let targets = lhs_nodes.iter().map(|&n| ident_target(n, ctx));
     if let [expr] = rhs_nodes[..] {
-        extract_assign(targets.take(1).flatten().next(), expr, None, ctx, out);
+        let target = targets.take(1).flatten().next();
+        if let Some(name) = target.as_ref().filter(|name| new.contains(name)) {
+            let binding = hide(name, node, out);
+            extract_declaration(Some(binding), expr, None, ctx, out);
+        } else {
+            extract_assign(target.clone(), expr, None, ctx, out);
+        }
+        let others = new.into_iter().filter(|name| target.as_ref() != Some(name));
+        hide_all(others, node, out);
     } else {
         // Go evaluates every value before it assigns the first one.
         let mut copies = Vec::new();
         for (idx, (target, &expr)) in targets.zip(&rhs_nodes).enumerate() {
-            let value = target.map(|binding| {
+            let value = target.map(|name| {
                 let source = format!("<value:{idx}>");
+                out.push(StmtIr::Hide {
+                    binding: source.clone(),
+                    outer: None,
+                });
+                let declares = new.contains(&name);
+                let binding = if declares {
+                    hide(&name, node, &mut copies)
+                } else {
+                    name
+                };
                 copies.push(StmtIr::Copy {
-                    binding,
+                    binding: binding.clone(),
                     source: source.clone(),
                 });
+                copies.extend(declares.then(|| StmtIr::Declare {
+                    binding,
+                    source: Some(source.clone()),
+                }));
                 source
             });
-            extract_assign(value, expr, None, ctx, out);
+            extract_declaration(value, expr, None, ctx, out);
         }
         out.extend(copies);
     }

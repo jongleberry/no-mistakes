@@ -25,16 +25,9 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) struct Con
 
 impl Config {
     pub(super) fn unread(span: Span) -> Self {
-        let mut config = Self {
-            options: Options::default(),
-            projects: ProjectList::default(),
-            read: false,
-            partial: true,
-            gap: None,
-            called: false,
-            plain_callback: false,
-        };
-        config.mark_incomplete(span.start);
+        let mut config = Self::from_object(Options::default(), ProjectList::default(), span.start);
+        config.read = false;
+        config.mark_partial(span.start);
         config
     }
 
@@ -72,6 +65,22 @@ impl Config {
     pub(super) fn mark_incomplete(&mut self, offset: u32) {
         self.options.incomplete_projects = true;
         self.gap.get_or_insert(offset);
+    }
+
+    /// Vite joins lists, so a part that was not read can add `include` patterns.
+    pub(super) fn mark_partial(&mut self, offset: u32) {
+        self.mark_incomplete(offset);
+        self.partial = true;
+        self.options.unread_include = true;
+        self.options.proven_only = true;
+    }
+
+    /// Whether an unread spread in this part can hold an `include` of its own.
+    fn hides_patterns(&self) -> bool {
+        let options = &self.options;
+        self.gap.is_some()
+            && options.hidden_fields
+            && (options.include.is_none() || options.replaced_fields)
     }
 
     /// Vite merges nested objects, joins arrays, and lets the later scalar win.
@@ -157,10 +166,11 @@ pub(super) fn read_merge(
     // incomplete instead of failing the run, and the other parts still apply.
     let mut scope = scope;
     for argument in call.arguments.iter().take(count) {
-        let next = match argument.as_expression() {
+        let mut next = match argument.as_expression() {
             Some(value) => read(value, Want::Object, scope, ctx)?,
             None => Config::unread(argument.span()),
         };
+        next.options.unread_include |= next.hides_patterns();
         match &mut merged {
             Some(base) => base.merge(next),
             None => merged = Some(next),

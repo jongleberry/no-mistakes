@@ -16,10 +16,14 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn project
         lenient: true,
     };
     // The object reader takes the first argument of the call behind a name for the
-    // whole project, so `mergeConfig(shared, { ... })` would become `shared`.
+    // whole project, so `mergeConfig(shared, { ... })` would become `shared`. A helper
+    // without arguments can return such a name.
     let named = match unwrap_ts_wrappers(expression) {
         Expression::Identifier(_) | Expression::StaticMemberExpression(_) => {
             Some(read(expression, Want::ObjectOrCallback, scope, ctx)?)
+        }
+        Expression::CallExpression(call) if call.arguments.is_empty() => {
+            Some(read(expression, Want::ObjectOrCallback, scope, ctx)?).filter(|config| config.read)
         }
         _ => None,
     };
@@ -36,8 +40,12 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn project
         });
     }
     if let Some(mut options) = objects::expression_object_options(expression, ctx)? {
-        // That reader does not see a later write to the object.
-        options.incomplete_projects |= named.is_some_and(|config| config.gap.is_some());
+        // That reader does not see a later write to the object, or a wrapper around it.
+        if let Some(config) = named {
+            options.incomplete_projects |= config.gap.is_some();
+            options.unread_include |= config.options.unread_include;
+            options.proven_only |= config.partial;
+        }
         return Ok(options);
     }
     let config = read(expression, Want::ObjectOrCallback, scope, ctx)?;

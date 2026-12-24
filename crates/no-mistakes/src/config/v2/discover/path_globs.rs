@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use super::super::schema::PlaywrightSelectorWrapper;
 
 use crate::config::source_locations::ConfigPath;
+use no_mistakes_rule_kernel::paths::without_dot_slash;
 
 #[derive(Debug)]
 struct InvalidConfigField {
@@ -30,7 +31,7 @@ pub(super) fn validate_globs(
     origin: impl Fn(usize) -> ConfigPath,
 ) -> Result<()> {
     for (index, pattern) in patterns.iter().enumerate() {
-        GlobBuilder::new(pattern.trim_start_matches("./"))
+        GlobBuilder::new(without_dot_slash(pattern))
             .literal_separator(false)
             .build()
             .map_err(|error| {

@@ -97,3 +97,6 @@ ON CONFLICT (id) DO UPDATE SET name = (users.home).city;
 -- trimmed characters from the stored row
 INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (id) DO UPDATE SET name = trim(EXCLUDED.name, users.state);
+-- an interval literal
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET seen_at = EXCLUDED.seen_at + interval '1 day';

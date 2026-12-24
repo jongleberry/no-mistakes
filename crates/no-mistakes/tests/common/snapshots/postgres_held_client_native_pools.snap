@@ -16,7 +16,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "Could not parse C# source",
           "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "public class Broken {",
+          "sourceLine": "using Npgsql;",
           "target": "unanalyzable"
         },
         {
@@ -436,6 +436,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "NestedHandlers.cs",
           "import": "Courier.SendAsync",
+          "line": 325,
+          "message": "Release the Npgsql connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Courier.SendAsync(); // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "NestedHandlers.cs",
+          "import": "Courier.SendAsync",
           "line": 34,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
@@ -777,6 +786,524 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "native_driver_proof": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "api/FullName.cs",
+          "import": "_dataSource.OpenConnectionAsync",
+          "line": 18,
+          "message": "Reuse the held Npgsql connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await using var target = await _dataSource.OpenConnectionAsync();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "api/GlobalUsing.cs",
+          "import": "_dataSource.OpenConnectionAsync",
+          "line": 17,
+          "message": "Could not prove which Npgsql pool `_dataSource.OpenConnectionAsync` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await using var connection = await _dataSource.OpenConnectionAsync();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "api/Unknown.cs",
+          "import": "_tenants.OpenConnectionAsync",
+          "line": 17,
+          "message": "Could not prove which Npgsql pool `_tenants.OpenConnectionAsync` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await using NpgsqlConnection connection = await _tenants.OpenConnectionAsync();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app/Reports.swift",
+          "import": "source.leaseConnection",
+          "line": 8,
+          "message": "Could not prove which PostgresNIO pool `source.leaseConnection` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let connection = try await source.leaseConnection()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app/Tenants.swift",
+          "import": "source.leaseConnection",
+          "line": 15,
+          "message": "Could not prove which PostgresNIO pool `source.leaseConnection` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let connection = try await source.leaseConnection()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "devices/scan.go",
+          "import": "r.source.Acquire",
+          "line": 16,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, err = r.source.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "rows/rows.go",
+          "import": "from.Acquire",
+          "line": 14,
+          "message": "Could not prove which pgxpool pool `from.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "conn, err := from.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "store/archive.go",
+          "import": "archive.Acquire",
+          "line": 12,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "to, err := archive.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "a.pool.Acquire",
+          "line": 83,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := a.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "a.pool.Acquire",
+          "line": 94,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := a.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "app.pool.Acquire",
+          "line": 11,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := app.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "app.pool.Acquire",
+          "line": 73,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := app.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "backup.Acquire",
+          "line": 27,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := backup.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "count",
+          "line": 106,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "count(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "current.pool.Acquire",
+          "line": 54,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := current.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "current.pool.Acquire",
+          "line": 64,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := current.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "fallback.pool.Acquire",
+          "line": 19,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := fallback.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "s.pool.Acquire",
+          "line": 36,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "s.pool.Acquire",
+          "line": 45,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/held.go",
+          "import": "s.cache.Acquire",
+          "line": 12,
+          "message": "Could not prove pool identity for `s.cache.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, err = s.cache.Acquire(key)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "store/shared.go",
+          "import": "s.ledger.Acquire",
+          "line": 29,
+          "message": "Could not prove which pgxpool pool `s.ledger.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "conn, err := s.ledger.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "store/transfer.go",
+          "import": "s.pool.Acquire",
+          "line": 12,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "audit, err := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/uploads.go",
+          "import": "courier.Send",
+          "line": 16,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, err = courier.Send(ctx, \"uploaded\")",
+          "target": "external-call"
+        },
+        {
+          "file": "store/uploads.go",
+          "import": "shared.Exec",
+          "line": 27,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, err = shared.Exec(ctx, \"SELECT 1\")",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "tools/lazy.py",
+          "import": "pool.acquire",
+          "line": 5,
+          "message": "Could not prove which psycopg/asyncpg pool `pool.acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "conn = await pool.acquire()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tools/legacy_orders.py",
+          "line": 1,
+          "message": "Could not parse Python source: Simple statements must be separated by newlines or semicolons at byte range 71..75",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "import psycopg2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tools/rows.py",
+          "import": "pool.getconn",
+          "line": 5,
+          "message": "Could not prove which psycopg/asyncpg pool `pool.getconn` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "conn = pool.getconn()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tools/threaded.py",
+          "import": "pool.getconn",
+          "line": 5,
+          "message": "Could not prove which psycopg/asyncpg pool `pool.getconn` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "conn = pool.getconn()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tools/typed.py",
+          "import": "self.pool.acquire",
+          "line": 14,
+          "message": "Could not prove which psycopg/asyncpg pool `self.pool.acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "async with self.pool.acquire() as conn:",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "native_driver_proof_excluded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "api/FullName.cs",
+          "import": "_dataSource.OpenConnectionAsync",
+          "line": 18,
+          "message": "Reuse the held Npgsql connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await using var target = await _dataSource.OpenConnectionAsync();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "api/GlobalUsing.cs",
+          "import": "_dataSource.OpenConnectionAsync",
+          "line": 17,
+          "message": "Could not prove which Npgsql pool `_dataSource.OpenConnectionAsync` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await using var connection = await _dataSource.OpenConnectionAsync();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "api/Unknown.cs",
+          "import": "_tenants.OpenConnectionAsync",
+          "line": 17,
+          "message": "Could not prove which Npgsql pool `_tenants.OpenConnectionAsync` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await using NpgsqlConnection connection = await _tenants.OpenConnectionAsync();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app/Reports.swift",
+          "import": "source.leaseConnection",
+          "line": 8,
+          "message": "Could not prove which PostgresNIO pool `source.leaseConnection` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let connection = try await source.leaseConnection()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app/Tenants.swift",
+          "import": "source.leaseConnection",
+          "line": 15,
+          "message": "Could not prove which PostgresNIO pool `source.leaseConnection` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let connection = try await source.leaseConnection()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "devices/scan.go",
+          "import": "r.source.Acquire",
+          "line": 16,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, err = r.source.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "rows/rows.go",
+          "import": "from.Acquire",
+          "line": 14,
+          "message": "Could not prove which pgxpool pool `from.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "conn, err := from.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "store/archive.go",
+          "import": "archive.Acquire",
+          "line": 12,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "to, err := archive.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "a.pool.Acquire",
+          "line": 83,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := a.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "a.pool.Acquire",
+          "line": 94,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := a.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "app.pool.Acquire",
+          "line": 11,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := app.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "app.pool.Acquire",
+          "line": 73,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := app.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "backup.Acquire",
+          "line": 27,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := backup.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "count",
+          "line": 106,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "count(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "current.pool.Acquire",
+          "line": 54,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := current.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "current.pool.Acquire",
+          "line": 64,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := current.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "fallback.pool.Acquire",
+          "line": 19,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := fallback.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "s.pool.Acquire",
+          "line": 36,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "s.pool.Acquire",
+          "line": 45,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/held.go",
+          "import": "s.cache.Acquire",
+          "line": 12,
+          "message": "Could not prove pool identity for `s.cache.Acquire` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, err = s.cache.Acquire(key)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "store/shared.go",
+          "import": "s.ledger.Acquire",
+          "line": 29,
+          "message": "Could not prove which pgxpool pool `s.ledger.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "conn, err := s.ledger.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "store/transfer.go",
+          "import": "s.pool.Acquire",
+          "line": 12,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "audit, err := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/uploads.go",
+          "import": "courier.Send",
+          "line": 16,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, err = courier.Send(ctx, \"uploaded\")",
+          "target": "external-call"
+        },
+        {
+          "file": "store/uploads.go",
+          "import": "shared.Exec",
+          "line": 27,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, err = shared.Exec(ctx, \"SELECT 1\")",
+          "target": "held-pool-query"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "native_go": {
     "exitCode": 1,
     "report": {
@@ -1009,33 +1536,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "courier.Send(ctx)",
           "target": "external-call"
-        },
-        {
-          "file": "fake_driver.go",
-          "import": "db.Conn",
-          "line": 10,
-          "message": "Could not prove which pgxpool pool `db.Conn` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "conn, _ := db.Conn(ctx)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "fake_pgxpool.go",
-          "import": "local.Acquire",
-          "line": 15,
-          "message": "Could not prove which pgxpool pool `local.Acquire` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "c2, _ := local.Acquire(ctx)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "fake_pgxpool.go",
-          "import": "p.Acquire",
-          "line": 10,
-          "message": "Could not prove which pgxpool pool `p.Acquire` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "conn, _ := p.Acquire(ctx)",
-          "target": "unanalyzable"
         },
         {
           "file": "fields_and_control.go",
@@ -1742,33 +2242,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
-          "file": "fake_driver.go",
-          "import": "db.Conn",
-          "line": 10,
-          "message": "Could not prove which pgxpool pool `db.Conn` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "conn, _ := db.Conn(ctx)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "fake_pgxpool.go",
-          "import": "local.Acquire",
-          "line": 15,
-          "message": "Could not prove which pgxpool pool `local.Acquire` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "c2, _ := local.Acquire(ctx)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "fake_pgxpool.go",
-          "import": "p.Acquire",
-          "line": 10,
-          "message": "Could not prove which pgxpool pool `p.Acquire` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "conn, _ := p.Acquire(ctx)",
-          "target": "unanalyzable"
-        },
-        {
           "file": "fields_and_control.go",
           "import": "conditionalReleaseThenQuery",
           "line": 106,
@@ -2050,6 +2523,234 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "native_go_scopes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "driver/hidden.go",
+          "import": "pool.Exec",
+          "line": 95,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = pool.Exec(ctx, \"SELECT 1\")",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/hidden.go",
+          "import": "warm",
+          "line": 109,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "warm(ctx, pool, pools)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "hidden/gates.go",
+          "import": "pool.Acquire",
+          "line": 39,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "split/save.go",
+          "import": "r.pool.Acquire",
+          "line": 32,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := r.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "split/save.go",
+          "import": "r.pool.Exec",
+          "line": 12,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, err = r.pool.Exec(ctx, \"SELECT 1\")",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/after.go",
+          "import": "s.pool.Acquire",
+          "line": 101,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/after.go",
+          "import": "s.pool.Acquire",
+          "line": 112,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/after.go",
+          "import": "s.pool.Acquire",
+          "line": 124,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/after.go",
+          "import": "s.pool.Acquire",
+          "line": 135,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/after.go",
+          "import": "s.pool.Acquire",
+          "line": 146,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/after.go",
+          "import": "s.pool.Acquire",
+          "line": 22,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/after.go",
+          "import": "s.pool.Acquire",
+          "line": 32,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/after.go",
+          "import": "s.pool.Acquire",
+          "line": 43,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/after.go",
+          "import": "s.pool.Acquire",
+          "line": 56,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/after.go",
+          "import": "s.pool.Acquire",
+          "line": 67,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/after.go",
+          "import": "s.pool.Acquire",
+          "line": 81,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/after.go",
+          "import": "s.pool.Acquire",
+          "line": 91,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/store.go",
+          "import": "pool.Exec",
+          "line": 120,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, err = pool.Exec(ctx, \"SELECT 1\")",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/store.go",
+          "import": "pool.Exec",
+          "line": 130,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = pool.Exec(ctx, \"SELECT 1\")",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/store.go",
+          "import": "s.pool.Acquire",
+          "line": 146,
+          "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "conn, err := s.pool.Acquire(ctx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "store/store.go",
+          "import": "s.pool.Exec",
+          "line": 44,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, err = s.pool.Exec(ctx, \"SELECT 1\")",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/store.go",
+          "import": "s.pool.Exec",
+          "line": 58,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, err = s.pool.Exec(ctx, \"SELECT 1\")",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/store.go",
+          "import": "s.pool.Exec",
+          "line": 89,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, err = s.pool.Exec(ctx, \"SELECT 1\")",
+          "target": "held-pool-query"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "native_python": {
     "exitCode": 1,
     "report": {
@@ -2062,9 +2763,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "broken.py",
           "line": 1,
-          "message": "Could not parse Python source: Expected a parameter or the end of the parameter list at byte range 15..16",
+          "message": "Could not parse Python source: Expected a parameter or the end of the parameter list at byte range 32..33",
           "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "def incomplete(:",
+          "sourceLine": "import asyncpg",
           "target": "unanalyzable"
         },
         {
@@ -2241,7 +2942,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "cyclic_aliases.py",
           "import": "a.connection",
-          "line": 10,
+          "line": 11,
           "message": "Could not prove which psycopg/asyncpg pool `a.connection` acquires from, so its checkout is not tracked",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "with a.connection() as conn:",
@@ -2250,7 +2951,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "cyclic_aliases.py",
           "import": "b.getconn",
-          "line": 12,
+          "line": 13,
           "message": "Could not prove which psycopg/asyncpg pool `b.getconn` acquires from, so its checkout is not tracked",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "b.getconn()",
@@ -2259,7 +2960,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "cyclic_aliases.py",
           "import": "pool.connection",
-          "line": 16,
+          "line": 17,
           "message": "Could not prove which psycopg/asyncpg pool `pool.connection` acquires from, so its checkout is not tracked",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "with pool.connection() as conn:",
@@ -2268,7 +2969,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "cyclic_aliases.py",
           "import": "pool.getconn",
-          "line": 18,
+          "line": 19,
           "message": "Could not prove which psycopg/asyncpg pool `pool.getconn` acquires from, so its checkout is not tracked",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "pool.getconn()",
@@ -2399,24 +3100,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "courier.send()  # reported: external-call",
           "target": "external-call"
-        },
-        {
-          "file": "fake_driver.py",
-          "import": "local.getconn",
-          "line": 11,
-          "message": "Could not prove which psycopg/asyncpg pool `local.getconn` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "c2 = local.getconn()",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "fake_driver.py",
-          "import": "pool.getconn",
-          "line": 6,
-          "message": "Could not prove which psycopg/asyncpg pool `pool.getconn` acquires from, so its checkout is not tracked",
-          "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "conn = pool.getconn()",
-          "target": "unanalyzable"
         },
         {
           "file": "fields_and_control.py",
@@ -2961,7 +3644,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "nested_handlers.py",
           "import": "courier.send",
-          "line": 173,
+          "line": 186,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "nested_handlers.py",
+          "import": "courier.send",
+          "line": 201,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "nested_handlers.py",
+          "import": "courier.send",
+          "line": 210,
           "message": "Release the psycopg/asyncpg connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "courier.send()  # reported: external-call",
@@ -3213,7 +3914,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "relative_imports.py",
           "import": "other.acquire",
-          "line": 13,
+          "line": 14,
           "message": "Could not prove which psycopg/asyncpg pool `other.acquire` acquires from, so its checkout is not tracked",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "async with other.acquire():",
@@ -3222,7 +3923,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "relative_imports.py",
           "import": "p.getconn",
-          "line": 16,
+          "line": 17,
           "message": "Could not prove which psycopg/asyncpg pool `p.getconn` acquires from, so its checkout is not tracked",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "conn = p.getconn()",
@@ -3231,7 +3932,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "relative_imports.py",
           "import": "pool.acquire",
-          "line": 9,
+          "line": 10,
           "message": "Could not prove which psycopg/asyncpg pool `pool.acquire` acquires from, so its checkout is not tracked",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "async with pool.acquire():",
@@ -3450,9 +4151,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Broken.swift",
           "line": 1,
-          "message": "Could not parse Swift source",
+          "message": "no-mistakes could not parse this Swift file. If it does not compile, repair it so this check can verify the file. If it compiles, its syntax is not supported yet.",
           "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "func incomplete(",
+          "sourceLine": "import PostgresNIO",
           "target": "unanalyzable"
         },
         {
@@ -3513,6 +4214,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "CatchAllHandlers.swift",
           "import": "Courier.send",
           "line": 225,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "CatchAllHandlers.swift",
+          "import": "Courier.send",
+          "line": 240,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "CatchAllHandlers.swift",
+          "import": "Courier.send",
+          "line": 361,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "CatchAllHandlers.swift",
+          "import": "Courier.send",
+          "line": 376,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "CatchAllHandlers.swift",
+          "import": "Courier.send",
+          "line": 391,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "CatchAllHandlers.swift",
+          "import": "Courier.send",
+          "line": 406,
           "message": "Release the PostgresNIO connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "try await Courier.send() // reported: external-call",
@@ -3612,6 +4358,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "DeferredCalls.swift",
           "import": "Courier.send",
           "line": 47,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "ErrorNames.swift",
+          "import": "Courier.send",
+          "line": 132,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "ErrorNames.swift",
+          "import": "Courier.send",
+          "line": 168,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "ErrorNames.swift",
+          "import": "Courier.send",
+          "line": 193,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "ErrorNames.swift",
+          "import": "Courier.send",
+          "line": 231,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "ErrorNames.swift",
+          "import": "Courier.send",
+          "line": 71,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "ErrorNames.swift",
+          "import": "Courier.send",
+          "line": 86,
           "message": "Release the PostgresNIO connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "try await Courier.send() // reported: external-call",
@@ -3888,6 +4688,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "FileErrorName.swift",
+          "import": "Courier.send",
+          "line": 19,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
           "file": "Orders.swift",
           "import": "Courier.send",
           "line": 16,
@@ -4111,6 +4920,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "if try await Courier.shouldSend() {",
           "target": "external-call"
+        },
+        {
+          "file": "UnitValue.swift",
+          "import": "Courier.send",
+          "line": 7,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
         }
       ],
       "skills": [
@@ -4195,6 +5013,99 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "try await pool.query(\"select 2\") // reported: held-pool-query",
           "target": "held-pool-query"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "outer_handler_same_type": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "CheckoutBeforeOuterDo.swift",
+          "import": "Courier.send",
+          "line": 46,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "CheckoutBeforeOuterDo.swift",
+          "import": "Courier.send",
+          "line": 62,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "CheckoutBeforeOuterTry.cs",
+          "import": "Courier.SendAsync",
+          "line": 70,
+          "message": "Release the Npgsql connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Courier.SendAsync(); // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "CheckoutBeforeOuterTry.cs",
+          "import": "Courier.SendAsync",
+          "line": 93,
+          "message": "Release the Npgsql connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Courier.SendAsync(); // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "checkout_before_outer_try.py",
+          "import": "courier.send",
+          "line": 53,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "checkout_before_outer_try.py",
+          "import": "courier.send",
+          "line": 69,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "checkout_before_outer_try.py",
+          "import": "courier.send",
+          "line": 82,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "checkout_before_outer_try.py",
+          "import": "courier.send",
+          "line": 96,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
         }
       ],
       "skills": [

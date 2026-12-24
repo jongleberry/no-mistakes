@@ -1,0 +1,15 @@
+on:
+  push:
+    paths: ['apps/web/**']
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm --filter web exec node scripts/build.mjs
+      - run: pnpm -r exec node scripts/build.mjs
+      - run: npm -w web exec -- node scripts/build.mjs
+      - run: pnpm --filter web build
+      - run: pnpm exec node scripts/build.mjs
+      - run: pnpm -w exec node scripts/build.mjs
+      - run: npx --workspace=web node scripts/build.mjs
+      - run: pnpm -r exec bun run build

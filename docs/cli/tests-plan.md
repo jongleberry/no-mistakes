@@ -10,10 +10,19 @@ a malformed imported MSBuild file such as `Directory.Build.props` is reported
 once under its own path with the configured projects it affects. The warning
 leaves test selection and fallback policy unchanged.
 
+A .NET plan made before `dotnet restore` still selects the tests of projects
+that reference a recognized test package or enable a test runner themselves. A
+project with several target frameworks gets its files from the project file.
+
 Configured Bun and Node projects use the same dependency graph. A shared
 helper can select both runners, while a Bun preload affects the tests owned
 by its configuration. The selected runner determines the command even when
 a Bun test imports Vitest.
+
+A design system often exports every component from one barrel file. When one of
+them changes, a Vitest or Playwright plan selects the pages that import that
+name, so a change to a dialog does not run the tests of every page with a
+button. When the names cannot be read, the plan keeps the test.
 
 A known Playwright match can establish which project owns a file. An
 unresolved exclusion keeps broader selections in the plan.
@@ -128,6 +137,14 @@ is declared elsewhere. A method returning `Int` can also run when a SwiftPM
 dependency provides an inherited alias for `Void`. An explicit `Swift.Int`
 return still identifies a value-returning helper.
 
+Playwright plans follow navigation through the page objects, fixtures, helpers and
+route constants a spec uses. A changed page or layout therefore selects the spec
+even when the spec file itself holds no URL. So does a diff that removes a route
+literal, because a spec that still opens the old route is about to fail. A
+navigation whose URL is not readable, or a page object that does not parse, is
+reported when it can be the reason a spec is missing, so an incomplete plan does
+not look complete. See [route-test edges](../graph-edges.md#examples-and-counterexamples).
+
 Playwright planning exits with code 2 when a project depends on a `testDir`
 accessor or a dynamic value that discovery cannot resolve. Even a run-all
 plan needs a directory to assign tests to the right project.
@@ -146,6 +163,20 @@ in a package with integration tests neither do its other unit tests. Integration
 tests that run a binary name no source file, so a file the binary uses needs
 them. A re-export decides which item a name means, so changing it selects the
 tests that use that name, though they say nothing about the rest of the file.
+
+Go plans follow the same idea. `go test` compiles a package together with its own
+tests, so finding those says nothing about a test in another folder that starts
+the program with `go run` or as a built binary. When a program uses the changed
+file and the plan found only tests of the file's own package or of a program,
+it keeps them and adds the tests of the whole module, and of the program's
+module when that is another one. A library that no program uses stays narrow.
+
+One test of a third package is enough to keep a Go plan narrow, even when it
+uses only an unexported function there. For example, `cmd/server` imports
+`internal/service`, which imports `internal/store`. A change to `store` then
+selects the test of `service`, and not the end-to-end test that starts the
+program. Widening here too would run the whole module for almost every change in
+a service.
 
 An unchanged file that Cargo cannot judge statically still widens a plan, because
 a file read is not limited by Cargo dependencies. The plan names that file, the

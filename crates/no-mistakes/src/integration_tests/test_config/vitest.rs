@@ -58,7 +58,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     let options = if config.projects.is_empty() {
         if config.explicit_projects && !complete {
             // Keep the config target without borrowing its restrictive root filters.
-            root_options = Options::default();
+            root_options = project_arrays::unread_config();
         } else if complete {
             super::super::runner_config::record_plain_config(path, program);
         }

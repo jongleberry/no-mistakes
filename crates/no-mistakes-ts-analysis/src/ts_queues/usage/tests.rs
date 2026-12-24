@@ -75,7 +75,7 @@ export const w = new Worker('emails', (job) => processors[job.name](job.data));
     assert_eq!(usage.worker_declarations.len(), 1);
     let w = &usage.worker_declarations[0];
     assert_eq!(w.queue_name.as_deref(), Some("emails"));
-    assert_eq!(w.processors_specifier.as_deref(), Some("./processors.mts"));
+    assert_eq!(w.processors_specifiers, ["./processors.mts"]);
 }
 
 #[test]
@@ -87,7 +87,7 @@ export const w = new Worker('emails', (job) => doStuff(job));
     assert_eq!(usage.worker_declarations.len(), 1);
     let w = &usage.worker_declarations[0];
     assert_eq!(w.queue_name.as_deref(), Some("emails"));
-    assert_eq!(w.processors_specifier, None);
+    assert!(w.processors_specifiers.is_empty());
 }
 
 #[test]
@@ -166,7 +166,7 @@ fn fixture_walks_nested_queue_usage_shapes() {
     assert_eq!(usage.worker_declarations.len(), 2);
     assert!(usage.worker_declarations.iter().any(|worker| {
         worker.queue_name.as_deref() == Some("emails")
-            && worker.processors_specifier.as_deref() == Some("./processors.mts")
+            && worker.processors_specifiers == ["./processors.mts"]
     }));
     assert!(usage
         .worker_declarations
@@ -211,4 +211,176 @@ try {
     assert!(!jobs.contains(&"ignored"));
     assert_eq!(usage.worker_declarations.len(), 1);
     assert_eq!(usage.worker_declarations[0].queue_name, None);
+}
+
+/// Parses the fixture by its own name, so that a TSX one keeps its JSX. The
+/// result is the same whether or not the caller has the scoping already.
+fn fixture_usage(name: &str) -> QueueUsage {
+    let source = queue_fixture_source(name);
+    let allocator = Allocator::default();
+    let path = PathBuf::from(name);
+    let source_type = SourceType::from_path(&path).expect("fixture has a known extension");
+    let parsed = no_mistakes_ts_facts::ast::parse(&path, &allocator, &source, source_type);
+    let usage = extract_queue_usage_from_program(&parsed.program, &source, None);
+    let semantic = oxc_semantic::SemanticBuilder::new()
+        .build(&parsed.program)
+        .semantic;
+    let scoped =
+        extract_queue_usage_from_program(&parsed.program, &source, Some(semantic.scoping()));
+    assert_eq!(usage.enqueue_calls, scoped.enqueue_calls);
+    assert_eq!(usage.worker_declarations, scoped.worker_declarations);
+    usage
+}
+
+#[test]
+fn a_worker_is_linked_to_the_processors_its_handler_uses() {
+    let usage = fixture_usage("usage-worker-processors.ts");
+    let linked: Vec<_> = usage
+        .worker_declarations
+        .iter()
+        .map(|worker| {
+            let modules = worker.processors_specifiers.iter();
+            let modules: Vec<_> = modules.filter_map(|m| m.split('/').nth(1)).collect();
+            (
+                worker.queue_name.as_deref().unwrap_or("?"),
+                modules.join("+"),
+            )
+        })
+        .collect();
+    let (email, sms, both) = ("email", "sms", "email+sms");
+    let expected = [
+        ("inline", email),
+        ("module", sms),
+        ("both", both),
+        ("function", email),
+        ("function-again", email),
+        ("chain", sms),
+        ("registry", both),
+        ("class", sms),
+        ("locals", email),
+        // The handler does not show which module it uses.
+        ("parameter", both),
+        ("parameter-and-module", sms),
+        ("type-only", email),
+        ("imported", both),
+        ("member", both),
+        ("missing", both),
+        ("spread", both),
+        ("?", both),
+        // A followed variable can hold more than its declaration shows: what
+        // it is assigned, and what a call it is passed to uses.
+        ("passed", both),
+        ("member-written", both),
+        ("nested-written", both),
+        ("reassigned", both),
+        ("declared-empty", both),
+        ("spread-argument", email),
+        ("filled-by-the-callee", both),
+        // What a method is given stays in the binding.
+        ("map-set", both),
+        ("list-push", both),
+        ("nested-set", both),
+        ("method-without-a-module", email),
+        // What handlers share does not join their modules.
+        ("logger", email),
+        ("logger-sms", sms),
+        ("database", email),
+        ("handed-on", email),
+        ("handed-on-sms", sms),
+        ("wrapped", email),
+        ("wrapped-sms", sms),
+        // A call can put one argument into another, but not its own processor.
+        ("filled", both),
+        ("given-to-a-processor", email),
+        ("loop", both),
+        ("destructured", both),
+        ("default", both),
+    ];
+    let expected: Vec<_> = expected.map(|(q, m)| (q, m.to_string())).to_vec();
+    assert_eq!(linked, expected);
+}
+
+#[test]
+fn add_bulk_reads_the_jobs_a_map_callback_returns() {
+    let usage = fixture_usage("usage-bulk-map.ts");
+    assert_eq!(
+        enqueued(&usage),
+        vec![
+            (3, "object-body"),
+            (4, "early-return"),
+            (4, "block-return"),
+            (17, "function-return"),
+            (20, "then"),
+            (20, "else"),
+            (21, "wrapped"),
+            (22, "?"),
+        ]
+    );
+}
+
+fn enqueued(usage: &QueueUsage) -> Vec<(u32, &str)> {
+    let calls = usage.enqueue_calls.iter();
+    calls
+        .filter(|call| !call.receiver_hidden)
+        .map(|call| (call.line, call.job.as_deref().unwrap_or("?")))
+        .collect()
+}
+
+#[test]
+fn every_syntax_form_gives_its_producer_and_worker() {
+    let usage = fixture_usage("usage-walk-forms.tsx");
+    let expected = vec![
+        (4, "for"),
+        (5, "for-of"),
+        (6, "for-in"),
+        (7, "while"),
+        (8, "do"),
+        (14, "switch-case"),
+        (17, "switch-default"),
+        (21, "try"),
+        (23, "catch"),
+        (25, "finally"),
+        (30, "class-method"),
+        (32, "class-field"),
+        (34, "static-block"),
+        (39, "export-default"),
+        (43, "function-expression"),
+        (46, "new-promise"),
+        (47, "array"),
+        (48, "object-member"),
+        (49, "option-member"),
+        (50, "conditional-then"),
+        (50, "conditional-else"),
+        (51, "logical"),
+        (53, "assignment"),
+        (54, "template"),
+        (55, "void"),
+        (56, "optional-call"),
+        (57, "jsx-handler"),
+        (60, "wrapped"),
+        (64, "worker-handler"),
+    ];
+    assert_eq!(enqueued(&usage), expected);
+    let workers = usage.worker_declarations.iter();
+    let workers: Vec<_> = workers.map(|w| (w.line, w.queue_name.as_deref())).collect();
+    let expected = vec![(63, Some("emails")), (68, Some("nested")), (71, None)];
+    assert_eq!(workers, expected);
+}
+
+#[test]
+fn a_name_that_hides_an_import_gives_no_producer() {
+    let usage = fixture_usage("usage-walk-shadowed.ts");
+    assert_eq!(
+        enqueued(&usage),
+        vec![
+            (71, "not-imported"),
+            (74, "after-scopes"),
+            (75, "after-scopes-named"),
+        ]
+    );
+    // The hidden calls stay, marked, for test planning.
+    let hidden = usage.enqueue_calls.iter();
+    let hidden = hidden.filter(|call| call.receiver_hidden).count();
+    assert_eq!(hidden, usage.enqueue_calls.len() - 3);
+    assert_eq!(hidden, 15);
 }

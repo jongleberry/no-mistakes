@@ -1,5 +1,5 @@
 //! Which files are tests themselves, and which run as a binary.
-use super::{InlineTest, RustTestFacts};
+use super::{modules::Modules, InlineTest, RustTestFacts};
 use std::path::{Path, PathBuf};
 
 impl RustTestFacts {
@@ -13,19 +13,60 @@ impl RustTestFacts {
     /// Whether `path` is a test itself, so selecting it covers its own change.
     /// A source file with inline tests is not.
     pub fn is_test_file(&self, path: &Path) -> bool {
-        self.explicit_test(path)
-            || self.test_only_module(path)
-            || self.test_module_targets.get(path).is_some_and(|targets| {
-                targets
+        if self.test_only_module(path) {
+            return true;
+        }
+        let targets = self.test_module_targets.get(path);
+        let targets = targets.map_or(&[][..], Vec::as_slice);
+        // A file that a library or binary also builds is source, however a
+        // test mounts it.
+        !self.compiled.product.contains(path)
+            && (self.explicit_test(path)
+                || targets
                     .iter()
-                    .any(|t| matches!(t.target_flag, "--test" | "--bench" | "--example"))
-            })
+                    .any(|t| matches!(t.target_flag, "--test" | "--bench" | "--example")))
     }
 
     /// Whether `path` is source code that also carries tests. Selecting those
     /// tests says nothing about the tests of the code that uses the file.
     pub fn source_with_tests(&self, path: &Path) -> bool {
         self.files_with_tests.contains(path) && !self.is_test_file(path)
+    }
+
+    pub(super) fn record_stand_ins(&mut self, modules: &Modules<'_>) {
+        // The modules of an integration test are no product to replace. A file
+        // that it only mounts as well still is, in the unit tests.
+        let files = modules.stand_ins().filter(|file| {
+            let targets = self.test_module_targets.get(*file);
+            !self.compiled.product.contains(*file)
+                && targets.is_none_or(|all| {
+                    all.is_empty()
+                        || all
+                            .iter()
+                            .any(|t| matches!(t.target_flag, "--lib" | "--bin"))
+                })
+        });
+        self.stand_ins.extend(files.map(Path::to_path_buf));
+    }
+
+    /// Whether only tests build `path`, in place of a module of the product.
+    pub fn stands_in(&self, path: &Path) -> bool {
+        self.stand_ins.contains(path)
+    }
+
+    /// Whether the filter of the test module `path` matches no test.
+    pub fn runs_no_test(&self, path: &Path) -> bool {
+        self.test_module_targets.get(path).is_some_and(|targets| {
+            !targets.is_empty()
+                && targets
+                    .iter()
+                    .all(|target| target.module_path.is_some() && !target.holds_tests)
+        })
+    }
+
+    /// Whether selecting `path` leaves open which tests a change needs.
+    pub fn proves_nothing(&self, path: &Path) -> bool {
+        self.stands_in(path) || self.runs_no_test(path)
     }
 
     /// Whether `path` is source code, rather than a test or only tests.
@@ -51,6 +92,20 @@ impl RustTestFacts {
                     .iter()
                     .all(|t| matches!(t.target_flag, "--lib" | "--bin") && t.package_dir == package)
         })
+    }
+
+    /// Whether the integration test `test` compiles its own copy of `file`, a
+    /// file that a library or binary also builds, as `#[path]` does. It then
+    /// tests that copy, not the code other files use.
+    pub fn mounts(&self, test: &Path, file: &Path) -> bool {
+        let tests = &self.compiled.tests;
+        test != file
+            && self.compiled.product.contains(file)
+            && tests.get(test).is_some_and(|of_test| {
+                tests
+                    .get(file)
+                    .is_some_and(|of_file| of_test.iter().any(|entry| of_file.contains(entry)))
+            })
     }
 
     /// The package whose binary starts at `path`.

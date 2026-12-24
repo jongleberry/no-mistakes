@@ -262,7 +262,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "forbidden-lint-suppressions",
           "file": "Sources/Broken.swift",
-          "message": "incomplete or invalid Swift syntax tree"
+          "message": "no-mistakes could not parse this Swift file"
         },
         {
           "consumer": "forbidden-lint-suppressions",

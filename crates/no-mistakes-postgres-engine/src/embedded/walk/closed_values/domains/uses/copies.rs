@@ -18,6 +18,7 @@ impl Uses {
     /// `list.filter((item) => ..)` over strings reads the list, and
     /// `copy.map(..).join(..)` reads the copy.
     pub(super) fn note_list_call(&mut self, call: &CallExpression<'_>) {
+        self.note_list_arguments(call);
         match method(call) {
             Some((Expression::Identifier(list), "filter"))
                 if self.strings.contains(list.name.as_str()) =>

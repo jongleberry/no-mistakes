@@ -1,5 +1,6 @@
 use crate::config::v2::NoMistakesConfig;
 use globset::{Glob, GlobSet, GlobSetBuilder};
+use no_mistakes_rule_kernel::paths::without_dot_slash;
 use std::path::Path;
 
 use super::{
@@ -186,7 +187,7 @@ fn compile_optional_globset(patterns: &[String]) -> Option<GlobSet> {
     let mut builder = GlobSetBuilder::new();
     let mut has_valid = false;
     for pattern in patterns {
-        if let Ok(glob) = Glob::new(pattern) {
+        if let Ok(glob) = Glob::new(without_dot_slash(pattern)) {
             builder.add(glob);
             has_valid = true;
         }

@@ -2,8 +2,9 @@
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
-Finding lines belong to the FK's own statement or inline declaration, including
-when earlier statements reuse its column names.
+A foreign key that never had an index is a finding on its own statement or inline
+declaration, including when earlier statements reuse its column names. When a
+later statement drops the last index, the finding is on that statement instead.
 
 Requires each foreign-key leading column in configured SQL files to have a
 btree or hash index that PostgreSQL can use for parent DELETE/RESTRICT probes.
@@ -35,12 +36,39 @@ The files run in migration order, and the rule judges the schema they leave:
   `DROP TABLE posts CASCADE`, is still judged.
 - A renamed table, column or index keeps its history. Allowlists still use the
   names written where the foreign key is declared.
+- An `allowedColumns` entry is also stale when the key has an index, for example
+  one created after a rename under the new name, or the parent's index that a
+  partition inherits. Remove the entry. An `allowedTables` entry is stale only
+  when no foreign key of that table is left.
 - When a statement may or may not run, such as `DROP INDEX` inside an `IF` in a
   `DO` block, the rule cannot tell whether the index is left. It reports that at
   the statement under `options.unanalyzable`, as an advisory by default. One
   statement gives one diagnostic, however many foreign keys it affects. An
   `allowedColumns` or `allowedTables` entry silences it; an allow directive
   silences only findings.
+- `EXECUTE format(...)` with a literal template is read as far as the template
+  goes. `ALTER INDEX %s RENAME TO %I`, `ALTER INDEX %I SET (...)`,
+  `ALTER INDEX %I ATTACH PARTITION %I` and `COMMENT ON INDEX %I IS %L` take no
+  index away, so every foreign key stays judged. The arguments can be any
+  expression, such as `name || '_v1'`. An `EXCLUDE` constraint on the table takes
+  no index away either, but a key that loses its last index on such a table is
+  reported under `options.unanalyzable`. `ALTER INDEX ... SET` still gives the
+  advisory that the statement itself could not be analyzed.
+  `DROP INDEX %I` may drop any index that exists by then, and `votes_%s` any whose
+  name starts with `votes_`: the keys that need one of them are reported at that
+  statement under `options.unanalyzable`.
+- The foreign keys stay undecided when the same `DO` block also has an `EXECUTE`
+  that cannot be read, because that one may drop an index. These are a text that
+  is joined with `||` outside the arguments of `format`, a column such as
+  `job.sql`, and a variable that gets its text in one arm of an `IF` or `CASE`, or
+  in more than one. Write an `EXECUTE` in each arm instead, with the template in it.
+- After such a rename, two later drops are reported in the same way: a drop of a
+  name that no migration created and the rename may have given, and
+  `DROP INDEX IF EXISTS` of an index that may have another name by then. A plain
+  `DROP INDEX` of a known name is a finding, because it fails when the index was
+  renamed. The exception is a name that the rename itself wrote as the new one:
+  that drop may mean either index. To avoid the doubt, write each rename as its
+  own `ALTER INDEX`. That also works for an index that no migration creates.
 - Statements that only undo a migration are left out of the order. These are the
   part of a file after `-- migrate:down`, `-- +goose Down`, `-- +migrate Down` or
   `-- Down Migration`; a file with `down`, `undo`, `revert` or `rollback` in its

@@ -108,6 +108,14 @@ share one physical read; the lossy view derives from retained bytes and is
 memoized for the request. Extraction failures discard derived facts while
 retaining source text when the plan needs it for relevance checks.
 
+Markdown, C# and MSBuild files use `SourceStore::read_any_encoding`. The C#
+compiler and MSBuild build a project with one Latin-1 byte in a comment, and a
+Markdown page with one still renders, so such a byte must not remove the file's
+edges. UTF-16 is decoded by its byte order mark, and every other invalid byte
+becomes U+FFFD. Swift and Cargo reject such a file, so there it stays unread.
+A later read of the same C# text, such as the Kafka topic scan or the line lookup
+of `symbols`, uses the same function, or it would not find what the facts found.
+
 The session optionally carries one `InvocationObserver`. When diagnostics are
 disabled the observer is `None`: hot paths branch before reading the clock and
 do not allocate work ledgers. With `--verbose-timings`, the same gateways expose
@@ -794,7 +802,7 @@ The optional check report exposes this declared-config evidence through the exis
 
 Literal computed keys use the existing key interpreter. Accessor kinds are identified explicitly through OXC PropertyKind; known deadline accessors remain unknown in that slot while unrelated accessors preserve other slots. A dynamic extends selector is not absence, and a final opaque project spread cannot preserve an earlier false selector as proof. The SDK selector belongs to the outer project; test.extends is ignored for inheritance.
 
-One reader, `config_module`, interprets the exported Vitest config for root configs, `test.projects` paths and `extends` bases: public defineConfig/defineProject and mergeConfig calls, callbacks and imported configs. It returns the options and projects it proved plus the offset of the first part it could not, which becomes the plan's `test-config-fallback` warning and the check's `incomplete` entry. Options from readable merge arguments survive an unreadable one. Callback deadlines stay unknown. Local config-value aliases remain unknown until canonical binding evidence proves immutability. Deep merge overlays nested slots; ordinary object spread replaces its test object. Unsupported calls and legacy CommonJS forms keep their existing ownership interpretation but provide unknown deadline evidence rather than a first-argument numeric proof.
+One reader, `config_module`, interprets the exported Vitest config for root configs, `test.projects` paths and `extends` bases: public defineConfig/defineProject and mergeConfig calls, callbacks and imported configs. It returns the options and projects it proved plus the offset of the first part it could not, which becomes the plan's `test-config-fallback` warning and the check's `incomplete` entry. Options from readable merge arguments survive an unreadable one, also in an `extends` base. An unreadable part can add `include` patterns or projects, so the runner's default patterns stay as possible tests: plans use them, rules judge only the proven patterns. Callback deadlines stay unknown. Local config-value aliases remain unknown until canonical binding evidence proves immutability. Deep merge overlays nested slots; ordinary object spread replaces its test object. Unsupported calls and legacy CommonJS forms keep their existing ownership interpretation but provide unknown deadline evidence rather than a first-argument numeric proof.
 
 Named config bases currently resolve through the existing importer catalog, which cannot certify the SDK-selected config root. Local explicit slots remain evidence, while missing slots inherited from a named base remain unknown (including when the observed candidate has no declaration). Candidate source path/span are observed provenance, not a claim that the SDK selected that file. Proving and threading the prepared config root is remaining work; this unit adds no second resolver, parser, source store or graph.
 

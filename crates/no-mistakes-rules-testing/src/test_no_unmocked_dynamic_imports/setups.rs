@@ -25,7 +25,8 @@ impl ConfigSetupData {
 }
 
 /// Analyze each matching named Vitest project and Jest config separately.
-/// Only setup files from the executing runner can cover its dynamic imports.
+/// Only setup files from the executing runner can cover its dynamic imports. The result
+/// is empty for a test that only an unread part of a config can own.
 pub fn setup_contexts_for_test_precomputed(
     rel_path: &str,
     config_data: &[ConfigSetupData],
@@ -50,10 +51,15 @@ pub fn setup_contexts_for_test_precomputed(
             playwright = true;
         }
     }
-    // A project that certainly runs the test decides which setup files it gets.
+    // A project that certainly runs the test decides which setup files it gets. The
+    // others only can run it, with setups that may not be known.
+    let mut possible = Vec::new();
     if vitest_configs.iter().any(|data| !data.unproven) {
         vitest_configs.retain(|data| !data.unproven);
+    } else {
+        possible.append(&mut vitest_configs);
     }
+    let possible_setups = unique(possible.iter().flat_map(|data| &data.setup_files));
     let mut contexts = Vec::new();
     if vitest {
         if projects.is_empty() {
@@ -78,14 +84,12 @@ pub fn setup_contexts_for_test_precomputed(
                     })
                     .collect::<Vec<_>>();
                 if configs.is_empty() {
-                    contexts.push(project.setup_files.clone());
+                    contexts.push(unique(possible_setups.iter().chain(&project.setup_files)));
                 }
                 for config in configs {
-                    let mut files = config.setup_files.clone();
-                    files.extend(project.setup_files.iter().cloned());
-                    let mut seen = std::collections::HashSet::new();
-                    files.retain(|path| seen.insert(path.clone()));
-                    contexts.push(files);
+                    contexts.push(unique(
+                        config.setup_files.iter().chain(&project.setup_files),
+                    ));
                 }
             }
         }
@@ -96,8 +100,14 @@ pub fn setup_contexts_for_test_precomputed(
     if playwright {
         contexts.push(Vec::new());
     }
-    if contexts.is_empty() {
+    // Without a proven owner there is nothing to judge; the unread config is reported.
+    if contexts.is_empty() && !(vitest && !possible.is_empty()) {
         contexts.push(Vec::new());
     }
     contexts
+}
+
+fn unique<'a>(files: impl Iterator<Item = &'a PathBuf>) -> Vec<PathBuf> {
+    let mut seen = std::collections::HashSet::new();
+    files.filter(|path| seen.insert(*path)).cloned().collect()
 }

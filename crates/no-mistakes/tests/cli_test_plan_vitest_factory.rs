@@ -236,7 +236,7 @@ fn vitest_precision_fixtures_match_snapshot_and_strict_mode() {
             "imported-getter-spread",
             "backend/good.mock.test.mts",
             true,
-            vec![],
+            vec!["backend/good.mock.test.mts"],
         ),
         (
             "conditional-projects-override",

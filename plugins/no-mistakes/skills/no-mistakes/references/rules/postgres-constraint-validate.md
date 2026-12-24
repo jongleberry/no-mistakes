@@ -33,6 +33,9 @@ The files run in migration order, and the rule judges the schema they leave:
   inside an `IF` in a `DO` block, or at a second add that has no validate after
   it when the rule cannot prove what happened to the first one, or when the same
   migration validated the constraint before.
+- `EXECUTE format('ALTER INDEX %s RENAME TO %I', ...)` and an `EXCLUDE` constraint
+  validate nothing. Every other constraint stays judged after them, unless the same
+  `DO` block also has an `EXECUTE` that cannot be read.
 - Statements that only undo a migration are left out of the order. These are the
   part of a file after `-- migrate:down`, `-- +goose Down`, `-- +migrate Down` or
   `-- Down Migration`; a file with `down`, `undo`, `revert` or `rollback` in its
@@ -118,7 +121,8 @@ installed without scanning old rows and must later become fully validated.
 
 Every named `NOT VALID` constraint add in the included SQL must have a matching
 `VALIDATE CONSTRAINT`, unless a later migration drops the constraint, its column
-or its table. A validate for a missing add is also suspicious.
+or its table. A `VALIDATE CONSTRAINT` that only a rollback runs does not count for
+an add that a deployment runs. A validate for a missing add is also suspicious.
 
 ## Options and defaults
 

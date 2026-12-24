@@ -1,3 +1,4 @@
+use super::written_path::{emitted_paths, WrittenPath};
 use std::path::PathBuf;
 use syn::parse::{Parse, Parser};
 use syn::punctuated::Punctuated;
@@ -76,27 +77,11 @@ fn path_value(meta: &Meta) -> Option<PathBuf> {
 
 /// Every literal `path` that a `cfg_attr` can emit, under any condition.
 pub(super) fn conditional_paths(attributes: &[syn::Attribute]) -> Vec<PathBuf> {
-    fn collect(meta: &Meta, found: &mut Vec<PathBuf>) {
-        let Meta::List(list) = meta else {
-            found.extend(path_value(meta));
-            return;
-        };
-        if !list.path.is_ident("cfg_attr") {
-            return;
-        }
-        let arguments = Punctuated::<Meta, Token![,]>::parse_terminated;
-        if let Ok(arguments) = list.parse_args_with(arguments) {
-            // The first argument is the condition.
-            arguments
-                .iter()
-                .skip(1)
-                .for_each(|meta| collect(meta, found));
-        }
-    }
     let mut found = Vec::new();
     for attribute in attributes {
-        if attribute.path().is_ident("cfg_attr") {
-            collect(&attribute.meta, &mut found);
+        if let (Meta::List(list), true) = (&attribute.meta, attribute.path().is_ident("cfg_attr")) {
+            let paths = emitted_paths(list.tokens.clone());
+            found.extend(paths.iter().filter_map(WrittenPath::literal));
         }
     }
     found

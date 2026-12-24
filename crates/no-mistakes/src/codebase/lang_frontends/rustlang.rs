@@ -19,14 +19,15 @@ mod rust_use;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "rust_use_tests.rs"]
 mod rust_use_tests;
-#[path = "rust_unlisted.rs"]
-mod unlisted;
 use crate::codebase::dependencies::graph::rust_test_facts::{
     ordinary_links, ordinary_workspace, ExternalPaths, OrdinaryWorkspace,
 };
 use crate::codebase::ts_source::SourceStore;
+#[path = "rust_borrowed.rs"]
+mod borrowed;
 #[path = "rust_links_fallback.rs"]
 mod fallback_links;
+use borrowed::record_borrowed;
 #[path = "rust_workspace_edges.rs"]
 mod workspace_edges;
 use fallback_links::{rust_imports, rust_mod_names};
@@ -83,12 +84,13 @@ pub(crate) fn collect_rust_facts(
     facts
         .unread_files
         .extend(workspace.failed_manifests.iter().cloned());
+    apply_workspace_facts(&workspace, &external_by_file, &mut facts);
     let unlisted = if roots.is_empty() {
         Vec::new()
     } else {
-        unlisted::unlisted_links(all_files, &files, sources)
+        let files = (all_files, external_by_file.as_slice());
+        record_borrowed(root, &workspace, files, &mut facts, sources)
     };
-    apply_workspace_facts(&workspace, &external_by_file, &unlisted, &mut facts);
     // Saved for Cargo ownership, which must not parse these files again.
     for (path, external) in external_by_file.into_iter().chain(unlisted) {
         sources.save_rust_projection(&path, external.into_projection());
@@ -163,7 +165,7 @@ fn parse_rust_file(
             (
                 rust_imports(&text, module.as_deref()),
                 rust_mod_names(&text, path, src_root.as_deref()),
-                ExternalPaths::default(),
+                ExternalPaths::unparsed(&source),
             )
         }
     };

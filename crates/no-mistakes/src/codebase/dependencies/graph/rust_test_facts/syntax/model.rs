@@ -1,3 +1,4 @@
+use super::unexpanded::Directory;
 use super::{Binding, Decl, GlobUse};
 use std::path::PathBuf;
 
@@ -30,6 +31,28 @@ pub(in super::super) struct Module {
     /// The paths that `cfg_attr` can give the module instead.
     pub(in super::super) conditional_paths: Vec<PathBuf>,
     pub(in super::super) test_only: bool,
+}
+
+impl Module {
+    /// A module file that is not one of [`super::Parsed::modules`].
+    pub(super) fn in_directory(
+        name: &str,
+        (directory, source_relative): &Directory,
+        path: Option<PathBuf>,
+        conditional_paths: Vec<PathBuf>,
+    ) -> Self {
+        // Only whether an inline module is around it counts here.
+        let nested = usize::from(*directory != PathBuf::new());
+        Self {
+            scope: vec![String::new(); nested],
+            name: name.to_string(),
+            directory: directory.clone(),
+            source_relative: *source_relative,
+            path,
+            conditional_paths,
+            test_only: false,
+        }
+    }
 }
 
 pub(in super::super) struct Inline {

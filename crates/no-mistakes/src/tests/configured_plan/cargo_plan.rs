@@ -87,7 +87,7 @@ pub(super) fn cargo_fallback_selection(
     if !changed_files.is_empty() || !deleted_files.is_empty() {
         ctx.shared_triggers(&mut pkg_triggers);
     }
-
+    ctx.borrowed_triggers(changed_files.iter().chain(deleted_files), &mut pkg_triggers);
     if let Some(reason) = global.first() {
         let all_fallback = tests_or_entries_in_packages(facts, view, &view.configured_packages);
         let candidates = fallback_candidates_for_tests(

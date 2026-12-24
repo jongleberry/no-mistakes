@@ -1,6 +1,6 @@
 use super::super::facts::{owning_package, rust_module_from_path, LangFactMap};
 use crate::codebase::dependencies::graph::rust_test_facts::{
-    borrowed_files, resolve_names, target_files, ExternalPaths, OrdinaryWorkspace,
+    resolve_names, target_files, ExternalPaths, OrdinaryWorkspace,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -63,7 +63,6 @@ pub(super) fn resolve_file_location(
 pub(super) fn apply_workspace_facts(
     workspace: &OrdinaryWorkspace,
     external_by_file: &[(PathBuf, ExternalPaths)],
-    unlisted: &[(PathBuf, ExternalPaths)],
     facts: &mut LangFactMap,
 ) {
     for pkg in workspace.packages.values() {
@@ -87,8 +86,6 @@ pub(super) fn apply_workspace_facts(
             }
         }
     }
-    let borrowed = borrowed_files(workspace, external_by_file, unlisted);
-    facts.unbound_files.extend(borrowed);
     let (builds, ordinary) = target_files(workspace, external_by_file, &mut facts.unread_files);
     for (file_path, external_paths) in external_by_file {
         let owner = workspace

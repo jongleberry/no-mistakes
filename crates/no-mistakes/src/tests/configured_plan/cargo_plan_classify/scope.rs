@@ -123,6 +123,24 @@ impl CargoTriggerContext<'_> {
         None
     }
 
+    /// The tests of a package can run a file that it takes from another one.
+    pub(in super::super) fn borrowed_triggers<'a>(
+        &self,
+        changes: impl Iterator<Item = &'a PathBuf>,
+        triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
+    ) {
+        let packages = &self.view.configured_packages;
+        for file in changes {
+            for (dir, why) in self.facts.other_compilers(self.root, file) {
+                let dependents = self.facts.workspace_deps.transitive_dependents(&dir);
+                if packages.is_empty() || dependents.iter().any(|dep| packages.contains(dep)) {
+                    let reason = format!("`{}` {why}", relative_path(self.root, file));
+                    record_pkg_trigger(triggers, dir, reason, dependents);
+                }
+            }
+        }
+    }
+
     /// An uncertain file that several packages compile counts for each of them.
     pub(in super::super) fn shared_triggers(
         &self,

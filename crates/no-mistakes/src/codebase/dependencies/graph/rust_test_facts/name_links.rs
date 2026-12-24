@@ -1,12 +1,9 @@
 //! The links that only name resolution finds.
-use super::super::{
-    lang_config_from_options, EdgeKind, EdgeMap, GraphEdgeBuildInputs, NodeId, SourceStore,
-};
+use super::super::{EdgeKind, EdgeMap, GraphEdgeBuildInputs, NodeId};
 use super::RustTestFacts;
-use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::lang_frontends::CollectedLangFacts;
 use crate::fx::fx_map;
 use std::path::Path;
-use std::sync::Arc;
 
 impl RustTestFacts {
     /// Whether only following a name to its declaration leads from `file` to
@@ -21,20 +18,12 @@ impl RustTestFacts {
     pub(in super::super) fn with_name_links(
         mut self,
         inputs: &GraphEdgeBuildInputs<'_>,
-        session: &AnalysisSession,
-        sources: &Arc<SourceStore>,
+        facts: Option<&CollectedLangFacts>,
         forward: &EdgeMap,
     ) -> Self {
-        let plan = inputs.plan;
-        let Some(options) = inputs.config_options else {
+        let Some(facts) = facts.filter(|_| !inputs.plan.rust_test_plan) else {
             return self;
         };
-        if plan.rust_test_plan || !plan.collects_language_frontends() {
-            return self;
-        }
-        let config = lang_config_from_options(options);
-        let files = inputs.graph_files.all_shared();
-        let facts = session.lang_frontend_facts(inputs.root, &files, &config, sources);
         for file in facts.rust.files.values() {
             if file.named_imports.is_empty() {
                 continue;

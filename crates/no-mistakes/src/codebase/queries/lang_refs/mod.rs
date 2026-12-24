@@ -8,7 +8,6 @@ mod view;
 mod view_meta;
 
 use crate::cli::Format;
-use crate::codebase::queries::diagnostics::QueryDiagnostics;
 use crate::codebase::symbols::{SymbolsArgs, SymbolsMode};
 use anyhow::{bail, Result};
 use std::path::Path;
@@ -20,6 +19,8 @@ pub(crate) struct DeadExportRow {
     pub name: String,
     pub referenced: bool,
     pub importer_count: usize,
+    /// No use is known, but one cannot be ruled out.
+    pub uncertain: bool,
 }
 
 pub(crate) struct DeadExportRows {
@@ -82,18 +83,19 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> DeadExportRows {
     };
     wanted.sort();
     wanted.dedup();
-    let rows = wanted
+    let rows: Vec<_> = wanted
         .into_iter()
         .map(|name| {
             let importer_count = view.reference_files(&name).len();
             DeadExportRow {
                 referenced: importer_count > 0,
                 importer_count,
+                uncertain: importer_count == 0 && view.possibly_used(&name),
                 name,
             }
         })
         .collect();
-    let diagnostics = QueryDiagnostics::operational_gaps(&view.root, &view.unread_files());
+    let diagnostics = view.gaps(rows.iter().any(|row| row.uncertain));
     DeadExportRows {
         file: view.rel_file.clone(),
         rows,
@@ -138,11 +140,10 @@ fn build_call_rows(view: &view::View, export_name: &str) -> Result<CallSiteRows>
         })
         .collect();
     sites.sort_by(|left, right| (&left.file, left.line).cmp(&(&right.file, right.line)));
-    let diagnostics = QueryDiagnostics::operational_gaps(&view.root, &view.unread_files());
     Ok(CallSiteRows {
         file: view.rel_file.clone(),
+        diagnostics: view.gaps(sites.is_empty() && view.possibly_used(export_name)),
         sites,
-        diagnostics,
     })
 }
 

@@ -104,6 +104,7 @@ pub(crate) fn ordinary_links(
             paths: external_paths.into_iter().collect(),
             includes,
             projection: Some(RustProjection(parsed)),
+            unparsed: None,
         },
     }
 }
@@ -146,6 +147,7 @@ pub(crate) struct ExternalPaths {
     pub(crate) paths: Vec<(Vec<String>, bool)>,
     includes: Vec<std::path::PathBuf>,
     projection: Option<RustProjection>,
+    unparsed: Option<borrowed::Unparsed>,
 }
 
 impl ExternalPaths {
@@ -168,6 +170,6 @@ mod borrowed;
 mod names;
 mod resolve;
 mod targets;
-pub(crate) use borrowed::borrowed_files;
+pub(crate) use borrowed::{borrowed_files, Borrowed, UnreadInclude};
 pub(crate) use resolve::resolve_names;
 pub(crate) use targets::target_files;

@@ -81,13 +81,15 @@
             ))
         });
         let call_sites_by_file = index_sorted_call_sites_by_file(&resolved_call_sites);
+        // Before the test facts, which take over the parsed files.
+        let rust_names = rust_test_facts::rust_names(&edge_inputs, &session);
         let rust_test_facts = if plan.rust_test_facts {
             let sources = graph_edge_sources(&session, &edge_inputs);
             let (facts, edges) = rust_test_facts::collect(
                 root, graph_files.all(), &sources, &edge_inputs.interner, plan.rust_test_plan,
             );
             merge_edges(&mut forward, &mut reverse, edges);
-            facts.with_name_links(&edge_inputs, &session, &sources, &forward)
+            facts.with_name_links(&edge_inputs, rust_names.as_deref(), &forward)
         } else {
             Default::default()
         };
@@ -123,7 +125,7 @@
         }
         let mut graph = Self {
             root: root.to_path_buf(),
-            rust_test_facts,
+            rust_test_facts: rust_test_facts.with_shared_files(rust_names.as_deref()),
             dotnet_configured_projects,
             dotnet_solution_errors,
             dotnet_project_diagnostics,

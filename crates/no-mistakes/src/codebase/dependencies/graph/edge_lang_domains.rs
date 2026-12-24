@@ -115,6 +115,7 @@ fn normalize_route_handler(handler: &str) -> String {
 }
 
 include!("reference_imports.rs");
+include!("reference_packages.rs");
 
 fn route_handler_names(handler: &str) -> Vec<String> {
     let trimmed = handler.replace(['\'', '"', ' '], "");

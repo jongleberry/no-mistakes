@@ -19,7 +19,8 @@ pub struct Word {
 impl Word {
     /// The script a shell receives when it is handed this word to run. `text`
     /// keeps the backslashes that Bash removes inside `"…"`, except in words
-    /// read along with their nested commands, which already lack them.
+    /// read along with their nested commands, which already lack them. They are
+    /// removed here only when the word holds a `\"`.
     pub fn script(&self) -> Cow<'_, str> {
         if !self.quotes.escaped() {
             return Cow::Borrowed(&self.text);
@@ -56,6 +57,7 @@ mod expansion;
 mod heredoc_body;
 pub use heredoc_body::next_substitution;
 mod scan;
+pub(crate) use scan::case_patterns;
 mod script_quotes;
 pub use script_quotes::ScriptQuotes;
 mod shell_syntax;
@@ -117,24 +119,6 @@ pub fn expansion_char_end(chars: &[char], start: usize) -> usize {
     let mut word = String::new();
     let mut line = 1;
     expansion::take_expansion(chars, start, &mut word, &mut line).0
-}
-
-fn skip_arithmetic(chars: &[char], mut index: usize, line: &mut usize) -> usize {
-    index += 2;
-    let mut depth = 2i32;
-    while index < chars.len() && depth > 0 {
-        let ch = chars[index];
-        if ch == '\n' {
-            *line += 1;
-        }
-        if ch == '(' {
-            depth += 1;
-        } else if ch == ')' {
-            depth -= 1;
-        }
-        index += 1;
-    }
-    index
 }
 
 fn push_char(word: &mut String, word_line: &mut usize, line: usize, ch: char) {

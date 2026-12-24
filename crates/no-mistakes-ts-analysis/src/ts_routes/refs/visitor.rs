@@ -9,6 +9,8 @@ struct RouteRefVisitor<'a, 's> {
     /// Set inside a value whose helper calls are already recorded, so that one
     /// navigation does not give a second reference on another line.
     summarized: bool,
+    /// Set below a program statement, where a declaration hides a helper.
+    nested: bool,
     route_refs: Vec<RouteRef>,
     helper_refs: Vec<RouteHelperRef>,
 }
@@ -33,6 +35,7 @@ fn collect_program_refs(
         router,
         helpers: collect_route_helper_bindings(helpers, imports),
         summarized: false,
+        nested: false,
         route_refs: Vec::new(),
         helper_refs: Vec::new(),
     };
@@ -63,7 +66,7 @@ impl<'a> RouteRefVisitor<'a, '_> {
 
     fn hoist(&mut self, statements: &[Statement<'a>]) {
         collect_router_bindings_for_scope(statements, &mut self.router);
-        collect_scope_helper_bindings(statements, &mut self.helpers, self.local_helpers);
+        collect_scope_helper_bindings(statements, &mut self.helpers);
     }
 
     fn walk_function_scope(&mut self, walk: impl FnOnce(&mut Self)) {
@@ -102,7 +105,7 @@ impl<'a> RouteRefVisitor<'a, '_> {
                 remove_shadowed_helper_var_bindings(
                     declaration,
                     &mut this.helpers,
-                    this.local_helpers,
+                    &HashSet::new(),
                 );
             }
             this.visit_statement(body);

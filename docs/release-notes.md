@@ -314,6 +314,12 @@ exits 2. A plan reports these gaps:
   could rename another config to the selected name. An unresolved imported
   default also leaves the project list unknown. A profile overwritten by an
   opaque spread no longer supplies a stale list.
+- [Production exports used only by tests](rules/production-exports-only-used-by-tests.md),
+  [Forbidden dependencies](rules/forbidden-dependencies.md) and other checks
+  that follow C# files can now report more in a .NET project with several
+  target frameworks. With the SDK installed, such a project had no default
+  compile files, so its files belonged to no project. They now come from the
+  project file.
 - [Playwright plans](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#playwright-root-overrides) now warn
   when a computed root key or conditional spread can override project
   selection. Strict plans fail instead of returning an incomplete selection.

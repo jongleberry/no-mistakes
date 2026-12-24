@@ -100,7 +100,7 @@ impl<'a> Allowances<'a> {
 /// Without added lines, only rows of deleted files matter. They cannot be judged without Git, or
 /// when a sparse checkout leaves out the baseline file itself.
 fn has_rows_to_judge(root: &Path, file: &str, git_index: Option<&Vec<PathBuf>>) -> bool {
-    let path = normalize_path(&root.join(file));
+    let path = normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(root, file));
     git_index.is_some_and(|index| {
         path.symlink_metadata().is_ok()
             || index

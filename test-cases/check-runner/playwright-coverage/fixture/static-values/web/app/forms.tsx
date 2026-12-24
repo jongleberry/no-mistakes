@@ -1,5 +1,7 @@
 import { OUTSIDE } from "../../shared/outside";
 import { LATER, SHARED, SHARED_IDS, importedId, importedRank } from "./ids";
+import { importedTone } from "./ids";
+import seal, { aliasSeal, sealedStamp } from "./badges";
 
 const SAVE = "module-const";
 const IDS = { remove: "module-member", "quoted-key": "quoted-member", init: "member-init" } as const;
@@ -114,6 +116,24 @@ export function Ends({ state, kind }: { state: string; kind: "a" | "b" }) {
       <button data-testid={row} />
       <button data-testid={kindId(kind)} />
       <button data-testid={tabId("title")} />
+    </form>
+  );
+}
+
+// The same function with the same literals is one evaluation: one helper called
+// twice, and an imported one called here, in writes.tsx or where it is declared.
+const markId = (on: boolean) => (on ? "mark-on" : "mark-off");
+const onceMark = () => markId(true);
+
+export function Same() {
+  return (
+    <form>
+      <button data-testid={onceMark()} />
+      <a data-testid={onceMark()} />
+      <button data-testid={importedTone(true)} />
+      <button data-testid={aliasSeal(true)} />
+      <button data-testid={sealedStamp()} />
+      <button data-testid={seal(true)} />
     </form>
   );
 }

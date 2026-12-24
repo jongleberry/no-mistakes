@@ -2,7 +2,7 @@ use super::{collect_static_export_values, resolve_deferred_import, Access, FileV
 use crate::facts::static_exports::StaticExportValues;
 use crate::selectors::{
     extract_app_selectors, extract_app_selectors_from_program_from_visible_deferred,
-    extract_app_selectors_with_regexes_from_visible, AppSelector,
+    extract_app_selectors_with_regexes_from_visible,
 };
 use crate::test_support::{fixture_path, CountingSourceAccess};
 use no_mistakes_ts_analysis::source_access::SourceAccess;
@@ -23,15 +23,6 @@ fn exports_of(name: &str) -> StaticExportValues {
         collect_static_export_values(&FileValues::new(&path, program))
     })
     .unwrap()
-}
-
-fn display(selectors: &[AppSelector]) -> Vec<(usize, String)> {
-    let mut values: Vec<_> = selectors
-        .iter()
-        .map(|selector| (selector.line, selector.display_value()))
-        .collect();
-    values.sort();
-    values
 }
 
 #[test]
@@ -218,11 +209,12 @@ fn default_exports_keep_their_forms() {
     );
 }
 
-#[test]
-fn deferred_imports_resolve_to_what_reading_the_file_gives() {
-    let page = snippet(&["dynamic-cross-file", "mixed.tsx"]);
-    let selectors_file = snippet(&["dynamic-cross-file", "selectors.ts"]);
-    let visible: PathSet = [page.clone(), selectors_file.clone()].into_iter().collect();
+/// Line, string and origin of every selector of `page`, which must be the same
+/// whether the imports are read at once or later.
+fn read_both(page: &str, imported: &str) -> Vec<(usize, String, String)> {
+    let page = snippet(&["dynamic-cross-file", page]);
+    let imports = snippet(&["dynamic-cross-file", imported]);
+    let visible: PathSet = [page.clone(), imports.clone()].into_iter().collect();
     let source = std::fs::read_to_string(&page).unwrap();
     let regexes =
         crate::selectors::compile_selector_regexes(&["data-pw".to_string()], &BTreeMap::new());
@@ -240,28 +232,49 @@ fn deferred_imports_resolve_to_what_reading_the_file_gives() {
         )
     })
     .unwrap();
-    let exports = HashMap::from([(selectors_file, exports_of("selectors.ts"))]);
+    let exports = HashMap::from([(imports, exports_of(imported))]);
     let mut later = Vec::new();
     for selector in &deferred {
+        let line = selector.line;
+        let plain = |text| (line, text, format!("{:?}", selector.origin));
         let crate::selectors::AppSelectorValue::Exact(value) = &selector.value else {
-            later.push((selector.line, selector.display_value()));
+            later.push(plain(selector.display_value()));
             continue;
         };
         match resolve_deferred_import(value, &exports) {
             Some(found) if found.values.is_empty() => {
-                later.push((selector.line, format!("{{{}}}", found.raw)));
+                later.push(plain(format!("{{{}}}", found.raw)));
             }
-            Some(found) => {
-                let values = found.values.into_iter();
-                later.extend(values.map(|value| (selector.line, value.text)));
-            }
-            None => later.push((selector.line, value.clone())),
+            Some(found) => later.extend(
+                found
+                    .values
+                    .into_iter()
+                    .map(|value| (line, value.text, format!("{:?}", value.origin))),
+            ),
+            None => later.push(plain(value.clone())),
         }
     }
     later.sort();
-    assert_eq!(later, display(&direct));
+    let mut now: Vec<_> = direct
+        .iter()
+        .map(|selector| {
+            let origin = format!("{:?}", selector.origin);
+            (selector.line, selector.display_value(), origin)
+        })
+        .collect();
+    now.sort();
+    assert_eq!(later, now);
+    later
+}
+
+#[test]
+fn deferred_imports_resolve_to_what_reading_the_file_gives() {
+    let read: Vec<_> = read_both("mixed.tsx", "selectors.ts")
+        .into_iter()
+        .map(|(line, text, _)| (line, text))
+        .collect();
     assert_eq!(
-        later,
+        read,
         [
             (6, "imported-const".to_string()),
             (6, "local".to_string()),
@@ -272,7 +285,26 @@ fn deferred_imports_resolve_to_what_reading_the_file_gives() {
         ]
     );
     let bad = "\0no-mistakes-playwright-import:not-json";
-    assert!(resolve_deferred_import(bad, &exports).is_none());
+    assert!(resolve_deferred_import(bad, &HashMap::new()).is_none());
+}
+
+#[test]
+fn one_evaluation_is_one_function_called_with_equal_literals() {
+    let read = read_both("calls.tsx", "helpers.ts");
+    let origin = |line: usize| {
+        let found = read.iter().find(|(at, ..)| *at == line);
+        found.map(|(_, _, origin)| origin.as_str()).unwrap()
+    };
+    // The imported name, its aliases and the default export are one function.
+    for line in [10, 11, 12, 13] {
+        assert_eq!(origin(line), origin(9), "line {line}");
+    }
+    // Another argument or another function over the same helper is not.
+    for line in [14, 15, 16] {
+        assert_ne!(origin(line), origin(9), "line {line}");
+    }
+    assert_ne!(origin(15), origin(16));
+    assert!(origin(17).contains("=\\\"a\\\""), "{}", origin(17));
 }
 
 #[test]

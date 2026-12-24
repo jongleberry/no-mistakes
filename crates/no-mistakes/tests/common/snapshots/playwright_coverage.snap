@@ -382,6 +382,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "web/app/badges.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"seal-off\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "// Each helper is called here and in forms.tsx with the same literals.",
+          "target": "data-testid=seal-off"
+        },
+        {
+          "file": "web/app/badges.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"seal-on\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "// Each helper is called here and in forms.tsx with the same literals.",
+          "target": "data-testid=seal-on"
+        },
+        {
+          "file": "web/app/badges.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"stamp-off\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "// Each helper is called here and in forms.tsx with the same literals.",
+          "target": "data-testid=stamp-off"
+        },
+        {
+          "file": "web/app/badges.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"stamp-on\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "// Each helper is called here and in forms.tsx with the same literals.",
+          "target": "data-testid=stamp-on"
+        },
+        {
           "file": "web/app/forms.tsx",
           "line": 1,
           "message": "selector [data-testid=\"arrow-init\"] is not covered by a Playwright locator",
@@ -520,6 +552,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 1,
+          "message": "selector [data-testid=\"mark-off\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=mark-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"mark-on\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=mark-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
           "message": "selector [data-testid=\"member-init\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
           "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
@@ -616,6 +664,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 1,
+          "message": "selector [data-testid=\"seal-off\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=seal-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"seal-on\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=seal-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"shared-tone-off\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=shared-tone-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"shared-tone-on\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=shared-tone-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
           "message": "selector [data-testid=\"shared\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
           "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
@@ -636,6 +716,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-coverage",
           "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
           "target": "data-testid=size-small"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"stamp-off\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=stamp-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"stamp-on\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=stamp-on"
         },
         {
           "file": "web/app/forms.tsx",
@@ -680,6 +776,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 1,
+          "message": "selector [data-testid=\"door-closed\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
+          "target": "data-testid=door-closed"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"door-open\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
+          "target": "data-testid=door-open"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 1,
           "message": "selector [data-testid=\"edge-bottom\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
           "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
@@ -692,6 +804,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-coverage",
           "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
           "target": "data-testid=edge-top"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"far-door-closed\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
+          "target": "data-testid=far-door-closed"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"far-door-open\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
+          "target": "data-testid=far-door-open"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"far-slot-a\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
+          "target": "data-testid=far-slot-a"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"far-slot-b\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
+          "target": "data-testid=far-slot-b"
         },
         {
           "file": "web/app/silent.tsx",
@@ -758,11 +902,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "data-testid=pane-right"
         },
         {
+          "file": "web/app/silent.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"slot-a\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
+          "target": "data-testid=slot-a"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"slot-b\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
+          "target": "data-testid=slot-b"
+        },
+        {
           "file": "web/app/writes.tsx",
           "line": 1,
           "message": "selector [data-testid=\"any-other\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { TABLE } from \"./ids\";",
+          "sourceLine": "import { importedTone, TABLE } from \"./ids\";",
           "target": "data-testid=any-other"
         },
         {
@@ -770,7 +930,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "selector [data-testid=\"braceless-if\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { TABLE } from \"./ids\";",
+          "sourceLine": "import { importedTone, TABLE } from \"./ids\";",
           "target": "data-testid=braceless-if"
         },
         {
@@ -778,7 +938,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "selector [data-testid=\"callback-write\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { TABLE } from \"./ids\";",
+          "sourceLine": "import { importedTone, TABLE } from \"./ids\";",
           "target": "data-testid=callback-write"
         },
         {
@@ -786,7 +946,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "selector [data-testid=\"exported-other\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { TABLE } from \"./ids\";",
+          "sourceLine": "import { importedTone, TABLE } from \"./ids\";",
           "target": "data-testid=exported-other"
         },
         {
@@ -794,7 +954,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "selector [data-testid=\"mixed-branch\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { TABLE } from \"./ids\";",
+          "sourceLine": "import { importedTone, TABLE } from \"./ids\";",
           "target": "data-testid=mixed-branch"
         },
         {
@@ -802,8 +962,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "selector [data-testid=\"nullish-fallback\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { TABLE } from \"./ids\";",
+          "sourceLine": "import { importedTone, TABLE } from \"./ids\";",
           "target": "data-testid=nullish-fallback"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"shared-tone-off\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { importedTone, TABLE } from \"./ids\";",
+          "target": "data-testid=shared-tone-off"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"shared-tone-on\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { importedTone, TABLE } from \"./ids\";",
+          "target": "data-testid=shared-tone-on"
         }
       ],
       "skills": [

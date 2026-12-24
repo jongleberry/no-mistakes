@@ -329,8 +329,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "web/app/badges.tsx",
+          "line": 11,
+          "message": "selector [id=\"seal-off\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={sealId(true)} />",
+          "target": "id=seal-off"
+        },
+        {
+          "file": "web/app/badges.tsx",
+          "line": 11,
+          "message": "selector [id=\"seal-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={sealId(true)} />",
+          "target": "id=seal-on"
+        },
+        {
+          "file": "web/app/badges.tsx",
+          "line": 12,
+          "message": "selector [id=\"stamp-off\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={sealedStamp()} />",
+          "target": "id=stamp-off"
+        },
+        {
+          "file": "web/app/badges.tsx",
+          "line": 12,
+          "message": "selector [id=\"stamp-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={sealedStamp()} />",
+          "target": "id=stamp-on"
+        },
+        {
           "file": "web/app/forms.tsx",
-          "line": 114,
+          "line": 116,
           "message": "selector [id=\"row-closed\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={row} />",
@@ -338,7 +370,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 114,
+          "line": 116,
           "message": "selector [id=\"row-open\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={row} />",
@@ -346,7 +378,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 115,
+          "line": 117,
           "message": "selector [id=\"kind-a\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={kindId(kind)} />",
@@ -354,7 +386,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 115,
+          "line": 117,
           "message": "selector [id=\"kind-b\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={kindId(kind)} />",
@@ -362,7 +394,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 116,
+          "line": 118,
           "message": "selector [id=\"tab-fallback\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={tabId(\"title\")} />",
@@ -370,7 +402,103 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 28,
+          "line": 131,
+          "message": "selector [id=\"mark-off\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={onceMark()} />",
+          "target": "id=mark-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 131,
+          "message": "selector [id=\"mark-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={onceMark()} />",
+          "target": "id=mark-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 132,
+          "message": "selector [id=\"mark-off\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<a id={onceMark()} />",
+          "target": "id=mark-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 132,
+          "message": "selector [id=\"mark-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<a id={onceMark()} />",
+          "target": "id=mark-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 133,
+          "message": "selector [id=\"shared-tone-off\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={importedTone(true)} />",
+          "target": "id=shared-tone-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 133,
+          "message": "selector [id=\"shared-tone-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={importedTone(true)} />",
+          "target": "id=shared-tone-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 134,
+          "message": "selector [id=\"seal-off\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={aliasSeal(true)} />",
+          "target": "id=seal-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 134,
+          "message": "selector [id=\"seal-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={aliasSeal(true)} />",
+          "target": "id=seal-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 135,
+          "message": "selector [id=\"stamp-off\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={sealedStamp()} />",
+          "target": "id=stamp-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 135,
+          "message": "selector [id=\"stamp-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={sealedStamp()} />",
+          "target": "id=stamp-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 136,
+          "message": "selector [id=\"seal-off\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={seal(true)} />",
+          "target": "id=seal-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 136,
+          "message": "selector [id=\"seal-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={seal(true)} />",
+          "target": "id=seal-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 30,
           "message": "selector [id=\"shared\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={SHARED} />",
@@ -378,7 +506,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 29,
+          "line": 31,
           "message": "selector [id=\"component-const\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={inner} />",
@@ -386,7 +514,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 30,
+          "line": 32,
           "message": "selector [id=\"module-const\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={SAVE} />",
@@ -394,7 +522,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 31,
+          "line": 33,
           "message": "selector [id=\"helper-init\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={fromHelper} />",
@@ -402,7 +530,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 32,
+          "line": 34,
           "message": "selector [id=\"direct-helper\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={closeId()} />",
@@ -410,7 +538,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 33,
+          "line": 35,
           "message": "selector [id=\"imported-helper\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={importedId()} />",
@@ -418,7 +546,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 34,
+          "line": 36,
           "message": "selector [id=\"module-member\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={IDS.remove} />",
@@ -426,7 +554,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 35,
+          "line": 37,
           "message": "selector [id=\"quoted-member\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={IDS[\"quoted-key\"]} />",
@@ -434,7 +562,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 36,
+          "line": 38,
           "message": "selector [id=\"imported-member\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={SHARED_IDS.open} />",
@@ -442,7 +570,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 37,
+          "line": 39,
           "message": "selector [id=\"member-init\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={fromMember} />",
@@ -450,7 +578,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 38,
+          "line": 40,
           "message": "selector [id=\"arrow-init\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={fromArrow} />",
@@ -458,7 +586,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 39,
+          "line": 41,
           "message": "selector [id=\"computed-one\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={fromComputed} />",
@@ -466,7 +594,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 39,
+          "line": 41,
           "message": "selector [id=\"computed-two\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={fromComputed} />",
@@ -474,7 +602,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 40,
+          "line": 42,
           "message": "selector [id=\"direct-computed\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={DIRECT_KINDS[kind]} />",
@@ -482,7 +610,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 41,
+          "line": 43,
           "message": "selector [id=\"exported-later\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={LATER} />",
@@ -490,7 +618,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 42,
+          "line": 44,
           "message": "selector [id=\"ternary-off\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={big ? \"ternary-on\" : \"ternary-off\"} />",
@@ -498,7 +626,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 42,
+          "line": 44,
           "message": "selector [id=\"ternary-on\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={big ? \"ternary-on\" : \"ternary-off\"} />",
@@ -506,7 +634,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 43,
+          "line": 45,
           "message": "selector [id=\"else-branch\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={mode} />",
@@ -514,7 +642,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 43,
+          "line": 45,
           "message": "selector [id=\"if-branch\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={mode} />",
@@ -522,7 +650,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 44,
+          "line": 46,
           "message": "selector [id=\"outside-root\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={OUTSIDE} />",
@@ -530,7 +658,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 66,
+          "line": 68,
           "message": "selector [id=\"tone-off\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={toneId(on)} />",
@@ -538,7 +666,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 66,
+          "line": 68,
           "message": "selector [id=\"tone-on\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={toneId(on)} />",
@@ -546,7 +674,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 67,
+          "line": 69,
           "message": "selector [id=\"badge-on\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={badgeId(on)} />",
@@ -554,7 +682,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 68,
+          "line": 70,
           "message": "selector [id=\"parameterless-fallback\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={maybeId()} />",
@@ -562,7 +690,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 69,
+          "line": 71,
           "message": "selector [id=\"size-large\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={size} />",
@@ -570,7 +698,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 69,
+          "line": 71,
           "message": "selector [id=\"size-small\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={size} />",
@@ -578,7 +706,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 83,
+          "line": 85,
           "message": "selector [id=\"rank-rest\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={rank} />",
@@ -586,7 +714,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 83,
+          "line": 85,
           "message": "selector [id=\"rank-top\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={rank} />",
@@ -594,7 +722,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 84,
+          "line": 86,
           "message": "selector [id=\"rank-rest\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<a id={rank} />",
@@ -602,47 +730,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 84,
+          "line": 86,
           "message": "selector [id=\"rank-top\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<a id={rank} />",
           "target": "id=rank-top"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 85,
-          "message": "selector [id=\"mood-down\"] is duplicated; Playwright selectors must be unique",
-          "rule": "playwright-unique-html-ids",
-          "sourceLine": "<button id={moodId(true)} />",
-          "target": "id=mood-down"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 85,
-          "message": "selector [id=\"mood-up\"] is duplicated; Playwright selectors must be unique",
-          "rule": "playwright-unique-html-ids",
-          "sourceLine": "<button id={moodId(true)} />",
-          "target": "id=mood-up"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 86,
-          "message": "selector [id=\"mood-down\"] is duplicated; Playwright selectors must be unique",
-          "rule": "playwright-unique-html-ids",
-          "sourceLine": "<a id={moodId(true)} />",
-          "target": "id=mood-down"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 86,
-          "message": "selector [id=\"mood-up\"] is duplicated; Playwright selectors must be unique",
-          "rule": "playwright-unique-html-ids",
-          "sourceLine": "<a id={moodId(true)} />",
-          "target": "id=mood-up"
         },
         {
           "file": "web/app/forms.tsx",
           "line": 87,
+          "message": "selector [id=\"mood-down\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={moodId(true)} />",
+          "target": "id=mood-down"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 87,
+          "message": "selector [id=\"mood-up\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={moodId(true)} />",
+          "target": "id=mood-up"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 88,
+          "message": "selector [id=\"mood-down\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<a id={moodId(true)} />",
+          "target": "id=mood-down"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 88,
+          "message": "selector [id=\"mood-up\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<a id={moodId(true)} />",
+          "target": "id=mood-up"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 89,
           "message": "selector [id=\"imported-rank-rest\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={imported} />",
@@ -650,7 +778,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 87,
+          "line": 89,
           "message": "selector [id=\"imported-rank-top\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={imported} />",
@@ -658,7 +786,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 88,
+          "line": 90,
           "message": "selector [id=\"imported-rank-rest\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<a id={imported} />",
@@ -666,7 +794,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 88,
+          "line": 90,
           "message": "selector [id=\"imported-rank-top\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<a id={imported} />",
@@ -1015,6 +1143,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id={TABLE[kind]} />",
           "target": "id=exported-other"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 43,
+          "message": "selector [id=\"shared-tone-off\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={importedTone(true)} />",
+          "target": "id=shared-tone-off"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 43,
+          "message": "selector [id=\"shared-tone-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<button id={importedTone(true)} />",
+          "target": "id=shared-tone-on"
         }
       ],
       "skills": [

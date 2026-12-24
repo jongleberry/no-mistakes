@@ -1,5 +1,7 @@
 import { importedCard, importedCurrent, MAP, PROP_NAMED } from "./ids";
 import { importedFlag, IMPORTED_PANES } from "./ids";
+import { importedOpenDoor, importedClosedDoor } from "./ids";
+import { importedHeadSlot, importedFootSlot } from "./ids";
 import { cardSlug } from "./slug";
 
 const WRITTEN = { save: "written-map" };
@@ -114,6 +116,29 @@ export function Edges() {
     <form>
       <button id={first} />
       <button id={second} />
+    </form>
+  );
+}
+
+// Two helpers over one helper or map are two evaluations, even with equal literals.
+const doorId = (open: boolean) => (open ? "door-open" : "door-closed");
+const openDoor = () => doorId(true);
+const closedDoor = () => doorId(false);
+const SLOTS = { a: "slot-a", b: "slot-b" };
+const headSlot = (key: "a" | "b") => SLOTS[key];
+const footSlot = (key: "a" | "b") => SLOTS[key === "a" ? "b" : "a"];
+
+export function Wrappers() {
+  return (
+    <form>
+      <button id={openDoor()} />
+      <button id={closedDoor()} />
+      <button id={headSlot("a")} />
+      <button id={footSlot("a")} />
+      <button id={importedOpenDoor()} />
+      <button id={importedClosedDoor()} />
+      <button id={importedHeadSlot("a")} />
+      <button id={importedFootSlot("a")} />
     </form>
   );
 }

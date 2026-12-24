@@ -1,4 +1,4 @@
-import { TABLE } from "./ids";
+import { importedTone, TABLE } from "./ids";
 
 const ANY = { save: "any-member", other: "any-other" };
 ANY.save = window.name;
@@ -40,6 +40,7 @@ export function Computed({ kind }: { kind: "save" | "other" }) {
     <form>
       <button id={ANY[kind]} />
       <button id={TABLE[kind]} />
+      <button id={importedTone(true)} />
     </form>
   );
 }

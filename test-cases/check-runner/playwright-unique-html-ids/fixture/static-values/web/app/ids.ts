@@ -22,3 +22,12 @@ export const IMPORTED_PANES = { left: "imported-pane-left", right: "imported-pan
 export function importedRank(top: boolean) {
   return top ? "imported-rank-top" : "imported-rank-rest";
 }
+
+const farDoorId = (open: boolean) => (open ? "far-door-open" : "far-door-closed");
+export const importedOpenDoor = () => farDoorId(true);
+export const importedClosedDoor = () => farDoorId(false);
+const FAR_SLOTS = { a: "far-slot-a", b: "far-slot-b" };
+export const importedHeadSlot = (key: "a" | "b") => FAR_SLOTS[key];
+export const importedFootSlot = (key: "a" | "b") => FAR_SLOTS[key === "a" ? "b" : "a"];
+
+export const importedTone = (on: boolean) => (on ? "shared-tone-on" : "shared-tone-off");

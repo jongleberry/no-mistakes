@@ -125,10 +125,11 @@ fn placed(found: &StaticValue, marker: &StaticValue) -> StaticValue {
             Some(origin) => Some(origin.source.clone()),
             None => None,
         };
-        value.origin = source.map(|source| Origin {
-            source,
-            site: at.site.clone(),
-        });
+        // A call with literal arguments waits for the name of the imported
+        // function, which the found value has as its site.
+        let declarer = value.origin.as_ref().filter(|_| at.site.starts_with('='));
+        let site = declarer.map_or_else(String::new, |origin| origin.site.clone()) + &at.site;
+        value.origin = source.map(|source| Origin { source, site });
     }
     value
 }

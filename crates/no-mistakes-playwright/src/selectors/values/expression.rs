@@ -1,5 +1,5 @@
 use super::leaves::literal_leaves;
-use super::origin::evaluated;
+use super::origin::{evaluated, literals};
 use super::{Access, Resolver, StaticValue};
 use oxc_ast::ast::{
     CallExpression, ChainElement, ComputedMemberExpression, Expression, IdentifierReference,
@@ -42,12 +42,7 @@ impl<'a> Resolver<'_, 'a> {
         access: &Access,
     ) -> Vec<StaticValue> {
         // Building the symbols is what fills `reference_id`.
-        let scoping = self.file.semantic().scoping();
-        let symbol = identifier
-            .reference_id
-            .get()
-            .and_then(|reference| scoping.get_reference(reference).symbol_id());
-        match symbol {
+        match self.symbol_of(identifier) {
             Some(symbol) => self.symbol(symbol, access),
             None if identifier.name == "undefined" => Vec::new(),
             None => self.unread(),
@@ -118,7 +113,8 @@ impl<'a> Resolver<'_, 'a> {
         let mut values = self.member(&member.object, Access::Members);
         if let Expression::Identifier(map) = unwrap(&member.object) {
             let source = self.binding_of(map);
-            evaluated(&mut values, &source, &self.file.place(member.span.start));
+            let site = self.file.place(member.span.start);
+            evaluated(&mut values, &source, |_| site.clone());
         }
         values
     }
@@ -127,8 +123,22 @@ impl<'a> Resolver<'_, 'a> {
         match unwrap(&call.callee) {
             Expression::Identifier(identifier) => {
                 let mut values = self.identifier(identifier, &Access::Call);
-                let source = self.binding_of(identifier);
-                evaluated(&mut values, &source, &self.call_site(call));
+                let function = self.binding_of(identifier);
+                match literals(call) {
+                    // An imported function is named by the file that declares it.
+                    Some(arguments) => evaluated(&mut values, &function, |declarer| {
+                        let name = if function.is_empty() {
+                            declarer
+                        } else {
+                            &function
+                        };
+                        format!("{name}={arguments}")
+                    }),
+                    None => {
+                        let site = self.file.place(call.span.start);
+                        evaluated(&mut values, &function, |_| site.clone());
+                    }
+                }
                 values
             }
             _ => self.unread(),

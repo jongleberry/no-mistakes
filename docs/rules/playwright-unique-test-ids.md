@@ -79,9 +79,9 @@ A selector counts when its value can be read from the source without running it:
 A function or a computed read that can give several strings may give a
 different one each time, so the unique-selector rules do not count two of its
 evaluations against each other. One evaluation used twice (`const id =
-toneId(on)` on two elements) still counts, and so do calls whose arguments are
-all the same literals. Such a string also counts against a literal or any other
-source. Coverage counts every string.
+toneId(on)` on two elements) still counts, and so do calls of the same
+function whose arguments are all the same literals. Such a string also counts
+against a literal or any other source. Coverage counts every string.
 
 Only relative import paths are followed, not tsconfig aliases, packages, or
 `export ... from`. Names are resolved by scope, so a prop or parameter that

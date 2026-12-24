@@ -1,11 +1,13 @@
 //! Where one of several possible strings came from. Two calls of one helper, or
 //! two reads of one map, say nothing about each other.
 
+use super::expression::unwrap;
 use super::imports::PENDING_PREFIX;
 use super::{Resolver, StaticValue};
 use no_mistakes_ts_analysis::playwright_selectors::Origin;
 use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_ast::ast::{Argument, CallExpression, IdentifierReference};
+use oxc_ast::ast::{Argument, CallExpression, Expression, IdentifierReference};
+use oxc_ast::AstKind;
 use oxc_syntax::symbol::SymbolId;
 
 /// Keeps the first of each string. A plain read of a string, or a second source
@@ -35,18 +37,20 @@ pub(super) fn is_pending(value: &StaticValue) -> bool {
     value.text.starts_with(PENDING_PREFIX)
 }
 
-/// Marks the results of one evaluation at `site`. One possible string stays
-/// plain; a deferred import waits for its file to say how many there are.
-pub(super) fn evaluated(values: &mut [StaticValue], source: &str, site: &str) {
+/// Marks the results of one evaluation. One possible string stays plain; a
+/// deferred import waits for its file to say how many there are. `site` is
+/// given the site a value already has, which for what an import gives names
+/// the function that declares it.
+pub(super) fn evaluated(values: &mut [StaticValue], source: &str, site: impl Fn(&str) -> String) {
     let several = values.len() > 1;
     for value in values {
         let pending = is_pending(value);
         match &mut value.origin {
-            Some(origin) => origin.site = site.to_string(),
+            Some(origin) => origin.site = site(&origin.site),
             None if several || pending => {
                 value.origin = Some(Origin {
                     source: if several { source } else { "" }.to_string(),
-                    site: site.to_string(),
+                    site: site(""),
                 });
             }
             None => {}
@@ -78,29 +82,54 @@ impl<'a> Resolver<'_, 'a> {
         self.file.place(offset)
     }
 
-    pub(super) fn binding_of(&mut self, identifier: &IdentifierReference<'a>) -> String {
+    pub(super) fn symbol_of(&self, identifier: &IdentifierReference<'a>) -> Option<SymbolId> {
         let scoping = self.file.semantic().scoping();
-        identifier
-            .reference_id
-            .get()
-            .and_then(|reference| scoping.get_reference(reference).symbol_id())
-            .map_or_else(String::new, |symbol| self.binding(symbol))
+        let reference = identifier.reference_id.get()?;
+        scoping.get_reference(reference).symbol_id()
     }
 
-    /// Calls whose arguments are all equal literals are one evaluation,
-    /// wherever they are written.
-    pub(super) fn call_site(&self, call: &CallExpression<'a>) -> String {
-        let literals: Option<Vec<String>> = call.arguments.iter().map(literal).collect();
-        match literals {
-            Some(literals) => format!("={}", literals.join(",")),
-            None => self.file.place(call.span.start),
+    /// The binding a name stands for, through `const A = B`. An import is
+    /// declared in another file, so it has none here: its values name it.
+    pub(super) fn declared(&self, mut symbol: SymbolId) -> Option<String> {
+        let mut seen = Vec::new();
+        while !seen.contains(&symbol) {
+            seen.push(symbol);
+            let semantic = self.file.semantic();
+            let declaration = semantic.scoping().symbol_declaration(symbol);
+            if matches!(
+                semantic.nodes().kind(declaration),
+                AstKind::ImportSpecifier(_) | AstKind::ImportDefaultSpecifier(_)
+            ) {
+                return None;
+            }
+            match self.initializer(declaration, symbol).map(unwrap) {
+                Some(Expression::Identifier(next)) => match self.symbol_of(next) {
+                    Some(next) => symbol = next,
+                    None => break,
+                },
+                _ => break,
+            }
         }
+        Some(self.binding(symbol))
     }
+
+    pub(super) fn binding_of(&mut self, identifier: &IdentifierReference<'a>) -> String {
+        self.symbol_of(identifier)
+            .and_then(|symbol| self.declared(symbol))
+            .unwrap_or_default()
+    }
+}
+
+/// The arguments of a call, when every one is a literal. The same function
+/// called with equal ones is the same evaluation, wherever it is written.
+pub(super) fn literals(call: &CallExpression<'_>) -> Option<String> {
+    let literals: Option<Vec<String>> = call.arguments.iter().map(literal).collect();
+    literals.map(|literals| literals.join(","))
 }
 
 fn literal(argument: &Argument<'_>) -> Option<String> {
     Some(match argument {
-        Argument::StringLiteral(literal) => format!("{:?}", literal.value.as_str()),
+        Argument::StringLiteral(literal) => format!("{:?}", literal.value),
         Argument::NumericLiteral(literal) => literal.value.to_string(),
         Argument::BooleanLiteral(literal) => literal.value.to_string(),
         Argument::NullLiteral(_) => "null".to_string(),

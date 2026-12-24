@@ -53,25 +53,6 @@ review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
 
-### Playwright selector rules read more values
-
-With the same configuration, `no-mistakes check` can now exit 1 where it
-previously exited 0, and it can stop reporting a finding it reported before.
-This affects [`playwright-coverage`](rules/playwright-coverage.md),
-[`playwright-unique-test-ids`](rules/playwright-unique-test-ids.md) and
-[`playwright-unique-html-ids`](rules/playwright-unique-html-ids.md).
-
-The rules now also read a constant at the top of a file, a member of an object
-map, a direct call of a helper and a name exported with `export { NAME }`.
-
-They no longer read a name at the top of a module that something writes, or a
-call of a helper with parameters that can return something unreadable. A name
-is now resolved by its scope, so a prop or parameter is no longer read as a
-constant of the same name.
-
-Review new findings as you would any duplicate or uncovered selector. A
-baseline keyed on a target such as `{makeId()}` needs updating.
-
 ## Checks that can start reporting
 
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
@@ -110,6 +91,17 @@ baseline keyed on a target such as `{makeId()}` needs updating.
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- [Playwright coverage](rules/playwright-coverage.md),
+  [unique test ids](rules/playwright-unique-test-ids.md) and
+  [unique HTML ids](rules/playwright-unique-html-ids.md) now also read a
+  constant at the top of a file, a member of an object map, a direct call of a
+  helper and a name exported with `export { NAME }`. They no longer read a name
+  at the top of a module that something writes, a call of a helper with
+  parameters that can return something unreadable, or a constant that a prop or
+  parameter of the same name shadows. A baseline keyed on a target such as
+  `{makeId()}` needs updating. The
+  [saved example](../test-cases/check-runner/playwright-unique-test-ids/fixture/static-values)
+  shows values that are reported and values that stay quiet.
 
 ## Migration notes
 

@@ -58,7 +58,10 @@ pub fn collect_static_export_values(file: &FileValues<'_>) -> StaticExportValues
                             .as_expression()
                             .map_or_else(StaticExport::default, |value| {
                                 let mut export = resolver.export_value(value);
-                                resolver.name_results(&mut export, offset);
+                                // `export default NAME` keeps the name of `NAME`.
+                                if !matches!(unwrap(value), Expression::Identifier(_)) {
+                                    resolver.name_results(&mut export, offset);
+                                }
                                 export
                             })
                     }
@@ -71,6 +74,12 @@ pub fn collect_static_export_values(file: &FileValues<'_>) -> StaticExportValues
     facts
 }
 
+fn name(export: &mut StaticExport, binding: &str) {
+    for values in [&mut export.returns, &mut export.all_members] {
+        evaluated(values, binding, |_| binding.to_string());
+    }
+}
+
 impl<'a> Resolver<'_, 'a> {
     fn export_function(&mut self, function: &Function<'a>, offset: u32) -> StaticExport {
         let mut export = StaticExport {
@@ -81,13 +90,11 @@ impl<'a> Resolver<'_, 'a> {
         export
     }
 
-    /// Says which helper or map several strings came from, so that an importer
-    /// tells them from the same strings of another. The importer adds where it
-    /// evaluated them.
+    /// Says which function or map several strings came from, so that an
+    /// importer tells them from the same strings of another. The function is
+    /// also the site until the importer says where it evaluated them.
     fn name_results(&self, export: &mut StaticExport, offset: u32) {
-        let source = self.file.place(offset);
-        evaluated(&mut export.returns, &source, "");
-        evaluated(&mut export.all_members, &source, "");
+        name(export, &self.file.place(offset));
     }
 
     fn export_variables(
@@ -137,9 +144,10 @@ impl<'a> Resolver<'_, 'a> {
             all_members,
             returns,
         };
-        let source = self.binding(symbol);
-        evaluated(&mut export.returns, &source, "");
-        evaluated(&mut export.all_members, &source, "");
+        // Nothing is followed into another file, so a re-export has no values.
+        if let Some(binding) = self.declared(symbol) {
+            name(&mut export, &binding);
+        }
         export
     }
 

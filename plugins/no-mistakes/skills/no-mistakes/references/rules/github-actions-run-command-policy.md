@@ -111,10 +111,25 @@ arguments are still inspected.
 
 Commands are found where the shell runs them:
 
+- An escaped quote is a literal character. In `echo it\'s done` no quote opens,
+  and `\"` does not close a `"…"` string. Inside `'…'` a backslash is literal,
+  and `\\` escapes only the backslash, so the quote after it counts. A step for
+  PowerShell, `cmd` or a runner that may be Windows (with no `shell`, a
+  `runs-on` that names Windows or is an expression) is the exception: there `\"`
+  is a backslash and a quote, as in `"C:\tools\"`.
+- A `-c` script in `"…"` whose every expansion sits between escaped quotes, as
+  in `sh -c "echo \"a $X\" && ls"`, is read: its commands are written out. An
+  expansion anywhere else in it, as in `sh -c "echo $X"`, leaves the script
+  dynamic. With both, as in `sh -c "cd \"$DIR\" && npm publish --tag $TAG"`, the
+  script is reported as dynamic and its written commands are checked as well.
+  Under `requireWrapper` such a shell is still one that cannot be read.
 - The first command of a function body written on the definition's line
   (`name() { x; }`, `name () (x)`, `function name { x; }`) is checked like a
   body on its own lines, whether or not the function is called. The header runs
   nothing, so `tar() { :; }` is not a `tar` command.
+- A command on the line of its `case` pattern (`a) x ;;`) is checked like one on
+  its own line. The pattern runs nothing, so `tar) …`, `x|tar) …` and
+  `"$WANTED") …` are not commands; `$(…)` in a pattern runs and is checked.
 - `$(…)` and backticks in an unquoted here-document are checked. A quoted
   delimiter (`<<'EOF'`, `<<\EOF`) and `\$(` are literal. A substitution there
   that never closes is recorded as a diagnostic.
@@ -247,7 +262,8 @@ The first token of an `except` entry is a basename; a path is an options error.
 `sudo`, `xargs` or `bash` still reports what they are given. An entry for any
 other command covers what that command starts, such as `find -exec`.
 
-The rule reads every `run` step as Bash, whatever its `shell`. Suppress or
+The rule reads every `run` step as Bash, whatever its `shell`, except for `\`
+before a quote (above). Suppress or
 narrow past steps written for PowerShell, Python or another language.
 
 ### With `commands`

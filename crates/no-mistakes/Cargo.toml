@@ -89,7 +89,7 @@ is-terminal = "0.4"
 jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
 memchr = "2"
 # Merman 0.8 requires explicit diagram selection; validation supports every family.
-merman-analysis = { version = "=0.12.4", optional = true, features = ["all-diagrams"] }
+merman-analysis = { version = "=0.12.5", optional = true, features = ["all-diagrams"] }
 no-mistakes-ts-facts = { workspace = true, features = ["keyset-sql"] }
 no-mistakes-ts-analysis = { workspace = true }
 num_cpus = "1.16"

@@ -1,0 +1,42 @@
+name: setup
+on: push
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Configuring git" && git config user.name bot
+      - run: >
+          git config
+          user.email bot@example.com
+      - run: "echo \"Configuring git\"; git config user.name bot"
+      - run: |
+          echo "for ${{ github.actor }}"
+          bash -c 'git config user.name bot'
+      - run: |
+          node -e "git('config', 'user.name', 'bot')"
+      - run: |
+          node <<'EOF'
+          execFileSync('git', ['config', 'user.email', 'bot@example.com'])
+          EOF
+      - shell: pwsh
+        run: git config user.name bot
+      - uses: actions/github-script@v7
+        with:
+          script: git('config', 'user.name', 'bot')
+  windows:
+    runs-on: windows-latest
+    steps:
+      - run: git config user.name bot
+  windows-labels:
+    runs-on:
+      group: builders
+      labels: [self-hosted, windows]
+    steps:
+      - run: git config user.name bot
+  pwsh-default:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - run: git config user.name bot

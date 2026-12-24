@@ -69,7 +69,8 @@ Opaque macro arguments follow the rule's unanalyzable policy at their source
 location. Other functions in the file still receive scores. Macro expansions
 are outside the analysis.
 
-Legacy functions can keep a higher ceiling in `baselineFile`.
+Legacy functions can keep a higher ceiling in `baselineFile`. An entry for a
+deleted file is reported, because it would apply again to a new file at that path.
 
 ## Valid example
 

@@ -1,3 +1,4 @@
+pub(crate) use crate::shell_escapes::{push_ansi_c, push_double_quoted, push_unquoted};
 use tree_sitter::{Node, Parser, Tree};
 
 pub(super) fn strip_comments(script: &str) -> Vec<&str> {
@@ -125,56 +126,6 @@ fn decode_double_quoted(script: &str, node: Node<'_>, out: &mut String) {
         } else {
             out.push_str(&script[child.byte_range()]);
         }
-    }
-}
-
-pub(crate) fn push_unquoted(raw: &str, out: &mut String) {
-    let mut chars = raw.chars();
-    while let Some(ch) = chars.next() {
-        if ch == '\\' {
-            if let Some(next) = chars.next() {
-                out.push(next);
-            }
-        } else {
-            out.push(ch);
-        }
-    }
-}
-
-pub(crate) fn push_double_quoted(raw: &str, out: &mut String) {
-    let mut chars = raw.chars();
-    while let Some(ch) = chars.next() {
-        if ch != '\\' {
-            out.push(ch);
-            continue;
-        }
-        let Some(next) = chars.next() else { break };
-        if next == '\n' {
-            continue;
-        }
-        if !matches!(next, '$' | '`' | '"' | '\\') {
-            out.push('\\');
-        }
-        out.push(next);
-    }
-}
-
-pub(crate) fn push_ansi_c(raw: &str, out: &mut String) {
-    let inner = raw
-        .strip_prefix("$'")
-        .and_then(|rest| rest.strip_suffix('\''))
-        .unwrap_or(raw);
-    let mut chars = inner.chars();
-    while let Some(ch) = chars.next() {
-        if ch != '\\' {
-            out.push(ch);
-            continue;
-        }
-        let Some(next) = chars.next() else { break };
-        if !matches!(next, '\\' | '\'' | '"') {
-            out.push('\\');
-        }
-        out.push(next);
     }
 }
 

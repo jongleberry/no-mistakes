@@ -40,7 +40,7 @@ pub(super) fn sites(
                 file: site.file,
                 line: Some(site.line),
                 fingerprint: site.fingerprint,
-                legacy_fingerprints: Vec::new(),
+                legacy_fingerprints: site.legacy_fingerprints,
                 exemption: site.exemption,
                 message: site.uncertain.then(|| "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.".to_owned()),
             }),

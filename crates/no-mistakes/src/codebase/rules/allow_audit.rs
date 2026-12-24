@@ -8,6 +8,8 @@ use std::path::Path;
 
 mod baseline_scope;
 pub(crate) use baseline_scope::baseline_profiles;
+mod deleted_rows;
+pub(crate) use deleted_rows::DeletedRows;
 mod exceptions;
 mod exclusions;
 pub use exclusions::findings as unused_exclusions;
@@ -33,6 +35,7 @@ pub(crate) struct AllowAudit {
     option: String,
     missing: Option<MissingFiles>,
     mapping: bool,
+    in_baseline: bool,
     policy: DisableDirectivePolicy,
     policies: UnusedAllowPolicies,
     baseline_profile: Option<String>,
@@ -59,6 +62,7 @@ impl AllowAudit {
         Self {
             usage: AllowUsage::new(count),
             missing: None,
+            in_baseline: false,
             mapping: rule
                 .options
                 .get(option)
@@ -104,6 +108,13 @@ impl AllowAudit {
         audit
     }
 
+    /// Report the entries where they are written: in a committed baseline file.
+    pub(crate) fn in_baseline(mut self, root: &Path, file: &str, sources: &SourceStore) -> Self {
+        self.anchor = ConfigAnchor::baseline(root, file, sources);
+        self.in_baseline = true;
+        self
+    }
+
     pub(crate) fn reports_unused(&self) -> bool {
         self.policy != DisableDirectivePolicy::Ignore
     }
@@ -118,6 +129,12 @@ impl AllowAudit {
             .is_some_and(|scope| scope.includes_path(path))
     }
 
+    pub(crate) fn is_missing(&self, file: &str) -> bool {
+        self.missing
+            .as_ref()
+            .is_some_and(|scope| scope.contains(file))
+    }
+
     pub(crate) fn finish_files(
         &self,
         eligible: impl Fn(usize) -> bool,
@@ -125,13 +142,7 @@ impl AllowAudit {
         selector: impl Fn(usize) -> String,
     ) -> Vec<RuleFinding> {
         self.finish(
-            |index| {
-                eligible(index)
-                    || self
-                        .missing
-                        .as_ref()
-                        .is_some_and(|scope| scope.contains(&file(index)))
-            },
+            |index| eligible(index) || self.is_missing(&file(index)),
             selector,
         )
     }
@@ -149,7 +160,9 @@ impl AllowAudit {
             .filter(|index| eligible(*index))
             .map(|index| {
                 let selector = selector(index);
-                let line = if self.mapping {
+                let line = if self.in_baseline {
+                    self.anchor.row_line("entries", index)
+                } else if self.mapping {
                     self.anchor.option_key_line(&self.option, &selector)
                 } else {
                     self.anchor.option_item_line(&self.option, index)

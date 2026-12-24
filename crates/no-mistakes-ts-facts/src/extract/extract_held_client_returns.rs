@@ -1,4 +1,6 @@
-use crate::extract::extract_held_client_helpers::{collect_awaited_calls, promise_combinator};
+use crate::extract::extract_held_client_awaited_calls::{
+    collect_awaited_calls, promise_combinator,
+};
 use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{CallExpression, Expression, VariableDeclarator};
 
@@ -62,14 +64,19 @@ impl<'a> Returns<'a> {
         }
     }
 
-    pub(super) fn record(&mut self, value: &Expression<'a>, global: bool, at: u32) {
+    pub(super) fn record(
+        &mut self,
+        value: &Expression<'a>,
+        global: bool,
+        at: u32,
+        produced: &mut FxHashSet<Call>,
+    ) {
+        let global = global && self.lookup("Promise").is_none();
         let mut calls = FxHashSet::default();
-        self.adopt(
-            value,
-            global && self.lookup("Promise").is_none(),
-            false,
-            &mut calls,
-        );
+        // A call written in the `return` is a producer too, not only a saved one.
+        collect_awaited_calls(value, global, &mut calls);
+        produced.extend(&calls);
+        self.adopt(value, global, false, &mut calls);
         for call in calls {
             self.sites.entry(call).or_default().push(at);
         }

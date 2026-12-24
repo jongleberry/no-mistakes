@@ -5,20 +5,44 @@
 ### `resolve-check` can exit 1 for a missing worker script
 
 `resolve-check` now checks each literal `new URL("./file", import.meta.url)`.
-When the script of a `Worker` or `SharedWorker` does not exist, the URL is
-`unresolved` and the command exits 1 where it exited 0. `resolveCheck()` and
-the `resolveCheckDependencies` report return `allResolve: false`. Correct the
-path or restore the script. Any other missing URL target is `unknown` and does
-not fail.
+When it is written inside the call of a `Worker` or `SharedWorker` constructor
+and the script does not exist, the URL is `unresolved` and the command exits 1
+where it exited 0. `resolveCheck()` and the `resolveCheckDependencies` report
+return `allResolve: false`. Correct the path or restore the script.
 
-The same URLs are now `resource` edges in the graph, so
-[`forbidden-dependencies`](rules/forbidden-dependencies.md) can report a path
-through one, and `check` can fail, also when nothing calls the function that
-holds the URL. This affects an entry without `relationships`, which follows
-every edge, and one that lists `resource`. Remove the reference, or set
-`relationships` to the edges that the entry is about. An entry that includes
-`import` can also report a path through a literal `require()` in a callback, a
-class method or a function that nothing calls.
+Any other missing URL target is `unknown` and does not fail. That includes a
+worker URL that is stored first, as in
+`const url = new URL("./gone.worker.ts", import.meta.url); new Worker(url)`. A
+URL passed to a recognized file read or glob has no row, so a missing file there
+is not reported.
+
+### Nested tsconfig files now decide imports in graph queries
+
+`dependencies`, `dependents`, `related` and `tests plan` now resolve each file
+with the nearest `tsconfig.json` or `jsconfig.json` that covers it, also when
+nothing refers to that config. Before, a nested config counted only in a
+workspace package, in the folder of a configured test runner, or through
+`references`. Without a change in your configuration:
+
+- **Links can appear or disappear.** An alias of a nested config is now a link
+  to a file. A link that resolved through the root config is gone when a nearer
+  config has no such alias, or points it to another file. `tests plan` can then
+  select other tests.
+- **New diagnostics can appear.** A report can name a nested config that cannot
+  be read or extended, or a folder whose configs leave a file undecided
+  (`diagnostics`, or `warnings` in `tests plan`). A batched report of
+  `analyzeProject()` names the same problems as its separate call. These
+  diagnostics do not change the exit code.
+- **Plans for native runners lose some warnings.** A plan for a framework that
+  does not run JavaScript, such as `go` or `swift`, names a tsconfig problem only
+  when its tests reach a TypeScript or JavaScript file, or when project `routes`
+  cover one. A `cargo` plan names none.
+
+`tsconfig_provenance` in a JSON report shows the config that each requested file
+uses. To get a lost link back, declare the alias in the nested config, or extend
+the config that has it. To force one resolver for the whole request, pass
+`--tsconfig <file>` (`tsconfig` in the Node API). See
+[monorepo resolution](../plugins/no-mistakes/skills/no-mistakes/references/monorepo-resolution.md).
 
 ### Rule entries that never run and invalid options stop the run
 
@@ -111,6 +135,24 @@ lock: a helper that starts a transaction callback is now followed when an option
 beside `query` is a template, a call or a spread, as in
 ``transaction({ query, label: `job ${id}` }, async (tx) => { ... })``. Review the
 lock and add it to the baseline.
+
+### `${configDir}` in `paths` is read for the loaded config
+
+`no-mistakes queues check` and `no-mistakes check` can now exit 1 where they
+previously exited 0. An alias with
+[`${configDir}`](ast-analysis.md#module-graphs) in a shared base config, or in
+a config passed with `--tsconfig`, had no edge. The same applies to
+`import.meta.glob` aliases under `baseUrl`. These imports are followed now, so
+a check can report what was behind them and test plans can select more tests.
+Server routes mounted through such an import get their mount prefix.
+
+`files`, `include` and `exclude` of a shared base now start at the package too.
+A shared file can move from the root config to a package's config, and its
+aliases then name other files.
+
+Fix the new findings, or review them into the baseline where the check has one.
+The [saved example](../test-cases/server-ast-routes/config-dir-alias/fixture/shared)
+gets a route prefix and an unmatched queue producer.
 
 ### One file that does not parse can reject a batch with `check`
 
@@ -223,7 +265,9 @@ exits 2. A plan reports these gaps:
   it in `tests.jest.configs`. See the
   [saved example](../fixtures/test-plan/jest-project-forms/nested-projects-lost).
 - An inline project's `rootDir`, relative or `<rootDir>/…`, names no folder with
-  a file. Correct the path or remove the project. See the
+  a file. Correct the path or remove the project. A `rootDir` that names a
+  [file](../fixtures/test-plan/jest-project-forms/root-dir-file) is such a gap
+  too. See the
   [relative](../fixtures/test-plan/jest-project-forms/missing-root-dir) and
   [`<rootDir>`](../fixtures/test-plan/jest-project-forms/missing-root-dir-token)
   examples.
@@ -232,8 +276,24 @@ exits 2. A plan reports these gaps:
   root. Remove `projects` from it. See the
   [saved example](../fixtures/test-plan/jest-project-forms/lone-own-folder-in-package).
 
+### A repeated name no longer links two Rust or Go packages
+
+[`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited
+0. This affects repositories with several Rust or Go packages that repeat a
+name. A shared name no longer links two packages that cannot use each other, so
+an export that only such a link kept alive is now reported. A few forms that use
+a name are not read, such as an `include!` inside a `macro_rules!` body, and can
+make a used export look dead.
+
+When you upgrade: remove the export. Keep it when its use is one of the forms
+that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
+
 ## Checks that can start reporting
 
+- `forbidden-dependencies` can newly report a Go import. A configured folder
+  below a parent `go.mod` and a vendored package now have an import path, and a
+  blank or other import now reaches a folder without `go.mod` by the end of its
+  path, as a use of its names already did.
 - [Git identity writes](rules/no-git-identity-mutation.md) after `&&`, `||`,
   `;` or `|`, inside `$(…)` and in folded `run` steps can now be reported.
   `echo "x" && git config user.name bot` used to pass. Fix the script or
@@ -306,6 +366,21 @@ exits 2. A plan reports these gaps:
   edges when `relationships` is omitted, so it can now fail on a file that a
   program is started with, for example `spawn("node", ["server/job.mjs"])`.
   Removed `process` edges can also make a finding go away.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) can now report a
+  path through more module references, so `check` can fail. An entry without
+  `relationships` follows all of them; an entry with `relationships` follows the
+  ones that it lists:
+  - `resource`: a literal `new URL("./file", import.meta.url)`, also when nothing
+    calls the function that holds it.
+  - `import` or `import-require`: a literal `require()` in a callback, a class
+    method or a function that nothing calls, and `import x = require("./file")`,
+    also at the top level of a module.
+  - `import` or `import-type`: `import type x = require("./file")`, unless
+    `includeTypeImports` is `false`.
+
+  Remove the reference, or set `relationships` to the edges that the entry is
+  about. The saved examples show [the URLs](../test-cases/codebase-analysis/module-url-references/fixture/src)
+  and [the `require()` forms](../test-cases/codebase-analysis/literal-require-scopes/fixture/src).
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary
@@ -323,16 +398,40 @@ exits 2. A plan reports these gaps:
   nothing calls stays quiet. A test plan that reaches the file can now report
   `dynamic-resource-path`, `dynamic-resource-pattern`, `dynamic-resource-cwd`
   or `unsupported-resource-pattern` for a read in such a callback.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) follows
+  [`route` edges](graph-edges.md) when `relationships` is omitted, so it can
+  now report a path through a navigation in an inline handler, `try`,
+  `switch`, a loop or a similar place. An awaited `fetch("/api/x")` now also
+  gives a `route` edge, and backend route registrations are read in the same
+  places. [`server contracts`](cli/server-contracts.md) can list more client references
+  and mismatches. `app.get("env")` no longer counts as a route. Test plans can
+  select more tests through the new `route` edges.
 - [Test plans](test-plan.md) can now select more tests after a key change in a
   JSON catalog listed in `testPlan.jsonAssets` that a test body also reads. The
   read is a use of the catalog that key analysis cannot trace, so every test
   that uses the catalog runs, with a `json-asset-key-fallback` warning. A
   catalog that no test body reads is still narrowed by key. See the
   [saved example](../fixtures/test-plan/json-asset-body-reads/src/entries.test.ts).
+- [Forbidden dependencies](rules/forbidden-dependencies.md#pages-a-playwright-spec-opens)
+  can now report a page that a Playwright spec opens through a page object, a
+  fixture or a helper, and what that page imports. The shared graph previously
+  linked only a `goto` in the spec file. In the
+  [saved example](../fixtures/test-plan/playwright-page-objects/boundary.no-mistakes.yml),
+  `e2e/settings.spec.ts` now reports `app/settings/page.tsx`. A rule with
+  `relationships: [import, workspace]` reports nothing new.
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline
   ratchet even if the test files have not changed.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) can now report a
+  file reached through a queue producer or worker that used to be missed, such
+  as one inside a loop, a class member, `switch`, `finally` or a callback. The
+  rule follows queue edges when `relationships` is omitted, so `check` can then
+  exit 1. A parameter or local variable that hides an imported queue no longer
+  gives an edge, so a finding can also disappear. The
+  [saved example](../test-cases/codebase-analysis/queue-producer-forms) has a
+  producer in a loop, one in a class method and a parameter that hides the
+  queue.
 - [Queue calls in transactions](rules/queue-no-enqueue-in-transaction.md#when-an-override-can-return-a-queue)
   previously treated as local can now report `unanalyzable` when an override
   may return a queue. This includes exported concrete and abstract bases and
@@ -446,7 +545,11 @@ exits 2. A plan reports these gaps:
   `unique-exports` disable comment if the audit flags it. With
   `reportUnusedDisableDirectives: report`, such a comment makes a `check` that
   passed exit 1. An imported type that is exported again now counts as a type, so it
-  can be a new duplicate of a type with the same name.
+  can be a new duplicate of a type with the same name. Two files with
+  `export * as api from` are a new duplicate when one of them names a module with
+  exports of its own and the other a module that only holds `export * from` a third.
+  A CommonJS name also counts when it is read through an alias that does not resolve
+  or through a `require` that a helper makes.
 - [Pooled patch coverage](rules/coverage-patch.md#upgrading-to-pooled-coverage)
   can make a suppression unnecessary. Four covered lines and one uncovered
   line meet an 80% pooled threshold. Delete the unused directive if the audit

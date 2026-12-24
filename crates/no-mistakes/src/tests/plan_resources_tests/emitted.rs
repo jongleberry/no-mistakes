@@ -5,8 +5,10 @@
 #[test]
 fn a_module_url_reaches_the_emitted_file_and_its_source() {
     let source = no_mistakes::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/test-plan/module-url-beside-source"),
+        &no_mistakes_invocation::RepoPath::resolve_os_path(
+            Path::new(env!("CARGO_MANIFEST_DIR")),
+            "../../fixtures/test-plan/module-url-beside-source",
+        ),
     );
     let fixture = crate::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
@@ -20,9 +22,10 @@ fn a_module_url_reaches_the_emitted_file_and_its_source() {
                 "workers/resize.worker.ts",
                 "workers/pixels.ts",
             ] {
-                let path = no_mistakes_invocation::RepoPath::resolve_os_path(&root, changed);
-                let mut args = resource_plan_args(&root, path);
-                args.config = Some(root.join(config));
+                let in_root =
+                    |path| no_mistakes_invocation::RepoPath::resolve_os_path(&root, path);
+                let mut args = resource_plan_args(&root, in_root(changed));
+                args.config = Some(in_root(config));
                 let plan = generate_plan(&args).unwrap();
                 let tests = plan.selected_tests.iter().map(|test| test.test_file.as_str());
                 assert_eq!(

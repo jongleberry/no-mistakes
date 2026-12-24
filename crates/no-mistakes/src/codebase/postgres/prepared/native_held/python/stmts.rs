@@ -1,9 +1,14 @@
 //! Python statement lowering for held-client analysis.
+use super::super::effect::note_effect;
 use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
+use super::super::null_check::push_branch;
+use super::conditional::null_check;
+use super::effects::{stmt_is_undecided, target_effect};
 use super::exprs::{extract_expr, recv_name};
+use super::try_stmt::extract_try;
 use super::with_stmt::extract_with;
 use super::PyCtx;
-use ruff_python_ast::{ExceptHandler, Pattern, Stmt};
+use ruff_python_ast::{Expr, Pattern, Stmt};
 
 pub(super) fn extract_stmts(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     for stmt in stmts {
@@ -11,12 +16,27 @@ pub(super) fn extract_stmts(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) 
     }
 }
 
-fn extract_stmt(stmt: &Stmt, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+pub(super) fn extract_stmt(stmt: &Stmt, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     let u = BindingKind::Unknown;
+    if stmt_is_undecided(stmt) {
+        out.push(StmtIr::Undecided);
+    }
     match stmt {
         Stmt::Assign(a) => {
-            let target = a.targets.first().and_then(|t| recv_name(t, ctx));
-            extract_expr(&a.value, target, u, ctx, out);
+            let start = out.len();
+            let mut targets = a.targets.iter().filter_map(|t| recv_name(t, ctx));
+            let first = targets.next();
+            extract_expr(&a.value, first.clone(), u, ctx, out);
+            out.extend(
+                targets
+                    .zip(first.iter().cycle())
+                    .map(|(binding, source)| StmtIr::Copy {
+                        binding,
+                        source: source.clone(),
+                    }),
+            );
+            let effect = target_effect(&a.targets, &out[start..], ctx);
+            note_effect(effect, start, out);
         }
         Stmt::AnnAssign(a) => extract_ann_assign(a, ctx, out),
         Stmt::AugAssign(a) => {
@@ -35,8 +55,8 @@ fn extract_stmt(stmt: &Stmt, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
         Stmt::For(f) => extract_for(f, ctx, out),
         Stmt::While(w) => extract_while(w, ctx, out),
         Stmt::Try(t) => extract_try(t, ctx, out),
-        Stmt::Return(r) => extract_exit(r.value.as_deref(), ctx, out),
-        Stmt::Raise(r) => extract_exit(r.exc.as_deref(), ctx, out),
+        Stmt::Return(r) => extract_exit(r.value.as_deref(), StmtIr::Return, ctx, out),
+        Stmt::Raise(r) => extract_exit(r.exc.as_deref(), StmtIr::Throw, ctx, out),
         Stmt::Pass(_)
         | Stmt::Break(_)
         | Stmt::Continue(_)
@@ -61,23 +81,22 @@ fn extract_ann_assign(a: &ruff_python_ast::StmtAnnAssign, ctx: &PyCtx, out: &mut
     }
 }
 
+/// The error of `assert conn is not None` leaves where nothing was checked out.
 fn extract_assert(a: &ruff_python_ast::StmtAssert, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     extract_expr(&a.test, None, BindingKind::Unknown, ctx, out);
+    let mut fails = Vec::new();
     if let Some(msg) = &a.msg {
-        let mut arm = Vec::new();
-        extract_expr(msg, None, BindingKind::Unknown, ctx, &mut arm);
-        out.push(StmtIr::Branch {
-            arms: vec![arm],
-            exhaustive: false,
-        });
+        extract_expr(msg, None, BindingKind::Unknown, ctx, &mut fails);
     }
+    fails.push(StmtIr::MayThrow);
+    push_branch(null_check(&a.test, ctx), vec![Vec::new(), fails], true, out);
 }
 
-fn extract_exit(expr: Option<&ruff_python_ast::Expr>, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+fn extract_exit(expr: Option<&Expr>, exit: StmtIr, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     if let Some(e) = expr {
         extract_expr(e, None, BindingKind::Unknown, ctx, out);
     }
-    out.push(StmtIr::Return);
+    out.push(exit);
 }
 
 fn extract_if(i: &ruff_python_ast::StmtIf, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
@@ -98,7 +117,7 @@ fn extract_if(i: &ruff_python_ast::StmtIf, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
         extract_stmts(&clause.body, ctx, &mut arm);
         arms.push(arm);
     }
-    out.push(StmtIr::Branch { arms, exhaustive });
+    push_branch(null_check(&i.test, ctx), arms, exhaustive, out);
 }
 
 fn extract_match(m: &ruff_python_ast::StmtMatch, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
@@ -146,27 +165,5 @@ fn extract_loop_else(orelse: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     out.push(StmtIr::Branch {
         arms: vec![arm],
         exhaustive: false,
-    });
-}
-
-fn extract_try(t: &ruff_python_ast::StmtTry, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
-    let mut body = Vec::new();
-    extract_stmts(&t.body, ctx, &mut body);
-    let mut handlers = Vec::new();
-    for handler in &t.handlers {
-        let ExceptHandler::ExceptHandler(h) = handler;
-        let mut hbody = Vec::new();
-        extract_stmts(&h.body, ctx, &mut hbody);
-        handlers.push(hbody);
-    }
-    let mut else_body = Vec::new();
-    extract_stmts(&t.orelse, ctx, &mut else_body);
-    let mut finally_body = Vec::new();
-    extract_stmts(&t.finalbody, ctx, &mut finally_body);
-    out.push(StmtIr::Try {
-        body,
-        handlers,
-        else_body,
-        finally_body,
     });
 }

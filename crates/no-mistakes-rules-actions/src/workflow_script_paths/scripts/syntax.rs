@@ -115,6 +115,17 @@ pub fn scan_run(
     initial_dir: WorkingDir,
     script_dirs: &[String],
 ) -> Vec<ScriptHit> {
+    scan_run_on(script, shell, initial_dir, script_dirs, true)
+}
+
+/// `scan_run` for a job whose runner may not start a Bourne shell.
+pub fn scan_run_on(
+    script: &str,
+    shell: Option<&str>,
+    initial_dir: WorkingDir,
+    script_dirs: &[String],
+    assume_bourne: bool,
+) -> Vec<ScriptHit> {
     if let Some(name) = shell.map(shell_base).filter(|name| !known_shell(name)) {
         return vec![unanalyzable(
             1,
@@ -124,10 +135,15 @@ pub fn scan_run(
             ),
         )];
     }
-    super::scan_script_in_shell(script, initial_dir, script_dirs, shell)
+    super::scan_script_in_shell(script, initial_dir, script_dirs, shell, assume_bourne)
 }
 
-pub fn scan_run_all(script: &str, shell: Option<&str>, initial_dir: WorkingDir) -> Vec<ScriptHit> {
+pub fn scan_run_all(
+    script: &str,
+    shell: Option<&str>,
+    initial_dir: WorkingDir,
+    assume_bourne: bool,
+) -> Vec<ScriptHit> {
     if let Some(name) = shell.map(shell_base).filter(|name| !known_shell(name)) {
         return vec![unanalyzable(
             1,
@@ -135,7 +151,7 @@ pub fn scan_run_all(script: &str, shell: Option<&str>, initial_dir: WorkingDir) 
             format!("runs with shell `{name}`, which this check cannot parse, so invoked files could not be identified. Use a shell this check parses."),
         )];
     }
-    super::scan_all_scripts_in_shell(script, initial_dir, shell)
+    super::scan_all_scripts_in_shell(script, initial_dir, shell, assume_bourne)
 }
 
 #[cfg(test)]

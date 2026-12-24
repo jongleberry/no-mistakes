@@ -1,0 +1,5 @@
+rules:
+  - rule: vitest-ci-path-coverage
+    scope: repository
+    options:
+      explicitProjectsOnly: true

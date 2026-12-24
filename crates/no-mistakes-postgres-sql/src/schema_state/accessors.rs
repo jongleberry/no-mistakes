@@ -8,7 +8,7 @@ impl SchemaState {
         order
     }
 
-    /// Replay migration files ordered by `cmp_sql_rel` on their slash-normalized `path`.
+    /// Replay migration files ordered by `sort_sql_files` on their slash-normalized `path`.
     pub fn from_migration_files(files: &[&SqlSchemaFileFacts]) -> Self {
         let owned: Vec<(String, &SqlSchemaFileFacts)> = files
             .iter()

@@ -14,6 +14,9 @@ struct Scope {
     deferred: bool,
     names: FxHashSet<String>,
     writes: FxHashSet<String>,
+    reads: FxHashSet<String>,
+    /// Names declared here that a nested function mentions.
+    captured: FxHashSet<String>,
 }
 
 #[derive(Default)]
@@ -34,6 +37,14 @@ impl Assigned {
             let owner = assigned.owner(scope, &name);
             assigned.scopes[owner].writes.insert(name);
         }
+        for scope in 0..assigned.scopes.len() {
+            for name in std::mem::take(&mut assigned.scopes[scope].reads) {
+                let owner = assigned.owner(scope, &name);
+                if assigned.scopes[owner].var != assigned.scopes[scope].var {
+                    assigned.scopes[owner].captured.insert(name);
+                }
+            }
+        }
         assigned
     }
 
@@ -49,6 +60,14 @@ impl Assigned {
         self.sites
             .get(&position)
             .is_none_or(|&scope| self.scopes[self.owner(scope, name)].writes.contains(name))
+    }
+
+    /// Whether a function nested in the scope that declares `name` mentions it,
+    /// also when that function is written after the call at `position`.
+    pub(super) fn is_captured(&self, name: &str, position: u32) -> bool {
+        self.sites
+            .get(&position)
+            .is_none_or(|&scope| self.scopes[self.owner(scope, name)].captured.contains(name))
     }
 
     pub(super) fn is_module_binding(&self, name: &str, position: u32) -> bool {

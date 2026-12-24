@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: test-no-retries
+    scope: repository
+    include:
+      - .config/nextest.toml

@@ -18,6 +18,7 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
         filter: crate::codebase::test_discovery::compile_project_filter(
             &crate::integration_tests::types::ConfigProject {
                 config: Some("vitest.config.ts".to_string()),
+                run_config: None,
                 workspace: false,
                 policy_name: None,
                 runner_project_arg: None,
@@ -236,6 +237,7 @@ fn runner_project(
 ) -> VitestSetupProject {
     let project = crate::integration_tests::types::ConfigProject {
         config: Some(format!("{config}.{ext}")),
+        run_config: None,
         workspace: false,
         policy_name: None,
         runner_project_arg: None,

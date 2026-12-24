@@ -390,3 +390,54 @@ fn require_storybook_stories_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn require_storybook_stories_rendered_imports_json_matches_snapshot() {
+    assert_saved_fixture(
+        "require_storybook_stories_rendered_imports",
+        &[
+            (
+                "repository",
+                fix("rendered-imports"),
+                cfg("rendered-imports.yml"),
+            ),
+            (
+                "app_project",
+                fix("rendered-imports"),
+                cfg("rendered-imports-app.yml"),
+            ),
+            (
+                "broken_barrel",
+                fix("rendered-broken-barrel"),
+                cfg("rendered-imports.yml"),
+            ),
+            (
+                "with_dependency_rule",
+                fix("alias-issue"),
+                cfg("alias-issue.yml"),
+            ),
+            (
+                "workspace_namespace_import",
+                fix("workspace-namespace-import"),
+                cfg("rendered-imports.yml"),
+            ),
+            (
+                "workspace_mocks",
+                fix("workspace-mocks"),
+                cfg("rendered-imports.yml"),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn require_storybook_stories_package_imports_json_matches_snapshot() {
+    assert_saved_fixture(
+        "require_storybook_stories_package_imports",
+        &[(
+            "package_and_relative",
+            fix("story-package-imports"),
+            cfg("rendered-imports.yml"),
+        )],
+    );
+}

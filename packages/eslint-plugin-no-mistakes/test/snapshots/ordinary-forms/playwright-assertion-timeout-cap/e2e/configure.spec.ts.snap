@@ -1,0 +1,64 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 28,
+        "endColumn": 65,
+        "endLine": 18,
+        "file": "e2e/configure.spec.ts",
+        "line": 18,
+        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+        "severity": 2
+      },
+      {
+        "column": 26,
+        "endColumn": 62,
+        "endLine": 19,
+        "file": "e2e/configure.spec.ts",
+        "line": 19,
+        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+        "severity": 2
+      },
+      {
+        "column": 30,
+        "endColumn": 78,
+        "endLine": 20,
+        "file": "e2e/configure.spec.ts",
+        "line": 20,
+        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "18 report",
+        "19 report",
+        "20 report"
+      ],
+      "oxlint": [
+        "18 report",
+        "19 report",
+        "20 report"
+      ]
+    },
+    "file": "e2e/configure.spec.ts",
+    "reported": {
+      "eslint": [
+        "18 report",
+        "19 report",
+        "20 report"
+      ],
+      "oxlint": [
+        "18 report",
+        "19 report",
+        "20 report"
+      ]
+    }
+  }
+]

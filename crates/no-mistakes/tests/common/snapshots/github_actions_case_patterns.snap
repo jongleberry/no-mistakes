@@ -1,0 +1,221 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "download-integrity": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 12,
+          "message": ".github/workflows/bad.yml:12: job `build` step 2 downloads `https://example.com/tool` with `wget` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "case \"$1\" in a) echo a ;; b) wget https://example.com/tool ;; esac",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 9,
+          "message": ".github/workflows/bad.yml:9: job `build` step 1 downloads `https://example.com/tool` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "case \"$1\" in a) curl -fsSL https://example.com/tool -o tool ;; esac",
+          "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "env-policy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 7,
+          "message": ".github/workflows/bad.yml: job \"build\" sets env `UNUSED`, but no step, action input, or tracked script in its scope reads it. Remove `UNUSED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "UNUSED: one",
+          "target": "UNUSED"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-env-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "run-command-policy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 44,
+          "message": ".github/workflows/bad.yml:44: job `build` step 12 invokes dynamic command `esac``, which cannot be statically checked against configured command policies. Call the command directly with a literal name.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "echo `case \"$1\" in a) tar -xf a.tar ;; esac`",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 12,
+          "message": ".github/workflows/bad.yml:12: job `build` step 2 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in b|c) tar -xf a.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 15,
+          "message": ".github/workflows/bad.yml:15: job `build` step 3 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in (d) tar -xf a.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 18,
+          "message": ".github/workflows/bad.yml:18: job `build` step 4 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in *) tar -xf a.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 21,
+          "message": ".github/workflows/bad.yml:21: job `build` step 5 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in \"a b\") tar -xf a.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 24,
+          "message": ".github/workflows/bad.yml:24: job `build` step 6 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in a) echo a ;; b) tar -xf a.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 28,
+          "message": ".github/workflows/bad.yml:28: job `build` step 7 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "a) tar -xf a.tar ;;",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 32,
+          "message": ".github/workflows/bad.yml:32: job `build` step 8 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in a) echo a ;& b) tar -xf a.tar ;;& c) tar -xf c.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 35,
+          "message": ".github/workflows/bad.yml:35: job `build` step 9 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in \"$(tar -tf a.tar)\") echo found ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 38,
+          "message": ".github/workflows/bad.yml:38: job `build` step 10 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"${{ github.ref_name }}\" in main) tar -xf a.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 41,
+          "message": ".github/workflows/bad.yml:41: job `build` step 11 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "echo \"é — ü\"; case \"$1\" in é|ü) tar -xf a.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 44,
+          "message": ".github/workflows/bad.yml:44: job `build` step 12 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "echo `case \"$1\" in a) tar -xf a.tar ;; esac`",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 47,
+          "message": ".github/workflows/bad.yml:47: job `build` step 13 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "echo \"$(case \"$1\" in (a) tar -xf a.tar ;; esac)\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 50,
+          "message": ".github/workflows/bad.yml:50: job `build` step 14 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in a) case \"$2\" in b) tar -xf a.tar ;; esac ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 53,
+          "message": ".github/workflows/bad.yml:53: job `build` step 15 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "unpack() (case \"$1\" in a) tar -xf a.tar ;; esac)",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 9,
+          "message": ".github/workflows/bad.yml:9: job `build` step 1 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in a) tar -xf a.tar ;; esac",
+          "target": "tar"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

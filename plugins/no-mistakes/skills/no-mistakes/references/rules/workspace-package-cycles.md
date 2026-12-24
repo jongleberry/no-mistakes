@@ -32,7 +32,9 @@ that path is the package directory. `file:`, `link:`, and `portal:` count
 only for a relative path that starts with `.` (not an archive) when that path,
 resolved from the depending package, is the package directory. A satisfying
 version range or `*` is a workspace edge even when pnpm `linkWorkspacePackages`
-is off; this rule does not read that setting. A dependency is skipped when it
+is off; this rule does not read that setting. Ranges mean what they mean to
+npm: a prerelease version satisfies `*` or a range that names a prerelease of
+the same release, and `^1.0.0-rc.1` also accepts `1.0.0`. A dependency is skipped when it
 is proven to resolve outside the workspace: `catalog:`, an `npm:` alias,
 `jsr:`, `github:`, `gist:`, `bitbucket:`, `gitlab:`, a git or URL specifier, a
 path that is not the workspace package directory, or a range the workspace
@@ -41,9 +43,10 @@ report the package-level cycle path.
 
 ## Options and defaults
 
-`dependencyTypes` selects dependency fields. When omitted or empty it is
-`dependencies`, `devDependencies`, `peerDependencies`, and
-`optionalDependencies`. `allowlist` defaults to empty and may hold documented
+`dependencyTypes` selects dependency fields: `dependencies`,
+`devDependencies`, `peerDependencies`, and `optionalDependencies`. Any other
+name is a configuration error. When omitted or empty, all four are checked.
+`allowlist` defaults to empty and may hold documented
 intentional cycles.
 
 ## Valid example

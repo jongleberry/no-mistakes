@@ -50,12 +50,16 @@ Each workspace directory's `package.json` is read for `name`, `exports`, `module
 
 **Resolution chain:** static imports and dynamic `import()` match the `import` and `default` export conditions; type-only imports and re-exports use import mode with `types` also applicable; literal `require()` and `require.resolve()` match `require` and `default`. Applicable conditions are evaluated in package-manifest declaration order, matching Node and TypeScript. When neither the operation's applicable condition nor `default` resolves, no-mistakes retains the compatibility fallback to the other runtime condition and then `types`. Package entry fallback then uses `module` → `main` → `types` → `src/index.mts` → `index.mts`.
 
+**Unbuilt packages:** when the selected root target does not exist, such as `./dist/index.d.ts` or `./dist/index.cjs` before a build, every import kind falls back to the package entry. A `require()` stays unresolved when its target is missing but the JavaScript `import` target exists, because that package is broken rather than unbuilt. Subpath exports have no entry fallback.
+
 **Subpath exports:** exact subpaths and single-`*` export patterns use the same import/type/require condition selection. A fixed target selected for a wildcard key resolves every matching subpath to that file; a target with one `*` receives the captured subpath text. Targets with multiple `*` are ignored.
 
 ## Extension fallback
 
 When a relative import has no extension, the resolver tries:
 `.mts` → `.ts` → `.tsx` → `.mjs` → `.js` → `.jsx`
+
+When a relative import or alias names an emitted file that does not exist (`.js`, `.jsx`, `.mjs`, `.cjs`), it resolves to the TypeScript source, as TypeScript does.
 
 For directory imports (no file suffix), it appends `/index.<ext>` in the same order.
 

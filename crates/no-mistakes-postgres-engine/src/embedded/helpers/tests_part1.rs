@@ -97,7 +97,7 @@ fn split_and_compose_keep_every_physical_line() {
             origin: 7,
         },
     );
-    let [first, second]: [RecoveredSql; 2] = pieces.try_into().ok().expect("two pieces");
+    let [first, second]: [RecoveredSql; 2] = pieces.try_into().expect("two pieces");
     let whole = compose([first, helper, second]).expect("composed");
     assert_eq!(
         whole.sql,

@@ -1,34 +1,6 @@
 use super::words;
 use tree_sitter::Node;
 
-pub(super) fn case_pattern(node: Node<'_>) -> Option<(usize, usize)> {
-    if node.kind() != "case_item" || node.has_error() {
-        return None;
-    }
-    let mut cursor = node.walk();
-    let close = node
-        .children(&mut cursor)
-        .find(|child| child.kind() == ")")?;
-    Some((node.start_byte(), close.end_byte()))
-}
-
-pub(super) fn case_substitutions(node: Node<'_>, end: usize, mut record: impl FnMut(usize, usize)) {
-    let mut pending = vec![node];
-    while let Some(node) = pending.pop() {
-        if node.kind() == "command_substitution" {
-            record(node.start_byte(), node.end_byte());
-            continue;
-        }
-        let mut cursor = node.walk();
-        let start = pending.len();
-        pending.extend(
-            node.named_children(&mut cursor)
-                .take_while(|child| child.end_byte() < end),
-        );
-        pending[start..].reverse();
-    }
-}
-
 pub(super) fn guarded_directory(script: &str, mut node: Node<'_>) -> Option<usize> {
     let name = node.child_by_field_name("name")?;
     let start = name.start_byte();

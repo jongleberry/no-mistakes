@@ -1,8 +1,10 @@
 rules:
   - options: null
     rule: postgres-no-offset
+    scope: repository
   - options:
       keyColumnMap:
         accountId: account_id
         accountId: alternate_id
     rule: postgres-json-relation-ids
+    scope: repository

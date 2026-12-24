@@ -1,0 +1,1 @@
+{"name": "@acme/domain", "version": "1.2.3", "dependencies": {"@acme/secret": "1.0.0"}}

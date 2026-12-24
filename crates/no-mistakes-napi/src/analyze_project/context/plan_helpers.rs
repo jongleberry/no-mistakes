@@ -97,18 +97,14 @@ fn check_fact_plan(
             traversal.build_plan(),
             traversal.prepared_graph(),
         );
-    let queue = options.reports.iter().any(|request| {
-        matches!(
-            request.report_type.as_str(),
-            "queues" | "queueEdges" | "queueRelated" | "queueCheck"
-        )
-    });
-    let react = options.reports.iter().any(|request| {
-        matches!(
-            request.report_type.as_str(),
-            "reactAnalyze" | "reactCheck" | "reactUsages"
-        )
-    });
+    let queue = options
+        .reports
+        .iter()
+        .any(|request| super::is_queue_report(&request.report_type));
+    let react = options
+        .reports
+        .iter()
+        .any(|request| super::is_react_report(&request.report_type));
     let react_usages = options
         .reports
         .iter()

@@ -7,7 +7,7 @@ selector extraction.
 
 Test and runner mappings reject unknown keys when any command loads the
 configuration. The loader also validates fixture registry and always-include
-globs. Playwright route coverage sources require nonempty `include`, `routes`,
+globs, and the `include` and `exclude` globs of runner projects. Playwright route coverage sources require nonempty `include`, `routes`,
 and `helpers` lists and valid include globs, including sources declared per app.
 
 For opt-in canonical route credit from registered Vitest integration tests, see
@@ -207,6 +207,9 @@ recognizes literal `baseURL` and `testIdAttribute` fields directly on a project.
 Nested `use` values take precedence. An explicitly `undefined` setting resets to
 the root value, even when it masks a direct literal. An omitted setting leaves
 the direct literal in effect.
+A Playwright device descriptor holds neither setting, so
+`use: { ...devices["Desktop Chrome"] }` and `use: devices["Desktop Chrome"]` keep
+both root values. `devices` must come from a Playwright package.
 An opaque `use` factory can replace either setting, so graph discovery cannot
 assume the root URL or test ID attribute still applies. If no project can be
 evaluated, graph discovery uses the runner's root scope so direct imports still
@@ -261,6 +264,49 @@ with a `"jest"` object) for `tests plan jest`. Empty lists disable discovery;
 project's `roots`. Dynamic or unresolved Jest setup declarations emit warnings
 and trigger conservative project-bounded fallback. Jest does not copy Vitest
 `setupFiles` / `globalSetup` edges.
+
+`projects` entries are read as Jest reads them:
+
+- In an inline project's `rootDir`, a leading `<rootDir>` is the folder of the
+  config file that lists the project. So is a missing `rootDir`.
+- Jest reads a plain relative inline `rootDir`, such as `'packages/a'`, from the
+  folder it is started in. A plan cannot know that folder, so it takes the first
+  of these under which the folder exists: the parent's `rootDir`, the config
+  file's folder, the plan root. Write `'<rootDir>/…'` for one meaning
+  everywhere.
+- An inline `rootDir` that names no folder with a file in the plan, relative or
+  `<rootDir>/…`, warns with the value, because that project has no tests. Correct
+  the path. A folder outside `--root` holds no such file, so it warns too.
+- A config listed as a project is one project: its own `projects` are ignored,
+  and the plan warns, unless they name only that config. Add the config to
+  `tests.jest.configs` to plan its `projects`; that also clears the warning.
+- In a longer list, `'<rootDir>'` or `'.'` adds the folder's default config, or
+  else its `package.json`. That is the listing config only when the listing
+  config is that file; it is then added once.
+- When `projects` has exactly one entry and it is the config's own `rootDir`
+  folder, written with `<rootDir>` or as an absolute path, the project is the
+  listing config itself, as for `jest --config`. `'.'` is not: Jest reads that
+  folder's default config for it, so write `'<rootDir>'`.
+- When that folder is not the plan root, the folder's default config is planned
+  as well, if there is one. Jest uses the listing config only when it is started
+  in that folder, and started elsewhere it looks for the folder's default config
+  instead. A plan cannot know which.
+- There the printed `--config` of the listing config does not run its tests,
+  unless it is the folder's default config itself, and no command from the plan
+  root does. The plan keeps the selection and warns. Remove `projects` from that
+  config: a list that names only its own folder adds nothing.
+- A listed config with its own `projects` runs through the listing config with
+  `--selectProjects`, because `--config` on it would run its `projects`. Give it
+  a `displayName` so the command can select it.
+- A folder entry uses its `jest.config.*`, or else its `package.json`. A
+  `package.json` whose `jest` key is absent or `null` gives a project with
+  default options and that folder as `rootDir`.
+
+An entry that cannot be resolved, or a `package.json` that it needs and that
+cannot be read or parsed, warns `Cannot resolve all Jest projects or matchers`.
+A glob that names files, such as `'<rootDir>/packages/*/package.json'`, skips
+such a file without a warning while another file matches. The other projects are
+still planned.
 
 ```yaml
 tests:

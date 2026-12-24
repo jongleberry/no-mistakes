@@ -19,8 +19,10 @@ no-mistakes dependents src/api.mts#handler --format json
 ```
 
 Use this for change impact, targeted test selection, and named-export usage.
-`FILE#SYMBOL` narrows to dependents of a named export. Namespace imports match
-all symbols, so use `rg` on returned files when exact member usage matters.
+`FILE#SYMBOL` narrows to dependents of a named export. A namespace import
+counts for the members the file reads as `ns.name`, and for every symbol when
+the module is passed on whole or read in a way that is not recognized. Use `rg`
+on returned files when exact member usage matters.
 
 Use `--relationship call` for reverse impact through statically resolved
 lexical calls. Direct named imports, static namespace-member imports, and

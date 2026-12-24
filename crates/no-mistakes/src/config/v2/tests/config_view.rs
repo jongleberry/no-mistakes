@@ -115,7 +115,8 @@ rules:
 "#;
     let cfg: NoMistakesConfig = serde_yaml::from_str(yaml).unwrap();
     assert!(cfg.rule_configured("playwright-prefer-test-id-locators"));
-    let non_test_rule = load_v2_config(&fixture("non-test-rule-test-target"), None).unwrap();
+    let yaml = "rules:\n  - rule: unique-exports\n    tests:\n      vitest: [unit]\n";
+    let non_test_rule: NoMistakesConfig = serde_yaml::from_str(yaml).unwrap();
     assert!(!non_test_rule.rule_configured("unique-exports"));
 }
 

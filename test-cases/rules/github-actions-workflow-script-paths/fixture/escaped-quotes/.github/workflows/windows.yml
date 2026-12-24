@@ -1,0 +1,16 @@
+on:
+  push:
+    paths:
+      - "scripts/present.sh"
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: path ending in a backslash
+        run: |
+          mkdir "C:\tools\"
+          bash scripts/missing-windows.sh "C:\tools\"
+      - name: clean path ending in a backslash
+        run: |
+          mkdir "C:\tools\"
+          bash scripts/present.sh "C:\tools\"

@@ -85,6 +85,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/reported.ts",
+          "line": 74,
+          "message": "src/reported.ts:74: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "export const runLineMarked = (ids: string[]) => query(lineMarked(ids));",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/reported.ts",
           "line": 9,
           "message": "src/reported.ts:9: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
           "rule": "postgres-lock-ordering",
@@ -349,6 +357,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
+            2871,
+            2893
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/reported.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
             484,
             500
           ],
@@ -520,6 +559,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "evidence": "policy-exemption",
           "file": "src/waived.ts",
+          "helperLines": [
+            51
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1991,
+            2015
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/waived.ts",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -540,6 +613,68 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             1068,
             1084
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/waived.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1534,
+            1559
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/waived.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1763,
+            1779
           ],
           "status": "proven-clear",
           "subcheck": "row-lock-order"

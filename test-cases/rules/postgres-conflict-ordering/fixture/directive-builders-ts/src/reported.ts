@@ -67,3 +67,8 @@ export const runsItself = (ids: string[]) => query(sql`INSERT INTO items (id) SE
 export const markedNeighbour = (ids: string[]) => sql`INSERT INTO items (id) SELECT i.id FROM unnest(${ids}::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING`;
 export const bareNeighbour = (ids: string[]) => sql`INSERT INTO items (id) SELECT i.id FROM unnest(${ids}::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING`;
 export const runNeighbour = (ids: string[]) => query(bareNeighbour(ids));
+
+function lineMarked(ids: string[]) {
+    return sql`INSERT INTO items (id) SELECT i.id FROM unnest(${ids}::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING`; // deadlock-safe: a line comment is not a marker
+}
+export const runLineMarked = (ids: string[]) => query(lineMarked(ids));

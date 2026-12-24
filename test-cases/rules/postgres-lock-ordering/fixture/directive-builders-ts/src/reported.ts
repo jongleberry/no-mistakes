@@ -67,3 +67,8 @@ export const runsItself = (ids: string[]) => query(sql`SELECT id FROM accounts W
 export const markedNeighbour = (ids: string[]) => sql`SELECT id FROM accounts WHERE id = ANY(${ids}) FOR UPDATE`;
 export const bareNeighbour = (ids: string[]) => sql`SELECT id FROM accounts WHERE id = ANY(${ids}) FOR UPDATE`;
 export const runNeighbour = (ids: string[]) => query(bareNeighbour(ids));
+
+function lineMarked(ids: string[]) {
+    return sql`SELECT id FROM accounts WHERE id = ANY(${ids}) FOR UPDATE`; // deadlock-safe: a line comment is not a marker
+}
+export const runLineMarked = (ids: string[]) => query(lineMarked(ids));

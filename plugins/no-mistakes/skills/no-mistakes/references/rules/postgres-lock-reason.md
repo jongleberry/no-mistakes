@@ -24,8 +24,8 @@ statement covers every lock in it, such as two queries in one `Promise.all`; to
 give each lock its own reason, put it beside that lock or split the statement.
 A reason above an `if`, a function, or a statement with a callback body does not
 cover the locks inside those blocks; put it above the statement inside. A reason
-above an object literal does not cover an arrow in one of its properties; put it
-inside the arrow, on the line above the lock call.
+above a statement does not cover an arrow inside a larger value, such as an
+object property; put it inside the arrow, on the line above the lock call.
 
 When the lock is held in a constant, as in `statement.append(LOCK)`, put the
 reason above the constant, above the executor call, or above the statement that

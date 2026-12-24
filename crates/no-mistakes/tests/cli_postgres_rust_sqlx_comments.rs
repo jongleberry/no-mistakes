@@ -244,7 +244,7 @@ fn ordering_directive_builders_snapshot() {
             .collect();
         // The constant tail on line 45 is a gap for this rule only.
         found.retain(|(file, line)| (file.as_str(), *line) != ("src/reported.ts", 45));
-        let expected = [9, 15, 26, 33, 34, 38, 53, 60, 64, 69]
+        let expected = [9, 15, 26, 33, 34, 38, 53, 60, 64, 69, 74]
             .map(|line| ("src/reported.ts".to_owned(), line));
         assert_eq!(found, expected, "{rule}");
     }

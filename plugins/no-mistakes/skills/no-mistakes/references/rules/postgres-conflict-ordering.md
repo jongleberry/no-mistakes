@@ -280,16 +280,15 @@ another file, or when two constants are declared on one line. A marker above a
 statement that calls two builders covers the first only.
 
 A concise arrow builder, such as ``const build = (ids) => sql`...` ``, takes the
-marker above its declaration. These places are not read:
+marker above its declaration. A `/* */` marker trailing the statement that writes
+the SQL, as in ``return sql`...`; /* deadlock-safe: ... */``, is read too. A `//`
+comment is not a marker. These places are not read:
 
 - Above an arrow that runs the query itself, as in
   ``const run = (ids) => query(sql`...`)``. Put the marker inside the call, on the
   line above the SQL.
-- Trailing the statement that writes the SQL.
 - Above a constant written as a template literal without a tag that has a
-  `${...}` hole.
-
-In the last two cases, put the marker above the executor call.
+  `${...}` hole. Put the marker above the executor call.
 
 ## Analysis
 

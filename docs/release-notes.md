@@ -394,9 +394,10 @@ exits 2. A plan reports these gaps:
   column of the stored row, a negated conflict column, and any negated `EXCLUDED`
   column under `ON CONFLICT ON CONSTRAINT`.
 - [`postgres-lock-reason`](rules/postgres-lock-reason.md) can now report two
-  kinds of lock that it missed. A reason above an object literal no longer
-  covers an arrow in one of its properties: move the reason inside the arrow,
-  to the line above the lock call. A call that receives SQL written through
+  kinds of lock that it missed. A reason above a statement no longer covers an
+  arrow inside a larger value, such as an object property: move the reason
+  inside the arrow, to the line above the lock call. A call that receives SQL
+  written through
   `!`, `as` or parentheses, such as `options!.text = SQL.lock`, now gives an
   `unanalyzable` finding or advisory, as the same write without a cast did. See
   the

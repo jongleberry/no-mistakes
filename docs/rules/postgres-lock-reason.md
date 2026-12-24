@@ -55,8 +55,8 @@ statement is wrapped, such as when the SQL or the executor call starts on a
 later line, or the lock is appended to SQL that a helper returns. One reason
 above a statement covers every lock in that statement, such as two queries in
 one `Promise.all`. It does not reach into a callback body, the blocks of an
-`if`, or a function declared below it. A reason above an object literal does not
-reach an arrow in one of its properties, because the object can hold many.
+`if`, or a function declared below it. Nor does it reach an arrow inside a larger
+value, such as an object property, because one value can hold many.
 
 A lock can be written once in a constant and appended in many places, each with
 its own competing writer. A reason above the statement that appends the constant

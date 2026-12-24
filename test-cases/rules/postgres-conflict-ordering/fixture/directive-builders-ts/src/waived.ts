@@ -36,3 +36,16 @@ export async function runBothMarked(ids: string[]) {
 export const arrowBuilder = (ids: string[]) =>
     sql`INSERT INTO items (id) SELECT i.id FROM unnest(${ids}::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING`;
 export const runArrow = (ids: string[]) => query(arrowBuilder(ids));
+
+function trailedReturn(ids: string[]) {
+    return sql`INSERT INTO items (id) SELECT i.id FROM unnest(${ids}::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING`; /* deadlock-safe: caller orders batch keys */
+}
+export const runTrailedReturn = (ids: string[]) => query(trailedReturn(ids));
+
+export async function runTrailedConstant(ids: string[]) {
+    const statement = sql`INSERT INTO items (id) SELECT i.id FROM unnest(${ids}::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING`; /* deadlock-safe: caller orders batch keys */
+    return query(statement);
+}
+
+export const trailedArrow = (ids: string[]) => sql`INSERT INTO items (id) SELECT i.id FROM unnest(${ids}::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING`; /* deadlock-safe: caller orders batch keys */
+export const runTrailedArrow = (ids: string[]) => query(trailedArrow(ids));

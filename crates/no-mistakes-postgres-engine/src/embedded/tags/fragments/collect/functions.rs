@@ -1,7 +1,44 @@
 use super::{Collector, Key};
-use oxc_ast::ast::Function;
+use crate::embedded::tags::fragments::lexical::may_be_replaced;
+use no_mistakes_ts_facts::ast::property_key_name;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{Expression, Function, ObjectExpression, ObjectPropertyKind};
 
 impl Collector<'_> {
+    /// Each property of an object literal as a binding of its own. An imported
+    /// name that a later spread may replace counts as a fragment where a tag may
+    /// write it into the text, because what it holds is not known.
+    pub(super) fn record_properties(
+        &mut self,
+        key: &Key,
+        object: &ObjectExpression<'_>,
+        replaceable: bool,
+    ) {
+        for (index, property) in object.properties.iter().enumerate() {
+            let ObjectPropertyKind::ObjectProperty(property) = property else {
+                continue;
+            };
+            let Some(name) = property_key_name(&property.key) else {
+                continue;
+            };
+            let key = (key.0, key.1.clone().property(&name));
+            let replaceable = replaceable || may_be_replaced(object, index);
+            match unwrap_ts_wrappers(&property.value) {
+                Expression::ObjectExpression(inner) => {
+                    self.record_properties(&key, inner, replaceable);
+                }
+                value
+                    if replaceable
+                        && self.tags.writes_fragments()
+                        && self.bindings.is_imported(value) =>
+                {
+                    self.bindings.keys.insert(key);
+                }
+                value => self.record(key, value),
+            }
+        }
+    }
+
     pub(super) fn function_key(&mut self, function: &Function<'_>) -> Option<Key> {
         if function.r#async || function.generator {
             return None;

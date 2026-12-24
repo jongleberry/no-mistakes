@@ -87,7 +87,6 @@ fn symbol_fallback_imports_keep_only_top_level_uses_when_exports_exist() {
             target_identity: CallTargetIdentity::ModuleExport,
             callee_binding_scope: None,
             static_arg: None,
-            static_cwd: None,
         },
         FunctionCall {
             caller: None,
@@ -101,7 +100,6 @@ fn symbol_fallback_imports_keep_only_top_level_uses_when_exports_exist() {
             target_identity: CallTargetIdentity::ModuleExport,
             callee_binding_scope: None,
             static_arg: None,
-            static_cwd: None,
         },
         FunctionCall {
             caller: None,
@@ -116,7 +114,6 @@ fn symbol_fallback_imports_keep_only_top_level_uses_when_exports_exist() {
             target_identity: CallTargetIdentity::Unknown,
             callee_binding_scope: None,
             static_arg: None,
-            static_cwd: None,
         },
         FunctionCall {
             caller: None,
@@ -130,7 +127,6 @@ fn symbol_fallback_imports_keep_only_top_level_uses_when_exports_exist() {
             target_identity: CallTargetIdentity::Unknown,
             callee_binding_scope: None,
             static_arg: None,
-            static_cwd: None,
         },
         FunctionCall {
             caller: Some("run".to_string()),
@@ -144,7 +140,6 @@ fn symbol_fallback_imports_keep_only_top_level_uses_when_exports_exist() {
             target_identity: CallTargetIdentity::Unknown,
             callee_binding_scope: None,
             static_arg: None,
-            static_cwd: None,
         },
     ];
 
@@ -175,7 +170,6 @@ fn symbol_fallback_imports_keep_only_top_level_uses_when_exports_exist() {
             target_identity: CallTargetIdentity::Unknown,
             callee_binding_scope: None,
             static_arg: None,
-            static_cwd: None,
         }],
         &[],
         &imports,

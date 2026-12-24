@@ -18,16 +18,26 @@ impl HelperCallee {
 mod body;
 mod body_alias;
 mod body_calls;
+mod body_dropped;
 mod body_expr;
+mod body_library;
 mod body_options;
+mod body_scan;
 mod body_stmts;
+mod body_unread;
 mod collect;
 mod invocation;
 mod model;
 mod opened;
+mod sql_class;
+mod sql_concat;
+mod sql_scan;
+mod sql_summary;
+mod sql_text;
 
 pub(in crate::embedded::walk) use collect::collect;
 pub use model::{EffectResolution, ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
+pub use sql_summary::{NameRef, SqlNames, SqlSummary};
 
 use crate::embedded::EmbeddedSqlCall;
 use crate::fx::{FxHashMap, FxHashSet};
@@ -49,9 +59,14 @@ pub struct InventoryHelpers {
     pub scoped: FxHashMap<u32, InventoryHelper>,
     pub imports: FxHashMap<u32, HelperCallee>,
     pub library: FxHashSet<String>,
+    pub sql_names: SqlNames,
+    /// Line of each followed call, by span.
+    pub call_lines: FxHashMap<(u32, u32), u32>,
     pub queries: std::collections::BTreeMap<(u32, u32), EmbeddedSqlCall>,
     pub repeated: FxHashMap<(u32, u32), (u32, u32)>,
     pub gap_paths: Vec<GapPath>,
+    /// Routes to SQL only `postgres-lock-reason` counts as unread.
+    pub unread_paths: Vec<GapPath>,
     pub result_types: FxHashMap<(u32, u32), (u32, u32)>,
     pub covered_spans: FxHashSet<(u32, u32)>,
 }
@@ -63,6 +78,8 @@ pub struct InventoryHelperInvocation {
     pub relative_owners: Vec<u32>,
     pub call: EmbeddedSqlCall,
     pub span: (u32, u32),
+    /// What the arguments can hold, apart from executors.
+    pub sql: SqlSummary,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,4 +89,7 @@ pub struct InventoryHelperCall {
     /// When that file is scanned by `postgres-lock-inventory`, the helper call
     /// site adds nothing so the lock or gap is listed only once.
     pub origin_file: Option<PathBuf>,
+    /// File the helper's SQL is written in, also when no executor call there
+    /// holds it (`origin_file` is `None`).
+    pub sql_file: PathBuf,
 }

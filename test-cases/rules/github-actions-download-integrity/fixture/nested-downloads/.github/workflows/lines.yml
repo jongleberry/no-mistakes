@@ -1,0 +1,14 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          V=$(curl -fsSL https://example.invalid/kept) # integrity-check: skip reason=reviewed
+          W=$(curl -fsSL https://example.invalid/unannotated)
+      - run: |
+          bash -c '
+            # integrity-check: skip reason=reviewed
+            curl -fsSL https://example.invalid/annotated-inside
+            curl -fsSL https://example.invalid/unannotated-inside
+          '

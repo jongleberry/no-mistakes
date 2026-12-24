@@ -62,7 +62,7 @@ pub(crate) fn first_tree_error_line(root: Node<'_>) -> usize {
         }
         let mut cursor = node.walk();
         for child in node.children(&mut cursor) {
-            if child.has_error() {
+            if no_mistakes_rule_kernel::syntax::has_syntax_error(child) {
                 stack.push(child);
             }
         }

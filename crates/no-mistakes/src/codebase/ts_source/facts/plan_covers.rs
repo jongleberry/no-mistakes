@@ -8,12 +8,14 @@ impl TsFactPlan {
 
     fn covers_syntax_facts(self, required: Self) -> bool {
         (!required.module_bindings || self.module_bindings || self.call_arguments)
+            && (!required.module_reads || self.module_reads)
             && (!required.call_arguments || self.call_arguments)
             && (!required.call_eligibility || self.call_eligibility)
             && (!required.builtin_receivers || self.builtin_receivers)
             && (!required.imports || self.imports)
             && (!required.function_calls || self.function_calls)
             && (!required.symbols || self.symbols)
+            && (!required.member_reads || self.member_reads)
             && (!required.module_initialization || self.module_initialization)
             && (!required.source || self.source)
             && (!required.string_literals || self.string_literals)
@@ -52,5 +54,6 @@ impl TsFactPlan {
             && (!required.rsc_environment || self.rsc_environment)
             && (!required.trpc_router || self.trpc_router)
             && (!required.trpc_calls || self.trpc_calls)
+            && (!required.playwright_navigation || self.playwright_navigation)
     }
 }

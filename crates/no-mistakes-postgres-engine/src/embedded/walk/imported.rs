@@ -14,7 +14,7 @@ use oxc_ast::ast::{
 };
 mod args;
 mod builder_recovery;
-pub(in crate::embedded::walk) use builder_recovery::recover_call;
+pub(in crate::embedded::walk) use builder_recovery::{recover_call, run_call};
 pub(super) mod clause;
 #[cfg(test)]
 #[macro_use]
@@ -126,7 +126,8 @@ fn builders_accepted(visitor: &ScopeVisitor<'_>, name: &str, args: &[SiteArg]) -
     args.iter()
         .enumerate()
         .all(|(index, arg)| {
-            *arg != SiteArg::Builder || visitor.functions.program_takes_builder(name, index)
+            !matches!(arg, SiteArg::Builder | SiteArg::Fragment(_))
+                || visitor.functions.program_takes_builder(name, index)
         })
         .then_some(())
 }
@@ -168,5 +169,5 @@ pub(in crate::embedded::walk) fn clause_args(
 ) -> Option<Vec<SiteArg>> {
     record_clause_args!(call.span.start);
     let (args, builder) = args::classify(visitor, call)?;
-    builder.is_none().then_some(args)
+    (builder.is_none() && !args.iter().any(SiteArg::holds_fragment)).then_some(args)
 }

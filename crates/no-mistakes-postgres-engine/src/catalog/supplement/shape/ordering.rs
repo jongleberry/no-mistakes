@@ -21,9 +21,8 @@ pub(super) fn ordering_stale(
         return false;
     };
     relation
-        .columns
-        .iter()
-        .any(|column| match columns.get(&column.name) {
+        .columns_known_to_replay()
+        .any(|(_, column)| match columns.get(&column.name) {
             None => true,
             Some(row) => {
                 let replayed = crate::catalog::from_state::convert_column(column, 0, schema);
@@ -109,9 +108,8 @@ pub(super) fn fill_ordering(
             if category == Category::Columns {
                 union_replay_columns(target, relation, schema);
                 let replayed: std::collections::BTreeSet<&str> = relation
-                    .columns
-                    .iter()
-                    .map(|column| column.name.as_str())
+                    .columns_known_to_replay()
+                    .map(|(_, column)| column.name.as_str())
                     .collect();
                 sourced = target.columns.as_ref().map(|columns| {
                     columns
@@ -141,7 +139,7 @@ pub(super) fn union_replay_columns(
         return;
     };
     let replay_types_final = !relation.coverage.columns.is_mutation_unknown();
-    for (index, column) in relation.columns.iter().enumerate() {
+    for (index, column) in relation.columns_known_to_replay() {
         if let Some(row) = columns.get_mut(&column.name) {
             row.comment.clone_from(&column.comment);
             if replay_types_final {

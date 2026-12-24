@@ -44,10 +44,9 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
     if !usage.whole_row_on_id {
         return Verdict::Invalid;
     }
-    let relation = catalog.map_or_else(
-        || Cow::Borrowed(usage.relation.as_str()),
-        |catalog| catalog_name(catalog, &usage.relation),
-    );
+    let relation = catalog.map_or(Cow::Borrowed(usage.relation.as_str()), |catalog| {
+        catalog_name(catalog, &usage.relation)
+    });
     let mut uncertain = usage.unresolved_column_ownership;
     let owns_column = |name: &str| {
         if usage.column_aliases.is_empty() {

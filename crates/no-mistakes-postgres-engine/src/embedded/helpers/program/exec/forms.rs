@@ -1,9 +1,9 @@
 //! Compound-expression evaluation: one helper per `Expr` kind, so `eval`
 //! stays a flat dispatch.
 
-use super::super::{Entry, Expr};
-use super::ops::{equals, member, truthiness};
-use super::val::{Obj, Path, Text, Val};
+use super::super::{silent, Entry, Expr};
+use super::ops::{concat, equals, member, truthiness, SPREAD};
+use super::val::{Obj, Path, Val};
 use super::Machine;
 
 type Forks = Vec<(Path, Val)>;
@@ -17,7 +17,9 @@ impl Machine<'_> {
     ) -> Option<Forks> {
         let mut out = Vec::new();
         for (path, value) in self.eval(object, path)? {
-            out.push((path, member(&value, property)?));
+            let value = member(&value, property)?;
+            self.may_read(&value, &path)?;
+            out.push((path, value));
         }
         Some(out)
     }
@@ -64,7 +66,7 @@ impl Machine<'_> {
                     // way it went for the next identical test.
                     for (path, truth) in self.settle(left, path, &value) {
                         if truth == short {
-                            out.push((path, Val::Unknown));
+                            out.push((path, self.unknown(&[&value])));
                         } else {
                             out.extend(self.eval(right, path)?);
                         }
@@ -80,13 +82,16 @@ impl Machine<'_> {
         for (path, value) in self.eval(left, path)? {
             match value {
                 Val::Null | Val::Undef => out.extend(self.eval(right, path)?),
-                // A bound scalar stays a bind. SQL on the right keeps both forks.
-                Val::Unknown => {
-                    out.extend(nullish_unknown(self.eval(right, path.clone())?, path));
+                Val::Unknown | Val::Hidden(_) => {
+                    let forks = self.eval(right, path.clone())?;
+                    out.extend(self.nullish_unknown(&value, forks, path));
                 }
+                // The fallback may run, and a strict run cannot leave out what it does.
+                Val::Free if self.strict && !silent::expr(right) => return None,
                 // Free is not a bound value, so the fallback is not published.
                 Val::Free => out.push((path, value)),
-                other => out.push((path, other)),
+                Val::Str(_) | Val::Bool(_) | Val::Num(_) => out.push((path, value)),
+                Val::Obj(_) | Val::Arr(_) | Val::Sql(_) => out.push((path, value)),
             }
         }
         Some(out)
@@ -151,56 +156,43 @@ impl Machine<'_> {
                     (Entry::Prop(key, _), value) => object.props.push((key.clone(), value)),
                     (Entry::Spread(_), Val::Obj(inner)) => {
                         if inner.open {
-                            unknown_props(&mut object);
+                            self.unknown_props(&mut object);
                         }
                         object.props.extend(inner.props);
                         object.open |= inner.open;
                     }
                     (Entry::Spread(_), Val::Null | Val::Undef) => {}
-                    (Entry::Spread(_), Val::Unknown) => unknown_props(&mut object),
-                    (Entry::Spread(_), _) => return None,
+                    (Entry::Spread(_), Val::Unknown) => self.unknown_props(&mut object),
+                    (Entry::Spread(_), value @ Val::Hidden(_)) => {
+                        self.unknown_props(&mut object);
+                        object.props.push((SPREAD.to_string(), value));
+                    }
+                    (Entry::Spread(_), Val::Str(_) | Val::Bool(_) | Val::Num(_)) => return None,
+                    (Entry::Spread(_), Val::Free | Val::Arr(_) | Val::Sql(_)) => return None,
                 }
             }
             out.push((path, Val::Obj(object)));
         }
         Some(out)
     }
-}
 
-/// Unknown `??` right. SQL keeps the left fork and the right forks. Any other
-/// right, including a module const the body does not bind, collapses to one bind.
-fn nullish_unknown(forks: Forks, path: Path) -> Forks {
-    if forks.iter().any(|(_, value)| matches!(value, Val::Sql(_))) {
+    /// Unknown `left ?? right`. The left value may be the one that is used, so its
+    /// path stays, also when the right side throws or changes a builder. A right
+    /// side that leaves the path alone and is not SQL collapses with it to one bind.
+    fn nullish_unknown(&self, left: &Val, forks: Forks, path: Path) -> Forks {
+        let holds_sql = forks.iter().any(|(_, value)| matches!(value, Val::Sql(_)));
         let mut kept = Vec::with_capacity(forks.len() + 1);
-        kept.push((path, Val::Unknown));
-        kept.extend(forks);
-        return kept;
-    }
-    forks
-        .into_iter()
-        .map(|(path, _)| (path, Val::Unknown))
-        .collect()
-}
-
-/// A spread of unknown keys may override any earlier prop, so none of them
-/// stays known; props written after the spread are unaffected.
-fn unknown_props(object: &mut Obj) {
-    object.open = true;
-    for (_, value) in &mut object.props {
-        *value = Val::Unknown;
-    }
-}
-
-/// `left + right`: concatenation of known strings, or an unknown scalar.
-fn concat(left: &Val, right: &Val) -> Option<Val> {
-    Some(match (left, right) {
-        (Val::Str(a), Val::Str(b)) => Val::Str(Text {
-            value: format!("{}{}", a.value, b.value),
-            prov: None,
-        }),
-        (Val::Sql(_) | Val::Free | Val::Obj(_), _) | (_, Val::Sql(_) | Val::Free | Val::Obj(_)) => {
-            return None
+        if holds_sql || forks.iter().all(|(right, _)| *right != path) {
+            kept.push((path, left.clone()));
         }
-        _ => Val::Unknown,
-    })
+        kept.extend(forks.into_iter().map(|(right, value)| {
+            let value = if holds_sql {
+                value
+            } else {
+                self.unknown(&[left, &value])
+            };
+            (right, value)
+        }));
+        kept
+    }
 }

@@ -106,7 +106,9 @@ annotated with configured imported executor types. For `.query`, the receiver
 can also be a nested parameter property declared by an interface, type alias,
 or inline object. Follow `unprovenMemberQuerySites[].reason` to the missing
 type or property. Declare an explicit executor property instead of relying on
-an index signature, `any`, `unknown`, a generic, or a mixed union. The proof
+an index signature, `any`, `unknown`, a generic, or a mixed union. `null`,
+`undefined` and `void` do not make a union mixed: `client: PoolClient | null` is
+proven the same way as `client: PoolClient`. The proof
 follows re-exports, `export *` and tsconfig `paths` aliases, type aliases and
 intersections (a property on any member counts; an `any` member abstains), and
 a workspace package's declared `types`/`exports` entry, such as `dist/*.d.mts`.
@@ -264,7 +266,13 @@ alias or one `export … from` re-export:
   its negation.
 - A builder that returns `{ text, values }` with a constant `.map().join()`,
   as the whole `text` or part of it. The joined list must be declared in the
-  builder's own module. Any other `.join()` a query helper evaluates leaves the
+  builder's own module.
+- A helper that returns joined text, such as
+  `` (alias) => NAMES.map(name => `${alias}.${name}`).join(', ') ``. It may join
+  a closed list of its own module, an array literal, or a list it is given. The
+  separator and every element must be known strings, and a function called in the
+  callback may only format its arguments. A list that the module changes or
+  exports, also with `as const`, or an unknown one from the caller leaves the
   statement unanalyzable.
 
 - `const enabled = tables.filter(row => row.enabled)` then a guarded `.find`,
@@ -768,6 +776,7 @@ keep the standalone check alone. For example, these rule options cover
 `run("select distinct id from jobs")` imported from `@example/db`.
 
 ```yaml
+# Partial: under the rule's `options`
 importSpecifier: "@example/db"
 executorNames: [run]
 planEvidence:
@@ -804,6 +813,7 @@ in that case. It stays required when `embeddedScenarios` is set. The two
 checks are independent: configuring both reports each failure.
 
 ```yaml
+# Partial: under the rule's `options`
 importSpecifier: "@example/db"
 executorNames: [query]
 planEvidence:

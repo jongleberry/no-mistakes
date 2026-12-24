@@ -1,0 +1,73 @@
+name: Buildx
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: |
+            network=host
+            image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: docker
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: remote
+          endpoint: tcp://buildkitd:1234
+          driver-opts: ${{ matrix.driver_opts }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: cloud
+          endpoint: acme/builder
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: ${{ matrix.approved_image }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: image=${{ matrix.approved_image }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: kubernetes
+          driver-opts: image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          append: |
+            - name: arm
+              driver-opts:
+                - image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      - uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef,network=${{ env.NET }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: network=${{ env.NET }},image=${{ matrix.approved_image }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: ${{ matrix.approved_image }}
+          driver-opts: image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          append: |
+            - name: arm
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: ${{ inputs.driver }}
+          driver-opts: image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          append: |
+            - name: arm
+              driver-opts:
+                - image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: docker
+          append: |
+            - name: arm
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          append: |
+            - ${{ matrix.approved_image }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: docker
+          append: |
+            - ${{ needs.plan.outputs.node }}

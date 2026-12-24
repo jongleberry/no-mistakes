@@ -22,7 +22,7 @@ pub(super) fn assemble(
     executor_bindings.sort();
     #[cfg(feature = "test-instrumentation")]
     let _ = collected.lock_summary_passes;
-    let mut fragments = collected.fragments;
+    let mut fragments = std::mem::take(&mut collected.fragments);
     for fragment in &mut fragments {
         if let Some(sql_text) = fragment.sql_text.take() {
             let (sql_text, positions) = placeholders::publish_placeholders_with_positions(sql_text);
@@ -38,7 +38,9 @@ pub(super) fn assemble(
     let (matched_factory_names, matched_type_names) =
         scoped_bindings::matched_names(program, options);
     collected.typed.module = executors.parameters.module.clone();
+    super::objects::settle(program, options, &mut collected);
     EmbeddedSqlFileFacts {
+        object_queries: collected.object_queries,
         lock_helper_summaries: collected.lock_helper_summaries,
         imported_lock_helpers: collected.imported_lock_helpers,
         inventory_helpers: collected.inventory_helpers,
@@ -56,6 +58,7 @@ pub(super) fn assemble(
         forwarded_sql_slots: collected.forwarded_sql_slots,
         exported_helpers: collected.exported_helpers,
         exported_programs: collected.exported_programs,
+        silent_functions: collected.silent_functions,
         exported_constants: collected.exported_constants,
         exported_const_records: collected.exported_const_records,
         imported_record_escapes: collected.imported_record_escapes,

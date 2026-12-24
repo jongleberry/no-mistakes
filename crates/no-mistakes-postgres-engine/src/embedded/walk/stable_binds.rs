@@ -144,6 +144,10 @@ fn project(
     use_span: Option<Span>,
     stable: bool,
 ) -> Option<BindOrigins> {
+    // Head-only text ends before the first interpolation, so it holds no bound value.
+    if visitor.head_calls_only {
+        return None;
+    }
     let ids: FxHashMap<_, _> = origins(visitor, tag, use_span, stable)
         .into_iter()
         .collect();

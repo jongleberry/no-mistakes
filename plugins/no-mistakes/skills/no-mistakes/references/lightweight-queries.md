@@ -47,7 +47,7 @@ and the root package scope rather than dropping the load.
 Reverse query JSON includes `partial` and `incompleteFiles`; each file has a
 root-relative `file`, `reason`, and `message`. Reasons are `operational-error`,
 `parse-error`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, and `incomplete-cjs-exports`. Check these before
+`computed-created-require`, `computed-import`, and `incomplete-cjs-exports`. Check these before
 treating an empty caller/importer
 list as proof that an export is unused. Failed source
 facts can hide imports, so warnings include candidate files with unknown
@@ -77,14 +77,32 @@ no-mistakes exports-of src/components/Tabs.tsx --format json
 no-mistakes exports-of src/components/Tabs.tsx --no-importers   # export list only, instant
 ```
 
-Re-exports include a root-relative `resolved` path when the target resolves. Namespace imports (`import * as ns`) are
-counted at file granularity, not per-export.
+Re-exports include a root-relative `resolved` path when the target resolves. A namespace
+import (`import * as ns`) is listed for every export, and module loads are
+listed as for `dead-exports` below.
 
 ## `dead-exports <file> [NAME...]`
 
 Yes/no on whether anything still imports the given exports (all exports if no
 names). Exits non-zero when any are dead. Works before or after deleting the
-export. Counts import edges only — dynamic/string-keyed access is not detected.
+export. For TS/JS, static imports, re-exports, and `import()` or whole-module
+`require()` loads count: by the names read, or every export when the module is
+passed on whole. A load read with a computed or string key counts for every
+export. Inline types count: `import("./x").Name` for `Name`, and
+`typeof import("./x")` for every export. A preload that reads nothing, a Vitest
+mock that names a module with `import()`, a `typeof import("./x")` that only
+types a mocked module (on its `mock` or `doMock` call, or inside the factory),
+and a computed specifier do not count. A computed `import()` or `require()` that
+may name the queried file sets `partial: true` with the reason `computed-import`:
+a template that starts with `./` or `../` may name files under that fixed start,
+and any other computed path may name any file. An `import.meta.glob` call that cannot be read
+(a non-literal argument or option, an extglob group, or a pattern that starts with `**`) does the
+same, with its own message. A literal pattern that ends in another extension, such as a `**` pattern over Markdown files
+for a `.ts` file, leaves the report certain. `importActual` and `requireActual` calls
+are not counted either; outside a factory, a `typeof import("./x")` type argument
+on one counts for every export.
+`exports-of` lists the same importers. `dependents file#symbol` and symbol test
+plans still follow a mocked module, because a partial mock runs the real code.
 
 ```bash
 no-mistakes dead-exports src/utils.mts --format json
@@ -131,7 +149,8 @@ no-mistakes registry-extension src/plugins/index.ts --format json
 
 Whether every import in the file resolves. Fully local, sub-second. Each import
 is `resolved`, `external` (third-party/builtin/unknown package), or `unresolved`
-(a broken relative, aliased, or recognized workspace import). Workspace
+(a broken relative, aliased, or recognized workspace import). A
+`new URL("./file", import.meta.url)` row can also be `unknown`, which does not fail. Workspace
 `exports`/`main` targets agree with dependency `workspace` edges; missing or blocked
 subpaths fail closed. Exits non-zero when any are unresolved. Omit `--tsconfig`
 to select the nearest tsconfig above the file; pass it only to force a resolver.

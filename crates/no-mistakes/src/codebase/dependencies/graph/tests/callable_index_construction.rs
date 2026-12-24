@@ -42,7 +42,6 @@ fn callable_file_index_looks_up_preindexed_class_members() {
             target_identity: identity,
             callee_binding_scope: Some(0),
             static_arg: None,
-            static_cwd: None,
         }
     };
     let facts = crate::codebase::ts_source::facts::TsFileFacts {

@@ -10,6 +10,9 @@ fn resource_resolution_key(
         ResourceCallKind::ReadDirectory | ResourceCallKind::ReadDirectorySync => {
             ResourceResolutionKey::Directory(resolve_resource_path(root, consumer, &call.path))
         }
+        ResourceCallKind::ModuleUrl | ResourceCallKind::WorkerUrl => {
+            ResourceResolutionKey::Emitted(resolve_resource_path(root, consumer, &call.path))
+        }
         ResourceCallKind::Glob | ResourceCallKind::GlobSync => {
             if let Some(key) = module_glob_key(consumer, &call.path) {
                 return key;
@@ -73,11 +76,14 @@ fn expand_resource_key(
 /// The range of byte-ordered `candidates` that holds every target of `key`.
 fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
     match key {
-        ResourceResolutionKey::Exact(path) => {
-            let found = candidates.binary_search_by(|candidate| {
-                crate::codebase::ts_source::cmp_os_str_paths(candidate, path)
-            });
-            found.map_or(&[], |index| &candidates[index..=index])
+        ResourceResolutionKey::Exact(path) => exact_candidate(path, candidates),
+        ResourceResolutionKey::Emitted(path) => {
+            // The list is in byte order: `x.js`, `x.ts`, `x.tsx`.
+            let paths = crate::codebase::ts_resolver::emitted_module_paths(path);
+            let last = paths.last().unwrap_or(path).as_os_str();
+            let start = candidates.partition_point(|candidate| candidate.as_os_str() < path.as_os_str());
+            let end = candidates.partition_point(|candidate| candidate.as_os_str() <= last);
+            &candidates[start..end]
         }
         ResourceResolutionKey::Directory(directory) => paths_with_prefix(candidates, directory),
         ResourceResolutionKey::Glob { cwd, pattern } => {
@@ -86,6 +92,12 @@ fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) ->
             paths_with_prefix(candidates, &directory)
         }
     }
+}
+
+fn exact_candidate<'a>(path: &Path, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
+    let found = candidates
+        .binary_search_by(|candidate| crate::codebase::ts_source::cmp_os_str_paths(candidate, path));
+    found.map_or(&[], |index| &candidates[index..=index])
 }
 
 /// The directories that a glob spells out. Every match is below them. The last
@@ -101,6 +113,11 @@ fn matching_targets(key: &ResourceResolutionKey, candidates: &[PathBuf]) -> Opti
     let mut targets: Vec<_> = match key {
         ResourceResolutionKey::Exact(path) => {
             candidates.filter(|candidate| *candidate == path).cloned().collect()
+        }
+        // The file and its source can both exist. A change to either counts.
+        ResourceResolutionKey::Emitted(path) => {
+            let paths = crate::codebase::ts_resolver::emitted_module_paths(path);
+            candidates.filter(|candidate| paths.contains(candidate)).cloned().collect()
         }
         ResourceResolutionKey::Directory(directory) => candidates
             .filter(|candidate| candidate.parent() == Some(directory))
@@ -138,7 +155,7 @@ fn glob_targets(
     Some(targets)
 }
 
-/// Preserve the lexical path stored in the graph, but never permit a tracked
+/// Preserve the lexical path stored in the graph, but never permit a visible
 /// path that resolves through a symlink outside the analysis root to become a
 /// resource target. Deleted tracked paths have no canonical target, so their
 /// nearest existing ancestor establishes containment for the phantom node.

@@ -11,6 +11,7 @@ use super::{
 };
 use crate::embedded::EmbeddedSqlCall;
 use crate::fx::{FxHashMap, FxHashSet};
+use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::{BindingPattern, Program, StaticMemberExpression};
 
 /// Transaction controls, which run no statement of the caller's.
@@ -36,11 +37,15 @@ impl ScopeVisitor<'_> {
                     || !self.scoped.transaction_parameters.contains(start)
             })
             .collect();
+        // Only `UnreadUse` effects depend on dropped results, and none is a gap.
+        let unused_results = FxHashSet::default();
         let ctx = ModuleContext {
             executor_bindings: self.bindings,
             imported_namespaces: &self.constant_namespaces,
             library: &self.inventory_helpers.library,
             opened: &opened,
+            unused_results: &unused_results,
+            sql_names: &self.inventory_helpers.sql_names,
         };
         let mut scratch = InventoryHelpers::default();
         let mut walker = BodyWalker {
@@ -93,9 +98,11 @@ impl ScopeVisitor<'_> {
                 relative_owners,
                 call: EmbeddedSqlCall {
                     transaction_id: owner,
+                    line: byte_offset_to_line(self.source, span.0 as usize),
                     ..Default::default()
                 },
                 span,
+                sql: Default::default(),
             });
     }
 }

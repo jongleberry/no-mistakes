@@ -6,13 +6,19 @@ use super::Resolvable;
 use crate::embedded::helpers::program::lower::throwing_names;
 use crate::embedded::helpers::program::lower::{lower, Body, Ctx};
 use crate::embedded::helpers::program::Program as HelperProgram;
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     BindingPattern, Declaration, Expression, Program, Statement, VariableDeclaration,
     VariableDeclarationKind,
 };
 use std::collections::HashMap;
+
+type Programs = FxHashMap<String, std::sync::Arc<HelperProgram>>;
+
+/// Functions that get no program, because they hold no SQL text, and whose
+/// bodies are known not to change any SQL.
+pub(super) type Silent = FxHashSet<String>;
 
 pub(super) fn lower_all(
     program: &Program<'_>,
@@ -21,7 +27,7 @@ pub(super) fn lower_all(
     shadows: &TagShadows,
     reassigned: &ReassignedNames<'_>,
     builder_types: &std::collections::HashSet<String>,
-) -> FxHashMap<String, std::sync::Arc<HelperProgram>> {
+) -> (Programs, Silent) {
     let rebound = |name: &str| shadows.contains(name);
     let throwing = throwing_names(
         raw.iter()
@@ -34,10 +40,10 @@ pub(super) fn lower_all(
         rebound: &rebound,
         throws: &throwing,
     };
-    let mut programs = FxHashMap::default();
+    let mut found = (Programs::default(), Silent::default());
     for (name, resolvable) in raw {
         if let Some(lowered) = lower(resolvable.params, Body::Statements(resolvable.body), &ctx) {
-            insert(&mut programs, name, lowered, throwing.contains(*name));
+            insert(&mut found, name, lowered, throwing.contains(*name));
         }
     }
     for (name, declarator_init) in expression_arrows(program) {
@@ -51,20 +57,24 @@ pub(super) fn lower_all(
             continue;
         }
         if let Some(lowered) = lower(&arrow.params, Body::Expression(body), &ctx) {
-            insert(&mut programs, name, lowered, false);
+            insert(&mut found, name, lowered, false);
         }
     }
-    programs
+    found
 }
 
 fn insert(
-    programs: &mut FxHashMap<String, std::sync::Arc<HelperProgram>>,
+    (programs, silent): &mut (Programs, Silent),
     name: &str,
-    lowered: HelperProgram,
+    mut lowered: HelperProgram,
     always_throws: bool,
 ) {
-    if always_throws || lowered.contributes_sql() || !lowered.scalar_fields.is_empty() {
+    let known = always_throws || lowered.contributes_sql() || !lowered.scalar_fields.is_empty();
+    lowered.join_only = !known && lowered.returns_join();
+    if known || lowered.join_only {
         programs.insert(name.to_string(), std::sync::Arc::new(lowered));
+    } else if lowered.is_silent() {
+        silent.insert(name.to_string());
     }
 }
 
@@ -129,10 +139,8 @@ impl super::LocalFunctions {
 }
 
 pub(super) struct SameFile<'a> {
-    pub(super) programs: &'a crate::fx::FxHashMap<
-        String,
-        std::sync::Arc<crate::embedded::helpers::program::Program>,
-    >,
+    pub(super) programs: &'a Programs,
+    pub(super) silent: &'a Silent,
     pub(super) depth: u8,
 }
 
@@ -141,32 +149,40 @@ impl crate::embedded::helpers::program::exec::Callees for SameFile<'_> {
         &mut self,
         name: &str,
         args: &[crate::embedded::helpers::SiteArg],
+        strict: bool,
     ) -> crate::embedded::helpers::program::exec::Callee {
         use crate::embedded::helpers::program::exec::{run, Callee, MAX_CALL_DEPTH};
         if self.depth >= MAX_CALL_DEPTH {
             return Callee::Failed;
         }
         let Some(program) = self.programs.get(name).cloned() else {
-            return Callee::Unresolved;
+            return Callee::without_program(self.silent.contains(name));
         };
         self.depth += 1;
-        let outcomes = run(&program, args, None, self);
+        let outcomes = run(&program, args, None, self, strict);
         self.depth -= 1;
-        outcomes.map_or(Callee::Failed, Callee::Done)
+        outcomes.map_or_else(|| program.failure(), Callee::Done)
     }
 }
 
 impl super::LocalFunctions {
+    pub(crate) fn take_silent(&mut self) -> Silent {
+        std::mem::take(&mut self.silent)
+    }
+
     /// Moves the lowered programs out once the walk is finished.
     pub(crate) fn take_programs(
         &mut self,
-    ) -> crate::fx::FxHashMap<String, std::sync::Arc<crate::embedded::helpers::program::Program>>
-    {
+        lists: crate::embedded::helpers::program::Lists,
+    ) -> Programs {
         let mut programs = std::mem::take(&mut self.programs);
-        if !self.joins.is_empty() {
+        if !self.joins.is_empty() || !lists.is_empty() {
             let joins = std::sync::Arc::new(std::mem::take(&mut self.joins));
+            let lists = std::sync::Arc::new(lists);
             for program in programs.values_mut() {
-                std::sync::Arc::make_mut(program).joins = joins.clone();
+                let program = std::sync::Arc::make_mut(program);
+                program.joins = joins.clone();
+                program.lists = lists.clone();
             }
         }
         programs

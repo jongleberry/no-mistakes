@@ -36,7 +36,9 @@ A redirect and its target are not part of the command, wherever they are
 written, so `until 2>/dev/null gh run view 123` polls. A target that runs a
 command substitution, such as `<<<"$(gh run view 123)"`, is still read. A
 command inside a process-substitution target, such as `> >(gh run view 123)`,
-is not read.
+is not read; its words stay arguments of the command.
+A command on the line of its `case` pattern (`waiting) sleep 30 ;;`) counts like
+one on its own line, and the pattern itself is not a command.
 
 These forms are silent:
 

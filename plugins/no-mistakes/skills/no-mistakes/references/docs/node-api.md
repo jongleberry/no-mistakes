@@ -1758,7 +1758,7 @@ initializers and changes to the static runtime dependency sequence.
 Local and workspace loads through `await import()` or `require()` at
 module scope run during initialization. A TypeScript alias to another
 file preserves the workspace entry as a possible runtime path.
-Asset imports, tracked file reads and immediately invoked functions
+Asset imports, file reads and immediately invoked functions
 also propagate changes through module initialization. An
 instance field does so when the module constructs the class. Tests that
 call an exported factory keep dependencies such as JSON assets imported
@@ -1796,7 +1796,8 @@ changed server files outside that closure do not emit
 `playwright-backend-unreachable`. Selection reasons can use `file#export` for an
 HTTP client export, including the exported variable that holds a named function
 expression. Named imports stay precise when the importing client also calls a
-backend route. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
+backend route. The plan can also report `playwright-navigation-unresolved` for a
+`goto` call whose URL is not readable, or only in part. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
 
 `testsImpact()` includes the same `test-config-fallback` diagnostic in `warnings`
 when unresolved Vitest setup adds a test to the impact report, or when a Vitest

@@ -15,7 +15,7 @@ fn relative_projection_clears_unproven_transactions_from_imported_templates() {
         pending.template.transaction_id.is_some() && pending.template.executor_transaction_known
     }));
 
-    super::project_relative_scoped_facts(&mut facts, &source, None, |_| None);
+    super::project_relative_scoped_facts(&mut facts, None, |_| None);
 
     assert!(facts.pending_imported.iter().all(|pending| {
         pending.template.transaction_id.is_none() && !pending.template.executor_transaction_known
@@ -34,7 +34,7 @@ fn imported_lock_helpers_keep_only_proven_transaction_isolation() {
     options.track_transaction_helpers = true;
     let mut facts = extract_embedded_sql_from_source(&path, &source, &options);
 
-    super::project_relative_scoped_facts(&mut facts, &source, None, |_| None);
+    super::project_relative_scoped_facts(&mut facts, None, |_| None);
 
     let mut proven = Vec::new();
     for invocation in &facts.imported_lock_helpers {
@@ -65,7 +65,7 @@ fn relative_projection_rechecks_pending_factories_used_by_imported_lock_helpers(
         invocation.call.executor_transaction_known && invocation.call.transaction_id.is_some()
     }));
 
-    super::project_relative_scoped_facts(&mut facts, &source, None, |_| None);
+    super::project_relative_scoped_facts(&mut facts, None, |_| None);
 
     assert!(facts.imported_lock_helpers.iter().all(|invocation| {
         let call = &invocation.call;

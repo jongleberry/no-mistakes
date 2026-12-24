@@ -174,11 +174,8 @@ fn replay<'a>(
 
 pub(super) fn ordered_schema<'a>(schema: &[&'a SqlSchemaFileFacts]) -> Vec<&'a SqlSchemaFileFacts> {
     let mut ordered = schema.to_vec();
-    ordered.sort_by(|left, right| {
-        no_mistakes_postgres_sql::migration_order::cmp_sql_rel(
-            &no_mistakes_invocation::RepoPath::slash_portable_cow(&left.path),
-            &no_mistakes_invocation::RepoPath::slash_portable_cow(&right.path),
-        )
+    no_mistakes_postgres_sql::migration_order::sort_sql_files(&mut ordered, |file| {
+        no_mistakes_invocation::RepoPath::slash_portable_cow(&file.path).into_owned()
     });
     ordered
 }

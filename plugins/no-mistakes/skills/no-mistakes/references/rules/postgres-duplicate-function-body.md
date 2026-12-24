@@ -178,6 +178,7 @@ the reported SQL definition.
 For example, add an exception with a reason:
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - object: function:fn_orders_audit
     reason: Kept separate on purpose; audited by a different team

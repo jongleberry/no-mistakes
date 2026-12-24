@@ -1,0 +1,40 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: control
+        run: |
+          echo "plain"
+          tar --verbose -xf control.tar
+      - name: abandoned
+        run: |
+          echo "\""
+          tar --verbose -xf abandoned.tar
+      - name: silent
+        run: |
+          echo \"
+          tar --verbose -xf silent.tar
+          echo \"
+      - name: quoted text
+        run: |
+          echo "\""; echo "first; tar -xf text.tar"; echo "\""
+      - name: apostrophe
+        run: |
+          echo it\'s done
+          tar --verbose -xf apostrophe.tar
+      - name: backslash in single quotes
+        run: |
+          echo 'C:\'; tar --verbose -xf single.tar
+      - name: even backslashes
+        run: |
+          echo "a\\"; tar --verbose -xf even.tar
+      - name: nested shell script
+        run: |
+          bash -c "bash -c \"tar --verbose -xf nested.tar\""
+      - name: quoted text in a shell script
+        run: |
+          bash -c "echo \"first; tar -xf inner.tar\""
+      - name: quoted text in backticks in double quotes
+        run: |
+          echo "`echo \"first; tar -xf backticks.tar\"`"

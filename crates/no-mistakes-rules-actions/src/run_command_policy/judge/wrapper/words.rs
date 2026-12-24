@@ -1,7 +1,9 @@
 use crate::download_integrity::words::{self, Word};
 use crate::run_command_policy::matcher;
+use std::borrow::Cow;
 use tree_sitter::Node;
 
+mod file_name;
 mod redirects;
 mod value;
 
@@ -13,6 +15,8 @@ pub(super) struct Words {
     pub(super) dynamic: Vec<bool>,
     /// What Bash passes on, when the grammar shows the whole word is literal.
     values: Vec<Option<String>>,
+    /// The literal file name of a word with a variable, such as `"$DIR/x.sh"`.
+    file_names: Vec<Option<String>>,
     /// The leading assignments and then every word, lexed as the command
     /// policies read them.
     pub(super) lexed: Vec<Word>,
@@ -27,6 +31,7 @@ impl Words {
             words: Vec::new(),
             dynamic: Vec::new(),
             values: Vec::new(),
+            file_names: Vec::new(),
             lexed: Vec::new(),
             prefix: 0,
             command_dynamic: false,
@@ -59,6 +64,8 @@ impl Words {
         self.words.push(word);
         self.dynamic.push(dynamic);
         self.values.push(value::of(node, source));
+        let file_name = dynamic.then(|| file_name::of(node, source)).flatten();
+        self.file_names.push(file_name);
     }
 
     fn lex(&mut self, node: Node<'_>, source: &str, line_offset: usize) -> (Word, bool) {
@@ -76,6 +83,7 @@ impl Words {
                 bare_expansion: None,
                 parameter_expansions: Vec::new(),
                 header: false,
+                quotes: Default::default(),
             });
         // `<(...)` is a path Bash only makes at run time.
         let dynamic = node.kind() == "process_substitution"
@@ -90,8 +98,23 @@ impl Words {
         self.words.get(index).map(|word| word.text.as_str())
     }
 
-    /// The text of a script argument. The word lexer cuts a double-quoted
-    /// string at `\"`, so a script is never read from `text`.
+    pub(super) fn file_name(&self, index: usize) -> Option<&str> {
+        self.file_names.get(index)?.as_deref()
+    }
+
+    /// The words an `except` entry is matched against: the command at `index`
+    /// has its file name in place of a path with a variable.
+    pub(super) fn named(&self, index: usize) -> Cow<'_, [Word]> {
+        let Some(name) = self.file_name(index) else {
+            return Cow::Borrowed(&self.words);
+        };
+        let mut words = self.words.clone();
+        words[index].text = name.to_string();
+        Cow::Owned(words)
+    }
+
+    /// The text of a script argument. `text` keeps the backslashes that Bash
+    /// removes, so a script is never read from it.
     pub(super) fn value(&self, index: usize) -> Option<&str> {
         self.values.get(index)?.as_deref()
     }

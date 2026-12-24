@@ -1,0 +1,6 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["**/*.test.ts"]
+        exclude: ["ok/**", "src/[a"]

@@ -1,12 +1,12 @@
 use super::flow::name;
-use crate::flow_index::FlowIndex;
+use crate::flow_index::{FlowIndex, Loop};
 use syn::spanned::Spanned;
 use syn::{BinOp, Block, Expr, Stmt};
 
-fn cap(expr: &Expr, exit: bool, advances: &impl Fn(&str) -> bool) -> bool {
+fn cap(expr: &Expr, exit: bool, scope: &Loop, advances: &impl Fn(&str) -> bool) -> bool {
     let Expr::Binary(b) = expr else { return false };
     if matches!(b.op, BinOp::And(_)) && !exit || matches!(b.op, BinOp::Or(_)) && exit {
-        return cap(&b.left, exit, advances) || cap(&b.right, exit, advances);
+        return cap(&b.left, exit, scope, advances) || cap(&b.right, exit, scope, advances);
     }
     let direction = if exit {
         matches!(b.op, BinOp::Ge(_) | BinOp::Gt(_))
@@ -15,11 +15,12 @@ fn cap(expr: &Expr, exit: bool, advances: &impl Fn(&str) -> bool) -> bool {
     };
     direction
         && name(&b.left).is_some_and(|id| advances(&id))
-        && matches!(
-            name(&b.left).as_deref(),
-            Some("pages" | "page_count" | "attempt" | "attempts" | "retries")
-        )
-        && matches!(&*b.right, Expr::Lit(_) | Expr::Path(_))
+        && match &*b.right {
+            Expr::Lit(_) => true,
+            // A path such as `Self::MAX` has no single name and is a constant.
+            limit @ Expr::Path(_) => name(limit).is_none_or(|id| scope.keeps(&id)),
+            _ => false,
+        }
 }
 
 fn increment(expr: &Expr, id: &str) -> bool {
@@ -57,10 +58,10 @@ pub(super) fn finish(flow: &mut FlowIndex, body: &Block, test: Option<&Expr>) {
                 .clone()
                 .any(|s| matches!(s, Stmt::Expr(e, _) if increment(e,id)))
     };
-    let bounded = test.is_some_and(|e| cap(e, false, &advances))
+    let bounded = test.is_some_and(|e| cap(e, false, scope, &advances))
         || body.stmts.iter().any(|s| {
             matches!(s, Stmt::Expr(Expr::If(i), _)
-            if i.then_branch.span().byte_range().end <= end && cap(&i.cond,true,&advances) && exits(flow, &i.then_branch))
+            if i.then_branch.span().byte_range().end <= end && cap(&i.cond, true, scope, &advances) && exits(flow, &i.then_branch))
         });
     let terminal = terminal_block(flow, body);
     if let Some(scope) = flow.active() {

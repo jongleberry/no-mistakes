@@ -1,5 +1,6 @@
 use super::{once_lock_slot, SourceStore};
 use dashmap::DashMap;
+use no_mistakes_rule_kernel::syntax::has_syntax_error;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, OnceLock};
 use tree_sitter::{Node, Parser};
@@ -46,7 +47,7 @@ fn collect(path: &Path, source: &str) -> PortLines {
     }
     (
         lines,
-        !root.has_error() || binds_recovered(path, root, source),
+        !has_syntax_error(root) || binds_recovered(path, root, source),
     )
 }
 
@@ -81,7 +82,7 @@ fn binds_recovered(path: &Path, root: Node<'_>, source: &str) -> bool {
     pattern.find_iter(source.trim_end()).all(|candidate| {
         let mut current = root.named_descendant_for_byte_range(candidate.start(), candidate.end());
         while let Some(node) = current {
-            if node.has_error() {
+            if has_syntax_error(node) {
                 return false;
             }
             // C# can parse an object creation without an argument list

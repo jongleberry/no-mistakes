@@ -197,5 +197,5 @@ fn split_config_findings_use_fragment_local_locations() {
         .find(|finding| finding.message.contains("gone/**/*.ts"))
         .unwrap();
     assert_eq!(finding.file, ".no-mistakes/rules/policies.yml");
-    assert_eq!(finding.line, 7);
+    assert_eq!(finding.line, 8);
 }

@@ -1,14 +1,17 @@
-use super::assign::{prepare_max_script, Bindings};
 use super::env::UrlBindings;
 use super::url::{self, dynamic};
-use super::verify;
-use super::words;
+use super::words::Dialect;
 use super::SkipAnnotationScope;
-use std::cell::OnceCell;
+use serde_yaml::Mapping;
 
 mod command;
+mod input_file;
+mod level;
+mod nested;
 mod operands;
 mod options;
+mod partial;
+use partial::Partial;
 
 pub(super) struct Hit {
     pub(super) url: String,
@@ -16,147 +19,87 @@ pub(super) struct Hit {
     pub(super) command: String,
     pub(super) unanalyzable: bool,
     pub(super) indirect_command: bool,
+    /// Commands nested past the depth limit, which were not read.
+    pub(super) too_deep: bool,
+    /// A check or a line-scoped skip comment covers it.
+    dropped: bool,
+}
+
+/// What every level of one `run` script shares. Hits keep execution order, so
+/// strict sequencing sees a nested download before the command around it.
+struct Walk<'a> {
+    /// How the step's shell reads its script.
+    dialect: Dialect,
+    helpers: &'a [String],
+    low: bool,
+    strict: bool,
+    skip_scope: Option<SkipAnnotationScope>,
+    hits: Vec<Hit>,
+    /// Where the hits a verification would clear start, in strict mode.
+    pending_start: usize,
+    /// A nested command verifies the script it is in and everything around it.
+    /// One in `<(...)` or `>(...)` clears only that body's downloads.
+    exempt: bool,
+    /// A nested comment skips the whole step.
+    step_skipped: bool,
+}
+
+/// Where one script sits: the step's own, or one nested inside it.
+#[derive(Clone, Copy)]
+struct Scope<'s, 'a> {
+    /// Lines of the step script above this one.
+    line_offset: usize,
+    depth: usize,
+    /// Partly literal bindings of the enclosing shells, innermost first.
+    partial: Option<&'s Partial<'s>>,
+    env: StepEnv<'s, 'a>,
+}
+
+#[derive(Clone, Copy)]
+enum StepEnv<'s, 'a> {
+    /// The step's `env` map, not yet read against a script.
+    Step(Option<&'a Mapping>),
+    /// What the enclosing script left of it.
+    Nested(Option<&'s UrlBindings<'a>>),
 }
 
 pub(super) fn scan_script(
     script: &str,
+    dialect: Dialect,
     helpers: &[String],
     low: bool,
     strict: bool,
-    env: Option<&serde_yaml::Mapping>,
+    env: Option<&Mapping>,
     skip_scope: Option<SkipAnnotationScope>,
 ) -> Vec<Hit> {
     if skip_scope == Some(SkipAnnotationScope::Step) && url::has_skip(script) {
         return Vec::new();
     }
-    let mut raw = words::parse_ordered(
-        script,
+    let mut walk = Walk {
+        dialect,
+        helpers,
+        low,
         strict,
-        skip_scope == Some(SkipAnnotationScope::Line),
-    );
-    if !strict && raw.commands.iter().any(verify::command_verifies) {
-        return Vec::new();
-    }
-    let bindings = (!low).then(|| Bindings::collect(script, &raw));
-    let expanded = bindings
-        .as_ref()
-        .and_then(|bindings| prepare_max_script(script, bindings, &raw.heredoc_ranges));
-    let partial_bindings = bindings
-        .as_ref()
-        .filter(|bindings| bindings.has_partial_urls());
-    let skip_lines = std::mem::take(&mut raw.skip_lines);
-    let env = env
-        .filter(|env| !low && !env.is_empty())
-        .and_then(|env| UrlBindings::new(env, script, &raw));
-    let (parsed, original) = match &expanded {
-        Some(expanded) => (
-            words::parse_ordered(&expanded.text, strict, false),
-            Some(raw),
-        ),
-        None => (raw, None),
+        skip_scope,
+        hits: Vec::new(),
+        pending_start: 0,
+        exempt: false,
+        step_skipped: false,
     };
-    if parsed.unterminated_heredoc {
+    walk.script(
+        script,
+        Scope {
+            line_offset: 0,
+            depth: 0,
+            partial: None,
+            env: StepEnv::Step(env),
+        },
+    );
+    if walk.exempt || walk.step_skipped {
         return Vec::new();
     }
-    let mut hits = Vec::new();
-    let binding = OnceCell::new();
-    let mut pending_start = 0;
-    for mut command in parsed.commands {
-        let raw_command = expanded
-            .as_ref()
-            .and_then(|expanded| expanded.original_anchor(command.anchor))
-            .zip(original.as_ref())
-            .and_then(|(anchor, raw)| command::at_anchor(raw, anchor));
-        let original_command = if expanded.is_some() {
-            raw_command
-        } else {
-            Some(&command)
-        };
-        if strict
-            && original_command.is_some_and(verify::command_verifies)
-            && verify::command_verifies(&command)
-        {
-            hits.truncate(pending_start);
-            continue;
-        }
-        let Some((name, arg_at, indirect_command)) =
-            command::downloader(&mut command, script, helpers, low, &binding)
-        else {
-            continue;
-        };
-        let args = command.words.get(arg_at + 1..).unwrap_or(&[]);
-        let candidates = operands::url_words(&name, args);
-        let unknown = low
-            .then(|| options::unproven_argument(&name, args, &candidates, indirect_command))
-            .flatten();
-        if let Some((word, url)) = unknown {
-            if strict {
-                pending_start = hits.len();
-            }
-            hits.push(Hit {
-                url: url.to_string(),
-                line: word.line,
-                command: name,
-                unanalyzable: true,
-                indirect_command,
-            });
-            continue;
-        }
-        let env = env.as_ref().and_then(|bindings| {
-            let original = if expanded.is_some() {
-                raw_command?
-            } else {
-                &command
-            };
-            let shape = operands::original_shape(original)?;
-            shape
-                .matches(&name, arg_at, args.len())
-                .then_some((bindings, shape))
-        });
-        let mut unknown_role = (env.is_some() || partial_bindings.is_some())
-            && options::dynamic_option(&name, args).is_some();
-        for operand in candidates {
-            let word = operand.word;
-            if indirect_command {
-                continue;
-            }
-            let partial_url = partial_bindings
-                .filter(|_| !unknown_role)
-                .and_then(|bindings| bindings.resolve_partial_url(word, operand.text));
-            let url = partial_url
-                .as_deref()
-                .or_else(|| {
-                    env.as_ref()
-                        .filter(|(_, shape)| !unknown_role && shape.same_operand(&operand))
-                        .and_then(|(env, _)| env.resolve(word, operand.text))
-                })
-                .unwrap_or(operand.text);
-            unknown_role |= operand.may_be_option && dynamic(url);
-            let Some(parsed) = url::http_url(url) else {
-                if strict && dynamic(url) {
-                    pending_start = hits.len();
-                }
-                continue;
-            };
-            if parsed.checksum {
-                continue;
-            }
-            if strict {
-                pending_start = hits.len();
-            }
-            hits.push(Hit {
-                url: url.to_string(),
-                line: word.line,
-                command: name.clone(),
-                unanalyzable: false,
-                indirect_command: false,
-            });
-        }
-    }
-    if !skip_lines.is_empty() {
-        hits.retain(|hit| skip_lines.binary_search(&hit.line).is_err());
-    }
-    hits
+    walk.hits.retain(|hit| !hit.dropped);
+    walk.hits
 }
 
 pub(super) use operands::filter_trusted;

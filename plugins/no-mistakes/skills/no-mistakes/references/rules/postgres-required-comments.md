@@ -232,6 +232,7 @@ suppresses findings anchored to that migration.
 For an intentional exception, add an entry under the rule's `options.allow`:
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - object: table:schema_migrations
     reason: Owned by the migration runner

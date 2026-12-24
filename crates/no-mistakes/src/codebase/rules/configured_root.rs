@@ -37,7 +37,7 @@ pub(crate) fn escape_finding(rule: &str, configured: &Path, config_file: &str) -
         line: 1,
         message: format!("{display}: configured root escapes the repository"),
         import: None,
-        target: None,
+        target: Some(display.to_string()),
     }
 }
 

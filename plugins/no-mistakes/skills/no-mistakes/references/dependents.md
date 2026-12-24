@@ -45,7 +45,7 @@ no-mistakes dependents web/components/dialog.tsx --root /path/to/project --relat
 # Find tests that would need to run after changing a file
 no-mistakes dependents src/utils.mts --root /path/to/project --test vitest --relationship test
 
-# Force one tsconfig (omit it to use the owning config among discovered configs, otherwise the root)
+# Force one tsconfig (omit it to use the nearest covering visible config or ancestor fallback)
 no-mistakes dependents src/utils.mts --root /path/to/project --tsconfig backend/tsconfig.json
 ```
 
@@ -54,7 +54,7 @@ no-mistakes dependents src/utils.mts --root /path/to/project --tsconfig backend/
 | Flag                     | Default                      | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--root <PATH>`          | cwd                          | Project root                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `--tsconfig <FILE>`      | discovered config, else root | Force one tsconfig. Omit it to use the config that owns each file among the discovered configs; otherwise the root tsconfig                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `--tsconfig <FILE>`      | covering or ancestor config | Force one tsconfig. Omit it to use the nearest visible config whose files/include/exclude cover each file, or the nearest valid ancestor config when none covers it                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `--depth <N>`            | unlimited                    | Max traversal depth                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `--filter <GLOB>`        | none                         | Include only matching files (repeatable, OR)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `--target-module <GLOB>` | none                         | Include only matching external module nodes (repeatable, OR)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -72,14 +72,19 @@ Discovery is git-aware: tracked files plus untracked non-ignored files are consi
 
 ## Symbol-level queries (`FILE#SYMBOL`)
 
-Append `#SYMBOL` to a file path to find only files that import that specific named export:
+Append `#SYMBOL` to a file path to find only files that may use that export. Use `#default` for the default export:
 
 ```bash
 no-mistakes dependents src/queues.mts#sendEmail --root /path/to/project
 ```
 
-- Follows re-exports transitively — a file that re-exports `sendEmail` is included, as are its importers
-- Namespace imports (`import * as`) are treated as matching all symbols
+- Follows named, renamed and `export *` re-exports through any number of barrels. The barrels and the files that import the symbol from them are all at depth 1. `export *` does not carry `default`, or a name the barrel exports itself
+- A file that takes only another name from the same barrel is left out, unless it depends on the symbol some other way
+- `import()`, `require()` and `import("x")` types count for the names the file reads from them, by member access, destructuring or `.then()`. `import * as ns` narrows only to members read as `ns.name`. A module that is passed on whole (including `const { a } = ns`), or read in a way that is not recognized, counts as using every symbol
+- React `lazy` and `next/dynamic` read `default` from `() => import("x")`. Any other function that receives the import counts as using every symbol
+- `export * as ns` counts as using every symbol, and so does each file that imports `ns`
+- `import "x"`, `void import("x")` and other loads whose module is unused count as using none, and so does a name destructured from `await import()` that the file never uses. A file with `import "./barrel"` still depends on the barrel, so it is listed after the files that use the symbol, at depth 2 or more
+- `--relationship` narrows the files that load a whole module, such as `import-dynamic` for `import()`. Barrels, both `export *` and named re-exports, and files that import the symbol by name in a static `import` are listed with every `--relationship`, including `test` and `route`
 - `#SYMBOL` syntax is for `no-mistakes dependents` named-export impact, and for `no-mistakes dependencies --relationship call` callable roots
 
 ## Output
@@ -117,5 +122,5 @@ src/other.mts
   name because its deliberately conservative closure is an alternate view.
 - Route/queue edges are only active when `.no-mistakes.yml` defines the relevant config
 - `http` edges connect static HTTP client paths, including non-interpolated template literals and configured Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and .NET client literals, to the file that stores the matching route. Computed URLs are non-edges
-- `process` edges connect `spawn`/`exec`/Playwright `webServer` entries to their entry files
+- `process` edges connect process launches (`spawn`, `exec`, `fork` and their `Sync` forms, `Bun.spawn`, `Bun.$`, Playwright `webServer`) to their entry files; [supported forms](limits-and-fallbacks.md#process-launch-forms)
 - Patterns ending in `/` in `--filter` collapse results to that folder level

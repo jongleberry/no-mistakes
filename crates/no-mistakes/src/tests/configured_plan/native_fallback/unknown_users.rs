@@ -24,12 +24,14 @@ impl UnknownUsers<'_> {
         };
         let start = NodeId::file(changed);
         let mut seen = HashSet::from([start.clone()]);
-        let mut pending = vec![start];
+        let mut pending = vec![start.clone()];
         while let Some(node) = pending.pop() {
             reached.extend(node.as_file().and_then(|path| unknown.get(path)).cloned());
             let dependents = self.graph.dependents_of_node(&node).into_iter().flatten();
             for (dependent, kind) in dependents {
-                if dependency_selection_edge_admissible(*kind) && seen.insert(dependent.clone()) {
+                if dependency_selection_edge_admissible(*kind, node == start)
+                    && seen.insert(dependent.clone())
+                {
                     pending.push(dependent.clone());
                 }
             }

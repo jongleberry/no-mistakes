@@ -161,7 +161,7 @@ fn names(program: &Program<'_>, roles: &QueueFactoryRoles, factory_names: &[Stri
                 }
             }
             if roles.queue.iter().any(|role| role.callee == imported)
-                || factory_names.iter().any(|name| *name == imported)
+                || factory_names.contains(&imported)
             {
                 names.factories.insert(local.clone());
             }

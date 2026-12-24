@@ -1,14 +1,14 @@
 //! Arguments that a command runs as shell. A launcher such as `sudo`, `retry`
 //! or `docker exec` can precede the name, so it is looked for at any position.
 
-use super::{Command, Word};
+use super::{Command, Text, Word};
 
 pub(super) fn is_shell(name: &str) -> bool {
     matches!(name, "sh" | "bash" | "zsh" | "dash" | "ash" | "ksh")
 }
 
-/// Each script and the offset its own offsets start from.
-pub(super) fn scripts(command: &Command) -> Vec<(String, usize)> {
+/// Each script among the arguments of `command`.
+pub(super) fn scripts(command: &Command) -> Vec<Text> {
     let mut out = Vec::new();
     if command.prints_arguments() {
         return out;
@@ -20,16 +20,20 @@ pub(super) fn scripts(command: &Command) -> Vec<(String, usize)> {
             name if is_shell(name) => out.extend(shell_script(rest).map(quoted)),
             "eval" => out.extend(joined(rest)),
             "trap" => {
-                let action = rest.iter().find(|word| word.text != "--");
-                let action = action.filter(|word| !word.text.starts_with('-'));
+                let action = rest.iter().find(|word| word.text() != "--");
+                let action = action.filter(|word| !word.text().starts_with('-'));
                 out.extend(action.map(quoted));
             }
             "su" | "runuser" | "flock" | "script" => out.extend(command_option(rest)),
+            // `vagrant ssh -c` takes a command; for `ssh`, `-c` is a cipher.
+            "ssh" if index > 0 && words[index - 1].base_name() == "vagrant" => {
+                out.extend(command_option(rest));
+            }
             "ssh" => out.extend(joined(ssh_command(rest))),
             "submodule" => {
-                if let Some(at) = rest.iter().position(|word| word.text == "foreach") {
+                if let Some(at) = rest.iter().position(|word| word.text() == "foreach") {
                     let body = &rest[at + 1..];
-                    let flags = body.iter().take_while(|word| word.text.starts_with('-'));
+                    let flags = body.iter().take_while(|word| word.text().starts_with('-'));
                     out.extend(joined(&body[flags.count()..]));
                 }
             }
@@ -39,14 +43,12 @@ pub(super) fn scripts(command: &Command) -> Vec<(String, usize)> {
     out
 }
 
-fn quoted(word: &Word) -> (String, usize) {
-    (word.text.clone(), word.offset)
+fn quoted(word: &Word) -> Text {
+    word.value.clone()
 }
 
-/// `eval` and `ssh` join their arguments with spaces and read the result.
-fn joined(words: &[Word]) -> Option<(String, usize)> {
-    let texts: Vec<_> = words.iter().map(|word| word.text.as_str()).collect();
-    Some((texts.join(" "), words.first()?.offset))
+pub(super) fn joined(words: &[Word]) -> Option<Text> {
+    (!words.is_empty()).then(|| Text::join(words.iter().map(|word| &word.value)))
 }
 
 /// The operand of `-c`, also in a cluster such as `-euo pipefail -c` or `-lc`.
@@ -54,7 +56,7 @@ pub(super) fn shell_script(args: &[Word]) -> Option<&Word> {
     let mut reads_string = false;
     let mut args = args.iter();
     while let Some(word) = args.next() {
-        let text = word.text.as_str();
+        let text = word.text();
         if text == "--" {
             return args.next().filter(|_| reads_string);
         }
@@ -71,13 +73,14 @@ pub(super) fn shell_script(args: &[Word]) -> Option<&Word> {
     None
 }
 
-pub(super) fn command_option(args: &[Word]) -> Option<(String, usize)> {
+pub(super) fn command_option(args: &[Word]) -> Option<Text> {
+    const LONG: &str = "--command=";
     for (index, word) in args.iter().enumerate() {
-        if let Some(value) = word.text.strip_prefix("--command=") {
-            return Some((value.to_owned(), word.offset));
+        if word.text().starts_with(LONG) {
+            return Some(word.value.slice(LONG.len()..word.text().len()));
         }
-        let short = word.text.starts_with('-') && !word.text.starts_with("--");
-        if word.text == "--command" || (short && word.text.ends_with('c')) {
+        let short = word.text().starts_with('-') && !word.text().starts_with("--");
+        if word.text() == "--command" || (short && word.text().ends_with('c')) {
             return args.get(index + 1).map(quoted);
         }
     }
@@ -88,7 +91,7 @@ pub(super) fn command_option(args: &[Word]) -> Option<(String, usize)> {
 pub(super) fn ssh_command(args: &[Word]) -> &[Word] {
     let mut index = 0;
     while let Some(word) = args.get(index) {
-        let Some(flags) = word.text.strip_prefix('-') else {
+        let Some(flags) = word.text().strip_prefix('-') else {
             break;
         };
         // A value written apart from its option takes the next word.

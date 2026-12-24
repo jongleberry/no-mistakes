@@ -26,7 +26,7 @@ pub(super) fn check_source(
 
     let file = relative_slash_path(root, path);
     let content = content.strip_prefix('\u{feff}').unwrap_or(content);
-    let parsed = parsed::parse(content, matches!(ext, "yml" | "yaml"), &patterns[1..]);
+    let parsed = parsed::parse(content, matches!(ext, "yml" | "yaml"), patterns);
     let mut offsets = parsed.offsets;
     offsets.extend(
         text_matches(patterns, content)
@@ -36,7 +36,8 @@ pub(super) fn check_source(
     offsets
         .into_iter()
         .map(|at| {
-            let line = content[..at].bytes().filter(|&b| b == b'\n').count() + 1;
+            let before = &content.as_bytes()[..at];
+            let line = before.iter().filter(|&&b| b == b'\n').count() + 1;
             RuleFinding {
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),
@@ -56,8 +57,8 @@ pub(super) fn check_source(
 
 /// Matches in text that no grammar reads, such as YAML outside `run`, a `pwsh`
 /// step or a script with a syntax error. Returns the offset of each `git`.
-fn text_matches<'a>(
-    patterns: &'a [Regex; 3],
+pub(super) fn text_matches<'a>(
+    patterns: &'a [Regex],
     content: &'a str,
 ) -> impl Iterator<Item = usize> + 'a {
     patterns.iter().flat_map(move |pattern_re| {

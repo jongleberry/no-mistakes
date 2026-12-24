@@ -1,25 +1,32 @@
 //! Quote removal for one word.
 
-use super::Word;
-use crate::cache_key_policy::shell_bash::{push_ansi_c, push_double_quoted, push_unquoted};
+use super::{Text, Word};
+use crate::shell_escapes::{ansi_c, double_quoted, unquoted};
+use std::ops::Range;
 use tree_sitter::Node;
 
-pub(super) fn decode(source: &str, node: Node<'_>, base: usize) -> Word {
+pub(super) fn decode(source: &Text, node: Node<'_>) -> Word {
     let mut word = Word {
-        text: String::new(),
+        value: Text::default(),
         literal: true,
-        offset: base + node.start_byte(),
+        offset: source.offset(node.start_byte()),
     };
     decode_into(source, node, &mut word);
     word
 }
 
-fn decode_into(source: &str, node: Node<'_>, word: &mut Word) {
-    let raw = &source[node.byte_range()];
+fn decode_into(source: &Text, node: Node<'_>, word: &mut Word) {
+    let range = node.byte_range();
+    let raw = &source.text[range.clone()];
     match node.kind() {
-        "word" | "number" => push_unquoted(raw, &mut word.text),
-        "raw_string" => word.text.push_str(raw.trim_matches('\'')),
-        "ansi_c_string" => push_ansi_c(raw, &mut word.text),
+        "word" | "number" => word.value.push_unescaped(source, range, unquoted),
+        "raw_string" => {
+            let quotes = raw.len() - raw.trim_start_matches('\'').len();
+            let start = range.start + quotes;
+            let end = start + raw.trim_matches('\'').len();
+            word.value.push_from(source, start..end);
+        }
+        "ansi_c_string" => word.value.push_unescaped(source, range, ansi_c),
         "string" => expanded(source, node, inner_range(source, node), word),
         "command_name" | "concatenation" | "translated_string" => {
             for child in node.named_children(&mut node.walk()) {
@@ -27,20 +34,22 @@ fn decode_into(source: &str, node: Node<'_>, word: &mut Word) {
             }
         }
         "command_substitution" | "process_substitution" => {
-            word.text.push_str("$_");
+            let at = source.offset(range.start);
+            word.value.push('$', at);
+            word.value.push('_', at);
             word.literal = false;
         }
         "simple_expansion" | "expansion" | "arithmetic_expansion" => {
-            word.text.push_str(raw);
+            word.value.push_from(source, range);
             word.literal = false;
         }
-        _ => word.text.push_str(raw),
+        _ => word.value.push_from(source, range),
     }
 }
 
 /// The bytes between the quotes of a double-quoted string.
-fn inner_range(source: &str, node: Node<'_>) -> std::ops::Range<usize> {
-    let raw = &source[node.byte_range()];
+fn inner_range(source: &Text, node: Node<'_>) -> Range<usize> {
+    let raw = &source.text[node.byte_range()];
     let start = node.start_byte() + usize::from(raw.starts_with('"'));
     let end = node.end_byte() - usize::from(raw.len() > 1 && raw.ends_with('"'));
     start..end
@@ -49,20 +58,17 @@ fn inner_range(source: &str, node: Node<'_>) -> std::ops::Range<usize> {
 /// Text in which the shell expands `$` and backticks: a double-quoted string or
 /// an unquoted here-document body. The text between expansions is taken from
 /// the source, since the grammar leaves some of it outside its child nodes.
-pub(super) fn expanded(
-    source: &str,
-    node: Node<'_>,
-    range: std::ops::Range<usize>,
-    word: &mut Word,
-) {
+pub(super) fn expanded(source: &Text, node: Node<'_>, range: Range<usize>, word: &mut Word) {
     let mut at = range.start;
     for child in node.named_children(&mut node.walk()) {
         if matches!(child.kind(), "string_content" | "heredoc_content") {
             continue;
         }
-        push_double_quoted(&source[at..child.start_byte()], &mut word.text);
+        let gap = at..child.start_byte();
+        word.value.push_unescaped(source, gap, double_quoted);
         decode_into(source, child, word);
         at = child.end_byte();
     }
-    push_double_quoted(&source[at..range.end], &mut word.text);
+    let rest = at..range.end;
+    word.value.push_unescaped(source, rest, double_quoted);
 }

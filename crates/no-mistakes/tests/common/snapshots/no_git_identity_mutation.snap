@@ -886,6 +886,76 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "run: echo \"ok\"; git config user.email bot@example.com"
         },
         {
+          "file": "consumers.sh",
+          "line": 10,
+          "message": "consumers.sh:10: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot"
+        },
+        {
+          "file": "consumers.sh",
+          "line": 13,
+          "message": "consumers.sh:13: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot"
+        },
+        {
+          "file": "consumers.sh",
+          "line": 16,
+          "message": "consumers.sh:16: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot"
+        },
+        {
+          "file": "consumers.sh",
+          "line": 19,
+          "message": "consumers.sh:19: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot"
+        },
+        {
+          "file": "consumers.sh",
+          "line": 22,
+          "message": "consumers.sh:22: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot"
+        },
+        {
+          "file": "consumers.sh",
+          "line": 24,
+          "message": "consumers.sh:24: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "vagrant ssh -c \"git config --global user.name bot\""
+        },
+        {
+          "file": "consumers.sh",
+          "line": 27,
+          "message": "consumers.sh:27: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "echo \"Configuring git\" && git config --global user.email bot@example.com"
+        },
+        {
+          "file": "consumers.sh",
+          "line": 29,
+          "message": "consumers.sh:29: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "bash -c 'git config user.name bot; if'"
+        },
+        {
+          "file": "consumers.sh",
+          "line": 4,
+          "message": "consumers.sh:4: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config --global user.email bot@example.com"
+        },
+        {
+          "file": "consumers.sh",
+          "line": 7,
+          "message": "consumers.sh:7: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot"
+        },
+        {
           "file": "fallback.sh",
           "line": 3,
           "message": "fallback.sh:3: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
@@ -1157,6 +1227,76 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "release.sh:9: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
           "rule": "no-git-identity-mutation",
           "sourceLine": "true && sudo git config user.name bot"
+        },
+        {
+          "file": "unicode.sh",
+          "line": 10,
+          "message": "unicode.sh:10: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config --global user.email bot@example.com"
+        },
+        {
+          "file": "unicode.sh",
+          "line": 13,
+          "message": "unicode.sh:13: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name é'"
+        },
+        {
+          "file": "unicode.sh",
+          "line": 15,
+          "message": "unicode.sh:15: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot\""
+        },
+        {
+          "file": "unicode.sh",
+          "line": 17,
+          "message": "unicode.sh:17: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot\" builder"
+        },
+        {
+          "file": "unicode.sh",
+          "line": 18,
+          "message": "unicode.sh:18: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "printf \"\\\"é\\\"\\ngit config user.name bot\\n\" | sh"
+        },
+        {
+          "file": "unicode.sh",
+          "line": 20,
+          "message": "unicode.sh:20: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot\""
+        },
+        {
+          "file": "unicode.sh",
+          "line": 23,
+          "message": "unicode.sh:23: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot"
+        },
+        {
+          "file": "unicode.sh",
+          "line": 26,
+          "message": "unicode.sh:26: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot\""
+        },
+        {
+          "file": "unicode.sh",
+          "line": 6,
+          "message": "unicode.sh:6: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config --global user.name bot"
+        },
+        {
+          "file": "unicode.yml",
+          "line": 11,
+          "message": "unicode.yml:11: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot\""
         },
         {
           "file": "workflow.yml",

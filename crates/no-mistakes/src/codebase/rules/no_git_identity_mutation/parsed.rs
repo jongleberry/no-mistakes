@@ -2,6 +2,7 @@
 //! or the `run` steps of a workflow or composite action.
 
 use super::commands::identity_writes;
+use super::scan::text_matches;
 use super::{is_read_only_config_match, Regex};
 use no_mistakes_rules_actions::shell_commands::{parse_script, run_steps, Script};
 use std::ops::Range;
@@ -14,9 +15,9 @@ pub(super) struct Parsed {
     pub(super) offsets: Vec<usize>,
 }
 
-/// `calls` are the array and helper expressions, which also count in shell
-/// text, for example inside `node -e`.
-pub(super) fn parse(content: &str, yaml: bool, calls: &[Regex]) -> Parsed {
+/// The array and helper expressions also count in shell text, for example inside
+/// `node -e`.
+pub(super) fn parse(content: &str, yaml: bool, patterns: &[Regex; 3]) -> Parsed {
     let mut parsed = Parsed::default();
     // Every form names both, so most files need no parse.
     if !content.contains("git") || !content.contains("user.") {
@@ -24,7 +25,7 @@ pub(super) fn parse(content: &str, yaml: bool, calls: &[Regex]) -> Parsed {
     }
     if !yaml {
         if let Some(script) = parse_script(content) {
-            parsed.offsets = offsets(content, &script, calls);
+            parsed.offsets = offsets(content, &script, patterns);
             parsed.spans.push(0..content.len());
         }
         return parsed;
@@ -33,7 +34,7 @@ pub(super) fn parse(content: &str, yaml: bool, calls: &[Regex]) -> Parsed {
         let Some(script) = parse_script(&step.script) else {
             continue;
         };
-        for offset in offsets(&step.text, &script, calls) {
+        for offset in offsets(&step.text, &script, patterns) {
             parsed
                 .offsets
                 .push(source_offset(content, &step.span, &step.text, offset));
@@ -43,8 +44,18 @@ pub(super) fn parse(content: &str, yaml: bool, calls: &[Regex]) -> Parsed {
     parsed
 }
 
-fn offsets(text: &str, script: &Script, calls: &[Regex]) -> Vec<usize> {
-    let mut offsets = identity_writes(script);
+fn offsets(text: &str, script: &Script, patterns: &[Regex; 3]) -> Vec<usize> {
+    let (mut offsets, reported) = identity_writes(script);
+    let [shell, calls @ ..] = patterns;
+    // A nested script that does not parse is matched as text on its own.
+    for unread in &script.unread {
+        if unread.parent.is_some_and(|parent| reported[parent]) {
+            continue;
+        }
+        let value = &unread.value;
+        let found = text_matches(std::slice::from_ref(shell), &value.text);
+        offsets.extend(found.map(|at| value.offset(at)));
+    }
     for pattern in calls {
         for found in pattern.find_iter(text) {
             let at = found.start() + found.as_str().find("git").unwrap_or(0);

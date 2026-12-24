@@ -2,8 +2,9 @@
 
 use no_mistakes_rules_actions::shell_commands::{Script, Word};
 
-/// The offset of each `git` word that starts an identity write.
-pub(super) fn identity_writes(script: &Script) -> Vec<usize> {
+/// The offset of each `git` word that starts an identity write, and which
+/// commands already account for one.
+pub(super) fn identity_writes(script: &Script) -> (Vec<usize>, Vec<bool>) {
     let mut reported = vec![false; script.commands.len()];
     let mut offsets = Vec::new();
     for (index, command) in script.commands.iter().enumerate() {
@@ -25,14 +26,14 @@ pub(super) fn identity_writes(script: &Script) -> Vec<usize> {
             offsets.push(word.offset);
         }
     }
-    offsets
+    (offsets, reported)
 }
 
 /// Whether the arguments of `git` are `[global options] config ... key value`.
 fn writes_identity(args: &[Word]) -> bool {
     let mut at = 0;
     while let Some(word) = args.get(at) {
-        match word.text.as_str() {
+        match word.text() {
             "-C" | "-c" | "--git-dir" | "--work-tree" | "--namespace" | "--config-env" => at += 2,
             "--no-pager" | "--paginate" | "-p" | "-P" | "--bare" | "--no-replace-objects"
             | "--literal-pathspecs" | "--glob-pathspecs" | "--noglob-pathspecs"
@@ -45,13 +46,13 @@ fn writes_identity(args: &[Word]) -> bool {
     let Some(config) = args.get(at) else {
         return false;
     };
-    if !config.literal || config.text != "config" {
+    if !config.literal || config.text() != "config" {
         return false;
     }
     let rest = &args[at + 1..];
     let reads = rest.iter().any(|word| {
         matches!(
-            word.text.as_str(),
+            word.text(),
             "--get" | "--get-all" | "--get-regexp" | "--get-urlmatch"
         )
     });
@@ -60,7 +61,7 @@ fn writes_identity(args: &[Word]) -> bool {
             .iter()
             .enumerate()
             .any(|(index, word)| {
-                matches!(word.text.as_str(), "user.name" | "user.email") && index + 1 < rest.len()
+                matches!(word.text(), "user.name" | "user.email") && index + 1 < rest.len()
             })
 }
 

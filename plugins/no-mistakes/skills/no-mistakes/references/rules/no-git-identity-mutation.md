@@ -26,14 +26,19 @@ that has a separate `git` word followed by the `config` write.
 - Reported: commands after `&&`, `||`, `;` or `|`, inside `$(…)`, backticks,
   functions and arrays, behind `sudo`, `xargs` or a retry helper, and the
   text given to `sh`/`bash -c`, `eval`, `trap`, `su`/`runuser`/`flock`/`script
-  -c`, `ssh` and `git submodule foreach`. A here-document, here-string or
-  `echo` output fed to a shell is read too.
+  -c`, `ssh`, `vagrant ssh -c` and `git submodule foreach`. A here-document,
+  here-string or `echo` output fed to a shell is read too: a shell with no
+  script file (`bash -s`, not `bash file.sh`), `su`, `sudo -i` or `sudo -s`
+  without a command, and an `ssh` host or a remote command that does one of
+  these.
 - Not reported: comments, `echo`/`printf` arguments, quoted arguments of any
   other command (`die "Run: git config …"`), string assignments, and
   here-documents that no shell reads, even one written to a script file.
 - Matched as text, as before: `pwsh`, `cmd`, `python` and custom-shell steps,
   steps on a Windows runner without `shell:`, YAML outside `run`, and any
-  script the grammar cannot parse. In that text only a line that starts with
+  script the grammar cannot parse. When only a nested script, such as a `-c`
+  argument, cannot be parsed, that text alone is matched and the rest of the
+  file is still read. In matched text only a line that starts with
   `#`, `echo` or `printf` is skipped.
 
 The array and helper forms (`['git', 'config', …]`, `git('config', …)`) are

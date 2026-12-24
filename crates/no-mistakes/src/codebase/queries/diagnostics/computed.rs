@@ -40,6 +40,34 @@ impl QueryDiagnostics {
         self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
         self.partial = !self.incomplete_files.is_empty();
     }
+
+    /// Marks each file whose `import.meta.glob` could not be fully matched.
+    /// Its targets are unknown, so it may load the queried file invisibly.
+    pub(crate) fn record_unresolved_glob_loaders(
+        &mut self,
+        loaders: &[std::sync::Arc<Path>],
+        target: &Path,
+        root: &Path,
+    ) {
+        for loader in loaders {
+            if loader.as_ref() as &Path == target {
+                continue;
+            }
+            let rel = rel_str(loader, root);
+            if self.incomplete_files.iter().any(|entry| entry.file == rel) {
+                continue;
+            }
+            self.incomplete_files.push(QueryIncompleteFile {
+                file: rel,
+                reason: "unresolved-glob",
+                message: "An import.meta.glob pattern cannot be fully resolved; reverse results \
+                          may omit its targets"
+                    .into(),
+            });
+        }
+        self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
+        self.partial = !self.incomplete_files.is_empty();
+    }
 }
 
 /// Only a template that starts with a relative path narrows the targets. Any

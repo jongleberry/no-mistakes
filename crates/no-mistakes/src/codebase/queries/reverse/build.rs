@@ -54,6 +54,11 @@ pub(crate) fn build_reverse_analysis_with_plan(
         &target.abs_file,
         &target.root,
     );
+    analysis.diagnostics.record_unresolved_glob_loaders(
+        analysis.index.unresolved_glob_loaders(),
+        &target.abs_file,
+        &target.root,
+    );
     Ok(analysis)
 }
 
@@ -83,6 +88,7 @@ pub(crate) fn build_reverse_index_from_prepared(
     facts: &crate::codebase::ts_source::facts::TsFactMap,
 ) -> SymbolIndex {
     SymbolIndex::build_from_facts_workspace_resolution_cache_and_session(
+        &target.root,
         prepared.tsconfig_catalog.config_for(&target.abs_file),
         Some(&prepared.tsconfig_catalog),
         &prepared.graph_files,

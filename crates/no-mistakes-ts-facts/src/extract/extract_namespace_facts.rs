@@ -39,6 +39,9 @@ pub struct ImportMetaGlob {
     pub eager: bool,
     pub exhaustive: bool,
     pub base: Option<String>,
+    /// The literal `import` option, which narrows the load to one export.
+    /// `None` (or the `*` form) loads the whole module.
+    pub import_name: Option<String>,
     /// Patterns and `base` that only a tsconfig alias can root. The graph, which
     /// has the tsconfig, reports the ones no alias names.
     pub alias_inputs: Vec<String>,

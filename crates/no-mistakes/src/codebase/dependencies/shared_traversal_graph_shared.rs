@@ -71,6 +71,7 @@ impl SharedTraversalContext {
             yield_symbol_index_reentry!();
             Ok(
                 graph::SymbolIndex::build_from_facts_workspace_resolution_cache_and_session(
+                    &self.root,
                     &self.tsconfig,
                     Some(&self.tsconfig_catalog),
                     &self.graph_files,

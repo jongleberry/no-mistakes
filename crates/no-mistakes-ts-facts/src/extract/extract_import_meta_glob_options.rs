@@ -4,6 +4,7 @@ struct GlobOptions {
     eager: bool,
     exhaustive: bool,
     base: Option<String>,
+    import_name: Option<String>,
     /// An option the analyzer does not model: a key that is not a plain name,
     /// an option Vite does not know, or `caseSensitive: false`. The call keeps
     /// the files its patterns match and is also computed.
@@ -49,8 +50,11 @@ fn apply_glob_options(object: &ObjectExpression<'_>, options: &mut GlobOptions) 
                         };
                         options.base = Some(base).filter(|base| !base.is_empty());
                     }
-                    Some("as" | "import") => {
+                    Some("as") => {
                         static_import_specifier(value)?;
+                    }
+                    Some("import") => {
+                        options.import_name = Some(static_import_specifier(value)?);
                     }
                     Some("query") => {
                         if static_import_specifier(value).is_none() && !literal_query(value) {

@@ -741,6 +741,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 - `dead-exports` now counts `import()` and whole-module `require()`, so it can
   exit 0 where it exited 1, and `exports-of` lists more importers.
+- `dead-exports` now counts `import.meta.glob` as a load of every export of
+  each file it matches, so it can exit 0 where it exited 1. With
+  `{ import: "name" }` only that export counts. A glob that cannot be fully
+  read reports `partial: true` with the reason `computed-import` or
+  `unresolved-glob` instead of calling a matched file dead.
 - `dead-exports`, `exports-of`, `importers` and `call-sites` now report
   `partial: true`, with the reason `computed-import`, when an `import()` or
   `require()` with a path built at run time may load the queried file. Exit codes

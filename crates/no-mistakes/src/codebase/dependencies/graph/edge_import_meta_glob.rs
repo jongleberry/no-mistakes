@@ -1,8 +1,29 @@
+/// The resolve inputs a glob match needs, shared by the edge builder and the
+/// reverse symbol index.
+struct GlobMatchInputs<'a> {
+    root: &'a Path,
+    tsconfig: &'a TsConfig,
+    tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+    graph_files: &'a GraphFiles,
+}
+
+impl<'a> From<&GraphEdgeBuildInputs<'a>> for GlobMatchInputs<'a> {
+    fn from(inputs: &GraphEdgeBuildInputs<'a>) -> Self {
+        Self {
+            root: inputs.root,
+            tsconfig: inputs.tsconfig,
+            tsconfig_catalog: inputs.tsconfig_catalog,
+            graph_files: inputs.graph_files,
+        }
+    }
+}
+
 fn append_glob_edges(
     inputs: &GraphEdgeBuildInputs<'_>,
     imports: &ParsedImports<'_>,
     pass: &mut ImportPass,
 ) {
+    let glob_inputs = &GlobMatchInputs::from(inputs);
     let per_file = imports
         .par_iter()
         .map(|(path, facts, _)| {
@@ -10,12 +31,12 @@ fn append_glob_edges(
             let mut unresolved = Vec::new();
             let mut seen_unresolved = crate::fx::fx_set();
             for glob in &facts.namespaces.import_meta_globs {
-                for (input, line) in unresolved_alias_inputs(inputs, path, glob) {
+                for (input, line) in unresolved_alias_inputs(glob_inputs, path, glob) {
                     if seen_unresolved.insert((line, input.clone())) {
                         unresolved.push((input, line));
                     }
                 }
-                let Some(rules) = glob_rules(inputs, path, &glob.patterns, glob.base.as_deref())
+                let Some(rules) = glob_rules(glob_inputs, path, &glob.patterns, glob.base.as_deref())
                 else {
                     continue;
                 };
@@ -81,7 +102,7 @@ fn glob_includes(rules: &[GlobRule], target: &Path, exhaustive: bool) -> bool {
 /// check.
 // Keep directory names (including Next.js bracket segments) out of the glob grammar.
 fn glob_rules(
-    inputs: &GraphEdgeBuildInputs<'_>,
+    inputs: &GlobMatchInputs<'_>,
     importer: &Path,
     patterns: &[String],
     base_option: Option<&str>,

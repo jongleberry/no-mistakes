@@ -86,6 +86,11 @@ fn test_impact(
     let mut diagnostics =
         super::diagnostics::QueryDiagnostics::from_prepared(files, &facts, &target.root);
     diagnostics.record_computed_loads(files, &facts, &target.abs_file, &target.root);
+    diagnostics.record_unresolved_glob_loaders(
+        ordinary_index.unresolved_glob_loaders(),
+        &target.abs_file,
+        &target.root,
+    );
     Ok((
         TestImpact {
             count: tests.len(),

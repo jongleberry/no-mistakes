@@ -15,8 +15,16 @@ exits non-zero when any checked export is dead, which is convenient in CI and
 agent loops.
 
 References are counted from import edges, including re-export barrels (named and
-`export *`), namespace imports (`import * as ns`), default imports, `import()`
-and whole-module `require()`. A load counts for the exports it reads (by member,
+`export *`), namespace imports (`import * as ns`), default imports, `import()`,
+whole-module `require()` and `import.meta.glob`. A glob counts as a load of
+every export of each file its patterns match, eager or lazy, in a single
+pattern or an array, with negated patterns excluding their matches; with
+`{ import: "name" }` only that export counts. A glob whose pattern or options
+cannot be read gives no importer, so a "dead" verdict means "no file imports
+this symbol." When such a call may name the queried file, the report sets
+`partial: true` and lists the loading file with the reason `computed-import`;
+an alias pattern or base that no tsconfig `paths` entry names is listed with
+the reason `unresolved-glob`. A load counts for the exports it reads (by member,
 destructuring, `.then`, or `React.lazy` and `next/dynamic` for `default`), and
 for every export when the module is passed on whole. A preload that reads nothing
 does not count, and neither does an `import()` that only names a module for
@@ -58,7 +66,8 @@ Node API: `deadExports(options)`.
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, `computed-import`, or `incomplete-cjs-exports`), and a `message`. The
+`computed-created-require`, `computed-import`, `unresolved-glob`, or
+`incomplete-cjs-exports`), and a `message`. The
 list covers the prepared
 TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.

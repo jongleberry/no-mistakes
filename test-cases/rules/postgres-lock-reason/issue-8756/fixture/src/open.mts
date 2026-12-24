@@ -1,5 +1,4 @@
 import { read } from '@app/db'
-import sql from 'sql-template-strings'
 import {
   aliased,
   argumentsList,
@@ -8,7 +7,6 @@ import {
   extended,
   extendedList,
   FILTERED,
-  FORMATTED,
   FROM_CHANGED,
   FROM_HANDED_ON,
   FROM_NUMBER_KEYS,
@@ -26,14 +24,6 @@ import {
 
 export async function filtered() {
   return await read(`SELECT ${FILTERED} FROM widgets w`)
-}
-
-export async function formatted() {
-  return await read(`SELECT ${FORMATTED} FROM widgets w`)
-}
-
-export async function appendsFormatted() {
-  return await read(sql`SELECT `.append(FORMATTED).append(sql` FROM widgets w`))
 }
 
 export async function changedObject() {

@@ -269,6 +269,12 @@ changes them. `NAMES.join(', ')`, `NAMES.map(pure).join(', ')`, and the same ove
 literal or a module-level `const` object that is only read. Its values must be
 strings, and integer-like keys come first, as in JavaScript.
 
+The callback may call a function of the same file, as in
+`NAMES.map(name => format(name)).join(', ')`. The function must take plain
+parameters, return one expression, and read nothing but those parameters, so the
+call has one known result and changes nothing. A call to any other function
+leaves both the text and the list unread, because it could change the list.
+
 [A helper that formats such a list](imported-and-literal-identifier-helpers.md#helper-control-flow-and-nested-composition)
 is read too, so a column list can take a table alias. An exported array is not
 used inside a function, because another module can change it before the call.

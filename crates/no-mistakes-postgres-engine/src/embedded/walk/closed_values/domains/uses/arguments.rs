@@ -4,8 +4,8 @@ use super::super::derived::joined_object;
 use super::super::Domains;
 use super::{unwrap_ts_wrappers, BindingPattern, Expression, FxHashMap, Uses};
 use oxc_ast::ast::{
-    Argument, CallExpression, Declaration, FormalParameters, Program, Statement,
-    VariableDeclaration,
+    Argument, CallExpression, Declaration, FormalParameters, IdentifierReference, Program,
+    Statement, VariableDeclaration,
 };
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
@@ -92,11 +92,16 @@ impl Arguments {
 }
 
 impl Uses {
+    /// The object of an `Object.keys` or `Object.values` that is only joined.
+    pub(in super::super) fn note_object(&mut self, object: &IdentifierReference<'_>) {
+        self.safe.insert(object.span.start);
+        self.arguments.objects.push(object.name.to_string());
+    }
+
     /// `joinColumns(NAMES, alias)`, decided once every reference is known.
     pub(super) fn note_list_arguments(&mut self, call: &CallExpression<'_>) {
         if let Some(object) = joined_object(call) {
-            self.safe.insert(object.span.start);
-            self.arguments.objects.push(object.name.to_string());
+            self.note_object(object);
         }
         let Expression::Identifier(callee) = unwrap_ts_wrappers(&call.callee) else {
             return;

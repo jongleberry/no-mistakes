@@ -9,7 +9,9 @@ use oxc_ast::ast::{Argument, CallExpression, Expression, IdentifierReference};
 /// no-argument `.sort()` or `.reverse()` is also a link, but only on such a
 /// copy. Any other method (`fill`, `splice`, a sort of the root itself) may
 /// write to the root, so it is not a chain.
-pub(super) fn chain_root<'a>(spread: &'a Expression<'a>) -> Option<&'a IdentifierReference<'a>> {
+pub(in super::super) fn chain_root<'a>(
+    spread: &'a Expression<'a>,
+) -> Option<&'a IdentifierReference<'a>> {
     let mut current = unwrap_ts_wrappers(spread);
     if !matches!(current, Expression::CallExpression(_)) {
         return None;
@@ -105,7 +107,9 @@ pub(in super::super) fn join_root<'a>(
     }
 }
 
-fn join_receiver<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {
+pub(in super::super) fn join_receiver<'a>(
+    call: &'a CallExpression<'a>,
+) -> Option<&'a Expression<'a>> {
     let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
         return None;
     };

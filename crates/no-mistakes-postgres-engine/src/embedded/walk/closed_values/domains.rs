@@ -22,6 +22,7 @@ pub(super) mod export_trust;
 mod filtered;
 mod filters;
 mod find;
+mod formatted;
 pub mod imported;
 mod indexed;
 mod joins;
@@ -57,7 +58,8 @@ struct RefinedDomain {
 }
 #[derive(Default)]
 pub(in crate::embedded::walk) struct Domains {
-    loop_joins: FxHashMap<(u32, u32), String>,
+    /// Texts of `.join` calls that only the module pass can read, by span.
+    joined_calls: FxHashMap<(u32, u32), String>,
     const_strings: FxHashMap<std::num::NonZeroU32, String>,
     // An entry proves the tuple shape. Its set lists fields widened by assertions.
     widened_fields: FxHashMap<String, FxHashSet<String>>,

@@ -7,7 +7,7 @@ impl ScopeVisitor<'_> {
         &self,
         call: &CallExpression<'_>,
     ) -> Option<String> {
-        if let Some(text) = self.domains().loop_join(call) {
+        if let Some(text) = self.domains().joined_call(call) {
             return Some(text.clone());
         }
         let domains = self.domains();
@@ -18,6 +18,7 @@ impl ScopeVisitor<'_> {
             objects: &domains.module_const_objects,
             object_shadowed: domains.object_global_shadowed
                 || self.domain_scope("Object").is_some(),
+            functions: None,
         };
         derived::join_text(call, &domains.values, env, self.source, &|name| {
             !domains.reassigned.is_module_binding(name, call_start)

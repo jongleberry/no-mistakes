@@ -8,9 +8,6 @@ function format(name: string): string {
   return `w.${name}`
 }
 
-const FORMATTED_NAMES = ['id', 'label'] as const
-export const FORMATTED = FORMATTED_NAMES.map(name => format(name)).join(', ')
-
 const CHANGED: Record<string, string> = { id: 'w.id' }
 CHANGED.label = 'w.label'
 export const FROM_CHANGED = Object.values(CHANGED).join(', ')

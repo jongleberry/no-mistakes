@@ -2,15 +2,19 @@
 use super::{Row, Rows};
 use crate::fx::FxHashMap;
 pub(super) use chain::{has_call_spread, note_spread, only_strings, shared_roots, Chains};
-pub(super) use effects::{chain_has_effects, chain_reaches_receiver};
-pub(in crate::embedded::walk) use join::{join_text, JoinEnv};
+pub(super) use effects::{chain_has_effects, chain_has_other_effects, chain_reaches_receiver};
+pub(in crate::embedded::walk) use join::join_text;
 pub(super) use join::{walk_module_order, ModuleEvent};
+pub(in crate::embedded::walk) use join_env::JoinEnv;
 use no_mistakes_ts_facts::derived_arrays::Val;
-pub(super) use no_mistakes_ts_facts::derived_arrays::{expression_values, Ctx, Vals};
-pub(super) use root::{join_root_start, joined_object};
+pub(super) use no_mistakes_ts_facts::derived_arrays::{
+    expression_values, Ctx, Function, Functions, Vals,
+};
+pub(super) use root::{chain_root, join_receiver, join_root_start, joined_object, root, Root};
 mod chain;
 mod effects;
 mod join;
+mod join_env;
 mod root;
 
 /// A set member as an identifier row: its string fields (plain or deferred

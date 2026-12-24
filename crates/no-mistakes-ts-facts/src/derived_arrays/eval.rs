@@ -80,6 +80,7 @@ pub(super) fn eval(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
             super::derive_call::derive(call, env.ctx, Some(env)).map(Val::Arr)
         }
         Expression::CallExpression(call) => super::builtins::array_join(call, env)
+            .or_else(|| super::functions::call(call, env))
             .unwrap_or_else(|| Err("it calls a function".into())),
         Expression::NewExpression(_) => Err("it calls a function".into()),
         _ => Err("it uses syntax that is not a closed value".into()),

@@ -35,8 +35,9 @@ mappings were not checked. A missing tsconfig path is not.
 
 Aliases that an installed npm package provides through `extends` are checked
 like the repository's own. When nothing else defines `paths`, a package that is
-missing or cannot be loaded is a finding, so that a run without installed
-dependencies does not look clean.
+missing or cannot be loaded may hold them, so the aliases cannot be judged. That
+is a finding by default, so that a run without installed dependencies does not
+look clean, and it follows the rule's policy for unanalyzable inputs.
 
 ## Valid example
 

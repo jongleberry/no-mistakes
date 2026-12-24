@@ -1,5 +1,6 @@
 //! A config whose `paths` may be in a package that was not read must not pass as
-//! one that has no aliases.
+//! one that has no aliases. It is not a proven violation either, so each finding is
+//! marked `unanalyzable` and follows `options.unanalyzable`.
 use super::make_finding;
 use crate::codebase::ts_resolver::UnloadedPackage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -28,7 +29,10 @@ pub(super) fn findings(file: &str, unloaded: &[UnloadedPackage]) -> Vec<RuleFind
                  holds the `paths`",
                 package.specifier
             );
-            make_finding(file, 1, &message)
+            RuleFinding {
+                target: Some("unanalyzable".to_string()),
+                ..make_finding(file, 1, &message)
+            }
         })
         .collect()
 }

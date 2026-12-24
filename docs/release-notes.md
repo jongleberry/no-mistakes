@@ -200,7 +200,8 @@ there are a linked package, a package's `exports` map and a dot in the name
 (`expo/tsconfig.base`).
 
 Where nothing else defines `paths`, `tsconfig-alias-folder-mapping` now reports a
-package that is not installed or cannot be loaded.
+package that is not installed or cannot be loaded. This follows
+`options.unanalyzable`: `advise` makes it an advisory and `ignore` omits it.
 
 A config in a linked package is also read from the folder it really is in, as
 TypeScript does, so its relative values can name other files than before.

@@ -183,6 +183,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "fail_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tsconfig.json",
+          "line": 1,
+          "message": "tsconfig.json: @agents/email must target ./backend/agents/email, not backend/modules/email",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{\"compilerOptions\": {\"paths\": {\"@agents/email\": [\"backend/modules/email\"]}}}"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "locations": {
     "exitCode": 1,
     "report": {
@@ -620,9 +640,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "tsconfig.json: extends package `@acme/tsconfig`, which is not installed, so alias mappings were not checked; install the dependencies before the check, or set the rule's `tsconfig` option to the config that holds the `paths`",
           "rule": "tsconfig-alias-folder-mapping",
-          "sourceLine": "{ \"extends\": \"@acme/tsconfig\" }"
+          "sourceLine": "{ \"extends\": \"@acme/tsconfig\" }",
+          "target": "unanalyzable"
         }
       ],
+      "warnings": []
+    }
+  },
+  "package_missing_advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "tsconfig.json",
+          "line": 1,
+          "message": "tsconfig.json: extends package `@acme/tsconfig`, which is not installed, so alias mappings were not checked; install the dependencies before the check, or set the rule's `tsconfig` option to the config that holds the `paths`",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"extends\": \"@acme/tsconfig\" }",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "package_missing_ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -652,9 +706,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "tsconfig.json: extends package `@acme/tsconfig`, which is installed but could not be loaded (see the warning), so alias mappings were not checked; repair the installed dependencies, or set the rule's `tsconfig` option to the config that holds the `paths`",
           "rule": "tsconfig-alias-folder-mapping",
-          "sourceLine": "{ \"extends\": \"@acme/tsconfig\" }"
+          "sourceLine": "{ \"extends\": \"@acme/tsconfig\" }",
+          "target": "unanalyzable"
         }
       ],
+      "warnings": []
+    }
+  },
+  "package_unreadable_advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "tsconfig.json",
+          "line": 1,
+          "message": "tsconfig.json: extends package `@acme/tsconfig`, which is installed but could not be loaded (see the warning), so alias mappings were not checked; repair the installed dependencies, or set the rule's `tsconfig` option to the config that holds the `paths`",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"extends\": \"@acme/tsconfig\" }",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "package_unreadable_ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

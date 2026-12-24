@@ -1,0 +1,13 @@
+{
+  "jsPlugins": [{ "name": "no-mistakes", "specifier": "../../../../../packages/eslint-plugin-no-mistakes/src/index.js" }],
+  "rules": {
+    "no-mistakes/async-try-catch-return-await": [
+      "error",
+      {
+        "handlers": [
+          { "sourceSpecifierPatterns": ["@app/rate-limit"], "calleeNamePatterns": ["handleRateLimit"] }
+        ]
+      }
+    ]
+  }
+}

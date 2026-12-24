@@ -2,6 +2,29 @@
 
 ## Breaking
 
+### Rule entries that never run and invalid options stop the run
+
+Commands that read the configuration now exit 2 where they exited 0 or 1. The
+error names the file, the line and the entry.
+
+- **`has no target, so it never runs`**: an enabled entry has neither
+  `scope: repository` nor a declared project. Add one of them; the rule then
+  runs and can report findings for the first time. To keep it off, set
+  `enabled: false`.
+- **``sets `tests.<runner>`, which this rule never reads``**: delete the
+  selector. It selected nothing. The
+  [rules reference](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#targets)
+  lists the runners that each rule reads.
+- **`invalid options for rule`**: options that turned an assertion off without
+  a message are errors. Examples are an unknown key inside an option, a name
+  that points at nothing, an invalid runner project glob, and a duplicate key
+  in a JSONC file. Correct the option that the error names.
+
+`integration-test-no-mocks` now also runs for an entry that sets only
+`tests.vitest` or `tests.playwright`, so it can report findings for the first
+time. An `assert-no-fetch` entry gives a warning while
+`reactTraits.assertNoFetch` is off; the exit code does not change.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it
@@ -71,6 +94,16 @@ reviewed revision, temporarily set `baselineFile` to an unused path such as
 review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
+
+### Batched queue reports return `empty-glob`
+
+The `queueCheck` and `queues` reports of `analyzeProject()` now return the
+[`empty-glob`](cli/queues-check.md#queue-globs-that-match-nothing) finding, as
+the separate calls already did. A caller that fails on findings can fail after
+an upgrade, without a change in the project, when a queue glob matches no file.
+
+When you upgrade: if a batched report shows `empty-glob`, correct the glob in
+the file and line it names, or remove it.
 
 ## Checks that can start reporting
 

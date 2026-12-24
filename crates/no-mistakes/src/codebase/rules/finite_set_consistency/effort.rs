@@ -31,6 +31,8 @@ pub(super) fn diagnostics_with_lookup(
             crate::diagnostics::with_observer(observer.clone(), || {
                 let opts: Options = rule.try_rule_options()?;
                 opts.validate()?;
+                let policy = config.effective_rule_analysis(rule)?;
+                opts.validate_kinds(policy.effort)?;
                 let target_roots = target_roots(root, config, rule);
                 let skip = skip_dir_set(config);
                 let files: Vec<PathBuf> = all_files
@@ -54,7 +56,7 @@ pub(super) fn diagnostics_with_lookup(
                 };
                 scan(ScanInput {
                     root,
-                    policy: config.effective_rule_analysis(rule)?,
+                    policy,
                     opts: &opts,
                     files: &files,
                     target_roots: &target_roots,

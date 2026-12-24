@@ -1,0 +1,102 @@
+//! Bodies deferred to the end of a scope, and how two paths into a join combine them.
+use super::super::model::StmtIr;
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
+
+/// A body that runs when its scope exits.
+#[derive(Clone)]
+pub(super) struct Deferred {
+    pub(super) body: Rc<[StmtIr]>,
+    /// The checkouts it can end when only some paths registered it. `None` means every path did.
+    pub(super) ends: Option<BTreeSet<usize>>,
+}
+
+impl Deferred {
+    pub(super) fn new(body: &Rc<[StmtIr]>) -> Self {
+        Self {
+            body: Rc::clone(body),
+            ends: None,
+        }
+    }
+
+    pub(super) fn can_end(&self, id: usize) -> bool {
+        self.ends.as_ref().is_none_or(|ids| ids.contains(&id))
+    }
+}
+
+/// The deferred bodies of the current scope, and what is known about the path that reaches them.
+#[derive(Clone, Default)]
+pub(super) struct Deferrals {
+    pub(super) pending: Vec<Deferred>,
+    /// Whether one of them is running. There an undeclared name is no evidence of a pool.
+    pub(super) running: bool,
+    /// Names that the return leaving the scope leaves nil, such as Go's `err`.
+    pub(super) returns_nil: BTreeSet<String>,
+    /// The checkouts that a deferred body released on some path.
+    pub(super) released: BTreeSet<usize>,
+    /// The checkouts that may have failed or ended already, or that no name in the code stands for.
+    pub(super) unsure: BTreeSet<usize>,
+    /// The error types that the handlers an error went past would have taken, for each checkout.
+    pub(super) passed: BTreeMap<usize, BTreeSet<String>>,
+}
+
+/// The deferred bodies and held checkouts of one path into a join.
+type Path<'a, H> = (&'a [Deferred], &'a BTreeMap<usize, H>);
+
+/// Joins two paths. Only a type that both of them went past counts for a checkout they share.
+pub(super) fn join_deferrals<H>(
+    (a, a_held): (Deferrals, &BTreeMap<usize, H>),
+    (b, b_held): (&Deferrals, &BTreeMap<usize, H>),
+) -> Deferrals {
+    let types_on = |path: &Deferrals, held: &BTreeMap<usize, H>, id: usize| {
+        let types = path.passed.get(&id).cloned().unwrap_or_default();
+        held.contains_key(&id).then_some(types)
+    };
+    let ids: BTreeSet<_> = a.passed.keys().chain(b.passed.keys()).copied().collect();
+    let passed = ids.into_iter().filter_map(|id| {
+        let types = match (types_on(&a, a_held, id), types_on(b, b_held, id)) {
+            (Some(x), Some(y)) => &x & &y,
+            (x, y) => x.or(y)?,
+        };
+        Some((id, types))
+    });
+    Deferrals {
+        passed: passed.collect(),
+        pending: join_deferred((&a.pending, a_held), (&b.pending, b_held)),
+        released: &a.released | &b.released,
+        unsure: &a.unsure | &b.unsure,
+        ..a
+    }
+}
+
+/// Keeps a body that only one path registered, limited to the checkouts it ends on every path
+/// that holds them.
+fn join_deferred<H>(a: Path<'_, H>, b: Path<'_, H>) -> Vec<Deferred> {
+    let shared =
+        a.0.iter()
+            .zip(b.0)
+            .take_while(|(x, y)| Rc::ptr_eq(&x.body, &y.body))
+            .count();
+    let pairs = a.0[..shared].iter().zip(&b.0[..shared]);
+    let both = pairs.map(|(x, y)| (Some(x), Some(y)));
+    let only_a = a.0[shared..].iter().map(|x| (Some(x), None));
+    let only_b = b.0[shared..].iter().map(|y| (None, Some(y)));
+    both.chain(only_a)
+        .chain(only_b)
+        .filter_map(|(x, y)| {
+            let body = Rc::clone(&x.or(y)?.body);
+            let ends_on = |entry: Option<&Deferred>, held: &BTreeMap<usize, H>, id: usize| {
+                !held.contains_key(&id) || entry.is_some_and(|e| e.can_end(id))
+            };
+            let on_every_path = [x, y]
+                .iter()
+                .all(|entry| entry.is_some_and(|e| e.ends.is_none()));
+            let ids = a.1.keys().chain(b.1.keys()).copied();
+            let ends = (!on_every_path).then(|| {
+                ids.filter(|&id| ends_on(x, a.1, id) && ends_on(y, b.1, id))
+                    .collect()
+            });
+            Some(Deferred { body, ends })
+        })
+        .collect()
+}

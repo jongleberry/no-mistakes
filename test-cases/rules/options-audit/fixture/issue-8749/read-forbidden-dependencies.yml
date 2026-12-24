@@ -1,0 +1,8 @@
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    tests:
+      playwright: [e2e]
+    options:
+      roots: ["src/**"]
+      forbiddenModules: ["child_process"]

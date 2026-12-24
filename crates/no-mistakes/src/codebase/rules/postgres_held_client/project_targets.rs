@@ -1,6 +1,6 @@
 //! The repository callable each resolved call of a held-client projection names.
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::extract::{CallableId, ValueExpression, ValueFlowFacts};
+use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
 use crate::codebase::dependencies::graph::{
     KnownCallTargetRef, NodeId, ResolvedCallCandidateRef, ResolvedCallSite, TsFactLookup,
 };
@@ -20,7 +20,7 @@ pub(super) fn module_const_target(
     file: &Path,
     site: &ResolvedCallSite,
     callee: &ValueExpression,
-    flow: &ValueFlowFacts,
+    bindings: &FxHashMap<(usize, &str), &ValueExpression>,
     path_to_id: &FxHashMap<PathBuf, FileId>,
     facts: &CheckFactMap,
 ) -> Option<CallTarget> {
@@ -33,15 +33,9 @@ pub(super) fn module_const_target(
         return None;
     };
     site.caller_id?;
-    let mut declared = flow
-        .bindings
-        .iter()
-        .filter(|binding| binding.scope == 0 && binding.name == *name);
-    let binding = declared.next().filter(|_| declared.next().is_none())?;
-    let constant_function = binding.immutable
-        && binding.invalidated_at.is_none()
-        && matches!(binding.value, ValueExpression::Callable(_));
-    if !constant_function {
+    // `bindings` holds only those never reassigned, so a `let` has no entry.
+    let value = bindings.get(&(0, name.as_str()))?;
+    if !matches!(value, ValueExpression::Callable(_)) {
         return None;
     }
     Some(CallTarget::RepoCallable {

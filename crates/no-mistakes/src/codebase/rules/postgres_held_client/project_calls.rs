@@ -98,7 +98,7 @@ pub(super) fn project_call_sites(
                 }
             }
             if site.targets().is_empty() {
-                let target = module_const_target(file, site, &call.callee, flow, path_to_id, facts);
+                let target = module_const_target(file, site, &call.callee, &bindings, path_to_id, facts);
                 projected.target = target.unwrap_or(CallTarget::Unknown);
             }
         }

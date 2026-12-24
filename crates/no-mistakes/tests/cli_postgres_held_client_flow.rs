@@ -192,8 +192,23 @@ fn postgres_held_client_helper_below_caller_json_matches_snapshot() {
     let findings = reports["helper_below_caller"]["report"]["rules"]
         .as_array()
         .unwrap();
-    assert_eq!(findings.len(), 15);
-    assert!(findings
+    assert_eq!(findings.len(), 18);
+    // A configured helper, a configured factory and a pool getter below their
+    // callers: one finding each, at the reported function and not at its twin.
+    for (file, line) in [
+        ("src/below-factory.ts", 5),
+        ("src/below-getter.ts", 6),
+        ("src/below-helper.ts", 7),
+    ] {
+        let lines: Vec<_> = findings
+            .iter()
+            .filter(|finding| finding["file"] == file)
+            .map(|finding| finding["line"].as_u64().unwrap())
+            .collect();
+        assert_eq!(lines, [line], "{file}");
+    }
+    let reported = findings
         .iter()
-        .all(|finding| finding["file"] == "src/reported.ts"));
+        .filter(|finding| finding["file"] == "src/reported.ts");
+    assert_eq!(reported.count(), 15);
 }

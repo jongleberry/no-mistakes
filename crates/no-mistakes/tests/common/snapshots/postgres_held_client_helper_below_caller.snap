@@ -12,6 +12,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/below-factory.ts",
+          "import": "fetch",
+          "line": 5,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fetch(url); // held by the factory below",
+          "target": "external-call"
+        },
+        {
+          "file": "src/below-getter.ts",
+          "import": "<unknown>.query",
+          "line": 6,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await getPool().query(\"select 1\"); // same pool, from the getter below",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/below-helper.ts",
+          "import": "fetch",
+          "line": 7,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fetch(url); // held by the helper below",
+          "target": "external-call"
+        },
+        {
           "file": "src/reported.ts",
           "import": "arrowAbove",
           "line": 14,

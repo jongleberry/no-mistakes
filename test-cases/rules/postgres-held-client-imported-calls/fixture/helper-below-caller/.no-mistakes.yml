@@ -7,3 +7,10 @@ rules:
           export: withTransaction
           poolArgument: 0
           callbackArgument: 1
+        - module: src/below-helper.ts
+          export: withBelow
+          poolArgument: 0
+          callbackArgument: 1
+      transactionFactories:
+        - module: src/below-factory.ts
+          export: beginBelow

@@ -377,9 +377,14 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 - [`postgres-held-client-imported-calls`](rules/postgres-held-client-imported-calls.md)
   now follows a module-level `const` arrow or function expression declared below
-  its caller. A project can start to fail when a function that holds a pooled
-  client calls such a helper, and the helper queries that pool or makes an
-  external call.
+  its caller. A project can start to fail where a client is held, or the pool is
+  known, through such a `const`: a helper that queries the held pool or makes an
+  external call, a configured transaction helper or factory, or a getter that
+  returns the pool.
+  [`postgres-explain-write-rollback`](rules/postgres-explain-write-rollback.md)
+  reads the same calls, so it now knows a configured transaction factory declared
+  below its caller. A write plan that the handle rolls back is no longer reported
+  there.
 - [`github-actions-download-integrity`](rules/github-actions-download-integrity.md)
   now judges `curl`, `wget` and `downloadHelpers` inside `$(...)`, backticks,
   `<(...)`, `>(...)` and `-c` scripts. A common new finding is

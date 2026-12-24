@@ -8,6 +8,17 @@ impl GraphFiles {
         if !path.is_file() {
             return false;
         }
+        // An explicit root is an ordinary file, so admission starts over.
+        if self.skipped.tiered {
+            let ordinary = self.ordinary();
+            if ordinary.contains_visible(&path)
+                && (!is_indexable(&path) || ordinary.indexable.contains(&path))
+            {
+                return false;
+            }
+            let restored = ordinary.unadmitted_copy();
+            *self = restored;
+        }
         let mut changed = false;
         match self.all.binary_search_by(|candidate| {
             crate::codebase::ts_source::cmp_os_str_paths(candidate, &path)
@@ -42,6 +53,7 @@ impl GraphFiles {
         if changed {
             self.canonical_visible.bump_universe();
             self.scoped_visible.take();
+            self.skipped.tiers.take();
         }
         changed
     }
@@ -137,3 +149,7 @@ fn paths_with_prefix<'a>(paths: &'a [PathBuf], prefix: &Path) -> &'a [PathBuf] {
     });
     &paths[..end]
 }
+
+include!("skipped_state.rs");
+include!("skipped_imports.rs");
+include!("skipped_resolver.rs");

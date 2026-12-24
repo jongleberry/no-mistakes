@@ -1,0 +1,5 @@
+rules:
+  - rule: forbidden-dependencies
+    options:
+      roots: ["src/cli.ts", "src/chain.ts", "src/uses-lib.ts"]
+      forbiddenFiles: ["src/config.ts", "packages/lib/src/**"]

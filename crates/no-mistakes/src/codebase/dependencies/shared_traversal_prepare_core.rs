@@ -46,12 +46,19 @@ impl SharedTraversalContext {
             .tracked_paths_for(&root)
             .as_ref()
             .clone();
-        let graph_files =
+        let mut graph_files =
             graph::GraphFiles::from_files_with_resource_candidates_excluding_indexable(
                 graph_all_files,
                 graph_resource_candidates,
                 &excluded_configs,
             );
+        graph_files.set_skipped_candidates(
+            crate::codebase::ts_source::discover_skipped_import_candidates(
+                &root,
+                &config.filesystem.skip_directories,
+                &root_visible_paths,
+            ),
+        );
         let tsconfig = session
             .tsconfig(&root, tsconfig_path)
             .map(|config| (*config).clone())

@@ -88,8 +88,8 @@ impl SharedTraversalContext {
         graph_files: &'a graph::GraphFiles,
     ) -> graph::SnapshotResolutionVisible<'a> {
         graph::SnapshotResolutionVisible::new(
-            graph_files,
-            self.resolution_universe(),
+            graph_files.ordinary(),
+            self.resolution_universe().ordinary(),
             self.dataset.visible_paths(),
             &self.root,
         )

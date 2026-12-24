@@ -1,0 +1,111 @@
+/// What the admission step borrows from the request to resolve imports.
+pub(crate) struct SkippedImportProbe<'a> {
+    pub(crate) tsconfig: &'a TsConfig,
+    pub(crate) tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+    pub(crate) workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    pub(crate) import_resolution_cache:
+        Option<&'a crate::codebase::ts_resolver::ImportResolutionCache>,
+    pub(crate) session: &'a crate::codebase::analysis_session::AnalysisSession,
+}
+
+impl GraphFiles {
+    /// Admit the files in built-in skipped folders that analyzed files import,
+    /// and then the ones those import, until nothing is added. `facts` must
+    /// cover this universe; `collect` parses each admitted file once.
+    pub(crate) fn admit_skipped_imports(
+        &mut self,
+        probe: SkippedImportProbe<'_>,
+        facts: &mut TsFactMap,
+        collect: impl Fn(&[PathBuf]) -> TsFactMap,
+    ) -> bool {
+        if self.skipped.tiered {
+            return false;
+        }
+        let Some(view) = self.lazy_view() else {
+            return false;
+        };
+        let tiers = self.tiers();
+        let resolver = GraphImportResolver::new(
+            probe.tsconfig,
+            probe.tsconfig_catalog,
+            &view,
+            None,
+            probe.import_resolution_cache,
+            probe.session,
+        );
+        let mut admitted: BTreeSet<PathBuf> = BTreeSet::new();
+        let mut frontier = self.indexable.as_ref().clone();
+        while !frontier.is_empty() && crate::invocation::check_timeout().is_ok() {
+            probe
+                .session
+                .record_work("graph.skipped_import_probes", frontier.len() as u64);
+            let found: BTreeSet<PathBuf> = frontier
+                .par_iter()
+                .flat_map_iter(|path| {
+                    facts.get_ts_facts(path).map_or_else(Vec::new, |file| {
+                        skipped_targets(path, file, &resolver, probe.workspace, &tiers)
+                    })
+                })
+                .collect();
+            frontier = found
+                .into_iter()
+                .filter(|path| admitted.insert(path.clone()))
+                .collect();
+            let unparsed: Vec<PathBuf> = frontier
+                .iter()
+                .filter(|path| facts.get_ts_facts(path).is_none())
+                .cloned()
+                .collect();
+            if !unparsed.is_empty() {
+                facts.extend(collect(&unparsed));
+            }
+        }
+        if admitted.is_empty() {
+            return false;
+        }
+        probe
+            .session
+            .record_work("graph.skipped_files_admitted", admitted.len() as u64);
+        let admitted: Vec<PathBuf> = admitted.into_iter().collect();
+        let candidates = std::sync::Arc::clone(&self.skipped.candidates);
+        *self = tiers.ordinary.with_files(&admitted);
+        self.mark_tiered(candidates, tiers);
+        true
+    }
+}
+
+/// The targets of one file's imports that only a skipped folder holds.
+fn skipped_targets(
+    path: &Path,
+    facts: &TsFileFacts,
+    resolver: &dyn ImportResolution,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    tiers: &SkippedTiers,
+) -> Vec<PathBuf> {
+    let mut targets = Vec::new();
+    let mut probe = |specifier: &str, kind: ImportKind| {
+        let found =
+            resolver.classify_import(specifier, path, workspace, &tiers.reachable, kind);
+        targets.extend(
+            [found.resolver_path(), found.workspace_path()]
+                .into_iter()
+                .flatten()
+                .filter_map(|target| tiers.reachable.visible_path(target))
+                .filter(|target| !tiers.ordinary.contains_visible(target))
+                .map(Path::to_path_buf),
+        );
+    };
+    for extracted in module_references(facts) {
+        for_each_import_operation(extracted, |imp| {
+            if !imp.computed {
+                probe(&imp.specifier, imp.kind);
+            }
+        });
+    }
+    for call in vitest_import_calls(facts) {
+        if !call.computed {
+            probe(call.specifier, ImportKind::Dynamic);
+        }
+    }
+    targets
+}

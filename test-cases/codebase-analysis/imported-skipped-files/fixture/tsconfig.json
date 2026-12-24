@@ -1,0 +1,5 @@
+{
+  "compilerOptions": {
+    "paths": { "@app/lib": ["./packages/lib/dist/index", "./packages/lib/src/index"] }
+  }
+}

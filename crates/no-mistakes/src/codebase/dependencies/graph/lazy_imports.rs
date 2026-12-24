@@ -42,12 +42,14 @@ fn lazy_import_walk(
         workspace,
         import_resolution_cache,
     } = input;
-    let visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup =
-        resolution_visible.unwrap_or(graph_files);
-    let resolver = crate::codebase::ts_resolver::ProjectImportResolver::new(
+    // The walk parses only what it reaches, so every candidate may be a target.
+    let view = graph_files.lazy_view();
+    let graph_files = view.as_ref().unwrap_or(graph_files);
+    let resolver = GraphImportResolver::new(
         tsconfig,
         tsconfig_catalog,
-        visible,
+        graph_files,
+        resolution_visible,
         import_resolution_cache,
         session,
     );

@@ -60,16 +60,16 @@ A selector counts when its value can be read from the source without running it:
   file or imported, gives an uncertain value when something writes it later
 - inside a function or block, a name holds its first value and then what each
   write gives it, in source order. Assigning `null` or `undefined` adds no
-  string. A plain assignment, a destructuring or the head of a `for…of` or
-  `for…in` always runs when it stands directly where the name is declared and
-  nothing reads the name before it. It starts again from what it gives, which is
-  no string when that cannot be read, and later writes still count. A write
-  inside `if`, `switch`, a loop, `try` or a nested function, or with `??=`,
-  `||=` or `&&=`, only adds to what came before
+  string. A plain assignment or a destructuring always runs when it stands
+  directly where the name is declared and nothing reads the name before it. It
+  starts again from what it gives, which is no string when that cannot be read,
+  and later writes still count. A write inside `if`, `switch`, a loop, `try` or a
+  nested function, in the head of a `for…of` or `for…in`, or with `??=`, `||=` or
+  `&&=`, only adds to what came before
 - a write made from the name keeps the old strings. They stay as they were when
   the name can be its result (`id || next`, `flag ? "new" : id`), and are
-  uncertain when the name is only used (`id + "-x"`, `format(id)`). `+=` and
-  `++` leave no readable string of the old value when they always run
+  uncertain when the name is only used (`id + "-x"`, `id += "-x"`,
+  `format(id)`), also as a destructuring default (`{ id = id }`)
 - when a function declaration reads the name, a write outside it keeps the
   earlier strings, as uncertain
 - one member of an object literal (`IDS.save`, `IDS["save"]`, also with `?.` or
@@ -84,8 +84,9 @@ A selector counts when its value can be read from the source without running it:
 - the same forms imported by name or as a default, including a name exported
   with `export { NAME }`
 
-A function or a computed read that can give several strings may give a
-different one each time, so the unique-selector rules do not count two of its
+A function that can give several strings may give a different one each time,
+and so may a computed read of an object with several members, even when only one
+of them can be read. The unique-selector rules therefore do not count two such
 evaluations against each other. One evaluation used twice (`const id =
 toneId(on)` on two elements) still counts, and so do calls of the same
 function whose arguments are all the same literals.
@@ -109,9 +110,10 @@ Only relative import paths are followed, not tsconfig aliases, packages, or
 shadows a constant is not read as that constant. No named member is read from an
 object with a written member, and nothing from a member that a later spread may
 replace, from a missing key, from a whole object or function, or from a function
-that returns its argument. A computed read still gives the object literal's
-strings after a member write. The string of a member that is written by name in
-a top-level object is uncertain. So are the strings of a reassigned object or
+that returns its argument. A member of a member (`IDS.form.save`), an `enum`,
+`Object.freeze({ … })` and `import * as IDS` are not read. A computed read still
+gives the object literal's strings after a member write. The string of a member
+that is written by name in a top-level object is uncertain. So are the strings of a reassigned object or
 function that is top-level, or that a write may or may not replace.
 
 ## Limitations

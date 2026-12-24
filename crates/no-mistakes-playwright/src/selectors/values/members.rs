@@ -1,6 +1,6 @@
 use super::expression::unwrap;
 use super::object::{certain_members, is_written};
-use super::origin::{at_most, distinct};
+use super::origin::{at_most, distinct, one_of_members};
 use super::sources::{Source, Strings};
 use super::{Access, Resolver, StaticValue};
 use no_mistakes_ts_analysis::playwright_selectors::Certainty;
@@ -56,6 +56,7 @@ impl<'a> Resolver<'_, 'a> {
         self.visiting.pop();
         if writes.member {
             found.0.clear();
+            one_of_members(&mut found.1, self.binding(symbol));
         }
         if maybe || (module && !writes.assigned.is_empty()) {
             found.uncertain();
@@ -98,6 +99,9 @@ impl<'a> Resolver<'_, 'a> {
             values
         });
         distinct(&mut all);
+        if object.properties.len() > 1 {
+            one_of_members(&mut all, self.file.place(object.span.start));
+        }
         (members, all)
     }
 }

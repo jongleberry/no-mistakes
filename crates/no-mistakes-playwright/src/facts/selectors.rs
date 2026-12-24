@@ -2,6 +2,7 @@ mod matcher;
 mod template;
 
 use no_mistakes_ts_analysis::playwright_selectors::Certainty;
+pub use no_mistakes_ts_analysis::playwright_selectors::HTML_ID_ATTRIBUTE;
 use regex::Regex;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -152,8 +153,6 @@ impl SelectorMatcher {
         }
     }
 }
-
-pub use no_mistakes_ts_analysis::playwright_selectors::HTML_ID_ATTRIBUTE;
 
 pub fn compile_selector_regexes(
     attributes: &[String],

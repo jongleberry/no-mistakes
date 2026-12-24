@@ -35,6 +35,17 @@ pub(super) fn distinct(values: &mut Vec<StaticValue>) {
     *values = kept;
 }
 
+/// A computed read of an object with several members may give another one each
+/// time, also when only one of them is a string that can be read.
+pub(super) fn one_of_members(values: &mut [StaticValue], object: String) {
+    if let [value] = values {
+        value.origin.get_or_insert_with(|| Origin {
+            source: object,
+            site: String::new(),
+        });
+    }
+}
+
 pub(super) fn at_most(values: &mut [StaticValue], certainty: Certainty) {
     for value in values {
         value.certainty = value.certainty.max(certainty);

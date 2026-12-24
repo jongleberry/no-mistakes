@@ -119,6 +119,7 @@ export function Page({ show, ids, list }) {
   // These run whenever the component does.
   let always = "always-start";
   void 0, (always = list());
+  // Nothing is written when there is nothing to loop over.
   let headed = "headed-start";
   for ([headed] in ids) void 0;
   const WRITTEN_MAP = { a: "written-any" };
@@ -243,8 +244,19 @@ export function Rewrites({ props, flag }) {
   [swapped] = [swapped, props.id];
   let looped = "loop-old";
   for (looped of [looped, "loop-item"]) void 0;
-  let appended = "append-dropped";
+  let appended = "append-old";
   appended += "!";
+  let stepped = "step-old";
+  stepped++;
+  let defaulted = "default-old";
+  ({ id: defaulted = defaulted } = props);
+  let listed = "list-old";
+  [listed = listed] = flag;
+  let filler;
+  let lazy = "lazy-old";
+  [filler = (lazy = props.id)] = flag;
+  let shorthand = "short-old";
+  ({ filler = (shorthand = props.id) } = props);
   let early = "early-kept";
   const reader = <i data-read-first={early} />;
   early = "early-late";
@@ -271,6 +283,11 @@ export function Rewrites({ props, flag }) {
       data-swapped={swapped}
       data-looped={looped}
       data-appended={appended}
+      data-stepped={stepped}
+      data-defaulted={defaulted}
+      data-listed={listed}
+      data-lazy={lazy}
+      data-short={shorthand}
       data-nested={nested}
       data-object={ids.save}
       data-any-object={ids[flag]}

@@ -1,4 +1,4 @@
-use super::origin::at_most;
+use super::origin::{at_most, one_of_members};
 use super::{Access, Resolver, StaticValue};
 use no_mistakes_ts_analysis::playwright_selectors::Certainty;
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
@@ -43,6 +43,9 @@ impl<'a> Resolver<'_, 'a> {
                 }
                 _ => self.gap = true,
             }
+        }
+        if object.properties.len() > 1 {
+            one_of_members(&mut values, self.file.place(object.span.start));
         }
         values
     }

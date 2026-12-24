@@ -1321,7 +1321,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 27,
+          "line": 116,
+          "message": "selector [data-testid=\"single-home\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<a data-testid={SINGLE[left]} />",
+          "target": "data-testid=single-home"
+        },
+        {
+          "file": "web/app/rewrites.tsx",
+          "line": 117,
+          "message": "selector [data-testid=\"single-home\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<a data-testid={SINGLE[right]} />",
+          "target": "data-testid=single-home"
+        },
+        {
+          "file": "web/app/rewrites.tsx",
+          "line": 35,
           "message": "selector [data-testid=\"late-fallback\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={late} />",
@@ -1329,7 +1345,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 28,
+          "line": 36,
           "message": "selector [data-testid=\"other-kept\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={other} />",
@@ -1337,7 +1353,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 29,
+          "line": 37,
           "message": "selector [data-testid=\"draft-final\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={drafted} />",
@@ -1345,7 +1361,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 30,
+          "line": 38,
           "message": "selector [data-testid=\"suffix-old\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={suffixed} />",
@@ -1353,7 +1369,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 31,
+          "line": 39,
+          "message": "selector [data-testid=\"append-old\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={appended} />",
+          "target": "data-testid=append-old"
+        },
+        {
+          "file": "web/app/rewrites.tsx",
+          "line": 40,
+          "message": "selector [data-testid=\"loop-old\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={looped} />",
+          "target": "data-testid=loop-old"
+        },
+        {
+          "file": "web/app/rewrites.tsx",
+          "line": 41,
+          "message": "selector [data-testid=\"default-old\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={defaulted} />",
+          "target": "data-testid=default-old"
+        },
+        {
+          "file": "web/app/rewrites.tsx",
+          "line": 42,
           "message": "selector [data-testid=\"object-final\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={ids.save} />",
@@ -1361,7 +1401,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 32,
+          "line": 43,
           "message": "selector [data-testid=\"getter-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={getId()} />",
@@ -1369,7 +1409,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 33,
+          "line": 44,
           "message": "selector [data-testid=\"tick-value\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={TICK} />",
@@ -1377,7 +1417,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 34,
+          "line": 45,
           "message": "selector [data-testid=\"pair-save\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={PAIR?.[\"save\"]} />",
@@ -1385,7 +1425,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 35,
+          "line": 46,
           "message": "selector [data-testid=\"row-constant\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={rowId(props.name)} />",
@@ -1393,7 +1433,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 43,
+          "line": 54,
           "message": "selector [data-testid=\"late-fallback\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid=\"late-fallback\" />",
@@ -1401,7 +1441,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 44,
+          "line": 55,
           "message": "selector [data-testid=\"other-kept\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid=\"other-kept\" />",
@@ -1409,7 +1449,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 45,
+          "line": 56,
           "message": "selector [data-testid=\"draft-final\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid=\"draft-final\" />",
@@ -1417,7 +1457,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 48,
+          "line": 60,
+          "message": "selector [data-testid=\"loop-old\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"loop-old\" />",
+          "target": "data-testid=loop-old"
+        },
+        {
+          "file": "web/app/rewrites.tsx",
+          "line": 62,
           "message": "selector [data-testid=\"object-final\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid=\"object-final\" />",
@@ -1425,7 +1473,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 51,
+          "line": 65,
           "message": "selector [data-testid=\"tick-value\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid=\"tick-value\" />",
@@ -1433,7 +1481,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 52,
+          "line": 66,
           "message": "selector [data-testid=\"pair-save\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid=\"pair-save\" />",
@@ -1441,7 +1489,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 54,
+          "line": 68,
           "message": "selector [data-testid=\"row-constant\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid=\"row-constant\" />",
@@ -1449,7 +1497,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 66,
+          "line": 80,
           "message": "selector [data-testid=\"hoisted-early\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "return <button data-testid={id} />;",
@@ -1457,7 +1505,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 66,
+          "line": 80,
           "message": "selector [data-testid=\"hoisted-late\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "return <button data-testid={id} />;",
@@ -1465,7 +1513,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/rewrites.tsx",
-          "line": 74,
+          "line": 88,
           "message": "selector [data-testid=\"hoisted-late\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid=\"hoisted-late\" />",

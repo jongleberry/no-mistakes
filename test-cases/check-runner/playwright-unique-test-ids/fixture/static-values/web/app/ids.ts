@@ -31,3 +31,5 @@ export const importedHeadSlot = (key: "a" | "b") => FAR_SLOTS[key];
 export const importedFootSlot = (key: "a" | "b") => FAR_SLOTS[key === "a" ? "b" : "a"];
 
 export const importedTone = (on: boolean) => (on ? "shared-tone-on" : "shared-tone-off");
+
+export const IMPORTED_MIXED = { home: "imported-mixed-home", user: `mixed-${window.name}` };

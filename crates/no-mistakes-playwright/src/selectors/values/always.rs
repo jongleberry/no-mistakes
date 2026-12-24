@@ -4,9 +4,10 @@ use oxc_span::GetSpan;
 use oxc_syntax::node::NodeId;
 use oxc_syntax::symbol::SymbolId;
 
-/// Whether a write happens each time the declaring scope runs: its statement,
-/// or the loop whose head it is, stands directly there. `if`, `switch`, `try`,
-/// a loop body, a nested function and `??=`, `||=` or `&&=` make it conditional.
+/// Whether a write happens each time the declaring scope runs: its statement
+/// stands directly there. `if`, `switch`, `try`, a loop with its head, a nested
+/// function, a destructuring default and `??=`, `||=` or `&&=` make it
+/// conditional.
 pub(super) fn always_runs(semantic: &Semantic<'_>, symbol: SymbolId, write: NodeId) -> bool {
     let nodes = semantic.nodes();
     let mut node = write;
@@ -15,6 +16,15 @@ pub(super) fn always_runs(semantic: &Semantic<'_>, symbol: SymbolId, write: Node
         let span = nodes.kind(node).span();
         match nodes.kind(parent) {
             AstKind::AssignmentExpression(assignment) if assignment.operator.is_logical() => {
+                return false;
+            }
+            // `[a = (name = x)] = list` writes only when the list has no value.
+            AstKind::AssignmentTargetWithDefault(target) if target.init.span() == span => {
+                return false;
+            }
+            AstKind::AssignmentTargetPropertyIdentifier(target)
+                if target.init.as_ref().is_some_and(|init| init.span() == span) =>
+            {
                 return false;
             }
             AstKind::AssignmentExpression(_)
@@ -28,12 +38,6 @@ pub(super) fn always_runs(semantic: &Semantic<'_>, symbol: SymbolId, write: Node
             | AstKind::SequenceExpression(_)
             | AstKind::ParenthesizedExpression(_) => node = parent,
             AstKind::ExpressionStatement(_) => {
-                return stands_in_scope(semantic, symbol, parent);
-            }
-            AstKind::ForOfStatement(head) if head.left.span() == span => {
-                return stands_in_scope(semantic, symbol, parent);
-            }
-            AstKind::ForInStatement(head) if head.left.span() == span => {
                 return stands_in_scope(semantic, symbol, parent);
             }
             _ => return false,

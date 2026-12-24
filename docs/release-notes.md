@@ -128,7 +128,9 @@ Give the element a locator or its own id, as for any other value.
 
 Inside a function or block, a write that always runs now starts the name again
 from what it gives. After `let id = "draft"; id = "final"`, only `final` is read,
-so a test plan no longer selects a spec that looks for `draft`.
+so a test plan no longer selects a spec that looks for `draft`. A string stays
+when the name may keep it, as in the head of a loop, or when the new value is
+made from it, as in `id += "-x"`, where it is uncertain.
 
 An element may never get one of several results of a call with parameters, or
 the first value of a name at the top of a module that something writes. Such a

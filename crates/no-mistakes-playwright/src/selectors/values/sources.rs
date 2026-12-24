@@ -4,7 +4,7 @@
 
 use super::expression::unwrap;
 use super::{Resolver, StaticValue};
-use oxc_ast::ast::{AssignmentOperator, AssignmentTarget, Expression};
+use oxc_ast::ast::{AssignmentExpression, AssignmentOperator, AssignmentTarget, Expression};
 use oxc_ast::AstKind;
 use oxc_semantic::Semantic;
 use oxc_span::{GetSpan, Span};
@@ -97,16 +97,19 @@ pub(super) fn effect(
     if !always {
         return Effect::Maybe;
     }
-    let Some((right, direct)) = made_from(semantic, write) else {
-        return Effect::Replace;
-    };
-    let span = right.span();
-    if !reads_within(semantic, symbol, span) {
-        Effect::Replace
-    } else if direct && gives(semantic, symbol, right) {
-        Effect::Keep
-    } else {
-        Effect::Change
+    // Only a plain `=` that does not read the name leaves nothing of it.
+    match assignment(semantic, write) {
+        Some(plain) if plain.operator == AssignmentOperator::Assign => {
+            let direct = matches!(plain.left, AssignmentTarget::AssignmentTargetIdentifier(_));
+            if direct && gives(semantic, symbol, &plain.right) {
+                Effect::Keep
+            } else if reads_within(semantic, symbol, plain.span) {
+                Effect::Change
+            } else {
+                Effect::Replace
+            }
+        }
+        _ => Effect::Change,
     }
 }
 
@@ -128,25 +131,15 @@ pub(super) fn in_function(semantic: &Semantic<'_>, symbol: SymbolId, write: Node
     }
 }
 
-/// The expression a write takes its value from, and whether it is assigned as
-/// it is. `+=` and `++` always change the value.
-fn made_from<'a>(semantic: &Semantic<'a>, write: NodeId) -> Option<(&'a Expression<'a>, bool)> {
+/// The assignment a write belongs to; `++` and `--` have none.
+fn assignment<'a>(semantic: &Semantic<'a>, write: NodeId) -> Option<&'a AssignmentExpression<'a>> {
     let nodes = semantic.nodes();
     let mut node = write;
     loop {
         node = nodes.parent_id(node);
         match nodes.kind(node) {
-            AstKind::AssignmentExpression(assignment) => {
-                let direct = matches!(
-                    assignment.left,
-                    AssignmentTarget::AssignmentTargetIdentifier(_)
-                );
-                return (assignment.operator == AssignmentOperator::Assign)
-                    .then_some((&assignment.right, direct));
-            }
-            AstKind::ForOfStatement(head) => return Some((&head.right, false)),
-            AstKind::ForInStatement(head) => return Some((&head.right, false)),
-            AstKind::UpdateExpression(_) | AstKind::ExpressionStatement(_) => return None,
+            AstKind::AssignmentExpression(assignment) => return Some(assignment),
+            AstKind::UpdateExpression(_) | AstKind::Program(_) => return None,
             _ => {}
         }
     }

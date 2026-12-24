@@ -1,5 +1,5 @@
 use super::expression::unwrap;
-use super::origin::{at_most, distinct};
+use super::origin::{at_most, distinct, one_of_members};
 use super::sources::Source;
 use super::{writes, Access, Resolver, StaticValue};
 use no_mistakes_ts_analysis::playwright_selectors::Certainty;
@@ -70,6 +70,9 @@ impl<'a> Resolver<'_, 'a> {
             Source::Written(Some(value)) => resolver.source(value, symbol, access),
             Source::Written(None) => resolver.unread(),
         });
+        if matches!(access, Access::Members) && writes.member {
+            one_of_members(&mut values, self.binding(symbol));
+        }
         // Any code may write a module's name before or after this read. A
         // function or an object that a write may have changed is as unsure.
         let written = module && !writes.assigned.is_empty();

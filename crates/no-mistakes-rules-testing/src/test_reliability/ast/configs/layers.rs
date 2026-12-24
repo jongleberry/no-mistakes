@@ -185,13 +185,23 @@ fn collect_returns<'ast>(
                     collect_returns(std::slice::from_ref(alternate), returned);
                 }
             }
-            Statement::DoWhileStatement(body) => collect_returns(std::slice::from_ref(&body.body), returned),
-            Statement::WhileStatement(body) => collect_returns(std::slice::from_ref(&body.body), returned),
-            Statement::ForStatement(body) => collect_returns(std::slice::from_ref(&body.body), returned),
-            Statement::ForInStatement(body) => collect_returns(std::slice::from_ref(&body.body), returned),
-            Statement::ForOfStatement(body) => collect_returns(std::slice::from_ref(&body.body), returned),
+            Statement::DoWhileStatement(body) => {
+                collect_returns(std::slice::from_ref(&body.body), returned);
+            }
+            Statement::WhileStatement(body) => {
+                collect_returns(std::slice::from_ref(&body.body), returned);
+            }
+            Statement::ForStatement(body) => {
+                collect_returns(std::slice::from_ref(&body.body), returned);
+            }
+            Statement::ForInStatement(body) => {
+                collect_returns(std::slice::from_ref(&body.body), returned);
+            }
+            Statement::ForOfStatement(body) => {
+                collect_returns(std::slice::from_ref(&body.body), returned);
+            }
             Statement::LabeledStatement(labeled) => {
-                collect_returns(std::slice::from_ref(&labeled.body), returned)
+                collect_returns(std::slice::from_ref(&labeled.body), returned);
             }
             Statement::TryStatement(attempt) => {
                 collect_returns(&attempt.block.body, returned);

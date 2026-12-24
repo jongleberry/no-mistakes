@@ -53,7 +53,14 @@ impl Scan<'_> {
                 self.unread_heredoc_substitution.get_or_insert(line);
                 return;
             }
-            self.substitutions.push((line, operator, found.body));
+            // Both kinds take the operator's offset, so tell them apart here.
+            if self.chars[found.start - 1] == '`' {
+                if self.dialect.reads_backticks() {
+                    self.substitutions.push((line, operator, found.body));
+                }
+            } else {
+                self.dollar_body(line, operator, found.body);
+            }
             index = found.next;
         }
     }

@@ -31,11 +31,12 @@ can hide a column that nothing backs. `checkCompositePrimaryKeys` reports a
 `uuid` or encoded-id member that is in no foreign key and has no generator.
 
 A member in any foreign key stays quiet, including a multi-column or not
-validated one. A member with an `identity`, `uuidv7()`, or `gen_random_uuid()`
-default is the row's own id, such as `id` in the `(id, created_at)` key of a
-partitioned table. A unique constraint does not say what a member refers to, so
-it changes nothing. A table whose constraints are unknown, for example because
-of an exclusion constraint in migration SQL, stays unresolved.
+validated one. Without a further option, a member that is an identity, or has a
+`uuidv7()` or `gen_random_uuid()` default, is taken as the row's own id, such as
+`id` in the `(id, created_at)` key of a partitioned table. A unique constraint
+does not say what a member refers to, so it changes nothing. A table whose
+constraints are unknown, for example because of an exclusion constraint in
+migration SQL, stays unresolved.
 
 ```sql
 CREATE TABLE posts (id uuid PRIMARY KEY DEFAULT uuidv7());

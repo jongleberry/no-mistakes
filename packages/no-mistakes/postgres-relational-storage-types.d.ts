@@ -47,8 +47,8 @@ export interface PostgresRelationalStorageOptions {
   sharedPrimaryKeys?: PostgresRelationalStorageExceptionEntry[];
   /** Report identifier members of composite primary keys with no foreign key and no generator (default false). */
   checkCompositePrimaryKeys?: boolean;
-  /** Also report composite primary key members with a uuidv7() or gen_random_uuid() default and no foreign key (default false). Requires checkCompositePrimaryKeys. */
+  /** Also report composite primary key members with a uuidv7() or gen_random_uuid() default and no foreign key (default false). This includes a row's own id: list it in compositePrimaryKeys. Requires checkCompositePrimaryKeys. */
   checkGeneratedCompositePrimaryKeys?: boolean;
-  /** Composite primary key members intentionally left without a foreign key or generator. */
+  /** Reviewed composite primary key members that have no foreign key, such as a row's own id. */
   compositePrimaryKeys?: PostgresRelationalStorageExceptionEntry[];
 }

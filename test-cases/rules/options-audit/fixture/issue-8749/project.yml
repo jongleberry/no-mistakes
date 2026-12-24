@@ -1,0 +1,5 @@
+projects:
+  app: { root: src }
+rules:
+  - rule: unique-exports
+    projects: [app]

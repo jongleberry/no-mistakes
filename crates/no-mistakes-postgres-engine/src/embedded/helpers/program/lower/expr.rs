@@ -1,5 +1,5 @@
 use super::super::{Entry, Expr};
-use super::{compound, template, Scope};
+use super::{columns, compound, template, Scope};
 use crate::embedded::unpublished_sql_text;
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -85,7 +85,8 @@ fn call_expression(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Expr
                 && !member.optional
                 && matches!(call.arguments.as_slice(), [Argument::StringLiteral(_)]) =>
         {
-            Expr::Join(scope.mark(call.span), call.span.end)
+            let columns = columns::lower(scope, call).map(Box::new);
+            Expr::Join(scope.mark(call.span), call.span.end, columns)
         }
         Expression::Identifier(callee) => {
             let args = call

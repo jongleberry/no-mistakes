@@ -42,7 +42,7 @@ pub(super) fn property<'e>(member: &'e MemberExpression<'_>) -> Option<Cow<'e, s
 
 /// The nearest scope that defers or re-enters code: a function, a static block,
 /// a class field or the program.
-pub(super) fn frame(semantic: &Semantic<'_>, node: NodeId) -> NodeId {
+pub(crate) fn frame(semantic: &Semantic<'_>, node: NodeId) -> NodeId {
     let nodes = semantic.nodes();
     let mut current = node;
     loop {
@@ -62,7 +62,7 @@ pub(super) fn frame(semantic: &Semantic<'_>, node: NodeId) -> NodeId {
 
 /// The parent that uses `node`, past type wrappers and parentheses, with the
 /// wrapped node it sees.
-pub(super) fn parent(semantic: &Semantic<'_>, node: NodeId) -> (NodeId, oxc_span::Span) {
+pub(crate) fn parent(semantic: &Semantic<'_>, node: NodeId) -> (NodeId, oxc_span::Span) {
     let nodes = semantic.nodes();
     let mut child = node;
     loop {
@@ -88,7 +88,7 @@ pub(super) fn is_called(semantic: &Semantic<'_>, node: NodeId) -> bool {
     matches!(semantic.nodes().kind(above), AstKind::CallExpression(call) if call.callee.span() == span)
 }
 
-pub(super) fn member_of(semantic: &Semantic<'_>, node: NodeId) -> Option<(NodeId, Option<String>)> {
+pub(crate) fn member_of(semantic: &Semantic<'_>, node: NodeId) -> Option<(NodeId, Option<String>)> {
     let (above, span) = parent(semantic, node);
     let (object, name) = match semantic.nodes().kind(above) {
         AstKind::StaticMemberExpression(member) => {
@@ -103,7 +103,7 @@ pub(super) fn member_of(semantic: &Semantic<'_>, node: NodeId) -> Option<(NodeId
     (object == span).then_some((above, name))
 }
 
-pub(super) fn is_const(semantic: &Semantic<'_>, declarator: NodeId) -> bool {
+pub(crate) fn is_const(semantic: &Semantic<'_>, declarator: NodeId) -> bool {
     matches!(
         semantic.nodes().parent_kind(declarator),
         AstKind::VariableDeclaration(declaration) if declaration.kind.is_const()

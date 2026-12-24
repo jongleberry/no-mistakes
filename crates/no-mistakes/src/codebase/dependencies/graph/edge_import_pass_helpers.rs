@@ -78,7 +78,8 @@ fn resolved_import_path<'a>(
         .resolver_path()
         .and_then(|target| graph_files.visible_path(target))
         // Workspace exports may resolve through an invisible node_modules symlink.
-        // Keep the literal dynamic edge kind while using the prepared visible target.
+        // Keep the kind of a dynamic import or a conditional `require()` while using
+        // the prepared visible target.
         .or_else(|| {
             keeps_workspace_target(kind, imp.kind)
                 .then(|| {

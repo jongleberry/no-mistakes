@@ -9,8 +9,8 @@ fn edge_kind_for_import(import: &ExtractedImport) -> EdgeKind {
 }
 
 /// The module references of one file, with `import x = require("./x")`, which
-/// only the graph follows.
-fn module_references(
+/// only the graph and the scope of a test plan follow.
+pub(crate) fn module_references(
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
 ) -> impl Iterator<Item = &ExtractedImport> {
     facts.imports.iter().chain(&facts.namespaces.import_equals)

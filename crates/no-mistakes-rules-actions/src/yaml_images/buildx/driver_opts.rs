@@ -1,8 +1,13 @@
+use crate::docker_build_secrets::secret_expr::expr_close;
+
+/// Stands around the number of a hidden expression.
+const MARK: char = '\u{1}';
+
 /// The `driver-opts` of one builder node, as far as they concern its image.
 #[derive(Default)]
 pub(super) struct DriverOpts {
     pub(super) images: Vec<String>,
-    /// Lines with an expression that may set `image=`.
+    /// Fields with an expression that may set `image=`.
     pub(super) unreadable: Vec<String>,
     pub(super) rootless: bool,
 }
@@ -13,29 +18,54 @@ impl DriverOpts {
     }
 
     /// The action passes each line as one `--driver-opt`, and buildx reads
-    /// that as comma-separated `key=value` fields.
+    /// that as comma-separated `key=value` fields. A comma inside an
+    /// expression is not a separator, so expressions are hidden for the split.
     pub(super) fn add(&mut self, line: &str) {
-        let line = line.trim();
-        if line.contains("${{") {
-            // A comma inside an expression is not a field separator.
-            match line.split_once('=') {
-                Some(("image", value)) => self.images.push(value.trim().to_owned()),
-                Some((key, _)) if !key.contains("${{") => self.rootless |= key == "rootless",
-                _ => self.unreadable.push(line.to_owned()),
-            }
-            return;
-        }
+        let (text, hidden) = hide_expressions(line.trim());
         let mut reader = csv::ReaderBuilder::new()
             .has_headers(false)
-            .from_reader(line.as_bytes());
+            .from_reader(text.as_bytes());
         for record in reader.records().flatten() {
             for field in &record {
-                match field.split_once('=') {
-                    Some(("image", value)) => self.images.push(value.trim().to_owned()),
+                let pair = field.split_once('=');
+                if pair.map_or(field, |(key, _)| key).contains(MARK) {
+                    self.unreadable.push(restore(field.trim(), &hidden));
+                    continue;
+                }
+                match pair {
+                    Some(("image", value)) => self.images.push(restore(value.trim(), &hidden)),
                     Some(("rootless", _)) => self.rootless = true,
                     _ => {}
                 }
             }
         }
     }
+}
+
+/// Replaces each closed `${{ ... }}` span with a numbered placeholder.
+fn hide_expressions(line: &str) -> (String, Vec<&str>) {
+    let mut text = String::new();
+    let mut hidden = Vec::new();
+    let mut rest = line;
+    while let Some(start) = rest.find("${{") {
+        let Some(close) = expr_close(&rest[start + 3..]) else {
+            break;
+        };
+        let end = start + 3 + close + 2;
+        text.push_str(&rest[..start]);
+        text.push_str(&format!("{MARK}{}{MARK}", hidden.len()));
+        hidden.push(&rest[start..end]);
+        rest = &rest[end..];
+    }
+    text.push_str(rest);
+    (text, hidden)
+}
+
+fn restore(field: &str, hidden: &[&str]) -> String {
+    hidden
+        .iter()
+        .enumerate()
+        .fold(field.to_owned(), |text, (index, expression)| {
+            text.replace(&format!("{MARK}{index}{MARK}"), expression)
+        })
 }

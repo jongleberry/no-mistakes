@@ -215,6 +215,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/buildx.yml",
+          "line": 64,
+          "message": ".github/workflows/buildx.yml:64: `driver-opts` image `redis:7` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: network=${{ env.NET }},image=redis:7",
+          "target": "redis:7"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 64,
+          "message": ".github/workflows/buildx.yml:64: `driver-opts` image `redis:7` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: network=${{ env.NET }},image=redis:7",
+          "target": "redis:7"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 67,
+          "message": ".github/workflows/buildx.yml:67: `driver-opts` image `${{ env.EXTRA_OPTS }}` uses an expression outside `allowedExpressions`; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: network=host,${{ env.EXTRA_OPTS }}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
           "line": 7,
           "message": ".github/workflows/buildx.yml:7: `docker/setup-buildx-action` default BuildKit (no `image=` in `driver-opts`) image `moby/buildkit:buildx-stable-1` is not from an allowed registry (allowed: ghcr.io/acme/, gcr.io/distroless/); use an image from an allowed registry.",
           "rule": "container-image-policy",
@@ -228,6 +252,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "container-image-policy",
           "sourceLine": "- uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
           "target": "moby/buildkit:buildx-stable-1"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 70,
+          "message": ".github/workflows/buildx.yml:70: `driver-opts` image `${{ format('{0},}}', env.BUILDKIT_IMAGE) }}` uses an expression outside `allowedExpressions`; cannot verify registry or digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "driver-opts: image=${{ format('{0},}}', env.BUILDKIT_IMAGE) }},network=host",
+          "target": "unanalyzable"
         }
       ],
       "skills": [

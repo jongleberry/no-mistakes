@@ -120,7 +120,8 @@ pub(crate) fn mask_github_expressions(text: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
-fn expr_close(body: &str) -> Option<usize> {
+/// The offset of the `}}` that closes the expression `body` starts in.
+pub(crate) fn expr_close(body: &str) -> Option<usize> {
     let bytes = body.as_bytes();
     let mut i = 0;
     while i < bytes.len() {

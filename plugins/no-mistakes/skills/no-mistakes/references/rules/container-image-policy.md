@@ -63,6 +63,10 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   [`moby/buildkit:buildx-stable-1`](https://github.com/docker/buildx/blob/master/driver/bkimage/bkimage.go)
   from Docker Hub, so that default is judged too. The `docker`, `remote`, and
   `cloud` drivers run no BuildKit image.
+  The action also pre-pulls an image for `docker-container`, but it
+  [matches only a line that starts with `image=`](https://github.com/docker/setup-buildx-action/blob/master/src/main.ts),
+  so a combined line such as `network=host,image=…` still pre-pulls the default.
+  The rule does not report that pull: put `image=` on its own line to avoid it.
 - The Dockerfile grammar checks image references in `FROM` and literal
   `COPY --from`, including qualified external references under `ONBUILD`.
   It shares Dockerfile parsing and continued shell-command handling (such as
@@ -152,7 +156,8 @@ COPY --from=builder /app /app
   `allowedRegistries`.
 - For a `docker/setup-buildx-action` default BuildKit finding, name an allowed,
   pinned image (mirror BuildKit to an allowed registry, or add `docker.io/moby/`
-  to `allowedRegistries`):
+  to `allowedRegistries`). Under `requireDigest: true`, allowing `docker.io/moby/`
+  removes only the registry finding: the pinned `image=` is still needed.
 
   ```yaml
   - uses: docker/setup-buildx-action@<sha>

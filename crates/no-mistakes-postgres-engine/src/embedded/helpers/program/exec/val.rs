@@ -27,8 +27,8 @@ pub(super) enum Val {
     /// A scalar the call site passed whose value is not known. Under
     /// `Machine::strict` it may be SQL.
     Unknown,
-    /// A name the helper does not bind: it could be anything, so it can be
-    /// tested but never bound, spliced or appended.
+    /// A name the helper does not bind, or a destructured builder field whose
+    /// value is not known: it can be tested but never spliced or appended.
     Free,
     Obj(Obj),
     /// An array whose elements are all known.

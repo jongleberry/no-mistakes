@@ -12,6 +12,7 @@ use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 pub mod exec;
 pub mod lower;
 mod scalar_record;
+mod silent;
 
 /// Physical position of an expression in the helper's own module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,16 +61,16 @@ impl Program {
     }
 
     /// Whether a parameter is destructured. Such a helper that cannot be run is
-    /// reported as [`Unresolved`](exec::Callee::Unresolved), like a function
-    /// that was never lowered.
+    /// reported like a function that was never lowered.
     pub fn destructures(&self) -> bool {
         self.params.iter().any(|param| param.fields.is_some())
     }
 
-    /// The answer for a call this program could not run.
+    /// The answer for a call this program could not run. It depends on the
+    /// program alone, so a cached failure gives the same one.
     pub fn failure(&self) -> exec::Callee {
         if self.destructures() {
-            exec::Callee::Unresolved
+            exec::Callee::without_program(self.is_silent())
         } else {
             exec::Callee::Failed
         }

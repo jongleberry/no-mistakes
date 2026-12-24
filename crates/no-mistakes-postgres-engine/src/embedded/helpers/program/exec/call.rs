@@ -6,8 +6,9 @@ use super::{Callee, Machine, Outcome, Ret};
 use crate::embedded::helpers::split::compose;
 use crate::embedded::helpers::{FragmentArg, LiteralArg, SiteArg};
 
-/// What a callee is told about an argument value. `None` for a value whose
-/// nature is unknown (a name the helper does not bind).
+/// What a callee is told about an argument value. `None` for a [`Val::Free`]:
+/// a name the helper does not bind, or a destructured builder field whose value
+/// is not known.
 fn site_arg(value: &Val, path: &Path) -> Option<SiteArg> {
     Some(match value {
         Val::Str(text) => SiteArg::Literal(LiteralArg::bare(text.value.clone())),
@@ -77,8 +78,8 @@ fn lent(values: &[Val], path: &Path) -> Option<Vec<SiteArg>> {
 
 impl Machine<'_> {
     /// Calls helper `name`. As a statement, a callee that is handed no builder
-    /// is ignored when it has no program, or has one that destructures a
-    /// parameter and cannot run: it cannot have changed any SQL.
+    /// and could not be run is ignored when it is [`Callee::Silent`]. A run that
+    /// is not strict also ignores one that is [`Callee::Unresolved`].
     pub(super) fn call(
         &mut self,
         name: &str,
@@ -113,7 +114,8 @@ impl Machine<'_> {
             }
             match callee {
                 Callee::Failed => return None,
-                Callee::Unresolved => {
+                Callee::Unresolved if self.strict => return None,
+                Callee::Unresolved | Callee::Silent => {
                     if !statement || !site.iter().all(primitive) {
                         return None;
                     }

@@ -66,7 +66,12 @@ const APPLICATION: [&str; 2] = ["src/read.mts", "src/save.mts"];
 fn a_fragment_given_to_an_imported_helper_is_read() {
     let root = fixture("imported-fragments");
     let mut files = APPLICATION.to_vec();
-    files.extend(["src/forms.mts", "src/forwarded.mts", "src/unknown.mts"]);
+    files.extend([
+        "src/forms.mts",
+        "src/forwarded.mts",
+        "src/statements.mts",
+        "src/unknown.mts",
+    ]);
     assert_marked(&root, ".no-mistakes.yml", &files);
 }
 

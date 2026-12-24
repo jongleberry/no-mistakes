@@ -2,7 +2,8 @@
 
 use super::Shared;
 use crate::codebase::postgres::{
-    run_helper_program, Callee, Callees, EmbeddedSqlOptions, HelperProgram, SiteArg, MAX_CALL_DEPTH,
+    run_helper_program, Callee, Callees, EmbeddedSqlFileFacts, EmbeddedSqlOptions, HelperProgram,
+    SiteArg, MAX_CALL_DEPTH,
 };
 use std::path::{Path, PathBuf};
 
@@ -70,7 +71,9 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             };
         }
         let Some(program) = program else {
-            return Callee::Unresolved;
+            let facts = embedded(self.shared, self.options, &origin);
+            let silent = facts.is_some_and(|facts| facts.silent_functions.contains(&local));
+            return Callee::without_program(silent);
         };
         let mut stack = self.stack.clone();
         stack.push((origin.clone(), local));
@@ -100,12 +103,20 @@ pub(super) fn helper_program<R>(
     origin: &Path,
     local: &str,
 ) -> Option<std::sync::Arc<HelperProgram>> {
-    let (_, embedded) = shared
-        .files
-        .get(origin)?
-        .postgres()
-        .embedded_sql
-        .iter()
-        .find(|(known, _)| known == options)?;
-    embedded.exported_programs.get(local).cloned()
+    let facts = embedded(shared, options, origin)?;
+    facts.exported_programs.get(local).cloned()
 }
+
+fn embedded<'a, R>(
+    shared: &Shared<'a, R>,
+    options: &EmbeddedSqlOptions,
+    origin: &Path,
+) -> Option<&'a EmbeddedSqlFileFacts> {
+    let facts = shared.files.get(origin)?.postgres();
+    let mut profiles = facts.embedded_sql.iter();
+    Some(&profiles.find(|(known, _)| known == options)?.1)
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "frame_tests.rs"]
+mod tests;

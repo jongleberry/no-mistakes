@@ -3,7 +3,10 @@
 use super::exec::{run, Callee, Callees, Outcome, Ret, MAX_CALL_DEPTH};
 use super::Program;
 use crate::embedded::helpers::SiteArg;
-use crate::embedded::{extract_embedded_sql_from_source, EmbeddedSqlOptions, INTERNAL_PLACEHOLDER};
+use crate::embedded::{
+    extract_embedded_sql_from_source, EmbeddedSqlFileFacts, EmbeddedSqlOptions,
+    INTERNAL_PLACEHOLDER,
+};
 use crate::fx::FxHashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -22,6 +25,10 @@ mod values;
 pub(super) type Programs = FxHashMap<String, Arc<Program>>;
 
 pub(super) fn load(name: &str) -> Programs {
+    load_facts(name).exported_programs
+}
+
+pub(super) fn load_facts(name: &str) -> EmbeddedSqlFileFacts {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres-facts/embedded/programs")
         .join(name);
@@ -36,7 +43,6 @@ pub(super) fn load(name: &str) -> Programs {
             },
         ]),
     )
-    .exported_programs
 }
 
 /// Resolves callees among the programs of one module, like a projection

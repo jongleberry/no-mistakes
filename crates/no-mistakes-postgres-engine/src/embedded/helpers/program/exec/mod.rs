@@ -51,12 +51,26 @@ pub struct Outcome {
 /// Result of asking for a helper by name.
 pub enum Callee {
     /// No program of that name, or one that destructures a parameter and could
-    /// not be run: it may still be an ignorable non-SQL function.
+    /// not be run. It may change SQL, so only a run that is not strict may
+    /// ignore the call.
     Unresolved,
+    /// Not run either, but its whole body is known and cannot change any SQL.
+    Silent,
     /// A program that destructures nothing could not be run for these
     /// arguments, or the call is recursive or too deep to follow.
     Failed,
     Done(Vec<Outcome>),
+}
+
+impl Callee {
+    /// The answer for a function that has no program.
+    pub fn without_program(silent: bool) -> Self {
+        if silent {
+            Self::Silent
+        } else {
+            Self::Unresolved
+        }
+    }
 }
 
 /// Looks helpers up in the module being executed (and beyond, for imports).

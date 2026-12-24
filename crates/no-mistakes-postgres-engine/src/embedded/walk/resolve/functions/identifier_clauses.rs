@@ -25,6 +25,7 @@ impl LocalFunctions {
         let call = |strict| {
             let mut callees = SameFile {
                 programs: &self.programs,
+                silent: &self.silent,
                 depth: 0,
             };
             run(&program, args, None, &mut callees, strict)

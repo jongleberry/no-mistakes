@@ -170,9 +170,8 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
         }
         let strict = self.strict;
         let mut frame = Frame::new(self, profile, options, from);
-        let outcomes = match frame.call(&site.local, &site.args, strict) {
-            Callee::Done(outcomes) => outcomes,
-            Callee::Unresolved | Callee::Failed => return None,
+        let Callee::Done(outcomes) = frame.call(&site.local, &site.args, strict) else {
+            return None;
         };
         let builder = site.args.iter().position(|arg| *arg == SiteArg::Builder);
         let mut texts = Vec::new();

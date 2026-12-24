@@ -163,7 +163,8 @@ fn check_invocation(
     ) {
         return;
     }
-    let target = if ctx.own.is_system_io(recv_text, "Directory") {
+    let at = func.start_byte();
+    let target = if ctx.own.is_system_io(recv_text, "Directory", at) {
         first_arg(node).map(|arg| ("Directory", eval_expr(arg, ctx, &locals.paths)))
     } else if let Some(r) = recv.filter(|r| r.kind() == "object_creation_expression") {
         let ty = r
@@ -171,7 +172,7 @@ fn check_invocation(
             .and_then(|t| ctx.source.get(t.byte_range()))
             .unwrap_or("");
         ctx.own
-            .is_system_io(ty, "DirectoryInfo")
+            .is_system_io_type(ty, "DirectoryInfo")
             .then(|| first_arg(r).map(|arg| ("DirectoryInfo", eval_expr(arg, ctx, &locals.paths))))
             .flatten()
     } else if recv.is_some_and(|r| r.kind() == "identifier") && locals.dir_infos.contains(recv_text)

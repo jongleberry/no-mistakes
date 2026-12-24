@@ -50,7 +50,7 @@ pub(super) fn eval_expr(
         "object_creation_expression" => expr
             .child_by_field_name("type")
             .and_then(|t| ctx.source.get(t.byte_range()))
-            .filter(|ty| ctx.own.is_system_io(ty, "DirectoryInfo"))
+            .filter(|ty| ctx.own.is_system_io_type(ty, "DirectoryInfo"))
             .and_then(|_| first_arg(expr))
             .map_or(PathKind::Unresolved, |arg| eval_expr(arg, ctx, locals)),
         "invocation_expression" => eval_invocation(expr, ctx, locals),
@@ -83,8 +83,8 @@ fn eval_invocation(
             .and_then(|n| ctx.source.get(n.byte_range()))
             .unwrap_or("")
             .trim();
-        let path = ctx.own.is_system_io(recv, "Path");
-        let directory = ctx.own.is_system_io(recv, "Directory");
+        let path = ctx.own.is_system_io(recv, "Path", expr.start_byte());
+        let directory = ctx.own.is_system_io(recv, "Directory", expr.start_byte());
         if path && member == "Combine" {
             return eval_combine(&all_args(expr), ctx, locals);
         }

@@ -627,6 +627,27 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   and the
   [casts](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/arguments-reported.mts).
 
+- [`test-no-retries`](rules/test-no-retries.md) now reads a Vitest `retry`
+  written through `each`, `for`, `skipIf`, `runIf`, `extend`, `suite` or a local
+  constant, and in `mergeConfig` layers. It and
+  [`playwright-no-serial`](rules/playwright-no-serial.md) read every
+  `defineConfig` argument, so a setting in a later one is reported and a later
+  reset is quiet. The
+  [saved example](../test-cases/rules/test-no-retries/fixture/layers)
+  shows these forms.
+- [`test-no-live-repository-scan`](rules/test-no-live-repository-scan.md) can
+  report more:
+  - Rust: `glob`, `glob_with`, `read_dir`, `fs` and `WalkDir` under a name that
+    `use` imports or renames. Add the new findings to a `baselineFile` to keep
+    them.
+  - C#: `Directory`, `DirectoryInfo` and `Path` without `using System.IO;`.
+  - Swift: a file that imports `XCTest` without `Foundation`.
+
+  It is quiet where the name is your own: a Rust function that the file declares,
+  or a C# type, alias, or value in scope with that name. The
+  [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
+  show both.
+
 ## Comments that are now read
 
 - [`postgres-lock-reason`](rules/postgres-lock-reason.md) reads a reason above

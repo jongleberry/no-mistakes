@@ -8,7 +8,7 @@ pub(super) fn is_dir_info_expr(expr: Node<'_>, ctx: &CsharpCtx<'_>, locals: &Csh
         "object_creation_expression" => expr
             .child_by_field_name("type")
             .and_then(|t| ctx.source.get(t.byte_range()))
-            .is_some_and(|ty| ctx.own.is_system_io(ty, "DirectoryInfo")),
+            .is_some_and(|ty| ctx.own.is_system_io_type(ty, "DirectoryInfo")),
         "identifier" => ctx
             .source
             .get(expr.byte_range())
@@ -29,7 +29,8 @@ pub(super) fn is_dir_info_expr(expr: Node<'_>, ctx: &CsharpCtx<'_>, locals: &Csh
                 .and_then(|n| ctx.source.get(n.byte_range()))
                 .unwrap_or("")
                 .trim();
-            member == "CreateTempSubdirectory" && ctx.own.is_system_io(recv, "Directory")
+            member == "CreateTempSubdirectory"
+                && ctx.own.is_system_io(recv, "Directory", expr.start_byte())
         }
         _ => false,
     }
@@ -44,7 +45,7 @@ pub(super) fn bind_locals(stmt: Node<'_>, ctx: &CsharpCtx<'_>, locals: &mut Csha
         let decl_dir_info = var_decl
             .child_by_field_name("type")
             .and_then(|t| ctx.source.get(t.byte_range()))
-            .is_some_and(|ty| ctx.own.is_system_io(ty, "DirectoryInfo"));
+            .is_some_and(|ty| ctx.own.is_system_io_type(ty, "DirectoryInfo"));
         let mut vc = var_decl.walk();
         for d in var_decl
             .named_children(&mut vc)

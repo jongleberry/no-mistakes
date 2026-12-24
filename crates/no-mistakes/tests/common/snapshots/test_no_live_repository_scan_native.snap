@@ -170,11 +170,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DirectoryInfo.GetFiles"
         },
         {
+          "file": "names/InScope.cs",
+          "line": 37,
+          "message": "`Directory.GetFiles` enumerates live repository path (Environment.CurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(Environment.CurrentDirectory);",
+          "target": "Directory.GetFiles"
+        },
+        {
+          "file": "names/InScope.cs",
+          "line": 45,
+          "message": "`DirectoryInfo.GetFiles` enumerates live repository path (Environment.CurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "public void Scans() { new DirectoryInfo(Environment.CurrentDirectory).GetFiles(); }",
+          "target": "DirectoryInfo.GetFiles"
+        },
+        {
           "file": "names/OwnClass.cs",
           "line": 13,
           "message": "`Directory.GetFiles` enumerates live repository path (Environment.CurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "System.IO.Directory.GetFiles(Environment.CurrentDirectory);",
+          "target": "Directory.GetFiles"
+        },
+        {
+          "file": "names/PropertyDirectory.cs",
+          "line": 7,
+          "message": "`Directory.GetFiles` enumerates live repository path (Environment.CurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "public void Scans() { Directory.GetFiles(Environment.CurrentDirectory); }",
+          "target": "Directory.GetFiles"
+        },
+        {
+          "file": "names/RecordPath.cs",
+          "line": 9,
+          "message": "`Directory.GetFiles` enumerates live repository path (Directory.GetCurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(Path.Combine(Directory.GetCurrentDirectory(), \"src\"));",
           "target": "Directory.GetFiles"
         }
       ],

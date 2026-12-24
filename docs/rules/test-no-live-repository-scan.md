@@ -363,7 +363,9 @@ files using `tree-sitter-go`, `tree-sitter-c-sharp`, or `tree-sitter-swift`:
   subdirectories (`CreateTempSubdirectory`, `Path.Combine(Path.GetTempPath(),
   Guid.NewGuid())`) and `fixtureDirs` pass. `Directory`, `DirectoryInfo` and
   `Path` mean the `System.IO` types also without a `using`, because
-  `ImplicitUsings` can import them, unless the file declares or aliases the name.
+  `ImplicitUsings` can import them. A type or `using` alias of that name in the
+  file wins everywhere, and a property, field, parameter or local wins inside the
+  type or block that declares it.
 - **Swift (`swift`)**: `FileManager` `contentsOfDirectory`,
   `subpathsOfDirectory`, and `enumerator` when `Foundation` or `XCTest` is imported, including calls on typed `FileManager` parameters,
   distinguishing `currentDirectoryPath` / `temporaryDirectory` /

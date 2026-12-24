@@ -1,7 +1,7 @@
 use super::super::table_events::{SearchPathOp, SearchPathOpKind};
 use super::{conditional, dynamic};
 use crate::types::SqlSchemaFileFacts;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct SearchPathLogs<'a> {
     pub(super) main: &'a mut Vec<SearchPathOp>,
@@ -59,6 +59,41 @@ pub(super) fn wrap_implicit_do_tx(
         ddl.extend(wrappers.iter().cloned());
     }
     main_ops.extend(wrappers);
+}
+
+pub(super) fn clear_outer_wrappers(facts: &mut SqlSchemaFileFacts, bodies: &[dynamic::DynamicSql]) {
+    // Each routine contributes many chunks. Clear owned wrappers in one pass,
+    // rather than scanning every existing marker once per chunk.
+    let wrappers: BTreeSet<_> = bodies
+        .iter()
+        .filter(|source| source.clear_outer_wrapper)
+        .filter_map(|source| source.source_order.first().copied())
+        .collect();
+    facts.unanalyzable_statements.retain(|marker| {
+        marker.source_order.len() != 1
+            || !wrappers.contains(&marker.source_order[0])
+            || !marker.head.split_whitespace().next().is_some_and(|head| {
+                head.eq_ignore_ascii_case("DO") || head.eq_ignore_ascii_case("CREATE")
+            })
+    });
+}
+
+/// Marks what a `DO` block does beside an `EXECUTE` that may run another text.
+pub(super) fn mark_beside_unread(facts: &mut SqlSchemaFileFacts, blocks: &BTreeSet<usize>) {
+    if blocks.is_empty() {
+        return;
+    }
+    for event in &mut facts.schema_events {
+        let block = event.source_order.first();
+        event.beside_unread |= block.is_some_and(|block| blocks.contains(block));
+    }
+    for statement in &mut facts.unanalyzable_statements {
+        let block = statement.source_order.first();
+        statement.beside_unread |= block.is_some_and(|block| blocks.contains(block));
+    }
+    if let Some(ddl) = &mut facts.ddl_projection {
+        mark_beside_unread(ddl, blocks);
+    }
 }
 
 pub(super) fn clear_execute_wrapper(facts: &mut SqlSchemaFileFacts, source: &dynamic::DynamicSql) {

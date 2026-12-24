@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use crate::common;
 
 use common::{fixture, run, stdout};
@@ -213,4 +215,38 @@ fn secondary_swift_owner_reaches_the_whole_consumer_target() {
             "{report}"
         );
     }
+}
+
+/// Whether the plan runs the whole suite, and its filter.
+fn unit_value_plan(case: &str) -> (bool, String) {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/swift-unit-value")
+        .join(case);
+    let output = run(&[
+        "tests",
+        "plan",
+        "swift",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "Tests/DemoTests/SaverTests.swift",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{case}: {output:?}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let filter = &plan["execution_targets"][0]["runner_args"][3];
+    (
+        plan["selected_tests"][0]["full_suite"].as_bool().unwrap(),
+        filter.as_str().unwrap().to_string(),
+    )
+}
+
+#[test]
+fn test_plan_swift_narrows_a_file_with_a_unit_value_but_not_a_broken_one() {
+    let narrow = (false, r"^DemoTests\.(SaverTests)/".to_string());
+    assert_eq!(unit_value_plan("void"), narrow);
+    assert_eq!(unit_value_plan("unit"), narrow);
+    // It has a valid `()` and `let = 3`, so its test classes are not certain.
+    let whole = (true, "DemoTests".to_string());
+    assert_eq!(unit_value_plan("missing-name"), whole);
 }

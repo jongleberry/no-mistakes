@@ -8,11 +8,14 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 mod cache;
+mod indexes;
+mod moved_indexes;
 mod recorded;
 mod rollbacks;
 mod statements;
 mod steps;
 pub use cache::HistoryCache;
+use moved_indexes::{MovedIndexes, UnknownMoves};
 pub(crate) use recorded::{Fate, Recorded, Statement};
 use rollbacks::Rollbacks;
 use statements::StatementNames;
@@ -23,6 +26,7 @@ pub(crate) struct MigrationHistory {
     default_search_path: bool,
     statements: StatementNames,
     rollbacks: Rollbacks,
+    moved: MovedIndexes,
 }
 
 /// A statement whose effect the replay cannot prove, with the declaration it leaves undecided.
@@ -54,9 +58,28 @@ impl MigrationHistory {
             .map(String::as_str)
             .zip(forward.iter().map(AsRef::as_ref))
             .collect();
+        let run = |unknown: &UnknownMoves| {
+            let kept: Vec<_> = forward
+                .iter()
+                .map(|(file, facts)| (*file, MovedIndexes::leave_out(file, facts, unknown)))
+                .collect();
+            let kept: Vec<_> = kept
+                .iter()
+                .map(|(file, facts)| (*file, facts.as_ref()))
+                .collect();
+            let state = SchemaState::from_named_files(&kept);
+            (state, StatementNames::collect(&kept))
+        };
+        let (mut state, mut statements) = run(&UnknownMoves::new());
+        // Only the replay knows every index, also the ones that a constraint makes.
+        let unknown = MovedIndexes::unknown(&state);
+        if !unknown.is_empty() {
+            (state, statements) = run(&unknown);
+        }
         Self {
-            statements: StatementNames::collect(&forward),
-            state: SchemaState::from_named_files(&forward),
+            statements,
+            moved: MovedIndexes::find(&forward, &state),
+            state,
             rollbacks,
             default_search_path: files.iter().all(|file| file.search_path_changes.is_empty()),
         }
@@ -85,25 +108,17 @@ impl MigrationHistory {
             || self.statements.created_twice(table)
     }
 
-    /// The statements that leave the indexes of a table unproven, in migration order; `None`
-    /// when no statement is on record.
-    pub(crate) fn index_doubts(
-        &self,
-        relation: &SchemaRelation,
-    ) -> Vec<Option<&OpaqueSchemaStatement>> {
-        if relation.coverage.indexes.is_proven() {
-            return Vec::new();
-        }
-        self.doubts(relation, SchemaCoverageCategory::Indexes)
-    }
-
     /// Whether no uncertain statement can have validated or replaced the constraint `name`.
     pub(crate) fn constraint_is_proven(&self, relation: &SchemaRelation, name: &str) -> bool {
         relation.coverage.constraints.is_proven()
             || self
                 .doubts(relation, SchemaCoverageCategory::Constraints)
                 .into_iter()
-                .all(|doubt| doubt.is_some_and(|it| self.statements.validate_others(it, name)))
+                .all(|doubt| {
+                    doubt.is_some_and(|it| {
+                        self.removes_nothing(it) || self.statements.validate_others(it, name)
+                    })
+                })
     }
 
     fn doubts(
@@ -129,16 +144,6 @@ impl MigrationHistory {
             .filter(|statement| !self.statements.change_other(statement, &relation.name))
             .map(Some)
             .collect()
-    }
-
-    /// Whether a statement only drops indexes of other names.
-    pub(crate) fn drops_other(&self, statement: &OpaqueSchemaStatement, index: &str) -> bool {
-        self.statements.drop_other_index(statement, index)
-    }
-
-    /// Whether a statement can only take indexes away.
-    pub(crate) fn only_drops(&self, statement: &OpaqueSchemaStatement) -> bool {
-        self.statements.only_drop_indexes(statement)
     }
 
     /// The place of a file in the order of the replay.

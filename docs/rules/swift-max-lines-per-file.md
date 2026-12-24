@@ -30,7 +30,8 @@ replace those defaults.
 Swift files that cannot be read as UTF-8 or contain syntax errors (including
 unclosed nested block comments that `tree-sitter-swift` falls back to parsing
 as `custom_operator` tokens containing `/*`, `*/`, or `//`) are reported as
-`unanalyzable` instead of silently skipped.
+`unanalyzable` instead of silently skipped. A file that compiles can also be
+reported, because the parser does not know every Swift form.
 
 ## Valid example
 

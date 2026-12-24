@@ -9,8 +9,9 @@ use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::Token;
 use std::sync::LazyLock;
 
-/// Psycopg reads the whole text with one regular expression, quotes and comments
-/// included, so the same is done here: `%`, an optional `(name)`, one character.
+/// Psycopg 3 matches a regular expression against the text, and Psycopg 2 scans it
+/// in C and then formats it. Both search quotes and comments too, so one pattern
+/// over the whole text serves both: `%`, an optional `(name)`, one character.
 static MARKER: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"%(?:\(([^)]+)\))?([\s\S])?").expect("valid Psycopg marker regex")
 });
@@ -23,7 +24,13 @@ pub(super) fn translate(sql: &mut LiteralSql, driver: Driver) -> Option<()> {
     let mut edits = Vec::new();
     for marker in MARKER.captures_iter(&sql.text) {
         let name = marker.get(1).map(|name| name.as_str());
-        let replacement = match (name, marker.get(2)?.as_str()) {
+        let format = marker.get(2).map(|format| format.as_str());
+        // Psycopg 3's pattern stops at a line break, so it sends such a `%`, and
+        // one at the end of the text, as it is. Psycopg 2 fails on both.
+        if driver == Driver::Psycopg && name.is_none() && matches!(format, None | Some("\n")) {
+            continue;
+        }
+        let replacement = match (name, format?) {
             (None, "%") => "%".to_owned(),
             (name, format) => {
                 let known =

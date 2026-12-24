@@ -26,6 +26,14 @@ def percent_signs(dsn):
     conn.execute("SELECT email FROM accounts WHERE name LIKE '%x' LIMIT 10", None)
     conn.execute("SELECT email FROM accounts WHERE name LIKE '%x' LIMIT 10", params=None)
     conn.execute("SELECT email FROM accounts WHERE name LIKE '%%x' LIMIT 10", ())
+    # Psycopg 3 reads no marker in a `%` before a line break: this is a modulo.
+    conn.execute(
+        """
+        SELECT email FROM accounts WHERE length(name) %
+        2 = %s LIMIT 10
+        """,
+        (0,),
+    )
 
 
 def writes(dsn, order_id, email, name):

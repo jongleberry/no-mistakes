@@ -31,6 +31,8 @@ fn markers_become_parameters_and_doubled_percent_signs_become_one() {
         ("SELECT '%%s', '100%%'", "SELECT '%s', '100%'"),
         ("SELECT '%s' -- %s", "SELECT '$1' -- $2"),
         ("SELECT 1", "SELECT 1"),
+        ("SELECT 1 %", "SELECT 1 %"),
+        ("SELECT %\n", "SELECT %\n"),
     ] {
         assert_eq!(
             translated(Driver::Psycopg, &[text]).as_deref(),
@@ -48,12 +50,11 @@ fn markers_become_parameters_and_doubled_percent_signs_become_one() {
 fn text_the_driver_rejects_stays_unread() {
     for text in [
         "SELECT '%a'",
-        "SELECT 1 %",
         "SELECT 1 % 2",
-        "SELECT %\n",
         "SELECT %d",
         "SELECT %(id)",
         "SELECT %(id)%",
+        "SELECT %(id)\n",
         "SELECT %(id",
         "SELECT %()s",
         "SELECT %(i\nd)s",
@@ -61,7 +62,7 @@ fn text_the_driver_rejects_stays_unread() {
     ] {
         assert_eq!(translated(Driver::Psycopg, &[text]), None, "{text}");
     }
-    for text in ["SELECT %b", "SELECT %(id)t"] {
+    for text in ["SELECT %b", "SELECT %(id)t", "SELECT 1 %", "SELECT %\n"] {
         assert_eq!(translated(Driver::Psycopg2, &[text]), None, "{text}");
     }
 }
@@ -106,4 +107,14 @@ fn positions_stay_on_the_characters_they_named() {
     translate(&mut longer, Driver::Psycopg2).unwrap();
     assert_eq!(longer.text, "x IN ($1) y");
     assert_eq!(columns(&longer), [1, 11]);
+}
+
+#[test]
+fn psycopg3_sends_a_percent_sign_before_a_line_break() {
+    let parts = ["a %\n", "2 = %(long_name)s ", "x"];
+    let mut sql = literals(&parts);
+    translate(&mut sql, Driver::Psycopg).unwrap();
+    assert_eq!(sql.text, "a %\n2 = $1 x");
+    assert_eq!(columns(&sql), [1, 1, 8]);
+    assert_eq!(translated(Driver::Psycopg2, &parts), None);
 }

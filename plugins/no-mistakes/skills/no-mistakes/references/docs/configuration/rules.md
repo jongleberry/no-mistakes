@@ -1220,7 +1220,7 @@ arguments go second or by name: `params=` for `psycopg`, `vars=` for
 When a call passes bind arguments, the SQL is read as the driver sends it:
 `%s` and `%(name)s` (and, for `psycopg`, `%b` and `%t`) become PostgreSQL
 parameters, the same name becomes the same parameter, and `%%` becomes `%`.
-The driver reads markers inside quotes and comments too. For `psycopg2`,
+Both drivers read markers inside quotes and comments too. For `psycopg2`,
 `IN %s` is read as `IN ($1)`. `psycopg` sends `IN $1`, which PostgreSQL
 rejects, so write `= ANY(%s)` there. Without bind arguments, or with a literal
 `None`, the text is read as written. `executemany` always passes arguments.
@@ -1230,8 +1230,10 @@ reporting.
 These follow the rule's `unanalyzableSql` policy: dynamic SQL (f-strings,
 `.format()`, `%` formatting, `sql.SQL(...)`), multiline escape sequences
 without a direct source map, `*args`, `**kwargs`, any other argument, and text
-with bind arguments that the driver rejects. The driver rejects positional and
-named markers together and a `%` that starts no marker. To fix the latter,
+with bind arguments that the driver rejects. Both drivers reject positional and
+named markers together and a `%` that they cannot read as a marker, such as
+`%d` or a `%` before a space. `psycopg` sends a `%` before a line break or at
+the end of the text as it is; `psycopg2` rejects it. To fix a rejected `%`,
 write `%%`. To fix the others, pass the SQL as one literal string and values as
 bind arguments. The frontend does not infer driver types across function
 boundaries. Python files rejected by the parser appear under incomplete

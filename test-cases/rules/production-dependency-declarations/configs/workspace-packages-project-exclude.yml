@@ -1,0 +1,11 @@
+projects:
+  app:
+    root: packages/app
+  lib:
+    root: packages/lib
+    exclude: ["src/slug.mts"]
+rules:
+  - rule: production-dependency-declarations
+    projects: [app, lib]
+    options:
+      workspaceRoots: [packages]

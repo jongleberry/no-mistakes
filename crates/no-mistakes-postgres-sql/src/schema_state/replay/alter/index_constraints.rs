@@ -1,4 +1,5 @@
 use super::{expressions, resolve, RelationKey};
+use crate::schema_state::model::harmless::UNKNOWN_INDEX_RENAME;
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SchemaPrimaryKey, SchemaProvenance, SchemaState,
     SchemaUniqueConstraint, SqlQualifiedName, SqlSchemaRenameIndex,
@@ -17,7 +18,7 @@ pub(in crate::schema_state::replay) fn rename(
                 state,
                 None,
                 &[Cat::Constraints, Cat::Indexes],
-                "ALTER INDEX RENAME target cannot be resolved statically",
+                UNKNOWN_INDEX_RENAME,
                 provenance,
             );
         }

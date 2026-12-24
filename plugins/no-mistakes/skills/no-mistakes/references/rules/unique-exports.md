@@ -3,6 +3,9 @@
 Prevents ambiguous duplicate public export names.
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: unique-exports
     projects: [web]

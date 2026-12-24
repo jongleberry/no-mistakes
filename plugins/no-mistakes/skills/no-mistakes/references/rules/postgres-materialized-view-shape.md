@@ -329,6 +329,7 @@ For a view that scans a small reference table without a bound, add the table
 and its reason under the application’s options.
 
 ```yaml
+# Partial: under the rule's `options`
 allowBaseTables:
   - { table: countries, reason: Size capped by the country-code catalog }
 ```

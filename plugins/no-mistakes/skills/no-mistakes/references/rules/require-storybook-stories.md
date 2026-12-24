@@ -14,6 +14,9 @@ The rule keeps expressions it cannot prove are null, such as `return render()`.
 
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: require-storybook-stories
     projects: [web]
@@ -91,6 +94,11 @@ projects, repeat the application with the same generic include and a different
 project; a single `projects: [web, admin]` application is a configuration error:
 
 ```yaml
+projects:
+  web:
+    root: web
+  admin:
+    root: admin
 rules:
   - rule: require-storybook-stories
     projects: [web]
@@ -153,6 +161,9 @@ story coverage without building the component render graph or resolving the
 project's dynamic and mock boundary imports:
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: require-storybook-stories
     projects: [web]

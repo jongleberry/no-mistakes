@@ -135,14 +135,8 @@ fn resolve_target_dispatches_relative_specifiers_to_resolve_relative() {
     let visible: crate::fx::PathSet = [resolved.clone()].into_iter().collect();
 
     assert_eq!(
-        resolve_target(
-            &workspace,
-            &file,
-            "./helper",
-            crate::codebase::workspace_resolution::WorkspaceLoadKind::Import,
-            &visible,
-        ),
-        Some(resolved)
+        resolved_targets(&workspace, &file, &[static_import("./helper")], &visible),
+        vec![resolved]
     );
 }
 
@@ -160,14 +154,8 @@ fn resolve_target_dispatches_bare_specifiers_to_the_workspace() {
     let visible: crate::fx::PathSet = [entry.clone()].into_iter().collect();
 
     assert_eq!(
-        resolve_target(
-            &workspace,
-            &file,
-            "@acme/tool",
-            crate::codebase::workspace_resolution::WorkspaceLoadKind::Import,
-            &visible,
-        ),
-        Some(entry)
+        resolved_targets(&workspace, &file, &[static_import("@acme/tool")], &visible),
+        vec![entry]
     );
 }
 
@@ -254,6 +242,7 @@ fn production_reachable_files_seeds_from_an_external_importer_and_follows_relati
         owners: &owners,
         test_globset: &test_globset,
         visible: &visible,
+        resolver: &resolver(&visible),
     };
 
     let sources = crate::codebase::rules::source_store_for_files(&[]);
@@ -303,6 +292,7 @@ fn production_reachable_files_excludes_test_only_importers_from_seeding() {
         owners: &owners,
         test_globset: &test_globset,
         visible: &visible,
+        resolver: &resolver(&visible),
     };
 
     let sources = crate::codebase::rules::source_store_for_files(&[]);
@@ -351,6 +341,7 @@ fn production_reachable_files_treats_a_missing_imports_entry_as_a_leaf() {
         owners: &owners,
         test_globset: &test_globset,
         visible: &visible,
+        resolver: &resolver(&visible),
     };
 
     let sources = crate::codebase::rules::source_store_for_files(&[]);
@@ -398,6 +389,7 @@ fn production_reachable_files_does_not_seed_from_files_owned_by_the_same_package
         owners: &owners,
         test_globset: &test_globset,
         visible: &visible,
+        resolver: &resolver(&visible),
     };
 
     let sources = crate::codebase::rules::source_store_for_files(&[]);
@@ -427,24 +419,43 @@ fn prepared_import_facts(
     )
 }
 
+fn static_import(specifier: &str) -> FileImport {
+    FileImport {
+        line: 1,
+        specifier: specifier.to_string(),
+        kind: ImportKind::Static,
+    }
+}
+
+fn resolver(visible: &crate::fx::PathSet) -> ScopedImportResolver<'static> {
+    let catalog = crate::codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources(
+        Path::new("/repo"),
+        &[],
+        &[],
+        &crate::codebase::rules::source_store_for_files(&[]),
+    );
+    ScopedImportResolver::from_lookup(Box::leak(Box::new(catalog)), visible, None)
+}
+
 fn resolved_targets(
     workspace: &WorkspaceMap,
     file: &Path,
     imports: &[FileImport],
     visible: &crate::fx::PathSet,
 ) -> Vec<PathBuf> {
+    let ctx = ReachabilityContext {
+        root: Path::new("/repo"),
+        workspace,
+        imports_by_file: &HashMap::new(),
+        owners: &HashMap::new(),
+        test_globset: &globset(&[]),
+        visible,
+        resolver: &resolver(visible),
+    };
     imports
         .iter()
         .filter(|import| import.kind != ImportKind::Type)
-        .filter_map(|import| {
-            resolve_target(
-                workspace,
-                file,
-                &import.specifier,
-                crate::codebase::workspace_resolution::WorkspaceLoadKind::from(import.kind),
-                visible,
-            )
-        })
+        .filter_map(|import| resolve_target(&ctx, file, &import.specifier, import.kind.into()))
         .collect()
 }
 

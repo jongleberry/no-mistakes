@@ -1,6 +1,6 @@
 pub(super) use super::diagnostics::check_with_resolver;
 use super::suppression::unsuppressed_component_keys;
-use super::types::RuleCheck;
+use super::types::{Resolvers, RuleCheck};
 use super::{
     all_react_component_keys, colocated_test_covered_components, component_disabled,
     directly_covered_components, dynamic_or_mock_boundary_files, effective_story_patterns,
@@ -13,7 +13,7 @@ use crate::codebase::rules::{
     path_filter::RulePathFilter,
 };
 use no_mistakes_rule_kernel::finding::sort_findings;
-use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
+use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::schema::NoMistakesConfig;
 use anyhow::{bail, Result};
 use std::collections::HashSet;
@@ -22,7 +22,7 @@ pub(super) fn check_diagnostics_with_resolver(
     root: &Path,
     config: &NoMistakesConfig,
     shared: &CheckFactMap,
-    resolver: &dyn ImportResolution,
+    resolvers: Resolvers<'_>,
     inferred_roots: Option<&crate::codebase::config::InferredRoots>,
     defer_suppression: bool,
     source_context: (
@@ -53,7 +53,7 @@ pub(super) fn check_diagnostics_with_resolver(
             config,
             rule,
             shared,
-            resolver,
+            resolvers,
             inferred_roots,
             defer_suppression,
             sources,

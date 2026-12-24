@@ -133,7 +133,7 @@ fn test_run_with_base_root_errors_when_layout_target_matcher_fails() {
 }
 
 #[test]
-fn test_run_with_base_root_errors_when_route_analysis_fails() {
+fn test_run_with_base_root_names_an_unread_route() {
     let root = fixture("nextjs-fetches", "route-analysis-parse-error");
 
     let cli = Cli {
@@ -144,12 +144,13 @@ fn test_run_with_base_root_errors_when_route_analysis_fails() {
         targets: vec![],
     };
 
-    let err = run_with_base_root(&root, &cli).err().unwrap();
-    assert!(err.to_string().contains("parse") || err.to_string().contains("expected"));
+    let report = run_with_base_root(&root, &cli).unwrap();
+    assert_eq!(report.incomplete_files.len(), 1);
+    assert!(report.incomplete_files[0].file.ends_with("page.tsx"));
 }
 
 #[test]
-fn test_run_with_base_root_errors_when_layout_analysis_fails() {
+fn test_run_with_base_root_names_an_unread_layout() {
     let root = fixture("nextjs-fetches", "layout-analysis-parse-error");
 
     let cli = Cli {
@@ -160,8 +161,9 @@ fn test_run_with_base_root_errors_when_layout_analysis_fails() {
         targets: vec![],
     };
 
-    let err = run_with_base_root(&root, &cli).err().unwrap();
-    assert!(err.to_string().contains("parse") || err.to_string().contains("expected"));
+    let report = run_with_base_root(&root, &cli).unwrap();
+    assert_eq!(report.incomplete_files.len(), 1);
+    assert!(report.incomplete_files[0].file.ends_with("layout.tsx"));
 }
 
 #[test]

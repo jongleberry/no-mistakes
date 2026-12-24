@@ -4,6 +4,7 @@ import type {
   PlaywrightCoverageSelector,
   PlaywrightCoverageSummary,
   PlaywrightDuplicateSelector,
+  PlaywrightIncompleteFiles,
 } from "./playwright-report-types";
 
 export * from "./check-report-types";
@@ -42,7 +43,7 @@ export interface PlaywrightRelatedOptions extends PlaywrightOptions {
 }
 
 /** Playwright coverage output; matcher uncertainty is never complete coverage. */
-export interface PlaywrightCoverageReport {
+export interface PlaywrightCoverageReport extends PlaywrightIncompleteFiles {
   /** Config-file and property-line diagnostics, omitted for fully known matchers. */
   warnings?: string[];
   summary: PlaywrightCoverageSummary;

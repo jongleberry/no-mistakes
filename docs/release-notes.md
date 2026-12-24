@@ -2,26 +2,33 @@
 
 ## Breaking
 
-### React, fetch and Playwright reports can fail on a file that does not parse
+### React, fetch and Playwright reports name a file they cannot read
 
-`fetches`, `react analyze`, `react check`, the Playwright route index and the
-React results of `check` now follow imports through tsconfig `paths`, `baseUrl`
-and workspace package names. A file reached that way which does not parse now
-fails the command, where it was ignored before. Fix the file named in the error.
+`fetches`, `react analyze`, `react check` and the fetch rows of the Playwright
+commands now read `.js`, `.mjs` and `.cjs` files that contain JSX. A file that
+cannot be read or parsed no longer ends a report, apart from the cases below. It
+was skipped without a word when a page or component imported it, and ended the
+command when it was a target.
 
-- **Exit 2 where it was 0:** `fetches`, `playwright check`, `playwright edges`,
-  `playwright tests` and `playwright related`. The same applies to `fetches()`,
-  `playwrightCheck()`, `playwrightEdges()`, `playwrightTests()`,
-  `playwrightRelated()` and their `analyzeProject()` reports.
-- **Exit 1 where it was 0:** `check` with the `playwright-coverage`,
-  `playwright-unique-test-ids`, `playwright-unique-html-ids` or
-  `playwright-prefer-test-id-locators` rule. It reports Playwright as
-  incomplete.
-- `react analyze`, `react check`, `reactAnalyze()` and `reactCheck()` also fail
-  on a file that does not parse two or more components below an explicit target.
-- `react usages`, `reactUsages()` and its `analyzeProject()` report now fail on
-  a scanned file, or a barrel that an import reaches, which cannot be read or
-  parsed. They left such a file out before, with its callers.
+- `fetches`, `playwright check`, `edges`, `related` and `tests`, and their Node
+  calls, name the file in the new `incompleteFiles`. The CLI also warns on stderr.
+- `react analyze` and `react check` name it on stderr. `reactAnalyze()` and
+  `reactCheck()` still return arrays; `includeDiagnostics: true` returns an
+  object with `incompleteFiles`.
+- **Exit 0 where it was 2:** `fetches` and `react analyze`, when a page or a
+  target does not parse. Read `incompleteFiles` or stderr if your script relied on
+  that failure.
+- **Still exit 2:** the Playwright commands, for a file that does not parse under
+  the selector roots, or anywhere behind a route when a test uses a text locator
+  that matches app text (`getByText("Save")`). JSX in a `.js` file counts as that.
+  `check` with a Playwright rule is then incomplete and exits 1.
+- `react check` still exits 2 when a target does not parse, and now also prints
+  the violations of the other files. `reactCheck()` still rejects.
+- `react check` can exit 0 when only a component that a target renders does not
+  parse. A warning on stderr names it. `reactCheck()` then returns the violations
+  it found, which can be none.
+- **More findings:** `react check --assert-no-fetch` and the `assert-no-fetch`
+  rule can report components in `.js` files, and calls behind them.
 
 ### Node React calls use `tsconfig` and reject a missing or invalid file
 
@@ -31,7 +38,15 @@ an existing, valid tsconfig, or remove the option.
 
 ### Imports through aliases and packages can change results
 
-`react usages` lists callsites, stories and tests it missed before.
+`react usages` lists callsites, stories and tests it missed before. It also reads
+`.js` files that contain JSX, which it left out without a word. A file that
+cannot be read or parsed, the target included, is named in the new
+`incompleteFiles`, and on stderr by the CLI.
+
+`react usages`, `react analyze`, `react check` and the `assert-no-fetch` rule now
+also take `.mjs` and `.cjs` files, by default and in a glob or path you pass.
+Before, no such file was ever scanned.
+
 `react check --assert-no-fetch` and the `assert-no-fetch` rule follow aliased
 and packaged components, so they can report new violations. `fetches` lists
 more calls. `./Button.client` is no longer read as `Button.tsx`, so

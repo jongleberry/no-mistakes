@@ -1,3 +1,3 @@
-import isNumber from "is-number";
+import isNumber from "@fixture/is-number";
 
 test("single", () => isNumber(1));

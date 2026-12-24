@@ -1,4 +1,4 @@
-import { z } from "zod/v4";
-import { mini } from "zod/mini";
+import { z } from "@fixture/schema/v4";
+import { mini } from "@fixture/schema/mini";
 
 export const both = [z, mini];

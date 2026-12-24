@@ -1,1 +1,1 @@
-export { mini as lazyMini } from "zod/mini";
+export { mini as lazyMini } from "@fixture/schema/mini";

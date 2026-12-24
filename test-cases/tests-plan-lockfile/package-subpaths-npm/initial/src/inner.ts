@@ -1,3 +1,3 @@
-import { mini } from "zod/mini";
+import { mini } from "@fixture/schema/mini";
 
 export const inner = mini;

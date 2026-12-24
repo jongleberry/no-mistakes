@@ -1,1 +1,1 @@
-import "zod/v4";
+import "@fixture/schema/v4";

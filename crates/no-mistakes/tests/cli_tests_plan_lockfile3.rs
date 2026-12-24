@@ -377,16 +377,18 @@ fn scoped_package_imported_only_by_subpath_in_setup_is_traced() {
 /// of its reasons. The test that imports neither bumped package stays out.
 fn npm_subpath_plan() -> Value {
     let test = |name: &str| format!("src/{name}.test.ts");
+    let mini = "@fixture/schema/mini";
+    let v4 = "@fixture/schema/v4";
     json!([
-        [test("both"), "high", [["zod/mini", "src/both.ts", test("both")]]],
+        [test("both"), "high", [[mini, "src/both.ts", test("both")]]],
         [
             test("deep"),
             "high",
-            [["zod/mini", "src/inner.ts", "src/middle.ts", "src/outer.ts", test("deep")]]
+            [[mini, "src/inner.ts", "src/middle.ts", "src/outer.ts", test("deep")]]
         ],
-        [test("on-demand"), "medium", [["zod/v4", "src/lazy.ts", test("on-demand")]]],
-        [test("single"), "high", [["is-number", test("single")]]],
-        [test("typed"), "high", [["zod", "src/typed.ts", test("typed")]]],
+        [test("on-demand"), "medium", [[v4, "src/lazy.ts", test("on-demand")]]],
+        [test("single"), "high", [["@fixture/is-number", test("single")]]],
+        [test("typed"), "high", [["@fixture/schema", "src/typed.ts", test("typed")]]],
     ])
 }
 
@@ -430,15 +432,15 @@ fn a_yarn_package_with_subpath_imports_is_traced_once() {
         repo.path(),
         &[&["tests", "plan", "vitest"][..], &changed].concat(),
     );
-    // Only `zod` is bumped here, so the `is-number` test stays out.
+    // Only `@fixture/schema` is bumped here, so the other package's test stays out.
     let mut expected = npm_subpath_plan();
     expected.as_array_mut().unwrap().remove(3);
     assert_eq!(reason_paths(&plan), expected, "{plan:#}");
 }
 
-/// With symbol nodes, `zod/mini` first reaches each shared file through its own
-/// symbol, past the `export *` barrels, and such a file passes on only some
-/// dependents. The `zod/v4` import, longer in one chain and lazy in the other,
+/// With symbol nodes, the `mini` subpath first reaches each shared file through
+/// its own symbol, past the `export *` barrels, and such a file passes on only
+/// some dependents. The `v4` import, longer in one chain and lazy in the other,
 /// is searched on its own and still reaches both tests.
 #[test]
 fn a_symbol_plan_searches_each_subpath_so_no_test_is_lost() {
@@ -453,13 +455,13 @@ fn a_symbol_plan_searches_each_subpath_so_no_test_is_lost() {
         &[&["tests", "plan", "--symbols"][..], &changed].concat(),
     );
     let lazy = [
-        "zod/v4",
+        "@fixture/schema/v4",
         "src/lazy-shared.ts",
         "src/lazy-consumer.ts",
         "src/lazy.test.ts",
     ];
     let short = [
-        "zod/v4",
+        "@fixture/schema/v4",
         "src/short-farthest.ts",
         "src/short-farther.ts",
         "src/short-far.ts",

@@ -4,4 +4,4 @@ export function lazyShared() {
   return lazyMini();
 }
 
-export const load = () => import("zod/v4");
+export const load = () => import("@fixture/schema/v4");

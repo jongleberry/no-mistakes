@@ -1,1 +1,1 @@
-export { mini as shortMini } from "zod/mini";
+export { mini as shortMini } from "@fixture/schema/mini";

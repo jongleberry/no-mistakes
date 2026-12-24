@@ -84,7 +84,7 @@ impl<'s> Collector<'s> {
         body: &Statement<'a>,
     ) {
         self.assigning(right.span(), |collector| {
-            collector.visit_for_statement_left(left)
+            collector.visit_for_statement_left(left);
         });
         self.visit_expression(right);
         self.visit_statement(body);

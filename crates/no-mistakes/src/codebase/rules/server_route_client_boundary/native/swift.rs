@@ -21,13 +21,13 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
             Some("failed to parse Swift source".into()),
         );
     };
-    if tree.root_node().has_error() {
+    if no_mistakes_rule_kernel::syntax::has_syntax_error(tree.root_node()) {
         return (
             FileFacts {
                 disabled,
                 ..Default::default()
             },
-            Some("failed to parse Swift source: syntax error".into()),
+            Some(no_mistakes_rule_kernel::syntax::SWIFT_PARSE_FAILURE.into()),
         );
     }
     let has_static = !crate::codebase::swift::extract_routes_from_tree(&tree, source).is_empty();

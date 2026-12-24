@@ -58,7 +58,9 @@ earlier indexes of the matching name (or every index on the dropped table).
 An index is in the schema of its table, so `DROP INDEX public.idx` removes an
 index that `CREATE INDEX idx ON events (topic_id)` made. In a schema-qualified
 drop and in a `DROP TABLE`, a table written without a schema counts as one in
-`postgresCatalog.schema`, or `public` when that is not set.
+`postgresCatalog.schema`, or `public` when that is not set. Drops compare names
+as PostgreSQL does: `DROP TABLE PUBLIC.Events` drops `public.events`, not
+`public."Events"`.
 This also applies when CREATE and DROP statements share a physical line.
 The implicit index behind a `UNIQUE` or `PRIMARY KEY` constraint compares at
 the position of its own statement — the `CREATE TABLE` or the `ALTER TABLE ...

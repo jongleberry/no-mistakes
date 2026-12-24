@@ -4,6 +4,7 @@ mod commands;
 mod eval;
 mod functions;
 mod matchers;
+mod names;
 mod provenance;
 mod scan;
 

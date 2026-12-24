@@ -6,11 +6,40 @@ use crate::types::{
     SqlUnnamedConstraint,
 };
 pub(super) use names::constraint_name;
-mod create_table;
-pub(super) use create_table::collect_create_table;
 use sqlparser::ast::{
     AlterTableOperation, ColumnOption, ForeignKeyConstraint, Spanned, TableConstraint,
 };
+
+pub(super) fn collect_create_table_fks(
+    line: usize,
+    table_name: &str,
+    table: &sqlparser::ast::CreateTable,
+    foreign_keys: &mut Vec<SqlForeignKeyMetadata>,
+) {
+    for column in &table.columns {
+        for option in &column.options {
+            if let ColumnOption::ForeignKey(fk) = &option.option {
+                // Inline FK directives belong to the declaration, not the CREATE head.
+                let declaration_line = fk.span().start.line as usize;
+                foreign_keys.push(fk_metadata(
+                    table_name,
+                    Some(&column.name.value),
+                    fk,
+                    if declaration_line == 0 {
+                        line
+                    } else {
+                        declaration_line
+                    },
+                ));
+            }
+        }
+    }
+    for constraint in &table.constraints {
+        if let TableConstraint::ForeignKey(fk) = constraint {
+            foreign_keys.push(fk_metadata(table_name, None, fk, line));
+        }
+    }
+}
 
 pub(super) fn collect_alter_table(
     line: usize,
@@ -37,7 +66,7 @@ pub(super) fn collect_alter_table(
                         facts
                             .indexes
                             .push(super::indexes::covering_from_index_columns(
-                                &index_table,
+                                &alter.name,
                                 &unique.columns,
                                 line,
                                 source_order,
@@ -47,7 +76,7 @@ pub(super) fn collect_alter_table(
                         facts
                             .indexes
                             .push(super::indexes::covering_from_index_columns(
-                                &index_table,
+                                &alter.name,
                                 &primary.columns,
                                 line,
                                 source_order,

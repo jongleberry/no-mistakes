@@ -148,7 +148,7 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
             } => {
                 facts
                     .dropped_indexes
-                    .extend(indexes::from_drop_index(line, ordinal, names));
+                    .extend(indexes::from_drop(line, ordinal, names));
             }
             Statement::Drop {
                 object_type: ObjectType::Table,
@@ -157,16 +157,18 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
             } => {
                 facts
                     .dropped_tables
-                    .extend(indexes::from_drop_table(line, ordinal, names));
+                    .extend(indexes::from_drop(line, ordinal, names));
             }
             Statement::CreateTable(table) => {
-                constraints::collect_create_table(
+                let table_name = relation_name(&table.name);
+                facts
+                    .indexes
+                    .extend(indexes::covering_from_table(table, line, ordinal));
+                constraints::collect_create_table_fks(
                     line,
-                    ordinal,
-                    &qualified_relation(&table.name),
-                    &relation_name(&table.name),
+                    &table_name,
                     table,
-                    &mut facts,
+                    &mut facts.foreign_keys,
                 );
             }
             Statement::AlterTable(alter) => {

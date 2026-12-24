@@ -1,6 +1,7 @@
 use super::{ConfigFile, Runner};
 use crate::config::v2::{ConfigView, NoMistakesConfig};
 use globset::Glob;
+use no_mistakes_rule_kernel::paths::without_dot_slash;
 use std::path::{Path, PathBuf};
 
 pub(in super::super) fn config_files_from_visible(
@@ -104,7 +105,7 @@ fn expand_config_patterns_from_visible(
     let mut configs = Vec::new();
     for pattern in patterns {
         if is_glob(&pattern) {
-            if let Ok(glob) = Glob::new(&pattern) {
+            if let Ok(glob) = Glob::new(without_dot_slash(&pattern)) {
                 let matcher = glob.compile_matcher();
                 for file in visible_files {
                     let rel = crate::codebase::ts_source::relative_slash_path(root, file);

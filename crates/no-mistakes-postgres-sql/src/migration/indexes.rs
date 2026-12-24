@@ -40,32 +40,16 @@ pub(super) fn from_create_index(
     }
 }
 
-pub(super) fn from_drop_index(
+/// The names of one `DROP INDEX` or `DROP TABLE`.
+pub(super) fn from_drop(
     line: usize,
     source_order: usize,
     names: &[ObjectName],
-) -> Vec<SqlDropIndexMetadata> {
-    drop_names(names, line, source_order, object_name_identity)
-}
-
-pub(super) fn from_drop_table(
-    line: usize,
-    source_order: usize,
-    names: &[ObjectName],
-) -> Vec<SqlDropIndexMetadata> {
-    drop_names(names, line, source_order, qualified_relation)
-}
-
-fn drop_names(
-    names: &[ObjectName],
-    line: usize,
-    source_order: usize,
-    name_key: fn(&ObjectName) -> String,
 ) -> Vec<SqlDropIndexMetadata> {
     names
         .iter()
         .map(|name| SqlDropIndexMetadata {
-            name: name_key(name),
+            name: object_name_identity(name),
             line,
             source_order,
         })
@@ -73,7 +57,6 @@ fn drop_names(
 }
 
 pub(super) fn covering_from_table(
-    table_name: &str,
     table: &sqlparser::ast::CreateTable,
     line: usize,
     source_order: usize,
@@ -88,7 +71,7 @@ pub(super) fn covering_from_table(
         });
         if unique_or_pk {
             indexes.push(covering_unique(
-                table_name,
+                &table.name,
                 vec![named_param(&column.name.value)],
                 line,
                 source_order,
@@ -99,7 +82,7 @@ pub(super) fn covering_from_table(
         match constraint {
             TableConstraint::Unique(unique) => {
                 indexes.push(covering_from_index_columns(
-                    table_name,
+                    &table.name,
                     &unique.columns,
                     line,
                     source_order,
@@ -107,7 +90,7 @@ pub(super) fn covering_from_table(
             }
             TableConstraint::PrimaryKey(primary) => {
                 indexes.push(covering_from_index_columns(
-                    table_name,
+                    &table.name,
                     &primary.columns,
                     line,
                     source_order,
@@ -120,22 +103,23 @@ pub(super) fn covering_from_table(
 }
 
 pub(super) fn covering_from_index_columns(
-    table_name: &str,
+    table: &ObjectName,
     columns: &[IndexColumn],
     line: usize,
     source_order: usize,
 ) -> SqlCreateIndexMetadata {
-    covering_unique(table_name, index_params(columns), line, source_order)
+    covering_unique(table, index_params(columns), line, source_order)
 }
 
-pub(super) fn covering_unique(
-    table_name: &str,
+fn covering_unique(
+    table: &ObjectName,
     columns: Vec<SqlIndexParam>,
     line: usize,
     source_order: usize,
 ) -> SqlCreateIndexMetadata {
     SqlCreateIndexMetadata {
-        table_name: table_name.to_string(),
+        table_name: qualified_relation(table),
+        table_identity: Some(object_name_identity(table)),
         leading_column: columns.first().and_then(|column| column.name.clone()),
         columns,
         unique: true,

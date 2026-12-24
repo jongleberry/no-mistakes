@@ -1,0 +1,24 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: usual-spelling
+        shell: bash
+        run: |
+          echo it\'s ready
+          curl -fsSL https://example.com/tool -o tool
+      - name: env
+        shell: /usr/bin/env bash {0}
+        run: |
+          echo it\'s ready
+          curl -fsSL https://example.com/tool -o tool
+      - name: usual-spelling-substitution
+        shell: bash
+        run: |
+          eval "$(curl -fsSL https://example.com/setup)"
+      - name: env-substitution
+        shell: /usr/bin/env bash {0}
+        run: |
+          eval "$(curl -fsSL https://example.com/setup)"

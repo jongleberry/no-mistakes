@@ -86,7 +86,7 @@ pub(super) fn generate_configured_plan_with_prepared(
     let global_limit = limit_count(effective_limit.as_ref(), all_tests.len()).unwrap_or(all_tests.len());
     let all_test_set = cargo_view
         .as_ref()
-        .map_or_else(|| all_test_set, |view| view.candidate_test_set.clone());
+        .map_or(all_test_set, |view| view.candidate_test_set.clone());
     let (
         native_dependency_candidates, native_semantic_seeds, lockfile_seed_result,
         vitest_setup_fallback, selection,

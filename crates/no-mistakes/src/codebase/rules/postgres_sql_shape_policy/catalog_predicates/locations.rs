@@ -1,5 +1,5 @@
 use super::{PreparedSqlFragment, SqlFactSite, SqlStatementFileFacts, RULE_ID};
-use crate::codebase::ts_source::{byte_offset_to_line, matching_disable_directive};
+use crate::codebase::ts_source::{byte_offset_to_line, written_disable_directive};
 use std::path::Path;
 
 pub(super) struct CatalogSite<'a> {
@@ -86,7 +86,7 @@ impl<'a> CatalogSite<'a> {
 
     pub(super) fn owner_directive_line(&self, source: &str) -> Option<usize> {
         self.owner_line
-            .filter(|line| matching_disable_directive(source, Some(*line), RULE_ID).is_some())
+            .filter(|line| written_disable_directive(source, Some(*line), RULE_ID).is_some())
             .map(|line| line as usize)
     }
 

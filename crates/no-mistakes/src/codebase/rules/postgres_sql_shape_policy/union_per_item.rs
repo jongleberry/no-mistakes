@@ -115,5 +115,5 @@ fn record_unknown(
 }
 
 fn suppressed(source: &str, line: u32) -> bool {
-    crate::codebase::ts_source::matching_disable_directive(source, Some(line), RULE_ID).is_some()
+    crate::codebase::ts_source::written_disable_directive(source, Some(line), RULE_ID).is_some()
 }

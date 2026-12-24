@@ -101,9 +101,9 @@ fn duplicate_body_directives(
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
     panicked: bool,
-) -> Option<Arc<str>> {
+) -> Option<Arc<[crate::codebase::ts_source::HostDirective]>> {
     plan.test_body_paths.contains(path).then_some(())?;
-    crate::codebase::ts_source::SourceStore::project_duplicate_body_directives(
+    crate::codebase::ts_source::SourceStore::read_duplicate_body_directives(
         path, source, program, panicked,
     )
 }

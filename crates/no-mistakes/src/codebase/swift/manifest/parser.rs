@@ -1,6 +1,4 @@
-use super::super::scanner::{
-    find_label_colon, find_matching_delimiter, read_quoted_string, string_arg, Scanner,
-};
+use super::super::scanner::{find_label_colon, find_matching_delimiter, Scanner};
 
 pub(super) struct TargetKind {
     pub(super) name: &'static str,
@@ -73,50 +71,4 @@ pub(super) fn target_calls(source: &str) -> Vec<TargetCall<'_>> {
         }
     }
     calls
-}
-
-#[derive(Default)]
-pub(super) struct Dependencies {
-    pub names: Vec<String>,
-    pub local: std::collections::BTreeSet<String>,
-    pub products: std::collections::BTreeMap<String, String>,
-}
-
-pub(super) fn manifest_dependencies(dependencies_body: &str, deps: &mut Dependencies) {
-    let mut scanner = Scanner::new(dependencies_body);
-    while let Some(index) = scanner.next_code_index() {
-        let rest = &dependencies_body[index..];
-        if rest.starts_with('"') {
-            if let Some((value, next)) = read_quoted_string(dependencies_body, index) {
-                deps.local.insert(value.clone());
-                deps.names.push(value);
-                scanner.skip_to(next);
-            }
-            continue;
-        }
-        let open = [".target", ".product", ".byName"]
-            .into_iter()
-            .find_map(|name| {
-                rest.starts_with(&format!("{name}("))
-                    .then_some(index + name.len())
-            });
-        if let Some(open) = open {
-            if let Some(close) = find_matching_delimiter(dependencies_body, open, '(', ')') {
-                if let Some(name) = string_arg(&dependencies_body[open + 1..close], "name") {
-                    if rest.starts_with(".product(") {
-                        if let Some(package) =
-                            string_arg(&dependencies_body[open + 1..close], "package")
-                        {
-                            deps.products
-                                .insert(name.clone(), package.to_ascii_lowercase());
-                        }
-                    } else {
-                        deps.local.insert(name.clone());
-                    }
-                    deps.names.push(name);
-                }
-                scanner.skip_to(close + 1);
-            }
-        }
-    }
 }

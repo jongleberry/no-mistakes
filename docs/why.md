@@ -64,12 +64,10 @@ on large repositories.
 
 Recall inside a declared framework still comes first. When a Vitest setup
 declaration is dynamic, unresolved, or an unavailable inline `extends` target,
-when a Dotnet or Swift change cannot be traced to a project, or when a Dart
-directive leads to no file that was read, the plan widens only within that
-framework. Owner scope is selected first. The framework's discovered tests are
-used only when ownership is unknown. For Dart, the plan adds the tests that
-depend on the file with the directive. The widening never spills into another
-framework or the rest of the repository.
+or when a Dotnet or Swift change cannot be traced to a project, the plan
+widens only within that framework. Owner scope is selected first. The
+framework's discovered tests are used only when ownership is unknown. The
+widening never spills into another framework or the rest of the repository.
 The plan sets `fallback_triggered` and `fallback_reason`, and it emits a
 warning that names the declaration. This does not require
 `--global-config-fallback`. Repository-wide and full-suite selection still
@@ -91,22 +89,30 @@ as a list of paths, or when no usable library exists; state that reason where
 the scanner lives. A grammar crate adds binary size, so weigh that cost per
 grammar.
 
-## Recall over precision
+## Test plans, graphs, and checks
 
-What happens when something cannot be proven depends on who reads the answer:
+A wrong answer costs something different in each kind of output, so each has
+its own rule.
 
-- A test plan takes recall over precision. A test that runs for nothing costs
-  some time, and a test that is left out hides a break. When the code does not
-  prove that a test is unrelated to a change, the plan selects it.
-- The graph is honest. Every link in it is real, and none is a guess from a name
-  that happens to match. What could not be read is named in the report.
-- A check has no false positives, because people stop reading a check that is
-  often wrong. Definite violations are always findings. What the rule cannot
-  judge goes through the `unanalyzable` policy, so it is never an ordinary
-  finding and never left out in silence.
+**Test plans: recall over precision.** A test that the code cannot prove
+unrelated is selected. An extra test costs some CI time. A skipped test lets a
+broken change pass, and nothing in the run shows it. The selection stays inside
+the configured scope ([unprovable selections](#unprovable-selections)).
 
-When a report says an input is unanalyzable, rewrite the code to a statically
-provable shape, raise `effort`, or suppress it with a reason. See
+**Graphs: honest.** Every real link is there, none is made up, and what cannot
+be read is said. Agents read a graph as fact. A made-up link sends them to
+unrelated code. A missing link with no notice reads as "nothing depends on
+this".
+
+**Checks: no false positives.** An ordinary finding says that the code is
+wrong. False ones waste the reader's time, annoy people, and get the rule
+suppressed or turned off, which also loses its real findings. So an input that
+a `check` rule cannot judge (a dynamic or unproven shape) is never an ordinary
+finding. It is never silently clean either: it goes through
+`options.unanalyzable`, where the repository chooses whether to fail on it,
+note it, or ignore it. Definite violations are always findings. When a report
+says an input is unanalyzable, rewrite the code to a statically provable shape,
+raise `effort`, or suppress it with a reason. See
 [how analysis works](../README.md#how-analysis-works).
 
 ## Three jobs

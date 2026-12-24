@@ -11,7 +11,7 @@ pub(super) const EXPECTED_SYMBOL_EXPORTS: usize = 139;
 pub(super) const EXPECTED_SYMBOL_REFS: usize = 310;
 pub(super) const EXPECTED_GRAPH_NODES: usize = 200;
 pub(super) const EXPECTED_SYMBOL_NODES: usize = 112;
-pub(super) const EXPECTED_FORWARD_DEPS: usize = 124;
+pub(super) const EXPECTED_FORWARD_DEPS: usize = 133;
 pub(super) const EXPECTED_REVERSE_DEPENDENTS: usize = 35;
 pub(super) const EXPECTED_ROUTE_REFS: usize = 21;
 pub(super) const EXPECTED_BACKEND_ROUTES: usize = 9;
@@ -161,7 +161,7 @@ pub(super) fn expect_count(label: &str, actual: usize, expected: usize) {
 /// `ReactRender` and `Layout` are omitted so a later fixture change that
 /// starts emitting them is not frozen at zero.
 pub(super) const EXPECTED_KIND_COUNTS: &[(EdgeKind, usize)] = &[
-    (EdgeKind::Import, 430),
+    (EdgeKind::Import, 439),
     (EdgeKind::TypeImport, 58),
     (EdgeKind::DynamicImport, 2),
     (EdgeKind::Require, 1),

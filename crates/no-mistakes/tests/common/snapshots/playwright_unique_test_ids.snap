@@ -1448,6 +1448,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "data-testid=row-constant"
         },
         {
+          "file": "web/app/rewrites.tsx",
+          "line": 66,
+          "message": "selector [data-testid=\"hoisted-early\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "return <button data-testid={id} />;",
+          "target": "data-testid=hoisted-early"
+        },
+        {
+          "file": "web/app/rewrites.tsx",
+          "line": 66,
+          "message": "selector [data-testid=\"hoisted-late\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "return <button data-testid={id} />;",
+          "target": "data-testid=hoisted-late"
+        },
+        {
+          "file": "web/app/rewrites.tsx",
+          "line": 74,
+          "message": "selector [data-testid=\"hoisted-late\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"hoisted-late\" />",
+          "target": "data-testid=hoisted-late"
+        },
+        {
           "file": "web/app/silent.tsx",
           "line": 101,
           "message": "selector [data-testid=\"note-fallback\"] may be duplicated, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",

@@ -55,3 +55,23 @@ export function Twins() {
     </form>
   );
 }
+
+// `render` can be called before the second write, so the first string may be seen.
+export function Hoisted() {
+  let id = "hoisted-early";
+  const first = render();
+  id = "hoisted-late";
+  return [first, render()];
+  function render() {
+    return <button data-testid={id} />;
+  }
+}
+
+export function HoistedTwins() {
+  return (
+    <form>
+      <button data-testid="hoisted-early" />
+      <button data-testid="hoisted-late" />
+    </form>
+  );
+}

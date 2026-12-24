@@ -278,3 +278,40 @@ export function Rewrites({ props, flag }) {
     />
   );
 }
+
+// A function declaration can be called before a write that stands above it.
+export function Hoisted() {
+  let id = "early-a";
+  render();
+  id = "early-b";
+  let via = "via-a";
+  show();
+  via = "via-b";
+  let map = { save: "map-a" };
+  map = { save: "map-b" };
+  let make = () => "make-a";
+  make = () => "make-b";
+  return [render(), show(), own()];
+  function render() {
+    return <i data-hoisted={id} data-hoisted-member={map.save} data-hoisted-call={make()} />;
+  }
+  function show() {
+    return draw();
+  }
+  function draw() {
+    return <i data-hoisted-via={via} />;
+  }
+  function own() {
+    let inner = "inner-a";
+    inner = "inner-b";
+    return <i data-hoisted-inner={inner} />;
+  }
+}
+
+// An arrow cannot be called before it stands.
+export function Placed() {
+  let id = "placed-a";
+  id = "placed-b";
+  const render = () => <i data-placed={id} />;
+  return render();
+}

@@ -65,8 +65,8 @@ A selector counts when its value can be read from the source without running it:
   the name can be its result (`id || next`, `flag ? "new" : id`), and are
   uncertain when the name is only used (`id + "-x"`, `format(id)`). `+=` and
   `++` leave no readable string of the old value when they always run
-- a function declared further down and called before such a write still sees the
-  old string, which is not read
+- when a function declaration reads the name, a write outside it keeps the
+  earlier strings, as uncertain
 - one member of an object literal (`IDS.save`, `IDS["save"]`, also with `?.` or
   backticks), or every member for a computed read such as `IDS[kind]`
 - a direct call of a function declared in the file, or of an unchanged `const`

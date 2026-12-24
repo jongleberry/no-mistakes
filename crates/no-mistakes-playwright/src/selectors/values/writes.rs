@@ -34,21 +34,29 @@ pub(super) fn of<'a>(semantic: &Semantic<'a>, symbol: SymbolId) -> Writes<'a> {
         keys: FxHashSet::default(),
     };
     let start = |node: NodeId| semantic.nodes().kind(node).span().start;
-    let first_read = semantic
+    let reads: Vec<NodeId> = semantic
         .symbol_references(symbol)
         .filter(|reference| !reference.is_write())
-        .map(|reference| start(reference.node_id()))
-        .min();
+        .map(|reference| reference.node_id())
+        .collect();
     // A write in a function runs when that is called, so it comes last.
     let mut later = Vec::new();
     for reference in semantic.symbol_references(symbol) {
         let node = reference.node_id();
         if reference.is_write() {
-            let always = first_read.is_none_or(|read| read > start(node))
+            // Where a function declaration stands says nothing of when it runs.
+            let (hoisted, placed): (Vec<NodeId>, Vec<NodeId>) = reads
+                .iter()
+                .partition(|read| in_hoisted(semantic, symbol, **read, node));
+            let always = placed.iter().all(|read| start(*read) > start(node))
                 && always_runs(semantic, symbol, node);
+            let effect = match effect(semantic, symbol, node, always) {
+                Effect::Replace if !hoisted.is_empty() => Effect::Unsettle,
+                effect => effect,
+            };
             let write = Assigned {
                 value: right_side(semantic, node),
-                effect: effect(semantic, symbol, node, always),
+                effect,
             };
             if in_function(semantic, symbol, node) {
                 later.push(write);
@@ -63,6 +71,30 @@ pub(super) fn of<'a>(semantic: &Semantic<'a>, symbol: SymbolId) -> Writes<'a> {
     }
     writes.assigned.append(&mut later);
     writes
+}
+
+/// Whether the read stands in a function declaration below the name's scope
+/// that does not also hold the write.
+fn in_hoisted(semantic: &Semantic<'_>, symbol: SymbolId, read: NodeId, write: NodeId) -> bool {
+    let nodes = semantic.nodes();
+    let scoping = semantic.scoping();
+    let scope = scoping.get_node_id(scoping.symbol_scope_id(symbol));
+    let write = nodes.kind(write).span();
+    let mut node = read;
+    loop {
+        node = nodes.parent_id(node);
+        match nodes.kind(node) {
+            _ if node == scope => return false,
+            AstKind::Function(function) if function.is_declaration() => {
+                let span = function.span;
+                if write.start < span.start || span.end < write.end {
+                    return true;
+                }
+            }
+            AstKind::Program(_) => return false,
+            _ => {}
+        }
+    }
 }
 
 fn right_side<'a>(semantic: &Semantic<'a>, reference: NodeId) -> Option<&'a Expression<'a>> {

@@ -15,6 +15,9 @@ use oxc_syntax::symbol::SymbolId;
 pub(super) enum Effect {
     /// Nothing from before is left.
     Replace,
+    /// It would replace, but a function declaration reads the name and can be
+    /// called before the write, so the earlier strings may still be seen.
+    Unsettle,
     /// The new value may be the old one.
     Keep,
     /// The new value is made from the old one, which may not stay as it was.
@@ -57,6 +60,7 @@ impl<'a> Resolver<'_, 'a> {
                     maybe = false;
                     self.gap = false;
                 }
+                Effect::Unsettle => all.uncertain(),
                 Effect::Change => {
                     all.uncertain();
                     self.gap = true;

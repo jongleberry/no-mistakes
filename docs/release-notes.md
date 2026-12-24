@@ -128,9 +128,7 @@ Give the element a locator or its own id, as for any other value.
 
 Inside a function or block, a write that always runs now starts the name again
 from what it gives. After `let id = "draft"; id = "final"`, only `final` is read,
-so a test plan no longer selects a spec that looks for `draft`. A function
-declared further down and called before such a write still sees the old string,
-which is not read.
+so a test plan no longer selects a spec that looks for `draft`.
 
 An element may never get one of several results of a call with parameters, or
 the first value of a name at the top of a module that something writes. Such a

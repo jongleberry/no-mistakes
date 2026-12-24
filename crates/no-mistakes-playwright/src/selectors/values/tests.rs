@@ -47,7 +47,10 @@ fn only_static_values_of_one_file_are_resolved() {
         uncertain,
         [
             "module-maybe",
+            // Written over in the module, and read in a function declaration.
+            "rebound-object",
             "recursion-end",
+            "rebound-helper",
             "key-save",
             "const-row",
             "suffixed-old",
@@ -55,6 +58,10 @@ fn only_static_values_of_one_file_are_resolved() {
             "swap-old",
             "loop-old",
             "helper-fallback",
+            "early-a",
+            "map-a",
+            "make-a",
+            "via-a",
         ]
     );
     let resolved: Vec<(&str, String)> = sure
@@ -99,6 +106,12 @@ fn only_static_values_of_one_file_are_resolved() {
         ("data-nested", "nested-later"),
         ("data-object", "object-final"),
         ("data-any-object", "object-final"),
+        ("data-hoisted", "early-b"),
+        ("data-hoisted-member", "map-b"),
+        ("data-hoisted-call", "make-b"),
+        ("data-hoisted-via", "via-b"),
+        ("data-hoisted-inner", "inner-b"),
+        ("data-placed", "placed-b"),
         ("data-and", "and-right"),
         ("data-or", "base"),
         ("data-wrapped", "base"),

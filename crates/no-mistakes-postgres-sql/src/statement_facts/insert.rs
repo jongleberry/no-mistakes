@@ -58,6 +58,9 @@ pub struct SqlAssignmentFact {
     /// column read that may differ on a replay; `None` when it writes the whole
     /// column.
     pub part: Option<Vec<SqlSubscriptRead>>,
+    /// The first volatile call anywhere in an `ON CONFLICT` value, outside
+    /// subqueries and `COALESCE` arguments that follow the column itself.
+    pub volatile: Option<String>,
 }
 
 /// Something in a target subscript that is neither a constant nor `EXCLUDED`.

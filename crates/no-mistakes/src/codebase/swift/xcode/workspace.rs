@@ -4,7 +4,7 @@ use crate::codebase::ts_source::SourceStore;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Default)]
-pub(super) struct ParsedWorkspace {
+pub(crate) struct ParsedWorkspace {
     pub data_path: PathBuf,
     pub xcode_projects: Vec<PathBuf>,
     pub swift_packages: Vec<PathBuf>,

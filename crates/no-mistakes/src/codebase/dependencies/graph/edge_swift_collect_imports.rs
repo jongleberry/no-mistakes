@@ -115,13 +115,14 @@ fn swift_allowed_roots(
     roots
 }
 
-fn collect_swift_helper_edges(
-    facts: &crate::codebase::swift::SwiftFactMap,
-    edges: &mut Vec<Edge>,
-    interner: &PathInterner,
+/// Bare calls in a test module may refer to its own helpers. Declared
+/// dependencies already have package edges. A sibling is not in scope. The full
+/// builder pushes each (caller, helper) pair forward and the seeded reverse
+/// builder inverts it.
+fn for_each_swift_helper_edge<'a>(
+    facts: &'a crate::codebase::swift::SwiftFactMap,
+    mut visit: impl FnMut(&'a Path, &'a Path),
 ) {
-    // Bare calls in a test module may refer to its own helpers. Declared
-    // dependencies already have package edges. A sibling is not in scope.
     for target in facts
         .packages
         .iter()
@@ -135,21 +136,26 @@ fn collect_swift_helper_edges(
             .filter_map(|path| facts.files.get(path))
         {
             for call in &file.helper_calls {
-                if let Some(paths) = facts.declarations.get(call) {
-                    let local = paths
-                        .iter()
-                        .filter(|path| members.contains(*path))
-                        .cloned()
-                        .collect();
-                    push_swift_file_edges(
-                        edges,
-                        &file.path,
-                        &local,
-                        EdgeKind::SwiftReference,
-                        interner,
-                    );
+                for helper in facts.declarations.get(call).into_iter().flatten() {
+                    if helper != &file.path && members.contains(helper) {
+                        visit(&file.path, helper);
+                    }
                 }
             }
         }
     }
+}
+
+fn collect_swift_helper_edges(
+    facts: &crate::codebase::swift::SwiftFactMap,
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+) {
+    for_each_swift_helper_edge(facts, |from, to| {
+        edges.push((
+            NodeId::file_in(interner, from),
+            NodeId::file_in(interner, to),
+            EdgeKind::SwiftReference,
+        ));
+    });
 }

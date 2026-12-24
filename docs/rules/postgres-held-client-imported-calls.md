@@ -87,6 +87,10 @@ guarantee that a later query waits for release.
 An awaited `Promise.race` or `Promise.any` can settle before every mapper
 finishes. The rule checks eager work up to the first suspension. It follows
 joined mappers through completion for `Promise.all` and `Promise.allSettled`.
+This holds in a helper and in the function that holds the client:
+`await Promise.all(ids.map((id) => pool.query(sql, [id])))` is reported at the
+`Promise.all` call. A mapper that starts before the checkout or after the
+release is not part of the hold.
 
 A `const` binding can save a call's promise and join it later.
 `const pending = schedule(); await pending` while the client is still checked

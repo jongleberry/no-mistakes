@@ -32,6 +32,10 @@ impl<V: Clone> EntryMap<V> {
         Self { repo, package }
     }
 
+    pub(super) fn repo_value(&self, key: CallableKey) -> Option<&V> {
+        self.repo.get(&key)
+    }
+
     pub(super) fn resolve(
         &self,
         project: &ProjectProjection,

@@ -140,3 +140,38 @@ fn visit_ts_type_parameter_without_name_walk(
         collector.visit_ts_type(default);
     }
 }
+
+/// A dotted name that is not a plain type reference: `extends ns.Props`,
+/// `implements ns.Props`, `typeof ns.price` and `import price = ns.price`.
+fn visit_ts_qualified_name_with_reference(
+    collector: &mut ImportCollector,
+    qualified: &TSQualifiedName<'_>,
+) {
+    if let Some(name) = ts_qualified_name_name(qualified) {
+        collector.push_qualified_reference(name, qualified.span, qualified.left.span());
+    }
+    walk::walk_ts_qualified_name(collector, qualified);
+}
+
+/// `(typeof ns)['price']` reads one member, as `typeof ns.price` does.
+fn visit_ts_indexed_access_type_with_reference(
+    collector: &mut ImportCollector,
+    access: &oxc_ast::ast::TSIndexedAccessType<'_>,
+) {
+    use oxc_ast::ast::{TSLiteral, TSType};
+    let mut object = &access.object_type;
+    while let TSType::TSParenthesizedType(inner) = object {
+        object = &inner.type_annotation;
+    }
+    if let (TSType::TSTypeQuery(query), TSType::TSLiteralType(index)) = (object, &access.index_type)
+    {
+        let name = query.expr_name.as_ts_type_name().and_then(ts_type_name_name);
+        if let (Some(name), TSLiteral::StringLiteral(member)) = (name, &index.literal) {
+            let name = format!("{name}.{}", crate::ast::js_literal(member));
+            collector.walk_as_type_names(|collector| {
+                collector.push_qualified_reference(name, access.span, query.expr_name.span());
+            });
+        }
+    }
+    walk::walk_ts_indexed_access_type(collector, access);
+}

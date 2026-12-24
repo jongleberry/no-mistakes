@@ -135,6 +135,7 @@ include!("edge_symbol_import_selectors_assets.rs");
 include!("edge_symbol_import_selectors_file.rs");
 include!("edge_symbol_import_selectors_namespace.rs");
 include!("edge_symbol_import_selectors_types.rs");
+include!("edge_symbols_exported_namespaces.rs");
 include!("edge_symbols_module_reads.rs");
 include!("edge_symbols_file_walk.rs");
 include!("edge_symbols_file.rs");

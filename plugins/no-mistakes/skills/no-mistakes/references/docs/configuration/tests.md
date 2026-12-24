@@ -7,8 +7,19 @@ selector extraction.
 
 Test and runner mappings reject unknown keys when any command loads the
 configuration. The loader also validates fixture registry and always-include
-globs, and the `include` and `exclude` globs of runner projects. Playwright route coverage sources require nonempty `include`, `routes`,
-and `helpers` lists and valid include globs, including sources declared per app.
+globs, and the `include` and `exclude` globs of runner projects. Playwright
+route coverage sources require nonempty `include`, `routes`, and `helpers` lists
+and valid include globs, including sources declared per app.
+
+A leading `./` is ignored, so `./tests/**` matches the same files as `tests/**`,
+in the globs of runner projects and `configs`, `testPlan` environments,
+`tests.impact.alwaysIncludeTests`, `tests.impact.registries`, route coverage
+sources, and the Playwright `testInclude`, `testExclude`, `selectorInclude` and
+`selectorExclude` lists. The same holds for `include` and `exclude` globs read
+from runner config files: a `vitest.config.ts` with
+`include: ["./src/**/*.test.ts"]` selects the tests under `src/`. A Playwright
+config's `testIgnore` is the exception: Playwright matches it as written, so
+`./slow.spec.ts` there ignores nothing. Write `slow.spec.ts`.
 
 For opt-in canonical route credit from registered Vitest integration tests, see
 [integration route coverage](integration-route-coverage.md).
@@ -668,7 +679,9 @@ Use `tests.swift.projects` when a package needs named include/exclude policies.
 Project aliases affect discovery, while runnable Swift filters remain SwiftPM
 test targets derived from the selected test file. A declared package matches
 when the project key equals that package, or when an include is that package
-or starts with its path followed by `/`. The longest match wins, so a key
+or starts with its path followed by `/`. A leading `./` on the include or the
+package is ignored, except for the package `.`, which a `./` include matches.
+The longest match wins, so a key
 equal to a shorter package still yields a longer package that the include
 reaches. A key that equals a declared package keeps that package even when
 every include lives outside it, and does not fall back to the first package.

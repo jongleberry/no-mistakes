@@ -1,6 +1,8 @@
-//! Invalid configuration that `check` accepted before issue #8750.
+//! Invalid configuration stops `check` at load with exit 2 and no report, and
+//! the error names the file, the line and the option. Valid twins still run.
 
 use super::check_json_snapshot::rules_path;
+use no_mistakes::config::v2::NoMistakesConfig;
 use std::process::{Command, Output};
 
 const DUPLICATE: &str = "only one of the values would apply";
@@ -87,6 +89,11 @@ fn values_that_disable_an_assertion_stop_the_run() {
             5,
             "options.dependencyTypes[1]: unknown value `devDependency`",
         ),
+        (
+            "duplicate-bodies-no-include.yml",
+            2,
+            "test-no-duplicate-bodies requires a rule-level include",
+        ),
         ("email-no-domains.yml", 4, "bannedDomains is required"),
         (
             "equals-no-value.yml",
@@ -121,8 +128,8 @@ fn values_that_disable_an_assertion_stop_the_run() {
         ),
         (
             "live-scan-empty-glob.yml",
-            4,
-            "glob root must be a non-empty",
+            5,
+            "rule `test-no-live-repository-scan` at options.roots[0].glob: glob root must be",
         ),
         ("mapping-no-projects.yml", 5, NO_VITEST_PROJECTS),
         (
@@ -142,14 +149,54 @@ fn values_that_disable_an_assertion_stop_the_run() {
 }
 
 #[test]
-fn invalid_runner_project_globs_stop_the_run() {
-    for runner in ["bun", "jest", "node", "playwright", "swift", "vitest"] {
+fn root_errors_name_the_configured_rule_and_option() {
+    let scan = "test-no-live-repository-scan";
+    let calls = "forbidden-calls";
+    for (config, rule, line, detail) in [
+        ("live-scan-root-forms.yml", scan, 5, "roots: each"),
+        ("live-scan-root-forms.yml", scan, 11, "roots[1].glob:"),
+        ("live-scan-root-forms.yml", scan, 16, "roots[0].vitest:"),
+        ("live-scan-root-forms.yml", scan, 21, "roots[0].vitest:"),
+        ("live-scan-root-forms.yml", scan, 26, "roots[0].playwright:"),
+        ("live-scan-root-forms.yml", scan, 31, "roots[0].playwright:"),
+        ("live-scan-root-forms.yml", scan, 37, "roots[0].callbackOf:"),
+        ("live-scan-root-forms.yml", scan, 42, "excludeRoots:"),
+        ("forbidden-calls-root-forms.yml", calls, 6, "roots[0].glob:"),
+        (
+            "forbidden-calls-root-forms.yml",
+            calls,
+            13,
+            "roots[0].callbackOf.global:",
+        ),
+    ] {
+        let detail =
+            format!("{config}:{line}: invalid options for rule `{rule}` at options.{detail}");
+        assert_rejected(config, &[], line, &detail);
+    }
+}
+
+/// The runners come from the schema, so a new `projects` map needs a fixture here.
+#[test]
+fn invalid_globs_in_every_runner_project_map_stop_the_run() {
+    let schema = serde_json::to_value(NoMistakesConfig::default().tests).unwrap();
+    let runners: Vec<_> = schema
+        .as_object()
+        .unwrap()
+        .iter()
+        .filter(|(_, runner)| runner.get("projects").is_some())
+        .map(|(name, _)| name.as_str())
+        .collect();
+    assert!(runners.contains(&"dotnet"), "{runners:?}");
+    for runner in runners {
         let config = format!("{runner}-project-glob.yml");
+        let line = if runner == "dotnet" { 6 } else { 5 };
         let detail = format!("tests.{runner}.projects.unit.include[0]: contains invalid glob");
-        assert_rejected(&config, &[], 5, &detail);
+        assert_rejected(&config, &[], line, &detail);
     }
     let detail = "tests.vitest.projects.unit.exclude[1]: contains invalid glob";
     assert_rejected("vitest-project-exclude-glob.yml", &[], 6, detail);
+    let detail = "tests.dotnet.projects.unit.exclude[0]: contains invalid glob";
+    assert_rejected("dotnet-project-exclude-glob.yml", &[], 7, detail);
 }
 
 #[test]
@@ -173,6 +220,8 @@ fn valid_twins_still_run() {
     for (config, code) in [
         ("cycles-valid.yml", 0),
         ("doc-banned-pattern-valid.yml", 0),
+        ("dotnet-project-valid.yml", 0),
+        ("duplicate-bodies-valid.yml", 0),
         ("duplicate-valid.jsonc", 1),
         ("equals-false.yml", 0),
         ("equals-valid.yml", 1),

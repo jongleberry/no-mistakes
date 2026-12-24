@@ -1,0 +1,23 @@
+# The JavaScript runners again, described by their own config files.
+tests:
+  vitest: { configs: web/unit/vitest.config.ts }
+  playwright: { configs: web/e2e/playwright.config.ts }
+  jest: { configs: web/legacy/jest.config.js }
+  bun: { configs: tools/bun/bunfig.toml }
+testPlan:
+  playwright:
+    fullSuiteTriggers:
+      ignoreChangedTests: [vitest]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  jest:
+    fullSuiteTriggers:
+      ignoreChangedTests: [playwright]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  bun:
+    fullSuiteTriggers:
+      ignoreChangedTests: [jest]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  node:
+    fullSuiteTriggers:
+      ignoreChangedTests: [bun]
+      triggers: [{ name: any-change, paths: ["**/*"] }]

@@ -88,6 +88,10 @@ mod extract_held_client_destructure_tests;
 mod extract_held_client_destructure_writes;
 #[cfg(test)]
 mod extract_held_client_destructure_writes_tests;
+mod extract_held_client_field_walk;
+mod extract_held_client_fields;
+#[cfg(test)]
+mod extract_held_client_fields_tests;
 mod extract_held_client_flow;
 mod extract_held_client_flow_control;
 mod extract_held_client_flow_exits;
@@ -106,6 +110,9 @@ mod extract_held_client_release;
 #[cfg(test)]
 mod extract_held_client_tests;
 pub use extract_held_client::{HeldClientCheckout, HeldClientFacts, HeldClosureGuard};
+pub use extract_held_client_fields::{
+    HeldClassFacts, HeldClassField, HeldFieldCall, HeldFieldWrite,
+};
 mod extract_scoped_handles;
 pub use extract_scoped_handles::{ScopedHandle, ScopedHandles};
 include!("extract_visit.rs");

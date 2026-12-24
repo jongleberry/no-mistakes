@@ -1,0 +1,86 @@
+//! Class fields, and the calls that read them.
+
+use super::project_calls::project_arg_expr;
+use super::project_facts::project_construct_at;
+use crate::codebase::dependencies::extract::ValueFlowFacts;
+use crate::codebase::dependencies::graph::ResolvedCallSite;
+use crate::fx::{FxHashMap, FxHashSet};
+use no_mistakes_postgres_rules::held_client::model::{
+    ArgExpr, CallSite, ClassField, FieldWrite, FileId,
+};
+
+pub(super) fn project_class_fields(
+    flow: &ValueFlowFacts,
+    construct_sites: &FxHashMap<u32, &ResolvedCallSite>,
+    resolve_spec: &impl Fn(&str) -> Option<FileId>,
+) -> Vec<ClassField> {
+    flow.held_client
+        .class
+        .fields
+        .iter()
+        .map(|field| ClassField {
+            class: field.class,
+            name: field.name.clone(),
+            type_name: field.type_name.clone(),
+            construct: field.constructed.and_then(|(start, _)| {
+                project_construct_at(start, construct_sites, resolve_spec)
+            }),
+            value: field.value.as_ref().map(project_arg_expr),
+        })
+        .collect()
+}
+
+pub(super) fn project_field_writes(flow: &ValueFlowFacts) -> Vec<FieldWrite> {
+    flow.held_client
+        .class
+        .writes
+        .iter()
+        .map(|write| FieldWrite {
+            owner: write.owner,
+            class: write.class,
+            name: write.name.clone(),
+            offset: write.offset,
+        })
+        .collect()
+}
+
+/// Value expressions drop `this`, so put each field back where the call reads it.
+pub(super) fn apply_field_calls(flow: &ValueFlowFacts, sites: &mut [CallSite]) {
+    // `this.name` of a method stays as it was: only a field with evidence can be a pool.
+    let fields: FxHashSet<(u32, &str)> = flow
+        .held_client
+        .class
+        .fields
+        .iter()
+        .map(|field| (field.class, field.name.as_str()))
+        .collect();
+    for site in sites {
+        let Some(call) = flow.held_client.class.calls.get(&(site.offset, site.end)) else {
+            continue;
+        };
+        let field = |name: &String| ArgExpr::Field {
+            class: call.class,
+            name: name.clone(),
+        };
+        let known = |name: &String| fields.contains(&(call.class, name.as_str()));
+        if let (Some(name), ArgExpr::Member(receiver, member)) =
+            (&call.receiver, &mut site.callee_expr)
+        {
+            if known(name) {
+                **receiver = field(name);
+                // The callee name has no spelling for a `#private` member.
+                if name.starts_with('#') {
+                    site.source_callee = format!("this.{name}.{member}");
+                }
+            }
+        }
+        for (index, name) in &call.arguments {
+            let at = site.bound_count + index;
+            if known(name) && site.spread_at.is_none_or(|spread| at < spread) {
+                if let Some(argument) = site.arguments.get_mut(at) {
+                    *argument = field(name);
+                }
+            }
+        }
+    }
+}

@@ -1,3 +1,4 @@
+use super::field_pools::other_instance;
 use super::model::{ArgExpr, CallSite, CallTarget, CallableKey, FileId, ProjectProjection};
 use super::options::CompiledOptions;
 use super::pools::{ExprResolution, PoolResolver};
@@ -79,7 +80,15 @@ impl SummaryIndex<'_> {
                             summary.queried_params.insert(index);
                         }
                         ExprResolution::Pool(pool_id) => {
-                            summary.queried_pools.insert(pool_id);
+                            let before = (0, site.offset);
+                            if !self.pools.field_written(
+                                key.file,
+                                Some(key.callable_id),
+                                pool_id,
+                                before,
+                            ) {
+                                summary.queried_pools.insert(pool_id);
+                            }
                         }
                         // A typed parameter of an enclosing function is closed over.
                         ExprResolution::Other => summary
@@ -117,7 +126,25 @@ impl SummaryIndex<'_> {
                 let (callee_summary, callee_cycle) =
                     self.summarize_inner(*callee, waits_for_site, active);
                 hit_cycle |= callee_cycle;
-                summary.queried_pools.extend(&callee_summary.queried_pools);
+                let pools = self.pools;
+                let other = other_instance(site);
+                summary
+                    .queried_pools
+                    .extend(
+                        callee_summary
+                            .queried_pools
+                            .iter()
+                            .copied()
+                            .filter(|&pool| {
+                                !(other && pools.is_field_pool(pool))
+                                    && !pools.field_written(
+                                        key.file,
+                                        Some(key.callable_id),
+                                        pool,
+                                        (0, site.offset),
+                                    )
+                            }),
+                    );
                 if external {
                     summary.merge_external(
                         callee_summary.has_external_call,

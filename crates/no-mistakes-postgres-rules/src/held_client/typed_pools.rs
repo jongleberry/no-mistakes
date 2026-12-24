@@ -40,7 +40,7 @@ pub(super) fn build<'a>(
 }
 
 /// Whether `Pool`, or `pg.Pool`, names the pool class of a pool module.
-fn names_pool(
+pub(super) fn names_pool(
     project: &ProjectProjection,
     options: &CompiledOptions,
     file_id: FileId,

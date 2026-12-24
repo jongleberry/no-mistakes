@@ -3,6 +3,7 @@ use super::project_facts::{
     construct_sites_by_offset, project_binding_constructs, project_callable_returns,
     project_closure_guards, project_held_checkouts,
 };
+use super::project_fields::{apply_field_calls, project_class_fields, project_field_writes};
 use super::project_types::{project_exports, project_imports, project_typed_parameters};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, ImportTarget, TsFactLookup};
@@ -135,7 +136,9 @@ fn project_file(
         })
         .collect();
 
-    let call_sites = project_call_sites(file, sites, flow, graph, path_to_id, facts);
+    let class_fields = project_class_fields(flow, &construct_sites, &resolve_spec);
+    let mut call_sites = project_call_sites(file, sites, flow, graph, path_to_id, facts);
+    apply_field_calls(flow, &mut call_sites);
 
     FileProjection {
         path: rel,
@@ -152,6 +155,8 @@ fn project_file(
         local_aliases,
         typed_parameters: project_typed_parameters(flow),
         type_imports,
+        class_fields,
+        field_writes: project_field_writes(flow),
         reassigned: flow.held_client.reassigned.iter().map(|id| id.0).collect(),
         generator_callables: flow.generator_callables.iter().map(|id| id.0).collect(),
         detached_results: flow.held_client.detached_results.clone(),

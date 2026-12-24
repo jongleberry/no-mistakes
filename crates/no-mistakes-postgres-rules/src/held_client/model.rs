@@ -1,5 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+#[path = "model_types.rs"]
+mod model_types;
+pub use model_types::{ClassField, FieldWrite, TypedParameter};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct FileId(pub u32);
 
@@ -19,10 +23,18 @@ pub struct PoolId {
 pub enum ArgExpr {
     Array,
     Object(FxHashMap<String, ArgExpr>),
-    Local { scope: usize, name: String },
+    Local {
+        scope: usize,
+        name: String,
+    },
     Callable(u32),
     Call(u32),
     Member(Box<ArgExpr>, String),
+    /// `this.name` or `this.#name` in an instance of the class at `class`.
+    Field {
+        class: u32,
+        name: String,
+    },
     Unknown,
 }
 
@@ -106,16 +118,6 @@ pub struct ParamDecl {
     pub name: String,
 }
 
-/// A parameter annotated with a type name, such as `db: Pool` or `db: pg.Pool`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TypedParameter {
-    pub scope: usize,
-    pub name: String,
-    pub type_name: String,
-    /// The function writes the name, so it no longer names one pool.
-    pub reassigned: bool,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocalAlias {
     pub scope: usize,
@@ -170,6 +172,8 @@ pub struct FileProjection {
     pub parameters: Vec<ParamDecl>,
     pub local_aliases: Vec<LocalAlias>,
     pub typed_parameters: Vec<TypedParameter>,
+    pub class_fields: Vec<ClassField>,
+    pub field_writes: Vec<FieldWrite>,
     /// `import type` bindings. They have no value, so `imports` does not hold them.
     pub type_imports: FxHashMap<String, ImportBinding>,
     pub reassigned: FxHashSet<u32>,

@@ -1,5 +1,6 @@
 use super::external::allowed_external_calls;
 use super::factory_holds::is_factory_client_call;
+use super::field_pools::other_instance;
 use super::helpers::HelperResolver;
 use super::holds::{
     active_client_names, active_holds, collect_held_callbacks, collect_held_checkouts,
@@ -55,6 +56,7 @@ pub(super) fn collect_findings(
             if !has_active_hold || is_factory_client_call(site, &held_checkouts) {
                 continue;
             }
+            let held_pools = pools.unwritten(file_id, site, held_pools, &held_checkouts);
             // A configured helper's callers already hold their callbacks, so its own
             // typed pool would report the same calls a second time.
             if helpers.runs_own_callback(project, file_id, site)
@@ -117,6 +119,7 @@ pub(super) fn collect_findings(
                         MSG_PASSED_POOL
                     })
                 } else if summary.queried_pools.contains(&held_pool)
+                    && !(other_instance(site) && pools.is_field_pool(held_pool))
                     && !(same_file && !in_callback && {
                         let names = active_client_names(site, &held_checkouts, Some(held_pool));
                         guard_suppresses(

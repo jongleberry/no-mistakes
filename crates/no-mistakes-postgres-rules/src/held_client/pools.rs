@@ -1,3 +1,4 @@
+use super::field_pools::FieldPools;
 use super::mappers::mapper_callback;
 use super::model::{ArgExpr, CallSite, CallableKey, FileId, ImportKind, PoolId, ProjectProjection};
 use super::options::CompiledOptions;
@@ -29,6 +30,7 @@ pub(super) struct PoolResolver<'a> {
     pub(super) mappers_by_offset: FxHashMap<(FileId, u32), Vec<&'a CallSite>>,
     params: FxHashMap<(FileId, usize, &'a str), (u32, usize)>,
     pub(super) typed: TypedPools<'a>,
+    pub(super) fields: FieldPools<'a>,
     pub(super) aliases: FxHashMap<(FileId, usize, &'a str), &'a ArgExpr>,
     pub(super) export_cache: RefCell<FxHashMap<(FileId, String), ExportResolution>>,
     pub(super) active_factories: RefCell<FxHashSet<CallableKey>>,
@@ -78,7 +80,7 @@ impl<'a> PoolResolver<'a> {
             }
         }
 
-        Self {
+        let mut resolver = Self {
             typed: super::typed_pools::build(project, options),
             project,
             options,
@@ -89,7 +91,11 @@ impl<'a> PoolResolver<'a> {
             aliases,
             export_cache: RefCell::new(FxHashMap::default()),
             active_factories: RefCell::new(FxHashSet::default()),
-        }
+            fields: FieldPools::default(),
+        };
+        // A field may start as a module pool or a factory result, so it comes last.
+        resolver.fields = super::field_pools::build(&resolver);
+        resolver
     }
 
     pub(super) fn resolve_expr(
@@ -138,6 +144,11 @@ impl<'a> PoolResolver<'a> {
                     .map_or(ExprResolution::Other, ExprResolution::Pool)
             }
             ArgExpr::Member(inner, prop) => self.resolve_member_expr(file_id, inner, prop),
+            ArgExpr::Field { class, name } => self
+                .fields
+                .by_name
+                .get(&(file_id, *class, name.as_str()))
+                .map_or(ExprResolution::Other, |&pool| ExprResolution::Pool(pool)),
             ArgExpr::Array | ArgExpr::Object(_) | ArgExpr::Callable(_) | ArgExpr::Unknown => {
                 ExprResolution::Other
             }

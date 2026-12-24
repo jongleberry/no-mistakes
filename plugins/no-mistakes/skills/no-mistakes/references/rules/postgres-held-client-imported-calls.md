@@ -204,8 +204,25 @@ A callback passed by name, as in `withTransaction(db, publish)`, is not looked
 into there.
 
 These are not followed: a type alias (`type Db = Pool`), a union such as
-`Pool | null`, a property of an object type or a destructured parameter, a
-fallback such as `const target = db ?? pool`, and `this.pool` class fields.
+`Pool | null`, a property of an object type or a destructured parameter,
+and a fallback such as `const target = db ?? pool`.
+
+A field of a class instance is a pool too: `this.pool` or `this.#pool` with a
+pool type, a constructor parameter property such as
+`constructor(private readonly pool: Pool)`, or a `new Pool()` set by its
+initializer or in the class. A field that starts as a module pool is that pool.
+`const pool = this.pool` and `this.helper()`, where the helper queries the field,
+are followed. Each other pool field is its own pool, and only the instance
+reaches it: `other.pool` and `other.helper()` are another instance's. In a static
+method, a nested `function` or an object method, `this` is not the instance.
+
+A field names one pool within a method, also when it is created lazily with
+`this.pool ??= new Pool()`. When the method itself assigns the field between the
+checkout and a query, the query is not reported; external calls still are.
+
+These class cases are not followed: an inherited field, a field of a class
+expression, a type alias, `const { pool } = this`, a call through
+`const self = this`, and a call to a `#private` method, as in `this.#count()`.
 
 A same-file helper that releases the closed-over client on every path before
 its pool or `fetch` call is not reported. Passing the held pool into a parameter

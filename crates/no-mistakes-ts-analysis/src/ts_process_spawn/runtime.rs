@@ -1,6 +1,6 @@
 use no_mistakes_ts_facts::runtime_flags::{
-    evaluates_code, MODULE_FLAGS, NODE_VAL_FLAGS, PERL_VAL_FLAGS, PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS,
-    SHELL_VAL_FLAGS, TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
+    evaluates_code, shell_evaluates_code, MODULE_FLAGS, NODE_VAL_FLAGS, PERL_VAL_FLAGS,
+    PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS, SHELL_VAL_FLAGS, TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
 };
 
 /// A program that runs the file it is given.
@@ -127,9 +127,7 @@ impl Runtime {
         match self {
             Self::Node | Self::Tsx | Self::TsNode | Self::Bun => evaluates_code(flag),
             // Shells cluster their short options, as in `-lc`.
-            Self::Shell => {
-                flag == "--command" || (!flag.starts_with("--") && flag[1..].contains('c'))
-            }
+            Self::Shell => shell_evaluates_code(flag),
             // `-m` names a module, so no file follows.
             Self::Python => matches!(flag, "-c" | "-m"),
             Self::Ruby => flag == "-e",

@@ -17,3 +17,19 @@ jobs:
       - run: python -m ./scripts/module.py
       - run: bash -o pipefail scripts/shell.sh
       - run: ruby -w -r ./scripts/library.rb scripts/ruby.rb
+      - run: bash -e scripts/a.sh
+      - run: bash -euo pipefail scripts/b.sh
+      - run: bash -ex scripts/c.sh
+      - run: bash -eo pipefail scripts/d.sh
+      - run: python -u scripts/h.py
+      - run: node --max-old-space-size 4096 scripts/f.mjs
+      - run: node --test-concurrency 1 --test scripts/g.mjs
+      - run: bash -c scripts/i.sh
+      - run: node --check scripts/j.mjs
+      - run: bash -c ./scripts/k.sh
+      # A word without a path shape is the script when the step's folder has it.
+      - run: bash -x setup
+        working-directory: scripts
+      # Code and module names stay code behind a combined flag.
+      - run: bash -ec 'echo' scripts/l.sh
+      - run: python -um pytest scripts/m.py

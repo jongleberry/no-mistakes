@@ -15,6 +15,8 @@ mod shell_tag;
 mod visitor;
 mod web_server;
 
+pub use resolve::looks_like_file_path;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct SpawnEdge {
     /// File that contains the spawn call or webServer declaration.

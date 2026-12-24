@@ -75,7 +75,8 @@ impl<'a> WorkflowRunResolver<'a> {
                 self.resolve_package_script(script, working_directory, script_stack, targets);
                 continue;
             }
-            let (script, preloads) = interpreter_targets(&words);
+            let is_file = |word: &str| self.local_path(word, working_directory).is_some();
+            let (script, preloads) = interpreter_targets(&words, &is_file);
             for target in script.into_iter().chain(preloads) {
                 self.insert_local_path(target, working_directory, targets);
             }
@@ -177,19 +178,16 @@ impl<'a> WorkflowRunResolver<'a> {
         working_directory: &Path,
         targets: &mut HashSet<PathBuf>,
     ) {
+        targets.extend(self.local_path(raw, working_directory));
+    }
+
+    fn local_path(&self, raw: &str, working_directory: &Path) -> Option<PathBuf> {
         if !is_static_path_token(raw) {
-            return;
+            return None;
         }
-        let raw = Path::new(raw);
-        let path = if raw.is_absolute() {
-            raw.to_path_buf()
-        } else {
-            working_directory.join(raw)
-        };
-        let path = crate::codebase::ts_resolver::normalize_path(&path);
-        if path.starts_with(&self.root) && self.universe.contains(&path) {
-            targets.insert(path);
-        }
+        // Joining an absolute path gives that path.
+        let path = crate::codebase::ts_resolver::normalize_path(&working_directory.join(raw));
+        (path.starts_with(&self.root) && self.universe.contains(&path)).then_some(path)
     }
 }
 

@@ -295,11 +295,23 @@ then the run edge; it does not silently include unrelated workflow semantics.
 
 A `run` step's `node`, `tsx`, `ts-node`, shell, Python or Ruby command links its
 script behind the flags, and the value of a flag that takes one (`--env-file
-.env`, `-o pipefail`) is not read as the script. For `node`, `tsx` and `ts-node`,
-the value of `-r`, `--require`, `--import`, `--loader`, `--experimental-loader`
-or `--test-reporter` is linked too when it starts with `./`, `../` or `/`; any
+.env`, `-o pipefail`) is not read as the script. A word after any other flag is
+that flag's value when it has no dot or slash and names no file in the step's
+working directory. For `node`, `tsx` and `ts-node`, the value of `-r`,
+`--require`, `--import`, `--loader`, `--experimental-loader` or
+`--test-reporter` is linked too when it starts with `./`, `../` or `/`; any
 other value is a package name. The flag may be followed by a space or `=`.
-Inline code (`-c`, `-e`, `-m` before the script) gives no edge.
+
+Inline code is read per interpreter:
+
+- `node`, `tsx` and `ts-node`: `-e`, `--eval`, `-p` and `--print` give no edge,
+  and so does `-c` as the first flag.
+- Shells: `-c` or `--command` as the first flag gives no edge. In any other
+  place or in a cluster such as `-ec`, the word behind it is linked only when it
+  is the path of a file.
+- Python: `-c` or `-m` as the first flag gives no edge, and elsewhere the word
+  behind it is linked only when it is the path of a file.
+- Ruby: `-e` works the same way.
 
 ## Examples And Counterexamples
 

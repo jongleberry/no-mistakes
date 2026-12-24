@@ -92,3 +92,9 @@ pub const PERL_VAL_FLAGS: &[&str] = &["-I", "-M", "-m"];
 pub fn evaluates_code(flag: &str) -> bool {
     TSX_INLINE_FLAGS.contains(&flag) || flag == "-pe"
 }
+
+/// Whether a shell flag, alone or in a cluster such as `-lc`, takes code.
+pub fn shell_evaluates_code(flag: &str) -> bool {
+    flag == "--command"
+        || (!flag.starts_with("--") && flag.get(1..).is_some_and(|f| f.contains('c')))
+}

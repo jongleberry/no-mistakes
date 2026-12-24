@@ -129,12 +129,14 @@ pub(crate) fn compile_selection_glob(pattern: &str) -> Result<Glob> {
         .map_err(|error| anyhow!("contains invalid glob `{pattern}`: {error}"))
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum KeysOf {
     Format(KeyFormat),
     Options(KeyOptions),
 }
+
+no_mistakes_rule_kernel::option_shapes!(KeysOf, "a file format or a mapping with `format`, `array` and `idField`", string => Format, mapping => Options);
 
 impl KeysOf {
     fn options(&self) -> KeyOptions {

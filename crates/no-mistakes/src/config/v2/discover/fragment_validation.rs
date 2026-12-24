@@ -1,6 +1,7 @@
 use super::{ConfigDocument, NoMistakesConfig};
 use crate::config::source_locations::{ConfigLocations, ConfigPath};
 use anyhow::Result;
+use no_mistakes_rule_kernel::config::option_shapes::plain_expectation;
 use serde_yaml::{Mapping, Value};
 use std::path::Path;
 
@@ -116,6 +117,7 @@ pub(super) fn deserialize(
                 serde_path_to_error::Segment::Unknown => continue,
             };
         }
+        let error = plain_expectation(&error.to_string());
         if let Some((path, local)) = provenance.origin(&key) {
             if let Some(document) = documents.iter().find(|document| document.path == path) {
                 let line = ConfigLocations::parse(&document.source, path)

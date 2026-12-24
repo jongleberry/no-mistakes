@@ -115,7 +115,7 @@ pub(super) fn analyze_with<T>(
                 .map(|error| {
                     (
                         path.clone(),
-                        format!("failed to parse {}: {error}", path.display()),
+                        no_mistakes_ts_facts::syntax_error::located(path.display(), error),
                     )
                 })
                 .or_else(|| {

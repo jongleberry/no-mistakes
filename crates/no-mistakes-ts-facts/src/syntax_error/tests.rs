@@ -1,0 +1,59 @@
+use super::{describe, located, unlocated};
+use oxc_diagnostics::OxcDiagnostic;
+use oxc_span::Span;
+
+#[test]
+fn a_syntax_error_has_a_line_and_a_column_in_characters() {
+    let source = "const a = 1;\nconst café = ;\n";
+    let offset = source.rfind(';').unwrap() as u32;
+    let error = OxcDiagnostic::error("Unexpected token").with_label(Span::new(offset, offset + 1));
+    assert_eq!(
+        describe(source, &[error]),
+        "2:14: syntax error: Unexpected token"
+    );
+}
+
+#[test]
+fn an_error_without_a_position_keeps_its_message() {
+    let error = OxcDiagnostic::error("File appears to be binary.");
+    let text = describe("", &[error]);
+    assert_eq!(text, "syntax error: File appears to be binary.");
+    assert_eq!(
+        located("src/a.ts", &text),
+        "src/a.ts: syntax error: File appears to be binary."
+    );
+    assert_eq!(
+        describe("", &[]),
+        "syntax error: the parser stopped without a message"
+    );
+}
+
+#[test]
+fn the_file_is_named_once_however_many_callers_add_it() {
+    let once = "src/bad.ts:1:14: syntax error: Unexpected token";
+    for error in [
+        "1:14: syntax error: Unexpected token",
+        "/repo/src/bad.ts:1:14: syntax error: Unexpected token",
+        "extracting symbols from /repo/src/bad.ts: /repo/src/bad.ts:1:14: syntax error: Unexpected token",
+    ] {
+        assert_eq!(located("src/bad.ts", error), once);
+    }
+    assert_eq!(
+        located(
+            "src/a.ts",
+            "/repo/src/a.ts: syntax error: File appears to be binary."
+        ),
+        "src/a.ts: syntax error: File appears to be binary."
+    );
+}
+
+#[test]
+fn other_failures_keep_their_text() {
+    let error = "unsupported JavaScript/TypeScript file: notes.txt";
+    assert_eq!(unlocated(error), None);
+    assert_eq!(
+        located("notes.txt", error),
+        format!("failed to parse notes.txt: {error}")
+    );
+    assert_eq!(unlocated("a quoted syntax error: in prose"), None);
+}

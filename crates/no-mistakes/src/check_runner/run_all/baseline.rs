@@ -163,8 +163,9 @@ pub(super) fn finalize(
         include_sql_verdicts: inputs.include_sql_verdicts,
         session: inputs.session,
     })?;
-    let failures = inputs.session.check_failures();
-    for failure in &failures {
+    let mut failures = inputs.session.check_failures();
+    for failure in &mut failures {
+        no_mistakes::codebase::syntax_errors::shorten(inputs.root, failure);
         if failure.consumer == no_mistakes::codebase::rules::finite_set_consistency::RULE_ID
             || failure.message == no_mistakes::codebase::dependencies::extract::VALUE_FLOW_EXCLUDED
             || failure

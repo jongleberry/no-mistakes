@@ -61,10 +61,13 @@ pub(super) fn accept(
                     consumer: "assert-no-fetch".into(),
                     file: Some(file.clone()),
                     property: None,
-                    message: format!("failed to parse {}: {message}", file.display()),
+                    message: no_mistakes_ts_facts::syntax_error::located(file.display(), message),
                 });
             }
-            _ => anyhow::bail!("failed to parse {}: {message}", file.display()),
+            _ => anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
+                file.display(),
+                message
+            )),
         }
     }
     Ok(failures.is_empty())

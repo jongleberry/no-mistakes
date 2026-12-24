@@ -1,0 +1,66 @@
+//! The text of a TypeScript or JavaScript syntax error.
+
+use oxc_diagnostics::OxcDiagnostic;
+use std::fmt::Display;
+
+const LABEL: &str = "syntax error: ";
+
+/// `line:column: syntax error: message` for the first diagnostic.
+///
+/// The parser does not know the repository root, so the text has no path.
+/// [`located`] puts the path in front of it.
+pub fn describe(source: &str, diagnostics: &[OxcDiagnostic]) -> String {
+    let Some(error) = diagnostics.first() else {
+        return format!("{LABEL}the parser stopped without a message");
+    };
+    match error.labels.iter().next() {
+        Some(label) => {
+            let (line, column) = position(source, label.offset() as usize);
+            format!("{line}:{column}: {LABEL}{}", error.message)
+        }
+        None => format!("{LABEL}{}", error.message),
+    }
+}
+
+/// The text of a parse failure that names its file once, as `path`.
+///
+/// `error` can already hold a path: a failure passes through several callers.
+pub fn located(path: impl Display, error: &str) -> String {
+    match unlocated(error) {
+        Some(text) if text.starts_with(LABEL) => format!("{path}: {text}"),
+        Some(text) => format!("{path}:{text}"),
+        None => format!("failed to parse {path}: {error}"),
+    }
+}
+
+/// The part of `error` that starts at the position, or `None` when `error` is
+/// not a syntax error.
+pub fn unlocated(error: &str) -> Option<&str> {
+    let label = error.find(LABEL)?;
+    let Some(before) = error[..label].strip_suffix(": ") else {
+        return (label == 0).then_some(error);
+    };
+    let is_position = |c: char| c.is_ascii_digit() || c == ':';
+    let start = before.trim_end_matches(is_position).len();
+    let start = start + usize::from(before[start..].starts_with(':'));
+    let position = &before[start..];
+    let text = if position.contains(':') { start } else { label };
+    Some(&error[text..])
+}
+
+fn position(source: &str, offset: usize) -> (usize, usize) {
+    let before = &source.as_bytes()[..offset.min(source.len())];
+    let line_start = before
+        .iter()
+        .rposition(|byte| *byte == b'\n')
+        .map_or(0, |newline| newline + 1);
+    let line = before.iter().filter(|byte| **byte == b'\n').count() + 1;
+    let column = String::from_utf8_lossy(&before[line_start..])
+        .chars()
+        .count()
+        + 1;
+    (line, column)
+}
+
+#[cfg(test)]
+mod tests;

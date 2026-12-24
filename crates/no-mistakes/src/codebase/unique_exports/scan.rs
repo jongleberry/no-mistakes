@@ -43,7 +43,7 @@ pub(super) fn collect_source_files_from_facts_with_sources(
             let symbols = if let Some(error) = &facts.parse_error {
                 return Err(crate::codebase::check_outcome::CheckInputFailure::source(
                     path,
-                    format!("failed to parse {}: {error}", path.display()),
+                    no_mistakes_ts_facts::syntax_error::located(path.display(), error),
                 )
                 .into());
             } else {

@@ -78,8 +78,10 @@ pub(crate) fn prepare_test_files(
                                     return Ok(None);
                                 }
                                 return Err(anyhow::anyhow!(
-                                    "failed to parse {}: {error}",
-                                    test_file.path.display()
+                                    no_mistakes_ts_facts::syntax_error::located(
+                                        test_file.path.display(),
+                                        &error
+                                    )
                                 ));
                             }
                             match extract_test_file_occurrences(

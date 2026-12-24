@@ -101,10 +101,10 @@ fn reachable_files(
     // BTreeSet order makes the surfaced parse error deterministic.
     for file in &all_files {
         if let Some(error) = graph.parse_error(file) {
-            anyhow::bail!(
-                "failed to parse route-reachable {}: {error}",
-                file.display()
-            );
+            anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
+                file.display(),
+                error
+            ));
         }
     }
 

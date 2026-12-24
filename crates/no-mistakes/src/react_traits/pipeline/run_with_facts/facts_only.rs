@@ -32,7 +32,10 @@ pub(super) fn run(
     let mut all_results = Vec::new();
     for file in files {
         if let Some(error) = parse_errors.get(&file) {
-            anyhow::bail!("failed to parse {}: {error}", file.display());
+            anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
+                relative_string(&root, &file),
+                error
+            ));
         }
         let Some(components) = file_cache.get(&file) else {
             continue;

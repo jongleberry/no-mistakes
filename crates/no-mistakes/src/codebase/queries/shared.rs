@@ -187,7 +187,6 @@ pub(crate) fn read_symbols(
         .read_source_path(abs_file)
         .context(format!("reading {}", abs_file.display()))?;
     extract_symbols_at_path(abs_file, &source, is_tsx_file(abs_file))
-        .context(format!("extracting symbols from {}", abs_file.display()))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

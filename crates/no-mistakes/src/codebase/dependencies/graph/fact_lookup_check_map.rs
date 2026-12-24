@@ -80,7 +80,7 @@ impl TsFactLookup for crate::codebase::check_facts::CheckFactMap {
     ) -> Option<Result<crate::fetch::file_facts::ParsedFileFacts, String>> {
         let facts = check_file_facts_for_path(self, path)?;
         if let Some(error) = &facts.parse_error {
-            return Some(Err(format!("failed to parse {}: {error}", path.display())));
+            return Some(Err(no_mistakes_ts_facts::syntax_error::located(path.display(), error)));
         }
         facts.playwright_fetch.clone().map(Ok)
     }

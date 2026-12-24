@@ -53,7 +53,7 @@ pub(crate) fn playwright_fetch_parse_error(
 ) -> Option<Result<crate::fetch::file_facts::ParsedFileFacts, String>> {
     let facts = fallback.get(path)?;
     let error = facts.parse_error.as_ref()?;
-    Some(Err(format!("failed to parse {}: {error}", path.display())))
+    Some(Err(no_mistakes_ts_facts::syntax_error::located(path.display(), error)))
 }
 
 

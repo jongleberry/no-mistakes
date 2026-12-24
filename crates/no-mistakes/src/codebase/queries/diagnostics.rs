@@ -1,5 +1,6 @@
 use super::shared::rel_str;
 use crate::codebase::ts_source::facts::{TsFactMap, TsFileFacts};
+use no_mistakes_ts_facts::syntax_error::unlocated;
 use serde::Serialize;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -114,13 +115,13 @@ fn incomplete_reason(facts: Option<&TsFileFacts>) -> Option<(&'static str, Strin
         ));
     };
     if let Some(error) = &facts.operational_error {
-        return Some(("operational-error", error.clone()));
+        return Some(("operational-error", without_file(error)));
     }
     if let Some(error) = &facts.value_flow.incomplete_reason {
         return Some(("operational-error", error.clone()));
     }
     if let Some(error) = &facts.parse_error {
-        return Some(("parse-error", error.clone()));
+        return Some(("parse-error", without_file(error)));
     }
     if facts.fatal_parse_error {
         return Some(("parse-error", "Fatal parser failure".into()));
@@ -149,6 +150,11 @@ fn incomplete_reason(facts: Option<&TsFileFacts>) -> Option<(&'static str, Strin
         ));
     }
     None
+}
+
+// The entry has the path in `file`.
+fn without_file(error: &str) -> String {
+    unlocated(error).unwrap_or(error).to_owned()
 }
 
 const INCOMPLETE_CJS_EXPORTS_MESSAGE: &str =

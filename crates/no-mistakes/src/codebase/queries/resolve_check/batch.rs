@@ -62,14 +62,12 @@ fn target_imports<'a>(
         anyhow::bail!("{error}");
     }
     if facts.fatal_parse_error {
-        anyhow::bail!(
-            "failed to parse {}: {}",
-            target.abs_file.display(),
-            facts
-                .parse_error
-                .as_deref()
-                .unwrap_or("parser panicked without a diagnostic")
-        );
+        let error = facts
+            .parse_error
+            .as_deref()
+            .unwrap_or("parser panicked without a diagnostic");
+        let file = super::super::shared::rel_str(&target.abs_file, &target.root);
+        anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(file, error));
     }
     Ok(facts)
 }

@@ -12,6 +12,7 @@ use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 pub mod exec;
 pub mod lower;
 mod scalar_record;
+mod silent;
 
 /// Physical position of an expression in the helper's own module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,6 +68,22 @@ impl Program {
             join_only: false,
         }
     }
+
+    /// Whether a parameter is destructured. Such a helper that cannot be run is
+    /// reported like a function that was never lowered.
+    pub fn destructures(&self) -> bool {
+        self.params.iter().any(|param| param.fields.is_some())
+    }
+
+    /// The answer for a call this program could not run. It depends on the
+    /// program alone, so a cached failure gives the same one.
+    pub fn failure(&self) -> exec::Callee {
+        if self.join_only || self.destructures() {
+            exec::Callee::without_program(self.is_silent())
+        } else {
+            exec::Callee::Failed
+        }
+    }
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -74,6 +91,19 @@ pub struct Param {
     pub name: String,
     /// Annotated as the `SQLStatement` type: the only parameter that may
     /// receive a caller's builder.
+    pub builder: bool,
+    pub default: Option<Expr>,
+    /// The names an object pattern binds; `name` is then empty.
+    pub fields: Option<Vec<Field>>,
+}
+
+/// One `key: name = default` of a destructured parameter.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Field {
+    pub key: String,
+    pub name: String,
+    /// Known to hold SQL: its type is `SQLStatement`, or its default builds SQL.
+    /// An unknown value of it is never read as a bound scalar.
     pub builder: bool,
     pub default: Option<Expr>,
 }

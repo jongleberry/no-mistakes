@@ -53,6 +53,23 @@ fn tests_plan_napi_models_jest_projects_setups_ignores_and_mappers() {
     let beta_alias = run("packages/beta/lib/helper.ts");
     assert_eq!(files(&beta_alias), vec!["packages/beta/src/beta.test.ts"]);
 
+    // An entry that names the root, and a package folder without a Jest config.
+    for (case, changed, expected) in [
+        ("root-project", "src/sum.js", "src/sum.test.js"),
+        ("package-folders", "packages/a/sum.js", "packages/a/sum.test.js"),
+    ] {
+        let forms = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/jest-project-forms")
+            .join(case);
+        let output = tests_plan_json_impl(crate::options::test_json_arg(
+            json!({ "framework": "jest", "root": forms, "changedFiles": [changed] }).to_string(),
+        ))
+        .unwrap();
+        let plan: serde_json::Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(files(&plan), vec![expected], "{plan:#}");
+        assert_eq!(plan["warnings"], json!([]), "{plan:#}");
+    }
+
     // Verify dynamic Jest setup emits warning and owner-scoped fallback in N-API too.
     let dynamic_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/jest-projects-dynamic");

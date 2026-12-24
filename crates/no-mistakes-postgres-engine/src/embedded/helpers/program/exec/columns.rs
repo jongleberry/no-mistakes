@@ -27,7 +27,7 @@ impl Machine<'_> {
         let columns = columns?;
         let mut out = Vec::new();
         for (path, mut list) in self.eval(&columns.list, path)? {
-            self.name_list(&columns.list, &mut list);
+            self.name_list(&columns.list, &mut list, &path);
             let Val::Arr(items) = list else { return None };
             if items.len() > MAX_ITEMS {
                 return None;
@@ -97,11 +97,15 @@ impl Machine<'_> {
     }
 
     /// A name the helper does not bind is the module's. A closed list of that
-    /// name is its elements.
-    pub(super) fn name_list(&self, expr: &Expr, value: &mut Val) {
+    /// name is its elements. A parameter or local of that name can also be
+    /// [`Val::Free`], and it is not the module's list.
+    pub(super) fn name_list(&self, expr: &Expr, value: &mut Val, path: &Path) {
         let (Expr::Ident(name), Val::Free) = (expr, &*value) else {
             return;
         };
+        if path.lookup(name).is_some() {
+            return;
+        }
         if let Some(items) = self.lists.get(name) {
             let text = |item: &String| {
                 Val::Str(Text {

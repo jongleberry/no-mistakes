@@ -17,7 +17,7 @@ pub(super) fn parse_json_options(path: &Path, source: &str) -> Result<JestRawOpt
         .and_then(|name| name.to_str())
         .is_some_and(|name| name == "package.json");
     if is_package_json {
-        let Some(jest_value) = object.get("jest") else {
+        let Some(jest_value) = object.get("jest").filter(|value| !value.is_null()) else {
             return Ok(JestRawOptions::default());
         };
         let jest_object = jest_value.as_object().ok_or_else(|| {
@@ -28,11 +28,13 @@ pub(super) fn parse_json_options(path: &Path, source: &str) -> Result<JestRawOpt
     parse_json_object(object, path)
 }
 
-pub(super) fn package_json_has_jest_config(source: &str) -> bool {
-    serde_json::from_str::<Value>(source)
-        .ok()
-        .and_then(|value| value.get("jest").and_then(Value::as_object).cloned())
-        .is_some()
+/// A project folder's `package.json` needs no `jest` key: Jest uses its defaults without one.
+pub(super) fn package_json_is_project(source: &str) -> bool {
+    serde_json::from_str::<Map<String, Value>>(source).is_ok_and(|object| {
+        object
+            .get("jest")
+            .is_none_or(|jest| jest.is_object() || jest.is_null())
+    })
 }
 
 fn parse_json_object(object: &Map<String, Value>, path: &Path) -> Result<JestRawOptions> {

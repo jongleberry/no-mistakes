@@ -53,7 +53,11 @@ configured `scriptDirs`:
   `python3`, `ruby`, `perl`, `pwsh`, `npx`, `pnpx`, `pnpm exec`, `npm exec`,
   `yarn exec`, and `uv run`), plus nested `bash -c` / `sh -c` / `zsh -c` literal
   scripts and `$(...)` / backtick command substitutions. The step's `shell`
-  takes precedence over the job and workflow defaults.
+  takes precedence over the job and workflow defaults. A `-c` script in `"…"`
+  whose every expansion sits between escaped quotes, as in
+  `sh -c "echo \"$X\" && bash scripts/a.sh"`, counts as literal.
+  With an expansion outside those quotes as well, the script is reported as
+  dynamic and its written paths are still checked.
 - Bun resolves the first explicit input of `test`, `lint`, `fmt`, `build`,
   `run`, `x`, and direct script invocations relative to the step directory,
   combining `working-directory` and literal `cd` changes with any literal

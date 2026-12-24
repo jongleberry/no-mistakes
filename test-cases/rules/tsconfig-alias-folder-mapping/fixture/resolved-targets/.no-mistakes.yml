@@ -1,0 +1,115 @@
+version: 2
+rules:
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: base-url.json
+      baseDir: src
+      checkExists: true
+      mappings: &api
+        - { prefix: "@api", root: api }
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: relative.json
+      baseDir: ./src/
+      checkExists: true
+      mappings:
+        - { prefix: "@api", root: ./api }
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: plain.json
+      baseDir: src
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: bare-entry.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: bare-entry-base-url.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: bare-index.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: bare-module.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: bare-folder.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: extensionless.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: base-url-src.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: inherited.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: inherited-base-url.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: config-dir.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: config-dir-base-url.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.json
+      baseDir: web/src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.parent.json
+      baseDir: web/src
+      checkExists: true
+      mappings: *api

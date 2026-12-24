@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "web": { "root": "web", "include": ["src/**"] },
+    "admin": { "root": "admin" },
+    "web": { "root": "web" }
+  }
+}

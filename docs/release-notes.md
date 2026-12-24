@@ -2,6 +2,29 @@
 
 ## Breaking
 
+### Rule entries that never run and invalid options stop the run
+
+Commands that read the configuration now exit 2 where they exited 0 or 1. The
+error names the file, the line and the entry.
+
+- **`has no target, so it never runs`**: an enabled entry has neither
+  `scope: repository` nor a declared project. Add one of them; the rule then
+  runs and can report findings for the first time. To keep it off, set
+  `enabled: false`.
+- **``sets `tests.<runner>`, which this rule never reads``**: delete the
+  selector. It selected nothing. The
+  [rules reference](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#targets)
+  lists the runners that each rule reads.
+- **`invalid options for rule`**: options that turned an assertion off without
+  a message are errors. Examples are an unknown key inside an option, a name
+  that points at nothing, an invalid runner project glob, and a duplicate key
+  in a JSONC file. Correct the option that the error names.
+
+`integration-test-no-mocks` now also runs for an entry that sets only
+`tests.vitest` or `tests.playwright`, so it can report findings for the first
+time. An `assert-no-fetch` entry gives a warning while
+`reactTraits.assertNoFetch` is off; the exit code does not change.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it
@@ -14,6 +37,58 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 `--write-baseline` to prune them and commit the reviewed baseline.
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
+
+### One file that does not parse can reject a batch with `check`
+
+`analyzeProject()` can now reject when `check` shares a batch with a queue or
+React report. Before, `check` could narrow the files that these reports read, so
+they returned empty or partial results without a warning. They now read every
+discovered file. If one of them does not parse, the batch rejects with the name
+of the file, as it already did without `check`, and the `check` result is lost
+with it. `filters` on the queue report do not avoid this.
+
+Fix the file, or ask for the report in its own call:
+
+```js
+const findings = await check({ root });
+const edges = await queueEdges({ root }); // skips the file that does not parse
+```
+
+`reactAnalyze()` and the other separate React calls also reject on such a file,
+but `check` keeps its result. CLI commands do not change.
+
+### More PostgreSQL statements are read, so baselines can be stale
+
+The PostgreSQL rules now read SQL that they skipped or reported as
+`unanalyzable`:
+
+- [Filters that a function collects](postgres-facts/finite-sql-alternatives.md#local-lists)
+  in its own array and joins, as in `filters.push('deleted_at IS NULL')` and
+  `filters.join(' AND ')`.
+- [Counted parameters](postgres-facts/finite-sql-alternatives.md#counted-parameters)
+  in an untagged template, such as `$${values.push(id)}` and
+  `$${values.length}`.
+- [Shared column lists](postgres-facts/closed-identifiers.md#column-lists), such
+  as `NAMES.join(', ')` and `Object.values(COLUMNS).join(', ')`, also with a
+  `.map()` before the join or inside a helper that takes a table alias.
+- Text built before an `if` that returns or throws, in the code after that `if`.
+
+`no-mistakes check` can therefore exit 1 where it previously exited 0, without a
+change in the project:
+
+- A saved baseline can hold an `unanalyzable` entry for a statement that is now
+  read. The entry is stale. Run the same check with `--write-baseline` to prune
+  it, and commit the reviewed baseline.
+- A statement that is read for the first time can have a real finding, such as a
+  lock without a `lock-reason:` comment or a `SELECT *`. Fix it, or accept it
+  with `--write-baseline --allow-growth`.
+- A `no-mistakes-disable` comment for the old `unanalyzable` report is unused.
+  Remove it. With `reportUnusedDisableDirectives: report`, leaving it fails the
+  run.
+
+The saved examples for [filters](../test-cases/rules/postgres-lock-reason/issue-8755/fixture)
+and [column lists](../test-cases/rules/postgres-lock-reason/issue-8756/fixture)
+also show the forms that stay unread.
 
 ### PostgreSQL lock inventories use JSON Lines
 
@@ -52,6 +127,16 @@ reviewed revision, temporarily set `baselineFile` to an unused path such as
 review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
+
+### Batched queue reports return `empty-glob`
+
+The `queueCheck` and `queues` reports of `analyzeProject()` now return the
+[`empty-glob`](cli/queues-check.md#queue-globs-that-match-nothing) finding, as
+the separate calls already did. A caller that fails on findings can fail after
+an upgrade, without a change in the project, when a queue glob matches no file.
+
+When you upgrade: if a batched report shows `empty-glob`, correct the glob in
+the file and line it names, or remove it.
 
 ## Checks that can start reporting
 

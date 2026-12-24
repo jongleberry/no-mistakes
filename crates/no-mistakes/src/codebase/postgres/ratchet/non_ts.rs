@@ -2,6 +2,7 @@ use super::{record_queries, Span};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres_analysis::{RatchetSqlSite, SqlGapSites};
 use crate::codebase::ts_source::{line_number, relative_slash_path, SourceStore};
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
@@ -53,7 +54,7 @@ pub(super) fn collect(
         .filter(|(_, gaps)| !gaps.is_empty())
         .flat_map(|(path, gaps)| {
             let file = relative_slash_path(root, path);
-            let source = sources.read_source_path(path).unwrap_or_default();
+            let source = reread_source(sources, path).unwrap_or_default();
             let language =
                 NonTsLanguage::from_path(path, postgres.ratchet_trees.get(path).map(AsRef::as_ref));
             let reasons = exemptions(&source, language);

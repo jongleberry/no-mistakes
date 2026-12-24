@@ -25,7 +25,7 @@ pub(super) fn scan_file(
     scan.files.push((path.to_string(), source.clone()));
     if is_shell(path) {
         shell::scan_posix_script(&source, scan);
-        for hit in scan_run_all(&source, None, dir.clone()) {
+        for hit in scan_run_all(&source, None, dir.clone(), true) {
             match hit.kind {
                 ScriptHitKind::Invocation { path, dir, .. } => {
                     scan_file(&path, host, scan, depth + 1, &dir);

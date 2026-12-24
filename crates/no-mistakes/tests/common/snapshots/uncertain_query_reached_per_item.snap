@@ -1,0 +1,137 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "loaders[kind]",
+              "detail": "the called function is chosen at runtime",
+              "file": "src/run.ts",
+              "kind": "unresolved-dispatch",
+              "line": 13,
+              "sourceLine": "return ids.map(loaders[kind]);"
+            }
+          ],
+          "file": "src/run.ts",
+          "import": "loaders[kind]",
+          "line": 13,
+          "message": "cannot verify query-reached-per-item: the map callback call `loaders[kind]` chooses its function at runtime, so it may reach a configured effect sink; call the functions by name (for example from a `switch`), or add a justified suppression",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return ids.map(loaders[kind]);",
+          "target": "unanalyzable"
+        },
+        {
+          "causes": [
+            {
+              "callee": "loaders[kind]",
+              "detail": "the called function is chosen at runtime",
+              "file": "src/run.ts",
+              "kind": "unresolved-dispatch",
+              "line": 8,
+              "sourceLine": "await loaders[kind](id);"
+            }
+          ],
+          "file": "src/run.ts",
+          "import": "loaders[kind]",
+          "line": 8,
+          "message": "cannot verify query-reached-per-item: the for-of call `loaders[kind]` chooses its function at runtime, so it may reach a configured effect sink; call the functions by name (for example from a `switch`), or add a justified suppression",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await loaders[kind](id);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/run.ts",
+          "import": "read",
+          "line": 18,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `read` reaches `store` via control → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(id);",
+          "target": "store: control → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/run.ts",
+          "line": 36,
+          "message": "directive for `query-reached-per-item` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line query-reached-per-item -- bounded repair",
+          "target": "query-reached-per-item"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/run.ts",
+          "import": "read",
+          "line": 18,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `read` reaches `store` via control → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(id);",
+          "target": "store: control → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/run.ts",
+          "import": "loaders[kind]",
+          "line": 13,
+          "message": "cannot verify query-reached-per-item: the map callback call `loaders[kind]` chooses its function at runtime, so it may reach a configured effect sink; call the functions by name (for example from a `switch`), or add a justified suppression",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return ids.map(loaders[kind]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/run.ts",
+          "import": "loaders[kind]",
+          "line": 8,
+          "message": "cannot verify query-reached-per-item: the for-of call `loaders[kind]` chooses its function at runtime, so it may reach a configured effect sink; call the functions by name (for example from a `switch`), or add a justified suppression",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await loaders[kind](id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/run.ts",
+          "import": "read",
+          "line": 18,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `read` reaches `store` via control → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(id);",
+          "target": "store: control → read"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

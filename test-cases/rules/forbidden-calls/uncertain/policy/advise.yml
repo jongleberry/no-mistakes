@@ -1,0 +1,8 @@
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      unanalyzable: advise
+      roots: [{ glob: "src/**/*.ts" }]
+      traversal: file
+      targets: [{ global: fetch }]

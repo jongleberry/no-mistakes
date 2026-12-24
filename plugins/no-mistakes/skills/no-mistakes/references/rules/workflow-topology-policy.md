@@ -364,6 +364,7 @@ a path in a script. See the
 
 - Parsed topology findings are ordinary findings. An unprovable secret reference is an ordinary finding only when `secretInventory.reportUnused` is true; otherwise it is omitted.
 - When `requireExplicitWorkflowCallBindings` is `true`, calls whose contract or bindings cannot be verified statically (remote reusable workflows, missing or non-callable local targets, malformed workflow YAML, non-mapping `secrets`/`with` values, non-scalar binding values, or case-colliding keys) are routed through `options.unanalyzable` (`advise` by default; `report` turns them into failing findings; `ignore` omits them). Line, next-line, and file suppressions apply to both findings and advisories.
+- When `forbidReusableWorkflowConcurrency` is `true`, a workflow that cannot be parsed follows `options.unanalyzable` too. Unset or `report` fails the check, `advise` lists an advisory, and `ignore` omits it. With several applications, the strictest setting wins.
 
 ## Suppression
 

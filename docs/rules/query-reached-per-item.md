@@ -39,6 +39,10 @@ call, or a write after a top-level await that an earlier sibling has already
 finished, leaves that earlier initializer unchanged. When the awaited
 callback is still unproven, the finding stays.
 
+A per-item call that picks its function by a computed key, such as
+`loaders[kind](id)`, may reach any sink. The rule cannot judge it, so it follows
+the `unanalyzable` policy instead of passing without a word.
+
 A loop can reach a query through an override on a constructed subclass or
 through a direct call to a base method with `super`. A new finding can
 therefore expose an existing round trip even when the loop itself is unchanged.

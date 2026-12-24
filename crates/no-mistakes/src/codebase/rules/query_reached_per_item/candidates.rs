@@ -3,6 +3,17 @@ use crate::codebase::dependencies::extract::{InvocationKind, PerItemCall};
 use crate::codebase::rules::path_filter::RulePathFilter;
 use std::collections::BTreeMap;
 
+/// Effects need sink projection only when some per-item call can reach one.
+pub(super) fn demanded_effects(effects: &[String], needed: bool) -> &[String] {
+    if needed {
+        return effects;
+    }
+    if let Some(observer) = crate::diagnostics::current() {
+        observer.increment(super::SINK_SITES_METRIC, 0);
+    }
+    &[]
+}
+
 pub(super) fn select<'a>(
     graph: &'a DepGraph,
     facts: &'a CheckFactMap,

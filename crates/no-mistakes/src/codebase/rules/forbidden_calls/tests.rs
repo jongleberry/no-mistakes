@@ -93,7 +93,9 @@ fn applications_are_ordered_and_overlap_independently() {
         ..Default::default()
     };
     let files = vec![root.join("src/entry.mts")];
-    let findings = check_with_graph(&root, &config, &graph, None, None, &files, None).unwrap();
+    let findings = check_with_graph(&root, &config, &graph, None, None, &files, None)
+        .unwrap()
+        .findings;
     assert_eq!(findings.len(), 2, "{findings:#?}");
     assert!(findings[0].message.contains("(exact, application #1)"));
     assert!(findings[1].message.contains("(terminal, application #2)"));

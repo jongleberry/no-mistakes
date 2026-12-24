@@ -26,7 +26,7 @@ mod coverage_tests;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::check_outcome::CheckFailure;
 use crate::codebase::dependencies::graph::DepGraph;
-use crate::config::v2::NoMistakesConfig;
+use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
@@ -34,6 +34,8 @@ use std::path::Path;
 pub(crate) struct FragmentEscapeCheck {
     pub findings: Vec<RuleFinding>,
     pub gaps: Vec<CheckFailure>,
+    /// Gaps every selecting application asked to see without failing.
+    pub advisories: Vec<RuleFinding>,
 }
 
 pub(crate) use no_mistakes_postgres_rules::sql_fragment_escape::Options;
@@ -62,12 +64,15 @@ pub(crate) fn check_with_graph(
         return Ok(FragmentEscapeCheck {
             findings: Vec::new(),
             gaps: Vec::new(),
+            advisories: Vec::new(),
         });
     }
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let mut findings = Vec::new();
     let mut gaps = Vec::new();
+    let mut advised = Vec::new();
     for application in applications {
+        let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let opts: Options = application.try_rule_options()?;
         let filter = super::path_filter::RulePathFilter::new(&root, config, application)?;
         let mut next = scan::scan(
@@ -87,10 +92,41 @@ pub(crate) fn check_with_graph(
         next.gaps
             .retain(|gap| gap.file.as_ref().is_none_or(|file| filter.is_match(file)));
         findings.extend(next.findings);
-        gaps.extend(next.gaps);
+        match policy {
+            Unanalyzable::Ignore => {}
+            Unanalyzable::Advise => advised.extend(next.gaps),
+            Unanalyzable::Report | Unanalyzable::Error => gaps.extend(next.gaps),
+        }
     }
     super::sort_findings(&mut findings);
     gaps.sort();
     gaps.dedup();
-    Ok(FragmentEscapeCheck { findings, gaps })
+    advised.sort();
+    advised.dedup();
+    let advisories = advised
+        .into_iter()
+        .filter(|gap| gaps.binary_search(gap).is_err())
+        .map(|gap| advisory(&root, gap))
+        .collect();
+    Ok(FragmentEscapeCheck {
+        findings,
+        gaps,
+        advisories,
+    })
+}
+
+fn advisory(root: &Path, gap: CheckFailure) -> RuleFinding {
+    RuleFinding {
+        rule: RULE_ID.to_string(),
+        file: gap
+            .file
+            .map(|file| crate::codebase::ts_source::relative_slash_path(root, &file))
+            .unwrap_or_default(),
+        line: 1,
+        message: gap.message,
+        import: None,
+        target: Some("unanalyzable".to_string()),
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+    }
 }

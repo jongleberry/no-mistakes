@@ -3,6 +3,7 @@
 mod arguments;
 pub(in crate::codebase::rules) mod config;
 mod findings;
+mod policy;
 mod selection;
 
 pub const RULE_ID: &str = super::call_policy::FORBIDDEN_CALLS_RULE_ID;

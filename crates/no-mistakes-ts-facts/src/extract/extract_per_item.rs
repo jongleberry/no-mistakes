@@ -11,9 +11,12 @@ pub struct PerItemCall {
     pub capped_cursor_page_read: bool,
     pub keyset_page_read: bool,
     pub bounded_batch: bool,
+    /// The function is chosen at runtime, so no call site can name it.
+    pub dynamic_dispatch: bool,
 }
 
 include!("extract_receiver_dispatch.rs");
+include!("extract_dynamic_dispatch.rs");
 
 struct PerItemRange {
     span: oxc_span::Span,
@@ -66,6 +69,7 @@ impl ImportCollector {
                     keyset_page_read: false,
                     bounded_batch: false,
                     capped_cursor_page_read: self.capped_cursor_calls.contains(&call.offset),
+                    dynamic_dispatch: false,
                 });
             }
         }
@@ -116,6 +120,12 @@ impl ImportCollector {
                 bounded,
             ),
             _ => {
+                if let (None, Some(callee)) = (bounded.as_ref(), dynamic_dispatch_callee(callback)) {
+                    if self.collect_per_item_calls {
+                        let caller = self.current_function_id();
+                        self.push_dynamic_dispatch(callee, callback.span().start, caller, construct.clone(), true);
+                    }
+                }
                 let name = simple_callee_name(callback)?;
                 // Repository/imported callback transitions belong in the same
                 // canonical call collection; arbitrary values remain unknown.
@@ -150,6 +160,7 @@ impl ImportCollector {
                             keyset_page_read: false,
                             bounded_batch: false,
                             capped_cursor_page_read: false,
+                            dynamic_dispatch: false,
                         });
                     }
                 }
@@ -182,5 +193,6 @@ fn visit_call_expression_per_item(collector: &mut ImportCollector, call: &CallEx
         }
     }
     collector.record_per_item_invocations(before);
+    collector.record_dynamic_dispatch(&call.callee, call.span.start);
     walk_call_with_execution(collector, call);
 }

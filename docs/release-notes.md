@@ -2,6 +2,35 @@
 
 ## Breaking
 
+### Seven rules report what they cannot judge through `unanalyzable`
+
+Two inputs that passed without a word now fail `check` under the default
+`unanalyzable: report`:
+
+- [`query-reached-per-item`](rules/query-reached-per-item.md): a per-item call
+  that picks its function by a computed key, such as `loaders[kind](id)`. Call
+  the functions by name, or add a suppression.
+- [`csharp-no-async-void-delegate`](rules/csharp-no-async-void-delegate.md): a
+  selected file that cannot be read. Restore read access, or add it to `allow`.
+
+Five rules now obey `unanalyzable` where they failed under every value. With
+`advise` or `ignore`, set on the rule or for the repository, these no longer
+fail `check`:
+
+- [`declared-payload-compatibility`](rules/declared-payload-compatibility.md):
+  a valid schema form it cannot compare, at `max` effort.
+- [`forbidden-calls`](rules/forbidden-calls.md): an unknown call or unknown
+  argument.
+- [`nextjs-redirect-destinations`](rules/nextjs-redirect-destinations.md):
+  incomplete extraction and an unresolved delegated config, at `max` effort.
+- [`postgres-sql-fragment-escape`](rules/postgres-sql-fragment-escape.md):
+  `incomplete` entries, such as an unresolved import.
+- [`workflow-topology-policy`](rules/workflow-topology-policy.md): a workflow
+  that cannot be parsed, with `forbidReusableWorkflowConcurrency`.
+
+`declared-payload-compatibility` also loads both documents before it judges
+either schema, so a broken consumer is reported before an unsupported producer.
+
 ### `resolve-check` can exit 1 for a missing worker script
 
 `resolve-check` now checks each literal `new URL("./file", import.meta.url)`.

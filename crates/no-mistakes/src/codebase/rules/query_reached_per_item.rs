@@ -13,6 +13,7 @@ mod callback_params;
 mod candidate_policy;
 mod candidates;
 pub(in crate::codebase::rules) mod config;
+mod dynamic_dispatch;
 mod languages;
 pub(in crate::codebase::rules) mod traces;
 pub(crate) use config::graph_plan;
@@ -50,14 +51,8 @@ pub(crate) fn check_with_graph_and_session(
         let scoped_sites = candidates::select(graph, facts, &filter);
         let param_index = callback_params::PerItemParamIndex::build(root, config, graph, facts, session);
         let observer = crate::diagnostics::current();
-        let effects = if scoped_sites.is_empty() && !param_index.has_any() && graph.parse_errors().next().is_none() {
-            if let Some(observer) = &observer {
-                observer.increment(SINK_SITES_METRIC, 0);
-            }
-            &[]
-        } else {
-            options.effects.as_slice()
-        };
+        let needed = !scoped_sites.is_empty() || param_index.has_any() || graph.parse_errors().next().is_some();
+        let effects = candidates::demanded_effects(&options.effects, needed);
         let known_imports = callback_params::known_imports(config, effects);
         for kind in effects {
             let effect = &config.effects[kind];
@@ -183,6 +178,8 @@ pub(crate) fn check_with_graph_and_session(
                 &mut findings,
             );
         }
+        let policy = config.effective_rule_analysis(application)?.unanalyzable;
+        findings.extend(dynamic_dispatch::collect(root, policy, &options, facts, &filter));
         findings.extend(
             allow::finish(root, facts, sources, &filter, &options.allow, &audit)
                 .into_iter()

@@ -1,0 +1,90 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/run.ts",
+          "import": "<unknown>",
+          "line": 2,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "steps[name]();",
+          "target": "unknown call"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/run.ts",
+          "import": "fetch",
+          "line": 3,
+          "message": "forbidden call (application #1): global `fetch`",
+          "rule": "forbidden-calls",
+          "sourceLine": "fetch(\"https://example.invalid/control\");",
+          "target": "global `fetch`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/run.ts",
+          "import": "fetch",
+          "line": 3,
+          "message": "forbidden call (application #1): global `fetch`",
+          "rule": "forbidden-calls",
+          "sourceLine": "fetch(\"https://example.invalid/control\");",
+          "target": "global `fetch`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/run.ts",
+          "import": "<unknown>",
+          "line": 2,
+          "message": "forbidden call (application #1): unknown call",
+          "rule": "forbidden-calls",
+          "sourceLine": "steps[name]();",
+          "target": "unknown call"
+        },
+        {
+          "file": "src/run.ts",
+          "import": "fetch",
+          "line": 3,
+          "message": "forbidden call (application #1): global `fetch`",
+          "rule": "forbidden-calls",
+          "sourceLine": "fetch(\"https://example.invalid/control\");",
+          "target": "global `fetch`"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

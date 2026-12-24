@@ -90,7 +90,7 @@ pub(super) fn collect(
             }
         }
     }
-    super::fragment_escape::collect(request, session, findings)?;
+    super::fragment_escape::collect(request, session, findings, advisories)?;
     if rule_enabled(
         config,
         crate::codebase::rules::POSTGRES_NO_UNBOUNDED_SQL_IDENTIFIER,

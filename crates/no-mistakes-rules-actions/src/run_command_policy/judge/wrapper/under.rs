@@ -160,7 +160,7 @@ impl Run<'_, '_> {
     pub(super) fn unknown(&self, index: usize, reason: String, hits: &mut Vec<Hit>) {
         let word = &self.words.words[index];
         if !self.under {
-            return self.script.report(word, Some(reason), hits);
+            return self.script.report(word, Some(reason), None, hits);
         }
         if self.script.context.compiled.commands.is_empty() {
             return;

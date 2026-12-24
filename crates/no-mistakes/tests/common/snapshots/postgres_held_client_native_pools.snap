@@ -4322,7 +4322,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Broken.swift",
           "line": 1,
-          "message": "Could not parse Swift source",
+          "message": "no-mistakes could not parse this Swift file. If it does not compile, repair it so this check can verify the file. If it compiles, its syntax is not supported yet.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "import PostgresNIO",
           "target": "unanalyzable"
@@ -5027,6 +5027,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Release the PostgresNIO connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "if try await Courier.shouldSend() {",
+          "target": "external-call"
+        },
+        {
+          "file": "UnitValue.swift",
+          "import": "Courier.send",
+          "line": 7,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
           "target": "external-call"
         }
       ],

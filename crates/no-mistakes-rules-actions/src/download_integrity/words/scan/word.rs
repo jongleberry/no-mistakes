@@ -164,7 +164,7 @@ impl Scan<'_> {
         let quoted_expansion = self.word_quoted_expansion.take();
         let bare_expansion = self.word_bare_expansion.take();
         let parameter_expansions = std::mem::take(&mut self.word_parameter_expansions);
-        let quotes = std::mem::take(&mut self.word_quotes);
+        let inner_quoting = std::mem::take(&mut self.word_quotes);
         if quoted || !self.word.is_empty() {
             self.current.words.push(Word {
                 text: std::mem::take(&mut self.word),
@@ -174,7 +174,7 @@ impl Scan<'_> {
                 bare_expansion,
                 parameter_expansions,
                 header: false,
-                quotes,
+                quotes: inner_quoting,
             });
             if !quoted {
                 self.mark_header();

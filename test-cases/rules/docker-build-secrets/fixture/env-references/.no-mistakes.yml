@@ -1,0 +1,5 @@
+rules:
+  - rule: docker-build-secrets
+    scope: repository
+    options:
+      secretNames: [NPM_TOKEN]

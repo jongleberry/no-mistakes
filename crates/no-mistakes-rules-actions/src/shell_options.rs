@@ -1,5 +1,36 @@
-//! The one reader of a shell's options. The command pass and the wrapper pass
-//! both call it, so they agree on where a `-c` script is and whether it runs.
+//! A reader of a shell's options. `run-command-policy` and download integrity
+//! call it, so they agree on where a `-c` script is and whether it runs.
+//! `docker-build-secrets` reads `-c` with its own `shell_invoke/posix_args.rs`.
+
+use crate::download_integrity::words::Word;
+
+pub(crate) struct CommandScript<'a> {
+    pub(crate) operand: &'a Word,
+    /// The shell's own entry also judges its options.
+    pub(crate) judge_shell: bool,
+}
+
+/// The `-c` script of the shell `name` at `words[at]`: the first word after its
+/// options, when one of them holds `c`.
+pub(crate) fn command_script<'a>(
+    name: &str,
+    words: &'a [Word],
+    at: usize,
+) -> Option<CommandScript<'a>> {
+    if !matches!(name, "bash" | "sh" | "zsh") {
+        return None;
+    }
+    let read = read(name, at + 1, |index| {
+        words.get(index).map(|word| (word.text.as_str(), false))
+    });
+    let operand = words
+        .get(read.operand)
+        .filter(|_| read.command && !read.runs_nothing)?;
+    Some(CommandScript {
+        operand,
+        judge_shell: read.judge_shell,
+    })
+}
 
 /// Bash also takes these with one dash, before its short options.
 const LONG: &[&str] = &[
@@ -22,28 +53,28 @@ const LONG: &[&str] = &[
 ];
 
 #[derive(Default)]
-pub(super) struct Invocation<'a> {
+pub(crate) struct Invocation<'a> {
     /// The first word after the options and their values.
-    pub(super) operand: usize,
+    pub(crate) operand: usize,
     /// A `-c` cluster or `--command` was read.
-    pub(super) command: bool,
+    pub(crate) command: bool,
     /// A `-s` cluster was read.
-    pub(super) stdin: bool,
+    pub(crate) stdin: bool,
     /// An option begins with `+`, or names its value in a later word in a way
     /// other than a lone `-o`, `-O` or `--rcfile`, as in `-euo pipefail`. The
     /// shell's own entry still judges those options.
-    pub(super) judge_shell: bool,
+    pub(crate) judge_shell: bool,
     /// The shell prints something or stops on a usage error, and runs nothing.
-    pub(super) runs_nothing: bool,
+    pub(crate) runs_nothing: bool,
     /// The first long option that is not known.
-    pub(super) unrecognized: Option<&'a str>,
+    pub(crate) unrecognized: Option<&'a str>,
     /// An option only known at run time, where reading stopped.
-    pub(super) dynamic: Option<&'a str>,
+    pub(crate) dynamic: Option<&'a str>,
 }
 
 /// Read the options from word `at` the way the shell does. `word` gives each
 /// word's text and whether it is only known at run time.
-pub(super) fn read<'a>(
+pub(crate) fn read<'a>(
     name: &str,
     mut at: usize,
     word: impl Fn(usize) -> Option<(&'a str, bool)>,

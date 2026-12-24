@@ -22,6 +22,54 @@ jobs:
       - name: subshell-body
         run: |
           run_it() (echo "$USED" "$UNUSED")
+  env-unset:
+    runs-on: ubuntu-latest
+    env:
+      DUMPED: one
+    steps:
+      - run: env -u CI | sort
+  env-long-unset:
+    runs-on: ubuntu-latest
+    env:
+      DUMPED: one
+    steps:
+      - run: env --unset CI | sort
+  env-folder:
+    runs-on: ubuntu-latest
+    env:
+      DUMPED: one
+    steps:
+      - run: env -C tools | sort
+  sudo-env:
+    runs-on: ubuntu-latest
+    env:
+      DUMPED: one
+    steps:
+      - run: sudo -u ci env | sort
+  if-env-unset:
+    runs-on: ubuntu-latest
+    env:
+      DUMPED: one
+    steps:
+      - run: if env -u CI | grep -q APP_; then echo ok; fi
+  if-env:
+    runs-on: ubuntu-latest
+    env:
+      DUMPED: one
+    steps:
+      - run: if env | grep -q APP_; then echo ok; fi
+  env-env:
+    runs-on: ubuntu-latest
+    env:
+      DUMPED: one
+    steps:
+      - run: env -u CI env
+  moved-script:
+    runs-on: ubuntu-latest
+    env:
+      FOLLOWED: one
+    steps:
+      - run: env -C tools ./read.sh
   repository-preload:
     runs-on: ubuntu-latest
     env:

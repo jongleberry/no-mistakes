@@ -160,7 +160,6 @@ fn print_advisory_group(group: &[&RuleFinding], postgres_lock_inventory_configur
     );
     let include_lock_inventory =
         first.rule.starts_with("postgres-lock-") && postgres_lock_inventory_configured_once;
-    let locations =
-        locations_preview_with_inventory(group, |f| rule_location(f), include_lock_inventory);
+    let locations = locations_preview_with_inventory(group, rule_location, include_lock_inventory);
     diagnostic_line!("  locations: {locations}");
 }

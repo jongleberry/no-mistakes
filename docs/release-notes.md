@@ -78,8 +78,9 @@ const findings = await check({ root });
 const edges = await queueEdges({ root }); // skips the file that does not parse
 ```
 
-`reactAnalyze()` and the other separate React calls also reject on such a file,
-but `check` keeps its result. CLI commands do not change.
+A separate React call also rejects if it reads that file; `targets` that leave
+the file out avoid this. `check` keeps its result either way. CLI commands do
+not change.
 
 ### PostgreSQL lock inventories use JSON Lines
 
@@ -129,6 +130,28 @@ an upgrade, without a change in the project, when a queue glob matches no file.
 When you upgrade: if a batched report shows `empty-glob`, correct the glob in
 the file and line it names, or remove it.
 
+### Jest `projects` gaps can fail strict planning
+
+With `testPlan.unresolvedConfig: error`, `no-mistakes tests plan` (Jest or all
+frameworks), `testsPlan()`, `no-mistakes impacted-checks` and `impactedChecks()`
+can now fail where they previously passed, without a configuration change. So
+can `tests plan --unresolved-config error` and the `unresolvedConfig: 'error'`
+option of `testsPlan()`; `impacted-checks` has no such override. `tests plan`
+exits 2. A plan reports these gaps:
+
+- A config listed in `projects` has its own `projects`, which Jest ignores. List
+  it in `tests.jest.configs`. See the
+  [saved example](../fixtures/test-plan/jest-project-forms/nested-projects-lost).
+- An inline project's `rootDir`, relative or `<rootDir>/…`, names no folder with
+  a file. Correct the path or remove the project. See the
+  [relative](../fixtures/test-plan/jest-project-forms/missing-root-dir) and
+  [`<rootDir>`](../fixtures/test-plan/jest-project-forms/missing-root-dir-token)
+  examples.
+- A config in a package folder has `projects: ['<rootDir>']` and is not the
+  folder's default config, so its printed command cannot run it from the plan
+  root. Remove `projects` from it. See the
+  [saved example](../fixtures/test-plan/jest-project-forms/lone-own-folder-in-package).
+
 ## Checks that can start reporting
 
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
@@ -175,6 +198,13 @@ the file and line it names, or remove it.
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
+  such as `./components/button.tsx`, an absolute path, or the exact path of a
+  dynamic page such as `app/[slug]/page.tsx` used to match no file, so its
+  violations were missed. `reactCheck` now reports them too, also with a
+  relative `root` such as `.`. The
+  [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
+  holds two such pages.
 
 ## Migration notes
 

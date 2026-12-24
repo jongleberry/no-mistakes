@@ -29,7 +29,8 @@ impl Script<'_> {
         {
             return None;
         }
-        let parsed = words::parse_with_quoted_variadics(self.text);
+        let literal = self.context.env.literal_backslash();
+        let parsed = words::parse_variadics_step(self.text, literal);
         env::first_change(&parsed.commands, compiled).map(|first| parsed.commands[first].anchor)
     }
 }

@@ -124,6 +124,17 @@ fn missing_remix_project_does_not_index_route_files() {
 }
 
 #[test]
+fn vite_config_with_a_latin1_byte_still_marks_the_remix_root() {
+    let root = ts_fixture("remix-vite-latin1");
+    let unprepared = analyze_project(&root, None, &[]).unwrap();
+    let prepared = prepare_analysis(&root, None).unwrap();
+    let from_sources = crate::server_routes::analyze_project_with_prepared(&prepared, &[]).unwrap();
+    for report in [unprepared, from_sources] {
+        assert!(report.routes.iter().any(|route| route.route == "/users"));
+    }
+}
+
+#[test]
 fn remix_cli_filter_keeps_matching_route_files() {
     let report = analyze_project(&remix_fixture(), None, &["**/_index.tsx".into()]).unwrap();
     assert!(report

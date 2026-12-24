@@ -1,3 +1,3 @@
-import { z } from "zod";
+import { z } from "@fixture/schema";
 
 export const exact = z.string();

@@ -2,6 +2,7 @@ use crate::check_ratchet::profile_id;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres_analysis::{RatchetSqlSite, SqlGapSite, SqlGapSites};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use no_mistakes_rule_kernel::source_access::reread_source;
 use rayon::prelude::*;
 use std::{collections::BTreeSet, path::Path};
 
@@ -107,7 +108,7 @@ pub(crate) fn collect(
             let file = relative_slash_path(root, path);
             let calls = &postgres.ratchet_calls;
             let source = (!gaps.is_empty() || !unproven.is_empty())
-                .then(|| sources.read_source_path(path).ok())
+                .then(|| reread_source(sources, path))
                 .flatten();
             let make_site = |span: Span, mut site: SqlGapSite, unproven| {
                 let call = calls.calls.get(&span).cloned().unwrap_or_else(|| {

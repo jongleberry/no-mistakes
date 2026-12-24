@@ -45,7 +45,7 @@ fn parse_go_file(
             .map(Box::new),
         go_names: parsed_go
             .as_ref()
-            .and_then(|tree| super::correspondence_symbols::go_names(tree, &source))
+            .and_then(|tree| super::correspondence_symbols::go_names(tree, source))
             .map(Box::new),
         path: path.to_path_buf(),
         package,

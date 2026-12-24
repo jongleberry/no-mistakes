@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@api/*": ["./src/api/*"],
+      "@api/shared": ["../src/api/shared"]
+    }
+  }
+}

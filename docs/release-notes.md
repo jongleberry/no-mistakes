@@ -25,6 +25,50 @@ error names the file, the line and the entry.
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
 
+### `tsconfig-alias-folder-mapping` reads `baseDir` from the repository root
+
+The rule now compares the folder that a `paths` target names, not its text. An
+entry for a tsconfig in a subfolder can have a `baseDir` that is relative to
+that tsconfig. Such an entry passed before; now `no-mistakes check` exits 1,
+although the alias is right.
+
+```yaml
+- rule: tsconfig-alias-folder-mapping
+  scope: repository
+  options:
+    tsconfig: web/tsconfig.json
+    baseDir: . # change to: web
+    mappings:
+      - { prefix: '@', root: '' }
+```
+
+```json
+{ "compilerOptions": { "paths": { "@/*": ["./*"] } } }
+```
+
+Set `baseDir` to the path from the repository root, here `web`, and keep the
+target. In the same way, `baseDir: src` becomes `web/src` when the code is in
+`web/src`. The finding names the value to set. Make this change in the same step
+as the upgrade: the old version reports the new value, and the new version
+reports the old one.
+
+When `baseUrl` names another folder than that of the tsconfig, the old `baseDir`
+was relative to `baseUrl`. The finding then proposes another target instead. If
+the alias is right, keep the target and set `baseDir` to the path from the
+repository root here too: `web/src` for `baseUrl: ./src` in `web/tsconfig.json`
+with `baseDir: .`.
+
+The rule can also report wrong targets that it missed before. Correct the target
+in these cases:
+
+- A nested tsconfig names a repository path, such as `web/src/api/*` in
+  `web/tsconfig.json` without a `baseUrl`. TypeScript reads it as
+  `web/web/src/api/*`.
+- A bare alias such as `@api` leads outside the folder of its mapping or, with
+  `checkExists`, to nothing on disk.
+- A target that starts with `./` or `../` belongs to a mapping with another
+  prefix.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it

@@ -7,4 +7,7 @@ through duplicate keys, Unicode escapes, child overrides, and extends arrays.
 `resolved-targets/` and `misresolved-targets/` pair right and wrong targets
 whose text differs from the repository path: relative, `baseUrl`, inherited,
 nested, `${configDir}` and bare-alias forms.
+`nested-base-dir/` holds nested configs whose `baseDir` was written relative to
+the tsconfig, beside targets that are wrong either way;
+`configs/nested-base-dir-fixed.yml` is the same tree with the advised values.
 `valid-files/.no-mistakes.yml` also supports CLI and Node API parity checks.

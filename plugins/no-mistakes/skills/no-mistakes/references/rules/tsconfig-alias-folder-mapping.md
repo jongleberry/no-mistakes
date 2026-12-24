@@ -50,7 +50,9 @@ meaning the folder of the checked config. So `./`, `../` and, with `baseUrl`, a
 plain path give the same answer when they name the same folder. A target outside
 the repository matches no mapping. A finding writes the expected target as it
 must stand in that tsconfig: with `./` or `../` when there is no `baseUrl`, plain
-when there is one. `checkExists` defaults
+when there is one. When the targets are right but `baseDir` was written relative
+to the tsconfig, it names the `baseDir` to set instead; see the
+[nested example](#nested-tsconfig). `checkExists` defaults
 to `false`; enable it to require that TypeScript can find each target. A literal
 target must be a file named with its extension, a module found by adding a
 TypeScript or JavaScript source extension (`users` for `users.ts`), or a
@@ -85,6 +87,31 @@ For inherited paths, the file and line belong to the configuration that defines
 the winning `paths` block, including the last occurrence of duplicate keys.
 Rule include/exclude filters still select the configured `tsconfig` path.
 
+### Nested tsconfig
+
+`baseDir` starts at the repository root, also when the tsconfig is in a
+subfolder. For code in `web/`:
+
+```yaml
+options:
+  tsconfig: web/tsconfig.json
+  baseDir: web # not "."
+  mappings:
+    - { prefix: "@", root: "" }
+```
+
+```json
+// web/tsconfig.json
+{ "compilerOptions": { "paths": { "@/*": ["./*"] } } }
+```
+
+With `baseDir: .` the finding says `set baseDir: web`: change the rule entry and
+keep the target. It says so only when that `baseDir` leads to a mapped folder that
+exists and every target of the entry that is right today stays right. Otherwise
+it proposes a target. With a `baseUrl` that names another folder than that of the
+tsconfig, check `baseDir` yourself before you follow a proposed target: for
+`baseUrl: ./src` in `web/`, code in `web/src` needs `baseDir: web/src`.
+
 ## Counterexample
 
 ```json
@@ -94,8 +121,9 @@ Rule include/exclude filters still select the configured `tsconfig` path.
 
 ## Fix
 
-Rename the folder or update `compilerOptions.paths` and the mapping together;
-then run the resolver check on representative imports.
+When the finding names a `baseDir`, set it in the rule entry and leave the
+tsconfig as it is. Otherwise rename the folder or update
+`compilerOptions.paths` and the mapping together; then run the resolver check on representative imports.
 
 ## Analysis
 

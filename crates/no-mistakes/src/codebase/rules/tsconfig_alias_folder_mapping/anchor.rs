@@ -34,10 +34,18 @@ impl Anchor {
     pub(super) fn repo_path(&self, target: &str) -> Option<String> {
         // `${configDir}` is the loaded config's folder, even in inherited `paths`.
         let target = RepoPath::expand_native_dir_placeholder(target, CONFIG_DIR, &self.config_dir);
-        let path = normalize_path(&self.folder.join(target));
-        let relative = PathBuf::from(relative_slash_path(&self.root, &path));
-        (!is_portably_absolute_path(&relative))
-            .then(|| RepoPath::slash_portable_display(&relative))
+        self.in_repository(&normalize_path(&self.folder.join(target)))
+    }
+
+    /// The repository path of the checked tsconfig's folder, or `None` outside
+    /// the repository.
+    pub(super) fn config_folder(&self) -> Option<String> {
+        self.in_repository(&self.config_dir)
+    }
+
+    fn in_repository(&self, path: &Path) -> Option<String> {
+        let relative = PathBuf::from(relative_slash_path(&self.root, path));
+        (!is_portably_absolute_path(&relative)).then(|| RepoPath::slash_portable_display(&relative))
     }
 
     /// How a repository path must be written as a target in this config.

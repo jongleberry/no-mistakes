@@ -1,0 +1,35 @@
+version: 2
+rules:
+  # The baseDir values that the findings of fixture/nested-base-dir ask for.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.json
+      baseDir: web
+      mappings:
+        - { prefix: "@", root: "" }
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.src.json
+      baseDir: web/src
+      mappings: &api
+        - { prefix: "@api", root: api }
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.base-url.json
+      baseDir: web/src
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.inherited.json
+      baseDir: web/src
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.parent.json
+      baseDir: .
+      mappings: *api

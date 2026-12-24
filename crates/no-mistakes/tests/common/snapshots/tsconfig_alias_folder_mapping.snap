@@ -443,14 +443,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/tsconfig.plain.json",
           "line": 4,
-          "message": "web/tsconfig.plain.json: @api/* must target ../src/api/*, not src/api/*",
+          "message": "web/tsconfig.plain.json: keep @api/* at src/api/* and set baseDir: web/src in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@api/*\": [\"src/api/*\"]"
         },
         {
           "file": "web/tsconfig.repository-base.json",
           "line": 5,
-          "message": "web/tsconfig.repository-base.json: @api/* must target ../src/api/*, not src/api/*",
+          "message": "web/tsconfig.repository-base.json: keep @api/* at src/api/* and set baseDir: web/src in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@api/*\": [\"src/api/*\"]"
         }
@@ -475,6 +475,101 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "\"@agents/email\": ["
         }
       ],
+      "warnings": []
+    }
+  },
+  "nested_base_dir": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/config/paths.json",
+          "line": 1,
+          "message": "web/config/paths.json: keep @api/* at ../src/api/* and set baseDir: web/src in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@api/*\": [\"../src/api/*\"] } } }"
+        },
+        {
+          "file": "web/tsconfig.base-url.json",
+          "line": 1,
+          "message": "web/tsconfig.base-url.json: keep @api/* at src/api/* and set baseDir: web/src in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"baseUrl\": \".\", \"paths\": { \"@api/*\": [\"src/api/*\"] } } }"
+        },
+        {
+          "file": "web/tsconfig.both-wrong.json",
+          "line": 1,
+          "message": "web/tsconfig.both-wrong.json: @api/* must target ../src/api/*, not ./src/lib/*",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@api/*\": [\"./src/lib/*\"] } } }"
+        },
+        {
+          "file": "web/tsconfig.json",
+          "line": 1,
+          "message": "web/tsconfig.json: keep @/* at ./* and set baseDir: web in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@/*\": [\"./*\"] } } }"
+        },
+        {
+          "file": "web/tsconfig.mixed.json",
+          "line": 4,
+          "message": "web/tsconfig.mixed.json: @api/* must target ../src/api/*, not ./src/api/*",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api/*\": [\"./src/api/*\"],"
+        },
+        {
+          "file": "web/tsconfig.one-wrong.json",
+          "line": 4,
+          "message": "web/tsconfig.one-wrong.json: keep @api/* at ./src/api/* and set baseDir: web/src in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api/*\": [\"./src/api/*\"],"
+        },
+        {
+          "file": "web/tsconfig.one-wrong.json",
+          "line": 5,
+          "message": "web/tsconfig.one-wrong.json: @api/old must target ./src/api/old, not ./src/lib/old",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api/old\": [\"./src/lib/old\"]"
+        },
+        {
+          "file": "web/tsconfig.parent.json",
+          "line": 1,
+          "message": "web/tsconfig.parent.json: keep @api/* at ../api/* and set baseDir: . in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@api/*\": [\"../api/*\"] } } }"
+        },
+        {
+          "file": "web/tsconfig.repository-path.json",
+          "line": 1,
+          "message": "web/tsconfig.repository-path.json: @api/* must target ./src/api/*, not web/src/api/*",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@api/*\": [\"web/src/api/*\"] } } }"
+        },
+        {
+          "file": "web/tsconfig.src.json",
+          "line": 1,
+          "message": "web/tsconfig.src.json: keep @api/* at ./src/api/* and set baseDir: web/src in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@api/*\": [\"./src/api/*\"] } } }"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "nested_base_dir_fixed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

@@ -85,7 +85,7 @@ fn validate_job_drops_test_executables_and_leaves_package_verification_to_its_ow
             "bash \"$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh\" test-unit\n",
         )
         .unwrap();
-    let [postgres_tests, rules_tests, rest_tests] = ["postgres", "rules", "rest"].map(|phase| {
+    let [postgres_tests, rules_tests, remainder_tests] = ["postgres", "rules", "rest"].map(|phase| {
         validate
             .find(&format!(
                 "bash \"$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh\" test-integration-{phase}\n"
@@ -118,8 +118,8 @@ fn validate_job_drops_test_executables_and_leaves_package_verification_to_its_ow
     assert!(
         rust_tests < postgres_tests
             && postgres_tests < rules_tests
-            && rules_tests < rest_tests
-            && rest_tests < doctests
+            && rules_tests < remainder_tests
+            && remainder_tests < doctests
             && doctests < cleanup_heading,
         "test executables must be dropped after Rust tests"
     );

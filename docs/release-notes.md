@@ -181,6 +181,15 @@ exits 2. A plan reports these gaps:
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- [Unbounded SQL identifiers](rules/postgres-no-unbounded-sql-identifier.md)
+  can now report a value of a parameter after it is copied into a local, as in
+  `const column = options.sort` followed by `ORDER BY ${column}`. Before, only
+  the direct `${options.sort}` was reported. An array element whose source is a
+  parameter, as in `tables.map((table) => ... ${table.name})`, and a check that
+  a later loop undoes are reported too. To fix a finding, check the value
+  against a list right before use, or map it through a `switch` that throws.
+  More forms of such a check are accepted now, so other findings can disappear
+  and their saved baseline entries become stale.
 
 ## Migration notes
 

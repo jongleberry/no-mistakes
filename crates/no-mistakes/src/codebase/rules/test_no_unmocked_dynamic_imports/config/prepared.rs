@@ -74,12 +74,13 @@ pub(super) fn prepare_inner(
         .collect();
     let test_filter =
         super::filter::rule_filter(root, &config_files, Some(sources), &targets, candidates)?;
-    // A selection by runner project name does not use the Jest configs.
-    let unreadable_matchers = if super::SelectedRunners::for_config(config).includes_all() {
-        super::unreadable_matchers::findings(root, &config_files, sources)
-    } else {
-        Vec::new()
-    };
+    let unreadable_matchers = super::unreadable_matchers::findings(
+        root,
+        config,
+        &config_files,
+        &visible_files,
+        sources,
+    )?;
     Ok(PreparedConfig {
         test_filter,
         setup_data,

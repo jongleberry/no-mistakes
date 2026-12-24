@@ -43,6 +43,80 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/login.check.ts",
+          "import": "external-lib",
+          "line": 2,
+          "message": "dynamic import dependency `external-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"external-lib\");"
+        },
+        {
+          "file": "src/logout.check.ts",
+          "import": "external-lib",
+          "line": 2,
+          "message": "dynamic import dependency `external-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"external-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include-with-setups": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "jest.config.js",
+          "line": 3,
+          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so the mocks of its setup files may not apply to the tests it names; write the patterns as a literal list",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "module.exports = { testMatch: patterns, setupFilesAfterEnv: [\"<rootDir>/setup.js\"] };",
+          "target": "testMatch"
+        },
+        {
+          "file": "src/login.check.ts",
+          "import": "external-lib",
+          "line": 2,
+          "message": "dynamic import dependency `external-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"external-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "literal-list": {
     "exitCode": 1,
     "report": {
@@ -88,6 +162,93 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "dynamic import dependency `external-lib` must be mocked",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "await import(\"external-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "other-project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/src/login.check.ts",
+          "import": "external-lib",
+          "line": 2,
+          "message": "dynamic import dependency `external-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"external-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "own-project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "mobile/jest.config.js",
+          "line": 3,
+          "message": "mobile/jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "module.exports = { testMatch: patterns };",
+          "target": "testMatch"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project-inside": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "jest.config.js",
+          "line": 3,
+          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "module.exports = { testMatch: patterns };",
+          "target": "testMatch"
         }
       ],
       "skills": [

@@ -1,0 +1,6 @@
+# `include` replaces the selection, and the config names no setup files.
+version: 2
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository
+    include: ["src/**/*.check.ts"]

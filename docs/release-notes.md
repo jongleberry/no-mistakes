@@ -55,6 +55,15 @@ tool upgrade together.
 
 ## Checks that can start reporting
 
+- [Unmocked dynamic imports](rules/test-no-unmocked-dynamic-imports.md) now
+  reports a Jest `testMatch` or `testRegex` that is not a literal pattern or a
+  list of literal patterns, so a check that passes today can fail at the default
+  `unanalyzable: report`. An entry with `projects` reads only the configs that
+  reach a project root, and an entry with `include` reports only a config that
+  names setup files. Write the patterns as a literal list, or set
+  `unanalyzable: advise`. The
+  [saved example](../test-cases/rules/test-no-unmocked-dynamic-imports/fixture/computed-matcher)
+  holds a computed matcher.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check

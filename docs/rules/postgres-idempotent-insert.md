@@ -128,7 +128,9 @@ generated columns it can change unproven, because applied migrations cannot be
 edited and one of them must not fail every upsert. `ALTER TABLE orders ...`
 leaves `products` proven, and `ALTER SEQUENCE` or `SET STATISTICS` changes no
 table. A statement that names no table the replay knows may have changed any of
-them.
+them. A table made later from another one, such as `CREATE TABLE orders_archive
+(LIKE orders)`, a partition or an inheriting table, is as proven as its source:
+copying a table changes nothing that the replay knew.
 
 With `unanalyzable: error`, a migration statement that the replay cannot read
 fails the check, because the facts above would be incomplete.

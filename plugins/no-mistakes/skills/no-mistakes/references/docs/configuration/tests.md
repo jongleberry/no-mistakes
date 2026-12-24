@@ -274,21 +274,29 @@ and trigger conservative project-bounded fallback. Jest does not copy Vitest
 - Jest reads a plain relative inline `rootDir`, such as `'packages/a'`, from the
   folder it is started in. A plan cannot know that folder, so it takes the first
   of these under which the folder exists: the parent's `rootDir`, the config
-  file's folder, the plan root. If none has it, the plan warns. Write
-  `'<rootDir>/…'` for one meaning everywhere.
+  file's folder, the plan root. Write `'<rootDir>/…'` for one meaning
+  everywhere.
+- An inline `rootDir` that names no folder with a file in the plan, relative or
+  `<rootDir>/…`, warns with the value, because that project has no tests. Correct
+  the path. A folder outside `--root` holds no such file, so it warns too.
 - A config listed as a project is one project: its own `projects` are ignored,
   and the plan warns, unless they name only that config. Add the config to
   `tests.jest.configs` to plan its `projects`; that also clears the warning.
-- An entry that names the listing config, such as `'<rootDir>'` or `'.'`, adds
-  that config once as a project.
+- In a longer list, `'<rootDir>'` or `'.'` adds the folder's default config, or
+  else its `package.json`. That is the listing config only when the listing
+  config is that file; it is then added once.
 - When `projects` has exactly one entry and it is the config's own `rootDir`
   folder, written with `<rootDir>` or as an absolute path, the project is the
   listing config itself, as for `jest --config`. `'.'` is not: Jest reads that
   folder's default config for it, so write `'<rootDir>'`.
 - When that folder is not the plan root, the folder's default config is planned
   as well, if there is one. Jest uses the listing config only when it is started
-  in that folder, and started elsewhere it reads the default config. A plan
-  cannot know which.
+  in that folder, and started elsewhere it looks for the folder's default config
+  instead. A plan cannot know which.
+- There the printed `--config` of the listing config does not run its tests,
+  unless it is the folder's default config itself, and no command from the plan
+  root does. The plan keeps the selection and warns. Remove `projects` from that
+  config: a list that names only its own folder adds nothing.
 - A listed config with its own `projects` runs through the listing config with
   `--selectProjects`, because `--config` on it would run its `projects`. Give it
   a `displayName` so the command can select it.

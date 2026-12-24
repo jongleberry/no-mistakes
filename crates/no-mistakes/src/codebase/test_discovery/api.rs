@@ -73,12 +73,8 @@ pub fn discover_tests_from_prepared_projects(
         return Ok(prepared.cargo_targets.as_ref().map(|catalog| catalog.discover(root, prepared.discovery_files()))
             .unwrap_or_default());
     }
-    // Test planning may inspect a secondary framework only to classify changed test files. Its
-    // explicit policy is sufficient for that ownership check and avoids parsing an unrequested
-    // runner config; requested runners still surface their prepared parse failures.
-    let projects = prepared.requested_projects(runner).transpose()?.unwrap_or_else(|| {
-        projects::explicit_policy_projects(root, config, runner)
-    });
+    let projects = prepared.requested_projects(runner).transpose()?
+        .ok_or_else(|| anyhow::anyhow!("{} runner projects were not prepared", runner.as_str()))?;
     discover_from_projects_from_files(
         DiscoveryRequest::new(root, config, runner, visible_paths, tsconfig)
             .with_swift_facts(prepared.swift_facts.as_ref()),

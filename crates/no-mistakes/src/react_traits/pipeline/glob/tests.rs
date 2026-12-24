@@ -173,3 +173,20 @@ fn expand_globs_accepts_root_with_parent_components() {
 
     assert!(files.iter().any(|path| path.ends_with("src/Button.tsx")));
 }
+
+#[test]
+fn an_invalid_glob_is_an_error_unless_it_names_a_file() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/node-api/dynamic-route-targets/fixture"),
+    );
+
+    let page = "app/[user-id]/page.tsx".to_string();
+    assert_eq!(
+        expand_globs(&root, std::slice::from_ref(&page)).unwrap(),
+        [root.join(&page)]
+    );
+
+    let missing = expand_globs(&root, &["app/[team-id]/page.tsx".to_string()]);
+    assert!(missing.unwrap_err().to_string().contains("invalid range"));
+}

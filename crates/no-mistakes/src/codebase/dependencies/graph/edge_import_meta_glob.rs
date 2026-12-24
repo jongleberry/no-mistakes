@@ -1,20 +1,36 @@
 /// The resolve inputs a glob match needs, shared by the edge builder and the
 /// reverse symbol index.
-struct GlobMatchInputs<'a> {
+pub(crate) struct GlobMatchInputs<'a> {
     root: &'a Path,
     tsconfig: &'a TsConfig,
     tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
     graph_files: &'a GraphFiles,
 }
 
+impl<'a> GlobMatchInputs<'a> {
+    pub(crate) fn new(
+        root: &'a Path,
+        tsconfig: &'a TsConfig,
+        tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+        graph_files: &'a GraphFiles,
+    ) -> Self {
+        Self {
+            root,
+            tsconfig,
+            tsconfig_catalog,
+            graph_files,
+        }
+    }
+}
+
 impl<'a> From<&GraphEdgeBuildInputs<'a>> for GlobMatchInputs<'a> {
     fn from(inputs: &GraphEdgeBuildInputs<'a>) -> Self {
-        Self {
-            root: inputs.root,
-            tsconfig: inputs.tsconfig,
-            tsconfig_catalog: inputs.tsconfig_catalog,
-            graph_files: inputs.graph_files,
-        }
+        Self::new(
+            inputs.root,
+            inputs.tsconfig,
+            inputs.tsconfig_catalog,
+            inputs.graph_files,
+        )
     }
 }
 

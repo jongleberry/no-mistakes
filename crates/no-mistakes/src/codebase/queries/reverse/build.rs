@@ -88,10 +88,12 @@ pub(crate) fn build_reverse_index_from_prepared(
     facts: &crate::codebase::ts_source::facts::TsFactMap,
 ) -> SymbolIndex {
     SymbolIndex::build_from_facts_workspace_resolution_cache_and_session(
-        &target.root,
-        prepared.tsconfig_catalog.config_for(&target.abs_file),
-        Some(&prepared.tsconfig_catalog),
-        &prepared.graph_files,
+        crate::codebase::dependencies::graph::GlobMatchInputs::new(
+            &target.root,
+            prepared.tsconfig_catalog.config_for(&target.abs_file),
+            Some(&prepared.tsconfig_catalog),
+            &prepared.graph_files,
+        ),
         facts,
         crate::codebase::dependencies::graph::SymbolIndexWorkspaceProjections {
             workspace: &prepared.workspace,

@@ -1,20 +1,12 @@
 impl SymbolIndex {
     fn build_index(
-        root: &Path,
-        tsconfig: &TsConfig,
-        tsconfig_catalog: Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
+        glob_inputs: &GlobMatchInputs<'_>,
         resolver: &dyn ImportResolution,
-        graph_files: &GraphFiles,
         facts: &dyn TsFactLookup,
         workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
         created_require_workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     ) -> Self {
-        let glob_inputs = GlobMatchInputs {
-            root,
-            tsconfig,
-            tsconfig_catalog,
-            graph_files,
-        };
+        let graph_files = glob_inputs.graph_files;
         let (source_buckets, _, unresolved) = graph_files
             .indexable()
             .par_iter()
@@ -139,7 +131,7 @@ impl SymbolIndex {
                     insert_glob_readers(
                         &mut buckets,
                         &mut intern,
-                        &glob_inputs,
+                        glob_inputs,
                         &importer,
                         path,
                         file,

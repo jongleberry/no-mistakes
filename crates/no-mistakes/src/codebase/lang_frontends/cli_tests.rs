@@ -93,6 +93,10 @@ fn prefixed_globs_keep_or_add_project_root() {
         prefixed_globs(Some("worker/"), &["**/*".into()]),
         vec!["worker/**/*"]
     );
+    assert_eq!(
+        prefixed_globs(Some("apps/[tenant]"), &["*.go".into()]),
+        vec!["apps/[[]tenant[]]/*.go"]
+    );
 }
 
 #[test]

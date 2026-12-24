@@ -38,6 +38,7 @@ mod external_config;
 mod json_relation_map_keys;
 use deprecations::emit_v2_deprecation_warnings;
 mod path_globs;
+mod project_roots;
 mod rule_keys;
 mod validation;
 use validation::validate_v2_config;
@@ -130,6 +131,7 @@ pub(crate) fn effective_v2_config_path_from_visible(
 
 fn parse_v2_config(root: &Path, source: &str, path: &Path) -> Result<NoMistakesConfig> {
     let mut config = parse_v2_config_quiet(root, source, path)?;
+    project_roots::validate(root, &config, &[ConfigDocument::primary(path, source)])?;
     workspace::expand(root, &mut config.tests.go, |p| {
         Ok(std::fs::read_to_string(p)?)
     })?;
@@ -145,12 +147,7 @@ pub(crate) fn parse_v2_config_quiet(
     source: &str,
     path: &Path,
 ) -> Result<NoMistakesConfig> {
-    let document = ConfigDocument {
-        path: path.to_path_buf(),
-        section: None,
-        source: source.to_owned(),
-    };
-    parse_sources_quiet(root, &[document])
+    parse_sources_quiet(root, &[ConfigDocument::primary(path, source)])
 }
 
 fn finish_config<'a>(
@@ -191,6 +188,8 @@ mod alias_tests;
 mod fragment_selection_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod fragment_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod project_roots_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 

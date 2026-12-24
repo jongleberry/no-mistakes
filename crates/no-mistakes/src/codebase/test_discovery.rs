@@ -26,6 +26,7 @@ pub(crate) use dotnet_ownership::could_own_with_facts;
 pub use dotnet_ownership::dotnet_failure_could_own;
 pub(crate) use filters::{compile_candidate_filter, compile_project_filter, fallback_runner_match};
 pub use filters::{fallback_test_path, ProjectTestFilter};
+pub use no_mistakes_rule_kernel::paths::literal_path_glob;
 use ownership::owning_projects;
 pub use project_patterns::project_dependency_patterns;
 pub use targets::TestExecutionTarget;
@@ -37,12 +38,6 @@ include!("test_discovery/prepared_vitest_reparse.rs");
 include!("test_discovery/prepared_vitest_setup.rs");
 include!("test_discovery/discover.rs");
 include!("test_discovery/api.rs");
-
-pub fn literal_path_glob(path: &str) -> String {
-    // Character classes survive Windows separator normalization. Double
-    // literal backslashes separately for Unix matchers with escaping enabled.
-    globset::escape(path).replace('\\', "\\\\")
-}
 
 fn resolve_tsconfig_lossy(
     root: &Path,

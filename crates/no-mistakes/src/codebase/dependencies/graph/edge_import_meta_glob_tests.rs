@@ -155,16 +155,23 @@ fn alias_patterns_prefer_the_longest_prefix_and_exact_names() {
             ("*".to_owned(), vec!["./vendor/*".to_owned()]),
             ("@/*".to_owned(), vec!["./src/*".to_owned()]),
             ("exact".to_owned(), vec!["./exact/*.ts".to_owned()]),
+            ("~posts/*".to_owned(), vec!["./app/[slug]/posts/*".to_owned()]),
+            ("~page".to_owned(), vec!["./app/[slug]/page.ts".to_owned()]),
         ],
         paths_dir: PathBuf::from("/r"),
         base_url: None,
     };
     let pick = |pattern: &str| {
-        super::expand_alias_glob(&tsconfig, pattern).map(|found| found[0].1.clone())
+        let (directory, name) = super::expand_alias_glob(&tsconfig, pattern)?.remove(0);
+        Some((crate::codebase::ts_resolver::normalize_path(&directory), name))
     };
-    assert_eq!(pick("@/routes/*.ts").as_deref(), Some("./src/routes/*.ts"));
-    assert_eq!(pick("lib/*.ts").as_deref(), Some("./vendor/lib/*.ts"));
-    assert_eq!(pick("exact").as_deref(), Some("./exact/*.ts"));
+    let found = |directory: &str, name: &str| Some((directory.into(), name.to_owned()));
+    assert_eq!(pick("@/routes/*.ts"), found("/r/src", "routes/*.ts"));
+    assert_eq!(pick("lib/*.ts"), found("/r/vendor", "lib/*.ts"));
+    assert_eq!(pick("exact"), found("/r/exact", "*.ts"));
+    // The folders of a target are paths, so only the written pattern is a glob.
+    assert_eq!(pick("~posts/[ab].ts"), found("/r/app/[slug]/posts", "[ab].ts"));
+    assert_eq!(pick("~page"), found("/r/app/[slug]", "page.ts"));
 }
 
 #[test]

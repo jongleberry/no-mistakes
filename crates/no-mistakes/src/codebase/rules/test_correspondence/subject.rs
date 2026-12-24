@@ -103,7 +103,7 @@ impl Application<'_> {
         let targets = self.graph.dependencies_of_node(node).into_iter().flatten()
             .filter(|(_, kind)| subject_edge(self.layout.options.language, *kind))
             .filter_map(|(node, _)| node.as_file())
-            .filter(|target| self.subject_candidate(target));
+            .filter(|target| self.subject_candidate(target) && !self.graph.go.only_shares_folder(file, target));
         let (local, mut foreign): (Vec<_>, Vec<_>) = targets.partition(|path| self.same_subject_package(file, path));
         // The first target is a key in saved baselines, so it must not change
         // when more names resolve. The other links already prove the finding.

@@ -54,7 +54,7 @@ pub(super) fn parse_swift_file_with_sources(
 pub(super) use aliases::retain_shadowed_tests;
 
 /// One parse per file: route, test-declaration and export extraction all read this tree.
-fn parse_tree(source: &str) -> tree_sitter::Tree {
+pub(super) fn parse_tree(source: &str) -> tree_sitter::Tree {
     let mut parser = tree_sitter::Parser::new();
     parser
         .set_language(&tree_sitter_swift::LANGUAGE.into())

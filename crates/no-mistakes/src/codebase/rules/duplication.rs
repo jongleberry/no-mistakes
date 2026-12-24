@@ -139,10 +139,15 @@ fn evaluate_application(
             .suppressed
             .extend(suppression::collect(inputs, evaluated.before_suppression));
     }
-    for audit in [&inline, &committed] {
+    // Clones are never looked for outside `include`, so a committed row is judged within it.
+    // Inline exceptions keep the wider scope of the other exception lists.
+    for (audit, within_include) in [(&inline, false), (&committed, true)] {
         output.findings.extend(audit.finish_application(
             root, config, rule, sources, session,
-            |path| DuplicationLanguage::from_path(path).is_some(),
+            |path| {
+                DuplicationLanguage::from_path(path).is_some()
+                    && (!within_include || filter.is_match(path))
+            },
         )?);
     }
     sort_findings(&mut output.findings);

@@ -26,6 +26,80 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "allowlisted_pnpm_workspace": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/group/app/package.json",
+          "line": 1,
+          "message": "packages/group/app/package.json: package directory is not covered by the workspace config",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "packages/group/app"
+        },
+        {
+          "file": "packages/hidden/package.json",
+          "line": 1,
+          "message": "packages/hidden/package.json: package directory is not covered by the workspace config",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "packages/hidden"
+        },
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: configured packageRoot \"missing\" directory does not exist",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:",
+          "target": "missing"
+        },
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: workspace pattern \"apps/*\" does not correspond to a package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:",
+          "target": "apps/*"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "allowlisted_workspace_file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: configured packageRoot \"missing\" directory does not exist",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "missing"
+        },
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: workspace pattern \"apps/*\" does not correspond to a package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{",
+          "target": "apps/*"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "bun_brace_extglob": {
     "exitCode": 0,
     "report": {

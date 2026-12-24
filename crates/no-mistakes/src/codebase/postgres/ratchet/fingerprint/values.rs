@@ -13,6 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 pub(super) struct Values {
+    /// Empty when the name has no local value, as with a parameter or an import.
     pub(super) spans: BTreeSet<Span>,
     /// Some value is more than fixed text, so recovered SQL cannot stand in for it.
     pub(super) dynamic: bool,
@@ -33,19 +34,21 @@ pub(super) fn collect(program: &Program<'_>, calls: &BTreeSet<Span>) -> BTreeMap
             };
             let at = (call.span.start, call.span.end);
             let argument = call.arguments.first()?.as_expression()?;
-            let values = calls
-                .contains(&at)
-                .then(|| values(semantic, argument))
-                .filter(|values| !values.spans.is_empty())?;
-            Some((at, values))
+            if !calls.contains(&at) {
+                return None;
+            }
+            Some((at, values(semantic, argument)?))
         })
         .collect()
 }
 
-fn values<'a>(semantic: &Semantic<'a>, argument: &'a Expression<'a>) -> Values {
+fn values<'a>(semantic: &Semantic<'a>, argument: &'a Expression<'a>) -> Option<Values> {
     let mut values = Values::default();
     let mut seen = BTreeSet::new();
     let mut pending = names(argument);
+    if pending.is_empty() {
+        return None;
+    }
     while let Some(name) = pending.pop() {
         let symbol = name
             .reference_id
@@ -62,7 +65,7 @@ fn values<'a>(semantic: &Semantic<'a>, argument: &'a Expression<'a>) -> Values {
             pending.extend(names(value));
         }
     }
-    values
+    Some(values)
 }
 
 /// Names that can supply the SQL text, directly or as the `text` of a query object.

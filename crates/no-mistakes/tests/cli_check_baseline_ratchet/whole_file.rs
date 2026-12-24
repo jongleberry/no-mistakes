@@ -4,24 +4,38 @@ use std::{collections::BTreeSet, fs};
 
 const BASELINE: &str = ".no-mistakes-baseline.json";
 
-fn check_against_initial(case: &str) -> (i32, Value) {
-    let initial = crate::saved_fixture::materialize_path(&fixture("whole-file/initial"));
+fn check_against_initial(project: &str, case: &str) -> (i32, Value) {
+    let project = fixture(project);
+    let initial = crate::saved_fixture::materialize_path(&project.join("initial"));
     let (status, report) = check(initial.path(), &["--write-baseline"]);
     assert_eq!(status, 0, "{report}");
-    let root = crate::saved_fixture::materialize_path(&fixture("whole-file").join(case));
+    let root = crate::saved_fixture::materialize_path(&project.join(case));
     fs::copy(initial.path().join(BASELINE), root.path().join(BASELINE)).unwrap();
     check(root.path(), &[])
 }
 
 #[test]
 fn an_edit_of_the_first_line_keeps_whole_file_findings_covered() {
-    let (status, report) = check_against_initial("line-one");
+    let (status, report) = check_against_initial("whole-file", "line-one");
     assert_eq!(status, 0, "{report}");
+}
+
+/// One finding for each rule about reachability, coverage or a missing link.
+#[test]
+fn an_edit_of_the_first_line_keeps_graph_findings_covered() {
+    let (status, report) = check_against_initial("whole-file-graph", "line-one");
+    assert_eq!(status, 0, "{report}");
+    let advisories = report["advisories"].as_array().unwrap();
+    let rules: BTreeSet<_> = advisories
+        .iter()
+        .map(|finding| finding["rule"].as_str().unwrap())
+        .collect();
+    assert_eq!(rules.len(), 10, "{rules:?}");
 }
 
 #[test]
 fn a_whole_file_finding_about_another_subject_is_new() {
-    let (status, report) = check_against_initial("other-subject");
+    let (status, report) = check_against_initial("whole-file", "other-subject");
     assert_eq!(status, 1, "{report}");
     let new = report["baselineRatchet"]["new"].as_array().unwrap();
     let kinds: BTreeSet<_> = new

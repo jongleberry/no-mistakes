@@ -351,7 +351,7 @@ use the same finding-based accounting:
 | `postgres-object-naming` | `plural.ignorePatterns` | Plural checks are enabled and the applicable catalog is complete. Only otherwise reportable pluralization findings use each overlapping pattern. |
 | `postgres-sql-shape-policy` | `shapeOptions.keysetOnlySweep.ignoreTables` | The configured SQL and embedded-executor domain is fully checked. Only otherwise reportable full-table sweeps use matching selectors; partial, failed, or unrecoverable analysis cannot prove staleness. |
 | `dependabot-cooldown-policy` | `exemptEcosystems` | Every in-scope Dependabot config was checked successfully. |
-| `duplication` | `exceptions`, `baselineFile` | The clone scope was fully checked, including both sides of potential clone pairs, or one of the two files was deleted. |
+| `duplication` | `exceptions`, `baselineFile` | The clone scope was fully checked, including both sides of potential clone pairs, or one of the two files was deleted. The scope of `baselineFile` is the application's `include`. For `exceptions`, files outside `include` count as unchecked. |
 | `no-cross-package-relative-imports` | `allow` | Candidate importers for the package pair were checked successfully. |
 | `postgres-held-client-imported-calls` | `allowModules` | The TypeScript call analysis covers the whole configured scope and its available supporting graph facts. |
 | `postgres-materialized-view-shape` | `allowBaseTables`, `allow` | The catalog and view-analysis evidence are complete. |

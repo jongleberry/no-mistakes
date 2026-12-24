@@ -77,9 +77,11 @@ default, a part interpolated into a template, or SQL held in a Rust or Python
 variable. At low effort it also leaves out a query object held in a variable. Editing
 the SQL in these places keeps the old allowance, so review such edits by hand.
 
-A finding about a whole file, such as a size limit or a missing `package.json`
-field, has no line of its own. Its fingerprint uses what the finding is about,
-for example the dependency or the missing file, and not the text of line 1.
+A finding about a whole file, such as a size limit, an uncovered route or a
+missing `package.json` field, has no line of its own. Its fingerprint uses what
+the finding is about, for example the dependency or the missing file, and not the
+text of line 1. A parse failure, and a rule that falls back to line 1 because it
+cannot find the real line, still use that text.
 
 Baselines written by 0.117.0 or earlier use the older fingerprints for both. They
 keep passing, but a change that the old fingerprint missed stays hidden until

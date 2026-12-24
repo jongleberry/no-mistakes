@@ -4,7 +4,11 @@ use std::{fs, path::Path};
 
 /// Copies `case`, with a baseline of the saved `initial` sources.
 fn with_baseline(case: &str, effort: &str, refreshed: bool) -> tempfile::TempDir {
-    let initial = crate::saved_fixture::materialize_path(&fixture("variable-sql/initial"));
+    with_baseline_of("initial", case, effort, refreshed)
+}
+
+fn with_baseline_of(from: &str, case: &str, effort: &str, refreshed: bool) -> tempfile::TempDir {
+    let initial = crate::saved_fixture::materialize_path(&fixture("variable-sql").join(from));
     let config = format!("{effort}.yml");
     if refreshed {
         let (status, report) = check(initial.path(), &["--config", &config, "--write-baseline"]);
@@ -82,6 +86,21 @@ fn reformatted_sql_behind_a_variable_stays_covered() {
                 "{effort} {case}"
             );
         }
+    }
+}
+
+/// Both calls read `query(sql)`, but the old row was for SQL that a caller supplied.
+#[test]
+fn the_row_of_a_parameter_does_not_cover_a_new_local_statement() {
+    for effort in ["max", "low"] {
+        let root = with_baseline_of("parameter", "parameter-replaced", effort, true);
+        assert_eq!(
+            new_queries(root.path(), effort),
+            ["parameter", "parameterObject", "importedText"],
+            "{effort}"
+        );
+        let root = with_baseline_of("parameter", "parameter", effort, true);
+        assert!(new_queries(root.path(), effort).is_empty(), "{effort}");
     }
 }
 

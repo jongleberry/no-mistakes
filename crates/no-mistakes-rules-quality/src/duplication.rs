@@ -15,7 +15,7 @@ pub struct DuplicationFindings {
     pub before_suppression: Vec<(RuleFinding, [CloneSpan; 2])>,
 }
 
-/// Called with each committed row or inline exception that hides a clone.
+/// Called with each committed row or inline exception that names a clone, also one over its `max`.
 pub type Used<'a> = &'a dyn Fn(&IndexedBaselineEntry);
 
 pub fn evaluate(
@@ -87,14 +87,13 @@ fn findings_for_matches(
         let symbol = &symbols[&location(matched)];
         let first = &matched.first;
         let second = &matched.second;
-        if let Some(saved) = baseline
-            .get(&first.file, symbol)
-            .filter(|saved| first.matched_lines.max(second.matched_lines) <= saved.entry.max)
-        {
+        if let Some(saved) = baseline.get(&first.file, symbol) {
             if let Some(used) = used {
                 used(saved);
             }
-            continue;
+            if first.matched_lines.max(second.matched_lines) <= saved.entry.max {
+                continue;
+            }
         }
         let finding = RuleFinding {
             rule: RULE_ID.to_owned(),

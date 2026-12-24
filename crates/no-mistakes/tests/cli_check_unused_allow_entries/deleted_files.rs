@@ -46,25 +46,35 @@ fn stale_rows(root: &Path) -> Vec<(String, u64)> {
         .collect()
 }
 
+fn without(rows: &[(String, u64)], left_out: &[(&str, u64)]) -> Vec<(String, u64)> {
+    let kept = rows
+        .iter()
+        .filter(|(file, line)| !left_out.contains(&(file.as_str(), *line)));
+    kept.cloned().collect()
+}
+
 /// A sparse checkout leaves tracked files out of the work tree without deleting them.
 #[test]
 fn files_left_out_of_a_sparse_checkout_are_not_deleted() {
     let checkout = crate::git_tracked_rule::materialize_tracked(&fixture());
     let root = checkout.path();
     let complete = stale_rows(root);
+    let unmatched = [("duplication.json", 5), ("duplication.json", 9)];
     let files = ["src/price.ts", "src/shipping-copy.ts"];
     for file in files {
         crate::git_tracked_rule::git(root, &["update-index", "--skip-worktree", file]);
         std::fs::remove_file(root.join(file)).unwrap();
     }
-    assert_eq!(stale_rows(root), complete);
+    // Whether two files still share a clone is unknown while one of them is left out.
+    let sparse = stale_rows(root);
+    assert_eq!(sparse, without(&complete, &unmatched));
     for file in files {
         crate::git_tracked_rule::git(root, &["update-index", "--force-remove", file]);
     }
     let deleted = stale_rows(root);
     let added: Vec<_> = deleted
         .iter()
-        .filter(|row| !complete.contains(row))
+        .filter(|row| !sparse.contains(row))
         .map(|(file, line)| (file.as_str(), *line))
         .collect();
     let expected = [

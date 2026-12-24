@@ -17,7 +17,11 @@ const OTHERS: &[&str] = &[
     "banned-renamed-files",
     "config-path-references",
     "csharp-max-lines-per-file",
+    "dependency-license-policy",
     "file-extension-policy",
+    "forbidden-dependencies",
+    "forbidden-workspace-closure",
+    "lint-rule-enforcement",
     "lockfile-allowlist",
     "markdown-eval-tests",
     "markdown-reachability",
@@ -25,9 +29,11 @@ const OTHERS: &[&str] = &[
     "nextjs-no-api-routes",
     "package-json-nested-workspace-coverage",
     "package-json-required-fields",
+    "playwright-coverage",
     "pnpm-release-age-policy",
     "require-test-per-subdir",
     "required-companion-imports",
+    "required-entrypoint-reachability",
     "rust-max-lines-per-file",
     "shellcheck-runner",
     "strict-package-layout",
@@ -36,13 +42,22 @@ const OTHERS: &[&str] = &[
     "test-correspondence",
     "tsconfig-file-coverage",
     "vitest-ci-path-coverage",
+    "vitest-project-mapping",
     "vitest-test-correspondence",
+    "workflow-topology-policy",
+    "workspace-package-cycles",
 ];
+
+/// Reports the first line that is not a comment, so the line can be any.
+const FIRST_CONTENT_LINE: &str = "markdown-child-links";
 
 /// Whether the text of the reported line says nothing about the finding.
 pub(super) fn applies(rule: &str, line: Option<usize>, target: Option<&str>) -> bool {
     // A `bannedPatterns` match has a real line and no target.
     let has_own_line = rule == "doc-consistency" && target.is_none();
+    if rule == FIRST_CONTENT_LINE {
+        return line.is_some();
+    }
     line == Some(1) && !has_own_line && (OTHERS.contains(&rule) || newly_named(rule, target))
 }
 

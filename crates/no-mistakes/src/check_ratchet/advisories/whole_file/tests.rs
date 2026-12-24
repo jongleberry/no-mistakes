@@ -1,6 +1,6 @@
 use crate::codebase::rules::rule_ids::configurable_rule_ids;
 
-use super::{applies, newly_named, NEWLY_NAMED, OTHERS};
+use super::{applies, newly_named, FIRST_CONTENT_LINE, NEWLY_NAMED, OTHERS};
 
 #[test]
 fn listed_rules_exist_and_report_whole_files_only_on_line_one() {
@@ -14,6 +14,14 @@ fn listed_rules_exist_and_report_whole_files_only_on_line_one() {
         assert!(!applies(rule, None, Some("subject")), "{rule}");
     }
     assert!(!applies("rust-no-inline-tests", Some(1), None));
+}
+
+#[test]
+fn a_missing_child_link_is_about_the_file_on_any_line() {
+    assert!(configurable_rule_ids().any(|known| known == FIRST_CONTENT_LINE));
+    assert!(applies(FIRST_CONTENT_LINE, Some(1), Some("child.md")));
+    assert!(applies(FIRST_CONTENT_LINE, Some(5), Some("child.md")));
+    assert!(!applies(FIRST_CONTENT_LINE, None, Some("child.md")));
 }
 
 #[test]

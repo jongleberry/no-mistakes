@@ -125,13 +125,16 @@ pub(crate) fn fingerprints(
                 })
                 .collect()
         };
-        let with_values = |span: Span, inits: &mut dyn Iterator<Item = Span>| {
+        let with_values = |span: Span, inits: &mut dyn Iterator<Item = Span>, unbound: bool| {
             let mut init_parts: Vec<Vec<String>> = inits.map(&canonical_span).collect();
             init_parts.sort();
             let mut parts = canonical_span(span);
             for init in init_parts {
                 parts.push("=init=".to_string());
                 parts.extend(init);
+            }
+            if unbound {
+                parts.push("=unbound=".to_string());
             }
             crate::check_ratchet::fingerprint(parts)
         };
@@ -140,13 +143,16 @@ pub(crate) fn fingerprints(
             .map(|&span| {
                 let inits = low.and_then(|facts| facts.ratchet_call_inits.get(&span));
                 let mut inits = inits.into_iter().flatten().copied();
-                (span, with_values(span, &mut inits))
+                (span, with_values(span, &mut inits, false))
             })
             .collect();
         let values = values
             .iter()
             .map(|(&span, values)| {
-                let print = with_values(span, &mut values.spans.iter().copied());
+                // Without a mark, the row of a parameter equals what earlier versions stored
+                // for a local variable, and could cover new SQL.
+                let unbound = values.spans.is_empty();
+                let print = with_values(span, &mut values.spans.iter().copied(), unbound);
                 (span, (print, values.dynamic))
             })
             .collect();

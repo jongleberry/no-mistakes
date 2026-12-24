@@ -87,6 +87,18 @@ fn rust_max_lines_per_file_json_matches_snapshot() {
             "line-counts",
             "line-count-escaped-char.yml",
         ),
+        // 11 code lines: a lifetime or a label does not open a character, so
+        // the string after it is still a string.
+        (
+            "line_count_lifetime_string_over",
+            "line-counts",
+            "line-count-lifetime-string-over.yml",
+        ),
+        (
+            "line_count_lifetime_string_at",
+            "line-counts",
+            "line-count-lifetime-string-at.yml",
+        ),
     ]
     .map(|(label, fixture, config)| {
         (

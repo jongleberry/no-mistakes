@@ -57,7 +57,9 @@ case, as token denial does. Single-word replacements retain the same behavior:
 `{token: cfg, replacement: configuration}` reports `app_cfg_values`.
 
 Plural checks, when enabled, require the last word to be plural and reject
-other plural words unless they are uncountable. `tableMinWords` counts `_`
+other plural words unless they are uncountable. A last word that ends in `us` or
+`is` can be plural (`menus`, `apis`) or singular (`status`, `bonus`), so it is
+reported only when the configuration lists it. `tableMinWords` counts `_`
 words on tables only. The suggestion adds enough `owner` and `part` prefixes
 to reach that minimum. When `doubleUnderscore` is present, `__` in a table,
 view, or enum must match `allowPattern`, or every `__` is reported if the

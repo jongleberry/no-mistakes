@@ -112,6 +112,7 @@ one. A banned key that exists only after that copy is a finding. A required
 key that exists only after that copy is present.
 
 ```yaml
+# config/app.yml
 defaults: &defaults
   legacy:
     enabled: true
@@ -139,6 +140,7 @@ JSONC; when the source location scan stops before classifying a quoted `"<<"`
 key, that key is also treated as unanalyzable.
 
 ```yaml
+# config/app.yml
 label: &label plain
 runtime:
   <<: *label

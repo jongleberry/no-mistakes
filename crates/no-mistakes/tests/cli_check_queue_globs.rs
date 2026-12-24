@@ -209,7 +209,8 @@ fn queue_empty_glob_check_json_snapshot() {
     }
 }
 
-/// A glob that names a folder matches no file; alone on its side, it leaves that side off.
+/// A glob that names a folder matches no file. Alone on its side it narrows
+/// nothing, so the other findings stay.
 #[test]
 fn queue_directory_glob_check_json_snapshot() {
     let root = fixture("test-cases/queue-ast-hop/empty-glob-directory/fixture");
@@ -227,7 +228,16 @@ fn queue_directory_glob_check_json_snapshot() {
             "matching",
             &["unmatched-producer", "invalid-job-id", "unmatched-worker"][..],
         ),
-        ("directory", &["empty-glob", "empty-glob"][..]),
+        (
+            "directory",
+            &[
+                "empty-glob",
+                "empty-glob",
+                "unmatched-producer",
+                "invalid-job-id",
+                "unmatched-worker",
+            ][..],
+        ),
     ] {
         let kinds: Vec<_> = reports[case]["report"]["queues"]
             .as_array()

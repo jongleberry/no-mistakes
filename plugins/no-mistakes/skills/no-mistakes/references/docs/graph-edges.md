@@ -369,6 +369,13 @@ class method, or another worker's handler, so that dependents of a processor do
 not miss a producer because of the syntax around it. A local name that hides an
 imported queue gives no edge.
 
+The `projects.<name>.queues.enqueues` and `workers` globs narrow these edges to
+the folders a project declares as its queue code: an edge needs its producer file
+in `enqueues` and its worker file in `workers`. A side without a glob for a
+TypeScript or JavaScript file is not narrowed, because losing edges to a typo
+would hide affected files and tests. Commands that read the edges also name a glob
+that matches no file.
+
 Static tRPC routers and client calls produce virtual procedure nodes:
 
 ```ts

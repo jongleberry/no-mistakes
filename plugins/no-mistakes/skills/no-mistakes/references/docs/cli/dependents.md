@@ -8,6 +8,12 @@ warns on stderr and keeps the edges from static parsing. JSON and YAML include
 reported build error, or install the required SDK if it is missing. The warning
 leaves the exit code unchanged. Import-only traversals omit it.
 
+A glob in `projects.<name>.queues.enqueues` or `workers` that matches no file is
+usually a typo. Queue edges can then be missing or too many, so the CLI
+warns on stderr, and JSON and YAML include `empty-queue-glob` in `diagnostics`.
+Correct the glob. The exit code is unchanged.
+Import-only traversals omit it.
+
 When Playwright project discovery is incomplete, JSON reports include an
 `unresolved-playwright-projects` diagnostic for the affected config. Known
 edges remain visible. Route and selector relationships may be missing.

@@ -37,12 +37,32 @@ there, and producer findings such as `debounce-ttl` in that file disappear. Add
 `"workers/**"` to `enqueues` to keep them. `self-dedup-enqueue` and
 `queue-cycle` judge the processor, so they follow `workers`.
 
+A queue definition with `defaultJobOptions` needs to be in `enqueues` too. With
+the globs above, `new Queue("orders", { defaultJobOptions: { removeOnComplete:
+false } })` in `queues.ts` loses its `unbounded-job-retention` and `debounce-ttl`
+findings, and `check` can exit 0. Add `"queues.ts"` to `enqueues` to keep them.
+
+The policies with their own key (`requiredJobOptions`,
+`requiredJobOptionsByQueue`, `singleFlight`, `unboundedJobRetention` and
+`jobStateAsRecord`) are now narrowed by a glob in `enqueues` that matches a file.
+`jobStateAsRecord` often reports an admin or cron file that is neither a producer
+nor a worker. Add that file to `enqueues`, for example `"admin/**"`, to keep its
+findings.
+
+`worker-rate-limit-per-process` is reported at the `.rateLimit()` call. When that
+call is in a processor file outside `workers`, such as `processors/email.ts`, add
+`"processors/**"` to `workers` to keep it.
+
+Warnings and diagnostics that a check "was not judged" disappear for files outside
+the globs as well.
+
 `queues.includeTests` only lifts the exclusion of test files. A test file must
 still match the globs to take part.
 
-The globs of all projects form one set per side, so a glob that only names
-another language's files, such as `**/tasks.py`, now leaves out every
-TypeScript file on that side.
+The globs of all projects form one set per side. When none of them matches a
+TypeScript or JavaScript file, the side is not narrowed for these languages. So
+globs that only name another language's files, such as `**/tasks.py`, and globs
+with a typo change no TypeScript result.
 
 Once one project sets a side, the files of every project that does not set it
 are out of scope on that side. For example, with `enqueues` set only on a
@@ -56,9 +76,10 @@ except for those policies: they run whenever their own key is set. To prune stal
 baseline entries, run `check --write-baseline` and review the change. See
 [File scope](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/queues.md#file-scope).
 
-`check` now reports `empty-glob` too. When no glob of a side matches a file,
-that side is now off, and `check` would pass without a message. A glob that
-matches nothing is reported in any case, also when its side stays on.
+`check` now reports `empty-glob` too, because a glob that matches no file does not
+select what it was written for. `queues edges`, `queues related`, `dependents`,
+`dependencies`, `tests plan` and `tests impact` warn about such a glob and keep
+their exit code.
 
 Who starts to fail: every project whose `enqueues` or `workers` list has a glob
 that matches no visible file, for any language, also when another glob in the
@@ -76,8 +97,7 @@ has no entries for other queue findings. In a run with a `rules` entry, a
 A baseline cannot accept `empty-glob`: `check --write-baseline` records nothing
 for it. A `no-mistakes-disable-next-line queues-check` comment above the glob, or
 a `no-mistakes-disable-file queues-check` comment, hides it from `check` but not
-from `queues check`. It hides the finding, not its effect: a side where no glob
-matches a file stays off.
+from `queues check`. It hides the finding, not its effect.
 
 When you upgrade: correct the glob in the file and line that the finding names
 (`src/**`, not `src`). Remove a glob only when the list keeps another one, and
@@ -446,7 +466,8 @@ exits 2. A plan reports these gaps:
 
 ### A repeated name no longer links two Rust or Go packages
 
-[`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited 0. This affects repositories with several Rust or Go packages that repeat a
+[`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited
+0. This affects repositories with several Rust or Go packages that repeat a
 name. A shared name no longer links two packages that cannot use each other, so
 an export that only such a link kept alive is now reported. A few forms that use
 a name are not read, such as an `include!` inside a `macro_rules!` body, and can
@@ -603,7 +624,6 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   Remove the reference, or set `relationships` to the edges that the entry is
   about. The saved examples show [the URLs](../test-cases/codebase-analysis/module-url-references/fixture/src)
   and [the `require()` forms](../test-cases/codebase-analysis/literal-require-scopes/fixture/src).
-
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

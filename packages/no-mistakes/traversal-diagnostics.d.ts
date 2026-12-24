@@ -5,7 +5,9 @@ export type TsConfigDiagnosticKind =
   | "invalid-reference"
   | "unresolved-playwright-projects"
   | "unanalyzable-go-source"
-  | "dotnet-msbuild-fallback";
+  | "dotnet-msbuild-fallback"
+  /** A `projects.<name>.queues` glob selects no file. `config` names its file. */
+  | "empty-queue-glob";
 
 export interface TsConfigDiagnostic {
   kind: TsConfigDiagnosticKind;

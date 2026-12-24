@@ -22,10 +22,12 @@ outside this check.
 
 ## Queue globs that match nothing
 
-When no `enqueues` or `workers` glob of a side matches a file, the queue
-analysis of that side is off without any other sign. `queues check` and `check`
-report a glob that matches nothing as `empty-glob` in any case, also when another
-glob of its side matches. The finding means that the glob matches no visible
+A glob that matches no file is usually a typo, and it silently changes what the
+queue analysis reads. `queues check` and `check` report it as `empty-glob`, also
+when another glob of its side matches. A side whose globs match no TypeScript or
+JavaScript file is not narrowed for these languages, so the typo hides no other
+finding. Other languages have no sites on that side.
+The finding means that the glob matches no visible
 file. Files of any language count, and `--filter`
 has no effect on this finding. A glob that matches only built-in skipped
 directories counts as non-empty. So does a glob that matches only files no queue

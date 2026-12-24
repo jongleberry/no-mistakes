@@ -49,7 +49,7 @@ impl ConfiguredTestScope {
         session: &AnalysisSession,
     ) -> Self {
         Self {
-            files: QueueFileScope::new(config),
+            files: QueueFileScope::from_session(root, config, session),
             ..Self::test_sources(root, config, visible_paths, session)
         }
     }
@@ -171,7 +171,7 @@ pub(crate) fn job_state_baseline_paths(
     else {
         return Default::default();
     };
-    let test_scope = ConfiguredTestScope::from_session(root, config, files, session);
+    let test_scope = ConfiguredTestScope::test_sources(root, config, files, session);
     let allow = policy.allow_globset();
     files
         .iter()

@@ -18,6 +18,10 @@ fn saved(name: &str) -> PathBuf {
 }
 
 fn run(root: &Path, args: &[&str]) -> Value {
+    run_with_stderr(root, args).0
+}
+
+fn run_with_stderr(root: &Path, args: &[&str]) -> (Value, String) {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(["--lock-timeout", "0"])
         .args(args)
@@ -25,8 +29,9 @@ fn run(root: &Path, args: &[&str]) -> Value {
         .arg(root)
         .output()
         .unwrap();
-    serde_json::from_slice(&output.stdout)
-        .unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&output.stderr)))
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    let report = serde_json::from_slice(&output.stdout).unwrap_or_else(|_| panic!("{stderr}"));
+    (report, stderr)
 }
 
 /// One `kind file:line job` line per `queues check` finding.
@@ -54,14 +59,7 @@ fn findings_in(root: &Path, config: &str) -> Vec<String> {
 
 /// `queues edges` has no `--config`, so each case is selected as the default.
 fn edges(config: &str) -> Vec<String> {
-    let copy = crate::saved_fixture::materialize_path(&fixture());
-    if config != ".no-mistakes.yml" {
-        std::fs::copy(
-            copy.path().join(config),
-            copy.path().join(".no-mistakes.yml"),
-        )
-        .unwrap();
-    }
+    let copy = selected(config);
     run(copy.path(), &["queues", "edges"])
         .as_array()
         .unwrap()
@@ -76,7 +74,20 @@ fn edges(config: &str) -> Vec<String> {
         .collect()
 }
 
-const CONFIGS: [&str; 8] = [
+/// A copy of the fixture with `config` as its default configuration.
+fn selected(config: &str) -> tempfile::TempDir {
+    let copy = crate::saved_fixture::materialize_path(&fixture());
+    if config != ".no-mistakes.yml" {
+        std::fs::copy(
+            copy.path().join(config),
+            copy.path().join(".no-mistakes.yml"),
+        )
+        .unwrap();
+    }
+    copy
+}
+
+const CONFIGS: [&str; 11] = [
     "unset.yml",
     "everything.yml",
     ".no-mistakes.yml",
@@ -85,6 +96,9 @@ const CONFIGS: [&str; 8] = [
     "enqueues-off.yml",
     "workers-off.yml",
     "both-off.yml",
+    "unmatched.yml",
+    "partly-unmatched.yml",
+    "other-language.yml",
 ];
 
 fn report(of: fn(&str) -> Vec<String>) -> String {
@@ -168,5 +182,119 @@ fn queue_file_scope_processor_checks_follow_workers() {
             ],
             "{config}"
         );
+    }
+}
+
+fn planned_tests(plan: &Value) -> Vec<&str> {
+    plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect()
+}
+
+/// A typo must not cost a test or an edge: a side whose globs select no file
+/// narrows nothing, and every command that reads the edges names the globs.
+#[test]
+fn queue_globs_without_a_file_narrow_nothing_and_warn() {
+    const EFFECT: &str = "Queue edges can be missing or too many until the glob is corrected.";
+    let messages = |globs: &[&str]| {
+        globs
+            .iter()
+            .map(|glob| format!("queue glob '{glob}' matches no files. {EFFECT}"))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(edges("unmatched.yml"), edges("unset.yml"));
+    assert_eq!(edges("other-language.yml"), edges("unset.yml"));
+    assert_eq!(edges("partly-unmatched.yml"), edges(".no-mistakes.yml"));
+
+    let all = ["api/scripts/backfill.test.ts", "api/src/send.test.ts"];
+    let scoped = ["api/src/send.test.ts"];
+    for (config, globs, tests) in [
+        ("unset.yml", &[][..], &all[..]),
+        ("other-language.yml", &[], &all),
+        (".no-mistakes.yml", &[], &scoped),
+        ("unmatched.yml", &["api/scr/**", "jobs/wrokers/**"], &all),
+        ("partly-unmatched.yml", &["jobs/wrokers/**"], &scoped),
+    ] {
+        let copy = selected(config);
+        let root = copy.path();
+        let expected = messages(globs);
+        for command in ["edges", "related"] {
+            let mut args = vec!["queues", command];
+            args.extend((command == "related").then_some("jobs/src/worker.ts"));
+            let (_, stderr) = run_with_stderr(root, &args);
+            let warned: Vec<_> = stderr
+                .lines()
+                .filter(|line| line.contains("queue glob"))
+                .collect();
+            assert_eq!(warned.len(), expected.len(), "{config} {command}: {stderr}");
+            for message in &expected {
+                let line = warned.iter().any(|line| {
+                    line.starts_with("warning: .no-mistakes.yml:") && line.ends_with(message)
+                });
+                assert!(line, "{config} {command}: {stderr}");
+            }
+        }
+        for (command, file) in [
+            ("dependents", "jobs/src/processors.mts"),
+            ("dependencies", "api/src/send.ts"),
+        ] {
+            let (report, stderr) = run_with_stderr(root, &[command, file]);
+            let details: Vec<_> = report["diagnostics"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|entry| entry["kind"] == "empty-queue-glob")
+                .map(|entry| {
+                    assert_eq!(entry["config"], ".no-mistakes.yml");
+                    entry["detail"].as_str().unwrap()
+                })
+                .collect();
+            assert_eq!(details, expected, "{config} {command}");
+            assert_eq!(stderr.matches("queue glob").count(), expected.len());
+            let imports = run(root, &[command, file, "--relationship", "import"]);
+            assert!(!imports.to_string().contains("empty-queue-glob"));
+        }
+        let change = ["--changed-file", "jobs/src/processors.mts"];
+        for plan in [
+            run(root, &[&["tests", "plan", "vitest"][..], &change].concat()),
+            run(root, &[&["tests", "plan"][..], &change].concat()),
+            run(root, &["tests", "impact", "jobs/src/processors.mts"]),
+        ] {
+            let warned: Vec<_> = plan["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|warning| warning["type"] == "empty-queue-glob")
+                .map(|warning| {
+                    assert_eq!(warning["file"], ".no-mistakes.yml");
+                    assert!(warning["line"].as_u64().unwrap() > 1);
+                    warning["message"].as_str().unwrap()
+                })
+                .collect();
+            assert_eq!(warned, expected, "{config}");
+            assert_eq!(planned_tests(&plan), tests, "{config}");
+        }
+    }
+}
+
+/// The finding is reported at a producer, so a producer in scope is enough to
+/// say that it was not judged.
+#[test]
+fn queue_file_scope_keeps_the_single_flight_note_of_a_producer_in_scope() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/queue-single-flight/module-reexport-unresolved")
+        .canonicalize()
+        .unwrap();
+    for (config, noted) in [
+        (".no-mistakes.yml", true),
+        ("producer-in-scope.yml", true),
+        ("neither-in-scope.yml", false),
+    ] {
+        let (_, stderr) = run_with_stderr(&root, &["queues", "check", "--config", config]);
+        let note = "single-flight-ordering was not judged for `shared/index.ts#sweep`";
+        assert_eq!(stderr.contains(note), noted, "{config}: {stderr}");
     }
 }

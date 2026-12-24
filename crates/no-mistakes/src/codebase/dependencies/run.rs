@@ -13,6 +13,15 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
         if diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
         }
+        if let (crate::codebase::ts_resolver::TsConfigDiagnosticKind::EmptyQueueGlob, Some(config)) =
+            (diagnostic.kind, &diagnostic.config)
+        {
+            crate::diagnostics::print_stderr(format_args!(
+                "warning: {}: {}",
+                config.display(),
+                diagnostic.detail
+            ));
+        }
         if diagnostic.kind
             == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource
         {

@@ -35,7 +35,7 @@ pub fn run(args: ImpactArgs) -> Result<ExitCode> {
     crate::invocation::commit_timeout()?;
     if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {
         for warning in &plan.warnings {
-            if warning.r#type == "dotnet-msbuild-fallback" {
+            if crate::tests::queue_globs::printed_on_stderr(warning) {
                 eprintln!("warning: {}: {}", warning.file, warning.message);
             }
         }

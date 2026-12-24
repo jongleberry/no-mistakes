@@ -23,6 +23,11 @@ on `stderr`. Install the SDK and put `dotnet` on PATH. Tests from readable
 projects remain selected, and the warning does not trigger a full-suite run or
 change the exit code.
 
+For `empty-queue-glob` in `warnings`, correct the `projects.<name>.queues` glob at
+`file` and `line`. It matches no file, so queue edges, and the tests behind them,
+can be missing or too many. `--format commands` and `--format paths` print this
+warning on `stderr`. The exit code is unchanged.
+
 A Swift or .NET test project can include helper sources. An entrypoint
 matching such a source also reaches dependent tests, including a runnable
 test defined in another part of the same partial class.

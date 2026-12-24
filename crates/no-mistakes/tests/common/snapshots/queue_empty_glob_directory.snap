@@ -28,6 +28,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "queueFile": null,
           "queueName": null,
           "sourceLine": "workers: [\"src\"]"
+        },
+        {
+          "file": "src/send.ts",
+          "job": "cancel",
+          "kind": "unmatched-producer",
+          "line": 5,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/send.ts",
+          "queueName": "jobs",
+          "sourceLine": "await jobs.add(\"cancel\", {});"
+        },
+        {
+          "file": "src/send.ts",
+          "job": "ship",
+          "kind": "invalid-job-id",
+          "line": 4,
+          "message": "custom jobId contains ':'; use '-' or '_' as the separator",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await jobs.add(\"ship\", {}, { jobId: \"a:b\" });"
+        },
+        {
+          "file": "src/worker.ts",
+          "job": "restock",
+          "kind": "unmatched-worker",
+          "line": 2,
+          "message": "static queue worker has no matching producer",
+          "queueFile": "src/send.ts",
+          "queueName": "jobs",
+          "sourceLine": "export const w = new Worker(\"jobs\", async (job) => {"
         }
       ],
       "react": [],

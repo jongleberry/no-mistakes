@@ -31,3 +31,22 @@ unmatched-worker jobs/src/worker.ts:4 restock
 ## workers-off.yml
 invalid-job-id api/scripts/backfill.ts:4 ship
 ## both-off.yml
+
+## unmatched.yml
+empty-glob unmatched.yml:19 -
+empty-glob unmatched.yml:24 -
+invalid-job-id api/scripts/backfill.ts:4 ship
+unmatched-producer api/scripts/backfill.ts:5 backfill
+unmatched-producer api/src/send.ts:5 cancel
+unmatched-worker jobs/src/worker.ts:4 restock
+unmatched-worker jobs/tools/worker.ts:4 audit
+## partly-unmatched.yml
+empty-glob partly-unmatched.yml:24 -
+unmatched-producer api/src/send.ts:5 cancel
+unmatched-worker jobs/src/worker.ts:4 restock
+## other-language.yml
+invalid-job-id api/scripts/backfill.ts:4 ship
+unmatched-producer api/scripts/backfill.ts:5 backfill
+unmatched-producer api/src/send.ts:5 cancel
+unmatched-worker jobs/src/worker.ts:4 restock
+unmatched-worker jobs/tools/worker.ts:4 audit

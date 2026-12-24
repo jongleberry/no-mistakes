@@ -3,16 +3,20 @@
 //! The queue report and the dependency graph both ask this type, so that
 //! `queues check`, `queues edges`, `check` and `tests plan` agree.
 
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::prefix_project_globs;
+use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::{NoMistakesConfig, QueueConfig};
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 pub(crate) use no_mistakes_rules_queues::QueueSide;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// The compiled scope of one side, the union over all projects.
 #[derive(Debug, Clone, Default)]
 enum SideScope {
-    /// No project sets the key, so nothing is narrowed.
+    /// Nothing is narrowed: no project sets the key, or no glob selects a
+    /// TypeScript or JavaScript file.
     #[default]
     All,
     /// The key is set and every list is empty.
@@ -21,7 +25,12 @@ enum SideScope {
 }
 
 impl SideScope {
-    fn new(config: &NoMistakesConfig, key: fn(&QueueConfig) -> Option<&[String]>) -> Self {
+    fn new(
+        root: &Path,
+        config: &NoMistakesConfig,
+        files: &[PathBuf],
+        key: fn(&QueueConfig) -> Option<&[String]>,
+    ) -> Self {
         let mut configured = false;
         let mut globs = Vec::new();
         for project in config.projects.values() {
@@ -33,9 +42,16 @@ impl SideScope {
         match (configured, globs.is_empty()) {
             (false, _) => Self::All,
             (true, true) => Self::Off,
-            // A glob that does not compile leaves the side unnarrowed, so that
-            // a typo never hides findings.
-            (true, false) => compile(&globs).map_or(Self::All, Self::Globs),
+            // A typo must never hide findings, edges or tests. So globs that do
+            // not compile, or that select no such file, narrow nothing. The
+            // latter also covers globs written for another language's queues.
+            (true, false) => compile(&globs)
+                .filter(|globs| {
+                    files.iter().any(|file| {
+                        is_indexable(file) && globs.is_match(relative_slash_path(root, file))
+                    })
+                })
+                .map_or(Self::All, Self::Globs),
         }
     }
 
@@ -69,10 +85,25 @@ pub(crate) struct QueueFileScope {
 }
 
 impl QueueFileScope {
-    pub(crate) fn new(config: &NoMistakesConfig) -> Self {
+    /// `files` are all visible files of the request, before any `--filter`.
+    pub(crate) fn new(root: &Path, config: &NoMistakesConfig, files: &[PathBuf]) -> Self {
         Self {
-            enqueues: SideScope::new(config, |queues| queues.enqueues.as_deref()),
-            workers: SideScope::new(config, |queues| queues.workers.as_deref()),
+            enqueues: SideScope::new(root, config, files, |queues| queues.enqueues.as_deref()),
+            workers: SideScope::new(root, config, files, |queues| queues.workers.as_deref()),
+        }
+    }
+
+    /// Reads every visible file, like `empty-glob` does. The file list of a
+    /// caller can be narrower and would make a correct glob look empty.
+    pub(crate) fn from_session(
+        root: &Path,
+        config: &NoMistakesConfig,
+        session: &AnalysisSession,
+    ) -> Self {
+        if super::globs::configured(config) {
+            Self::new(root, config, &session.dataset(root).paths_for(root))
+        } else {
+            Self::new(root, config, &[])
         }
     }
 
@@ -89,10 +120,7 @@ impl QueueFileScope {
     }
 
     pub(crate) fn contains_path(&self, side: QueueSide, root: &Path, path: &Path) -> bool {
-        self.contains(
-            side,
-            &crate::codebase::ts_source::relative_slash_path(root, path),
-        )
+        self.contains(side, &relative_slash_path(root, path))
     }
 
     pub(crate) fn is_off(&self, side: QueueSide) -> bool {

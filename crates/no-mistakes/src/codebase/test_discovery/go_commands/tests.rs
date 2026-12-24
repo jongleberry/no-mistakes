@@ -95,3 +95,21 @@ fn a_module_that_the_root_go_work_leaves_out_gets_a_warning() {
     let without_go_work = discovered("go-command-folders", &mods, None, "unused/a_test.go");
     assert!(without_go_work.command_warnings.is_empty());
 }
+
+#[test]
+fn an_unreadable_go_work_is_reported_and_an_absent_one_is_not() {
+    let warning = |name| {
+        let found = discovered(name, &["app/go.mod"], None, "app/cart/a_test.go");
+        let target = &found.targets_by_path.values().next().unwrap()[0];
+        assert_eq!(target.base_command, ["go", "-C", "app", "test"]);
+        found.command_warnings.into_values().next()
+    };
+    assert_eq!(warning("go-command-folders"), None);
+    let warning = warning("go-work-invalid").unwrap();
+    assert_eq!(warning.r#type, "go-work-unreadable");
+    assert!(
+        warning.message.contains("invalid go.work"),
+        "{}",
+        warning.message
+    );
+}

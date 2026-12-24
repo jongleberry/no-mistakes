@@ -25,16 +25,13 @@ pub(super) fn expand(
     Ok(())
 }
 
-/// The modules below the root that a `go.work` lists, or nothing for a file
-/// that Go cannot read either.
-pub(crate) fn go_work_modules(text: &str) -> Option<BTreeSet<RepoPath>> {
-    let paths = use_paths(text).ok()?;
-    Some(
-        paths
-            .iter()
-            .filter_map(|raw| RepoPath::parse(raw).ok())
-            .collect(),
-    )
+/// The modules below the root that a `go.work` lists.
+pub(crate) fn go_work_modules(text: &str) -> Result<BTreeSet<RepoPath>> {
+    let paths = use_paths(text)?;
+    Ok(paths
+        .iter()
+        .filter_map(|raw| RepoPath::parse(raw).ok())
+        .collect())
 }
 
 fn use_paths(text: &str) -> Result<Vec<String>> {

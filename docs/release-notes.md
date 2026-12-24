@@ -410,7 +410,8 @@ When you upgrade:
   `go.work`. Older versions do not know `-C`.
 - Add every module to the root `go.work` if there is one. Go refuses the tests of
   a module that it leaves out, as before. `tests plan go` and `impacted-checks`
-  now give the warning `go-module-not-in-go-work` for it.
+  now give the warning `go-module-not-in-go-work` for it, and `go-work-unreadable`
+  for a `go.work` that is invalid.
 
 ## Checks that can start reporting
 

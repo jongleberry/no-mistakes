@@ -23,8 +23,9 @@ A Go command names the folder of its module, or the package's path from the root
 when a `go.work` there lists the module. It then runs from the root as printed,
 and two modules with the same package path keep a command each. The exception is
 a module that an existing root `go.work` leaves out. Go refuses its tests, so the
-plan has a warning that names the module. `tests targets go` prints the same
-commands, without that warning.
+plan has a warning that names the module. A `go.work` that cannot be read gets a
+warning with the error. `tests targets go` prints the same commands, without
+these warnings.
 
 A design system often exports every component from one barrel file. When one of
 them changes, a Vitest or Playwright plan selects the pages that import that

@@ -3,15 +3,22 @@ use crate::codebase::testing_analysis::discovered_tests::DiscoveryProjectWarning
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_invocation::RepoPath;
 use std::collections::BTreeSet;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-/// The modules that the root's `go.work` lists.
-pub(super) type GoWork = BTreeSet<RepoPath>;
+/// The modules that the root's `go.work` lists, or why it cannot be read.
+pub(super) type GoWork = Result<BTreeSet<RepoPath>, String>;
 
 /// Go uses this file whether or not the config sets `tests.go.workspace`.
 pub(super) fn read_go_work(root: &Path, sources: &SourceStore) -> Option<GoWork> {
     let path = RepoPath::resolve_os_path(root, "go.work");
-    crate::config::v2::go_work_modules(&sources.read_path(&path).ok()?)
+    match sources.read_path(&path) {
+        Err(error) if error.kind() == ErrorKind::NotFound => None,
+        Err(error) => Some(Err(error.to_string())),
+        Ok(text) => {
+            Some(crate::config::v2::go_work_modules(&text).map_err(|error| format!("{error:#}")))
+        }
+    }
 }
 
 /// Make every Go command run from `root`.
@@ -31,18 +38,23 @@ pub(super) fn run_from_root(
         .filter(|path| path.file_name().is_some_and(|name| name == "go.mod"))
         .filter_map(|path| folder_of(root, path))
         .collect();
+    let listed = go_work.and_then(|go_work| go_work.as_ref().ok());
     for (path, targets) in &mut discovered.targets_by_path {
         let Some(package) = folder_of(root, path) else {
             continue;
         };
+        if let Some(Err(error)) = go_work {
+            let warning = unread(error);
+            discovered.command_warnings.insert(path.clone(), warning);
+        }
         for target in &mut *targets {
             let module = owner(&package, &modules, target.config.as_deref())
-                .filter(|module| !go_work.is_some_and(|listed| listed.contains(module)));
+                .filter(|module| !listed.is_some_and(|listed| listed.contains(module)));
             let Some(module) = module else {
                 continue;
             };
             run_in(target, &module, &package);
-            if go_work.is_some() {
+            if listed.is_some() {
                 let warning = not_listed(&module);
                 discovered.command_warnings.insert(path.clone(), warning);
             }
@@ -60,6 +72,17 @@ fn not_listed(module: &RepoPath) -> DiscoveryProjectWarning {
             "the root `go.work` does not list the module `{}`, so Go refuses the test command of \
              its packages; add a `use` entry for it, or set `GOWORK=off` when you run the command",
             module.display_or_dot()
+        ),
+    }
+}
+
+fn unread(error: &str) -> DiscoveryProjectWarning {
+    DiscoveryProjectWarning {
+        r#type: "go-work-unreadable".into(),
+        file: "go.work".into(),
+        message: format!(
+            "the root `go.work` cannot be read ({error}), and Go refuses every command while the \
+             file is invalid; fix it, or set `GOWORK=off` when you run the command"
         ),
     }
 }

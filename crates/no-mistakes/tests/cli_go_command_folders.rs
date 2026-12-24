@@ -145,6 +145,25 @@ fn go_work_counts_without_a_config_file() {
 }
 
 #[test]
+fn a_go_work_that_cannot_be_parsed_gets_a_plan_warning() {
+    let root = fixture("go-work-invalid");
+    let root = root.to_str().unwrap();
+    let args = ["tests", "plan", "go", "--root", root, "--changed-file"];
+    let output = run(&[
+        &args[..],
+        &["app/cart/cart_test.go", "--format", "commands"],
+    ]
+    .concat());
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(stdout(&output).trim(), "go -C app test ./cart");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("warning: go.work: the root `go.work` cannot be read (invalid go.work"),
+        "{stderr}"
+    );
+}
+
+#[test]
 fn plain_commands_print_the_go_work_warning_on_stderr() {
     let root = fixture("go-work-gap");
     let root = root.to_str().unwrap();

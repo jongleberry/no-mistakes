@@ -24,14 +24,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 3,
           "message": "stale baseline entry for docs/install.md: the file is within the structure budget; remove the entry",
           "rule": "markdown-structure-budget",
-          "sourceLine": "\"docs/install.md\": { \"tables\": 3, \"mermaid\": 0 },"
+          "sourceLine": "\"docs/install.md\": { \"tables\": 3, \"mermaid\": 0 },",
+          "target": "stale-baseline"
         },
         {
           "file": "budget.json",
           "line": 4,
           "message": "stale baseline entry for docs/removed.md: the file is deleted or excluded; remove the entry",
           "rule": "markdown-structure-budget",
-          "sourceLine": "\"docs/removed.md\": { \"tables\": 3, \"mermaid\": 0 }"
+          "sourceLine": "\"docs/removed.md\": { \"tables\": 3, \"mermaid\": 0 }",
+          "target": "stale-baseline"
         },
         {
           "file": "complexity.json",
@@ -70,14 +72,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 3,
           "message": "stale baseline entry for docs/install.md: the file is reachable; remove the entry",
           "rule": "markdown-reachability",
-          "sourceLine": "\"docs/install.md\": { \"state\": \"unreachable\" },"
+          "sourceLine": "\"docs/install.md\": { \"state\": \"unreachable\" },",
+          "target": "stale-baseline"
         },
         {
           "file": "reachability.json",
           "line": 4,
           "message": "stale baseline entry for docs/removed.md: the file is deleted or excluded; remove the entry",
           "rule": "markdown-reachability",
-          "sourceLine": "\"docs/removed.md\": { \"state\": \"unreachable\" }"
+          "sourceLine": "\"docs/removed.md\": { \"state\": \"unreachable\" }",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []

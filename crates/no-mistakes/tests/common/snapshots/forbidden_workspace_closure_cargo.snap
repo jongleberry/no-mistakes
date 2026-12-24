@@ -28,7 +28,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "incomplete Cargo closure for worker: ambiguous Cargo.lock record for http-client",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: worker: ambiguous Cargo.lock record for http-client"
         }
       ],
       "warnings": []
@@ -70,7 +71,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 11,
           "message": "forbidden-workspace-closure: remove stale normal permission for helper -> web-api",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "helper: { normal: [web-api] }"
+          "sourceLine": "helper: { normal: [web-api] }",
+          "target": "stale normal permission: helper -> web-api"
         },
         {
           "file": "helper/Cargo.toml",
@@ -86,14 +88,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "helper has an unapproved direct build workspace dependency on web-api.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "unapproved build dependency: web-api"
         },
         {
           "file": "web-api/Cargo.toml",
           "line": 1,
           "message": "Unclassified Cargo member 'web-api'. Add an allow entry.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "unclassified member"
         }
       ],
       "warnings": []
@@ -289,7 +293,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "incomplete Cargo closure for worker: resolve helper -> http-client with an up-to-date Cargo.lock",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: worker: resolve helper -> http-client with an up-to-date Cargo.lock"
         }
       ],
       "warnings": []
@@ -375,7 +380,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "incomplete Cargo closure for worker: expected one locked version of helper from worker",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: worker: expected one locked version of helper from worker"
         }
       ],
       "warnings": []
@@ -395,7 +401,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "incomplete Cargo closure for worker: unresolved path dependency worker -> helper",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: worker: unresolved path dependency worker -> helper"
         }
       ],
       "warnings": []
@@ -461,7 +468,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 12,
           "message": "forbidden-workspace-closure: remove stale Cargo permissions for obsolete",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "obsolete: {}"
+          "sourceLine": "obsolete: {}",
+          "target": "stale permissions: obsolete"
         },
         {
           "file": "helper/Cargo.toml",
@@ -499,7 +507,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "incomplete Cargo closure for worker: unresolved path dependency worker -> helper",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: worker: unresolved path dependency worker -> helper"
         }
       ],
       "warnings": []
@@ -519,7 +528,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "incomplete Cargo closure for worker: expected one locked version of http-client from helper",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: worker: expected one locked version of http-client from helper"
         }
       ],
       "warnings": []

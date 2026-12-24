@@ -1,5 +1,5 @@
-//! Metric baseline rows whose file is gone. A run without a complete inventory or the Git index
-//! proves nothing.
+//! Metric baseline rows whose file is gone. An incomplete inventory proves nothing, so such a run
+//! reports none. Without Git the index is empty, and every file missing from disk is gone.
 
 use super::{ConfigAnchor, MissingFiles, RuleFinding};
 use crate::codebase::analysis_session::AnalysisSession;

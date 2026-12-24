@@ -6,6 +6,7 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+mod audit;
 mod closure;
 mod edges;
 mod git;
@@ -102,12 +103,15 @@ fn run(
         .map_err(|e| anyhow!(e))?;
     let starts = closure::validated_roots(&workspace, policy, input, out);
     if !out.is_empty() {
-        audit(root, &workspace, policy, input, out);
+        audit::audit(root, &workspace, policy, input, out);
         return Ok(());
     }
     if workspace.lock.is_none() {
-        out.push(scan::config_finding(input.anchor, input.anchor.option_line("cargo"),
-            "incomplete Cargo closure: unreadable Cargo config"));
+        out.push(scan::config_finding(
+            input.anchor,
+            input.anchor.option_line("cargo"),
+            "incomplete Cargo closure: unreadable Cargo config",
+        ));
     }
     let forbidden = scan::build_globset(&opts.forbidden)?;
     for (start, member) in starts {
@@ -116,6 +120,7 @@ fn run(
             out.push(finding(
                 root,
                 &member.path,
+                format!("incomplete closure: {start}: {error}"),
                 format!("incomplete Cargo closure for {start}: {error}"),
             ));
         }
@@ -123,78 +128,20 @@ fn run(
         Traversal::new(root, &nodes, &names, &forbidden, input.source_filter, None)
             .collect_findings_for_package(start, out);
     }
-    audit(root, &workspace, policy, input, out);
+    audit::audit(root, &workspace, policy, input, out);
     Ok(())
 }
 
-fn finding(root: &Path, path: &Path, message: String) -> RuleFinding {
+/// One manifest can have a finding for each dependency, all on line 1, so `about` names it.
+fn finding(root: &Path, path: &Path, about: String, message: String) -> RuleFinding {
     RuleFinding {
         rule: RULE_ID.into(),
         file: relative_slash_path(root, path),
         line: 1,
         message,
         import: None,
-        target: None,
+        target: Some(about),
         causes: vec![],
         uncovered_lines: vec![],
     }
-}
-
-fn audit(
-    root: &Path,
-    ws: &manifest::Workspace,
-    policy: &Policy,
-    input: &scan::ScanInput<'_>,
-    out: &mut Vec<RuleFinding>,
-) {
-    let mut stale = Vec::new();
-    for (name, member) in &ws.members {
-        if !input.source_filter.is_match(&member.path) {
-            continue;
-        }
-        let Some(allow) = policy.allow.get(name) else {
-            if policy.require_classification {
-                out.push(finding(
-                    root,
-                    &member.path,
-                    format!("Unclassified Cargo member '{name}'. Add an allow entry."),
-                ));
-            }
-            continue;
-        };
-        let mut report = |message| out.push(finding(root, &member.path, message));
-        for (kind, allowed) in [
-            ("normal", &allow.normal),
-            ("build", &allow.build),
-            ("dev", &allow.dev),
-        ] {
-            let actual: Names = member
-                .edges
-                .iter()
-                .filter(|e| e.kind == kind && ws.local(e))
-                .map(|e| e.name.clone())
-                .collect();
-            for dep in actual.difference(allowed) {
-                report(format!(
-                    "{name} has an unapproved direct {kind} workspace dependency on {dep}."
-                ));
-            }
-            if policy.check_stale {
-                stale.extend(allowed.difference(&actual).map(|dep| {
-                    let line = input.anchor.nested_value_line(&["cargo", "allow", name, kind], dep);
-                    scan::config_finding(input.anchor, line, &format!("remove stale {kind} permission for {name} -> {dep}"))
-                }));
-            }
-        }
-    }
-    if policy.check_stale {
-        for name in policy.allow.keys().filter(|n| !ws.members.contains_key(*n)) {
-            out.push(scan::config_finding(
-                input.anchor,
-                input.anchor.nested_key_line(&["cargo", "allow", name]),
-                &format!("remove stale Cargo permissions for {name}"),
-            ));
-        }
-    }
-    out.append(&mut stale);
 }

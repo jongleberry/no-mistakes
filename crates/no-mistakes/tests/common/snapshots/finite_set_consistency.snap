@@ -98,7 +98,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "src/names.ts: file uses the .ts extension, which scope `src` bans; use an extension other than .ts, or add the file to `allowlist`",
           "rule": "file-extension-policy",
-          "sourceLine": "export type Names = 'widget';"
+          "sourceLine": "export type Names = 'widget';",
+          "target": ".ts"
         }
       ],
       "warnings": [
@@ -127,7 +128,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "src/names.ts: file uses the .ts extension, which scope `src` bans; use an extension other than .ts, or add the file to `allowlist`",
           "rule": "file-extension-policy",
-          "sourceLine": "export type Names = 'widget';"
+          "sourceLine": "export type Names = 'widget';",
+          "target": ".ts"
         }
       ],
       "warnings": [

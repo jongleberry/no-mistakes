@@ -16,7 +16,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "job inventory mismatch: .github/workflows/ci.yml: expected build, test, got build; if the workflow is right, update its `jobInventory` entry, otherwise restore its jobs",
           "rule": "workflow-topology-policy",
-          "sourceLine": "name: CI"
+          "sourceLine": "name: CI",
+          "target": "job inventory mismatch: .github/workflows/ci.yml: expected build, test, got build"
         },
         {
           "file": ".github/workflows/ci.yml",
@@ -63,7 +64,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "scripts/build.cjs: file uses the .cjs extension, which scope `scripts` bans; use an extension other than .cjs, .js, or add the file to `allowlist`",
           "rule": "file-extension-policy",
-          "sourceLine": "module.exports = {};"
+          "sourceLine": "module.exports = {};",
+          "target": ".cjs"
         },
         {
           "file": "src/domain/a.ts",

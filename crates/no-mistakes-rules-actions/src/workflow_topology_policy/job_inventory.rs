@@ -31,13 +31,16 @@ pub(super) fn inventory(
                     && (availability.inventory_known(path)
                         || got.iter().any(|key| expected.binary_search(key).is_err()))
                 {
-                    findings.push(finding(
+                    let mismatch = finding(
                         path,
                         format!(
-                            "job inventory mismatch: {path}: expected {}, got {}; if the workflow is right, update its `jobInventory` entry, otherwise restore its jobs",
+                            "job inventory mismatch: {path}: expected {}, got {}",
                             expected.join(", "),
                             got.join(", ")
                         ),
+                    );
+                    findings.push(mismatch.with_advice(
+                        "; if the workflow is right, update its `jobInventory` entry, otherwise restore its jobs",
                     ));
                 }
             }
@@ -48,7 +51,8 @@ pub(super) fn inventory(
             findings.push(entry_finding(
                 "jobInventory",
                 path,
-                format!("workflow inventory stale: {path}; no such workflow, so remove its jobInventory entry"),
+                format!("workflow inventory stale: {path}"),
+                "; no such workflow, so remove its jobInventory entry",
             ));
         }
     }

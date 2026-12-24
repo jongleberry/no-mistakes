@@ -66,7 +66,7 @@ Set `baselineFile` to a repository-relative path such as
 `.crap-baseline.json`. An unreadable or invalid baseline produces a
 finding on that file. Evaluation continues with the configured thresholds and
 inline exceptions. The `exceptions` option uses the same `file`, `symbol`,
-`max`, and optional `reason` format. Use `countOptionalChaining: true` to count
+`max`, and optional `reason` format. `file` is a path and never a glob. Use `countOptionalChaining: true` to count
 optional chaining as a decision point, as with [complexity](complexity.md).
 
 A baseline `max` limits the CRAP score, which falls as coverage rises, so it does

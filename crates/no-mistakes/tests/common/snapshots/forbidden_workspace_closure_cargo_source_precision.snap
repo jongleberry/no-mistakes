@@ -45,7 +45,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "incomplete Cargo closure for public-precedence: expected one locked version of precedence-public from public-precedence",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: public-precedence: expected one locked version of precedence-public from public-precedence"
         }
       ],
       "warnings": []
@@ -138,7 +139,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "incomplete Cargo closure for worker: cannot prove Cargo registry 'internal' for worker -> stale; declare its index in repository Cargo configuration",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: worker: cannot prove Cargo registry 'internal' for worker -> stale; declare its index in repository Cargo configuration"
         }
       ],
       "warnings": []
@@ -178,21 +180,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 10,
           "message": "forbidden-workspace-closure: remove stale normal permission for worker -> old-helper",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "allow: { worker: { normal: [old-helper] } }"
+          "sourceLine": "allow: { worker: { normal: [old-helper] } }",
+          "target": "stale normal permission: worker -> old-helper"
         },
         {
           "file": ".no-mistakes.yml",
           "line": 9,
           "message": "forbidden-workspace-closure: Unknown Cargo feature 'missing' for package 'worker' in cargo.features. Choose a feature defined by 'worker' or remove the entry.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "features: [missing]"
+          "sourceLine": "features: [missing]",
+          "target": "unknown feature: worker/missing"
         },
         {
           "file": "worker/Cargo.toml",
           "line": 1,
           "message": "worker has an unapproved direct normal workspace dependency on helper.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "unapproved normal dependency: helper"
         }
       ],
       "warnings": []
@@ -381,28 +386,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "incomplete Cargo closure for named-missing: cannot prove Cargo registry 'undeclared' for named-missing -> unknown-named; declare its index in repository Cargo configuration",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: named-missing: cannot prove Cargo registry 'undeclared' for named-missing -> unknown-named; declare its index in repository Cargo configuration"
         },
         {
           "file": "named-other/Cargo.toml",
           "line": 1,
           "message": "incomplete Cargo closure for named-other: expected one locked version of wrong-named from named-other",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: named-other: expected one locked version of wrong-named from named-other"
         },
         {
           "file": "named-stale/Cargo.toml",
           "line": 1,
           "message": "incomplete Cargo closure for named-stale: expected one locked version of stale-named from named-stale",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: named-stale: expected one locked version of stale-named from named-stale"
         },
         {
           "file": "public-stale/Cargo.toml",
           "line": 1,
           "message": "incomplete Cargo closure for public-stale: expected one locked version of stale-public from public-stale",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: public-stale: expected one locked version of stale-public from public-stale"
         }
       ],
       "warnings": []
@@ -431,7 +440,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "incomplete Cargo closure for worker: expected one locked version of stale from worker",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: worker: expected one locked version of stale from worker"
         }
       ],
       "warnings": []
@@ -460,21 +470,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "incomplete Cargo closure for public-stale: expected one locked version of stale-patch from public-stale",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: public-stale: expected one locked version of stale-patch from public-stale"
         },
         {
           "file": "public-unknown/Cargo.toml",
           "line": 1,
           "message": "incomplete Cargo closure for public-unknown: expected one locked version of unknown-patch from public-unknown",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: public-unknown: expected one locked version of unknown-patch from public-unknown"
         },
         {
           "file": "public-version/Cargo.toml",
           "line": 1,
           "message": "incomplete Cargo closure for public-version: expected one locked version of versioned-patch from public-version",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: public-version: expected one locked version of versioned-patch from public-version"
         }
       ],
       "warnings": []
@@ -503,7 +516,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "incomplete Cargo closure for public-precedence: expected one locked version of precedence-public from public-precedence",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: public-precedence: expected one locked version of precedence-public from public-precedence"
         }
       ],
       "warnings": []
@@ -532,7 +546,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "incomplete Cargo closure for ambiguous-patch: expected one locked version of ambiguous-public from ambiguous-patch",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]"
+          "sourceLine": "[package]",
+          "target": "incomplete closure: ambiguous-patch: expected one locked version of ambiguous-public from ambiguous-patch"
         }
       ],
       "warnings": []

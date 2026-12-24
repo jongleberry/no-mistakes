@@ -2,7 +2,6 @@ use super::TsFactContext;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::ts_resolver::{TsConfig, TsConfigCatalog};
-use crate::fx::PathSet;
 use oxc_ast::ast::Program;
 use std::any::Any;
 use std::path::{Path, PathBuf};
@@ -25,7 +24,7 @@ pub(crate) struct ServerRouteClientBoundaryFacts {
 
 type ComponentExtractor =
     fn(&Path, &str, &Program<'_>, &TsFactContext) -> Arc<Vec<component::ComponentFacts>>;
-type UsageExtractor = fn(&Path, &str, &Program<'_>, Option<&PathSet>) -> usages::UsageFileFacts;
+type UsageExtractor = fn(&Path, &str, &Program<'_>) -> usages::UsageFileFacts;
 type ServerRouteExtractor = fn(&Path, &str, &Program<'_>) -> server::FileFacts;
 type ServerRouteProjector = fn(
     &Path,

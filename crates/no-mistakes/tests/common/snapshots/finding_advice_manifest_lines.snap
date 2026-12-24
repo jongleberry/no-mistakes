@@ -32,7 +32,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 6,
           "message": "apps/shop/package.json: unused nested workspace entries: ../../packages/b, ../../packages/c",
           "rule": "package-json-nested-workspace-coverage",
-          "sourceLine": "\"../../packages/b\","
+          "sourceLine": "\"../../packages/b\",",
+          "target": "unused nested workspace entries: ../../packages/b, ../../packages/c"
         },
         {
           "file": "config/paths.yml",

@@ -25,8 +25,9 @@ pub(super) fn lint_reusable_workflows(topology: &WorkflowTopology) -> Vec<Locate
         .map(|workflow| {
             let mut finding = workflow_finding(
                 &workflow.path,
-                "forbidden workflow-level concurrency on a reusable workflow. Declare concurrency on the caller or on individual jobs.".to_string(),
-            );
+                "forbidden workflow-level concurrency on a reusable workflow".to_string(),
+            )
+            .with_advice(". Declare concurrency on the caller or on individual jobs.");
             finding.path = ConfigPath::default().key("concurrency");
             finding
         })
@@ -59,7 +60,8 @@ pub(super) fn lint(
             findings.push(entry_finding(
                 "concurrencyPolicy",
                 id,
-                format!("concurrency intent stale: {id}; nothing with this id declares concurrency, so remove its concurrencyPolicy entry"),
+                format!("concurrency intent stale: {id}"),
+                "; nothing with this id declares concurrency, so remove its concurrencyPolicy entry",
             ));
         }
     }

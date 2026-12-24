@@ -4,8 +4,9 @@ use crate::workflow_topology_policy::entry_finding;
 const OPTION: &str = "unlockedWorkflowReasons";
 
 fn stale(path: &str, why: &str) -> LocatedFinding {
-    let message = format!("unlocked reason stale: {path}; {why}, so remove its {OPTION} entry");
-    entry_finding(OPTION, path, message)
+    let fact = format!("unlocked reason stale: {path}");
+    let advice = format!("; {why}, so remove its {OPTION} entry");
+    entry_finding(OPTION, path, fact, &advice)
 }
 
 pub(super) fn unlocked(
@@ -55,10 +56,8 @@ pub(super) fn unlocked(
             findings.push(entry_finding(
                 OPTION,
                 &workflow.path,
-                format!(
-                    "unlocked reason empty: {}; write why the workflow needs no lock",
-                    workflow.path
-                ),
+                format!("unlocked reason empty: {}", workflow.path),
+                "; write why the workflow needs no lock",
             ));
         }
     }

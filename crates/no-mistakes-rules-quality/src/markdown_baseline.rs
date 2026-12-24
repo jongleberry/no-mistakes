@@ -73,7 +73,7 @@ impl<Row> Baseline<'_, Row> {
             line,
             message: format!("stale baseline entry for {markdown_file}: {problem}"),
             import: None,
-            target: None,
+            target: Some("stale-baseline".to_string()),
         }
     }
 }

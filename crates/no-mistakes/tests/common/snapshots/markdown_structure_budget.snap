@@ -16,7 +16,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry for doc.md: the file now has 3 tables and 0 Mermaid blocks; reduce them and remove the entry, or correct its counts",
           "rule": "markdown-structure-budget",
-          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0}}"
+          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -48,7 +49,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry for doc.md: the file is deleted or excluded; remove the entry",
           "rule": "markdown-structure-budget",
-          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0}}"
+          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -68,7 +70,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry for doc.md: the file is within the structure budget; remove the entry",
           "rule": "markdown-structure-budget",
-          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0}}"
+          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -108,7 +111,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry for control.md: the file now has 3 tables and 0 Mermaid blocks; reduce them and remove the entry, or correct its counts",
           "rule": "markdown-structure-budget",
-          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0},\"control.md\":{\"tables\":2,\"mermaid\":0}}"
+          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0},\"control.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -128,7 +132,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry for ../external-project/stale.md: the file is deleted or excluded; remove the entry",
           "rule": "markdown-structure-budget",
-          "sourceLine": "{\"stale.md\":{\"tables\":2,\"mermaid\":0}}"
+          "sourceLine": "{\"stale.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []

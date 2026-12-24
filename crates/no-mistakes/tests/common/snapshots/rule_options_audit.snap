@@ -580,7 +580,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "rename to proxy.ts",
           "rule": "banned-renamed-files",
-          "sourceLine": "export {};"
+          "sourceLine": "export {};",
+          "target": "middleware"
         }
       ],
       "warnings": []
@@ -600,7 +601,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "rename to proxy.ts",
           "rule": "banned-renamed-files",
-          "sourceLine": "export {};"
+          "sourceLine": "export {};",
+          "target": "middleware"
         }
       ],
       "warnings": []
@@ -620,14 +622,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "remove legacy",
           "rule": "banned-renamed-files",
-          "sourceLine": "export {};"
+          "sourceLine": "export {};",
+          "target": "legacy"
         },
         {
           "file": "web/middleware.ts",
           "line": 1,
           "message": "rename to proxy.ts",
           "rule": "banned-renamed-files",
-          "sourceLine": "export {};"
+          "sourceLine": "export {};",
+          "target": "middleware"
         }
       ],
       "warnings": []
@@ -647,7 +651,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "rename to proxy.ts",
           "rule": "banned-renamed-files",
-          "sourceLine": "export {};"
+          "sourceLine": "export {};",
+          "target": "middleware"
         }
       ],
       "warnings": []

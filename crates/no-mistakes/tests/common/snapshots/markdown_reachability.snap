@@ -28,7 +28,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry for deep.md: the file is deleted or excluded; remove the entry",
           "rule": "markdown-reachability",
-          "sourceLine": "{\"deep.md\":{\"state\":\"depth\",\"depth\":2}}"
+          "sourceLine": "{\"deep.md\":{\"state\":\"depth\",\"depth\":2}}",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -48,7 +49,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry for deep.md: the entry does not match the current state, depth 2; link the file from an index and remove the entry, or correct it",
           "rule": "markdown-reachability",
-          "sourceLine": "{\"deep.md\":{\"state\":\"unreachable\"}}"
+          "sourceLine": "{\"deep.md\":{\"state\":\"unreachable\"}}",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -68,7 +70,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry for CLAUDE.md: the file is deleted or excluded; remove the entry",
           "rule": "markdown-reachability",
-          "sourceLine": "{\"CLAUDE.md\":{\"state\":\"unreachable\"}}"
+          "sourceLine": "{\"CLAUDE.md\":{\"state\":\"unreachable\"}}",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -263,7 +266,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry for ../external-project/stale.md: the file is deleted or excluded; remove the entry",
           "rule": "markdown-reachability",
-          "sourceLine": "{\"stale.md\":{\"state\":\"unreachable\"}}"
+          "sourceLine": "{\"stale.md\":{\"state\":\"unreachable\"}}",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -513,7 +517,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry for domain/guide.md: the file is reachable; remove the entry",
           "rule": "markdown-reachability",
-          "sourceLine": "{ \"domain/guide.md\": { \"state\": \"depth\", \"depth\": 2 }, \"domain/deeper/deep.md\": { \"state\": \"depth\", \"depth\": 4 } }"
+          "sourceLine": "{ \"domain/guide.md\": { \"state\": \"depth\", \"depth\": 2 }, \"domain/deeper/deep.md\": { \"state\": \"depth\", \"depth\": 4 } }",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []

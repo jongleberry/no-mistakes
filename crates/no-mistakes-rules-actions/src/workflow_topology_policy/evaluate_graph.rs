@@ -147,7 +147,8 @@ fn callers(
             findings.push(entry_finding(
                 "exactCallerJobs",
                 path,
-                format!("caller allowlist stale: {path}; it is not a reusable workflow, so remove its exactCallerJobs entry"),
+                format!("caller allowlist stale: {path}"),
+                "; it is not a reusable workflow, so remove its exactCallerJobs entry",
             ));
         }
     }

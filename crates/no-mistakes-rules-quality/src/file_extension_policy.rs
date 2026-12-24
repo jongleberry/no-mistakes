@@ -33,7 +33,7 @@ pub fn escaping_scope_findings(opts: &Options, config_file: &str) -> Vec<RuleFin
                 line: 1,
                 message: format!("{display}: configured root escapes the repository"),
                 import: None,
-                target: None,
+                target: Some(display.to_string()),
             }
         })
         .collect()
@@ -87,7 +87,7 @@ pub fn check_file(
                     scope.banned_extensions.join(", ")
                 ),
                 import: None,
-                target: None,
+                target: Some(ext.to_string()),
             }];
         }
     }

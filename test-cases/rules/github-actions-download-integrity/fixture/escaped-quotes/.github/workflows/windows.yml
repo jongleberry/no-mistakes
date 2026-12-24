@@ -1,0 +1,30 @@
+on: push
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: path ending in a backslash
+        run: |
+          mkdir "C:\tools\"
+          curl -fsSLo a.tar https://downloads.example.com/windows-path.tar
+          tar -xf a.tar -C "C:\tools\"
+      - name: pwsh variable path
+        shell: pwsh
+        run: |
+          curl -fsSLo "$env:TEMP\" https://downloads.example.com/windows-pwsh.tar
+      - name: cmd change of directory
+        shell: cmd
+        run: |
+          cd "C:\tools\"
+          curl -fsSLO https://downloads.example.com/windows-cmd.tar
+      - name: the same path in Bash
+        shell: bash
+        run: |
+          mkdir "C:\tools\"
+          curl -fsSLo a.tar https://downloads.example.com/windows-bash.tar
+          tar -xf a.tar -C "C:\tools\"
+      - name: clean path ending in a backslash
+        run: |
+          mkdir "C:\tools\"
+          curl -fsSLo a.tar https://downloads.example.com/windows-clean.tar
+          sha256sum -c a.tar.sha256

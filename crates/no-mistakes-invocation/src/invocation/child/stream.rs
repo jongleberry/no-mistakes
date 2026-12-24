@@ -14,7 +14,6 @@ use reading::{read_bounded, read_chunks};
 use std::io::Read;
 use std::process::{Command, ExitStatus, Stdio};
 use std::sync::mpsc;
-use wait_timeout::ChildExt;
 
 #[path = "stream/drain.rs"]
 mod drain;
@@ -71,7 +70,7 @@ pub fn stream_command_lines(
         Ok(process_tree) => process_tree,
         Err(error) => {
             let _ = child.kill();
-            let _ = child.wait_timeout(CLEANUP_TIMEOUT);
+            let _ = super::wait::wait_for(&mut child, CLEANUP_TIMEOUT);
             return Err(error);
         }
     };
@@ -84,7 +83,7 @@ pub fn stream_command_lines(
 
     if let Err(error) = drain_lines(&chunk_rx, max_line_bytes, on_line) {
         let cleanup_error = process_tree.terminate(&mut child).err();
-        let _ = child.wait_timeout(CLEANUP_TIMEOUT);
+        let _ = super::wait::wait_for(&mut child, CLEANUP_TIMEOUT);
         // Wake any sender still blocked on the now-abandoned channel so its
         // thread can observe disconnection and exit rather than hang.
         drop(chunk_rx);
@@ -106,7 +105,7 @@ pub fn stream_command_lines(
         Ok(stderr) => stderr,
         Err(error) => {
             let cleanup_error = process_tree.terminate(&mut child).err();
-            let _ = child.wait_timeout(CLEANUP_TIMEOUT);
+            let _ = super::wait::wait_for(&mut child, CLEANUP_TIMEOUT);
             return Err(fold_cleanup_error(error, cleanup_error));
         }
     };
@@ -148,7 +147,7 @@ fn terminate_and_reap(
     error: std::io::Error,
 ) -> std::io::Error {
     let cleanup_error = process_tree.terminate(child).err();
-    let _ = child.wait_timeout(CLEANUP_TIMEOUT);
+    let _ = super::wait::wait_for(child, CLEANUP_TIMEOUT);
     fold_cleanup_error(error, cleanup_error)
 }
 

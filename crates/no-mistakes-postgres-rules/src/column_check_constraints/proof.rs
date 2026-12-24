@@ -36,6 +36,18 @@ fn collect(expr: &Expr, columns: &mut BTreeSet<String>) {
         columns.extend(column(inner));
         return;
     }
+    if let Expr::Between {
+        expr,
+        negated: false,
+        low,
+        ..
+    } = expr
+    {
+        if number(low).is_some_and(|bound| bound >= 0) {
+            columns.extend(column(expr));
+        }
+        return;
+    }
     let Expr::BinaryOp { left, op, right } = expr else {
         return;
     };

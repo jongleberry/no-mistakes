@@ -5,6 +5,7 @@ rules:
       allow:
         - job: ci.yml#build
           maxMinutes: 30
+    scope: repository
   - rule: github-actions-job-timeouts
     scope: repository
     options:

@@ -5,6 +5,9 @@ use super::shell_syntax::{
 
 pub(super) const ANSI_C: char = '\u{1}';
 
+mod quoted;
+use quoted::{push_escaped, step_quoted};
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum FrameKind {
     CommandSub,
@@ -31,7 +34,7 @@ impl Frame {
     }
 }
 
-/// Walk one `$(...)`, `$((...))`, or `${...}` span.
+/// Walk one `$(...)`, `$((...))`, `${...}`, `<(...)`, or `>(...)` span.
 ///
 /// Nested command substitutions start a fresh quote and here-document context.
 /// Parameter expansions do not: bash still treats `'` as syntax inside
@@ -43,7 +46,13 @@ pub(super) fn take_expansion(
     line: &mut usize,
 ) -> (usize, bool) {
     let mut frames = Vec::new();
-    push_expansion(&mut frames, chars, &mut index, word);
+    if let Some([direction @ ('<' | '>'), '(']) = chars.get(index..index + 2) {
+        frames.push(Frame::new(')', FrameKind::CommandSub));
+        word.extend([*direction, '(']);
+        index += 2;
+    } else {
+        push_expansion(&mut frames, chars, &mut index, word);
+    }
     while index < chars.len() && !frames.is_empty() {
         let ch = chars[index];
         if ch == '\n' {
@@ -100,29 +109,6 @@ pub(super) fn take_expansion(
         index += 1;
     }
     (index, frames.is_empty())
-}
-
-fn step_quoted(
-    frames: &mut Vec<Frame>,
-    quote: char,
-    chars: &[char],
-    index: &mut usize,
-    word: &mut String,
-    line: &mut usize,
-) {
-    let ch = chars[*index];
-    if matches!(quote, '"' | ANSI_C) && ch == '\\' && *index + 1 < chars.len() {
-        push_escaped(chars, index, word, line);
-        return;
-    }
-    if quote == '"' && push_expansion(frames, chars, index, word) {
-        return;
-    }
-    if (quote == ANSI_C && ch == '\'') || (quote != ANSI_C && ch == quote) {
-        frames.last_mut().expect("active frame").quote = '\0';
-    }
-    word.push(ch);
-    *index += 1;
 }
 
 fn step_command_sub_syntax(
@@ -188,13 +174,4 @@ fn push_expansion(
         _ => return false,
     }
     true
-}
-
-fn push_escaped(chars: &[char], index: &mut usize, word: &mut String, line: &mut usize) {
-    word.push(chars[*index]);
-    word.push(chars[*index + 1]);
-    if chars[*index + 1] == '\n' {
-        *line += 1;
-    }
-    *index += 2;
 }

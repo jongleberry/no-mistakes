@@ -1,0 +1,4 @@
+{
+  "name": "@acme/app",
+  "dependencies": { "@acme/ui": "workspace:*", "react": "19.0.0" }
+}

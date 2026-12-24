@@ -28,7 +28,9 @@ Set `unused` to opt in to unused-env analysis. The check reads `${{ env.NAME }}`
 expressions, `if:` conditions with or without `${{ }}`, shell and PowerShell
 variables in `run:` blocks, `with:` input values, and tracked scripts and
 local actions invoked in the variable's scope, including the `runs.pre` and
-`runs.post` entry points of local JavaScript actions. JavaScript, Python, and
+`runs.post` entry points of local JavaScript actions. The repository files that
+`node`, `tsx` and `ts-node` preload (`--import ./x.mjs`) are read too.
+JavaScript, Python, and
 shell files are parsed for environment reads. `shell` and `working-directory`
 resolve from step to job to workflow defaults; when no shell is configured,
 the default is chosen from `runs-on` — bash on Linux and macOS, PowerShell on
@@ -52,7 +54,9 @@ in the script, a basic text or file tool that takes no settings from the
 environment (`echo`, `printf`, `cd`, `mkdir`, `cp`, `mv`, `rm`, `cat` and the
 like), or a script the check already reads. Wrappers such as `env`, `sudo`,
 `time`, `xargs`, `command` and `exec` are looked through to the program they
-start. Any other command — `gh`, `npm`, `cargo`, `aws` and any other program
+start. A `-c` script in `"…"` whose every expansion sits between escaped
+quotes, as in `sh -c "echo \"$X\""`, is read like any literal one. With an expansion outside those quotes as well,
+the script stays an unseen reader and what it visibly reads still counts. Any other command — `gh`, `npm`, `cargo`, `aws` and any other program
 that may read environment variables itself — is an unseen reader, exactly like
 a remote action: the variable is not called unused, and the unanalyzable
 policy records why, naming the command. Remote actions, reusable workflows

@@ -110,6 +110,9 @@ pub struct SqlForeignKeyMetadata {
     pub referenced_table_name: String,
     pub delete_action: Option<String>,
     pub line: usize,
+    /// Line that schema replay records for this declaration.
+    #[doc(hidden)]
+    pub replay_line: usize,
 }
 
 /// A named constraint add or `VALIDATE CONSTRAINT`.

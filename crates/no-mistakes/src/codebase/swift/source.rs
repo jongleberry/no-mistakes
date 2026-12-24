@@ -1,4 +1,5 @@
 use crate::codebase::lang_frontends::declaration_lines::unzip_declaration_records;
+use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
 
 mod aliases;
@@ -17,10 +18,12 @@ use super::SwiftFileFacts;
 pub(super) fn parse_swift_file_with_sources(
     path: &Path,
     target: Option<(String, bool)>,
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    sources: Option<&SourceStore>,
     include_invocations: bool,
 ) -> Option<SwiftFileFacts> {
-    let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
+    // Swift rejects a file that is not UTF-8. The caller records it as unread.
+    // ast-grep-ignore: no-discarded-source-read
+    let source = SourceStore::read_prepared_or_open(sources, path).ok()?;
     let code_mask = crate::codebase::rules::swift_code_mask(&source);
     let declaration_mask = crate::codebase::rules::swift_declaration_mask(&source);
     let records = extract_declarations(&declaration_mask);
@@ -53,7 +56,10 @@ pub(super) fn parse_swift_file_with_sources(
 
 pub(super) use aliases::retain_shadowed_tests;
 
-/// One parse per file: route, test-declaration and export extraction all read this tree.
+/// Source files are parsed once: route, test-declaration and export extraction
+/// all read this tree. The manifest reader also parses with it: a manifest as
+/// written, the targets of each helper call that was written out, and the whole
+/// manifest again only when something in it was written out.
 pub(super) fn parse_tree(source: &str) -> tree_sitter::Tree {
     let mut parser = tree_sitter::Parser::new();
     parser

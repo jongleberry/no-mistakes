@@ -1,0 +1,94 @@
+use super::state::ANY_MEMBER;
+use super::values::TestCall;
+use super::{Arguments, Cell, Evaluator, Site, TextId, Value, Values};
+use crate::navigation::ir::Key;
+
+impl Evaluator<'_> {
+    pub(super) fn call_test(
+        &mut self,
+        site: Site,
+        kind: TestCall,
+        test: Option<Site>,
+        arguments: &Arguments,
+    ) -> Values {
+        match kind {
+            TestCall::Skip => Values::one(Value::Undefined),
+            TestCall::Extend => {
+                let parent = Values::one(Value::Test(TestCall::Run, test));
+                self.add(Cell::Parents(site), &parent);
+                Values::one(Value::Test(TestCall::Run, Some(site)))
+            }
+            TestCall::UseOptions => {
+                for (name, value) in self.fixture_properties(arguments.get(0)) {
+                    let values = self.eval(value.0, value.1);
+                    self.add(Cell::Option(name), &values);
+                }
+                Values::one(Value::Undefined)
+            }
+            TestCall::Run => {
+                let fixtures = Arguments {
+                    given: vec![Values::one(Value::Fixtures(test, None))],
+                    missing: Values::one(Value::Unknown),
+                };
+                let values = self.call_functions(&arguments.from(0), &fixtures);
+                if let Some(test) = test {
+                    self.run_automatic_fixtures(test);
+                }
+                values
+            }
+        }
+    }
+
+    /// The fixtures or options that these objects define, also through a spread.
+    pub(super) fn fixture_properties(&mut self, objects: Values) -> Vec<(TextId, Site)> {
+        let mut objects: Vec<_> = objects.iter().collect();
+        let mut found = Vec::new();
+        let mut next = 0;
+        while let Some(&object) = objects.get(next) {
+            next += 1;
+            let Value::Object(object) = object else {
+                continue;
+            };
+            for &(key, value) in self.properties(object) {
+                let value = (object.0, value);
+                match key {
+                    Key::Named(name) => found.push((self.text_id(object.0, name), value)),
+                    Key::Computed => found.push((ANY_MEMBER, value)),
+                    Key::Spread => {
+                        for spread in self.eval(value.0, value.1).iter() {
+                            if !objects.contains(&spread) {
+                                objects.push(spread);
+                            }
+                        }
+                    }
+                    Key::Getter(_) | Key::Setter(_) => {}
+                }
+            }
+        }
+        found
+    }
+
+    pub(super) fn test_member(&self, call: TestCall, test: Option<Site>, name: TextId) -> Values {
+        Values::one(match (call, &*self.texts[name as usize]) {
+            (TestCall::Skip, _) => Value::Test(TestCall::Skip, test),
+            (TestCall::Run, "skip" | "fixme" | "afterEach" | "afterAll") => {
+                Value::Test(TestCall::Skip, test)
+            }
+            (TestCall::Run, "extend") => Value::Test(TestCall::Extend, test),
+            (TestCall::Run, "use") => Value::Test(TestCall::UseOptions, test),
+            (
+                TestCall::Run,
+                "only" | "describe" | "step" | "beforeEach" | "beforeAll" | "serial" | "parallel"
+                | "fail" | "slow",
+            ) => Value::Test(TestCall::Run, test),
+            // A package can add functions that also pass the fixtures on, such as
+            // `const { Given } = createBdd(test)`.
+            (TestCall::Run, _) if test.is_some() => {
+                let mut values = Values::one(Value::Unknown);
+                values.insert(Value::Test(TestCall::Run, test));
+                return values;
+            }
+            _ => Value::Unknown,
+        })
+    }
+}

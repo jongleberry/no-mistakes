@@ -13,6 +13,7 @@ include!("impact_types.rs");
 include!("impact_collect.rs");
 include!("impact_collect_targets.rs");
 include!("impact_collect_callers.rs");
+include!("impact_collect_module_reads.rs");
 #[path = "impact_collect_caller_helpers.rs"]
 mod impact_collect_caller_helpers;
 use impact_collect_caller_helpers::{

@@ -157,3 +157,69 @@ fn test_plan_playwright_dependency_still_triggers_for_non_test_project_file() {
     assert_eq!(plan["groups"][0]["limit"], 1);
     assert_eq!(plan["groups"][0]["remaining"], 1);
 }
+
+/// Each plan of the fixture ignores the changed tests of one other framework.
+fn assert_ignores_only_the_other_test(config: &str, plans: &[(&str, &str)]) {
+    let root = fixture("test-plan-ignore-every-framework");
+    for (framework, ignored_test) in plans {
+        for (changed, starts_suite) in [(*ignored_test, false), ("shared/prices.json", true)] {
+            let output = run(&[
+                "tests",
+                "plan",
+                framework,
+                "--root",
+                root.to_str().unwrap(),
+                "--config",
+                config,
+                "--changed-file",
+                changed,
+                "--json",
+            ]);
+
+            assert!(output.status.success(), "{framework}: {output:?}");
+            let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+            assert_eq!(
+                plan["fallback_triggered"], starts_suite,
+                "{framework}, {changed}: {plan:#}"
+            );
+        }
+    }
+}
+
+#[test]
+fn test_plan_can_ignore_the_changed_tests_of_every_framework() {
+    assert_ignores_only_the_other_test(
+        ".no-mistakes.yml",
+        &[
+            ("vitest", "python/tests/test_cart.py"),
+            ("playwright", "web/unit/cart.test.ts"),
+            ("jest", "web/e2e/cart.spec.ts"),
+            ("bun", "web/legacy/cart.test.ts"),
+            ("node", "tools/bun/cart.test.ts"),
+            ("python", "tools/node/cart.test.mjs"),
+            ("go", "dotnet/Cart.Checks/CartChecks.cs"),
+            ("cargo", "swift/Checks/CartChecks.swift"),
+            ("rails", "rust/tests/cart.rs"),
+            ("php", "go/cart_test.go"),
+            ("java", "php/tests/CartTest.php"),
+            ("kotlin", "java/src/test/java/CartTest.java"),
+            ("elixir", "kotlin/src/test/kotlin/CartTest.kt"),
+            ("dart", "elixir/test/cart_test.exs"),
+            ("swift", "dart/test/cart_test.dart"),
+            ("dotnet", "rails/spec/cart_spec.rb"),
+        ],
+    );
+}
+
+#[test]
+fn test_plan_ignores_changed_tests_that_a_runner_config_owns() {
+    assert_ignores_only_the_other_test(
+        "configs.yml",
+        &[
+            ("playwright", "web/unit/cart.test.ts"),
+            ("jest", "web/e2e/cart.spec.ts"),
+            ("bun", "web/legacy/cart.test.ts"),
+            ("node", "tools/bun/cart.test.ts"),
+        ],
+    );
+}

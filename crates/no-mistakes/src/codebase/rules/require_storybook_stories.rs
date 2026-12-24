@@ -18,7 +18,7 @@ pub use effort::configure_effort_plan;
 pub(crate) use effort::prepare_low_config;
 mod findings;
 mod prepared;
-mod runner;
+pub(in crate::codebase::rules) mod runner;
 mod selection;
 mod source_failures;
 mod suppression;
@@ -130,16 +130,21 @@ fn check_with_facts_and_catalog(
         .iter()
         .map(|path| crate::codebase::ts_resolver::normalize_path(path))
         .collect::<crate::fx::PathSet>();
-    let resolver = crate::codebase::ts_resolver::ScopedImportResolver::new_in_session(
+    let scoped = crate::codebase::ts_resolver::ScopedImportResolver::new_in_session(
         catalog,
         &visible_files,
         session,
     );
+    let workspace = session.workspace(root);
+    let fallback = crate::codebase::ts_resolver::WorkspaceFallbackResolver::new(&scoped, &workspace, &visible_files);
     runner::check_with_resolver(
         root,
         config,
         shared,
-        &resolver,
+        types::Resolvers {
+            story: &scoped,
+            component: &fallback,
+        },
         inferred_roots,
         false,
         sources,

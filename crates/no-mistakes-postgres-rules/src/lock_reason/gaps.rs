@@ -1,7 +1,16 @@
-use super::findings::matches_sql_helper;
+use super::findings::{matches_sql_helper, statement_has_lock_work};
 use super::Policy;
 use no_mistakes_postgres_engine::statements::SqlFactSite;
 use no_mistakes_postgres_engine::SqlStatementFileFacts;
+
+/// Whether judging this statement could report anything: a lock or a helper
+/// that needs a reason, or SQL that cannot be read in full.
+pub fn statement_is_judged(options: &Policy, statement: &SqlStatementFileFacts) -> bool {
+    statement.parse_failed
+        || statement_has_lock_work(options, statement)
+        || !statement.lock_inventory_unanalyzed.is_empty()
+        || unmatched_advisories(options, statement).next().is_some()
+}
 
 pub(super) fn unmatched_advisories<'a>(
     options: &'a Policy,

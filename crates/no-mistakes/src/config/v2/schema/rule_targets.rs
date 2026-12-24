@@ -25,6 +25,39 @@ fn rule_supports_playwright_test_targets(rule_id: &str) -> bool {
     )
 }
 
+/// Whether any code of `rule_id` reads the names in `tests.<runner>`. The rules
+/// listed here read a runner without taking a target from it.
+pub(crate) fn rule_reads_runner(rule_id: &str, runner: &str) -> bool {
+    match runner {
+        "vitest" => {
+            rule_supports_vitest_test_targets(rule_id)
+                || matches!(rule_id, "test-no-retries" | "playwright-no-serial")
+        }
+        "playwright" => {
+            rule_supports_playwright_test_targets(rule_id)
+                || matches!(
+                    rule_id,
+                    "forbidden-dependencies" | "required-entrypoint-reachability"
+                )
+        }
+        _ => false,
+    }
+}
+
+/// The `tests` selectors that give `rule_id` a target.
+pub(crate) fn supported_test_targets(rule_id: &str) -> Vec<&'static str> {
+    [
+        ("tests.vitest", rule_supports_vitest_test_targets(rule_id)),
+        (
+            "tests.playwright",
+            rule_supports_playwright_test_targets(rule_id),
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(selector, supported)| supported.then_some(selector))
+    .collect()
+}
+
 fn rule_supports_playwright_apps_fanout(rule_id: &str) -> bool {
     matches!(
         rule_id,

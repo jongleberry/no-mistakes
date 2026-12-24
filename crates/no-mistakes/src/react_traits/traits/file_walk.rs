@@ -1,3 +1,4 @@
+use crate::codebase::ts_source::facts::react_analysis::component::RenderedChild;
 use crate::react_traits::analyze::components::ComponentDef;
 use crate::react_traits::analyze::import_table::ImportTable;
 use crate::react_traits::analyze::jsx_children::jsx_element_child;
@@ -12,7 +13,7 @@ mod wrappers;
 use oxc_span::Span;
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub(crate) struct FileTraitHits {
     pub null_only: crate::fx::FxHashSet<Span>,
@@ -22,7 +23,7 @@ pub(crate) struct FileTraitHits {
     pub uses_context_provider: Vec<bool>,
     pub uses_suspense_jsx: Vec<bool>,
     pub has_props: Vec<bool>,
-    pub children: Vec<Vec<(PathBuf, String)>>,
+    pub(crate) children: Vec<Vec<RenderedChild>>,
 }
 
 fn within(node_span: Span, component_span: Span) -> bool {
@@ -34,7 +35,7 @@ struct FileTraitVisitor<'a> {
     returns: Option<bool>,
     spans: &'a [Span],
     hits: FileTraitHits,
-    import_table: &'a ImportTable,
+    imports: &'a ImportTable,
     local_components: &'a HashMap<String, String>,
     file_path: &'a Path,
     dynamic_names: &'a [HashSet<String>],
@@ -138,14 +139,10 @@ impl<'a> Visit<'a> for FileTraitVisitor<'a> {
     }
 
     fn visit_jsx_element(&mut self, elem: &oxc_ast::ast::JSXElement<'a>) {
-        if let Some(resolved) = jsx_element_child(
-            elem,
-            self.import_table,
-            self.local_components,
-            self.file_path,
-        ) {
+        let child = jsx_element_child(elem, self.imports, self.local_components, self.file_path);
+        if let Some(child) = child {
             for i in self.containing_indices(elem.span) {
-                self.hits.children[i].push(resolved.clone());
+                self.hits.children[i].push(child.clone());
             }
         }
         walk::walk_jsx_element(self, elem);
@@ -156,7 +153,7 @@ pub(crate) fn collect_file_trait_hits(
     program: &Program<'_>,
     defs: &[ComponentDef],
     dynamic_names: &[HashSet<String>],
-    import_table: &ImportTable,
+    imports: &ImportTable,
     file_path: &Path,
 ) -> FileTraitHits {
     crate::diagnostics::record_ast_walk();
@@ -177,7 +174,7 @@ pub(crate) fn collect_file_trait_hits(
             has_props: vec![false; n],
             children: vec![Vec::new(); n],
         },
-        import_table,
+        imports,
         local_components: &local_components,
         file_path,
         dynamic_names,

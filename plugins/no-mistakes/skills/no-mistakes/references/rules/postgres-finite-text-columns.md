@@ -180,6 +180,7 @@ suppresses findings anchored to that migration.
 For example, allow a provider-owned value set:
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - object: 'column:webhook_deliveries.event_type'
     reason: 'Values are defined by the webhook provider and change without a migration'

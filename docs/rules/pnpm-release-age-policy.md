@@ -162,6 +162,7 @@ This rule does not read `node_modules`. A source whose key does not start with
 only there is not the list this rule compares.
 
 ```yaml
+# pnpm-workspace.yaml
 include:
   "@acme/pnpm-policy":
     - minimumReleaseAgeExclude

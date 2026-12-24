@@ -12,9 +12,16 @@ if ! git fetch "$remote_url" main >/dev/null 2>&1; then
   echo "Please check your network/authentication and retry."
   exit 1
 fi
-base=$(git rev-parse --verify "FETCH_HEAD^{commit}") || exit 1
+main=$(git rev-parse --verify "FETCH_HEAD^{commit}") || exit 1
 
 head=$(git rev-parse --verify HEAD) || exit 1
+# A branch may be behind main (the merge queue tests the combined result), so
+# compare with where it left main, not with main's tip.
+if ! base=$(git merge-base "$main" "$head"); then
+  echo "Error: HEAD shares no history with $remote main."
+  echo "In a shallow clone, run 'git fetch --unshallow' and retry."
+  exit 1
+fi
 clippy_scope=
 branch_seen=0
 
@@ -33,14 +40,6 @@ do
   if [ "$remote_ref" = "refs/heads/main" ]; then
     clippy_scope=--workspace
     continue
-  fi
-
-  # Check if the branch being pushed is behind the push destination's main.
-  if ! git merge-base --is-ancestor "$base" "$local_sha"; then
-    behind_count=$(git rev-list --count "$local_sha..$base") || exit 1
-    echo "Error: Branch '${remote_ref#refs/heads/}' is behind $remote main by $behind_count commit(s)."
-    echo "Please rebase onto the push destination's main before pushing."
-    exit 1
   fi
 
   # The workspace graph comes from this checkout.
@@ -77,14 +76,14 @@ echo "Running ast-grep rule tests..."
 ast-grep test --skip-snapshot-tests </dev/null &
 pid_ast_test=$!
 echo "Running ast-grep source scan..."
-ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate </dev/null &
+ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate --off=no-discarded-source-read </dev/null &
 pid_ast_scan=$!
 echo "Checking the inline fixture baseline..."
 python3 .ast-grep/check-inline-fixture-writes.py --base "$base" </dev/null &
 pid_fixtures=$!
-echo "Checking the raw path string baseline..."
+echo "Checking the violation count baselines..."
 python3 .ast-grep/check-raw-path-strings.py --base "$base" </dev/null &
-pid_raw_paths=$!
+pid_counts=$!
 
 echo "Running cargo fmt..."
 cargo fmt --all -- --check </dev/null &
@@ -125,7 +124,7 @@ pid_cspell=$!
 wait "$pid_ast_test" || fail=1
 wait "$pid_ast_scan" || fail=1
 wait "$pid_fixtures" || fail=1
-wait "$pid_raw_paths" || fail=1
+wait "$pid_counts" || fail=1
 wait "$pid_fmt" || fail=1
 if [ -n "$pid_clippy" ]; then
   wait "$pid_clippy" || fail=1

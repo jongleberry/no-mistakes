@@ -9,6 +9,9 @@ mod tests;
 #[cfg(test)]
 mod selector_tests;
 
+#[cfg(test)]
+mod module_read_tests;
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod created_require_tests;
 

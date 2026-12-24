@@ -45,7 +45,9 @@ pub fn inherited(
             acc = merge(acc, parent);
         }
     }
-    acc = merge(acc, own(&value, &dir));
+    // In `typeRoots`, but not in `types`, `${configDir}` is the entry config's folder.
+    let config_dir = stack[0].parent().unwrap_or(Path::new("")).to_path_buf();
+    acc = merge(acc, own(&value, &dir, &config_dir));
     stack.pop();
     Some(acc)
 }
@@ -57,11 +59,11 @@ fn merge(base: PartialTypes, overlay: PartialTypes) -> PartialTypes {
     }
 }
 
-fn own(value: &Value, dir: &Path) -> PartialTypes {
+fn own(value: &Value, dir: &Path, config_dir: &Path) -> PartialTypes {
     let options = value.get("compilerOptions").and_then(Value::as_object);
     PartialTypes {
         names: names(options, dir),
-        type_roots: type_roots(options, dir),
+        type_roots: type_roots(options, dir, config_dir),
     }
 }
 
@@ -85,13 +87,21 @@ fn names(
 fn type_roots(
     options: Option<&serde_json::Map<String, Value>>,
     dir: &Path,
+    config_dir: &Path,
 ) -> Option<Vec<PathBuf>> {
     match options.and_then(|options| options.get("typeRoots")) {
         Some(Value::Array(entries)) => Some(
             entries
                 .iter()
                 .filter_map(|entry| entry.as_str())
-                .map(|entry| rooted(dir, entry))
+                .map(|entry| {
+                    let entry = no_mistakes_invocation::RepoPath::expand_native_dir_placeholder(
+                        entry,
+                        "${configDir}",
+                        config_dir,
+                    );
+                    rooted(dir, &entry)
+                })
                 .collect(),
         ),
         Some(_) => Some(Vec::new()),

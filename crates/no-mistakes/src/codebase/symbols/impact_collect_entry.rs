@@ -46,6 +46,7 @@ pub fn collect_report(args: &SymbolsArgs) -> Result<SignatureImpactReport> {
                 build_plan: graph_plan,
                 graph_files: &graph_files,
                 collect_graph_facts: false,
+                covering_ownership: false,
                 framework_plan: &framework_plan,
             },
         )?;
@@ -96,6 +97,7 @@ pub fn collect_report(args: &SymbolsArgs) -> Result<SignatureImpactReport> {
             import_resolution_cache: None,
             dotnet_facts: None,
             swift_facts: None,
+            swift_reverse_seeds: None,
             visible_paths: Some(&visible_paths),
         },
         std::sync::Arc::clone(&session),

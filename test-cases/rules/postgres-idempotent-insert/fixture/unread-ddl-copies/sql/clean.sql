@@ -1,0 +1,11 @@
+INSERT INTO orders (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;
+INSERT INTO orders_archive (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;
+INSERT INTO orders_archive_old (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;
+INSERT INTO orders_import (batch_id, id, note) VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;
+INSERT INTO urgent_orders (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;
+INSERT INTO events_new (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;
+INSERT INTO events_old (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;
+INSERT INTO labels_archive (id, color) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET color = EXCLUDED.color;
+INSERT INTO urgent_labels (id, color) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET color = EXCLUDED.color;
+INSERT INTO labels_plain (id, title, slug) VALUES ($1, $2, $3) ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title;
+INSERT INTO late_copy (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;

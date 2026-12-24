@@ -77,6 +77,14 @@ impl Emitter<'_> {
                 let item = self.make(file, site.line, &body, callee, "unanalyzable");
                 self.diagnostics.unanalyzable(self.policy, item);
             }
+            SiteKind::UnprovenAcquisition => {
+                let body = format!(
+                    "Could not prove which {driver} pool `{}` acquires from, so its checkout is not tracked",
+                    site.callee
+                );
+                let item = self.make(file, site.line, &body, callee, "unanalyzable");
+                self.diagnostics.unanalyzable(self.policy, item);
+            }
             SiteKind::HeldPoolQuery => {
                 let body = format!(
                     "Reuse the held {driver} connection to avoid waiting for a second connection from the same pool"

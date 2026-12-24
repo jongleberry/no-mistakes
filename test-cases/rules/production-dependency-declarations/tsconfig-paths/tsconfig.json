@@ -1,0 +1,6 @@
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "paths": { "@acme/tokens": ["./packages/tokens/src/index.ts"] }
+  }
+}

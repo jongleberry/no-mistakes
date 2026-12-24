@@ -54,7 +54,9 @@ A receiver produced only by an unrecognized constructor, factory, or method is
 kept when its evidence matches `executorFactoryNames` or `executorTypeNames`,
 or when a proven driver annotation establishes it; unrelated factory-produced
 receivers are not treated as PostgreSQL. An explicit null Npgsql transaction
-leaves a proven connection usable.
+leaves a proven connection usable. C# SQL is judged as Npgsql sends it, so the
+named parameters `@name` and `:name` count as bound values and a key match stays
+a key match.
 
 The [check baseline](configuration/baseline-ratchet.md) tracks PostgreSQL
 analysis gaps from configured SQL files and TypeScript, JavaScript, Rust SQLx,
@@ -179,7 +181,8 @@ produce scoped aggregate-check warnings; see
 Playwright plans can trace static calls on
 [configured HTTP client imports](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md#http-client-helpers)
 from Next.js pages to TypeScript or JavaScript server routes and their
-imported services.
+imported services. The CLI and Node plans also link a spec to the pages it opens
+through [page objects, fixtures and helpers](graph-edges.md#examples-and-counterexamples).
 
 The ESLint plugin provides opt-in, file-local test hygiene checks for
 [config-mirror assertions](eslint-rules/test-no-config-mirror-assertion.md),
@@ -684,7 +687,8 @@ these edges. Do not reuse queue virtual nodes or `--relationship queue`.
 Rust v1 is a language frontend for configured `tests.rust.packages`: `use
 crate/super/self` and `pub` declarations emit `rust-use` / `rust-mod` edges.
 Names lead through re-exports, globs and included fragments to the declaring
-file, see [Rust names](graph-edges.md#rust-names).
+file, see [Rust names](graph-edges.md#rust-names). Cargo test plans also emit
+`rust-reexport`, to each file with an import on the way to what a path names.
 `#[path]` mods emit `rust-mod`. Static Cargo `path =` deps and `tests/`
 integration files emit `rust-package` from the crate root (not an n² clique).
 The existing `rust-*` filesystem rules, `--test cargo` globs, and `ci` Cargo
@@ -699,7 +703,8 @@ documented limit. The TS/JS command is the reference behavior.
 
 **Module graph.** `dependencies`, `dependents`, and `related` over typed
 edges in the canonical `DepGraph`. TS/JS uses `import`, `type-import`,
-`dynamic-import`, `conditional-dynamic-import`, `require`, `workspace`, and `package`. Swift and .NET
+`dynamic-import`, `conditional-dynamic-import`, `require`, `conditional-require`,
+`workspace`, and `package`. Swift and .NET
 already show the non-TS pattern: language-specific edge kinds behind
 `--relationship swift` or `--relationship dotnet`. `importers` stays the
 fast TS/JS-only reverse static-import scan; it does not walk language

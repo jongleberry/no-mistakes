@@ -1,0 +1,15 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          READ_IN_QUOTES: value
+          NEVER_READ_BESIDE: value
+        run: sh -c "echo \"$READ_IN_QUOTES\""
+      - env:
+          HIDDEN_BY_A_BARE_SCRIPT: value
+        run: sh -c "echo \"$HOME\" $COMMAND"
+      - env:
+          READ_BESIDE_A_BARE_SCRIPT: value
+        run: sh -c "echo \"$READ_BESIDE_A_BARE_SCRIPT\" $COMMAND"

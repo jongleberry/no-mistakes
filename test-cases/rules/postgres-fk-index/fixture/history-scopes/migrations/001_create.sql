@@ -1,0 +1,16 @@
+CREATE SCHEMA shop;
+CREATE SCHEMA archive;
+CREATE TABLE shop.orders (id uuid PRIMARY KEY);
+CREATE TABLE shop.items (id uuid PRIMARY KEY, order_id uuid REFERENCES shop.orders (id));
+CREATE TABLE archive.items (id uuid PRIMARY KEY, order_id uuid REFERENCES shop.orders (id));
+CREATE INDEX items_order_id_idx ON shop.items (order_id);
+CREATE INDEX items_order_id_idx ON archive.items (order_id);
+CREATE TABLE public.labels (id uuid PRIMARY KEY, order_id uuid REFERENCES shop.orders (id));
+CREATE INDEX labels_order_id_idx ON public.labels (order_id);
+CREATE TABLE refunds (id uuid PRIMARY KEY, order_id uuid, item_id uuid);
+ALTER TABLE refunds ADD CONSTRAINT refunds_order_fkey FOREIGN KEY (order_id) REFERENCES shop.orders (id), ADD CONSTRAINT refunds_item_fkey FOREIGN KEY (item_id) REFERENCES shop.items (id);
+CREATE INDEX refunds_order_id_idx ON refunds (order_id);
+CREATE TABLE notes (id uuid PRIMARY KEY, order_id uuid REFERENCES shop.orders (id));
+CREATE INDEX notes_order_id_idx ON notes (order_id);
+CREATE TABLE holds (id uuid PRIMARY KEY, order_id uuid REFERENCES shop.orders (id));
+CREATE INDEX holds_order_id_idx ON holds (order_id);

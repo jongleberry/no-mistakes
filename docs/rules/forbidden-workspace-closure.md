@@ -12,6 +12,12 @@ from bringing a prohibited package into its install/runtime closure.
 
 It follows configured manifest dependency types, workspace aliases, and the
 lockfile when configured, then reports a path to each forbidden package.
+A plain version range such as `^1.0.0`, `~1.2.0`, `>=1.0.0 <2.0.0`,
+`^0.9.0 || ^1.0.0` or `1.x` is a workspace edge when the version of the
+workspace package satisfies it, because npm and Yarn then link that package.
+This holds even when pnpm `linkWorkspacePackages` is off, which the rule does
+not read. A range that the version does not satisfy installs the registry copy
+and is not followed.
 `catalog:` and `catalog:<name>` follow the pnpm catalog when that entry is
 `workspace:*`, `workspace:~`, `workspace:^`, or a relative `workspace:`,
 `file:`, or `link:` path. The catalog is read from the root
@@ -106,6 +112,7 @@ A catalog entry that is only a semver range is not walked, because
 the three workspace wildcards.
 
 ```yaml
+# pnpm-workspace.yaml
 catalog:
   "@acme/domain": ^1.0.0
 ```
@@ -123,6 +130,7 @@ This rule does not read `node_modules`. A source whose key does not start with
 `./` or `../` is ignored.
 
 ```yaml
+# pnpm-workspace.yaml
 include:
   "@acme/pnpm-policy":
     - catalog

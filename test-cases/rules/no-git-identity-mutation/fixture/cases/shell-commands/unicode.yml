@@ -1,0 +1,11 @@
+name: "✅ déploiement"
+on: push
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: é ✅
+        run: |
+          echo "é ${{ github.ref_name || 'é' }} ✅"
+          bash -c "echo \"\$HOME é\"
+          git config user.name bot"

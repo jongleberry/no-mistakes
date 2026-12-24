@@ -32,7 +32,17 @@ fn load_tsconfig_with_sources(
     path: &Path,
     sources: Option<&dyn crate::source_access::SourceAccess>,
 ) -> Result<TsConfig> {
-    Ok(load_tsconfig_inner(path, &mut std::collections::HashSet::new(), sources, false)?.inner)
+    let mut config =
+        load_tsconfig_inner(path, &mut std::collections::HashSet::new(), sources, false, None)?
+            .inner;
+    // Resolvers read `paths` targets as paths. `load_tsconfig_with_path_locations`
+    // keeps them as written, for rules that quote them.
+    for (_, targets) in &mut config.paths {
+        for target in targets.iter_mut().filter(|target| target.contains(CONFIG_DIR)) {
+            *target = expand_config_dir(target, &config.dir);
+        }
+    }
+    Ok(config)
 }
 
 /// Internal result that carries whether `paths` was *explicitly defined* (even if empty)
@@ -58,6 +68,6 @@ pub struct TsConfigPathLocations {
 pub fn load_tsconfig_with_path_locations(
     path: &Path,
 ) -> Result<(TsConfig, Option<TsConfigPathLocations>)> {
-    let found = load_tsconfig_inner(path, &mut HashSet::new(), None, true)?;
+    let found = load_tsconfig_inner(path, &mut HashSet::new(), None, true, None)?;
     Ok((found.inner, found.locations))
 }

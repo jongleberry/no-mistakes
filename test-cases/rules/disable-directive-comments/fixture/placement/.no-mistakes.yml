@@ -1,0 +1,15 @@
+version: 2
+reportUnusedDisableDirectives: report
+rules:
+  - rule: complexity
+    scope: repository
+    options: { max: 1 }
+  - rule: markdown-link-display-text
+    scope: repository
+  - rule: github-actions-job-timeouts
+    scope: repository
+  - rule: postgres-no-offset
+    scope: repository
+    options: { executorNames: [], sqlInclude: ["db/**/*.sql"] }
+  - rule: playwright-unique-html-ids
+    scope: repository

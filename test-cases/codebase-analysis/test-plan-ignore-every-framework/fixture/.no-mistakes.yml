@@ -1,0 +1,86 @@
+# Each plan ignores the changed tests of one other framework, so every name
+# that `ignoreChangedTests` accepts is read once by a plan that did not ask for it.
+tests:
+  vitest: { projects: { unit: { include: ["web/unit/**/*.test.ts"] } } }
+  playwright: { projects: { e2e: { include: ["web/e2e/**/*.spec.ts"] } } }
+  jest: { projects: { legacy: { include: ["web/legacy/**/*.test.ts"] } } }
+  bun: { projects: { tools: { include: ["tools/bun/**/*.test.ts"] } } }
+  node: { projects: { scripts: { include: ["tools/node/**/*.test.mjs"] } } }
+  dotnet:
+    projects:
+      app-tests: { project: dotnet/Cart.Checks/Cart.Checks.csproj, test: true }
+  swift: { packages: ["swift"] }
+  python: { packages: ["python"] }
+  go: { modules: ["go"] }
+  rust: { packages: ["rust"] }
+  rails: { apps: ["rails"] }
+  php: { apps: ["php"] }
+  java: { packages: ["java"] }
+  kotlin: { packages: ["kotlin"] }
+  elixir: { apps: ["elixir"] }
+  dart: { packages: ["dart"] }
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      ignoreChangedTests: [python]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  playwright:
+    fullSuiteTriggers:
+      ignoreChangedTests: [vitest]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  jest:
+    fullSuiteTriggers:
+      ignoreChangedTests: [playwright]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  bun:
+    fullSuiteTriggers:
+      ignoreChangedTests: [jest]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  node:
+    fullSuiteTriggers:
+      ignoreChangedTests: [bun]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  python:
+    fullSuiteTriggers:
+      ignoreChangedTests: [node]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  go:
+    fullSuiteTriggers:
+      ignoreChangedTests: [dotnet]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  cargo:
+    fullSuiteTriggers:
+      ignoreChangedTests: [swift]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  rails:
+    fullSuiteTriggers:
+      ignoreChangedTests: [cargo]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  php:
+    fullSuiteTriggers:
+      ignoreChangedTests: [go]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  java:
+    fullSuiteTriggers:
+      ignoreChangedTests: [php]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  kotlin:
+    fullSuiteTriggers:
+      ignoreChangedTests: [java]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  elixir:
+    fullSuiteTriggers:
+      ignoreChangedTests: [kotlin]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  dart:
+    fullSuiteTriggers:
+      ignoreChangedTests: [elixir]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  swift:
+    fullSuiteTriggers:
+      ignoreChangedTests: [dart]
+      triggers: [{ name: any-change, paths: ["**/*"] }]
+  dotnet:
+    fullSuiteTriggers:
+      ignoreChangedTests: [rails]
+      triggers: [{ name: any-change, paths: ["**/*"] }]

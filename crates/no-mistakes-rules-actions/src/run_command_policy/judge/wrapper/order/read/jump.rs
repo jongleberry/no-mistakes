@@ -12,11 +12,8 @@ pub(super) fn of(command: Node<'_>, source: &str) -> Option<Runs> {
     let jump = match &source[name.byte_range()] {
         "exit" => Jump::Exit,
         "return" => Jump::Return,
-        // `exec x` replaces the shell. `exec >log` does not.
-        "exec" if !arguments.is_empty() => Jump::Exit,
-        "break" | "continue" if !matches!(arguments[..], [] | ["1"]) => {
-            return Some(Runs::AnyJump);
-        }
+        // `exec x` replaces the shell. `exec >log` and `exec {lock}>file` do not.
+        "exec" if arguments.iter().any(|word| !word.starts_with('{')) => Jump::Exit,
         "break" => Jump::Break,
         "continue" => Jump::Continue,
         "wait" => {

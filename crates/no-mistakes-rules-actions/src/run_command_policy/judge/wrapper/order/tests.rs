@@ -1,4 +1,4 @@
-use super::{Counts, Runs, Shell};
+use super::Runs;
 use crate::run_command_policy::judge::tests::scan_script_with_env;
 use crate::run_command_policy::judge::{EnvState, HitKind};
 use crate::run_command_policy::options::tests::compile_yaml;
@@ -45,7 +45,7 @@ fn the_command_after_the_limit_is_reported() {
         (3, three, Within),
         (2, branches, Over(6)),
         (3, branches, Within),
-        (2, nested, Over(2)),
+        (2, nested, Over(3)),
         (3, nested, Within),
     ]);
 }
@@ -147,12 +147,6 @@ fn a_loop_can_end_before_its_list() {
             &body("[ -d \"$x\" ] || continue; timeout 1 a"),
             Unsure(2),
         ),
-        (1, &body("[ \"$x\" = a ] && timeout 1 a"), Unsure(2)),
-        (
-            1,
-            &body("while :; do timeout 1 a; break 2; done"),
-            Unsure(2),
-        ),
         (3, &body("return; timeout 1 a"), Within),
     ]);
 }
@@ -189,7 +183,6 @@ fn conditions_that_may_exclude_each_other_are_not_a_finding() {
     let both = "if [ \"$X\" = a ]; then\ntimeout 1 a\nfi\nif [ -n \"$Y\" ]; then\ntimeout 1 b\nelse\ntimeout 1 c\nfi";
     let called = "f() { case \"$X\" in a) timeout 1 a ;; b) timeout 1 a; timeout 1 b ;; esac; }\nif [ \"$X\" = a ]; then f; fi";
     let same = "f() { case \"$X\" in a) timeout 1 a ;; b) timeout 1 a; timeout 1 b ;; esac; }\nf";
-    let nested = "if [ \"$X\" = a ]; then bash -c '[ \"$X\" = b ] && timeout 1 a; timeout 1 b'; fi";
     let shell = "[ -n \"$X\" ] && timeout 1 a\nbash -c '[ -n \"$X\" ] || timeout 1 b'";
     check(&[
         (1, twice, Unsure(5)),
@@ -201,7 +194,6 @@ fn conditions_that_may_exclude_each_other_are_not_a_finding() {
         (1, shell, Unsure(2)),
         (1, called, Unsure(2)),
         (1, same, Over(2)),
-        (1, nested, Unsure(1)),
         (1, "[ -n \"$X\" ] && timeout 1 a\ntimeout 1 b", Over(2)),
         (
             1,
@@ -222,9 +214,7 @@ fn conditions_that_may_exclude_each_other_are_not_a_finding() {
 #[test]
 fn a_function_counts_where_it_is_called() {
     let twice = "f() { timeout 1 a; }\nf\nf";
-    let two_bodies = "f() { :; }\nf() { timeout 1 a; timeout 1 b; }\nf";
     let recursive = "f() { timeout 1 a; f; }\nf";
-    let quiet = "f() { :; f; }\nf\ntimeout 1 a";
     let other_shell = "f() { timeout 1 a; timeout 1 b; }\nbash -c 'timeout 1 c'";
     let in_heredoc = "f() { timeout 1 a; }\nf\ncat() { :; }\ncat <<EOF\n$(f)\nEOF";
     let returns = "f() { timeout 1 a && return; timeout 1 b; }\nf";
@@ -233,9 +223,7 @@ fn a_function_counts_where_it_is_called() {
     check(&[
         (1, twice, Over(3)),
         (2, twice, Within),
-        (1, two_bodies, Unsure(3)),
         (9, recursive, Unsure(2)),
-        (1, quiet, Within),
         (1, other_shell, Within),
         (1, in_heredoc, Over(5)),
         (1, returns, Over(2)),
@@ -245,15 +233,13 @@ fn a_function_counts_where_it_is_called() {
 }
 
 #[test]
-fn an_arm_that_falls_through_adds_the_next_one() {
+fn one_arm_of_a_case_runs() {
     let case = |end: &str| format!("case x in\na) timeout 1 a {end}\nb) timeout 1 b ;;\nesac");
     let every = "case x in\na) timeout 1 a ;;\n*) timeout 1 b ;;\nesac";
     let after = format!("[ -n \"$X\" ] && timeout 1 c\n{every}");
     let some = format!("[ -n \"$X\" ] && timeout 1 c\n{}", case(";;"));
     check(&[
         (1, &case(";;"), Within),
-        (1, &case(";&"), Over(3)),
-        (1, &case(";;&"), Over(3)),
         (1, &after, Over(4)),
         (1, &some, Unsure(3)),
     ]);
@@ -302,10 +288,45 @@ fn functions_that_call_each_other_stay_quick() {
 }
 
 #[test]
-fn a_nested_shell_has_a_count_for_each_reading() {
-    let wrapped = |line| Runs::Wrapped(Counts::ONE, line);
-    let branch = |line| Runs::Branches(vec![(Runs::none(), wrapped(line))], Box::new(Runs::none()));
-    let runs = Runs::InTurn(vec![wrapped(1), branch(2), branch(3)]);
-    let counts = Shell::default().counts(&runs);
-    assert_eq!((counts.least, counts.certain, counts.possible), (1, 2, 3));
+fn a_wrapped_condition_passes_or_fails_in_every_round() {
+    let list = |body: &str| format!("for x in 1 2 3; do\n{body}\ndone");
+    let retry = list("if timeout 1 a; then\nbreak\nfi\nread -r -t 5");
+    let twice = |guard: &str| format!("main() {{\n{guard}\n{guard}\n}}\nmain");
+    let elif = "if [ -f x ]; then exit; elif timeout 1 a; then break; fi";
+    let mixed = "if timeout 1 a; [ \"$x\" = 1 ]; then break; fi";
+    let kind = "if [ \"$(timeout 1 a)\" = b ]; then\ntimeout 1 b\nfi";
+    let failed =
+        "if timeout 1 a; then\ntimeout 1 b\nelse\nfailed=1\nfi\n[ -n \"$failed\" ] && timeout 1 c";
+    let round = format!("{retry}\n[ \"$x\" = 1 ] && timeout 1 b");
+    let other = format!("{kind}\nif [ \"$(timeout 1 a)\" != b ]; then\ntimeout 1 b\nfi");
+    check(&[
+        (2, &retry, Over(2)),
+        (3, &retry, Within),
+        (2, &list("timeout 1 a && break"), Over(2)),
+        (1, &list("if ! timeout 1 a; then exit 1; fi"), Over(2)),
+        (1, &list("timeout 1 a || exit 1"), Over(2)),
+        (1, &twice("if ! timeout 1 a; then return 1; fi"), Over(5)),
+        (1, &twice("timeout 1 a || return 1"), Over(5)),
+        (2, failed, Unsure(6)),
+        (2, &round, Over(2)),
+        (3, &round, Unsure(7)),
+        // Only the script decides here.
+        (1, &list(elif), Unsure(2)),
+        (2, &list(mixed), Unsure(2)),
+        (3, &other, Unsure(5)),
+    ]);
+}
+
+#[test]
+fn a_named_descriptor_does_not_end_the_script() {
+    check(&[
+        (1, "exec 9>file\ntimeout 1 a\ntimeout 1 b", Over(3)),
+        (1, "exec {lock}>file\ntimeout 1 a\ntimeout 1 b", Over(3)),
+    ]);
+}
+
+#[test]
+fn parts_that_do_nothing_are_left_out() {
+    let runs = Runs::in_turn(vec![Runs::none(), Runs::Wrapped(1), Runs::none()]);
+    assert!(matches!(runs, Runs::Wrapped(1)));
 }

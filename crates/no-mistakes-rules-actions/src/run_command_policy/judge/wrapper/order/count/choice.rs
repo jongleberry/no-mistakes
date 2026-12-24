@@ -3,30 +3,27 @@
 use super::{Count, Flow, Path, Runs};
 
 impl Count<'_> {
-    pub(super) fn branches(&mut self, clauses: &[(Runs, Runs)], rest: &Runs) -> Flow {
-        let chosen = self.chosen;
-        let mut before = Flow::UNIT;
+    pub(super) fn branches(&mut self, condition: &Runs, test: bool, branches: &[Runs]) -> Flow {
+        let condition = self.flow(condition);
+        let (chosen, seen) = (self.chosen, self.seen);
+        let mut decided = chosen;
+        self.branches += usize::from(test);
         let mut options = Vec::new();
-        let mut counts = false;
-        for (condition, branch) in clauses {
+        for branch in branches {
+            // The first condition in a branch is free when this one is.
             self.chosen = chosen;
-            before = before.then(self.flow(condition));
-            counts |= self.chosen && !chosen;
-            options.push(self.option(chosen, before, branch, &mut counts));
+            options.push(self.flow(branch));
+            decided |= self.chosen;
         }
-        options.push(self.option(chosen, before, rest, &mut counts));
-        self.choose(chosen, &options, counts)
-    }
-
-    /// One branch. Its own first condition is free when this one is.
-    fn option(&mut self, chosen: bool, before: Flow, branch: &Runs, counts: &mut bool) -> Flow {
-        let seen = self.seen;
-        self.chosen = chosen;
-        self.branches += 1;
-        let flow = before.then(self.flow(branch));
-        self.branches -= 1;
-        *counts |= self.seen > seen;
-        flow
+        self.branches -= usize::from(test);
+        let one = if test {
+            self.choose(chosen, &options, self.seen > seen)
+        } else {
+            // A later condition may ask which branch ran.
+            self.chosen = decided || self.seen > seen;
+            options.into_iter().fold(Flow::NONE, Flow::either)
+        };
+        condition.then(one)
     }
 
     fn choose(&mut self, chosen: bool, options: &[Flow], counts: bool) -> Flow {
@@ -87,6 +84,8 @@ impl Count<'_> {
                 break;
             }
         }
+        // A later condition may ask in which round the loop ended.
+        self.chosen |= !later.1.on.is_none();
         out.either(Flow::on(before))
     }
 

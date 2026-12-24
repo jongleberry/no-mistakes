@@ -15,17 +15,13 @@ mod read;
 #[cfg(test)]
 mod tests;
 
-pub(super) use limit::Counts;
-
 /// What a part of a script does that matters for the count.
 pub(super) enum Runs {
-    /// Wrapped commands in turn, at a line.
-    Wrapped(Counts, usize),
+    /// A wrapped command, at a line.
+    Wrapped(usize),
     /// A call of a function, at a line.
     Call(String, usize),
     Jump(Jump),
-    /// `break 2`, `continue "$n"`: a jump to a place that is not followed.
-    AnyJump,
     /// `wait`, for all jobs or only some.
     Wait {
         all: bool,
@@ -36,10 +32,15 @@ pub(super) enum Runs {
     Background(Box<Runs>),
     /// A command, and what runs at the same time.
     Beside(Box<Runs>, Vec<Runs>),
-    /// `if`: conditions with their branches, then `else`.
-    Branches(Vec<(Runs, Runs)>, Box<Runs>),
-    /// `a && b || c`. `and` holds whether each operator is `&&`. `test` is set
-    /// when an operand decides about the next one without the wrapper.
+    /// One of the branches of an `if` or `case`, after its condition.
+    Branches {
+        condition: Box<Runs>,
+        /// The script decides, and not a wrapped command that fails or passes.
+        test: bool,
+        branches: Vec<Runs>,
+    },
+    /// `a && b || c`. Each operator is `&&` or not. `test` is as above, for any
+    /// operand before the last.
     List {
         first: Box<Runs>,
         rest: Vec<(bool, Runs)>,
@@ -71,10 +72,10 @@ impl Runs {
     }
 }
 
-/// What one shell shares with its here-documents and `trap` actions.
+/// What the texts of one script share.
 #[derive(Default)]
 pub(super) struct Shell {
-    bodies: RefCell<BTreeMap<String, Vec<Runs>>>,
+    bodies: RefCell<BTreeMap<String, Runs>>,
     /// The lines that start something.
     lines: RefCell<BTreeSet<usize>>,
     pub(super) traps: Cell<usize>,
@@ -99,7 +100,7 @@ impl Order {
 impl Run<'_, '_> {
     /// Record what this command starts under the wrapper.
     pub(super) fn starts(&self, runs: Runs) {
-        if let Runs::Wrapped(_, line) | Runs::Call(_, line) = &runs {
+        if let Runs::Wrapped(line) | Runs::Call(_, line) = &runs {
             let mut lines = self.script.context.shell.lines.borrow_mut();
             lines.insert(*line);
         }

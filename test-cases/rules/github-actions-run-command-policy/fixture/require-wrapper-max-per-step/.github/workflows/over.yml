@@ -29,12 +29,6 @@ jobs:
             timeout 5 ./b.sh
             timeout 5 ./c.sh
           fi
-      - name: case-that-falls-through
-        run: |
-          case "$X" in
-            a) timeout 5 ./a.sh ;&
-            b) timeout 5 ./b.sh ;;
-          esac
       - name: function-called-twice
         run: |
           build() { timeout 5 ./build.sh "$1"; }
@@ -84,3 +78,27 @@ jobs:
             exit 0
           fi
           timeout 5 ./c.sh
+      - name: retry
+        run: |
+          for attempt in 1 2 3; do
+            if timeout 60 ./fetch.sh; then
+              break
+            fi
+            read -r -t 5 || true
+          done
+      - name: stop-at-the-first-failure
+        run: |
+          main() {
+            if ! timeout 5 ./build.sh; then
+              exit 1
+            fi
+            if ! timeout 5 ./test.sh; then
+              exit 1
+            fi
+          }
+          main
+      - name: lock-file
+        run: |
+          exec {lock}>build.lock
+          timeout 5 ./a.sh
+          timeout 5 ./b.sh

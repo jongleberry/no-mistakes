@@ -1,7 +1,7 @@
 use super::{Order, Runs, Shell};
 use tree_sitter::Node;
 
-mod arms;
+mod branches;
 mod jump;
 mod list;
 mod rounds;
@@ -90,7 +90,7 @@ impl Reader<'_> {
         if let Some(name) = node.child_by_field_name("name") {
             let name = self.source[name.byte_range()].to_string();
             let mut bodies = self.shell.bodies.borrow_mut();
-            bodies.entry(name).or_default().push(body);
+            bodies.insert(name, body);
         }
         Runs::none()
     }
@@ -141,27 +141,6 @@ impl Reader<'_> {
             test,
         }
     }
-
-    /// Each condition runs only after the ones before it failed, and one branch
-    /// runs at most.
-    fn branches(&self, node: Node<'_>) -> Runs {
-        let mut clauses = vec![node];
-        clauses.extend(children(node).into_iter().filter(|child| is_clause(*child)));
-        let mut branches = Vec::new();
-        let mut otherwise = Runs::none();
-        for clause in clauses {
-            let mut parts = children(clause);
-            parts.retain(|part| !is_clause(*part));
-            let then = parts.iter().position(|part| part.kind() == "then");
-            let branch = parts.split_off(then.unwrap_or(0));
-            if clause.kind() == "else_clause" {
-                otherwise = self.sequence(branch);
-            } else {
-                branches.push((self.sequence(parts), self.sequence(branch)));
-            }
-        }
-        Runs::Branches(branches, Box::new(otherwise))
-    }
 }
 
 fn repeated(condition: Runs, body: Runs) -> Runs {
@@ -173,10 +152,6 @@ fn split_body(children: Vec<Node<'_>>) -> (Vec<Node<'_>>, Vec<Node<'_>>) {
     children
         .into_iter()
         .partition(|child| matches!(child.kind(), "do_group" | "compound_statement"))
-}
-
-fn is_clause(node: Node<'_>) -> bool {
-    matches!(node.kind(), "elif_clause" | "else_clause")
 }
 
 fn children(node: Node<'_>) -> Vec<Node<'_>> {

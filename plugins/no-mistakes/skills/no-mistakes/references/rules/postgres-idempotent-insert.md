@@ -246,9 +246,19 @@ from the statements of the selected files. Keep query files out of
   table has generated columns (or unknown columns) and `c` is not a unique,
   primary key or index-backed constraint the facts name. Declare `c` with an
   explicit name in the migrations, or name the columns: `ON CONFLICT (a, b)`.
-- `cannot prove source columns of generated arbiter id`: the migrations hold an
-  `ALTER TABLE` form the replay cannot read. Use a saved catalog
+- `cannot prove source columns of generated arbiter id; its columns are unknown
+  since migrations/0002.sql:3`: the statement at that line may have changed the
+  table's generated columns, and the replay cannot read it. Use a saved catalog
   (`schemaCatalogPath`) or suppress with a reason.
+
+| Migration statement the replay cannot read | Tables it makes unproven |
+| --- | --- |
+| `ALTER TABLE t ALTER COLUMN c SET STATISTICS`, `SET STORAGE`, `SET COMPRESSION`, `SET (...)`, `RESET (...)` | none |
+| `ALTER SEQUENCE`, `ALTER TYPE`, `ALTER DOMAIN` | none |
+| `DROP EXTENSION ... CASCADE` | none |
+| `DROP SCHEMA s CASCADE` | tables in `s` and tables that inherit from them |
+| `ALTER TABLE t` with another `ADD`, `ALTER`, `CLUSTER`, `DROP`, `RESET` or `SET` action | `t`, its partitions and tables that inherit from it |
+| Anything else, or a table the replay does not know | all |
 
 A `CREATE TEMP TABLE` hides the catalog table of the same name for unqualified
 or `pg_temp.` inserts later in the same SQL file, until `DROP TABLE` or
@@ -317,7 +327,7 @@ integer types, `COALESCE`, `GREATEST` and `LEAST`; any other expression is
 reported. A volatile call in a subscript, outside a subquery, is reported when
 `checkConvergence` or `checkVolatility` is on. Qualify a conflict column with the alias or table name
 (`values[foo.id]`). In SQL text that sets `#variable_conflict use_variable`, no
-name is proven, because a variable may win over it.
+name other than `EXCLUDED` is proven, because a variable may win over it.
 
 A conflict column counts only when the rule can tell the arbiter holds it: a
 column listed in `ON CONFLICT (...)`, not one inside an index expression, or a
@@ -326,9 +336,21 @@ the schema catalog or in the selected schema files. The constraint of a
 temporary table is not read, so its columns are never stable. The arbiter check reports
 every subscript written under `ON CONFLICT ON CONSTRAINT`, so these are accepted
 only with `checkArbiter: false`. No column counts when the
-update assigns a source of a generated arbiter column. A `(a, col[1]) = (...)`
-list is judged column by column; a list without a subscript or a field is judged
-as one value, so write `a = x, b = y` instead.
+update assigns a source of a generated arbiter column.
+
+Every column of a `(a, b) = (...)` list is judged with the value that lines up
+with it in `(x, y)` or `ROW(x, y)`, as `a = x, b = y` would be. A sub-`SELECT`
+or a row the rule cannot line up (`ROW(EXCLUDED.*)`) is not proven for any
+listed column, so write the values out.
+
+With `checkVolatility` on, a volatile call is reported wherever it sits in a
+`DO UPDATE` value: `now() + interval '1 day'`, `abs(random())`,
+`pg_catalog.random()`. A call in a `COALESCE` argument after the column itself is
+accepted. Immutable calls, functions the rule does not know (`app.random()`) and
+calls inside a subquery are not reported as volatile. Keep the current value with
+`COALESCE(t.col, ...)`, or take the value from `EXCLUDED`. This applies to
+`CASE` branches and conditions and to updates guarded by `WHERE` too, so
+suppress the line when the guard makes the replay safe.
 
 ## Analysis
 

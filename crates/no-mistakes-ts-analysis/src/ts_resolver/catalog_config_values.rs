@@ -31,7 +31,13 @@ fn config_relative_path(value: &serde_json::Value, dir: &Path, label: &str) -> R
 
 fn patterns(value: &serde_json::Value, path: &Path, label: &str, dir: &Path) -> Result<Vec<PatternInput>, String> {
     Ok(string_list(value, path, label)?.into_iter().map(|value| PatternInput {
-        base: dir.to_path_buf(), value: expand_config_dir(&value, dir),
+        base: dir.to_path_buf(),
+        // `base` is the same folder, and its name is not glob syntax.
+        value: match value.strip_prefix("${configDir}") {
+            Some("") => ".".to_owned(),
+            Some(below) if below.starts_with('/') => format!(".{below}"),
+            _ => expand_config_dir(&value, dir),
+        },
     }).collect())
 }
 

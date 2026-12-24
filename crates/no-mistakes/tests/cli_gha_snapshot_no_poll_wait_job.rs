@@ -38,6 +38,11 @@ fn github_actions_no_poll_wait_job_json_matches_snapshot() {
                 rules_path(RULE, "configs", "report.yml"),
             ),
             (
+                "redirects",
+                rules_path(RULE, "fixture", "redirects"),
+                rules_path(RULE, "configs", "report.yml"),
+            ),
+            (
                 "suppression",
                 rules_path(RULE, "fixture", "suppression"),
                 rules_path(RULE, "configs", "report.yml"),

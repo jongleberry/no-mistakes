@@ -47,7 +47,7 @@ pub(super) struct Locations {
     mutation_columns: Vec<Column>,
     inserts: Vec<(String, (usize, usize))>,
     writes: Vec<writes::Write>,
-    pub(super) locking: Vec<(crate::LockingSelectMetadata, sqlparser::tokenizer::Span)>,
+    pub(super) locking: crate::locking::LocatedLocks,
     pub(super) binds: Vec<(u32, u32)>,
 }
 impl Locations {
@@ -63,8 +63,7 @@ impl Locations {
             return;
         }
         work::full_walk();
-        self.locking
-            .extend(crate::locking::collect_located(statement, &self.binds));
+        crate::locking::collect_located(statement, &mut self.locking, &self.binds);
         let _: ControlFlow<()> = statement.visit_erased(self);
     }
     pub(super) fn project(

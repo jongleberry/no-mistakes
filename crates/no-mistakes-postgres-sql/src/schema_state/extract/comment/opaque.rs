@@ -40,10 +40,11 @@ pub(in crate::schema_state::extract) fn push_schema_opaque(
             "dynamic EXECUTE cannot be replayed statically",
             OpaqueTablePresence::All,
         ),
-        _ => (
+        Statement::Drop { names, .. } => (
             "cascading schema drop has schema-wide effects",
-            OpaqueTablePresence::None,
+            OpaqueTablePresence::DroppedSchemas(names.iter().flat_map(ident_parts).collect()),
         ),
+        _ => return,
     };
     push_opaque(line, source_order, reason, table_presence, out);
 }

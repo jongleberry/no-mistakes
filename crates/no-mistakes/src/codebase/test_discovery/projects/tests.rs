@@ -388,6 +388,3 @@ fn swift_projects_normalize_backslash_and_slash_package_paths_identically() {
         assert_eq!(projects[0].include.as_slice(), expected_include.as_slice());
     }
 }
-
-#[path = "swift_package_policy_tests.rs"]
-mod swift_package_policy;

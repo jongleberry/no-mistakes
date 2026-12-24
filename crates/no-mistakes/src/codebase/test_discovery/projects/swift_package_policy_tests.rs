@@ -1,4 +1,18 @@
-use super::*;
+use super::{runner_projects_from_visible, ConfigProject, TestRunner};
+use crate::config::v2::schema::{NoMistakesConfig, TestProjectPolicy};
+use anyhow::Result;
+use std::path::Path;
+
+fn runner_projects(
+    root: &Path,
+    config: &NoMistakesConfig,
+    runner: TestRunner,
+) -> Result<Vec<ConfigProject>> {
+    let visible_paths = crate::codebase::ts_source::discover_visible_paths(root);
+    let tsconfig =
+        crate::codebase::ts_resolver::resolve_tsconfig_from_visible(None, root, &visible_paths)?;
+    runner_projects_from_visible(root, config, runner, &visible_paths, &tsconfig)
+}
 
 /// A trailing slash trims before the boundary check. `.` matches `./Tests/**`
 /// because the remainder starts with `/`, and it does not match `Tests/**`.

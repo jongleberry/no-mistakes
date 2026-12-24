@@ -27,6 +27,8 @@ impl ScopeVisitor<'_> {
         if !fragments.is_empty() {
             let recorded = &mut self.call_fragment_state.call_fragments;
             recorded.insert((call.span.start, call.span.end), fragments);
+        } else {
+            self.note_query_start(call, recovered, argument);
         }
     }
 

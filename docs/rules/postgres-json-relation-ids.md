@@ -40,6 +40,11 @@ when its start is unknown or can write a column. A `SELECT`, a `DELETE` or a
 `TRUNCATE` cannot. A `{ text, values }` query is checked like the same text
 passed plainly.
 
+An unread `INSERT`, `UPDATE` or `MERGE` stays quiet when the unread part cannot
+put JSON into a column: the table has no JSON column in the schema catalog, or
+every written column is known and is not JSON. Otherwise ordinary writes with
+one unread condition would hide the queries that matter.
+
 Nested keys and non-literal dynamic keys are out of scope and skipped. This rule
 does not infer a JSON document format. Only `jsonb_build_object` and literal objects
 cast to `jsonb` are collected. Keys introduced by `json_build_object`,

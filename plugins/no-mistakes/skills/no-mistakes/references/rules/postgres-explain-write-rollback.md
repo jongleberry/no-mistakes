@@ -211,6 +211,7 @@ is known already starts another statement:
 | `` query(`EXPLAIN (${options}) DELETE FROM events`) `` | yes, the options may hold `ANALYZE` |
 | `` query(`EXPLAIN (FORMAT JSON) SELECT id FROM events WHERE ${filter}`) `` | no, it runs nothing |
 | `` query(`SELECT id FROM events WHERE ${filter}`) ``, `"DELETE FROM events WHERE " + filter` | no |
+| the same text after `.trim()`, as the first part of `["SELECT …", filter].join(" ")`, or in each arm of a ternary that a `const` holds | no |
 
 When a part of the `text` in a `{ text, values }` query is unknown, the start of
 the `text` is the start of the query, and a builder's is the start of each

@@ -1,6 +1,8 @@
 use super::super::super::EmbeddedSqlKind;
+use super::super::imported::constants::note_fragment_const;
 use super::compose::classify_init;
 use super::{for_each_bound_name, BindingState, ScopeVisitor};
+use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::{
     BindingPattern, VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
@@ -46,10 +48,7 @@ pub(super) fn record_declarator(
         }
         return;
     };
-    let line = no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
-        visitor.source,
-        ident.span.start as usize,
-    );
+    let line = byte_offset_to_line(visitor.source, ident.span.start as usize);
     let (sql, kind) = classify_init(init, is_const, visitor);
     // The helper returns its input builder. A stored result still aliases the
     // caller's binding, which may be appended later before execution.
@@ -154,6 +153,7 @@ pub(super) fn record_declarator(
         visitor.namespace_proofs[scope_index].insert(init_name.to_string());
     }
     if is_const {
+        visitor.note_const_start(scope_index, init_name, init);
         let ann = declarator.type_annotation.as_deref();
         visitor.note_const_object(ann, init, scope_index, init_name);
         // `list.map(pure).join('sep')` over a closed array is a closed string.
@@ -162,12 +162,7 @@ pub(super) fn record_declarator(
             oxc_ast::ast::Expression::CallExpression(call) if visitor.closed_join(call).is_some()
         );
         visitor.note_text_const(init, scope_index, init_name, joined);
-        super::super::imported::constants::note_fragment_const(
-            visitor,
-            init,
-            scope_index,
-            init_name,
-        );
+        note_fragment_const(visitor, init, scope_index, init_name);
     }
 }
 

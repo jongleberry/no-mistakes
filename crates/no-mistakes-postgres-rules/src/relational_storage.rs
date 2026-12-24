@@ -15,6 +15,7 @@ mod types;
 
 pub use compile::{compile, Compiled};
 pub use scan::evaluate;
+pub(crate) use types::{enum_keys, may_hold_json};
 
 pub const RULE_ID: &str = "postgres-relational-storage";
 

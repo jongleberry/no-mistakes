@@ -1,5 +1,5 @@
 //! What is still known about an executor query that was not read.
-use no_mistakes_postgres_engine::embedded::{CallSqlFragment, QueryArm};
+use no_mistakes_postgres_engine::embedded::{CallSqlFragment, CallSqlFragmentAssembly, QueryArm};
 use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlFileFacts};
 
 /// Whether the text that may start the query at `span` passes `test`, which
@@ -16,6 +16,9 @@ pub(crate) fn start_may(
         if query.object || query.arms.iter().any(arm_may) {
             return query.arms.iter().any(arm_may);
         }
+    }
+    if let Some(starts) = embedded.query_starts.get(&span) {
+        return starts.iter().any(|start| test(start));
     }
     let fragments = embedded.call_fragments.get(&span).into_iter().flatten();
     known_may(call, prefix, templates(fragments), &test)
@@ -38,11 +41,14 @@ fn known_may<'a>(
 }
 
 /// The templates that may be the whole query, each with a marker for every value.
-/// An appended piece is not where a statement starts.
+/// An appended piece, or the text after an unread one, is not where a statement
+/// starts.
 pub(crate) fn templates<'a>(
     fragments: impl IntoIterator<Item = &'a CallSqlFragment>,
 ) -> impl Iterator<Item = &'a CallSqlFragment> {
-    fragments
-        .into_iter()
-        .filter(|fragment| fragment.append_site.is_none() && !fragment.deferred_append)
+    fragments.into_iter().filter(|fragment| {
+        fragment.append_site.is_none()
+            && !fragment.deferred_append
+            && fragment.assembly != CallSqlFragmentAssembly::TrailingPiece
+    })
 }

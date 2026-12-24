@@ -98,10 +98,30 @@ finding names the table. `MERGE` and a sub-`SELECT` used as one value, such as
 
 With `idKeyPattern` set, an executed JS/TS query that cannot be read is an
 advisory: "cannot verify postgres-json-relation-ids (executor SQL could not be
-resolved)". It is raised only when the start is unknown or can write a column:
-`INSERT`, `UPDATE`, `MERGE`, or `WITH`, `EXPLAIN` and `PREPARE` around one. So
-`` `SELECT id FROM events WHERE ${filter}` ``,
-`"DELETE FROM events WHERE " + filter` and `` `TRUNCATE ${tables}` `` are quiet.
+resolved)". It is raised only when the unread part could put JSON into a column.
+
+| Query, where only `events.payload` is JSON | Reported |
+| --- | --- |
+| `query(buildUpdate(id))`, `` query(`${verb} events SET id = 1`) `` | yes, the start is unknown |
+| `` query(`UPDATE ${table} SET title = 'x'`) `` | yes, the table is unknown |
+| `` query(`UPDATE events SET id = 1, ${more}`) ``, `` query(`INSERT INTO events (${columns}) …`) `` | yes, a written column is unknown |
+| `` query(`UPDATE events SET payload = ${value}`) `` | yes, the column is JSON |
+| `` query(`INSERT INTO events (id) VALUES (1) ${tail}`) `` | yes, the rest may be `ON CONFLICT … DO UPDATE SET payload = …` |
+| `` query(`WITH ${items} SELECT id FROM articles`) `` | yes, an item of the `WITH` may write |
+| `` query(`EXPLAIN ANALYZE UPDATE articles SET title = ${title}`) `` | yes, an `EXPLAIN` or `PREPARE` around a write is not looked into |
+| `` query(`UPDATE events SET id = ${id} WHERE ${filter}`) `` | no, the only written column is known and is not JSON |
+| `` query(`INSERT INTO events (id) SELECT id FROM articles WHERE ${filter} RETURNING id`) `` | no, nothing after `RETURNING` writes |
+| `` query(`UPDATE articles SET ${assignments}`) `` | no, `articles` has no JSON column |
+| `` query(`SELECT id FROM events WHERE ${filter}`) ``, `"DELETE FROM events WHERE " + filter`, `` query(`TRUNCATE ${tables}`) `` | no |
+
+The column types come from the schema catalog. Without one, or when the table,
+the column or its type is not known in it, a write counts as one that may hold
+JSON; so does a domain or a composite type. Set `postgresCatalog.sqlInclude` to
+quiet these. A table name without a schema means the only table with that name;
+when two schemas have one, set `postgresCatalog.schema`. An unread part in the
+place of a value counts as a value. When a `const` holds a ternary, each arm is
+judged, and one that may write JSON is enough.
+
 A `{ text, values }` query is read like the same text passed plainly: a literal,
 a variable built with `+=`, a member of a constant record, or a declared object,
 also after `request.text += …` and in each arm of a ternary. Only the start of

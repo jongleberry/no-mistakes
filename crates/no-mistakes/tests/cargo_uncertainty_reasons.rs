@@ -84,3 +84,23 @@ fn a_shared_file_counts_only_when_cargo_cannot_judge_it() {
         );
     }
 }
+
+// `starts` runs `cargo run -p tool` without depending on `tool`, so the
+// dependents of a crate with a binary do not bound its changed file.
+#[test]
+fn an_unlisted_crates_changed_binary_keeps_the_whole_suite() {
+    for (key, changed) in [
+        ("main", "tool/src/main.rs"),
+        ("automatic", "binonly/src/bin/x.rs"),
+        ("declared", "declared/cli/run.rs"),
+        ("library-beside-main", "mixed/src/lib.rs"),
+        ("library-only", "plain/src/lib.rs"),
+        ("unchanged", "other/tests/unit.rs"),
+        ("autobins-off", "manual/src/bin/x.rs"),
+    ] {
+        insta::assert_snapshot!(
+            format!("binary-{key}"),
+            selection("unlisted-binary", &["--changed-file", changed])
+        );
+    }
+}

@@ -133,7 +133,8 @@ func callAfterMeasuredCheckout(ctx context.Context, pool *pgxpool.Pool) error {
 	conn, err := pool.Acquire(ctx)
 	metrics.Observe(0)
 	if err != nil {
-		courier.Send(ctx)
+		// Nothing is held here. The rule cannot tell, because another statement comes first.
+		courier.Send(ctx) // reported: external-call
 		return err
 	}
 	courier.Send(ctx) // reported: external-call
@@ -159,4 +160,51 @@ func callAfterHelper(ctx context.Context, pool *pgxpool.Pool) error {
 	rollback(ctx, tx)
 	courier.Send(ctx) // reported: external-call
 	return nil
+}
+
+// main: reported, because the received error says nothing about the checkout.
+func callAfterReceivedError(ctx context.Context, pool *pgxpool.Pool, done chan error) {
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return
+	}
+	defer conn.Release()
+	select {
+	case err = <-done:
+	case <-ctx.Done():
+		return
+	}
+	if err != nil {
+		courier.Send(ctx) // reported: external-call
+	}
+}
+
+// main: reported.
+func callAfterErrorPointer(ctx context.Context, pool *pgxpool.Pool) {
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return
+	}
+	defer conn.Release()
+	work(ctx, conn, &err)
+	if err != nil {
+		courier.Send(ctx) // reported: external-call
+	}
+}
+
+// main: quiet.
+func callAfterReleaseClean(ctx context.Context, pool *pgxpool.Pool, done chan error) {
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return
+	}
+	conn.Release()
+	select {
+	case err = <-done:
+	case <-ctx.Done():
+		return
+	}
+	if err != nil {
+		courier.Send(ctx)
+	}
 }

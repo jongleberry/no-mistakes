@@ -92,6 +92,8 @@ pub(super) fn eval_open_closed(
         return;
     };
     if let Some(target) = resolve_acquire_pool(lang, line, callee, &pool, st, sites) {
+        // On another path the same connection may be open already. It is no second one.
+        st.held.remove(&id);
         record_pool_conflict(lang, line, callee, &target, st, sites);
         let checkout = HeldCheckout {
             pool: target,

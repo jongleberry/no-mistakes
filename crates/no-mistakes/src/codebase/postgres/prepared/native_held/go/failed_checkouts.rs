@@ -10,7 +10,7 @@ use tree_sitter::Node;
 /// The connection that is nil when the error is set.
 pub(super) struct Failing {
     pub(super) conn: String,
-    /// Whether no other code can have set the error since the checkout.
+    /// Whether the test comes right after the checkout, so that nothing else can set the error.
     pub(super) certain: bool,
 }
 
@@ -19,8 +19,11 @@ pub(super) fn checkout_failing_with(err: &str, node: Node<'_>, ctx: &GoCtx<'_>) 
     if !ctx.checkout_errors.contains(err) {
         return None;
     }
-    let mut certain = true;
     let initializer = node.child_by_field_name("initializer");
+    let adjacent = initializer.or_else(|| {
+        successors(node.prev_named_sibling(), Node::prev_named_sibling)
+            .find(|stmt| stmt.kind() != "comment")
+    });
     let before = successors(Some(node), |node| {
         let outside = || node.parent().filter(|parent| !is_func(*parent));
         node.prev_named_sibling().or_else(outside)
@@ -35,7 +38,6 @@ pub(super) fn checkout_failing_with(err: &str, node: Node<'_>, ctx: &GoCtx<'_>) 
             continue;
         }
         let own = is_assignment(stmt) || stmt.kind() == "var_declaration";
-        certain &= own || stmt.parent() == node.parent() || Some(stmt) == initializer;
         for (left, right) in assignments(stmt, own) {
             if !left.iter().any(|name| ctx.text(*name) == err) {
                 continue;
@@ -43,14 +45,13 @@ pub(super) fn checkout_failing_with(err: &str, node: Node<'_>, ctx: &GoCtx<'_>) 
             if let Some(conn) = checkout_target(&left, &right, err, ctx) {
                 return Some(Failing {
                     conn,
-                    certain: certain && own,
+                    certain: own && adjacent == Some(stmt),
                 });
             }
             // `err = wrap(err)` keeps the failure. Another value replaces it.
             if own && !right.iter().any(|value| mentions(*value, err, ctx)) {
                 return None;
             }
-            certain = false;
         }
     }
     None

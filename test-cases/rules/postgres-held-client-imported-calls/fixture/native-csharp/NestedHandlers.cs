@@ -1,6 +1,7 @@
 // What can fail without a call, nested handlers for one type, and where a connection is declared.
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Threading.Tasks;
 using Npgsql;
 
@@ -252,6 +253,32 @@ public class NestedHandlers
         catch (NpgsqlException)
         {
             await Courier.SendAsync();
+        }
+    }
+
+    // main: quiet, because the connection cannot conflict with itself.
+    public async Task OpensWhenClosedClean(NpgsqlDataSource pool, int[] ids)
+    {
+        await using var conn = pool.CreateConnection();
+        foreach (var id in ids)
+        {
+            if (conn.State != ConnectionState.Open) await conn.OpenAsync();
+            if (conn.State != ConnectionState.Open) await conn.OpenAsync();
+        }
+    }
+
+    // main: quiet, because it ends the first connection with the block that opens it.
+    public async Task OpensSecondWhenClosed(NpgsqlDataSource pool)
+    {
+        await using var first = pool.CreateConnection();
+        await using var second = pool.CreateConnection();
+        if (first.State != ConnectionState.Open)
+        {
+            await first.OpenAsync();
+        }
+        if (second.State != ConnectionState.Open)
+        {
+            await second.OpenAsync(); // reported: held-pool-query
         }
     }
 }

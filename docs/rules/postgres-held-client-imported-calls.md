@@ -393,11 +393,11 @@ report blocks a build, and a rare miss does not. So a deferred release under a
 condition, such as `if !committed { tx.Rollback(ctx) }`, counts as run for the deferred
 calls after it. So does a call that receives the connection, such as `defer
 rollback(ctx, tx)`, because it may release it, and a test of the checkout's error that
-is not a plain `err != nil`. A call outside `defer` is still reported there. The
-exception is a Go `if err != nil` on a return that leaves that `err` nil: `return nil`
-with a named result, or an inner `err :=` that hides it. A returned field that is often
-nil, such as `return res.Err`, is not told apart from an error, so a transaction left
-open there is missed.
+is not a plain `err != nil` right after it. A call outside `defer` is still reported
+there. The exception is a Go `if err != nil` on a return that leaves that `err` nil:
+`return nil` with a named result, or an inner `err :=` that hides it. A returned field
+that is often nil, such as `return res.Err`, is not told apart from an error, so a
+transaction left open there is missed.
 
 An error can skip a release. When a query throws between the checkout and `close()`, the
 `catch` block starts with the connection still held, even if both sit in a nested block,
@@ -405,24 +405,25 @@ branch or loop. A `defer`, `using`, `with` or `finally` that releases on the way
 keeps the handler clean. So does an inner handler that releases, if it takes every error
 (`except Exception`, `catch (Exception)`, `catch let error`); one for a single error
 type lets the others past with the connection held. An outer handler for the same type
-stays clean, because no such error gets past the inner one. Whether two different types
-are related cannot be told from one file, so an outer handler for another type is
-reported only when the checkout is a direct statement of its `try` body, not inside a
-loop or branch. Python's `except Exception` does not take `CancelledError`,
-`KeyboardInterrupt` or `SystemExit`, so an outer handler for one of those, for
-`BaseException`, or without a type still starts with the connection held. An outer
-`finally` is not reported for that path alone. Calls that a handler or `finally` makes
-before it releases what was already held, such as logging or a rollback, are taken to
-succeed, except a Swift call marked `try`. If the handler never releases it, those calls
-might throw, like the undecided statements below. A connection checked out inside the
-handler gets no such allowance. When the checkout is the last thing in the `try` body
-that can fail, the handler starts without a connection. In Python and C#, any call can
-throw, and so can `yield`, `await task`, `assert` and a subscript. Names, literals and
-plain assignments cannot. Anything else, such as a property read or a loop over a name,
-might run code that throws, so it counts only when the checkout is a direct statement of
-the `try` body. In Swift only code marked `try` can throw. In C#, a connection declared
-with `using` ends with the block that declares it, wherever `OpenAsync` runs. A release
-that itself fails still ends the hold.
+stays clean, because no such error gets past the inner one, unless the body between them
+also has an undecided statement, described below. Whether two different types are
+related cannot be told from one file, so an outer handler for another type is reported
+only when the checkout is a direct statement of its `try` body, not inside a loop or
+branch. Python's `except Exception` does not take `CancelledError`, `KeyboardInterrupt`
+or `SystemExit`, so an outer handler for one of those, for `BaseException`, or without a
+type still starts with the connection held. An outer `finally` is not reported for that
+path alone. Calls that a handler or `finally` makes before it releases what was already
+held, such as logging or a rollback, are taken to succeed, except a Swift call marked
+`try`. If the handler never releases it, those calls might throw, like the undecided
+statements below. A connection checked out inside the handler gets no such allowance.
+When the checkout is the last thing in the `try` body that can fail, the handler starts
+without a connection. In Python and C#, any call can throw, and so can `yield`, `await
+task`, `assert` and a subscript. Names, literals and plain assignments cannot, if the
+release follows in the same body. Anything else, such as a property read or a loop over
+a name, might run code that throws, so it counts only when the checkout is a direct
+statement of the `try` body. In Swift only code marked `try` can throw. In C#, a
+connection declared with `using` ends with the block that declares it, wherever
+`OpenAsync` runs. A release that itself fails still ends the hold.
 
 A Go query on a computed receiver, such as `getPool().Exec(ctx, sql)`, is reported
 as `unanalyzable` while a connection is held if the same file declares that

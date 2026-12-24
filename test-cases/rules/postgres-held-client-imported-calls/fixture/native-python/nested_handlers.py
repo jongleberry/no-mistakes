@@ -157,3 +157,17 @@ def cursor_before_try(pool: ConnectionPool, ids: list):
                 pool.putconn(conn)
     except Exception:
         courier.send()  # reported: external-call
+
+
+# main: reported too, because reading a property might run code that throws.
+def same_type_with_property(pool: ConnectionPool, order):
+    try:
+        conn = pool.getconn()
+        try:
+            conn.execute("select %s", [order.id])
+        except psycopg.Error:
+            pool.putconn(conn)
+            raise
+        pool.putconn(conn)
+    except psycopg.Error:
+        courier.send()  # reported: external-call

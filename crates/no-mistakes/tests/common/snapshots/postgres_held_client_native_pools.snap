@@ -373,7 +373,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "NestedHandlers.cs",
           "import": "Courier.SendAsync",
-          "line": 153,
+          "line": 154,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await Courier.SendAsync(); // reported: external-call",
@@ -382,7 +382,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "NestedHandlers.cs",
           "import": "Courier.SendAsync",
-          "line": 178,
+          "line": 179,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await Courier.SendAsync(); // reported: external-call",
@@ -391,7 +391,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "NestedHandlers.cs",
           "import": "Courier.SendAsync",
-          "line": 19,
+          "line": 20,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await Courier.SendAsync(); // reported: external-call",
@@ -400,7 +400,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "NestedHandlers.cs",
           "import": "Courier.SendAsync",
-          "line": 199,
+          "line": 200,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await Courier.SendAsync(); // reported: external-call",
@@ -409,7 +409,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "NestedHandlers.cs",
           "import": "Courier.SendAsync",
-          "line": 213,
+          "line": 214,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await Courier.SendAsync(); // reported: external-call",
@@ -418,7 +418,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "NestedHandlers.cs",
           "import": "Courier.SendAsync",
-          "line": 224,
+          "line": 225,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await Courier.SendAsync(); // reported: external-call",
@@ -427,7 +427,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "NestedHandlers.cs",
           "import": "Courier.SendAsync",
-          "line": 238,
+          "line": 239,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await Courier.SendAsync(); // reported: external-call",
@@ -436,7 +436,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "NestedHandlers.cs",
           "import": "Courier.SendAsync",
-          "line": 33,
+          "line": 34,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await Courier.SendAsync(); // reported: external-call",
@@ -445,7 +445,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "NestedHandlers.cs",
           "import": "Courier.SendAsync",
-          "line": 47,
+          "line": 48,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await Courier.SendAsync(); // reported: external-call",
@@ -454,7 +454,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "NestedHandlers.cs",
           "import": "Courier.SendAsync",
-          "line": 61,
+          "line": 62,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await Courier.SendAsync(); // reported: external-call",
@@ -463,7 +463,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "NestedHandlers.cs",
           "import": "Courier.SendAsync",
-          "line": 75,
+          "line": 76,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await Courier.SendAsync(); // reported: external-call",
@@ -472,11 +472,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "NestedHandlers.cs",
           "import": "Courier.SendAsync",
-          "line": 89,
+          "line": 90,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await Courier.SendAsync(); // reported: external-call",
           "target": "external-call"
+        },
+        {
+          "file": "NestedHandlers.cs",
+          "import": "second.OpenAsync",
+          "line": 281,
+          "message": "Reuse the held Npgsql connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await second.OpenAsync(); // reported: held-pool-query",
+          "target": "held-pool-query"
         },
         {
           "file": "Orders.cs",
@@ -1571,7 +1580,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undecided_checkouts.go",
           "import": "courier.Send",
-          "line": 139,
+          "line": 137,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "courier.Send(ctx) // reported: external-call",
@@ -1580,7 +1589,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undecided_checkouts.go",
           "import": "courier.Send",
-          "line": 147,
+          "line": 140,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "courier.Send(ctx) // reported: external-call",
@@ -1589,7 +1598,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undecided_checkouts.go",
           "import": "courier.Send",
-          "line": 160,
+          "line": 148,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.Send(ctx) // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "undecided_checkouts.go",
+          "import": "courier.Send",
+          "line": 161,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.Send(ctx) // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "undecided_checkouts.go",
+          "import": "courier.Send",
+          "line": 178,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.Send(ctx) // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "undecided_checkouts.go",
+          "import": "courier.Send",
+          "line": 191,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "courier.Send(ctx) // reported: external-call",
@@ -2917,6 +2953,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "nested_handlers.py",
           "import": "courier.send",
           "line": 159,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "nested_handlers.py",
+          "import": "courier.send",
+          "line": 173,
           "message": "Release the psycopg/asyncpg connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "courier.send()  # reported: external-call",

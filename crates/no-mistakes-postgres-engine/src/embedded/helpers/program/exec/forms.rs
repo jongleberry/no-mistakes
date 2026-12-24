@@ -1,9 +1,9 @@
 //! Compound-expression evaluation: one helper per `Expr` kind, so `eval`
 //! stays a flat dispatch.
 
-use super::super::{Entry, Expr};
-use super::ops::{equals, member, truthiness};
-use super::val::{Obj, Path, Text, Val};
+use super::super::{silent, Entry, Expr};
+use super::ops::{concat, equals, member, truthiness};
+use super::val::{Obj, Path, Val};
 use super::Machine;
 
 type Forks = Vec<(Path, Val)>;
@@ -84,6 +84,8 @@ impl Machine<'_> {
                 Val::Unknown => {
                     out.extend(nullish_unknown(self.eval(right, path.clone())?, path));
                 }
+                // The fallback may run, and a strict run cannot leave out what it does.
+                Val::Free if self.strict && !silent::expr(right) => return None,
                 // Free is not a bound value, so the fallback is not published.
                 Val::Free => out.push((path, value)),
                 other => out.push((path, other)),
@@ -189,18 +191,4 @@ fn unknown_props(object: &mut Obj) {
     for (_, value) in &mut object.props {
         *value = Val::Unknown;
     }
-}
-
-/// `left + right`: concatenation of known strings, or an unknown scalar.
-fn concat(left: &Val, right: &Val) -> Option<Val> {
-    Some(match (left, right) {
-        (Val::Str(a), Val::Str(b)) => Val::Str(Text {
-            value: format!("{}{}", a.value, b.value),
-            prov: None,
-        }),
-        (Val::Sql(_) | Val::Free | Val::Obj(_), _) | (_, Val::Sql(_) | Val::Free | Val::Obj(_)) => {
-            return None
-        }
-        _ => Val::Unknown,
-    })
 }

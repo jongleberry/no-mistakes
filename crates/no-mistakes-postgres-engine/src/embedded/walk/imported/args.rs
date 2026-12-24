@@ -1,5 +1,7 @@
 //! What a helper call's arguments are, as far as the projection may know.
 
+mod alias;
+
 use super::super::resolve::compose::{builder_binding_recovered, static_fragment};
 use super::super::resolve::functions::provenance::RecoveredSql;
 use super::super::ScopeVisitor;
@@ -40,6 +42,14 @@ pub(super) fn classify<'a>(
             _ => {}
         }
         args.push(arg);
+    }
+    if let Some(builder) = builder {
+        let mut others = call.arguments.iter().filter_map(|arg| arg.as_expression());
+        if others
+            .any(|other| !std::ptr::eq(other, builder) && alias::may_hold(visitor, other, builder))
+        {
+            return None;
+        }
     }
     let base = match (builder, literals.as_slice()) {
         (None, [literal]) => Some(*literal),

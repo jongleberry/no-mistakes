@@ -67,6 +67,7 @@ fn a_fragment_given_to_an_imported_helper_is_read() {
     let root = fixture("imported-fragments");
     let mut files = APPLICATION.to_vec();
     files.extend([
+        "src/aliases.mts",
         "src/forms.mts",
         "src/forwarded.mts",
         "src/statements.mts",

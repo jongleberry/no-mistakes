@@ -179,6 +179,10 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   of several fragments: append the fragment to a new `sql` template instead (a
   helper may still append to and return the only `SQLStatement` passed on its own);
 - the helper is called through a namespace or a variable: import it by name;
+- a helper is given the same statement twice, once on its own and once in an array
+  or object: pass it once;
+- a value that is not known is given to a parameter whose default uses an SQL tag or
+  calls anything: compute that default inside the helper's body;
 - the helper calls a function only for its effect, that call cannot be followed (its
   object has a spread, for example), and the function may change SQL. It may when it
   appends, uses an SQL tag or calls anything, or when its body is not known: list the

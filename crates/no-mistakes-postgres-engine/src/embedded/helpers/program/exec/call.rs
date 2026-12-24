@@ -1,6 +1,7 @@
 //! Calls from one helper into another.
 
 use super::super::Expr;
+use super::alias::repeats_builder;
 use super::val::{empty_sql, Obj, Path, Text, Val};
 use super::{Callee, Machine, Outcome, Ret};
 use crate::embedded::helpers::split::compose;
@@ -95,7 +96,7 @@ impl Machine<'_> {
         let exprs: Vec<&Expr> = args.iter().collect();
         let mut out = Vec::new();
         for (path, values) in self.eval_all(&exprs, path)? {
-            if repeats_builder(&values) {
+            if repeats_builder(&values, &path) {
                 return None;
             }
             let site = values
@@ -139,18 +140,6 @@ impl Machine<'_> {
         }
         Some(out)
     }
-}
-
-/// The same builder at two parameters: the callee's appends would alias.
-fn repeats_builder(values: &[Val]) -> bool {
-    let ids: Vec<usize> = values
-        .iter()
-        .filter_map(|value| match value {
-            Val::Sql(id) => Some(*id),
-            _ => None,
-        })
-        .collect();
-    ids.iter().enumerate().any(|(i, id)| ids[..i].contains(id))
 }
 
 /// A value a callee is not taken to use to change the caller's SQL. An object

@@ -6,6 +6,7 @@
 //! unsupported construct, unresolvable callee or read of a caller-owned
 //! builder fails the whole run, so the call stays `Dynamic`.
 
+mod alias;
 mod bind;
 mod call;
 mod expr;

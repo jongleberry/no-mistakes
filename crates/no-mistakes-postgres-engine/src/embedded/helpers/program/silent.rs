@@ -31,7 +31,8 @@ fn stmt(statement: &Stmt) -> bool {
     }
 }
 
-fn expr(value: &Expr) -> bool {
+/// Whether evaluating `value` leaves every builder and SQL text alone.
+pub(super) fn expr(value: &Expr) -> bool {
     match value {
         Expr::Lit(_)
         | Expr::Bool(_)

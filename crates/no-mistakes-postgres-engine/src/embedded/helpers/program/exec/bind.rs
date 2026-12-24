@@ -1,6 +1,6 @@
 //! Binding one call's arguments to a helper's parameters.
 
-use super::super::{Expr, Field, Program};
+use super::super::{silent, Expr, Field, Program};
 use super::ops::member;
 use super::val::{empty_sql, Obj, Path, Text, Val};
 use super::Machine;
@@ -39,7 +39,11 @@ impl Machine<'_> {
                 Some(SiteArg::Undefined) | None => {
                     self.default_value(param.default.as_ref(), &mut path)?
                 }
-                Some(arg) => arg_value(arg, &mut path),
+                Some(arg) => {
+                    let value = arg_value(arg, &mut path);
+                    self.skip_default(param.default.as_ref(), &value)?;
+                    value
+                }
             };
             match &param.fields {
                 Some(fields) => self.destructure(fields, &value, &mut path)?,
@@ -56,7 +60,9 @@ impl Machine<'_> {
             return None;
         }
         for field in fields {
-            let value = match member(value, &field.key)? {
+            let value = member(value, &field.key)?;
+            self.skip_default(field.default.as_ref(), &value)?;
+            let value = match value {
                 Val::Undef => self.default_value(field.default.as_ref(), path)?,
                 Val::Unknown if field.builder => Val::Free,
                 value => value,
@@ -64,6 +70,13 @@ impl Machine<'_> {
             path.bind(&field.name, value);
         }
         Some(())
+    }
+
+    /// A value that is not known may be `undefined`, and then its default runs.
+    /// `None` when a strict run cannot leave out what that default does.
+    fn skip_default(&self, default: Option<&Expr>, value: &Val) -> Option<()> {
+        let runs = self.strict && *value == Val::Unknown;
+        (!runs || default.is_none_or(silent::expr)).then_some(())
     }
 
     fn default_value(&mut self, default: Option<&Expr>, path: &mut Path) -> Option<Val> {

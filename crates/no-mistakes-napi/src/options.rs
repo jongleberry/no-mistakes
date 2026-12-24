@@ -1,6 +1,6 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use anyhow::{bail, Result as AnyhowResult};
+use anyhow::{bail, Context, Result as AnyhowResult};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -137,11 +137,16 @@ include!("options_test_json.rs");
 #[path = "options_test_json_tests.rs"]
 mod options_test_json_tests;
 
+/// The project root as one absolute path, however the caller spells it.
 pub(crate) fn resolve_project_root(root: Option<&str>) -> AnyhowResult<PathBuf> {
-    match root {
-        Some(root) => Ok(PathBuf::from(root)),
-        None => std::env::current_dir().map_err(Into::into),
-    }
+    let root = Path::new(root.unwrap_or("."));
+    let root = if root.is_absolute() {
+        root.to_path_buf()
+    } else {
+        let cwd = std::env::current_dir().context("reading current directory")?;
+        no_mistakes::cli::resolve_root(root, &cwd)
+    };
+    Ok(no_mistakes::codebase::ts_resolver::normalize_path(&root))
 }
 
 pub(crate) fn project_roots(options: &ProjectOptions) -> Vec<String> {

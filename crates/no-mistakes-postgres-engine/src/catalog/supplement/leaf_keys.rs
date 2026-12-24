@@ -4,6 +4,9 @@ use crate::catalog::{RelationKind, SchemaCatalog};
 use no_mistakes_postgres_sql::{idents::pg_quote_ident, SchemaRelation, SchemaState};
 use std::collections::BTreeSet;
 
+mod primary;
+pub(super) use primary::record_covered_primary;
+
 pub(super) fn has_local_key(relation: &SchemaRelation) -> bool {
     relation
         .foreign_keys

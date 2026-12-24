@@ -432,6 +432,18 @@ fn framework_preparation_plan_prepares_only_requested_runners() {
     assert!(error
         .to_string()
         .contains("vitest runner projects were not prepared"));
+    let error = discover_tests_from_prepared_projects(
+        &root,
+        &config,
+        TestRunner::Python,
+        &unrequested,
+        &visible_paths,
+        &tsconfig,
+    )
+    .unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("python runner projects were not prepared"));
     assert_eq!(sources.physical_read_count(), reads_before);
 
     let mut requested = FrameworkPreparationPlan::default();

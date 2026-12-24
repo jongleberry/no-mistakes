@@ -8,7 +8,8 @@ no-mistakes queues edges src/jobs/enqueue.mts --format json
 ```
 
 With no roots, prints all queue edges. With roots and no explicit depth, prints
-direct edges only.
+direct edges only. A file may be root-relative, start with `./` or `../`, or be
+absolute.
 
 Kafka topic edges from the literals in feature parity
 use this command. The job identity is `<cluster>:<topic>` when a project

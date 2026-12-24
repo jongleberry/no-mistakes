@@ -67,6 +67,18 @@ error names the file, the line and the entry.
   a message are errors. Examples are an unknown key inside an option, a name
   that points at nothing, an invalid runner project glob, and a duplicate key
   in a JSONC file. Correct the option that the error names.
+- **An invalid glob in `tests.dotnet.projects`**: `include` and `exclude` of
+  each project are checked. Before, the project was dropped without a message.
+  Correct the glob.
+- **`test-no-duplicate-bodies requires a rule-level include`**: an enabled
+  entry without `include` now stops every command that reads the
+  configuration. Before, it stopped only a `check` that ran the rule. Add
+  `include`, or set `enabled: false`.
+
+The Node API function `extractExecutedPostgresSql` now rejects its promise for
+an unknown key in a `trustedSqlTags` entry, which it ignored before. An example
+is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
+`module` and `name`.
 
 `integration-test-no-mocks` now also runs for an entry that sets only
 `tests.vitest` or `tests.playwright`, so it can report findings for the first
@@ -102,8 +114,9 @@ const findings = await check({ root });
 const edges = await queueEdges({ root }); // skips the file that does not parse
 ```
 
-`reactAnalyze()` and the other separate React calls also reject on such a file,
-but `check` keeps its result. CLI commands do not change.
+A separate React call also rejects if it reads that file; `targets` that leave
+the file out avoid this. `check` keeps its result either way. CLI commands do
+not change.
 
 ### PostgreSQL lock inventories use JSON Lines
 
@@ -221,9 +234,22 @@ exits 2. A plan reports these gaps:
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
+  such as `./components/button.tsx`, an absolute path, or the exact path of a
+  dynamic page such as `app/[slug]/page.tsx` used to match no file, so its
+  violations were missed. `reactCheck` now reports them too, also with a
+  relative `root` such as `.`. The
+  [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
+  holds two such pages.
 
 ## Migration notes
 
+- [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
+  exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
+  `unique-exports` disable comment if the audit flags it. With
+  `reportUnusedDisableDirectives: report`, such a comment makes a `check` that
+  passed exit 1. An imported type that is exported again now counts as a type, so it
+  can be a new duplicate of a type with the same name.
 - [Pooled patch coverage](rules/coverage-patch.md#upgrading-to-pooled-coverage)
   can make a suppression unnecessary. Four covered lines and one uncovered
   line meet an 80% pooled threshold. Delete the unused directive if the audit

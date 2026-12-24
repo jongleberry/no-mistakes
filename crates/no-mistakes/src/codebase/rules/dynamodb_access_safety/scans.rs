@@ -11,6 +11,7 @@ use no_mistakes_dynamodb_engine::ts::has_ts_dynamodb_hint;
 use no_mistakes_rule_kernel::config::analysis_policy::Unanalyzable;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -56,7 +57,7 @@ pub fn required_scans(
             if super::language(&file) != DynamoLanguage::TypeScript {
                 continue;
             }
-            let Ok(source) = sources.read_source_path(&file) else {
+            let Some(source) = reread_source(sources, &file) else {
                 continue;
             };
             if has_ts_dynamodb_hint(&source, &wrappers) {

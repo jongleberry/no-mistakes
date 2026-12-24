@@ -60,10 +60,9 @@ pub fn infer_nextjs_root_from_visible(root: &Path, visible_paths: &[PathBuf]) ->
     infer_framework_root_from_visible(root, visible_paths, NEXT_CONFIG_NAMES, |_| true)
 }
 
-fn is_remix_vite_config(path: &Path) -> bool {
-    std::fs::read_to_string(path)
-        .map(|content| is_remix_vite_source(&content))
-        .unwrap_or(false)
+pub fn is_remix_vite_config(path: &Path) -> bool {
+    std::fs::read(path)
+        .is_ok_and(|content| is_remix_vite_source(&String::from_utf8_lossy(&content)))
 }
 
 pub fn infer_remix_root(root: &Path) -> Option<PathBuf> {
@@ -104,7 +103,7 @@ impl super::project::InferredRoots {
         infer_framework_root_from_visible(root, paths, REMIX_CONFIG_NAMES, |_| true).or_else(|| {
             infer_framework_root_from_visible(root, paths, VITE_CONFIG_NAMES, |path| {
                 sources
-                    .read_path(path)
+                    .read_source_path(path)
                     .is_ok_and(|content| is_remix_vite_source(&content))
             })
         })
@@ -117,7 +116,7 @@ impl super::project::InferredRoots {
     ) -> Option<PathBuf> {
         infer_framework_root_from_visible(root, paths, VITE_CONFIG_NAMES, |path| {
             !sources
-                .read_path(path)
+                .read_source_path(path)
                 .is_ok_and(|content| is_remix_vite_source(&content))
         })
     }

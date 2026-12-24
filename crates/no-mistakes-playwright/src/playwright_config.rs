@@ -20,7 +20,7 @@ pub use load::{
 };
 pub use load::{load_many, load_partial_with_sources};
 pub use merge::{
-    omitted_spread_starts, read_browser_settings, spread_omits_key, BrowserSetting,
+    omitted_spread_starts, read_browser_settings, spread_omits_key, BrowserSetting, DeviceNames,
     DEFAULT_TEST_ID_ATTRIBUTE,
 };
 pub use parse::{parse, GraphProjectResolver, RecoveredProjects, UnresolvedProjects};

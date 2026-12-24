@@ -1,3 +1,4 @@
+use no_mistakes_invocation::RepoPath;
 use std::path::{Component, Path};
 
 /// `arguments`, followed by the root-relative spelling of each one that is an
@@ -20,7 +21,8 @@ fn root_relative_spelling(root: &Path, argument: &str) -> Option<String> {
     if !path.is_absolute() && !matches!(first, Component::CurDir | Component::ParentDir) {
         return None;
     }
-    let path = crate::codebase::ts_resolver::normalize_path(&root.join(path));
+    let path =
+        crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_native_path(root, path));
     path.starts_with(root)
         .then(|| crate::codebase::ts_source::relative_slash_path(root, &path))
 }

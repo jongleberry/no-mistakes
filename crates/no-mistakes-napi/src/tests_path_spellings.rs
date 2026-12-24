@@ -5,12 +5,14 @@ use std::path::PathBuf;
 /// Relative to this crate, which is the working directory of its tests.
 const RELATIVE: &str = "../../test-cases/node-api/path-spellings/fixture";
 
+type Api = fn(Value) -> napi::Result<String>;
+
 fn absolute() -> PathBuf {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(RELATIVE);
     no_mistakes::codebase::ts_resolver::normalize_path(&root)
 }
 
-fn call(function: fn(Value) -> napi::Result<String>, options: Value) -> Value {
+fn call(function: Api, options: Value) -> Value {
     serde_json::from_str(&function(test_json_arg(options)).unwrap()).unwrap()
 }
 
@@ -31,7 +33,7 @@ fn every_spelling_of_the_root_is_one_absolute_path() {
 #[test]
 fn file_arguments_match_in_every_spelling_alone_and_in_a_batch() {
     let root = absolute();
-    let calls: [(&str, fn(Value) -> napi::Result<String>, &str); 5] = [
+    let calls: [(&str, Api, &str); 5] = [
         (
             "queueEdges",
             crate::queue::queue_edges_json_impl,

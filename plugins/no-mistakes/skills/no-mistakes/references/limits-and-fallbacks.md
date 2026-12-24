@@ -39,10 +39,25 @@ functions even when the ordinary import graph cannot prove that the function
 is called. It also includes runtime static imports/re-exports and excludes
 type-only imports and `require()`.
 
+## `new URL("./file", import.meta.url)`
+
+A literal relative URL with a direct `import.meta.url` base is a `resource` edge to the
+file it names, for example a worker script or an image. `--relationship resource`
+selects it, and an unfiltered traversal includes it. Write the URL in this form:
+`new globalThis.URL(...)`, a base stored in a variable, a computed path, and a worker
+path without its extension give no edge.
+
 ## CJS require()
 
 String-literal `require("...")` calls, including expression-free templates such
-as ``require(`./mod`)``, are tracked as `require` edges under `--relationship import`.
+as ``require(`./mod`)``, are tracked under `--relationship import` and
+`--relationship import-require`. The edge is `require` when the call graph proves that
+the call runs, and `conditional-require` in a test or hook callback, a `module.exports`
+function, a class method, or another scope that only an outside caller runs. An
+unproven `require()` of a workspace package or a JSON file has only the
+`conditional-require` edge, not `workspace` or `asset`. TypeScript
+`import x = require("./mod")` is a `require` edge. `module.require()`, a `createRequire`
+loader, and a local function named `require` give no edge.
 Non-literal calls are not graph edges. `resolve-check` reports them as unresolved
 computed imports.
 

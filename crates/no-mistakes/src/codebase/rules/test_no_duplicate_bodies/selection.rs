@@ -128,6 +128,14 @@ pub(in crate::codebase::rules) enum Purpose<'a> {
     Audit,
 }
 
+pub(in crate::codebase::rules) fn validate_include(rule: &RuleDef) -> Result<()> {
+    anyhow::ensure!(
+        !rule.include.is_empty(),
+        "{RULE_ID} requires a rule-level include listing the test files to compare"
+    );
+    Ok(())
+}
+
 pub(in crate::codebase::rules) fn selected(
     root: &Path,
     config: &NoMistakesConfig,
@@ -136,10 +144,7 @@ pub(in crate::codebase::rules) fn selected(
     sources: &SourceStore,
     scope: Option<(&VisiblePathSnapshot, Purpose<'_>)>,
 ) -> Result<Vec<PathBuf>> {
-    anyhow::ensure!(
-        !rule.include.is_empty(),
-        "{RULE_ID} requires a rule-level include listing the test files to compare"
-    );
+    validate_include(rule)?;
     if let Some(observer) = sources.observer() {
         observer.increment("test_no_duplicate_bodies.selections", 1);
     }

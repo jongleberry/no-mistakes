@@ -94,13 +94,20 @@ fn render(outcome: &Outcome) -> String {
         Ret::Void => "void".to_string(),
         Ret::Str(value, _) => format!("str:{value}"),
         Ret::Sql(text) => format!("sql:{}", published(&text.sql)),
-        Ret::TextObj(text) => format!("textobj:{}", published(&text.sql)),
+        Ret::Held(params) => format!("held{params:?}"),
+        Ret::TextObj(text, None) => format!("textobj:{}", published(&text.sql)),
+        Ret::TextObj(text, Some(held)) => {
+            format!("textobj:{} held{held:?}", published(&text.sql))
+        }
         Ret::Param(index) => format!("param{index}"),
     };
     let suffixes: Vec<String> = outcome
         .suffixes
         .iter()
-        .map(|(index, text)| format!("+{index}:{}", published(&text.sql)))
+        .map(|(index, text)| match text {
+            Some(text) => format!("+{index}:{}", published(&text.sql)),
+            None => format!("+{index}:lost"),
+        })
         .collect();
     format!("{ret}{}", suffixes.join(""))
 }

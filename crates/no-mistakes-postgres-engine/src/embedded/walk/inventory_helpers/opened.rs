@@ -53,10 +53,13 @@ impl ScopeVisitor<'_> {
         };
         walker.walk_statements(&program.body);
         let effects = walker.helper.effects;
+        // Spans that already have a call or a helper invocation to report from.
         let mut recorded: FxHashSet<(u32, u32)> = self
             .inventory_helper_invocations
             .iter()
             .map(|invocation| invocation.span)
+            .chain(self.call_spans.iter().copied())
+            .chain(self.pending_spans.values().copied())
             .collect();
         for effect in effects {
             let Some(span) = gap_span(&effect) else {
@@ -97,16 +100,35 @@ impl ScopeVisitor<'_> {
     }
 }
 
-// Forwarding the transaction to a call is already recorded at the call site.
+// A forwarded transaction is already recorded at the call site, but its `query`
+// and `client` members may not be. Other properties, such as `tx.id`, are data.
 fn gap_span(effect: &InventoryEffect) -> Option<(u32, u32)> {
     match effect {
-        InventoryEffect::Unresolved { call_span, .. } => Some(*call_span),
+        InventoryEffect::Unresolved { origin, call_span } => {
+            property(origin).is_none_or(runs_sql).then_some(*call_span)
+        }
+        InventoryEffect::ForwardCall {
+            origin, call_span, ..
+        } => property(origin).is_some_and(runs_sql).then_some(*call_span),
         InventoryEffect::DirectSql {
             origin: ExecutorOrigin::ParamProp(_, property),
             call_span,
         } => (property != "query" && !CONTROLS.contains(&property.as_str())).then_some(*call_span),
         _ => None,
     }
+}
+
+/// The property of the transaction that `origin` reads, `None` for the whole.
+fn property(origin: &ExecutorOrigin) -> Option<&str> {
+    match origin {
+        ExecutorOrigin::ParamProp(_, property)
+        | ExecutorOrigin::ParamUnmodeled(_, Some(property)) => Some(property),
+        _ => None,
+    }
+}
+
+fn runs_sql(property: &str) -> bool {
+    matches!(property, "query" | "client")
 }
 
 impl BodyWalker<'_, '_> {

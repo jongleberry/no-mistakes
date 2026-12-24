@@ -1,4 +1,17 @@
-import { beginTransaction } from "@example/db";
+import { beginTransaction, register } from "@example/db";
+import { log } from "logger";
+
+export async function describe(other: string) {
+  const tx = await beginTransaction();
+  console.log(`tx ${tx.id}`, "tx " + tx.id, [tx.id]);
+  if (tx.id === other) return;
+  const id = tx.id;
+  const { startedAt } = tx;
+  log(tx.id, { id: tx.id }, `${id} ${startedAt} ${tx.meta.name}`);
+  log(tx.id.toString(16));
+  await register(tx.client);
+  await tx.commit();
+}
 
 export async function claim() {
   const tx = await beginTransaction();

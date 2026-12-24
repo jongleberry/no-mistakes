@@ -1,0 +1,98 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "lock_inventory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clean.ts",
+          "line": 19,
+          "message": "new PostgreSQL lock site (for-update, 71901d671b36ad532bbbeaf68d286160#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await tx.query(\"SELECT id FROM jobs WHERE id = 1 FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 14,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const repo = new Repo(tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 21,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await opaque(tx.client);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 22,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await opaque({ client: tx.client });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 23,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await opaque(tx.query);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 25,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await opaque(client);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 26,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(tx.client);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 7,
+          "message": "new PostgreSQL lock site (for-update, 65b81501c8490e71d11faee0989f2722#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await tx.query(\"SELECT id FROM jobs WHERE id = 1 FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 8,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await tx.execute(\"SELECT id FROM accounts WHERE id = 1 FOR UPDATE\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

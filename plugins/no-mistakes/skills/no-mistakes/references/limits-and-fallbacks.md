@@ -237,6 +237,15 @@ language-specific queue jobs. The shared Kafka scanner checks configured
 globs for supported literal shapes; language-specific shapes apply only to files with that language's extension.
 The language-specific status cells are declined.
 
+For TypeScript and JavaScript queue edges, `<name>.add(...)`,
+`<name>.addBulk([{ name }])`, and `new Worker("queue", handler)` are read from
+any expression or statement, including an optional call `<name>?.add(...)`. A
+local declaration or parameter that hides an imported name gives no producer.
+Not read: a receiver that is not a plain name (`this.queue.add()`,
+`queues.email.add()`), `new ns.Worker(...)`, an `addBulk` argument that is not an
+array literal (`addBulk(ids.map(...))`), and a queue or job name that is not a
+string literal.
+
 Text-based Playwright selector edges are approximate. Prefer exact configured
 test ID attributes and literal locator values for strong route/component
 coverage.

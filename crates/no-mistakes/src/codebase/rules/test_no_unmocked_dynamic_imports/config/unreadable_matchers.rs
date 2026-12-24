@@ -162,7 +162,7 @@ fn is_readable(key: &str, value: &Expression<'_>) -> bool {
         Expression::ArrayExpression(array) => array
             .elements
             .iter()
-            .all(|element| element.as_expression().is_some_and(&is_pattern)),
+            .all(|element| element.as_expression().is_some_and(is_pattern)),
         value => is_pattern(value),
     }
 }

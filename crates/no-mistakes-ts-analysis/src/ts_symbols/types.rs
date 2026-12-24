@@ -81,6 +81,12 @@ pub struct FileSymbols {
     /// `Object.defineProperty(exports, ...)`, computed keys, spreads, or nested
     /// assignments) cannot be statically enumerated.
     pub incomplete_cjs_exports: bool,
+    /// Forms of `exports`, by index. An absent index is an ordinary export.
+    pub export_forms: HashMap<usize, ExportForm>,
+    /// How many of the last `exports` are CommonJS exports.
+    pub commonjs_exports: usize,
+    /// `None` unless the caller asked for them, because they need their own walk.
+    pub member_reads: Option<MemberReads>,
 }
 
 /// Extract top-level exports and named imports from TypeScript/TSX source.
@@ -118,6 +124,15 @@ pub fn extract_symbols_at_path(
 }
 
 pub fn extract_symbols_from_program(program: &Program<'_>, source: &str) -> FileSymbols {
+    extract_planned_symbols(program, source, false)
+}
+
+/// Extracts symbols, and with `with_member_reads` also `FileSymbols::member_reads`.
+pub fn extract_planned_symbols(
+    program: &Program<'_>,
+    source: &str,
+    with_member_reads: bool,
+) -> FileSymbols {
     let mut symbols = FileSymbols::default();
     let local_type_names = local_type_declaration_names(program);
     let shadowed = collect_shadowed_cjs(program);
@@ -132,9 +147,13 @@ pub fn extract_symbols_from_program(program: &Program<'_>, source: &str) -> File
             &mut symbols,
         );
     }
-    if !cjs.incomplete && source.contains("exports") {
+    if !cjs.overwritten && source.contains("exports") {
         scan_nested_incomplete_cjs(program, &shadowed, &mut cjs);
     }
+    symbols.export_forms = export_forms(program, &symbols, &cjs);
+    symbols.member_reads =
+        with_member_reads.then(|| member_reads(program, source, &symbols.imports, &shadowed));
+    symbols.commonjs_exports = cjs.exports.len();
     symbols.exports.extend(cjs.exports);
     symbols.incomplete_cjs_exports = cjs.incomplete;
     symbols

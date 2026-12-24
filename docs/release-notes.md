@@ -19,6 +19,18 @@ error names the file, the line and the entry.
   a message are errors. Examples are an unknown key inside an option, a name
   that points at nothing, an invalid runner project glob, and a duplicate key
   in a JSONC file. Correct the option that the error names.
+- **An invalid glob in `tests.dotnet.projects`**: `include` and `exclude` of
+  each project are checked. Before, the project was dropped without a message.
+  Correct the glob.
+- **`test-no-duplicate-bodies requires a rule-level include`**: an enabled
+  entry without `include` now stops every command that reads the
+  configuration. Before, it stopped only a `check` that ran the rule. Add
+  `include`, or set `enabled: false`.
+
+The Node API function `extractExecutedPostgresSql` now rejects its promise for
+an unknown key in a `trustedSqlTags` entry, which it ignored before. An example
+is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
+`module` and `name`.
 
 `integration-test-no-mocks` now also runs for an entry that sets only
 `tests.vitest` or `tests.playwright`, so it can report findings for the first
@@ -130,6 +142,24 @@ exits 2. A plan reports these gaps:
 
 ## Checks that can start reporting
 
+- [`require-storybook-stories`](rules/require-storybook-stories.md) can now
+  follow a `.stories.` or `.story.` file outside the `stories` globs for the
+  first time, when a story loads it with one of the newly counted `import()`
+  forms. A finding in that file, such as an ambiguous namespace import, then
+  appears. The
+  [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms)
+  holds such a file.
+- Queue policies now run in `no-mistakes check` as soon as their own key under
+  `queues` is set: `requiredJobOptions`, `requiredJobOptionsByQueue`,
+  `singleFlight`, `unboundedJobRetention` and `jobStateAsRecord`. They used to
+  stay silent unless a project also declared producer or worker globs, so
+  `check` can now exit 1 with an unchanged configuration. `queues check`
+  already reported these findings. The saved examples show
+  [the first three](../fixtures/check/queue-standalone-options) and
+  [the last two](../fixtures/check/queue-standalone-policies). An `allowPaths`
+  entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
+  is now reported as an advisory too, and fails the check with
+  `reportUnusedAllowEntries: report`.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check
@@ -187,9 +217,17 @@ exits 2. A plan reports these gaps:
 - [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
   more `import()` forms in a story, so some findings go away. Where the rule is
   advisory and uses `baselineRatchet`, the rows for those findings are stale and
-  `check` exits 1 until `--write-baseline` prunes them. The
+  `check` exits 1 until `--write-baseline` prunes them. A disable comment that
+  hid such a finding is no longer needed, and with
+  `reportUnusedDisableDirectives: report` it makes `check` exit 1. The
   [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms)
   shows each form.
+- [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
+  exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
+  `unique-exports` disable comment if the audit flags it. With
+  `reportUnusedDisableDirectives: report`, such a comment makes a `check` that
+  passed exit 1. An imported type that is exported again now counts as a type, so it
+  can be a new duplicate of a type with the same name.
 - [Pooled patch coverage](rules/coverage-patch.md#upgrading-to-pooled-coverage)
   can make a suppression unnecessary. Four covered lines and one uncovered
   line meet an 80% pooled threshold. Delete the unused directive if the audit

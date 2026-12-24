@@ -12,6 +12,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "packages/app/src/Loaded.story.tsx",
+          "import": "./StoryCard",
+          "line": 1,
+          "message": "Storybook namespace import `cards` is ambiguous for component coverage; import covered components by name or default export.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "import * as cards from \"./StoryCard\";"
+        },
+        {
           "file": "packages/ui/src/AsyncBlockLazy.tsx",
           "line": 5,
           "message": "React component `AsyncBlockLazyOther` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",

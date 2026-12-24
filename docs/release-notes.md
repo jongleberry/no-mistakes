@@ -78,6 +78,13 @@ tool upgrade together.
   rule that forbids `data/**` now reports `data/route.json`. The function that
   nothing calls stays quiet. A computed path in such a callback now produces a
   `dynamic-resource-path` warning in a test plan that reaches the file.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) follows
+  [`route` edges](graph-edges.md) when `relationships` is omitted, so it can
+  now report a path through a navigation in an inline handler, `try`,
+  `switch`, a loop or a similar place. An awaited `fetch("/api/x")` now also
+  gives a `route` edge, and backend route registrations are read in the same
+  places. [`server contracts`](cli/server-contracts.md) can list more client references
+  and mismatches. `app.get("env")` no longer counts as a route.
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline

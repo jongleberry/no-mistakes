@@ -198,6 +198,8 @@ scope. Known limits:
   with `/`, such as `app.get("env")`, reads a setting and is not a route.
 - Any call named `fetch` with a local path counts, including a local wrapper or
   a parameter named `fetch`.
+- A method named `fetch`, as in `client.fetch("/admin")`, is read as a request
+  too, awaited or not.
 
 `check` can follow cross-module type re-exports with `no-placeholder-never-type-reexports` and JSX component props with `playwright-consistent-component-attribute`. Unresolved exports and opaque spreads use the configured `unanalyzable` policy.
 

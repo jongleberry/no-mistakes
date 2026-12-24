@@ -220,6 +220,26 @@ fn dependents_of_a_page_include_a_navigation_inside_an_inline_handler() {
 }
 
 #[test]
+fn forbidden_dependencies_follow_a_navigation_inside_an_inline_handler() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/forbidden-dependencies/inline-route"),
+    );
+    let output = run(&[
+        "check",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    insta::assert_snapshot!(
+        "forbidden_dependencies_inline_route",
+        serde_json::to_string_pretty(&json(&output)).unwrap()
+    );
+}
+
+#[test]
 fn human_output_is_readable() {
     let root = fixture("queries");
     let output = run(&[

@@ -53,9 +53,9 @@ fn may_load_module(program: &Program<'_>) -> bool {
 
 impl TypeScriptModuleFacts {
     /// Loads that name no export in the import itself: `import()`,
-    /// `require()`, `import * as`, `import x = require()`, `import("x")` types
-    /// and side-effect imports. Named imports and re-exports are import bindings
-    /// and exports instead.
+    /// `require()`, `import * as`, `import x = require()` and `import("x")`
+    /// types. Named imports and re-exports are import bindings and exports
+    /// instead. An `import "x"` declaration reads no export and has no entry.
     pub fn module_reads(&self) -> Vec<ModuleRead> {
         let loads = self.loads.iter().chain(&self.created_requires);
         loads
@@ -114,13 +114,9 @@ fn import_reads(import: &ModuleImport) -> Vec<ModuleRead> {
         names,
         namespace,
     };
-    if import.bindings.is_empty() {
-        let names = match (&import.qualifier, &import.picked) {
-            (Some(name), _) => Some(vec![name.clone()]),
-            (None, Some(names)) => Some(names.clone()),
-            // An `import "x"` declaration evaluates the module and reads nothing.
-            (None, None) => (!import.type_only).then(Vec::new),
-        };
+    if import.is_type_reference {
+        let qualifier = import.qualifier.as_ref().map(|name| vec![name.clone()]);
+        let names = qualifier.or_else(|| import.picked.clone());
         return vec![read(import.type_only, names, None)];
     }
     let namespaces = import.bindings.iter().filter(|b| b.kind == "namespace");

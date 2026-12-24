@@ -1194,5 +1194,50 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "workspace-packages": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 11,
+          "message": ".github/workflows/ci.yml: job \"build\" step 2 env `TOKEN` may be read by opaque or unanalyzable code in scope (runs `pnpm`, which may read environment variables outside visible code; runs `pnpm` with `--filter`, which changes the working directory, so the script path cannot be proven by environment-reader analysis. Invoke the script from the repository root or a literal working-directory.), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "TOKEN: filter",
+          "target": "TOKEN"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 14,
+          "message": ".github/workflows/ci.yml: job \"build\" step 3 env `TOKEN` may be read by opaque or unanalyzable code in scope (runs `npx`, which may read environment variables outside visible code; runs `npx` with `--workspace=web`, which changes the working directory, so the script path cannot be proven by environment-reader analysis. Invoke the script from the repository root or a literal working-directory.), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "TOKEN: npx",
+          "target": "TOKEN"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 8,
+          "message": ".github/workflows/ci.yml: job \"build\" step 1 env `TOKEN` may be read by opaque or unanalyzable code in scope (runs `pnpm`, which may read environment variables outside visible code; runs `pnpm` with `-r`, which changes the working directory, so the script path cannot be proven by environment-reader analysis. Invoke the script from the repository root or a literal working-directory.), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "TOKEN: recursive",
+          "target": "TOKEN"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-env-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

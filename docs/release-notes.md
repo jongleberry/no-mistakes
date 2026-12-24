@@ -132,6 +132,58 @@ is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
 
+### `tsconfig-alias-folder-mapping` reads `baseDir` from the repository root
+
+The rule now compares the folder that a `paths` target names, not its text. An
+entry for a tsconfig in a subfolder can have a `baseDir` that is relative to
+that tsconfig. Such an entry passed before; now `no-mistakes check` exits 1,
+although the alias is right.
+
+```yaml
+- rule: tsconfig-alias-folder-mapping
+  scope: repository
+  options:
+    tsconfig: web/tsconfig.json
+    baseDir: . # change to: web
+    mappings:
+      - { prefix: '@', root: '' }
+```
+
+```json
+{ "compilerOptions": { "paths": { "@/*": ["./*"] } } }
+```
+
+Set `baseDir` to the path from the repository root, here `web`, and keep the
+target. In the same way, `baseDir: src` becomes `web/src` when the code is in
+`web/src`. The finding names the value to set. Make this change in the same step
+as the upgrade: the old version reports the new value, and the new version
+reports the old one.
+
+An entry can also have an alias that leads out of the tsconfig's folder, such as
+`@shared` at `../shared/src/index.ts`. A new `baseDir` would break that alias. The
+finding then names a `root` for the other mapping, such as
+`root: web/src for @app`. Leave `baseDir` as it is.
+
+When the folders on disk do not show which side is wrong, the finding also
+proposes another target. When a mapped folder exists only where the old value
+leads, the alias itself is wrong, and only the right target is proposed.
+
+When `baseUrl` names another folder than that of the tsconfig, the old `baseDir`
+was relative to `baseUrl`. The finding names both ways out: another target, or
+the value to set if the alias is right. For `baseUrl: ./src` in
+`web/tsconfig.json` with `baseDir: .`, that is `web/src`.
+
+The rule can also report wrong targets that it missed before. Correct the target
+in these cases:
+
+- A nested tsconfig names a repository path, such as `web/src/api/*` in
+  `web/tsconfig.json` without a `baseUrl`. TypeScript reads it as
+  `web/web/src/api/*`.
+- A bare alias such as `@api` leads outside the folder of its mapping or, with
+  `checkExists`, to nothing on disk.
+- A target that starts with `./` or `../` belongs to a mapping with another
+  prefix.
+
 ### `check` finds more unused and misplaced disable comments
 
 `check` now reads disable comments with the grammar of the file's language. A
@@ -173,11 +225,38 @@ worker or a forbidden dependency behind one is found.
 Without `--tsconfig`, `server routes` reads the root `tsconfig.json` in the same
 way. A router imported through such a `baseUrl` now gets its mount prefix:
 `/api/admin/*` instead of `/admin/*`. Update a saved list or a filter that holds
-the old route.
+the old route. Playwright checks and plans follow such a `baseUrl` without
+`--tsconfig` too, so they can find more route files and selector wrappers.
 
 When you upgrade: fix the reported finding, or suppress it with a reason. The
 [saved example](../crates/no-mistakes/fixtures/ts-resolver/load-tsconfig-expands-config-dir-in-base-url)
 has such a shared config.
+
+### Queue edges cover every queue of a definition file
+
+The queue dependency graph now records every queue that a definition file
+creates, where it recorded only the first.
+[Forbidden dependencies](rules/forbidden-dependencies.md) follows queue edges
+when `relationships` is omitted, so `check` can exit 1 where it exited 0. It now
+reports real dependencies that used to be missed: through the later queues of a
+file, through `addBulk(ids.map(...))`, and through a second processors module
+in one worker file.
+
+It can also report a module that the producer never runs. An import that does
+not show which queue it is, such as a `let` or a wrapped queue, counts for every
+queue of its file. A worker whose handler does not show its processors module,
+such as an imported one, counts for every processors module of its file. Import
+a `const` queue that the definition file exports,
+define the queues in separate files, or set `relationships` on the rule to a
+list without `queue`, such as `[import]`.
+
+The id of a job node changes in one case: two queues of one file both add and
+handle a job of the same name. Each queue then has its own job node. Its id
+names the queue, as in `queues.ts#emails:cleanup`, and its JSON entry in
+`dependencies`, `dependents`, `related` and `flow` gains `queueName`. The root
+`queues.ts#cleanup` still finds both. All other job nodes are unchanged. The
+[saved example](../test-cases/codebase-analysis/queue-worker-processors/shared-job-both-queues)
+shows the case.
 
 ### Stale SQL helper allowances can change the check exit code
 
@@ -575,6 +654,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   those to files of another program in a `Bun.spawn` array (`git add x.mjs`),
   behind a wrapper with no runtime after it (`timeout 10 ./x.sh`), after
   `python -m`, and to the value of a flag such as `--env-file x.mjs`.
+- An import of `./panel.jsx` now also resolves to `panel.d.ts` when there is no
+  `panel.tsx`, `panel.ts` or `panel.jsx`, as in TypeScript. The graph gets an
+  edge to the declaration file, so
+  [Forbidden dependencies](rules/forbidden-dependencies.md) can report a path
+  through it, and a test plan can select more tests after a change to it.
 - [Forbidden dependencies](rules/forbidden-dependencies.md) follows `process`
   edges when `relationships` is omitted, so it can now fail on a file that a
   program is started with, for example `spawn("node", ["server/job.mjs"])`.

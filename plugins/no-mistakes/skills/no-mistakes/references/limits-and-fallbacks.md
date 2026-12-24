@@ -190,9 +190,10 @@ name of a router, `redirect`, axios object, route helper, or backend register
 object hides it, so calls on it give nothing. All cases of a `switch` share one
 scope. Known limits:
 
-- A register object received as a function parameter, as in
-  `(app) => app.get("/users", handler)`, gives no route. Register on a
-  file-level or function-local object.
+- A register object that is a function parameter, as in
+  `(app) => app.get("/users", handler)`, or is declared inside a function, gives
+  no route. Declare the object at file level and do not shadow it where the
+  routes are registered.
 - A call on the register object with exactly one argument that does not start
   with `/`, such as `app.get("env")`, reads a setting and is not a route.
 - Any call named `fetch` with a local path counts, including a local wrapper or

@@ -14,13 +14,11 @@ pub struct Options {
 }
 
 #[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
 pub struct RequireWrapperOption {
     pub command: String,
     #[serde(default)]
     pub except: Vec<Vec<String>>,
-    #[serde(default)]
-    pub max_per_step: Option<usize>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -80,8 +78,6 @@ pub(crate) struct CompiledWrapper {
     /// Policies with a command and no argument checks, so `except` matches
     /// exactly the way `commands[].command` does.
     pub(crate) except: Vec<CompiledPolicy>,
-    /// How many wrapped commands one step may start one after another.
-    pub(crate) max_per_step: Option<usize>,
 }
 
 #[derive(Default)]

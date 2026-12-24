@@ -679,8 +679,7 @@ until a configuration lists it.
 For [`github-actions-run-command-policy`](../../rules/github-actions-run-command-policy.md),
 `options.commands` defaults to `[]` and `options.requireWrapper` is unset, so
 the rule reports nothing until a repository declares one of them.
-`requireWrapper` names a wrapper every external command must run under, and its
-optional `maxPerStep` limits how many a step starts under it one after another. Each
+`requireWrapper` names a wrapper every external command must run under. Each
 `commands` entry names `command` tokens (such as `[gh, api]`
 or `[git, commit]`), optional `valueFlags`, optional `whenAnyArgs` trigger
 arguments, optional `unlessAnyArgs` exemptions (such as `[graphql]`),

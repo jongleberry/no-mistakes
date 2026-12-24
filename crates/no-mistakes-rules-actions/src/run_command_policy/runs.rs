@@ -53,10 +53,7 @@ pub fn check_shell_source(
 ) -> AnalysisDiagnostics {
     let source = source.trim_start_matches('\u{feff}');
     let mut diagnostics = AnalysisDiagnostics::default();
-    let mut hits = judge::scan_script_with_env(source, compiled, &EnvState::unknown_caller());
-    // A file is not a step: the step that starts it can bound all of it at once.
-    hits.retain(|hit| !matches!(hit.kind, HitKind::OverLimit { .. }));
-    for hit in hits {
+    for hit in judge::scan_script_with_env(source, compiled, &EnvState::unknown_caller()) {
         let line = hit.line.max(1);
         let finding = build_finding(rel, line, None, &hit, rule_message);
         if matches!(hit.kind, HitKind::Unanalyzable { .. }) {

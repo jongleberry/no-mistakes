@@ -1,9 +1,0 @@
-rules:
-  - rule: github-actions-run-command-policy
-    scope: repository
-    options:
-      include: [.github/actions/a/action.yml]
-      requireWrapper:
-        command: timeout
-        except: [[local-only.sh]]
-        maxPerStep: 1

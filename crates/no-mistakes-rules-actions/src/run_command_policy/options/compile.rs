@@ -1,13 +1,11 @@
 use super::super::RULE_ID;
 use super::{
     ArgMatcher, ArgOption, CommandPolicyOption, CompiledForbiddenPattern, CompiledOptions,
-    CompiledPolicy, Options,
+    CompiledPolicy, CompiledWrapper, Options, RequireWrapperOption,
 };
 use anyhow::{bail, ensure, Context, Result};
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 use regex::Regex;
-
-mod wrapper;
 
 pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
     validate_globs(&options.include, "include")?;
@@ -16,7 +14,7 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
     for (index, entry) in options.commands.into_iter().enumerate() {
         commands.push(compile_policy(entry, index)?);
     }
-    let require_wrapper = options.require_wrapper.map(wrapper::compile).transpose()?;
+    let require_wrapper = options.require_wrapper.map(compile_wrapper).transpose()?;
     Ok(CompiledOptions {
         require_wrapper,
         commands,
@@ -34,6 +32,32 @@ fn validate_globs(globs: &[String], field: &str) -> Result<()> {
     }
     GlobMatcher::new(globs, &format!("{RULE_ID} options.{field}"))?;
     Ok(())
+}
+
+fn compile_wrapper(entry: RequireWrapperOption) -> Result<CompiledWrapper> {
+    ensure!(
+        is_token(&entry.command),
+        "{RULE_ID}: options.requireWrapper.command must be a non-empty token without whitespace"
+    );
+    let mut except = Vec::with_capacity(entry.except.len());
+    for (index, command) in entry.except.into_iter().enumerate() {
+        validate_command(&command, &format!("requireWrapper.except[{index}]"))?;
+        if let Some((_, name)) = command[0].rsplit_once('/') {
+            bail!(
+                "{RULE_ID}: options.requireWrapper.except[{index}][0] `{}` is a path; use the basename `{name}`",
+                command[0]
+            );
+        }
+        except.push(CompiledPolicy {
+            label: command.join(" "),
+            command,
+            ..CompiledPolicy::default()
+        });
+    }
+    Ok(CompiledWrapper {
+        command: entry.command,
+        except,
+    })
 }
 
 fn is_token(token: &str) -> bool {

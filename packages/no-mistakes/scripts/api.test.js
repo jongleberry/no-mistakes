@@ -1131,7 +1131,6 @@ test("GitHub Actions run command policy exports named option types", () => {
     "unanalyzable?: Unanalyzable;",
     "command: string;",
     "except?: string[][];",
-    "maxPerStep?: number;",
     "requireWrapper?: GithubActionsRunCommandRequireWrapper;",
   ]) {
     assert.ok(declarations.includes(field), `missing ${field}`);

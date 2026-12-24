@@ -67,10 +67,6 @@ fn rejects_invalid_option_configurations() {
             "requireWrapper: { command: timeout, except: [[du], ['git status']] }",
             "options.requireWrapper.except[1][0]",
         ),
-        (
-            "requireWrapper: { command: timeout, maxPerStep: 0 }",
-            "options.requireWrapper.maxPerStep must be at least 1",
-        ),
     ] {
         let opts: Options = serde_yaml::from_str(yaml).expect("deserializes");
         let err = compile(opts).err().expect("expected compilation failure");
@@ -94,10 +90,6 @@ fn require_wrapper_alone_is_a_check() {
     for yaml in [
         "requireWrapper: {}",
         "requireWrapper: { command: timeout, exempt: [] }",
-        "requireWrapper: { command: timeout, maxPerStep: -1 }",
-        "requireWrapper: { command: timeout, maxPerStep: 1.5 }",
-        "requireWrapper: { command: timeout, maxPerStep: '1' }",
-        "requireWrapper: { command: timeout, max_per_step: 1 }",
     ] {
         assert!(serde_yaml::from_str::<Options>(yaml).is_err(), "{yaml}");
     }

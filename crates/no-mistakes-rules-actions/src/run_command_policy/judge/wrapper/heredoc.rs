@@ -35,7 +35,7 @@ pub(super) fn scan(script: &Script<'_>, body: Node<'_>, hits: &mut Vec<Hit>) {
             return;
         }
         let inherited = script.functions.available_at(body);
-        let runs = scan_at(
+        scan_at(
             &found.body,
             Context {
                 env: script.env_before(body.start_byte()),
@@ -46,7 +46,6 @@ pub(super) fn scan(script: &Script<'_>, body: Node<'_>, hits: &mut Vec<Hit>) {
             script.depth + 1,
             hits,
         );
-        script.order.add(body, runs);
         index = found.next;
     }
 }

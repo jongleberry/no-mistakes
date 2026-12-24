@@ -67,13 +67,25 @@ pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
     ) else {
         return;
     };
-    let mut lcur = lhs.walk();
-    let lhs_nodes: Vec<_> = lhs.named_children(&mut lcur).collect();
-    let mut rcur = rhs.walk();
-    let rhs_nodes: Vec<_> = rhs.named_children(&mut rcur).collect();
-    for (idx, &expr) in rhs_nodes.iter().enumerate() {
-        let target = lhs_nodes.get(idx).and_then(|&n| ident_target(n, ctx));
-        extract_assign(target, expr, None, ctx, out);
+    let (lhs_nodes, rhs_nodes) = (named_children(lhs), named_children(rhs));
+    let targets = lhs_nodes.iter().map(|&n| ident_target(n, ctx));
+    if let [expr] = rhs_nodes[..] {
+        extract_assign(targets.take(1).flatten().next(), expr, None, ctx, out);
+    } else {
+        // Go evaluates every value before it assigns the first one.
+        let mut copies = Vec::new();
+        for (idx, (target, &expr)) in targets.zip(&rhs_nodes).enumerate() {
+            let value = target.map(|binding| {
+                let source = format!("<value:{idx}>");
+                copies.push(StmtIr::Copy {
+                    binding,
+                    source: source.clone(),
+                });
+                source
+            });
+            extract_assign(value, expr, None, ctx, out);
+        }
+        out.extend(copies);
     }
     for &node in &lhs_nodes {
         if node.kind() != "identifier" {
@@ -82,21 +94,12 @@ pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
     }
 }
 
-pub(super) fn extract_defer_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
-    if let Some(call) = node.named_child(0) {
-        lower_arg_effects(call, ctx, out);
-        if let Some((recv, method)) = selector_call(call, ctx) {
-            if matches!(method.as_str(), "Release" | "Close" | "Commit" | "Rollback") {
-                out.push(StmtIr::DeferRelease {
-                    handle: recv,
-                    pool: None,
-                });
-            }
-        }
-    }
+pub(super) fn named_children(node: Node<'_>) -> Vec<Node<'_>> {
+    let mut cursor = node.walk();
+    node.named_children(&mut cursor).collect()
 }
 
-fn ident_target(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<String> {
+pub(super) fn ident_target(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<String> {
     (node.kind() == "identifier").then(|| {
         let name = ctx.text(node);
         (name != "_").then(|| name.to_owned())

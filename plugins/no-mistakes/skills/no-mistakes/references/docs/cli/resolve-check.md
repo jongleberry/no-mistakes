@@ -62,9 +62,12 @@ different conditional workspace `exports` targets. TypeScript
 
 A literal `new URL("./file", import.meta.url)` has a row with `kind: "url"`. Its
 `specifier` is the decoded path without a query or hash. It is `resolved` when the
-file, or the TypeScript source of a `.js` path, is in the project. A missing script of
-a `Worker` or `SharedWorker` is `unresolved`. Any other missing target is `unknown`,
-which does not fail the check: the code may write that file, or a build may create it.
+file, or the TypeScript source of a `.js` path, is in the project. A missing script is
+`unresolved` only when `new URL()` is written inside the `Worker` or `SharedWorker`
+constructor call. Any other missing target is `unknown`, which does not fail the check:
+the code may write that file, or a build may create it. This includes a worker URL that
+is stored first, as in `const url = new URL("./gone.worker.ts", import.meta.url)` and
+then `new Worker(url)`. To have the script checked, write the URL inside the call.
 A worker path without an extension is also `unknown`. A URL that names a directory has
 no row, and neither has a URL passed to a recognized file read or glob, such as
 `readFileSync(new URL("./data.json", import.meta.url))`: a missing file there does not

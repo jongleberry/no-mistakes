@@ -135,7 +135,7 @@ What are you trying to find?
 | `import-static`     | Static TS/JS value imports only                                                                                                                                                               |
 | `import-type`       | Type-only imports only                                                                                                                                                                        |
 | `import-dynamic`    | String-literal dynamic `import()` only                                                                                                                                                        |
-| `import-require`    | String-literal CommonJS `require()` only                                                                                                                                                      |
+| `import-require`    | String-literal `require()` and `require.resolve()`, and `import x = require()`                                                                                                                |
 | `route-import`      | Runtime static imports/re-exports and literal dynamic imports, conservatively including function-scoped imports for Playwright route reachability; excludes type-only imports and `require()` |
 | `workspace`         | Cross-package npm workspace imports                                                                                                                                                           |
 | `package`           | `package.json` dependency declarations to workspace entries or external module nodes                                                                                                          |

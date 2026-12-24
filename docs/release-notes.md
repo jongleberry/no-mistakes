@@ -2,6 +2,24 @@
 
 ## Breaking
 
+### `resolve-check` can exit 1 for a missing worker script
+
+`resolve-check` now checks each literal `new URL("./file", import.meta.url)`.
+When the script of a `Worker` or `SharedWorker` does not exist, the URL is
+`unresolved` and the command exits 1 where it exited 0. `resolveCheck()` and
+the `resolveCheckDependencies` report return `allResolve: false`. Correct the
+path or restore the script. Any other missing URL target is `unknown` and does
+not fail.
+
+The same URLs are now `resource` edges in the graph, so
+[`forbidden-dependencies`](rules/forbidden-dependencies.md) can report a path
+through one, and `check` can fail, also when nothing calls the function that
+holds the URL. This affects an entry without `relationships`, which follows
+every edge, and one that lists `resource`. Remove the reference, or set
+`relationships` to the edges that the entry is about. An entry that includes
+`import` can also report a path through a literal `require()` in a callback, a
+class method or a function that nothing calls.
+
 ### Rule entries that never run and invalid options stop the run
 
 Commands that read the configuration now exit 2 where they exited 0 or 1. The

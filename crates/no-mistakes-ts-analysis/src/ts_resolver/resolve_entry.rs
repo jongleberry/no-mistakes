@@ -147,7 +147,7 @@ pub const EXTENSIONS: &[&str] = &[
 ];
 
 /// TypeScript source candidates for a NodeNext/ESM emitted extension.
-/// Tried before the literal file; excludes `.jsx` and declaration files,
+/// Import resolution tries these before the literal file; excludes `.jsx` and declaration files,
 /// which may only appear after the literal file (see `emitted_fallback_candidates`).
 fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
     match extension {

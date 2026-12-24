@@ -71,7 +71,7 @@ pub enum EdgeKind {
     ProcessSpawn,
     /// Explicit relative import of a non-code asset such as CSS, JSON, image, or wasm.
     AssetImport,
-    /// Statically resolved runtime filesystem resource consumed by a TS/JS file.
+    /// File that TS/JS reads or globs, or names with a literal `new URL("./x", import.meta.url)`.
     Resource,
     /// React component render relationship: parent component file → rendered child component file.
     ReactRender,
@@ -136,16 +136,6 @@ pub enum EdgeKind {
     TrpcCall,
     /// Virtual tRPC procedure node → router file that declared it.
     TrpcProcedure,
-}
-
-/// The Vitest or Jest configuration field that declared a setup dependency.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum VitestSetupField {
-    SetupFiles,
-    GlobalSetup,
-    SetupFilesAfterEnv,
-    GlobalTeardown,
 }
 
 include!("types_vitest_setup_field.rs");

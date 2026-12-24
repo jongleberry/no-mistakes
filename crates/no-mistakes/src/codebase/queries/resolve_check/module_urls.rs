@@ -1,6 +1,6 @@
 use super::{ImportRow, Status};
 use crate::codebase::dependencies::extract::is_indexable;
-use crate::codebase::ts_resolver::{emitted_module_paths, normalize_path, VisiblePathLookup};
+use crate::codebase::ts_resolver::{emitted_module_paths, VisiblePathLookup};
 use crate::codebase::ts_resources::{ResourceCall, ResourceCallKind};
 use std::path::Path;
 
@@ -16,17 +16,10 @@ pub(super) fn module_url_rows(
     root: &Path,
     visible: &dyn VisiblePathLookup,
 ) -> Vec<ImportRow> {
-    let directory = importing_file.parent().unwrap_or(root);
     calls
         .iter()
-        .filter(|call| {
-            matches!(
-                call.kind,
-                ResourceCallKind::ModuleUrl | ResourceCallKind::WorkerUrl
-            )
-        })
         .filter_map(|call| {
-            let path = normalize_path(&directory.join(&call.path.value));
+            let path = call.module_url_path(importing_file)?;
             let target = emitted_module_paths(&path)
                 .into_iter()
                 .find(|candidate| visible.contains_visible(candidate));

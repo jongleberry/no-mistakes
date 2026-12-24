@@ -145,7 +145,7 @@ export interface ResolveCheckFilesOptions {
   tsconfig?: string;
 }
 
-/** `unknown` is only for a `url` row whose file is missing but may be created later. */
+/** `unknown` is only for a `url` row whose target is not in the project; the file may or may not exist. */
 export type ImportResolutionStatus = "resolved" | "unresolved" | "external" | "unknown";
 
 export interface ResolveCheckImport {

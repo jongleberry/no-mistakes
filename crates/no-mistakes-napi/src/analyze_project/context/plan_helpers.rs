@@ -166,8 +166,7 @@ fn check_fact_plan(
                 traversal.config(),
                 kind,
                 &parsed.categories,
-            );
-            let selection = selection?;
+            )?;
             graph.0.effect_calls = true;
             graph.0.function_calls = true;
             for function in no_mistakes::effects_query::selection_fact_functions(&selection) {

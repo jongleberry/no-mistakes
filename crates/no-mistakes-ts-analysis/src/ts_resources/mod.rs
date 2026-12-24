@@ -18,8 +18,10 @@ mod visitor_vars;
 mod visitor_visit;
 mod visitor_walk;
 
+use crate::ts_resolver::normalize_path;
 use no_mistakes_ts_facts::extract::CallableId;
 use oxc_ast::ast::Program;
+use std::path::{Path, PathBuf};
 use visitor::ResourceVisitor;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]
@@ -56,6 +58,19 @@ pub struct ResourceCall {
     pub line: usize,
     pub function_scope: Option<String>,
     pub function_scope_id: Option<CallableId>,
+}
+
+impl ResourceCall {
+    /// The path that a `new URL("./file", import.meta.url)` in `importer` names,
+    /// or `None` for a file read or a glob.
+    pub fn module_url_path(&self, importer: &Path) -> Option<PathBuf> {
+        let is_url = matches!(
+            self.kind,
+            ResourceCallKind::ModuleUrl | ResourceCallKind::WorkerUrl
+        );
+        let directory = importer.parent().filter(|_| is_url)?;
+        Some(normalize_path(&directory.join(&self.path.value)))
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]

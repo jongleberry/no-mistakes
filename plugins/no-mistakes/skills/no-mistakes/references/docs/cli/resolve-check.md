@@ -66,7 +66,9 @@ file, or the TypeScript source of a `.js` path, is in the project. A missing scr
 a `Worker` or `SharedWorker` is `unresolved`. Any other missing target is `unknown`,
 which does not fail the check: the code may write that file, or a build may create it.
 A worker path without an extension is also `unknown`. A URL that names a directory has
-no row.
+no row, and neither has a URL passed to a recognized file read or glob, such as
+`readFileSync(new URL("./data.json", import.meta.url))`: a missing file there does not
+change `allResolve`.
 
 If the
 file itself has a syntax error, the parser recovers and checks whatever imports

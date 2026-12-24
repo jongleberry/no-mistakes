@@ -1,5 +1,6 @@
 import type { SQLStatement } from "sql-template-strings";
 import { sql } from "@example/db";
+import { log } from "@example/log";
 
 // This tag writes a fragment into the text, and binds any other value.
 export function scoped({ ownerId, filter }: { ownerId: string; filter: SQLStatement }) {
@@ -68,6 +69,52 @@ function each(args: { filters: SQLStatement[] }) {
 }
 export function spreadList(options: Options) {
   return each({ ...options, filters: [sql`active FOR UPDATE`] });
+}
+
+// The caller may replace these defaults, and the query is read as if it did,
+// until a call that cannot be run is given one.
+interface Listing {
+  kind: string;
+}
+export function ordered(listing: Listing) {
+  const settings = { order: sql`created_at DESC`, ...listing };
+  return sql`SELECT id FROM members ORDER BY ${settings.order} FOR UPDATE`;
+}
+export function tested(listing: Listing) {
+  const settings = { lock: sql`x`, ...listing };
+  if (settings.lock) return sql`SELECT id FROM members FOR UPDATE`;
+  return sql`SELECT id FROM members FOR SHARE`;
+}
+function page(args: Listing & { order: unknown }) {
+  return sql`SELECT id FROM members ORDER BY ${args.order} FOR UPDATE`;
+}
+export function paged(listing: Listing) {
+  return page({ order: sql`created_at DESC`, ...listing });
+}
+export function orderedAfterLog(listing: Listing) {
+  const settings = { order: sql`created_at DESC`, ...listing };
+  log(settings);
+  return sql`SELECT id FROM members ORDER BY ${settings.order} FOR UPDATE`;
+}
+export function orderedAfterLoggedValue(listing: Listing) {
+  const settings = { order: sql`created_at DESC`, ...listing };
+  log(settings.order);
+  return sql`SELECT id FROM members ORDER BY ${settings.order} FOR UPDATE`;
+}
+export function pagedAfterLog(listing: Listing) {
+  const settings = { order: sql`created_at DESC`, ...listing };
+  log(settings);
+  return page(settings);
+}
+function picked(listing: Listing) {
+  const settings = { order: sql`created_at DESC`, ...listing };
+  log(settings);
+  if (listing.kind) return sql`id`;
+  return settings.order;
+}
+export function pickedAfterLog(listing: Listing) {
+  log(listing);
+  return sql`SELECT id FROM members ORDER BY ${picked(listing)} FOR UPDATE`;
 }
 
 // The result is a boolean, which must not read as `undefined`.

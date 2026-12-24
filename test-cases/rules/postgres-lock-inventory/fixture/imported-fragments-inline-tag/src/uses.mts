@@ -1,6 +1,7 @@
 import type { SQLStatement } from "sql-template-strings";
 import { query, sql } from "@example/db";
 import { appended, filtered, gated, listed, named, open, positional, scoped, spread, spreadAgain, spreadInside, spreadList, spreadOver } from "./fragments.mts";
+import { ordered, orderedAfterLog, orderedAfterLoggedValue, paged, pagedAfterLog, pickedAfterLog, tested } from "./fragments.mts";
 import * as forward from "./forwarding.mts";
 import { forwardAppended, forwardFiltered, forwardGated, forwardListed, forwardNamed, forwardPositional, forwardScoped, forwardSpread } from "./forwarding.mts";
 
@@ -43,6 +44,16 @@ export async function unknown(ownerId: string, given: SQLStatement, options: Opt
   await query(forwardGated({ status })); // GAP
   await query(filtered({ filter: sql`owner_id = ${ownerId}` })); // GAP
   await query(forward.forwardNamed(options)); // GAP
+}
+
+export async function defaults(listing: { kind: string }) {
+  await query(ordered(listing)); // LOCK
+  await query(tested(listing)); // LOCK
+  await query(paged(listing)); // LOCK
+  await query(orderedAfterLog(listing)); // GAP
+  await query(orderedAfterLoggedValue(listing)); // GAP
+  await query(pagedAfterLog(listing)); // GAP
+  await query(pickedAfterLog(listing)); // GAP
 }
 
 // One part of the query only assumes that `given` is not SQL. The other part

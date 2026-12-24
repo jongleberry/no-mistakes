@@ -84,7 +84,7 @@ impl Machine<'_> {
                         out.extend(self.switch_default(default,path)?);
                     }
                 }
-                Val::Unknown | Val::Free => {
+                Val::Unknown | Val::Hidden(_) | Val::Free => {
                     for arm in arms { out.extend(self.switch_arm(arm, path.clone())?); }
                     if let Some(default) = default {
                         out.extend(self.switch_default(default,path)?);
@@ -160,6 +160,7 @@ fn returns_lent(value: &Val, path: &Path) -> bool {
             let heap = &path.heap[*id];
             heap.lent || heap.lost && heap.param.is_none()
         }
+        Val::Hidden(held) => path.lost(held),
         Val::Obj(object) => {
             let mut props = object.props.iter();
             props.any(|(key, value)| key == "text" && returns_lent(value, path))

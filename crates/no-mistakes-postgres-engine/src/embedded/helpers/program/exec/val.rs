@@ -27,6 +27,9 @@ pub(super) enum Val {
     /// A scalar the call site passed whose value is not known. Under
     /// `Machine::strict` it may be SQL.
     Unknown,
+    /// [`Self::Unknown`], except that it may still be, or hold, one of these
+    /// builders. Only a run that is not strict has one.
+    Hidden(Vec<usize>),
     /// A name the helper does not bind, or a destructured builder field whose
     /// value is not known: it can be tested but never spliced or appended.
     Free,
@@ -50,9 +53,6 @@ pub(super) struct Heap {
     /// A call that was not run may have appended to it: the text is no longer
     /// known, so reading or returning it fails the run.
     pub(super) lost: bool,
-    /// The builders this one stands for in an object whose properties an unknown
-    /// spread may replace. Its own text is never read.
-    pub(super) stands_for: Vec<usize>,
 }
 
 /// One execution path: a finite alternative with its own mutable state.
@@ -115,9 +115,20 @@ impl Path {
             param,
             lent: false,
             lost: false,
-            stands_for: Vec::new(),
         });
         Val::Sql(self.heap.len() - 1)
+    }
+
+    /// The callee's side of a [`Val::Hidden`]: a slot that only records whether
+    /// a call that was not run could reach the caller's builder.
+    pub(super) fn hide(&mut self, lost: bool) -> Val {
+        self.heap.push(Heap {
+            text: empty_sql(),
+            param: None,
+            lent: false,
+            lost,
+        });
+        Val::Hidden(vec![self.heap.len() - 1])
     }
 
     /// A caller's fragment, whose text is known.
@@ -127,7 +138,6 @@ impl Path {
             param: None,
             lent: true,
             lost: false,
-            stands_for: Vec::new(),
         });
         Val::Sql(self.heap.len() - 1)
     }

@@ -2,6 +2,7 @@
 
 use super::super::Expr;
 use super::alias::{builders_in, repeats_builder};
+use super::bind::primitive;
 use super::val::{empty_sql, Obj, Path, Text, Val};
 use super::{Callee, Machine, Outcome, Ret};
 use crate::embedded::helpers::{FragmentArg, LiteralArg, SiteArg};
@@ -16,6 +17,14 @@ fn site_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
         Val::Null => SiteArg::Null,
         Val::Undef => SiteArg::Undefined,
         Val::Unknown | Val::Num(_) => SiteArg::Scalar,
+        // It may be a fragment of this helper's own caller, which the callee
+        // may carry around but not read.
+        Val::Hidden(held) if held.iter().any(|id| path.heap[*id].lent) => {
+            SiteArg::Fragment(FragmentArg(Box::new(empty_sql())))
+        }
+        Val::Hidden(held) => SiteArg::Hidden {
+            lost: path.lost(held),
+        },
         Val::Free => return None,
         Val::Sql(id) if path.heap[*id].lent => fragment(*id, path)?,
         Val::Sql(_) => SiteArg::Builder,
@@ -36,27 +45,29 @@ fn site_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
 }
 
 /// An object with properties that are not known. The callee is told the others
-/// only when one is a fragment it may read. A run that is not strict reads none,
-/// so it also passes a builder on whose text is not known, as an empty fragment.
+/// only when one is a fragment it may read, or, in a run that is not strict, a
+/// builder that a call which is not run could change.
 fn open_object(props: &[(String, Val)], path: &Path, strict: bool) -> SiteArg {
-    let unread = |value: &Val| {
-        let mut held = Vec::new();
-        builders_in(value, &mut held);
-        if strict || held.is_empty() {
-            SiteArg::Scalar
-        } else {
-            SiteArg::Fragment(FragmentArg(Box::new(empty_sql())))
-        }
-    };
+    let mut all = Vec::new();
     let known = props
         .iter()
         .map(|(key, value)| {
-            let arg = nested_arg(value, path, strict).unwrap_or_else(|| unread(value));
+            let mut held = Vec::new();
+            builders_in(value, &mut held);
+            let arg = nested_arg(value, path, strict).unwrap_or_else(|| {
+                if strict || held.is_empty() {
+                    SiteArg::Scalar
+                } else {
+                    let lost = path.lost(&held);
+                    SiteArg::Hidden { lost }
+                }
+            });
+            all.append(&mut held);
             (key.clone(), arg)
         })
         .collect();
     let object = SiteArg::OpenObject(known);
-    if object.holds_fragment() {
+    if object.holds_fragment() || !strict && !all.is_empty() {
         object
     } else {
         SiteArg::Scalar
@@ -156,20 +167,6 @@ impl Machine<'_> {
         }
         Some(out)
     }
-}
-
-/// A value a callee is not taken to use to change the caller's SQL. An object
-/// with unknown properties counts whatever else it holds.
-fn primitive(arg: &SiteArg) -> bool {
-    matches!(
-        arg,
-        SiteArg::Literal(_)
-            | SiteArg::Bool(_)
-            | SiteArg::Null
-            | SiteArg::Undefined
-            | SiteArg::Scalar
-            | SiteArg::OpenObject(_)
-    )
 }
 
 fn apply(mut path: Path, values: &[Val], outcome: Outcome) -> Option<(Path, Val)> {

@@ -2,7 +2,7 @@
 //! stays a flat dispatch.
 
 use super::super::{silent, Entry, Expr};
-use super::ops::{concat, equals, member, truthiness};
+use super::ops::{concat, equals, member, truthiness, SPREAD};
 use super::val::{Obj, Path, Val};
 use super::Machine;
 
@@ -66,7 +66,7 @@ impl Machine<'_> {
                     // way it went for the next identical test.
                     for (path, truth) in self.settle(left, path, &value) {
                         if truth == short {
-                            out.push((path, Val::Unknown));
+                            out.push((path, self.unknown(&[&value])));
                         } else {
                             out.extend(self.eval(right, path)?);
                         }
@@ -82,8 +82,9 @@ impl Machine<'_> {
         for (path, value) in self.eval(left, path)? {
             match value {
                 Val::Null | Val::Undef => out.extend(self.eval(right, path)?),
-                Val::Unknown => {
-                    out.extend(nullish_unknown(self.eval(right, path.clone())?, path));
+                Val::Unknown | Val::Hidden(_) => {
+                    let forks = self.eval(right, path.clone())?;
+                    out.extend(self.nullish_unknown(&value, forks, path));
                 }
                 // The fallback may run, and a strict run cannot leave out what it does.
                 Val::Free if self.strict && !silent::expr(right) => return None,
@@ -144,7 +145,7 @@ impl Machine<'_> {
             })
             .collect();
         let mut out = Vec::new();
-        for (mut path, values) in self.eval_all(&exprs, path)? {
+        for (path, values) in self.eval_all(&exprs, path)? {
             let mut object = Obj {
                 props: Vec::new(),
                 open: false,
@@ -154,14 +155,16 @@ impl Machine<'_> {
                     (Entry::Prop(key, _), value) => object.props.push((key.clone(), value)),
                     (Entry::Spread(_), Val::Obj(inner)) => {
                         if inner.open {
-                            self.unknown_props(&mut object, &mut path);
+                            self.unknown_props(&mut object);
                         }
                         object.props.extend(inner.props);
                         object.open |= inner.open;
                     }
                     (Entry::Spread(_), Val::Null | Val::Undef) => {}
-                    (Entry::Spread(_), Val::Unknown) => {
-                        self.unknown_props(&mut object, &mut path);
+                    (Entry::Spread(_), Val::Unknown) => self.unknown_props(&mut object),
+                    (Entry::Spread(_), value @ Val::Hidden(_)) => {
+                        self.unknown_props(&mut object);
+                        object.props.push((SPREAD.to_string(), value));
                     }
                     (Entry::Spread(_), _) => return None,
                 }
@@ -170,20 +173,24 @@ impl Machine<'_> {
         }
         Some(out)
     }
-}
 
-/// Unknown `??` right. The left value may be the one that is used, so its path
-/// stays, also when the right side throws or changes a builder. A right side
-/// that leaves the path alone and is not SQL collapses with it to one bind.
-fn nullish_unknown(forks: Forks, path: Path) -> Forks {
-    let holds_sql = forks.iter().any(|(_, value)| matches!(value, Val::Sql(_)));
-    let mut kept = Vec::with_capacity(forks.len() + 1);
-    if holds_sql || forks.iter().all(|(right, _)| *right != path) {
-        kept.push((path, Val::Unknown));
+    /// Unknown `left ?? right`. The left value may be the one that is used, so its
+    /// path stays, also when the right side throws or changes a builder. A right
+    /// side that leaves the path alone and is not SQL collapses with it to one bind.
+    fn nullish_unknown(&self, left: &Val, forks: Forks, path: Path) -> Forks {
+        let holds_sql = forks.iter().any(|(_, value)| matches!(value, Val::Sql(_)));
+        let mut kept = Vec::with_capacity(forks.len() + 1);
+        if holds_sql || forks.iter().all(|(right, _)| *right != path) {
+            kept.push((path, left.clone()));
+        }
+        kept.extend(forks.into_iter().map(|(right, value)| {
+            let value = if holds_sql {
+                value
+            } else {
+                self.unknown(&[left, &value])
+            };
+            (right, value)
+        }));
+        kept
     }
-    kept.extend(forks.into_iter().map(|(right, value)| {
-        let value = if holds_sql { value } else { Val::Unknown };
-        (right, value)
-    }));
-    kept
 }

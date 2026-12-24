@@ -60,13 +60,19 @@ pub enum SiteArg {
     Undefined,
     /// An object literal whose properties are all values the walk can classify.
     Object(Vec<(String, SiteArg)>),
-    /// An object that holds a fragment, and has other properties that are not
-    /// known. Any other object with unknown properties is a [`Self::Scalar`].
+    /// An object that holds a fragment or a [`Self::Hidden`], and has other
+    /// properties that are not known. Any other object with unknown properties is
+    /// a [`Self::Scalar`].
     OpenObject(Vec<(String, SiteArg)>),
     /// An array literal whose elements are all classifiable values.
     Array(Vec<SiteArg>),
     /// An identifier or number. It never contributes SQL text.
     Scalar,
+    /// Read like a [`Self::Scalar`], but it may be a builder of the helper that
+    /// makes the call. `lost`: a call that was not run may have changed it.
+    Hidden {
+        lost: bool,
+    },
     /// A SQL builder whose text precedes the call's hole.
     Builder,
     /// A SQL fragment whose text is known, given to be read (see [`ImportedSite::base`]).

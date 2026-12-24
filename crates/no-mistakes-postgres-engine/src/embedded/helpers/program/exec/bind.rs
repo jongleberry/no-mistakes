@@ -93,6 +93,21 @@ impl Machine<'_> {
     }
 }
 
+/// An argument that may be given to a statement call which is not run. A builder
+/// in one, as in an object with unknown properties, is then lost.
+pub(super) fn primitive(arg: &SiteArg) -> bool {
+    matches!(
+        arg,
+        SiteArg::Literal(_)
+            | SiteArg::Bool(_)
+            | SiteArg::Null
+            | SiteArg::Undefined
+            | SiteArg::Scalar
+            | SiteArg::Hidden { .. }
+            | SiteArg::OpenObject(_)
+    )
+}
+
 fn arg_value(arg: &SiteArg, path: &mut Path) -> Val {
     let mut object = |props: &[(String, SiteArg)], open| {
         Val::Obj(Obj {
@@ -115,6 +130,7 @@ fn arg_value(arg: &SiteArg, path: &mut Path) -> Val {
         SiteArg::OpenObject(props) => object(props, true),
         SiteArg::Array(items) => Val::Arr(items.iter().map(|item| arg_value(item, path)).collect()),
         SiteArg::Fragment(fragment) => path.lend((*fragment.0).clone()),
+        SiteArg::Hidden { lost } => path.hide(*lost),
         SiteArg::Scalar | SiteArg::Builder => Val::Unknown,
     }
 }

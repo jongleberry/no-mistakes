@@ -26,25 +26,25 @@ pub(super) fn truthiness(value: &Val) -> Option<bool> {
         Val::Num(bits) => Some(f64::from_bits(*bits) != 0.0),
         Val::Null | Val::Undef => Some(false),
         Val::Obj(_) | Val::Arr(_) | Val::Sql(_) => Some(true),
-        Val::Unknown | Val::Free => None,
+        Val::Unknown | Val::Hidden(_) | Val::Free => None,
     }
 }
 
 /// `Some` when `left == right` is known. Only primitives are compared.
 pub(super) fn equals(left: &Val, right: &Val, strict: bool) -> Option<bool> {
     let nullish = |value: &Val| matches!(value, Val::Null | Val::Undef);
+    let unknown = |value: &Val| matches!(value, Val::Unknown | Val::Hidden(_) | Val::Free);
+    if unknown(left) || unknown(right) {
+        return None;
+    }
     if !strict && (nullish(left) || nullish(right)) {
-        return match (left, right) {
-            (Val::Unknown | Val::Free, _) | (_, Val::Unknown | Val::Free) => None,
-            _ => Some(nullish(left) && nullish(right)),
-        };
+        return Some(nullish(left) && nullish(right));
     }
     match (left, right) {
         (Val::Str(a), Val::Str(b)) => Some(a.value == b.value),
         (Val::Num(a), Val::Num(b)) => Some(a == b),
         (Val::Bool(a), Val::Bool(b)) => Some(a == b),
         (Val::Null, Val::Null) | (Val::Undef, Val::Undef) => Some(true),
-        (Val::Unknown | Val::Free, _) | (_, Val::Unknown | Val::Free) => None,
         (Val::Obj(_) | Val::Arr(_) | Val::Sql(_), _)
         | (_, Val::Obj(_) | Val::Arr(_) | Val::Sql(_)) => None,
         // Different primitive kinds are never strictly equal.
@@ -53,20 +53,23 @@ pub(super) fn equals(left: &Val, right: &Val, strict: bool) -> Option<bool> {
     }
 }
 
+/// The key under which an object keeps a [`Val::Hidden`] that was spread into it:
+/// any property that is not known may come from there.
+pub(super) const SPREAD: &str = "...";
+
 /// `value.property`; `None` when the access is not modelled.
 pub(super) fn member(value: &Val, property: &str) -> Option<Val> {
     match value {
-        Val::Obj(Obj { props, open }) => Some(
-            props
-                .iter()
-                .rev()
-                .find(|(key, _)| key == property)
-                .map(|(_, value)| value.clone())
-                .unwrap_or(if *open { Val::Unknown } else { Val::Undef }),
-        ),
+        Val::Obj(Obj { props, open }) => {
+            let last = |name: &str| props.iter().rev().find(|(key, _)| key == name);
+            Some(match last(property).or_else(|| last(SPREAD)) {
+                Some((_, value)) => value.clone(),
+                None if *open => Val::Unknown,
+                None => Val::Undef,
+            })
+        }
         Val::Null | Val::Undef => Some(Val::Undef),
-        Val::Unknown => Some(Val::Unknown),
-        Val::Free => Some(Val::Free),
+        Val::Unknown | Val::Hidden(_) | Val::Free => Some(value.clone()),
         Val::Arr(items) if property == "length" => Some(Val::Num((items.len() as f64).to_bits())),
         Val::Num(_) | Val::Str(_) | Val::Bool(_) | Val::Arr(_) | Val::Sql(_) => None,
     }

@@ -194,8 +194,10 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
 
 A helper with plain parameters that is given no fragment may call a function that
 cannot be followed, such as a logger. The query is still read, unless that call is
-given an object that holds a statement or fragment the query uses: it may append to
-it, so leave that out of the object.
+given a statement or fragment whose text is part of the query, in an object with a
+spread for example: it may append to it. Every PostgreSQL rule that reads SQL from
+executor calls then reports the query as unresolved, also when it takes no lock.
+Leave the statement out of the object, or make the call outside the helper.
 
 ## Options and defaults
 

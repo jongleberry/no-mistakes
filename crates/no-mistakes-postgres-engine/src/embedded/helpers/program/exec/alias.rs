@@ -39,49 +39,62 @@ impl Machine<'_> {
     }
 
     /// A spread of unknown keys may override any earlier prop, so none of them
-    /// stays known; props written after the spread are unaffected. A run that is
-    /// not strict still has to know which builders the object may hold, so it
-    /// keeps a stand-in for them there, which cannot be read.
-    pub(super) fn unknown_props(&self, object: &mut Obj, path: &mut Path) {
+    /// stays known; props written after the spread are unaffected.
+    pub(super) fn unknown_props(&self, object: &mut Obj) {
         object.open = true;
         for (_, value) in &mut object.props {
-            let mut held = Vec::new();
+            *value = self.unknown(&[&*value]);
+        }
+    }
+
+    /// A value that is not known, and may be any of `values`. A run that is not
+    /// strict still has to know which builders that includes, because a call it
+    /// skips may change them.
+    pub(super) fn unknown(&self, values: &[&Val]) -> Val {
+        let mut held = Vec::new();
+        for value in values {
             builders_in(value, &mut held);
-            *value = Val::Unknown;
-            if !self.strict && !held.is_empty() {
-                *value = path.lend(empty_sql());
-                if let Some(stand_in) = path.heap.last_mut() {
-                    stand_in.stands_for = held;
-                }
-            }
+        }
+        if self.strict || held.is_empty() {
+            Val::Unknown
+        } else {
+            Val::Hidden(held)
         }
     }
 }
 
 impl Path {
-    /// Forgets the text of every builder that `value` is, holds or stands for.
+    /// Forgets the text of every builder that `value` is, holds or may be.
     pub(super) fn lose(&mut self, value: &Val) {
         let mut reached = Vec::new();
         builders_in(value, &mut reached);
-        while let Some(id) = reached.pop() {
+        for id in reached {
             self.heap[id].lost = true;
-            reached.extend(&self.heap[id].stands_for);
         }
     }
 
+    /// Whether a call that was not run could reach one of the builders.
+    pub(super) fn lost(&self, builders: &[usize]) -> bool {
+        builders.iter().any(|id| self.heap[*id].lost)
+    }
+
     /// What this helper did to the builders it was `given`, each with the index
-    /// of the parameter that brought it.
+    /// of the parameter that brought it. One that is returned as an unknown value
+    /// counts as lost, because the caller cannot tell what it got.
     pub(super) fn suffixes(&self, given: &[(usize, usize)]) -> Vec<(usize, Option<RecoveredSql>)> {
-        let changed = given.iter().filter(|(_, id)| {
+        let returned = match &self.returned {
+            Some(Val::Hidden(builders)) => builders.as_slice(),
+            _ => &[],
+        };
+        let suffix = |(param, id): &(usize, usize)| {
             let heap = &self.heap[*id];
-            heap.lost || !heap.lent
-        });
-        changed
-            .map(|(param, id)| {
-                let heap = &self.heap[*id];
-                (*param, (!heap.lost).then(|| heap.text.clone()))
-            })
-            .collect()
+            if heap.lost || returned.contains(id) {
+                return Some((*param, None));
+            }
+            let text = heap.param.is_some().then(|| heap.text.clone())?;
+            Some((*param, Some(text)))
+        };
+        given.iter().filter_map(suffix).collect()
     }
 
     /// Applies a callee's [`Self::suffixes`] to the values it was called with.
@@ -103,10 +116,11 @@ impl Path {
     }
 }
 
-/// The heap index of the builder a value is, or of each it holds at any depth.
+/// The heap index of each builder a value is, may be, or holds at any depth.
 pub(super) fn builders_in(value: &Val, found: &mut Vec<usize>) {
     match value {
         Val::Sql(id) => found.push(*id),
+        Val::Hidden(builders) => found.extend(builders),
         Val::Arr(items) => items.iter().for_each(|item| builders_in(item, found)),
         Val::Obj(object) => {
             let props = object.props.iter();
@@ -116,12 +130,9 @@ pub(super) fn builders_in(value: &Val, found: &mut Vec<usize>) {
     }
 }
 
-/// Whether a value is a lent builder, or holds one at any depth.
+/// Whether a value is or may be a lent builder, or holds one at any depth.
 fn lends(value: &Val, path: &Path) -> bool {
-    match value {
-        Val::Sql(id) => path.heap[*id].lent,
-        Val::Arr(items) => items.iter().any(|item| lends(item, path)),
-        Val::Obj(object) => object.props.iter().any(|(_, value)| lends(value, path)),
-        _ => false,
-    }
+    let mut held = Vec::new();
+    builders_in(value, &mut held);
+    held.iter().any(|id| path.heap[*id].lent)
 }

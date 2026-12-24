@@ -62,6 +62,18 @@ tool upgrade together.
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/client-factories)
   shows both calls alongside unrelated clients that stay quiet.
 
+- Every PostgreSQL rule that reads SQL from executor calls, such as the
+  [lock inventory](rules/postgres-lock-inventory.md) and
+  [no OFFSET](rules/postgres-no-offset.md), can now report a query as
+  unresolved when an imported helper gives the query's statement to a call that
+  cannot be followed, as in `log({ ...context, statement })`. That call may
+  append SQL. It was skipped before, so the query passed, or a lock that the call
+  appends was missed. The new finding does not depend on a lock. With
+  `unanalyzableSql: ignore`, such a query gives no finding at all, also where
+  one was reported before. Leave the statement out of the object, or make the
+  call outside the helper. The
+  [saved example](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/skipped.mts)
+  shows these queries beside others that are still read.
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

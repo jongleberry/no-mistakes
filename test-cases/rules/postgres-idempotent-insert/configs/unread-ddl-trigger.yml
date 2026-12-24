@@ -1,0 +1,12 @@
+version: 2
+postgresCatalog:
+  sqlInclude: ["migrations/*.sql"]
+rules:
+  - rule: postgres-idempotent-insert
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      sqlInclude: ["sql/**/*.sql", "migrations/0001_tables.sql"]
+      replaySafeTriggerFunctions: [touch_note]
+      triggerWrittenColumns:
+        touch_note: [note]

@@ -19,8 +19,9 @@ type Span = (u32, u32);
 #[derive(Default)]
 pub(crate) struct CallFingerprints {
     pub(super) calls: BTreeMap<Span, String>,
-    /// Calls that take their SQL from a local variable: the call together with the
-    /// variable's values, and whether any value is more than fixed text.
+    /// Calls that take their SQL from a name: the call together with the name's local values,
+    /// and whether any value is more than fixed text. A parameter or an import has no local
+    /// value and counts as more than fixed text.
     pub(super) values: BTreeMap<Span, (String, bool)>,
     pub(super) reasons: BTreeMap<Span, String>,
 }

@@ -151,6 +151,92 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "brackets.yml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "brackets-duplication.json",
+          "import": "duplication",
+          "line": 4,
+          "message": "stale duplication baselineFile entry `src/routes/[id]/gone.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/routes/[id]/gone.ts\", \"symbol\": \"src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40}",
+          "target": "src/routes/[id]/gone.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
+        },
+        {
+          "file": "brackets.json",
+          "line": 1,
+          "message": "stale baseline entry for `page` in `src/routes/[id]/page.ts`: function no longer exists; remove it from the complexity baseline",
+          "rule": "complexity",
+          "sourceLine": "{",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "brackets.json",
+          "line": 1,
+          "message": "stale baseline entry for `page` in `src/routes/[id]/page.ts`: function no longer exists; remove the entry",
+          "rule": "crap",
+          "sourceLine": "{",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "brackets.json",
+          "line": 5,
+          "message": "stale baseline entry for `page` in `src/routes/[id]/gone.ts`: the file no longer exists; remove the entry from `brackets.json`",
+          "rule": "complexity",
+          "sourceLine": "{\"file\": \"src/routes/[id]/gone.ts\", \"symbol\": \"page\", \"max\": 20},",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "brackets.json",
+          "line": 5,
+          "message": "stale baseline entry for `page` in `src/routes/[id]/gone.ts`: the file no longer exists; remove the entry from `brackets.json`",
+          "rule": "crap",
+          "sourceLine": "{\"file\": \"src/routes/[id]/gone.ts\", \"symbol\": \"page\", \"max\": 20},",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "brackets.json",
+          "line": 6,
+          "message": "stale baseline entry for `page` in `src/routes/[...slug].ts`: the file no longer exists; remove the entry from `brackets.json`",
+          "rule": "complexity",
+          "sourceLine": "{\"file\": \"src/routes/[...slug].ts\", \"symbol\": \"page\", \"max\": 20}",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "brackets.json",
+          "line": 6,
+          "message": "stale baseline entry for `page` in `src/routes/[...slug].ts`: the file no longer exists; remove the entry from `brackets.json`",
+          "rule": "crap",
+          "sourceLine": "{\"file\": \"src/routes/[...slug].ts\", \"symbol\": \"page\", \"max\": 20}",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "brackets.yml",
+          "line": 12,
+          "message": "stale baseline entry for `load` in `src/routes/[id]/gone.ts`: the file no longer exists; remove the entry from `brackets.yml`",
+          "rule": "complexity",
+          "sourceLine": "- { file: \"src/routes/[id]/gone.ts\", symbol: load, max: 40, reason: vendored }",
+          "target": "stale-baseline"
+        },
+        {
+          "file": "broken/report.ts",
+          "line": 1,
+          "message": "cannot verify complexity: failed to parse TS/JS source; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "export function report(rows: string[] {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "file-scope.yml": {
     "exitCode": 0,
     "report": {

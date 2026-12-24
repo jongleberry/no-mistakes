@@ -54,6 +54,76 @@ fn a_whole_file_finding_about_another_subject_is_new() {
     );
 }
 
+/// The reported line reads the same before and after, so only the target tells them apart.
+/// `admin` has no `workspaces` field, so its finding is on line 1.
+#[test]
+fn a_swapped_dependency_or_job_edge_is_new() {
+    let (status, report) = check_against_initial("named-subjects", "other-subject");
+    assert_eq!(status, 1, "{report}");
+    for list in ["new", "stale"] {
+        let kinds: Vec<_> = report["baselineRatchet"][list]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["kind"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                "advisory:forbidden-workspace-closure",
+                "advisory:package-json-nested-workspace-coverage",
+                "advisory:package-json-nested-workspace-coverage",
+                "advisory:workflow-topology-policy",
+            ],
+            "{list}: {report}"
+        );
+    }
+}
+
+/// The saved baseline was written by 0.117.0, which stored these findings without a target.
+#[test]
+fn rows_without_a_subject_from_an_older_version_stay_valid() {
+    let project = fixture("named-subjects");
+    let root = crate::saved_fixture::materialize_path(&project.join("initial"));
+    fs::copy(
+        project.join("upgrade").join(BASELINE),
+        root.path().join(BASELINE),
+    )
+    .unwrap();
+    let (status, report) = check(root.path(), &[]);
+    assert_eq!(status, 0, "{report}");
+    let (status, report) = check(root.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{report}");
+    let (status, report) = check(root.path(), &[]);
+    assert_eq!(status, 0, "{report}");
+}
+
+/// Two findings that read the same were one finding, and one row, before they had a subject.
+/// This holds within one rule entry and across two entries with the same message.
+#[test]
+fn findings_with_the_same_message_stay_one_finding() {
+    let root = fixture("named-subjects-message");
+    let (status, report) = check(&root, &[]);
+    assert_eq!(status, 0, "{report}");
+    let targets: Vec<_> = report["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    let edge = |from: &str| {
+        let file = ".github/workflows/ci.yml";
+        format!("required direct edge missing: {file}#{from} -> {file}#deploy")
+    };
+    assert_eq!(
+        targets,
+        [
+            "^middleware[.]; middleware".to_string(),
+            [edge("build"), edge("lint"), edge("test")].join("; "),
+        ]
+    );
+}
+
 #[test]
 fn a_whole_file_baseline_from_an_older_version_passes_and_can_be_refreshed() {
     let root = crate::saved_fixture::materialize_path(&fixture("whole-file/upgrade"));

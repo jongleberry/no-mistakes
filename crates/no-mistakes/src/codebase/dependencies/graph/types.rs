@@ -149,6 +149,8 @@ pub struct ResourceGraphDiagnostic {
     pub consumer: PathBuf,
     pub kind: crate::codebase::ts_resources::ResourceDiagnosticKind,
     pub line: usize,
+    /// Only a closure at module level, such as a test body, makes this read.
+    pub module_closure: bool,
 }
 
 type ParsedImports<'a> = Vec<(

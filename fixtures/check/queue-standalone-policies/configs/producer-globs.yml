@@ -1,0 +1,8 @@
+projects:
+  app:
+    root: .
+    queues:
+      enqueues: ["src/**/*.ts"]
+queues:
+  unboundedJobRetention: true
+  jobStateAsRecord: true

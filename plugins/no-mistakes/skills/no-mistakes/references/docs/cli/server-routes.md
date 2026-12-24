@@ -12,12 +12,13 @@ no-mistakes server routes --format json
 no-mistakes server routes /api/users --format human
 ```
 
-Use this to confirm static route ownership without starting the server.
-The reported `route` and `rawPath` values keep their existing normalization
-for optional and repeating parameters. In `server edges` and `server contracts`,
-client matching uses the complete route pattern for optional and repeating
-parameters (`:name?`, `:name*`, `:name+`), while the reported `route` stays
-normalized.
+Use this to confirm static route ownership without starting the server. An
+argument is a route or a file. A file may be root-relative, start with `./` or
+`../`, or be absolute. The reported `route` and `rawPath` values keep their
+existing normalization for optional and repeating parameters. In `server edges`
+and `server contracts`, client matching uses the complete route pattern for
+optional and repeating parameters (`:name?`, `:name*`, `:name+`), while the
+reported `route` stays normalized.
 
 Node APIs: `serverRoutes(options)` and `serverRouteList(options)`.
 

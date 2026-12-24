@@ -770,6 +770,7 @@ keep the standalone check alone. For example, these rule options cover
 `run("select distinct id from jobs")` imported from `@example/db`.
 
 ```yaml
+# Partial: under the rule's `options`
 importSpecifier: "@example/db"
 executorNames: [run]
 planEvidence:
@@ -806,6 +807,7 @@ in that case. It stays required when `embeddedScenarios` is set. The two
 checks are independent: configuring both reports each failure.
 
 ```yaml
+# Partial: under the rule's `options`
 importSpecifier: "@example/db"
 executorNames: [query]
 planEvidence:

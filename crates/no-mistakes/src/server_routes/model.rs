@@ -26,3 +26,15 @@ pub struct ProjectReport {
     pub edges: Vec<crate::server_routes::types::Edge>,
     pub diagnostics: Vec<crate::server_routes::types::Diagnostic>,
 }
+
+impl ProjectReport {
+    /// The routes whose file or route is one of `names`; every route without names.
+    pub fn routes_named(&self, names: &[String]) -> Vec<&crate::server_routes::types::ServerRoute> {
+        self.routes
+            .iter()
+            .filter(|route| {
+                names.is_empty() || names.contains(&route.file) || names.contains(&route.route)
+            })
+            .collect()
+    }
+}

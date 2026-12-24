@@ -29,6 +29,7 @@ test("JSON relation ID rule configuration is exported with named option types", 
     "executorFactoryNames?: string[];",
     "executorTypeNames?: string[];",
     "trustedSqlTags?: { module: string; name: string }[];",
+    "unanalyzable?: Unanalyzable;",
   ]) {
     assert.ok(declaration.includes(field), `missing public option field ${field}`);
   }

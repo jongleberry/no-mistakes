@@ -23,6 +23,7 @@ const ruleOptions: PostgresJsonRelationIdsOptions = {
   executorFactoryNames: ["createDatabase"],
   executorTypeNames: ["Database"],
   trustedSqlTags: [{ module: "@example/sql", name: "sql" }],
+  unanalyzable: "ignore",
 };
 
 const configuredRule = {

@@ -32,7 +32,7 @@ pub(super) fn hole_text(
                 .suffixes
                 .into_iter()
                 .find(|(param, _)| *param == index)
-                .map(|(_, text)| text)
+                .and_then(|(_, text)| text)
         }
         None => match outcome.ret {
             Ret::Sql(text) => Some(text),

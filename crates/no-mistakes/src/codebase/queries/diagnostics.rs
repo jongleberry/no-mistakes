@@ -5,17 +5,17 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 /// Collection gaps in the requested files or scan, not a soundness guarantee.
-#[derive(Default, Serialize)]
+#[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QueryDiagnostics {
     partial: bool,
     incomplete_files: Vec<QueryIncompleteFile>,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 struct QueryIncompleteFile {
     file: String,
-    reason: &'static str,
+    reason: Reason,
     message: String,
 }
 
@@ -41,7 +41,7 @@ impl QueryDiagnostics {
     }
 
     /// Gaps from `(file, reason, message)` entries already in file order.
-    pub(crate) fn from_entries(entries: Vec<(String, &'static str, String)>) -> Self {
+    pub(crate) fn from_entries(entries: Vec<(String, Reason, String)>) -> Self {
         let incomplete_files: Vec<_> = entries
             .into_iter()
             .map(|(file, reason, message)| QueryIncompleteFile {
@@ -61,7 +61,7 @@ impl QueryDiagnostics {
             .iter()
             .map(|file| QueryIncompleteFile {
                 file: rel_str(file, root),
-                reason: "operational-error",
+                reason: Reason::OperationalError,
                 message: "Configured language file could not be read".to_string(),
             })
             .collect();
@@ -82,13 +82,13 @@ impl QueryDiagnostics {
         if self
             .incomplete_files
             .iter()
-            .any(|entry| entry.file == rel && entry.reason == "incomplete-cjs-exports")
+            .any(|entry| entry.file == rel && entry.reason == Reason::IncompleteCjsExports)
         {
             return;
         }
         self.incomplete_files.push(QueryIncompleteFile {
             file: rel,
-            reason: "incomplete-cjs-exports",
+            reason: Reason::IncompleteCjsExports,
             message: INCOMPLETE_CJS_EXPORTS_MESSAGE.into(),
         });
         self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
@@ -106,34 +106,34 @@ impl QueryDiagnostics {
     }
 }
 
-fn incomplete_reason(facts: Option<&TsFileFacts>) -> Option<(&'static str, String)> {
+fn incomplete_reason(facts: Option<&TsFileFacts>) -> Option<(Reason, String)> {
     let Some(facts) = facts else {
         return Some((
-            "missing-facts",
+            Reason::MissingFacts,
             "Prepared source facts are unavailable".into(),
         ));
     };
     if let Some(error) = &facts.operational_error {
-        return Some(("operational-error", error.clone()));
+        return Some((Reason::OperationalError, error.clone()));
     }
     if let Some(error) = &facts.value_flow.incomplete_reason {
-        return Some(("operational-error", error.clone()));
+        return Some((Reason::OperationalError, error.clone()));
     }
     if let Some(error) = &facts.parse_error {
-        return Some(("parse-error", error.clone()));
+        return Some((Reason::ParseError, error.clone()));
     }
     if facts.fatal_parse_error {
-        return Some(("parse-error", "Fatal parser failure".into()));
+        return Some((Reason::ParseError, "Fatal parser failure".into()));
     }
     if facts.symbols.is_none() {
         return Some((
-            "missing-symbols",
+            Reason::MissingSymbols,
             "Prepared symbol facts are unavailable".into(),
         ));
     }
     if facts.namespaces.computed_created_require {
         return Some((
-            "computed-created-require",
+            Reason::ComputedCreatedRequire,
             "A created require loads a computed specifier; reverse results may omit its target"
                 .into(),
         ));
@@ -144,7 +144,7 @@ fn incomplete_reason(facts: Option<&TsFileFacts>) -> Option<(&'static str, Strin
         .is_some_and(|symbols| symbols.incomplete_cjs_exports)
     {
         return Some((
-            "incomplete-cjs-exports",
+            Reason::IncompleteCjsExports,
             INCOMPLETE_CJS_EXPORTS_MESSAGE.into(),
         ));
     }
@@ -153,6 +153,10 @@ fn incomplete_reason(facts: Option<&TsFileFacts>) -> Option<(&'static str, Strin
 
 const INCOMPLETE_CJS_EXPORTS_MESSAGE: &str =
     "CommonJS export writes cannot be statically enumerated; export and reverse results may be incomplete";
+
+mod computed;
+mod reason;
+pub(crate) use reason::Reason;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

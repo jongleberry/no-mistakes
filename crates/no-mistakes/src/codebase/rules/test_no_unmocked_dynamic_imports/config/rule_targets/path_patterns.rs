@@ -1,5 +1,6 @@
 use crate::config::v2::schema::RuleDef;
 use crate::config::v2::NoMistakesConfig;
+use no_mistakes_rule_kernel::paths::glob_in_directory;
 
 pub(super) fn append_rule_globs(
     config: &NoMistakesConfig,
@@ -49,11 +50,7 @@ fn append_prefixed(root: &str, globs: Vec<String>, out: &mut Vec<String>) {
         if root.is_empty() || root == "." {
             out.push(glob);
         } else {
-            out.push(format!(
-                "{}/{}",
-                root.trim_start_matches("./"),
-                glob.trim_start_matches("./")
-            ));
+            out.extend(prefix_globs(root, &[glob]));
         }
     }
 }
@@ -62,10 +59,9 @@ fn prefix_globs(root: &str, globs: &[String]) -> Vec<String> {
     globs
         .iter()
         .map(|glob| {
-            format!(
-                "{}/{}",
+            glob_in_directory(
                 root.trim_start_matches("./"),
-                glob.trim_start_matches("./")
+                glob.trim_start_matches("./"),
             )
         })
         .collect()

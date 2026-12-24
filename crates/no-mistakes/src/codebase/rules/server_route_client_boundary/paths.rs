@@ -1,5 +1,6 @@
 use super::super::path_filter::RulePathFilter;
 use crate::codebase::config::InferredRoots;
+use crate::config::v2::project_relative_glob;
 use crate::config::v2::schema::{NoMistakesConfig, ProjectType, RuleDef};
 use globset::{Glob, GlobBuilder, GlobSet, GlobSetBuilder};
 use std::collections::HashSet;
@@ -80,19 +81,6 @@ impl ExcludeMatcher {
                     .is_some_and(|name| self.literal_components.contains(name)),
                 _ => false,
             })
-    }
-}
-
-fn project_relative_glob(root: &str, route: &str) -> String {
-    let root = root.trim().trim_matches('/').trim_start_matches("./");
-    let route = route
-        .trim()
-        .trim_start_matches('/')
-        .trim_start_matches("./");
-    if root.is_empty() || root == "." || route.starts_with(&format!("{root}/")) {
-        route.to_string()
-    } else {
-        format!("{root}/{route}")
     }
 }
 

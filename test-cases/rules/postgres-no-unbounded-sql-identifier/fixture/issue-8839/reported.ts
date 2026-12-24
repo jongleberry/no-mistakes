@@ -251,3 +251,18 @@ export function separateDefaultOpenMember(options: DefaultOpen) {
   const openDefault = options.sort;
   return query(`SELECT id FROM users ORDER BY ${openDefault}`);
 }
+
+export function nullableText(options: { sort: string | null }) {
+  const textSort = options.sort ?? 'name';
+  return query(`SELECT id FROM users ORDER BY ${textSort}`);
+}
+
+export function nullableMixed(options: { sort: 'name' | string | undefined }) {
+  const mixedSort = options.sort || 'name';
+  return query(`SELECT id FROM users ORDER BY ${mixedSort}`);
+}
+
+export function nullableOpenObject(options: { page: { sort: string } | null }) {
+  const openSort = options.page!.sort ?? 'name';
+  return query(`SELECT id FROM users ORDER BY ${openSort}`);
+}

@@ -380,3 +380,57 @@ export function separateDefaultInterface(options: DefaultLater) {
   const laterSort = options.sort;
   return query(`SELECT id FROM users ORDER BY ${laterSort}`);
 }
+
+type NullableSort = 'name' | 'created_at' | null;
+interface NullableInput {
+  sort: 'name' | 'created_at' | null;
+  order?: 'asc' | 'desc' | null;
+}
+
+export function nullishRemovesNull(options: { sort: 'name' | 'created_at' | null }) {
+  const nullSort = options.sort ?? 'name';
+  return query(`SELECT id FROM users ORDER BY ${nullSort}`);
+}
+
+export function orRemovesNull(options: { sort: 'name' | 'created_at' | null }) {
+  const orSort = options.sort || 'name';
+  return query(`SELECT id FROM users ORDER BY ${orSort}`);
+}
+
+export function nullWithoutFallback(options: { sort: 'name' | 'created_at' | null }) {
+  const bareSort = options.sort;
+  return query(`SELECT id FROM users ORDER BY ${bareSort}`);
+}
+
+export function undefinedArm(options: { sort: 'name' | 'created_at' | undefined }) {
+  const undefinedSort = options.sort ?? 'name';
+  const orUndefined = options.sort || 'name';
+  const bareUndefined = options.sort;
+  return query(
+    `SELECT id FROM users ORDER BY ${undefinedSort}, ${orUndefined}, ${bareUndefined}`,
+  );
+}
+
+export function nullableNumber(options: { column: number | null | undefined }) {
+  const nullableColumn = options.column ?? 1;
+  return query(`SELECT id FROM users ORDER BY ${nullableColumn}`);
+}
+
+export function nullableAliases(
+  first: { sort: NullableSort },
+  second: NullableInput,
+  third: { sort: (typeof LISTED)[number] | null },
+) {
+  const aliasSort = first.sort ?? 'name';
+  const interfaceSort = second.sort ?? 'name';
+  const optionalOrder = second.order ?? 'asc';
+  const listSort = third.sort ?? 'name';
+  return query(
+    `SELECT id FROM users ORDER BY ${aliasSort}, ${interfaceSort}, ${optionalOrder}, ${listSort}`,
+  );
+}
+
+export function nullableObjects(options: { page: { sort: 'name' | 'created_at' } | null } | null) {
+  const innerSort = options!.page!.sort ?? 'name';
+  return query(`SELECT id FROM users ORDER BY ${innerSort}`);
+}

@@ -101,9 +101,17 @@ A member that any statement in the function writes keeps no member check, also
 when the check is repeated in every iteration of a loop. Copy the member first
 and check the copy.
 
+When another function writes the checked name (`const set = (value) => { sort =
+value; }`), the check holds until something can run that function: the end of the
+next call, `new`, `await` or `yield`, or the start of a loop that contains one.
+`if (!ALLOWED.includes(sort)) throw ...; query(... ${sort})` is proven. With
+`await ready` between the check and the query, or in a second query, it is
+reported. Copy the value into a `const` and check the copy.
+
 A copied member is bounded when the parameter's declared type closes it: a number,
 a union of string literals, `(typeof LIST)[number]`, or an alias of one, at any
-depth, also on an optional member. Inline object types, type aliases and
+depth, also on an optional member and also joined with `null` or `undefined`
+(`'asc' | 'desc' | null`), with or without a `??` or `||` fallback. Inline object types, type aliases and
 module-level interfaces are read, imported ones too. A member is not closed when
 the type does not declare it itself (`extends`), when the interface is declared
 twice or has type parameters, when the type is `Readonly<...>`, `Pick<...>`, an
@@ -124,7 +132,8 @@ on a parameter `tables`. For the accumulator of `reduce` and `reduceRight`, an
 initial value that is itself open, such as a parameter, is reported too. An
 object literal that holds an open value (`{ name: input }`) is not followed. A
 built receiver (`tables.filter(Boolean).map`, `Object.values(input).map`,
-`[...input].map`) is not followed either, so the copy stays silent. Every other
+`[...input].map`) is not followed either, nor is an imported one
+(`import { tables } from "./lists"`), so the copy stays silent. Every other
 callback parameter, such as a request handler's `req`, is open. None of this
 changes `${table.name}` written directly, which is reported.
 

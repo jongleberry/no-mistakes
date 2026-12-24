@@ -194,3 +194,51 @@ export function writtenAfterLoop(sort: string, ids: string[], other: string) {
   }
   sort = other;
 }
+
+export function laterClosureWrites(sort: string) {
+  const read = () => {
+    if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+    return query(`SELECT id FROM users ORDER BY ${sort}`);
+  };
+  const set = (value: string) => {
+    sort = value;
+  };
+  return { read, set };
+}
+
+export function earlierClosureWrites(sort: string) {
+  const set = (value: string) => {
+    sort = value;
+  };
+  const read = () => {
+    if (SORTABLE.includes(sort)) return query(`SELECT id FROM users ORDER BY ${sort}`);
+    return SORT_SET.has(sort) ? query(`SELECT id FROM users ORDER BY ${sort}`) : undefined;
+  };
+  return { read, set };
+}
+
+export function copiedBeforeAwait(sort: string, ready: Promise<void>) {
+  const read = async () => {
+    if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+    const column = sort;
+    await ready;
+    return query(`SELECT id FROM users ORDER BY ${column}`);
+  };
+  const set = (value: string) => {
+    sort = value;
+  };
+  return { read, set };
+}
+
+export function checkedInLoopWithSetter(sort: string, ids: string[]) {
+  const read = () => {
+    for (const id of ids) {
+      if (!SORTABLE.includes(sort)) throw new Error(id);
+      query(`SELECT id FROM users ORDER BY ${sort}`);
+    }
+  };
+  const set = (value: string) => {
+    sort = value;
+  };
+  return { read, set };
+}

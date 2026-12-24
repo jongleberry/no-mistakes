@@ -1,8 +1,7 @@
 use super::{
-    reference, Expression, FiniteIdentifierGuard, GuardCall, GuardKind, GuardSubject,
+    reference, Expression, FiniteIdentifierGuard, GuardCall, GuardKind, GuardPlace, GuardSubject,
     ImportCollector, ValueExpression,
 };
-use crate::extract::CallableId;
 
 impl ImportCollector {
     pub fn record_finite_guard_call(
@@ -33,16 +32,15 @@ impl ImportCollector {
         );
     }
 
-    /// `call` is the start of the checking call and `context` its function.
+    /// `call` is the start of the checking call.
     pub(super) fn push_call_guard(
         &mut self,
         call: u32,
         argument: usize,
-        context: Option<CallableId>,
-        from: u32,
-        until: u32,
+        place: GuardPlace,
         kind: GuardKind,
     ) {
+        let GuardPlace { context, from, .. } = place;
         let Some(captured) = self.finite_guard_calls.get(&call) else {
             return;
         };
@@ -62,15 +60,28 @@ impl ImportCollector {
         let Some((name, scope, members)) = reference::value(value) else {
             return;
         };
-        if self.collect_identifier_provenance
-            && self.value_flow.identifier_writes.iter().any(|write| {
+        let mut until = place.until;
+        if self.collect_identifier_provenance {
+            let mut writes = self.value_flow.identifier_writes.iter().filter(|write| {
                 write.scope == scope
                     && write.name == name
                     && reference::write_overlaps(&write.members, &members)
-                    && (write.context != context || write.at >= call && write.at < from)
-            })
-        {
-            return;
+            });
+            if writes
+                .clone()
+                .any(|write| write.context == context && write.at >= call && write.at < from)
+            {
+                return;
+            }
+            if writes.any(|write| write.context != context) {
+                if !matches!(kind, GuardKind::ClosedSet { .. }) {
+                    return;
+                }
+                until = self.undisturbed_until(&place);
+                if until <= from {
+                    return;
+                }
+            }
         }
         let subject = self.guard_subject(&name, scope, from, &members);
         if subject.is_none() {

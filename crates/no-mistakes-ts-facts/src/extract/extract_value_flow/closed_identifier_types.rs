@@ -146,13 +146,34 @@ pub struct GuardCall {
     pub collection_scope: Option<usize>,
 }
 
-/// A membership test that holds in one branch, noted until the program is visited.
+/// Membership tests, noted until the program is visited, and the points where
+/// a function other than the running one can run.
+#[derive(Debug, Default)]
+pub struct BranchGuards {
+    pub tests: Vec<BranchGuard>,
+    /// (function, end) of every call, `new`, `await` and `yield` in it.
+    pub interruptions: Vec<(Option<CallableId>, u32)>,
+    /// The end of each membership call. `has` and `includes` write nothing.
+    pub checks: crate::fx::FxHashSet<u32>,
+}
+
+/// A membership test that holds in one branch.
 #[derive(Debug)]
 pub struct BranchGuard {
     pub call: u32,
     pub collection: String,
     pub method: SetMethod,
+    pub place: GuardPlace,
+}
+
+/// Where a check stands, and the range it proves its subject for.
+#[derive(Debug, Clone, Copy)]
+pub struct GuardPlace {
     pub context: Option<CallableId>,
+    /// The end of the checking call.
+    pub checked: u32,
+    /// The arm between `checked` and `from` that never reaches `from`.
+    pub skipped: (u32, u32),
     pub from: u32,
     pub until: u32,
 }

@@ -199,3 +199,67 @@ export function destructuredInDoWhile(sort: string, ids: string[]) {
     [sort] = ids;
   } while (ids.length);
 }
+
+export function awaitedBeforeQuery(sort: string, ready: Promise<void>) {
+  const read = async () => {
+    if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+    await ready;
+    return query(`SELECT id FROM users ORDER BY ${sort}`);
+  };
+  const set = (value: string) => {
+    sort = value;
+  };
+  return { read, set };
+}
+
+export function setterCalledBeforeQuery(sort: string, next: string) {
+  const read = () => {
+    if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+    set(next);
+    return query(`SELECT id FROM users ORDER BY ${sort}`);
+  };
+  const set = (value: string) => {
+    sort = value;
+  };
+  return read;
+}
+
+export function awaitedInTest(sort: string, allowed: () => Promise<boolean>) {
+  const read = async () => {
+    if (SORTABLE.includes(sort) && (await allowed())) {
+      return query(`SELECT id FROM users ORDER BY ${sort}`);
+    }
+    return undefined;
+  };
+  const set = (value: string) => {
+    sort = value;
+  };
+  return { read, set };
+}
+
+export function queriedAgainInLoop(sort: string, ids: string[]) {
+  const read = async () => {
+    if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+    for (const id of ids) {
+      await query(`SELECT id FROM users ORDER BY ${sort}`, [id]);
+    }
+  };
+  const set = (value: string) => {
+    sort = value;
+  };
+  return { read, set };
+}
+
+export function drainedBeforeQuery(sort: string, stream: AsyncIterable<string>) {
+  const read = async () => {
+    const seen: string[] = [];
+    if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+    for await (seen[0] of stream) {
+    }
+    return query(`SELECT id FROM users ORDER BY ${sort}`);
+  };
+  const set = (value: string) => {
+    sort = value;
+  };
+  return { read, set };
+}

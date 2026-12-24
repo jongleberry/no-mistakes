@@ -1,14 +1,16 @@
 use super::super::super::simple_callee_name;
 use super::plain_call;
 use super::{
-    BranchGuard, FiniteIdentifierGuard, GuardCall, GuardKind, GuardSubject, ImportCollector,
-    ValueExpression,
+    BranchGuard, FiniteIdentifierGuard, GuardCall, GuardKind, GuardPlace, GuardSubject,
+    ImportCollector, ValueExpression,
 };
 use oxc_ast::ast::{Argument, Expression, Statement};
 use oxc_span::GetSpan;
 
 #[path = "closed_identifier_branch_guards.rs"]
 mod branches;
+#[path = "closed_identifier_interruptions.rs"]
+mod interruptions;
 #[path = "closed_identifier_guard_reference.rs"]
 mod reference;
 #[path = "closed_identifier_guard_subject.rs"]
@@ -88,13 +90,17 @@ impl ImportCollector {
             {
                 continue;
             }
-            let context = self.current_function_id();
+            let place = GuardPlace {
+                context: self.current_function_id(),
+                checked: call.span.end,
+                skipped: (from, from),
+                from,
+                until,
+            };
             self.push_call_guard(
                 call.span.start,
                 argument,
-                context,
-                from,
-                until,
+                place,
                 GuardKind::Assertion {
                     callee: callee.clone(),
                     argument,

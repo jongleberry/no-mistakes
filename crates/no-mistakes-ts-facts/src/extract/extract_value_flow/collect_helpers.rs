@@ -128,8 +128,32 @@ impl ImportCollector {
                 )
             }
             TSType::TSNumberKeyword(_) | TSType::TSBigIntKeyword(_) => ValueType::Number,
+            TSType::TSUnionType(union) => self.nullable_shape(union),
             _ => ValueType::Unknown,
         }
+    }
+
+    /// `T | null`, `T | undefined` or both. Any other union has no known shape.
+    fn nullable_shape(&self, union: &oxc_ast::ast::TSUnionType<'_>) -> ValueType {
+        use oxc_ast::ast::TSType;
+        let mut arms = union.types.iter().filter(|arm| {
+            !matches!(
+                arm,
+                TSType::TSNullKeyword(_) | TSType::TSUndefinedKeyword(_)
+            )
+        });
+        let shape = match arms.clone().count() {
+            count if count == 0 || count == union.types.len() => ValueType::Unknown,
+            1 => arms
+                .next()
+                .map_or(ValueType::Unknown, |arm| self.annotation_shape(arm)),
+            _ if arms.all(finite_string_type) => ValueType::FiniteStringLiterals,
+            _ => ValueType::Unknown,
+        };
+        if shape == ValueType::Unknown {
+            return shape;
+        }
+        ValueType::Nullable(Box::new(shape))
     }
 }
 

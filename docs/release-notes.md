@@ -710,11 +710,12 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   the direct `${options.sort}` was reported. The same holds for a member of an
   element of a parameter: `${table.name}` in `tables.map(...)` was already
   reported, and `const name = table.name` followed by `${name}` now is too. A
-  check that a later loop undoes is also reported. A declared type closes a copy
-  only when it declares the member itself: a copy through `Partial<...>`,
-  `Required<...>`, `Record<...>` or an array type is reported. To fix a
-  finding, check the value against a list right before use, or map it through a
-  `switch` that throws.
+  check that a later loop undoes is also reported, and so is one that another
+  function can undo: it writes the checked value, and a call or an `await` stands
+  between the check and the query. A declared type closes a copy only when it
+  declares the member itself: a copy through `Partial<...>`, `Required<...>`,
+  `Record<...>` or an array type is reported. To fix a finding, check the value
+  against a list right before use, or map it through a `switch` that throws.
   More forms of such a check are accepted now, so other findings can disappear
   and their saved baseline entries become stale.
 - Allow entries of PostgreSQL rules can now be reported as stale. The rules no

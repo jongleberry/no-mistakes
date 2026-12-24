@@ -103,7 +103,8 @@ impl Bindings<'_> {
     }
 
     /// Whether the member at `path` of `shape` is a number or a finite set of
-    /// strings. A member that the type does not declare itself is not.
+    /// strings, or one of these joined with `null` or `undefined`. A member that
+    /// the type does not declare itself is not.
     fn closed_shape(
         &self,
         file: &Path,
@@ -121,6 +122,9 @@ impl Bindings<'_> {
                     .get(*key)
                     .is_some_and(|member| self.closed_shape(file, member, rest, visited))
             }),
+            // `null` and `undefined` add one fixed text each, and a fallback
+            // replaces them.
+            ValueType::Nullable(inner) => self.closed_shape(file, inner, path, visited),
             ValueType::Member(object, key) => {
                 let mut deeper = vec![key.as_str()];
                 deeper.extend_from_slice(path);

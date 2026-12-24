@@ -159,7 +159,8 @@ fn demand<'a>(
     *demands.entry(name.as_str()).or_insert(0) |= role;
 }
 
-/// The demands below the top of a shape: object members and `Type['key']`.
+/// The demands below the top of a shape: object members, `Type['key']` and the
+/// type that is joined with `null` or `undefined`.
 fn member_demands<'a>(
     shape: &'a crate::codebase::dependencies::extract::ValueType,
     demands: &mut std::collections::BTreeMap<&'a str, u8>,
@@ -168,7 +169,7 @@ fn member_demands<'a>(
 
     let members: Vec<_> = match shape {
         ValueType::Object(members) => members.values().collect(),
-        ValueType::Member(object, _) => vec![object.as_ref()],
+        ValueType::Member(object, _) | ValueType::Nullable(object) => vec![object.as_ref()],
         _ => return,
     };
     for member in members {

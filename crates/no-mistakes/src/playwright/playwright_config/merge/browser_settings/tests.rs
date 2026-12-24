@@ -461,8 +461,12 @@ fn read_browser_settings_reads_direct_and_nested_use_overrides() {
     else {
         panic!("expected object");
     };
-    let (base, id) =
-        crate::playwright::playwright_config::read_browser_settings(obj, src, &Default::default());
+    let (base, id) = crate::playwright::playwright_config::read_browser_settings(
+        obj,
+        src,
+        &Default::default(),
+        &Default::default(),
+    );
     assert!(matches!(base, BrowserSetting::Override(Some(v)) if v == "https://a.invalid"));
     assert!(matches!(id, BrowserSetting::Override(Some(v)) if v == "data-pw"));
 

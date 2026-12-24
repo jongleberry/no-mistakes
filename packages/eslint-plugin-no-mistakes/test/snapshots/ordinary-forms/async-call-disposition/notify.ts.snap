@@ -1,0 +1,229 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 23,
+        "endColumn": 42,
+        "endLine": 18,
+        "file": "notify.ts",
+        "line": 18,
+        "message": "Handle this async promise explicitly with await, return, Promise.all(...), or void.",
+        "messageId": "disposition",
+        "ruleId": "no-mistakes/async-call-disposition",
+        "severity": 2
+      },
+      {
+        "column": 54,
+        "endColumn": 75,
+        "endLine": 21,
+        "file": "notify.ts",
+        "line": 21,
+        "message": "Handle this async promise explicitly with await, return, Promise.all(...), or void.",
+        "messageId": "disposition",
+        "ruleId": "no-mistakes/async-call-disposition",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 33,
+        "endLine": 31,
+        "file": "notify.ts",
+        "line": 31,
+        "message": "Handle this async promise explicitly with await, return, Promise.all(...), or void.",
+        "messageId": "disposition",
+        "ruleId": "no-mistakes/async-call-disposition",
+        "severity": 2
+      },
+      {
+        "column": 16,
+        "endColumn": 37,
+        "endLine": 32,
+        "file": "notify.ts",
+        "line": 32,
+        "message": "Handle this async promise explicitly with await, return, Promise.all(...), or void.",
+        "messageId": "disposition",
+        "ruleId": "no-mistakes/async-call-disposition",
+        "severity": 2
+      },
+      {
+        "column": 10,
+        "endColumn": 31,
+        "endLine": 33,
+        "file": "notify.ts",
+        "line": 33,
+        "message": "Handle this async promise explicitly with await, return, Promise.all(...), or void.",
+        "messageId": "disposition",
+        "ruleId": "no-mistakes/async-call-disposition",
+        "severity": 2
+      },
+      {
+        "column": 10,
+        "endColumn": 31,
+        "endLine": 34,
+        "file": "notify.ts",
+        "line": 34,
+        "message": "Handle this async promise explicitly with await, return, Promise.all(...), or void.",
+        "messageId": "disposition",
+        "ruleId": "no-mistakes/async-call-disposition",
+        "severity": 2
+      },
+      {
+        "column": 19,
+        "endColumn": 40,
+        "endLine": 35,
+        "file": "notify.ts",
+        "line": 35,
+        "message": "Handle this async promise explicitly with await, return, Promise.all(...), or void.",
+        "messageId": "disposition",
+        "ruleId": "no-mistakes/async-call-disposition",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 24,
+        "endLine": 39,
+        "file": "notify.ts",
+        "line": 39,
+        "message": "Handle this async promise explicitly with await, return, Promise.all(...), or void.",
+        "messageId": "disposition",
+        "ruleId": "no-mistakes/async-call-disposition",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 24,
+        "endLine": 40,
+        "file": "notify.ts",
+        "line": 40,
+        "message": "Handle this async promise explicitly with await, return, Promise.all(...), or void.",
+        "messageId": "disposition",
+        "ruleId": "no-mistakes/async-call-disposition",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 24,
+        "endLine": 41,
+        "file": "notify.ts",
+        "line": 41,
+        "message": "Handle this async promise explicitly with await, return, Promise.all(...), or void.",
+        "messageId": "disposition",
+        "ruleId": "no-mistakes/async-call-disposition",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 24,
+        "endLine": 42,
+        "file": "notify.ts",
+        "line": 42,
+        "message": "Handle this async promise explicitly with await, return, Promise.all(...), or void.",
+        "messageId": "disposition",
+        "ruleId": "no-mistakes/async-call-disposition",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 24,
+        "endLine": 43,
+        "file": "notify.ts",
+        "line": 43,
+        "message": "Handle this async promise explicitly with await, return, Promise.all(...), or void.",
+        "messageId": "disposition",
+        "ruleId": "no-mistakes/async-call-disposition",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 24,
+        "endLine": 44,
+        "file": "notify.ts",
+        "line": 44,
+        "message": "Handle this async promise explicitly with await, return, Promise.all(...), or void.",
+        "messageId": "disposition",
+        "ruleId": "no-mistakes/async-call-disposition",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 24,
+        "endLine": 48,
+        "file": "notify.ts",
+        "line": 48,
+        "message": "Handle this async promise explicitly with await, return, Promise.all(...), or void.",
+        "messageId": "disposition",
+        "ruleId": "no-mistakes/async-call-disposition",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "18 report",
+        "21 report",
+        "31 report",
+        "32 report",
+        "33 report",
+        "34 report",
+        "35 report",
+        "39 report",
+        "40 report",
+        "41 report",
+        "42 report",
+        "43 report",
+        "44 report",
+        "48 report"
+      ],
+      "oxlint": [
+        "18 report",
+        "21 report",
+        "31 report",
+        "32 report",
+        "33 report",
+        "34 report",
+        "35 report",
+        "39 report",
+        "40 report",
+        "41 report",
+        "42 report",
+        "43 report",
+        "44 report",
+        "48 report"
+      ]
+    },
+    "file": "notify.ts",
+    "reported": {
+      "eslint": [
+        "18 report",
+        "21 report",
+        "31 report",
+        "32 report",
+        "33 report",
+        "34 report",
+        "35 report",
+        "39 report",
+        "40 report",
+        "41 report",
+        "42 report",
+        "43 report",
+        "44 report",
+        "48 report"
+      ],
+      "oxlint": [
+        "18 report",
+        "21 report",
+        "31 report",
+        "32 report",
+        "33 report",
+        "34 report",
+        "35 report",
+        "39 report",
+        "40 report",
+        "41 report",
+        "42 report",
+        "43 report",
+        "44 report",
+        "48 report"
+      ]
+    }
+  }
+]

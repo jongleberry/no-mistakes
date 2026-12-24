@@ -23,7 +23,8 @@ pub(crate) struct ImpactGraph {
     pub(crate) test_filter: TestFileFilter,
     pub(crate) vitest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
     pub(crate) jest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
-    pub(crate) jest_gaps: std::collections::BTreeMap<PathBuf, u32>,
+    pub(crate) jest_gaps:
+        std::collections::BTreeMap<(PathBuf, no_mistakes::integration_tests::types::JestGap), u32>,
     pub(crate) unresolved_vitest_projects: Vec<(PathBuf, u32)>,
     pub(crate) vitest_discovered: DiscoveredTests,
     pub(crate) jest_discovered: DiscoveredTests,

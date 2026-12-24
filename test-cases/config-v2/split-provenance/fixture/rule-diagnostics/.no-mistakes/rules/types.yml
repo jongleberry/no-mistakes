@@ -2,3 +2,4 @@
   options:
     allowProjects:
       missing/tsconfig.json: obsolete project
+  scope: repository

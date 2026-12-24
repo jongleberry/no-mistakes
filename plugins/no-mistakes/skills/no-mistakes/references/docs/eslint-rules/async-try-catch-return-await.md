@@ -82,6 +82,12 @@ return enqueueEmail(user.id);
 `no-mistakes-disable-file` also suppress this rule when the comment names it.
 Directive-looking string literals do not.
 
+These calls return a value and never a promise, so returning them from a `try` is not
+reported: `JSON.parse` without a reviver, `JSON.stringify`, `Boolean`, `Number` and `String`, the static
+`Response.json`, `Response.redirect` and `Response.error`, and the static `NextResponse`
+methods imported from `next/server`. A local binding named `Response` or `JSON` is not the
+built-in one. Any other returned call is reported, because it may return a promise.
+
 ## Related rules
 
 - [`async-call-disposition`](async-call-disposition.md) for all configured

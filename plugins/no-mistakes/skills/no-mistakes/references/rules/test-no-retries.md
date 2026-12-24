@@ -87,8 +87,8 @@ test asserts, or isolate shared state that another test can change.
 Use a reasoned `allowlist` entry for an intentional exception. To suppress a
 single occurrence, use `no-mistakes-disable-line test-no-retries` or
 `no-mistakes-disable-next-line test-no-retries` at the finding. To suppress a
-file, add `no-mistakes-disable-file test-no-retries`. Use `#` in YAML and `//`
-in TypeScript or JavaScript.
+file, add `no-mistakes-disable-file test-no-retries`. Use `#` in YAML and TOML
+and `//` in TypeScript or JavaScript.
 
 ## Limits
 

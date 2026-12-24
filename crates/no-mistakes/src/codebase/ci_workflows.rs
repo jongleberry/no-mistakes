@@ -8,6 +8,7 @@ pub use prepared::{PreparedWorkflowDocuments, PreparedWorkflowTopologyInputs};
 
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::config::v2::schema::CiConfig;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -34,7 +35,7 @@ impl WorkflowYamlSource for SourceStore {
     }
 
     fn read_workflow_source(&self, path: &Path) -> Option<Arc<str>> {
-        self.read_path(path).ok()
+        reread_source(self, path)
     }
 }
 

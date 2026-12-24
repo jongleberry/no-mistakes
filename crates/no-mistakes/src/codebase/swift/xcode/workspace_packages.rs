@@ -1,9 +1,9 @@
 //! Links package products to the local packages of a workspace. A project that
 //! uses a package of its workspace stores only the product name, so the package
 //! is found the way Xcode finds it: among all local packages the workspace loads.
-use super::resolve::relative_path_between;
 use super::types::SwiftXcodeDiagnostic;
 use super::workspace::ParsedWorkspace;
+use crate::codebase::relative_path::relative_path_between;
 use crate::codebase::swift::{SwiftPackageFacts, SwiftTargetFacts};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};

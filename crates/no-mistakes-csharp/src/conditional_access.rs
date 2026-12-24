@@ -19,10 +19,7 @@ pub fn conditional_access_context(node: Node<'_>) -> Option<ConditionalAccessCon
     let mut nearest = None;
     let mut outermost = None;
     let mut initial_chain = true;
-    loop {
-        let Some(parent) = current.parent() else {
-            break;
-        };
+    while let Some(parent) = current.parent() {
         match parent.kind() {
             "conditional_access_expression" => {
                 let in_condition = parent

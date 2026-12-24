@@ -79,7 +79,11 @@ pub(super) fn simple_condition(expression: &str, positive: bool) -> (String, boo
         .all(|ch| ch == '_' || ch.is_ascii_alphanumeric())
         && !expression.is_empty();
     (
-        simple.then(|| expression.to_owned()).unwrap_or_default(),
+        if simple {
+            expression.to_owned()
+        } else {
+            String::new()
+        },
         positive,
     )
 }

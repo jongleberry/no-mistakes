@@ -27,6 +27,48 @@ macro_rules! prepared_rule_entrypoints {
 }
 pub(crate) use prepared_rule_entrypoints;
 
+/// Entry points of a rule whose module only compiles options and evaluates one schema catalog.
+macro_rules! schema_catalog_rule_entrypoints {
+    () => {
+        super::prepared_rule_entrypoints!(super::check_prepared_schema_rule, compile_applications);
+
+        fn compile_application(
+            rule: &crate::config::v2::schema::RuleDef,
+        ) -> anyhow::Result<(String, Compiled)> {
+            let options: Options = rule.try_rule_options()?;
+            let compiled = compile(&options, rule.message.clone())?;
+            Ok((options.schema_catalog_path, compiled))
+        }
+
+        fn compile_applications(
+            config: &crate::config::v2::NoMistakesConfig,
+        ) -> anyhow::Result<()> {
+            for rule in config.rule_applications(RULE_ID) {
+                compile_application(rule)?;
+            }
+            Ok(())
+        }
+
+        pub(crate) fn check_with_files_sources_and_facts(
+            root: &std::path::Path,
+            config: &crate::config::v2::NoMistakesConfig,
+            _files: &[std::path::PathBuf],
+            _sources: &crate::codebase::ts_source::SourceStore,
+            facts: &crate::codebase::check_facts::CheckFactMap,
+        ) -> anyhow::Result<Vec<super::RuleFinding>> {
+            super::run_catalog_rule(
+                root,
+                config,
+                facts,
+                RULE_ID,
+                compile_application,
+                |compiled, catalog, path| evaluate(&compiled, catalog, path),
+            )
+        }
+    };
+}
+pub(crate) use schema_catalog_rule_entrypoints;
+
 /// The language rules share the same source-owned and deferred-suppression entry points.
 macro_rules! borrowed_source_rule_entrypoints {
     () => {

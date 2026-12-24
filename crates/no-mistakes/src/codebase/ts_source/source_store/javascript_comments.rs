@@ -1,7 +1,6 @@
 use super::{SourceDisableComments, SourceStore};
 use crate::codebase::ts_source::{
-    comment_directives, matching_host_directive, project_directive, text_directives,
-    DisableDirective, HostDirective,
+    comment_directives, project_directive, text_directives, HostDirective,
 };
 use crate::codebase::{
     analysis_session::AnalysisSession, rules::test_no_duplicate_bodies::RULE_ID,
@@ -123,22 +122,6 @@ impl SourceDisableComments {
     pub(super) fn own_directives(&self, rule: &str) -> Option<&Arc<[HostDirective]>> {
         (rule == RULE_ID).then(|| self.javascript(None)).flatten()
     }
-}
-
-pub(super) fn matching_own_directive<'a>(
-    found: &'a [HostDirective],
-    rule: &str,
-    line: Option<u32>,
-) -> Option<&'a HostDirective> {
-    let whole_file = |item: &&HostDirective| {
-        item.misplaced.is_none()
-            && *item.rule == *rule
-            && matches!(item.directive, DisableDirective::File { .. })
-    };
-    found
-        .iter()
-        .find(whole_file)
-        .or_else(|| matching_host_directive(found, rule, line?))
 }
 
 pub(super) fn own_directive_reason(

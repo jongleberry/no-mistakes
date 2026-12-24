@@ -167,7 +167,7 @@ pub(super) fn current_suppression_location(
     file: &SourceFile,
     export: &Export,
 ) -> Option<(String, u32)> {
-    (file.disabled || file.disabled_lines.binary_search(&export.line).is_ok())
+    (file.disabled || file.disabled_lines.contains(&export.line))
         .then(|| (file.rel.clone(), export.line))
 }
 

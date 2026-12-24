@@ -1,9 +1,14 @@
 use super::Region;
 use pulldown_cmark::{Event, Options, Parser};
+use std::ops::Range;
+
+pub(super) fn regions(source: &str) -> Vec<Region> {
+    comments(source).into_iter().map(Region::Comment).collect()
+}
 
 /// HTML comments outside fenced, indented and inline code, even inside lists and
 /// block quotes. The code is an example, not a live comment.
-pub(super) fn regions(source: &str) -> Vec<Region> {
+pub(in super::super) fn comments(source: &str) -> Vec<Range<usize>> {
     let mut found = Vec::new();
     for (event, range) in Parser::new_ext(source, Options::all()).into_offset_iter() {
         if !matches!(event, Event::Html(_) | Event::InlineHtml(_)) {
@@ -16,7 +21,7 @@ pub(super) fn regions(source: &str) -> Vec<Region> {
             let end = html[start..]
                 .find("-->")
                 .map_or(html.len(), |end| start + end + 3);
-            found.push(Region::Comment(range.start + start..range.start + end));
+            found.push(range.start + start..range.start + end);
             cursor = end;
         }
     }

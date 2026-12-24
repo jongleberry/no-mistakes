@@ -42,7 +42,7 @@ block comments, a BOM, and Markdown apostrophes. Concurrent filtering/accounting
 assert one source read, one header construction and at most one line-index
 construction; the dense source has exactly 3,105 line visits, none lexical, rather
 than a per-finding walk. An early finding with a quoted marker at the end of
-a 3,006-line source visits only its first six lines. The file-disable control has zero line-index builds.
+a 3,006-line source visits no lines. The file-disable control has zero line-index builds.
 
 The structured YAML view deliberately retains the existing merge-key and
 partial-document parser rather than substituting the generic YAML view.

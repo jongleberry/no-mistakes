@@ -54,7 +54,7 @@ pub(crate) fn deduplicate_analysis_paths<'a>(
 }
 
 use no_mistakes_ts_analysis::comment_parser::{
-    comment_body, line_comment_start, rule_part_matches, LineCommentScanState,
+    comment_body, line_comment_start, LineCommentScanState,
 };
 
 include!("discovery.rs");

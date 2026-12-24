@@ -7,7 +7,7 @@ use std::path::Path;
 
 mod javascript;
 mod judge;
-mod markdown;
+pub(super) mod markdown;
 mod rust;
 mod sql;
 mod tokens;
@@ -152,6 +152,23 @@ pub(crate) fn host_directives(source: &str, path: &Path) -> Option<Vec<HostDirec
         Language::Yaml => yaml::regions(source)?,
     };
     Some(judge(source, regions, false))
+}
+
+/// The directive that suppresses `rule` at `line`, or in the whole file.
+pub(crate) fn covering<'a>(
+    directives: &'a [HostDirective],
+    rule: &str,
+    line: Option<u32>,
+) -> Option<&'a HostDirective> {
+    let whole_file = |item: &&HostDirective| {
+        item.misplaced.is_none()
+            && *item.rule == *rule
+            && matches!(item.directive, DisableDirective::File { .. })
+    };
+    directives
+        .iter()
+        .find(whole_file)
+        .or_else(|| matching(directives, rule, line?))
 }
 
 /// The same-line or next-line directive that covers `line`.

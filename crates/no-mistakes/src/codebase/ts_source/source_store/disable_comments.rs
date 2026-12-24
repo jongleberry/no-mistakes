@@ -1,7 +1,8 @@
 use super::{once_lock_slot, SourceStore};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_source::{
-    project_directive, DisableCommentIndex, DisableDirective, HostDirective,
+    covering_host_directive, project_directive, DisableCommentIndex, DisableDirective,
+    HostDirective,
 };
 use dashmap::DashMap;
 use no_mistakes_rule_kernel::source_access::reread_source;
@@ -15,8 +16,10 @@ use std::sync::{Arc, OnceLock};
 mod host_directives;
 #[path = "javascript_comments.rs"]
 mod javascript_comments;
+#[path = "rule_queries.rs"]
+mod rule_queries;
 use host_directives::HostSlots;
-use javascript_comments::{matching_own_directive, own_directive_reason};
+use javascript_comments::own_directive_reason;
 
 pub(super) type DisableCommentSlots =
     DashMap<PathBuf, Arc<OnceLock<Option<SharedDisableComments>>>>;
@@ -35,7 +38,12 @@ pub struct SourceDisableComments {
 impl SourceDisableComments {
     /// For SQL that a caller passes as text instead of a file.
     pub(crate) fn for_sql(source: &str) -> Self {
-        Self::new(source.into(), PathBuf::from("input.sql"), None)
+        Self::for_text(source.into(), PathBuf::from("input.sql"))
+    }
+
+    /// For text that no source store holds.
+    pub(crate) fn for_text(source: Arc<str>, path: PathBuf) -> Self {
+        Self::new(source, path, None)
     }
 
     fn new(
@@ -61,7 +69,7 @@ impl SourceDisableComments {
         track_quotes: bool,
     ) -> Option<DisableDirective> {
         match self.own_directives(rule) {
-            Some(found) => matching_own_directive(found, rule, line).map(|item| item.directive),
+            Some(found) => covering_host_directive(found, rule, line).map(|item| item.directive),
             None => self.host_matching(rule, line, track_quotes),
         }
     }

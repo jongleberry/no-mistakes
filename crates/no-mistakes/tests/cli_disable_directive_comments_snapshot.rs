@@ -46,6 +46,18 @@ fn duplicate_body_comments_work_and_are_reported_like_the_others() {
     assert_case("duplicate-bodies");
 }
 
+/// A suppressed export must not make the export of another file a duplicate.
+#[test]
+fn unique_exports_reads_the_same_comments_as_the_audit() {
+    assert_case("unique-exports");
+}
+
+/// `check` counts the queries that it cannot judge, without the suppressed ones.
+#[test]
+fn a_suppressed_query_is_not_counted_as_unproven() {
+    assert_case("unproven-query");
+}
+
 /// Rust block comments suppress `duplication` only.
 #[test]
 fn a_rust_block_comment_for_another_rule_is_reported() {

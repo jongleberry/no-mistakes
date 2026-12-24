@@ -165,7 +165,7 @@ fn graph_gates_full_domain_and_check_preflight_counts() {
     let check_value: serde_json::Value =
         serde_json::from_str(&check).expect("graph-gates check report should be JSON");
     assert_eq!(facts.len(), 75);
-    assert_eq!(route_refs, 12);
+    assert_eq!(route_refs, 21);
     assert_eq!(backend_routes, 9);
     assert_eq!(queue_usage, 75);
     assert_eq!(http_calls, 13);

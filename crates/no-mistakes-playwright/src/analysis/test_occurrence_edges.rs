@@ -6,7 +6,7 @@ use super::types::{
 use crate::facts::paths::relative_string;
 use crate::facts::test_file_occurrences::TestFileOccurrences;
 use crate::matcher;
-use crate::playwright_tests::{TestOccurrence, TestOccurrenceScope};
+use crate::playwright_tests::{TestOccurrence, TestOccurrenceScope, TestStatus};
 use crate::url::normalize_url;
 use std::sync::Arc;
 
@@ -59,6 +59,28 @@ pub fn analyze_direct_test_occurrences(
         possible_edges: Vec::new(),
         helper_references,
     }
+}
+
+/// Link the URLs a spec opens through the code it uses. The spec itself holds no
+/// call to point at, so these edges name no test and no line.
+pub fn reached_route_edges(
+    test_file: &DiscoveredTestFile,
+    context: &TestAnalysisContext<'_>,
+    urls: impl IntoIterator<Item = String>,
+) -> Vec<Edge> {
+    let rel_test_file = Arc::new(relative_string(context.root, &test_file.path));
+    let urls: Vec<_> = urls
+        .into_iter()
+        .map(|value| TestOccurrence {
+            value,
+            status: TestStatus::Active,
+            scope: TestOccurrenceScope::Test,
+            test_name: None,
+            describe_path: Vec::new(),
+            line: 0,
+        })
+        .collect();
+    route_edges(test_file, context, &rel_test_file, &urls)
 }
 
 fn route_edges(

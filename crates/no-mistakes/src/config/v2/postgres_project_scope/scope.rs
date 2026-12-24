@@ -1,4 +1,4 @@
-use super::narrow::prefix_pattern;
+use super::narrow::{prefix_glob, prefix_pattern};
 use super::Scope;
 use crate::config::v2::schema::{Project, ProjectPostgresConfig, RuleDef};
 use anyhow::{bail, Result};
@@ -91,13 +91,13 @@ fn scope_of(name: &str, project: &Project) -> Scope {
         sql_include: postgres
             .sql_include
             .iter()
-            .map(|pattern| prefix_pattern(project.root.as_deref(), pattern))
+            .map(|pattern| prefix_glob(project.root.as_deref(), pattern))
             .collect(),
         raw_includes: project.include.clone(),
         option_includes: project
             .include
             .iter()
-            .map(|pattern| prefix_pattern(project.root.as_deref(), pattern))
+            .map(|pattern| prefix_glob(project.root.as_deref(), pattern))
             .collect(),
         roots: vec![project.root.clone()],
     }

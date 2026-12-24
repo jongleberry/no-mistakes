@@ -101,9 +101,22 @@ fn trpc_router_globs_prefix_project_roots_and_skip_invalid_patterns() {
         prefix_project_globs(None, &["src.ts".into()]),
         vec!["src.ts".to_string()]
     );
-    assert!(glob_has_root_prefix("packages/api", "packages/api"));
-    assert!(glob_has_root_prefix("packages/api/src", "packages/api"));
-    assert!(!glob_has_root_prefix("packages/apit", "packages/api"));
+    for (glob, expected) in [
+        ("packages/api", "packages/api"),
+        ("packages/apit/*.ts", "packages/api/packages/apit/*.ts"),
+    ] {
+        assert_eq!(prefix_project_globs(Some("packages/api"), &[glob.into()]), [expected]);
+    }
+    for glob in ["src/*.ts", "apps/[tenant]/src/*.ts"] {
+        assert_eq!(
+            prefix_project_globs(Some("apps/[tenant]"), &[glob.into()]),
+            ["apps/[[]tenant[]]/src/*.ts"]
+        );
+    }
+    assert_eq!(
+        prefix_project_globs(Some("apps/[tenant]"), &["apps/[tenant]".into()]),
+        ["apps/[[]tenant[]]"]
+    );
     assert!(compile_trpc_router_globset(&[]).is_none());
     assert!(compile_trpc_router_globset(&["[".into()]).is_none());
     assert!(compile_trpc_router_globset(&["[".into(), "src/**".into()]).is_some());

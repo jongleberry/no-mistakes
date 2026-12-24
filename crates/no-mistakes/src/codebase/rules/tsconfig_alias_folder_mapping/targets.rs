@@ -1,4 +1,6 @@
-use crate::codebase::ts_resolver::{normalize_path, EXTENSIONS};
+use crate::codebase::ts_resolver::{
+    emitted_fallback_candidates, emitted_source_candidates, normalize_path, EXTENSIONS,
+};
 use no_mistakes_invocation::RepoPath;
 use std::path::Path;
 
@@ -61,13 +63,28 @@ pub(super) fn target_exists(root: &Path, expected: &str, bare: bool, target: &st
                 .strip_prefix(expected)
                 .is_some_and(|rest| rest.starts_with('/'));
     // TypeScript does not load a file that has no extension.
-    let is_module_file = path.is_file() && (target != expected || path.extension().is_some());
+    let is_module_file = path.is_file() && path.extension().is_some();
     is_module_file
         || may_be_folder && path.is_dir()
+        || has_emitted_source(&path)
         || EXTENSIONS.iter().any(|extension| {
             // Appended to the whole name: `client.v2` is found as `client.v2.ts`.
             let mut file = path.clone().into_os_string();
             file.push(extension);
             Path::new(&file).is_file()
+        })
+}
+
+/// TypeScript finds the source of an emitted name: `client.ts` for `client.js`.
+fn has_emitted_source(path: &Path) -> bool {
+    let Some(extension) = path.extension().and_then(|extension| extension.to_str()) else {
+        return false;
+    };
+    emitted_source_candidates(extension)
+        .iter()
+        .chain(emitted_fallback_candidates(extension))
+        .any(|source| {
+            path.with_extension(source.trim_start_matches('.'))
+                .is_file()
         })
 }

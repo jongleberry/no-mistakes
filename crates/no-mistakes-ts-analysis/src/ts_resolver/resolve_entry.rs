@@ -149,7 +149,7 @@ pub const EXTENSIONS: &[&str] = &[
 /// TypeScript source candidates for a NodeNext/ESM emitted extension.
 /// Tried before the literal file; excludes `.jsx` and declaration files,
 /// which may only appear after the literal file (see `emitted_fallback_candidates`).
-fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
+pub fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
     match extension {
         "mjs" => &[".mts"],
         "cjs" => &[".cts"],
@@ -161,7 +161,7 @@ fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
 /// Declaration and `.jsx` fallbacks for a NodeNext/ESM emitted extension.
 /// Tried only when neither a TypeScript source nor the literal file exists,
 /// so the literal `.js`/`.mjs`/`.cjs` always takes priority over `.d.*` and `.jsx`.
-fn emitted_fallback_candidates(extension: &str) -> &'static [&'static str] {
+pub fn emitted_fallback_candidates(extension: &str) -> &'static [&'static str] {
     match extension {
         "mjs" => &[".d.mts"],
         "cjs" => &[".d.cts"],

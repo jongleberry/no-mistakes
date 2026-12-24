@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@api": ["./src/api/client.js"],
+      "@api/client": ["./src/api/client.js"],
+      "@api/mail": ["./src/api/mail.mjs"],
+      "@api/job": ["./src/api/job.cjs"],
+      "@api/shapes": ["./src/api/shapes.js"]
+    }
+  }
+}

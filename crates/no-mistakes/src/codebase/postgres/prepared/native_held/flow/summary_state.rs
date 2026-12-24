@@ -184,10 +184,12 @@ pub(super) fn summarize_call(
         }
     }
     extend_unique(&mut out.external_modules, &callee.external_modules);
+    let io = callee.package_io.clone();
+    out.package_io.extend(io.for_callers(&st.deferred));
     out.has_unresolved |= callee.has_unresolved;
 }
 
-fn extend_unique(dst: &mut Vec<String>, items: &[String]) {
+pub(super) fn extend_unique(dst: &mut Vec<String>, items: &[String]) {
     for item in items {
         if !dst.contains(item) {
             dst.push(item.clone());

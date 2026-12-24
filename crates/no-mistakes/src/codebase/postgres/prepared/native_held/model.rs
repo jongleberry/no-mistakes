@@ -3,8 +3,10 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 mod binding;
+mod call;
 mod handler;
 pub(super) use binding::{push_binding_fallback, BindingKind};
+pub(crate) use call::CallIr;
 pub(crate) use handler::Handler;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -42,6 +44,10 @@ pub(crate) enum SiteKind {
         modules: Vec<String>,
         passes_held_pool: bool,
     },
+    /// I/O in a goroutine, while only the function that started it holds a connection.
+    Concurrent {
+        modules: Vec<String>,
+    },
     UnresolvedHelper,
     UncertainPool,
     /// An acquisition from an unknown pool while no connection is held.
@@ -68,23 +74,6 @@ pub(crate) struct FuncIr {
     pub pool_params: Vec<(String, Option<usize>)>,
     pub shadowed_params: Vec<String>,
     pub body: Vec<StmtIr>,
-}
-
-#[derive(Clone, Debug)]
-pub(crate) struct CallIr {
-    pub line: usize,
-    pub callee: String,
-    pub local_name: Option<String>,
-    pub external_modules: Vec<String>,
-    pub arg_names: Vec<Option<String>>,
-    pub kw_args: Vec<(String, Option<String>)>,
-}
-
-impl CallIr {
-    pub(super) fn passed_names(&self) -> impl Iterator<Item = &String> {
-        let kw_args = self.kw_args.iter().filter_map(|(_, value)| value.as_ref());
-        self.arg_names.iter().flatten().chain(kw_args)
-    }
 }
 
 #[derive(Clone, Debug)]
@@ -164,6 +153,11 @@ pub(crate) enum StmtIr {
         propagates_return: bool,
     },
     Call(CallIr),
+    /// A call that does I/O and takes no pool, whatever its arguments are called.
+    PackageIo(CallIr),
+    /// What follows runs in a goroutine, up to `GoroutineEnd`.
+    GoroutineStart,
+    GoroutineEnd,
     Branch {
         arms: Vec<Vec<StmtIr>>,
         exhaustive: bool,

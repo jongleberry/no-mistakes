@@ -455,3 +455,31 @@ Unreadable or unparseable files, C# files with top-level statements (such as a
 top-level `Program.cs`), unresolved imported helpers passed a held pool, and
 uncertain pool identities are reported through the rule's `unanalyzable`
 policy.
+
+### Go requests whose result is assigned
+
+A request holds the connection for the whole round trip, also when its result is
+used. So when `net/http` is an external module, both calls are reported:
+
+```go
+conn, err := pool.Acquire(ctx)
+defer conn.Release()
+http.Get("https://example.com/warm")                 // reported
+resp, err := http.Get("https://example.com/shipped") // reported
+```
+
+An assigned call to `Get`, `Head`, `Post`, `PostForm`, `Serve`, `ServeTLS`,
+`ListenAndServe` or `ListenAndServeTLS` counts. Any other assigned call of
+`net/http`, such as `req, err := http.NewRequest("GET", url, nil)`, only builds a
+value, or reads from a reader that may be in memory, and stays quiet. So does a
+call in a function that has a variable called `http`, which hides the package.
+
+A function may return, and release its connection, before a goroutine that it
+started ends. Nothing in the file shows whether it waits. An assigned request in
+such a goroutine, also through a helper in the same file, is therefore
+`unanalyzable`. If the goroutine checked out a connection itself, the request is
+reported like any other.
+
+Some requests are still missed: one through a client, such as
+`http.DefaultClient.Do(req)`, and an assigned call of `os`, `io`, `fmt` or `log`
+when that package is an external module.

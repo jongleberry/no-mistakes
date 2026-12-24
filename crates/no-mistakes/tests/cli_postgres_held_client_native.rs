@@ -3,6 +3,36 @@ use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 const RULE: &str = no_mistakes::codebase::rules::postgres_held_client::RULE_ID;
 
 #[test]
+fn postgres_held_client_go_assigned_requests_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "go-assigned-requests");
+    let cases = [
+        ("listed", root.clone(), root.join(".no-mistakes.yml")),
+        ("unlisted", root.clone(), root.join("unlisted.yml")),
+        ("allowed", root.clone(), root.join("allowed.yml")),
+    ];
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_go_assigned_requests",
+        &cases,
+        &[],
+        &[],
+    );
+    let rules = |label: &str| reports[label]["report"]["rules"].as_array().unwrap();
+    // The comments in the fixture mark each reported line.
+    for finding in rules("listed") {
+        let line = finding["sourceLine"].as_str().unwrap();
+        assert!(line.contains("// reported"), "{finding}");
+    }
+    assert_eq!(rules("listed").len(), 15);
+    for label in ["unlisted", "allowed"] {
+        let [finding] = &rules(label)[..] else {
+            panic!("{label}: {:?}", rules(label));
+        };
+        assert_eq!(finding["file"], "mixed_helper.go", "{label}");
+        assert_eq!(finding["target"], "unanalyzable", "{label}");
+    }
+}
+
+#[test]
 fn postgres_held_client_native_pools_json_matches_snapshot() {
     let cases = [
         ("native_go", "native-go", ".no-mistakes.yml"),

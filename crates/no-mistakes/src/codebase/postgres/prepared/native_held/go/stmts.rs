@@ -45,8 +45,9 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr
         "select_statement" => extract_select(node, ctx, out),
         "go_statement" => {
             if let Some(call) = node.named_child(0) {
-                let mut arm = Vec::new();
+                let mut arm = vec![StmtIr::GoroutineStart];
                 extract_expr_effects(call, ctx, &mut arm);
+                arm.push(StmtIr::GoroutineEnd);
                 out.push(StmtIr::Branch {
                     arms: vec![arm],
                     exhaustive: false,

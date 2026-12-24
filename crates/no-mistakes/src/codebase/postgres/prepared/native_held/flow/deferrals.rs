@@ -30,6 +30,8 @@ pub(super) struct Deferrals {
     pub(super) pending: Vec<Deferred>,
     /// Whether one of them is running. There an undeclared name is no evidence of a pool.
     pub(super) running: bool,
+    /// For each goroutine around the current statement, the checkouts held when it started.
+    pub(super) outside: Vec<BTreeSet<usize>>,
     /// Names that the return leaving the scope leaves nil, such as Go's `err`.
     pub(super) returns_nil: BTreeSet<String>,
     /// The checkouts that a deferred body released on some path.

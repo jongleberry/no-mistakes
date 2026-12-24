@@ -47,7 +47,10 @@ impl Emitter<'_> {
             {
                 let body = format!("Release the {driver} connection before external I/O");
                 let item = self.make(file, site.line, &body, callee, "external-call");
-                self.diagnostics.findings.push(item);
+                // A helper with two kinds of external call has a site for each.
+                if self.diagnostics.findings.last() != Some(&item) {
+                    self.diagnostics.findings.push(item);
+                }
             }
             SiteKind::External { modules, .. }
                 if modules.iter().any(|m| {
@@ -69,6 +72,19 @@ impl Emitter<'_> {
                 passes_held_pool: false,
                 ..
             } => {}
+            SiteKind::Concurrent { modules } => {
+                let is_listed = |m: &String| {
+                    self.compiled.is_external_module(m) && !self.options.allow_modules.contains(m)
+                };
+                if modules.iter().any(is_listed) {
+                    let body = format!(
+                        "Could not prove whether the {driver} connection is held until the goroutine with `{}` ends",
+                        site.callee
+                    );
+                    let item = self.make(file, site.line, &body, callee, "unanalyzable");
+                    self.diagnostics.unanalyzable(self.policy, item);
+                }
+            }
             SiteKind::UncertainPool => {
                 let body = format!(
                     "Could not prove pool identity for `{}` while holding a {driver} connection",

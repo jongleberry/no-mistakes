@@ -323,6 +323,15 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   [saved examples](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-swift/CatchAllHandlers.swift)
   mark each reported line.
 
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md#go-requests-whose-result-is-assigned)
+  can now report a Go request whose result is assigned, such as
+  `resp, err := http.Get(url)`, while a connection is held. Only the same call
+  without an assignment was reported. In a goroutine that starts while the
+  connection is held, such a request is `unanalyzable`. This needs `net/http` in
+  `externalModules`; without it nothing changes. Release the connection before
+  the request. The
+  [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/go-assigned-requests/notify.go)
+  marks each reported line.
 - [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
   now report a file that `node`, `tsx` or `ts-node` preloads with a flag such
   as `--import` or `--require`. For `tsx` and `ts-node` it also judges the

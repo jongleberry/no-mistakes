@@ -2,7 +2,9 @@
 use super::control::FlowState;
 use super::deferrals::{join_deferrals, Deferrals};
 use super::exits::join_handles;
+use super::package_io::PackageIo;
 use super::pool_target::{join_pool, pools_overlap, PoolTarget};
+use super::summary_state::extend_unique;
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -32,6 +34,7 @@ pub(super) struct HelperSummary {
     pub(super) pool_params: BTreeSet<ParamKey>,
     pub(super) internal_pool_pairs: BTreeSet<(ParamKey, ParamKey)>,
     pub(super) external_modules: Vec<String>,
+    pub(super) package_io: PackageIo,
     pub(super) has_unresolved: bool,
 }
 
@@ -39,11 +42,8 @@ impl HelperSummary {
     pub(super) fn merge_from(&mut self, other: Self) {
         self.pool_params.extend(other.pool_params);
         self.internal_pool_pairs.extend(other.internal_pool_pairs);
-        for m in other.external_modules {
-            if !self.external_modules.contains(&m) {
-                self.external_modules.push(m);
-            }
-        }
+        extend_unique(&mut self.external_modules, &other.external_modules);
+        self.package_io.extend(other.package_io);
         self.has_unresolved |= other.has_unresolved;
     }
 }

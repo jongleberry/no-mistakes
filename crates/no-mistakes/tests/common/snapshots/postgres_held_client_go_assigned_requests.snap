@@ -1,0 +1,221 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "allowed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "mixed_helper.go",
+          "import": "digest",
+          "line": 28,
+          "message": "Could not resolve imported helper `digest` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return digest(pool, \"https://example.com/digest\") // reported",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "listed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "goroutines.go",
+          "import": "http.Get",
+          "line": 50,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "resp, err := http.Get(\"https://example.com/own\") // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "goroutines.go",
+          "import": "http.Get",
+          "line": 64,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "resp, err := http.Get(\"https://example.com/after\") // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "goroutines.go",
+          "import": "http.ListenAndServe",
+          "line": 19,
+          "message": "Could not prove whether the pgxpool connection is held until the goroutine with `http.ListenAndServe` ends",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "err := http.ListenAndServe(\":8080\", nil) // reported: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "goroutines.go",
+          "import": "probe",
+          "line": 22,
+          "message": "Could not prove whether the pgxpool connection is held until the goroutine with `probe` ends",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "go probe(\"https://example.com/started\") // reported: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "goroutines.go",
+          "import": "startPing",
+          "line": 23,
+          "message": "Could not prove whether the pgxpool connection is held until the goroutine with `startPing` ends",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "startPing(\"https://example.com/later\") // reported: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helpers.go",
+          "import": "ping",
+          "line": 38,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "if err := ping(url); err != nil { // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "helpers.go",
+          "import": "pingTwice",
+          "line": 41,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "if err := pingTwice(url); err != nil { // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "helpers.go",
+          "import": "pingWithSettings",
+          "line": 44,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, err = pingWithSettings(pool, url) // reported, and clean without net/http",
+          "target": "external-call"
+        },
+        {
+          "file": "hidden_import.go",
+          "import": "http.Get",
+          "line": 49,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "resp, err := http.Get(\"https://example.com/field\") // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "mixed_helper.go",
+          "import": "digest",
+          "line": 28,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return digest(pool, \"https://example.com/digest\") // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "notify.go",
+          "import": "http.Get",
+          "line": 18,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "resp, err := http.Get(\"https://example.com/shipped\") // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "notify.go",
+          "import": "http.Get",
+          "line": 31,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "http.Get(\"https://example.com/warm\") // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "notify.go",
+          "import": "http.Head",
+          "line": 42,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "resp, err = http.Head(\"https://example.com/head\") // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "notify.go",
+          "import": "http.Post",
+          "line": 46,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "var posted, _ = http.Post(\"https://example.com/post\", \"text/plain\", strings.NewReader(\"paid\")) // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "notify.go",
+          "import": "http.PostForm",
+          "line": 43,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "if _, err := http.PostForm(\"https://example.com/form\", nil); err != nil { // reported",
+          "target": "external-call"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unlisted": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "mixed_helper.go",
+          "import": "digest",
+          "line": 28,
+          "message": "Could not resolve imported helper `digest` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return digest(pool, \"https://example.com/digest\") // reported",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

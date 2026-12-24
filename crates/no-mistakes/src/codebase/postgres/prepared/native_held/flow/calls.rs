@@ -100,6 +100,7 @@ pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut
                     },
                 });
             }
+            summary.package_io.clone().record(lang, call, st, sites);
             if summary.has_unresolved && passes_held {
                 sites.push(Site {
                     lang,

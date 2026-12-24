@@ -8,6 +8,7 @@ mod defers;
 mod exprs;
 mod failed_checkouts;
 mod nil_checks;
+mod package_io;
 mod paths;
 mod receivers;
 mod returns;

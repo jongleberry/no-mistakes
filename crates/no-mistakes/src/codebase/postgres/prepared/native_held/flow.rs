@@ -8,6 +8,7 @@ mod control;
 mod deferrals;
 mod exits;
 mod outcome;
+mod package_io;
 mod pool_target;
 mod raised;
 mod scoped;
@@ -18,6 +19,7 @@ mod try_stmt;
 use calls::{dedup_sites, eval_call, record_pool_conflict};
 use control::{eval_block, Engine, FlowOut, Mode, Throws};
 use exits::merge_opt_state;
+use package_io::PackageIo;
 use scoped::{
     eval_copy, eval_create_closed, eval_open_closed, eval_pool_query, eval_scoped_acquire,
     resolve_acquire_pool, unproven_acquisition,
@@ -140,6 +142,7 @@ impl Engine for Direct<'_> {
             } => st.release(handle, pool.as_deref(), *awaited),
             StmtIr::ScopedAcquire { .. } => return eval_scoped_acquire(self, stmt, st, throws),
             StmtIr::Call(call) => eval_call(lang, call, st, sites),
+            StmtIr::PackageIo(call) => PackageIo::of_call(call).record(lang, call, st, sites),
             StmtIr::Unanalyzable { line, callee } if !st.deferred.running => {
                 sites.push(unproven_acquisition(lang, *line, callee, st));
             }

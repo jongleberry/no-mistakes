@@ -126,6 +126,15 @@ fn eval_stmt<E: Engine>(
             st.deferred_mut().returns_nil.clone_from(names);
             FlowOut::normal()
         }
+        StmtIr::GoroutineStart => {
+            let held = st.held_mut().keys().copied().collect();
+            st.deferred_mut().outside.push(held);
+            FlowOut::normal()
+        }
+        StmtIr::GoroutineEnd => {
+            st.deferred_mut().outside.pop();
+            FlowOut::normal()
+        }
         StmtIr::Defer { body } => {
             st.deferred_mut().pending.push(Deferred::new(body));
             FlowOut::normal()

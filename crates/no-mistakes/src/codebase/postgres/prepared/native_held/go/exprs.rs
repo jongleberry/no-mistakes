@@ -1,5 +1,6 @@
 //! Go expression and call lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
+use super::package_io::record_assigned;
 use super::paths::{call_arg_names, lower_arg_effects, selector_call, selector_path};
 use super::receivers::lower_computed_call;
 use super::stmts::extract_block;
@@ -32,6 +33,7 @@ pub(super) fn extract_assign(
             }
             if ctx.is_sync_ctor(&recv) {
                 lower_arg_effects(expr, ctx, out);
+                record_assigned(expr, (&recv, &method), ctx, out);
                 if let Some(binding) = target {
                     out.push(StmtIr::NonPool { binding });
                 }

@@ -543,3 +543,16 @@ that it runs after the deferred release. "Could not prove which pool" marks a
 checkout the rule cannot follow; give the receiver a declared pool type in the
 same file. When Go reports `getPool().Exec(ctx, sql)`, run the query on the held
 connection, or release it first. A factory from another package is not followed.
+
+To report Go requests, list `net/http` under `externalModules`. This covers
+`http.Get`, `Head`, `Post` and `PostForm`, and the `Serve` and `ListenAndServe`
+functions, with or without an assigned result. For
+`resp, err := http.Get(url)`, call `conn.Release()` before the request, or make
+the request before `pool.Acquire(ctx)`. `http.NewRequest` can stay where it is
+when its result is assigned. A request through a client, such as
+`http.DefaultClient.Do(req)`, is not reported, so check those by hand.
+
+"Could not prove whether the pgxpool connection is held until the goroutine with
+`http.Get` ends" marks an assigned request in a goroutine that starts while its
+function holds a connection. Start the goroutine before the checkout or after the
+release. It follows the `unanalyzable` policy.

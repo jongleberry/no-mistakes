@@ -55,7 +55,7 @@ pub fn run_usages_with_loaded_config_and_facts(
         }
         let read = reads
             .entry(path.to_path_buf())
-            .or_insert_with(|| read::reread_file(&root, path, facts, resolution.session));
+            .or_insert_with(|| read::failed(facts));
         read::symbols(&read)
     };
     let reread: Vec<(&PathBuf, Arc<UsageFileFacts>)> = files

@@ -228,18 +228,18 @@ fn paths_output_lists_each_file_with_a_value_once() {
 }
 
 #[test]
-fn jsx_needs_the_jsx_extension() {
+fn jsx_in_js_gives_the_literals_of_its_jsx_twin() {
     let text = stdout(&run(&["src/markup.js", "src/markup-twin.jsx", "--json"]));
     let report: serde_json::Value = serde_json::from_str(&text).expect("json");
 
-    assert_eq!(report["partial"], true);
-    assert_eq!(report["incompleteFiles"][0]["file"], "src/markup.js");
-    assert_eq!(report["incompleteFiles"][0]["reason"], "parse-error");
-    assert_eq!(report["incompleteFiles"].as_array().unwrap().len(), 1);
-    assert_eq!(
-        report["literals"].as_array().unwrap().len(),
-        2,
-        "{report:#}"
-    );
-    assert_eq!(report["literals"][0]["file"], "src/markup-twin.jsx");
+    assert_eq!(report["partial"], false, "{report:#}");
+    let values = |file: &str| -> Vec<serde_json::Value> {
+        let literals = report["literals"].as_array().unwrap().iter();
+        literals
+            .filter(|literal| literal["file"] == file)
+            .map(|literal| literal["value"].clone())
+            .collect()
+    };
+    assert_eq!(values("src/markup.js"), ["nav.home", "nav.setting"]);
+    assert_eq!(values("src/markup-twin.jsx"), values("src/markup.js"));
 }

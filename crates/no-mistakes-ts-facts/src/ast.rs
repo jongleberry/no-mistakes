@@ -13,6 +13,7 @@ mod lexical_bindings;
 mod module_names;
 mod parse_count;
 mod parsed_cache;
+mod source_kind;
 pub use expression::{binary_concat_path_text, expression_path, span_text, template_literal_text};
 pub use js_string::{
     computed_property_name, js_literal, js_literal_has_lone_surrogate, member_property_name,
@@ -28,6 +29,7 @@ pub use parse_count::ParseCountRegistry;
 pub use parse_count::{begin_parse_count, begin_parse_count_this_thread, finish_parse_count};
 pub use parsed_cache::offset::current_diagnostic_offset;
 pub use parsed_cache::{legacy_symbols_share_standard_parse, ParsedProgramCache};
+pub use source_kind::{parse_symbols, source_type};
 
 thread_local! {
     static REQUEST_PARSE_CACHES: RefCell<Vec<ParsedProgramCache>> = const { RefCell::new(Vec::new()) };

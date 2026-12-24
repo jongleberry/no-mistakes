@@ -20,7 +20,7 @@ command when it was a target.
   that failure.
 - **Still exit 2:** the Playwright commands, for a file that does not parse under
   the selector roots, or anywhere behind a route when a test uses a text locator
-  that matches app text (`getByText("Save")`). JSX in a `.js` file counts as that.
+  that matches app text (`getByText("Save")`).
   `check` with a Playwright rule is then incomplete and exits 1.
 - `react check` still exits 2 when a target does not parse, and now also prints
   the violations of the other files. `reactCheck()` still rejects.
@@ -29,6 +29,25 @@ command when it was a target.
   it found, which can be none.
 - **More findings:** `react check --assert-no-fetch` and the `assert-no-fetch`
   rule can report components in `.js` files, and calls behind them.
+
+### JSX in `.js`, `.mjs` and `.cjs` files is read everywhere
+
+Such a file was a parse error before. Many commands left it and its links out
+without a word. Files without JSX give the same results as before.
+
+- **More links:** `dependencies`, `dependents`, `importers` and the other graph
+  queries list these files. `tests plan`, `tests impact` and `impacted-checks`
+  can select tests that they missed.
+- **Exit 0 where it was 2:** `symbols`, `exports-of` and `dead-exports` for such a
+  file, and the Playwright commands when one is under the selector roots or
+  behind a route.
+- **`string-literals` and `static-call-properties`** read these files and no longer
+  list them in `incompleteFiles`.
+- **`check` reads these files:** any rule can report code in them, so `check` can go
+  from exit 0 to 1. Rules that were incomplete because of such a file now finish.
+- **Findings that were wrong go away:** for example, an export that only such a file
+  imports is no longer reported as unused in production. Its baseline row becomes
+  stale.
 
 ### Node React calls use `tsconfig` and reject a missing or invalid file
 

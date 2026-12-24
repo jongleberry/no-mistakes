@@ -124,7 +124,7 @@ fn an_unread_target_is_named_both_ways() {
 }
 
 #[test]
-fn usage_reports_of_one_batch_share_the_second_parse() {
+fn usage_reports_of_one_batch_parse_a_js_file_with_jsx_once() {
     let saved = category_fixture("react-traits-usages", "js-jsx");
     let fixture = no_mistakes::test_support::materialize_saved_fixture(&saved);
     let root = fixture.path().canonicalize().unwrap();
@@ -144,7 +144,6 @@ fn usage_reports_of_one_batch_share_the_second_parse() {
     assert_eq!(three[0], one[0]);
     assert_eq!(three[2], one[0]);
     assert_eq!(three[1]["callsites"][0]["file"], "src/TsxPage.tsx");
-    // The shared pass, and once more with JSX.
-    assert_eq!(parsed_for_one[&root.join("src/JsPage.js")], 2);
+    assert_eq!(parsed_for_one[&root.join("src/JsPage.js")], 1);
     assert_eq!(parsed_for_three, parsed_for_one);
 }

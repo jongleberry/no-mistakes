@@ -90,6 +90,22 @@ mod catalog_membership_tests;
 mod catalog_matcher_tests;
 
 #[cfg(test)]
+#[path = "ts_resolver/catalog_builder_tests.rs"]
+mod catalog_builder_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/catalog_fallback_tests.rs"]
+mod catalog_fallback_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/catalog_held_tests.rs"]
+mod catalog_held_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/catalog_diagnostics_tests.rs"]
+mod catalog_diagnostics_tests;
+
+#[cfg(test)]
 #[path = "ts_resolver/jsconfig_and_suffix_tests.rs"]
 mod jsconfig_and_suffix_tests;
 

@@ -1,0 +1,7 @@
+{
+  "name": "billing",
+  "private": true,
+  "devDependencies": {
+    "vitest": "^4.0.0"
+  }
+}

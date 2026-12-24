@@ -143,6 +143,7 @@ fn extract_using_expr(
     if let Some(handle) = member_path(inner, ctx) {
         out.push(StmtIr::Try {
             body: body_stmts,
+            runs_defers: false,
             handlers: Vec::new(),
             end_can_throw: true,
             else_body: Vec::new(),

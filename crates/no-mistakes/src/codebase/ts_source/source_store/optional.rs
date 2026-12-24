@@ -23,14 +23,12 @@ impl SourceStore {
         }
     }
 
-    /// Read through a prepared store, or a one-file store when tests omit a session.
-    pub(crate) fn read_optional(sources: Option<&Self>, path: &Path) -> Option<Arc<str>> {
-        Self::read_prepared_or_open(sources, path).ok()
-    }
-
-    /// Read an MSBuild project or imported file, decoding UTF-16 by its byte
-    /// order mark. A file that cannot be decoded keeps the UTF-8 read error.
-    pub(crate) fn read_msbuild(sources: Option<&Self>, path: &Path) -> super::SourceReadOutcome {
+    /// Read a file whose own tools accept any bytes: Markdown, C# and MSBuild.
+    /// See `docs/architecture.md`.
+    pub(crate) fn read_any_encoding(
+        sources: Option<&Self>,
+        path: &Path,
+    ) -> super::SourceReadOutcome {
         let error = match Self::read_prepared_or_open(sources, path) {
             Ok(source) => return Ok(source),
             Err(error) => error,
@@ -38,8 +36,7 @@ impl SourceStore {
         error
             .get_ref()
             .and_then(|error| error.downcast_ref::<std::string::FromUtf8Error>())
-            .and_then(|invalid| decode_by_bom(invalid.as_bytes()).ok())
-            .map(|source| Arc::from(source.as_ref()))
+            .and_then(|invalid| decode_any(invalid.as_bytes()))
             .ok_or(error)
     }
 
@@ -52,6 +49,15 @@ impl SourceStore {
             Some(store) => store.parse_json_path(path).ok(),
             None => one_file_store(path).parse_json_path(path).ok(),
         }
+    }
+}
+
+/// `None` for a file that names UTF-16 in its byte order mark and is not UTF-16.
+fn decode_any(bytes: &[u8]) -> Option<Arc<str>> {
+    match decode_by_bom(bytes) {
+        Ok(text) => Some(Arc::from(text.as_ref())),
+        Err(_) if bytes.starts_with(&[0xFF, 0xFE]) || bytes.starts_with(&[0xFE, 0xFF]) => None,
+        Err(_) => Some(Arc::from(String::from_utf8_lossy(bytes).as_ref())),
     }
 }
 

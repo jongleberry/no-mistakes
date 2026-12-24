@@ -106,3 +106,12 @@ ON CONFLICT (id) DO UPDATE SET name = (EXCLUDED.home).city;
 -- trimmed characters as a second argument
 INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (id) DO UPDATE SET name = trim(EXCLUDED.name, '-');
+-- days added to a date
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET due = EXCLUDED.due + 7;
+-- a day added to a time, without the word interval
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET seen_at = EXCLUDED.seen_at + '1 day';
+-- lengths under their other names
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET cents = character_length(EXCLUDED.name) + octet_length(EXCLUDED.email);

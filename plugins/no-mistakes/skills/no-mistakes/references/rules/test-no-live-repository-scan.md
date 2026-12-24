@@ -399,7 +399,9 @@ retain the outer argument as context. When several modules in the test-root clos
 or several `setupFiles` entries do not resolve, the advisory names the first
 and the count of the rest. A Vitest config that cannot be read or does not
 match the selected tests is a different cause from an unresolved `setupFiles`
-entry. The fix tells the caller to pass an owned root. It does not
+entry. A config that is only partly read makes the check `incomplete`
+([Vitest config forms](../tests.md#vitest-config-forms)), unless every `vitest`
+root names projects from `tests.vitest.projects`. The fix tells the caller to pass an owned root. It does not
 ask a production helper to build the root itself. Otherwise
 enumerate with a path the helper builds itself from a fixture root, or suppress
 the helper.

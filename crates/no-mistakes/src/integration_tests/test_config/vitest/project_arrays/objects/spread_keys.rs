@@ -19,8 +19,8 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) const TEST
     "globalSetup",
 ];
 
-/// Whether an unread spread can hold fields that select tests. A `test` written
-/// after the spread replaces the spread's own.
+/// Whether an unread spread can hold fields that select tests. A `test` or `root`
+/// written after the spread replaces the spread's own.
 pub(super) fn hides_fields(
     object: &ObjectExpression<'_>,
     index: usize,
@@ -30,11 +30,36 @@ pub(super) fn hides_fields(
     if ctx.is_test_object {
         return may_set(&spread.argument, TEST_KEYS, &ctx.bindings);
     }
-    let replaced = object.properties[index..].iter().any(|property| {
+    if !sets_later(object, index, "test") {
+        return may_set(&spread.argument, ROOT_KEYS, &ctx.bindings);
+    }
+    !sets_later(object, index, "root") && may_set(&spread.argument, &["root"], &ctx.bindings)
+}
+
+/// Whether an unread spread can replace the patterns that were read before it.
+pub(super) fn replaces_fields(
+    object: &ObjectExpression<'_>,
+    index: usize,
+    ctx: &Ctx<'_, '_>,
+) -> bool {
+    let kept = !ctx.is_test_object && sets_later(object, index, "test");
+    !kept && follows_fields(object, index, ctx)
+}
+
+fn sets_later(object: &ObjectExpression<'_>, index: usize, key: &str) -> bool {
+    object.properties[index..].iter().any(|property| {
         matches!(property, ObjectPropertyKind::ObjectProperty(property)
-            if shared::property_key_name(&property.key).as_deref() == Some("test"))
-    });
-    !replaced && may_set(&spread.argument, ROOT_KEYS, &ctx.bindings)
+            if shared::property_key_name(&property.key).as_deref() == Some(key))
+    })
+}
+
+/// Whether an object given to a function holds a field that selects tests.
+pub(in crate::integration_tests::test_config::vitest::project_arrays) fn selects_tests(
+    object: &ObjectExpression<'_>,
+    bindings: &ExprMap<'_>,
+) -> bool {
+    let sets_any = |keys| object_may_set(object, keys, bindings, bindings.len());
+    sets_any(ROOT_KEYS) || sets_any(TEST_KEYS)
 }
 
 /// Whether a field that selects tests comes before this property.
@@ -86,19 +111,28 @@ fn may_set_within(
             Some(bound) if names_left > 0 => may_set_within(bound, keys, bindings, names_left - 1),
             _ => true,
         },
-        Expression::ObjectExpression(object) => {
-            object.properties.iter().any(|property| match property {
-                ObjectPropertyKind::SpreadProperty(spread) => may_set(&spread.argument),
-                ObjectPropertyKind::ObjectProperty(property) => {
-                    sets(shared::property_key_name(&property.key), keys)
-                }
-                ObjectPropertyKind::MethodProperty(method) => {
-                    sets(shared::property_key_name(&method.key), keys)
-                }
-            })
-        }
+        Expression::ObjectExpression(object) => object_may_set(object, keys, bindings, names_left),
         _ => true,
     }
+}
+
+fn object_may_set(
+    object: &ObjectExpression<'_>,
+    keys: &[&str],
+    bindings: &ExprMap<'_>,
+    names_left: usize,
+) -> bool {
+    object.properties.iter().any(|property| match property {
+        ObjectPropertyKind::SpreadProperty(spread) => {
+            may_set_within(&spread.argument, keys, bindings, names_left)
+        }
+        ObjectPropertyKind::ObjectProperty(property) => {
+            sets(shared::property_key_name(&property.key), keys)
+        }
+        ObjectPropertyKind::MethodProperty(method) => {
+            sets(shared::property_key_name(&method.key), keys)
+        }
+    })
 }
 
 fn sets(key: Option<String>, keys: &[&str]) -> bool {

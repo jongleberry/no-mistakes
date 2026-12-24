@@ -12,7 +12,7 @@ pub(super) fn config_root(
     value: &Expression<'_>,
     ctx: &Ctx<'_, '_>,
 ) -> Result<Option<PathBuf>, ()> {
-    if is_undefined_or_dirname(value, ctx) {
+    if is_undefined(value, ctx) {
         return Ok(None);
     }
     if let Some(literal) = resolve_element_string(value, ctx) {
@@ -23,9 +23,9 @@ pub(super) fn config_root(
         .ok_or(())
 }
 
-fn is_undefined_or_dirname(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
     matches!(unwrap_ts_wrappers(value), Expression::Identifier(name)
-        if matches!(name.name.as_str(), "undefined" | "__dirname") && is_global(&name.name, ctx))
+        if name.name == "undefined" && is_global("undefined", ctx))
 }
 
 fn is_global(name: &str, ctx: &Ctx<'_, '_>) -> bool {

@@ -87,6 +87,8 @@ impl Config {
         base.deadline_extends = next.deadline_extends.or(base.deadline_extends.take());
         base.nested_test_scope |= next.nested_test_scope;
         base.incomplete_projects |= next.incomplete_projects;
+        base.hidden_fields |= next.hidden_fields;
+        base.replaced_fields |= next.replaced_fields;
     }
 }
 
@@ -136,6 +138,9 @@ pub(super) fn read_merge(
     let proved = direct && calls::is_public_merge(&call.arguments);
     let count = if proved { 2 } else { call.arguments.len() };
     let mut merged: Option<Config> = None;
+    // Without the first argument there is no config to read. A later one that
+    // cannot be read leaves the config unread instead of failing the run.
+    let mut scope = scope;
     for argument in call.arguments.iter().take(count) {
         let next = match argument.as_expression() {
             Some(value) => read(value, Want::Object, scope, ctx)?,
@@ -145,6 +150,7 @@ pub(super) fn read_merge(
             Some(base) => base.merge(next),
             None => merged = Some(next),
         }
+        scope.lenient = true;
     }
     let mut config = merged.unwrap_or_else(|| Config::unread(call.span));
     if !proved || config.partial {

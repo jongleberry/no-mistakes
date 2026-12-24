@@ -39,7 +39,6 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
             }
             return Ok(options
                 .into_iter()
-                .flat_map(with_missed_tests)
                 .map(|options| to_project(config_dir, root, options, resolver))
                 .collect());
         }
@@ -76,20 +75,8 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     };
     Ok(options
         .into_iter()
-        .flat_map(with_missed_tests)
         .map(|options| to_project(config_dir, root, options, resolver))
         .collect())
-}
-
-/// A config with unread patterns, and the same config for the tests they can match.
-fn with_missed_tests(options: Options) -> impl Iterator<Item = Options> {
-    let unfiltered = options.misses_tests().then(|| options.unfiltered());
-    // Only unread spreads leave an empty list, and an empty list proves no test.
-    let read = options
-        .include
-        .as_ref()
-        .is_none_or(|include| !include.is_empty());
-    read.then_some(options).into_iter().chain(unfiltered)
 }
 
 pub(crate) fn is_vitest_project_array_path(path: &Path) -> bool {
@@ -120,6 +107,7 @@ fn to_project(
     resolver: &dyn ImportResolution,
 ) -> ConfigProject {
     let config_dir = options.config_base.as_deref().unwrap_or(config_dir);
+    let unproven_include = options.unproven_include();
     let include = options.include.unwrap_or_else(default_include);
     let project_root = options
         .root
@@ -162,6 +150,7 @@ fn to_project(
         exclude: prefix_globs(root, &project_root, &options.exclude.unwrap_or_default()),
         directory_fallback: None,
         declared_deadlines: options.deadlines,
+        unproven_include: prefix_globs(root, &project_root, &unproven_include),
         matcher_warnings: Vec::new(),
         vitest_concurrent: options.concurrent.unwrap_or(false),
         module_name_mapper: Vec::new(),

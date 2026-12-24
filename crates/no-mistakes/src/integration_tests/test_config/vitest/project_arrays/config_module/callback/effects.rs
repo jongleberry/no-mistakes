@@ -5,7 +5,7 @@ use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, CallExpression, Expression,
     Function, FunctionBody, IdentifierReference, NewExpression, ObjectProperty, Program,
-    ReturnStatement, Statement, UpdateExpression,
+    ReturnStatement, Statement, UnaryExpression, UnaryOperator, UpdateExpression,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -144,6 +144,16 @@ impl<'a> Visit<'a> for Effects<'a, '_, '_> {
 
     fn visit_update_expression(&mut self, update: &UpdateExpression<'a>) {
         self.0.visit_update_expression(update);
+    }
+
+    fn visit_unary_expression(&mut self, unary: &UnaryExpression<'a>) {
+        if unary.operator != UnaryOperator::Delete {
+            return walk::walk_unary_expression(self, unary);
+        }
+        match unwrap_ts_wrappers(&unary.argument) {
+            Expression::StaticMemberExpression(member) if fields::member_keeps_tests(member) => {}
+            removed => self.0.visit_expression(removed),
+        }
     }
 }
 

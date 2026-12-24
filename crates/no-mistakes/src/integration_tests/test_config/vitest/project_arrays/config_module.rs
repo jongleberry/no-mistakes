@@ -15,6 +15,7 @@ mod exports;
 mod imports;
 mod parts;
 use callback::Unstable;
+use objects::spread_keys::selects_tests;
 use parts::read_object;
 pub(super) use parts::Config;
 
@@ -158,14 +159,24 @@ fn read_call(
     if let (Some((calls::Role::Merge, direct)), true) = (role, want != Want::Callback) {
         return parts::read_merge(call, direct, scope, ctx);
     }
-    // An unknown wrapper such as `getViteConfig({ test })` keeps its first object argument.
+    // An unknown wrapper such as `getViteConfig({ test })` keeps its first object
+    // argument. An object without config fields is only an input of the function.
     if want != Want::Callback {
-        if let Some(object) = objects::expression_object(expression, &ctx.bindings) {
+        let object = objects::expression_object(expression, &ctx.bindings);
+        if let Some(object) = object.filter(|object| selects_tests(object, &ctx.bindings)) {
             let mut config = read_object(object, scope, ctx)?;
             obscure_deadlines(&mut config.options, expression.span(), ctx);
+            // Here the call only gives a part of the config, which can hold more.
+            if want == Want::Object && config.read {
+                config.mark_incomplete(expression.span().start);
+            }
             return Ok(config);
         }
     }
+    let scope = Scope {
+        lenient: true,
+        ..scope
+    };
     match unwrap_ts_wrappers(&call.callee) {
         // `viteConfig(env)` runs a callback config from this or another module.
         Expression::Identifier(callee) => {

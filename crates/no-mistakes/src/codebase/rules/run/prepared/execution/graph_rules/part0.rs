@@ -78,6 +78,7 @@ pub(super) fn collect(
             if let Some(session) = session {
                 forbidden_calls::report_unresolved_vitest(
                     config,
+                    consumer,
                     prepared_vitest_projects,
                     session,
                 );
@@ -125,6 +126,12 @@ pub(super) fn collect(
                 Ok(())
             })();
             if let Some(session) = session {
+                forbidden_calls::report_unresolved_vitest(
+                    config,
+                    consumer,
+                    prepared_vitest_projects,
+                    session,
+                );
                 if let Err(error) = result {
                     session.capture_application_error(
                         root,

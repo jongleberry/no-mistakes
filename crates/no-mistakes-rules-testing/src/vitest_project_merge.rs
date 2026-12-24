@@ -20,6 +20,10 @@ pub struct ConfigProject<W, S, D, P> {
     /// config-scoped ownership filtering.
     pub scope: Option<String>,
     pub include: Vec<String>,
+    /// Patterns of tests that can belong to this project although its config was
+    /// not fully read. A pattern that is also in `include` was read, but its
+    /// folder is not proven.
+    pub unproven_include: Vec<String>,
     pub exclude: Vec<String>,
     /// True when the project is kept only for config/policy identity because its
     /// effective test directory could not be resolved statically.
@@ -32,6 +36,43 @@ pub struct ConfigProject<W, S, D, P> {
     pub declared_deadlines: D,
     /// Project-scoped Jest `moduleNameMapper` rules with `<rootDir>` expanded.
     pub module_name_mapper: Vec<ModuleNameMapping>,
+}
+
+impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
+    fn default() -> Self {
+        Self {
+            config: None,
+            workspace: false,
+            policy_name: None,
+            runner_project_arg: None,
+            scope: None,
+            include: Vec::new(),
+            unproven_include: Vec::new(),
+            exclude: Vec::new(),
+            directory_fallback: None,
+            matcher_warnings: Vec::new(),
+            vitest_setup: Vec::new(),
+            vitest_concurrent: false,
+            declared_deadlines: D::default(),
+            module_name_mapper: Vec::new(),
+        }
+    }
+}
+
+impl<W, S, D, P> ConfigProject<W, S, D, P> {
+    /// Patterns whose tests certainly belong to this project.
+    pub fn proven_include(&self) -> Vec<String> {
+        let mut patterns = self.include.clone();
+        patterns.retain(|pattern| !self.unproven_include.contains(pattern));
+        patterns
+    }
+
+    /// Every pattern whose tests can belong to this project.
+    pub fn possible_include(&self) -> Vec<String> {
+        let mut patterns = self.proven_include();
+        patterns.extend(self.unproven_include.iter().cloned());
+        patterns
+    }
 }
 
 #[cfg(test)]
@@ -60,6 +101,7 @@ pub fn merge_explicit_project<W, S, D, P>(
     }
     if !project.include.is_empty() {
         existing.include = project.include;
+        existing.unproven_include = project.unproven_include;
         existing.exclude = project.exclude;
     } else if !project.exclude.is_empty() {
         existing.exclude = project.exclude;

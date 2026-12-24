@@ -14,6 +14,8 @@ pub struct ConfigSetupData {
     pub explicit_project: bool,
     pub runner: Runner,
     pub project_name: Option<String>,
+    /// These tests can belong to the project, although its config was not fully read.
+    pub unproven: bool,
 }
 
 impl ConfigSetupData {
@@ -47,6 +49,10 @@ pub fn setup_contexts_for_test_precomputed(
         } else if data.runner == Runner::Playwright {
             playwright = true;
         }
+    }
+    // A project that certainly runs the test decides which setup files it gets.
+    if vitest_configs.iter().any(|data| !data.unproven) {
+        vitest_configs.retain(|data| !data.unproven);
     }
     let mut contexts = Vec::new();
     if vitest {

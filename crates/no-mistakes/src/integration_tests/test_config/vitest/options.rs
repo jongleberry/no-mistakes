@@ -1,3 +1,4 @@
+use super::merge::default_include;
 use crate::integration_tests::types::VitestSetupDependency;
 use std::path::PathBuf;
 
@@ -57,20 +58,19 @@ impl Options {
                 || (self.unread_root && project.root.is_none()))
     }
 
-    /// The same config with the runner's default `include`. It keeps the tests that
-    /// unread patterns can match, and it has no setup files, which are not proven
-    /// to run for those tests.
-    pub(in crate::integration_tests::test_config) fn unfiltered(&self) -> Self {
-        Self {
-            name: self.name.clone(),
-            root: self.root.clone(),
-            exclude: self.exclude.clone(),
-            concurrent: self.concurrent,
-            standalone_config: self.standalone_config,
-            standalone_config_path: self.standalone_config_path.clone(),
-            config_base: self.config_base.clone(),
-            ..Self::default()
+    /// Patterns of tests that can belong to this config although it was not fully
+    /// read: the runner's defaults, and every pattern below a `root` that is a guess.
+    pub(super) fn unproven_include(&self) -> Vec<String> {
+        let read = self.include.as_deref().unwrap_or_default();
+        let mut patterns = Vec::new();
+        if self.unread_root {
+            patterns.extend_from_slice(read);
         }
+        if self.misses_tests() {
+            let defaults = default_include().into_iter();
+            patterns.extend(defaults.filter(|pattern| !read.contains(pattern)));
+        }
+        patterns
     }
 }
 

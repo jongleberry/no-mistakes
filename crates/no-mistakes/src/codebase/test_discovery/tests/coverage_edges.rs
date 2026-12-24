@@ -28,6 +28,7 @@ fn project(include: &str, exclude: &str) -> ConfigProject {
         } else {
             vec![exclude.to_string()]
         },
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         directory_fallback: None,
         vitest_setup: Vec::new(),

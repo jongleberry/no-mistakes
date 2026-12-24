@@ -285,6 +285,7 @@ fn parsed_runner_configs_filter_analyses_and_return_matching_projects() {
         exclude: Vec::new(),
         directory_fallback: None,
         declared_deadlines: Default::default(),
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),

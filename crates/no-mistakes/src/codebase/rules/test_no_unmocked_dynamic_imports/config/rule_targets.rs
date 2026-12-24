@@ -44,6 +44,7 @@ impl PreparedTargets {
                     explicit_project: false,
                     runner: super::discovery::Runner::Playwright,
                     project_name: project.policy_name,
+                    unproven: false,
                 })
             })
             .collect()

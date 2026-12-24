@@ -330,23 +330,31 @@ tests gives the `test-config-fallback` warning "Cannot determine all Vitest
 projects" with the config and line, and `check` lists the config under
 `incomplete` for the rules that need its projects:
 
-- a config from a package outside the repository, or from a call that builds it;
+- a config from a package outside the repository, or from a call that builds it,
+  such as `createBase({ environment: 'jsdom' })`. A function in the repository is
+  followed. An object with config fields that is passed to an outside function,
+  as in `withPreset({ test: { ... } })`, is read, and is still reported when the
+  call is only a part of the config;
 - a callback with more than one `return`, or whose `include`, `exclude`,
   `projects`, `setupFiles`, `globalSetup`, `name` or `root` reads `mode` or
   another parameter;
-- a spread or computed key that is not read and can set one of those fields;
+- a spread or computed key that is not read and can set one of those fields. In
+  `{ ...packageConfig, test: { ... } }` that field is `root`; a `root` written
+  after the spread settles it;
 - an `include` list that spreads an unread list. `...configDefaults.include` from
   `vitest/config` and spreads of local or imported static lists are read;
 - a `root` other than a literal, `__dirname`, or a path below the config's own
   folder built with `path.resolve`, `path.join` or
   `fileURLToPath(new URL('./client', import.meta.url))`. `process.cwd()` is not read;
 - a config or array that a later statement may change, such as
-  `config.test.include.push(...)` or `tune(config)`. Writes to fields that do
+  `config.test.include.push(...)`, `delete config.test.exclude` or
+  `tune(config)`. Writes to fields that do
   not select tests, such as `config.test.reporters`, and `console` calls are fine.
 
-The parts that were read still apply. When `include` or `root` is not read, the
-config also keeps every test that Vitest's default `include` matches, so a plan
-can be too broad but does not lose those tests. A parameter in another field, such
+The parts that were read still apply. When `include` or `root` is not read, a plan
+also keeps every test that Vitest's default `include` matches, so it can be too
+broad but does not lose those tests. Rules and integration suites judge only the
+patterns that were read. A parameter in another field, such
 as `define` or `test.env`, changes nothing. An `exclude` list entry that is not
 read only keeps the selection broader.
 

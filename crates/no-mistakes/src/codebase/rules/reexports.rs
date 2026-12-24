@@ -43,6 +43,7 @@ pub use super::run::{
 pub(crate) use super::validate_options::validate_rule_options;
 #[doc(hidden)]
 pub use super::validate_options::validate_rule_options_for_session;
+pub(crate) use super::vitest_project_catalog::record_unresolved_vitest_projects;
 #[doc(hidden)]
 pub use super::vitest_project_catalog::{
     prepare_vitest_project_catalog, PreparedVitestProjectCatalog, UNRESOLVED_VITEST_PROJECTS,

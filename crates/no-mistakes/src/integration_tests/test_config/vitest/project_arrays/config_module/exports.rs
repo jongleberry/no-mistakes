@@ -1,3 +1,9 @@
+//! Finds the expression or function behind one export name.
+//!
+//! `shared_project_arrays::export_scan` turns an export straight into project
+//! options and builds its own scope for that. Here the caller needs the syntax
+//! itself, because the same export is read as a config, as a callback or as the
+//! callee of `viteConfig(env)`, with the names the module changes left out.
 use super::super::imports::ImportBinding;
 use super::super::root_spreads;
 use oxc_ast::ast::{
@@ -81,6 +87,9 @@ fn in_statement<'a>(statement: &'a Statement<'a>, name: &str) -> Option<Export<'
                         }
                         _ => None,
                     }),
+                Declaration::FunctionDeclaration(function) => (function.body.is_some()
+                    && function.id.as_ref().is_some_and(|id| id.name == name))
+                .then_some(Export::Function(function)),
                 _ => None,
             }
         }

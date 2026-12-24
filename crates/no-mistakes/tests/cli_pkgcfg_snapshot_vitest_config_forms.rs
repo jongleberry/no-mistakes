@@ -9,6 +9,7 @@ fn assert_forms(snapshot: &str, fixture: &str) {
     let mut configs = std::fs::read_dir(root.join("forms"))
         .unwrap()
         .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|extension| extension == "yml"))
         .collect::<Vec<_>>();
     configs.sort();
     let forms = configs
@@ -33,4 +34,11 @@ fn every_vitest_config_form_json_matches_snapshot() {
 #[test]
 fn every_vitest_config_root_json_matches_snapshot() {
     assert_forms("vitest_config_roots", "vitest-config-roots");
+}
+
+/// Every rule that reads Vitest projects, over configs that can own more tests than
+/// were read. `include-read` is the readable twin of `include`.
+#[test]
+fn every_consumer_of_an_unread_vitest_config_json_matches_snapshot() {
+    assert_forms("vitest_config_owners", "vitest-config-owners");
 }

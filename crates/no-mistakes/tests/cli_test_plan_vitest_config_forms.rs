@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 const FORMS: &str = "vitest-config-forms";
 const ROOTS: &str = "vitest-config-roots";
+const OWNERS: &str = "vitest-config-owners";
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -17,8 +18,8 @@ fn fixture(name: &str) -> PathBuf {
 fn forms(fixture_name: &str) -> Vec<String> {
     let mut forms = std::fs::read_dir(fixture(fixture_name).join("forms"))
         .unwrap()
-        .map(|entry| entry.unwrap().path().file_stem().unwrap().to_owned())
-        .map(|name| name.into_string().unwrap())
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter_map(|name| Some(name.strip_suffix(".yml")?.to_owned()))
         .collect::<Vec<_>>();
     forms.sort();
     forms
@@ -81,6 +82,24 @@ fn every_vitest_config_root_keeps_its_tests() {
         write!(text, "## {form}\n{described}").unwrap();
     }
     insta::assert_snapshot!("vitest_config_roots_plan", text);
+}
+
+/// A test that both the read and the default patterns match runs once.
+#[test]
+fn an_unread_vitest_config_plans_each_test_once() {
+    let mut text = String::new();
+    for form in forms(OWNERS) {
+        writeln!(text, "## {form}").unwrap();
+        for changed in [
+            "src/heavy.ts",
+            "client/src/cart.ts",
+            "packages/ui/src/label.ts",
+            "vitest.setup.ts",
+        ] {
+            text.push_str(&describe(OWNERS, &form, changed));
+        }
+    }
+    insta::assert_snapshot!("vitest_config_owners_plan", text);
 }
 
 #[test]

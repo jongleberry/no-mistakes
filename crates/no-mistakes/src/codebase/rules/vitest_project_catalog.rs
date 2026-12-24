@@ -95,20 +95,31 @@ impl PreparedVitestProjectCatalog {
         ))
     }
 
-    /// Reuse parsed Vitest ownership for graph-backed call policy roots.
+    /// Reuse parsed Vitest ownership for graph-backed call policy roots. Also says
+    /// whether a selected project can own more tests than its config proves.
     pub(crate) fn matching_files(
         &self,
         root: &Path,
         names: &[String],
         files: &[std::path::PathBuf],
-    ) -> anyhow::Result<Vec<std::path::PathBuf>> {
-        super::runner_project_catalog::matching_catalog_files(
+    ) -> anyhow::Result<(Vec<std::path::PathBuf>, bool)> {
+        let projects = self.merged_projects()?;
+        let selected = |project: &&ConfigProject| {
+            let name = project.policy_name.as_ref();
+            names.is_empty() || name.is_some_and(|name| names.contains(name))
+        };
+        let unknown = projects
+            .iter()
+            .filter(selected)
+            .any(|project| !project.unproven_include.is_empty());
+        let files = super::runner_project_catalog::matching_catalog_files(
             root,
-            &self.merged_projects()?,
+            &projects,
             names,
             files,
             "forbidden-calls Vitest root names an unknown project",
-        )
+        )?;
+        Ok((files, unknown))
     }
 }
 

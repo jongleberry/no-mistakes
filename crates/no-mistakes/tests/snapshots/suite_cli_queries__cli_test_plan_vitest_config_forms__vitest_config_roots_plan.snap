@@ -31,6 +31,9 @@ client/src/price.ts: fallback=true
 ## resolve
 client/src/price.ts: fallback=false
   --config vitest.resolve.config.ts client/src/price.test.ts
+## shared-dirname
+client/src/price.ts: fallback=false
+  --config vitest.shared-dirname.config.ts client/src/price.test.ts
 ## unread
 client/src/price.ts: fallback=true
   --config vitest.unread.config.ts client/src/price.test.ts

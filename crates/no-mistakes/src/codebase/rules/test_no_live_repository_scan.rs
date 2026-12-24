@@ -27,7 +27,7 @@ use std::path::{Path, PathBuf};
 
 pub const RULE_ID: &str = super::call_policy::TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
 
-pub(crate) use config::graph_plan;
+pub(crate) use config::{graph_plan, uses_default_roots};
 pub use config::{
     has_native_application, has_rust_application, has_typescript_application,
     vitest_roots_configured,

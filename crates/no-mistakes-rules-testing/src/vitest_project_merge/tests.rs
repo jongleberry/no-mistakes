@@ -18,6 +18,7 @@ fn project(
         exclude: exclude.iter().map(|item| item.to_string()).collect(),
         directory_fallback: None,
         declared_deadlines: Default::default(),
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),
@@ -116,4 +117,30 @@ fn merge_clears_existing_excludes_when_explicit_include_has_no_excludes() {
 
     assert_eq!(projects[0].include, vec!["new/**"]);
     assert!(projects[0].exclude.is_empty());
+}
+
+#[test]
+fn merge_replaces_the_unread_patterns_with_the_explicit_ones() {
+    let mut unread = project("unit", &["src/**"], &[], None, None, None);
+    unread.unproven_include = vec!["**/*.test.ts".to_string()];
+    assert_eq!(unread.proven_include(), ["src/**"]);
+    assert_eq!(unread.possible_include(), ["src/**", "**/*.test.ts"]);
+    let mut projects = vec![unread];
+
+    merge_explicit_project(
+        &mut projects,
+        project("unit", &["new/**"], &[], None, None, None),
+    );
+
+    assert_eq!(projects[0].possible_include(), ["new/**"]);
+}
+
+/// A guessed `root` leaves the read patterns without a proven folder.
+#[test]
+fn a_read_pattern_below_a_guessed_root_is_not_proven() {
+    let mut unread = project("unit", &["src/**"], &[], None, None, None);
+    unread.unproven_include = vec!["src/**".to_string(), "**/*.test.ts".to_string()];
+
+    assert!(unread.proven_include().is_empty());
+    assert_eq!(unread.possible_include(), ["src/**", "**/*.test.ts"]);
 }

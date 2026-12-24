@@ -173,7 +173,7 @@ pub(crate) fn named_project_match(
         let matches = if let Some(directory) = &project.directory_fallback {
             incomplete |= !directory.names_complete;
             fallback && directory.patterns.may_match(path)
-        } else if let Ok(filter) = compile_project_filter(project) {
+        } else if let Ok(filter) = compile_candidate_filter(project) {
             filter.is_match(rel)
         } else {
             continue;

@@ -120,6 +120,7 @@ fn configured_project(
         include: prefix_globs(root, root, &policy.include),
         exclude: prefix_globs(root, root, &policy.exclude),
         directory_fallback: None,
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_setup: runtime.setups,
         module_name_mapper: runtime.mapper,

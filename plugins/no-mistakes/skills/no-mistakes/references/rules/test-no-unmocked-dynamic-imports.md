@@ -111,8 +111,9 @@ Setups come from every form in
 [Vitest config forms](../tests.md#vitest-config-forms), including `mergeConfig`
 with an imported base and callbacks with parameters. When part of a config is
 not read, the setups of the read parts still count, and the check lists the
-config under `incomplete` with its line. Comments and strings do not declare
-setups.
+config under `incomplete` with its line. Declared `tests.vitest.projects` do not
+clear that entry, because this rule still needs the config's setups; write the
+config in a form that is read. Comments and strings do not declare setups.
 Repository checks also preserve unnamed Vitest executions independently.
 Explicit Vitest configs do not suppress automatic Jest config discovery.
 An explicit named policy replaces the recovered project's include/exclude

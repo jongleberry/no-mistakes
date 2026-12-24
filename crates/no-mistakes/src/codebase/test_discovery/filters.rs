@@ -25,6 +25,20 @@ pub(crate) fn compile_project_filter(project: &ConfigProject) -> anyhow::Result<
     Ok(filter)
 }
 
+/// Like `compile_project_filter`, with the tests that an unread config can also own.
+/// Only the tests it certainly owns are confirmed.
+pub(crate) fn compile_candidate_filter(
+    project: &ConfigProject,
+) -> anyhow::Result<ProjectTestFilter> {
+    if project.unproven_include.is_empty() {
+        return compile_project_filter(project);
+    }
+    let filter = ProjectTestFilter::from_patterns(&project.possible_include(), &project.exclude)?;
+    let proven =
+        crate::integration_tests::project_config::build_globset(&project.proven_include())?;
+    Ok(filter.with_confirmed_include(proven))
+}
+
 pub(super) fn swift_exclusions(
     root: &std::path::Path,
     target: &crate::codebase::swift::SwiftTargetFacts,

@@ -110,7 +110,7 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
                         if spread_keys::hides_fields(object, index, spread, ctx) {
                             options.hidden_fields = true;
                             options.replaced_fields |=
-                                spread_keys::follows_fields(object, index, ctx);
+                                spread_keys::replaces_fields(object, index, ctx);
                         }
                         options.concurrent = Some(true);
                         deadlines::obscure(

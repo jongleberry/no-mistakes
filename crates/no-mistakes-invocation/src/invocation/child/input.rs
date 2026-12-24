@@ -3,16 +3,7 @@ use crate::invocation::deadline::remaining_timeout;
 use std::io::Write;
 use std::process::{Child, Command, Output, Stdio};
 
-/// Run a child process without allowing it to outlive the active invocation deadline.
-pub fn command_output(command: &mut Command) -> std::io::Result<Output> {
-    if remaining_timeout()?.is_none() {
-        return command.output();
-    }
-    command.stdin(Stdio::null());
-    supervised_output(command, None)
-}
-
-/// [`command_output`] for a child that reads `input` from its stdin.
+/// [`super::command_output`] for a child that reads `input` from its stdin.
 pub fn command_output_with_input(command: &mut Command, input: Vec<u8>) -> std::io::Result<Output> {
     command.stdin(Stdio::piped());
     if remaining_timeout()?.is_some() {
@@ -32,7 +23,11 @@ fn feed(child: &mut Child, input: Vec<u8>) {
     std::thread::spawn(move || stdin.write_all(&input));
 }
 
-fn supervised_output(command: &mut Command, input: Option<Vec<u8>>) -> std::io::Result<Output> {
+/// Collect a child's output in its own process group, within the deadline.
+pub(super) fn supervised_output(
+    command: &mut Command,
+    input: Option<Vec<u8>>,
+) -> std::io::Result<Output> {
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
     let (mut child, process_tree) = spawn_group(command)?;
     if let Some(input) = input {

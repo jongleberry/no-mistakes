@@ -1,6 +1,6 @@
 use super::deadline::remaining_timeout;
 use std::io::Read;
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
@@ -43,9 +43,18 @@ fn spawn_group(command: &mut Command) -> std::io::Result<(std::process::Child, P
     Ok((child, process_tree))
 }
 
-#[path = "child/run.rs"]
-mod run;
-pub use run::{command_output, command_output_with_input};
+#[path = "child/input.rs"]
+mod input;
+pub use input::command_output_with_input;
+
+/// Run a child process without allowing it to outlive the active invocation deadline.
+pub fn command_output(command: &mut Command) -> std::io::Result<Output> {
+    if remaining_timeout()?.is_none() {
+        return command.output();
+    }
+    command.stdin(Stdio::null());
+    input::supervised_output(command, None)
+}
 
 fn collect_output(
     status: std::process::ExitStatus,

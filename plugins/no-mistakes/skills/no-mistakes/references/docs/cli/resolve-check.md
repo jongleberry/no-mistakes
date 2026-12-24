@@ -61,6 +61,9 @@ missing `Worker` scripts, and workspace packages whose entry is named in
 - a file behind a symlinked directory or inside a submodule or nested repository;
 - every file outside a Git repository.
 
+A build output left behind after its source was removed or renamed is still on
+disk, so its import is `ignored` there and `unresolved` in a fresh checkout.
+
 For an ignored file that is on disk and should be checked like any other, remove
 it from the ignore rules.
 
@@ -84,7 +87,7 @@ npm package whose fallback target is absent is reported `unresolved` rather than
 `baseUrl`-relative import like `src/typo` is indistinguishable from a bare npm
 package and is reported `external` rather than `unresolved`. Emitted `.js`/`.mjs`/`.cjs` specifiers resolve to their `.ts`/`.mts`/`.cts`
 sources (NodeNext/ESM), and a type-only import resolves declaration (`.d.ts`)
-modules; when nothing else matches `./x.mts`, `./x.cts`, `./x.ts` or `./x.tsx`, it
+modules; when nothing else matches `./x.mts`, `./x.cts`, `./x.ts`, `./x.tsx` or `./x.jsx`, it
 reads `x.d.mts`, `x.d.cts` or `x.d.ts`, as TypeScript does. A mixed inline declaration such as `import { type Type, value }`
 produces separate static and type rows because those operations can resolve
 different conditional workspace `exports` targets. TypeScript

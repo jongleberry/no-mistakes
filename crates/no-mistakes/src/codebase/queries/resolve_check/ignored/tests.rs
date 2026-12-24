@@ -2,6 +2,7 @@ use super::super::batch::{batch_report, compute_many};
 use super::super::{
     batch_report_from_prepared_facts, PreparedResolveCheckResolution, ResolveCheckArgs,
 };
+use super::git_path;
 use crate::codebase::queries::render::render;
 use crate::codebase::queries::shared::resolve_targets;
 use crate::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
@@ -212,10 +213,17 @@ fn only_a_type_import_resolves_to_a_declaration() {
             "mts-only.d.mts",
             "cts-only.d.cts",
             "ts-only.d.ts",
-            "tsx-only.d.ts"
+            "tsx-only.d.ts",
+            "jsx-only.d.ts"
         ]
     );
     assert!(rows(&value["results"][1])
         .iter()
         .all(|row| row.ends_with(" unresolved")));
+}
+
+#[test]
+fn a_name_that_reads_as_pathspec_magic_reaches_git_as_a_path() {
+    let root = Path::new("root");
+    assert_eq!(git_path(root, &root.join(":odd/x.ts")), b"./:odd/x.ts");
 }

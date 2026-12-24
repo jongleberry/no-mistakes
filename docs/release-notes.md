@@ -17,7 +17,13 @@ Who is affected, and what to do:
 - A caller that relied on the failure, for example to notice that generated files
   are missing: fail on rows whose `status` is `ignored`.
 
-A type import of `./x.mts`, `./x.cts`, `./x.ts` or `./x.tsx` now resolves to
+Two real mistakes can now pass, and their rows are `ignored`. A build output that
+is left on disk after its source was removed or renamed passes on that machine;
+a fresh checkout still fails. A value import of a module that only has a
+declaration, such as `x.d.ts`, passes when an ignore rule covers the missing
+`x.js`, because that looks the same as a checkout that has not built yet.
+
+A type import of `./x.mts`, `./x.cts`, `./x.ts`, `./x.tsx` or `./x.jsx` now resolves to
 `x.d.mts`, `x.d.cts` or `x.d.ts` when nothing else matches, as in TypeScript. The
 graph gains these `type-import` edges, so `dependents` and `tests plan` can return
 more files, and [`forbidden-dependencies`](rules/forbidden-dependencies.md) can

@@ -172,17 +172,22 @@ A launch anywhere in a file is a `process` edge to the script it starts:
 - `fork("worker.mjs")`, and `spawn`, `spawnSync`, `execFile`, `execFileSync`,
   `Bun.spawn`, `Bun.spawnSync` with a script path as the command or a runtime
   followed by a literal argument array.
-- Runtimes: `node`, `process.execPath`, `tsx`, `ts-node`, `bun`, `bash`, `sh`,
-  `zsh`, `deno run`, `vitest`, `jest`, `mocha`, `playwright test`, also behind
+- Runtimes: `node`, `process.execPath`, `electron`, `tsx`, `ts-node`, `bun`,
+  `bash`, `sh`, `zsh`, `dash`, `ash`, `ksh`, `deno`, `python`, `python3`,
+  `ruby`, `perl`, `vitest`, `jest`, `mocha`, `playwright test`, also behind
   `npx`, `bunx`, `pnpm`, `yarn`, `npm exec` or `env`.
 - Modules named by `--import`, `--require`, `--loader` or `--preload`, and test
   runner configs, get an edge too. `cwd` is read from the options object.
+- A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
 
-No edge: a script that is not a literal, inline code (`-e`, `-p`, shell `-c`),
-a package script (`bun run build`), another program in an array (`electron`,
-`python3`), or a launcher name that is a parameter. An unreadable command or a
-spread before the script also gives none for `spawn` and `execFile`;
-`Bun.spawn` keeps the edge.
+No edge: a script that is not a literal, inline code (`-e`, `-p`, shell `-c`,
+Python `-c`), a Python `-m` module and what follows it, a package script or
+task (`bun run build`, `deno task build`), or another program in an array
+(`git`, `eslint`). An unreadable command or a spread before the script also
+gives none for `spawn` and `execFile`; `Bun.spawn` keeps the edge.
+
+Only the first file of a run that names several is linked, so
+`node --test a.test.mjs b.test.mjs` and `vitest run a b` link `a` alone.
 
 Use `rg` for dynamic call-site discovery and prefer static literals when the
 relationship should be visible to agents. Supported Kafka static topic literal

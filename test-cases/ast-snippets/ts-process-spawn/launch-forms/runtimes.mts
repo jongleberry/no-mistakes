@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { exec, execFile, spawn } from "node:child_process";
 
 spawn("node_modules/.bin/tsx", ["s/bin-path.mjs"]);
 spawn("/bin/bash", ["s/bin-bash.sh"]);
@@ -34,3 +34,22 @@ spawn("yarn", ["run", "tsx", "s/yarn-run.mjs"]);
 spawn("yarn", ["workspace", "web", "tsx", "s/yarn-workspace.mjs"]);
 spawn("npm", ["exec", "-y", "--", "tsx", "s/npm-exec.mjs"]);
 spawn("/usr/bin/env", ["NODE_ENV=test", "node", "s/env.mjs"]);
+spawn("python3", ["s/python.py"]);
+spawn("python", ["-W", "ignore", "s/python-warn.py"]);
+spawn("ruby", ["-I", "lib", "-r", "./s/ruby-require.rb", "s/ruby.rb"]);
+spawn("perl", ["-I", "lib", "s/perl.pl"]);
+spawn("electron", ["s/electron.mjs"]);
+spawn("dash", ["s/dash.sh"]);
+spawn("ash", ["s/ash.sh"]);
+spawn("ksh", ["s/ksh.sh"]);
+spawn("deno", ["s/deno-plain.mjs"]);
+spawn("deno", ["test", "s/deno-test.mjs"]);
+spawn("bun", ["build", "--outdir", "dist", "./s/bun-build.mjs"]);
+spawn("bun", ["build", "--outfile", "out.js", "./s/bun-outfile.mjs"]);
+exec("tsx --import ./s/tsx-instrument.mjs s/tsx-main.mjs");
+spawn("tsx", ["--import", "./s/tsx-instrument-array.mjs", "s/tsx-main-array.mjs"]);
+spawn("ts-node", ["--import", "./s/ts-node-instrument.mjs", "s/ts-node-main.mjs"]);
+spawn("node", ["--experimental-loader", "./s/exp-loader.mjs", "s/exp-main.mjs"]);
+spawn("node", ["--test", "--test-reporter-destination", "lcov.info", "s/reporter-main.mjs"]);
+execFile("node", ["--watch-path", "./s", "s/watch-main.mjs"]);
+spawn("node", ["--test", "s/first.test.mjs", "s/q-second.test.mjs"]);

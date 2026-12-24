@@ -1,8 +1,5 @@
 use crate::download_integrity::words::Word;
 
-pub(super) const RUBY_VAL_FLAGS: &[&str] = &["-I", "-r", "-E"];
-pub(super) const PERL_VAL_FLAGS: &[&str] = &["-I", "-M", "-m"];
-pub(super) const PYTHON_VAL_FLAGS: &[&str] = &["-W", "-X", "--check-hash-based-pycs"];
 pub(super) const SUBCMD_VAL_FLAGS: &[&str] = &["--cwd", "--config", "-c", "--env-file"];
 
 pub(super) fn directory_flag(text: &str, allow_pkg_flags: bool) -> bool {

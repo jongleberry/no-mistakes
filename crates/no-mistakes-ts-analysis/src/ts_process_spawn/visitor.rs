@@ -1,4 +1,3 @@
-use super::bindings::is_passed_in;
 use super::bun::{resolve_bun_callee, BunCallee};
 use super::calls::{bun_spawn, named_call};
 use super::context::SpawnContext;
@@ -32,7 +31,7 @@ impl<'a> Visit<'a> for SpawnVisitor<'_> {
             }
         } else if resolve_bun_callee(semantic, &call.callee, 0) == Some(BunCallee::Spawn) {
             bun_spawn(call, &self.ctx, &mut self.edges);
-        } else if !is_passed_in(semantic, &call.callee) {
+        } else {
             named_call(call, &self.ctx, &mut self.edges);
         }
         walk::walk_call_expression(self, call);

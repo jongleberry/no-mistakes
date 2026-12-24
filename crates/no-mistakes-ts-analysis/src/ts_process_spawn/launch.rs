@@ -128,8 +128,9 @@ fn runtime_launch(
                 continue;
             }
         }
-        // `bun run build` names a package script, not a file.
-        if required.is_none() && (runtime != Runtime::Bun || looks_like_file_path(word)) {
+        // `bun run build` and `deno task build` name a script, not a file.
+        let named = matches!(runtime, Runtime::Bun | Runtime::Deno);
+        if required.is_none() && (!named || looks_like_file_path(word)) {
             launch.script = Some(word.to_string());
         }
         break;

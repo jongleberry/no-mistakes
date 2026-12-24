@@ -1,12 +1,10 @@
 use crate::download_integrity::words::{self, Word};
 mod options;
 use no_mistakes_ts_facts::runtime_flags::{
-    NODE_INLINE_FLAGS, NODE_VAL_FLAGS, SHELL_INLINE_FLAGS, SHELL_VAL_FLAGS, TSX_INLINE_FLAGS,
-    TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
+    NODE_INLINE_FLAGS, NODE_VAL_FLAGS, PERL_VAL_FLAGS, PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS,
+    SHELL_INLINE_FLAGS, SHELL_VAL_FLAGS, TSX_INLINE_FLAGS, TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
 };
-use options::{
-    directory_flag, noop_directory_flag, PERL_VAL_FLAGS, PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS,
-};
+use options::{directory_flag, noop_directory_flag};
 
 pub(super) enum ScriptArg<'a> {
     Path(&'a Word),

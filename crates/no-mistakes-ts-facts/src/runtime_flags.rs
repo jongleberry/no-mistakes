@@ -14,8 +14,12 @@ pub const NODE_VAL_FLAGS: &[&str] = &[
     "-C",
     "--test-reporter",
     "--title",
+    "--experimental-loader",
+    "--watch-path",
+    "--test-reporter-destination",
 ];
 pub const NODE_INLINE_FLAGS: &[&str] = &["-e", "--eval", "-p", "--print", "-c", "--check"];
+/// `tsx` and `ts-node` pass Node's flags on, so theirs include Node's.
 pub const TSX_VAL_FLAGS: &[&str] = &[
     "--tsconfig",
     "-P",
@@ -23,6 +27,16 @@ pub const TSX_VAL_FLAGS: &[&str] = &[
     "--env-file",
     "-r",
     "--require",
+    "--import",
+    "--loader",
+    "--experimental-loader",
+    "--env-file-if-exists",
+    "--conditions",
+    "--test-reporter",
+    "--test-reporter-destination",
+    "--watch-path",
+    "--title",
+    "-C",
 ];
 pub const TSX_INLINE_FLAGS: &[&str] = &["-e", "--eval", "-p", "--print"];
 pub const TS_NODE_VAL_FLAGS: &[&str] = &[
@@ -47,7 +61,20 @@ pub const TS_NODE_VAL_FLAGS: &[&str] = &[
     "--transpiler",
     "--experimentalSpecifierResolution",
     "--experimental-specifier-resolution",
+    "--import",
+    "--loader",
+    "--experimental-loader",
+    "--env-file-if-exists",
+    "--conditions",
+    "--test-reporter",
+    "--test-reporter-destination",
+    "--watch-path",
+    "--title",
 ];
+
+pub const PYTHON_VAL_FLAGS: &[&str] = &["-W", "-X", "--check-hash-based-pycs"];
+pub const RUBY_VAL_FLAGS: &[&str] = &["-I", "-r", "-E"];
+pub const PERL_VAL_FLAGS: &[&str] = &["-I", "-M", "-m"];
 
 /// Whether the flag makes `node`, `tsx`, `ts-node` or `bun` run code given on
 /// the command line instead of a file.

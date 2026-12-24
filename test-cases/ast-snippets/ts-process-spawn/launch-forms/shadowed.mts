@@ -1,30 +1,22 @@
 declare const handlers: Array<(path: string) => void>;
 declare const fake: { spawn: (command: string[]) => void };
+declare const nodeFork: (path: string) => void;
 
+// Launchers that are passed in: the file they are given is still launched.
 export class Passed {
   method(exec: (path: string) => void) {
-    exec("s/q-parameter.mjs");
-  }
-  rest(...spawn: Array<(path: string) => void>) {
-    fork("s/r-other-name.mjs");
+    exec("s/r-parameter.mjs");
   }
   destructured({ fork }: { fork: (path: string) => void }) {
-    fork("s/q-destructured.mjs");
+    fork("s/r-destructured.mjs");
   }
-  caught() {
-    try {
-    } catch (spawn) {
-      (spawn as (path: string) => void)("s/q-catch.mjs");
-    }
+  defaulted(fork = nodeFork) {
+    fork("s/r-default-parameter.mjs");
   }
   loop() {
-    for (const fork of handlers) fork("s/q-loop.mjs");
+    for (const fork of handlers) fork("s/r-loop.mjs");
   }
 }
-
-export const named = function spawn() {
-  spawn("s/q-function-name.mjs");
-};
 
 export class BunShadows {
   caught() {

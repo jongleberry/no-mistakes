@@ -53,13 +53,13 @@ fn array_and_synchronous_launches_link_their_scripts() {
 #[test]
 fn every_runtime_and_package_runner_links_its_script() {
     assert_eq!(launched("runtimes.mts"), linked_names("runtimes.mts"));
-    assert_eq!(launched("runtimes.mts").len(), 36);
+    assert_eq!(launched("runtimes.mts").len(), 60);
 }
 
 #[test]
 fn bun_arrays_keep_links_behind_unreadable_words() {
     assert_eq!(launched("bun-arrays.mts"), linked_names("bun-arrays.mts"));
-    assert_eq!(launched("bun-arrays.mts").len(), 19);
+    assert_eq!(launched("bun-arrays.mts").len(), 24);
 }
 
 #[test]
@@ -74,8 +74,9 @@ fn launches_are_found_in_every_position() {
 }
 
 #[test]
-fn names_the_code_passes_in_are_not_launchers() {
-    assert_eq!(launched("shadowed.mts"), vec!["s/r-other-name.mjs"]);
+fn launchers_passed_in_link_and_shadowed_bun_does_not() {
+    assert_eq!(launched("shadowed.mts"), linked_names("shadowed.mts"));
+    assert_eq!(launched("shadowed.mts").len(), 4);
 }
 
 #[test]

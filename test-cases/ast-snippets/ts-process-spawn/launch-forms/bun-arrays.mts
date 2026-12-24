@@ -20,3 +20,8 @@ Bun.spawn(["bash", "-c", "s/b-inline-path.sh"]);
 Bun.spawn(["node", `${dir}s/b-template.mjs`]);
 Bun.spawnSync({ cmd: ["bun", "--preload", "./s/b-preload.mjs", "s/b-main.mjs"] });
 Bun.spawn(["s/b-direct.sh", "s/q-argument.mjs"]);
+Bun.spawn(["python3", "s/b-python.py"]);
+Bun.spawn(["electron", "s/b-electron.mjs"]);
+Bun.spawn(["deno", "s/b-deno-plain.mjs"]);
+Bun.spawn(["deno", "test", "s/b-deno-test.mjs"]);
+Bun.spawn(["bun", "build", "./s/b-bun-build.mjs"]);

@@ -1,5 +1,6 @@
 use no_mistakes_ts_facts::runtime_flags::{
-    evaluates_code, NODE_VAL_FLAGS, SHELL_VAL_FLAGS, TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
+    evaluates_code, NODE_VAL_FLAGS, PERL_VAL_FLAGS, PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS,
+    SHELL_VAL_FLAGS, TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
 };
 
 /// A program that runs the file it is given.
@@ -14,6 +15,9 @@ pub(super) enum Runtime {
     /// vitest, jest and mocha.
     TestRunner,
     Playwright,
+    Python,
+    Ruby,
+    Perl,
 }
 
 const BUN_VAL_FLAGS: &[&str] = &[
@@ -27,6 +31,8 @@ const BUN_VAL_FLAGS: &[&str] = &[
     "--import",
     "--conditions",
     "--tsconfig-override",
+    "--outdir",
+    "--outfile",
 ];
 const DENO_VAL_FLAGS: &[&str] = &["-c", "--config", "--import-map", "--env-file"];
 const TEST_VAL_FLAGS: &[&str] = &["-c", "--config", "-r", "--require"];
@@ -48,14 +54,18 @@ pub(super) fn basename(word: &str) -> &str {
 
 pub(super) fn runtime(word: &str) -> Option<Runtime> {
     Some(match basename(word) {
-        "node" => Runtime::Node,
+        // Electron reads its flags as Node does.
+        "node" | "electron" => Runtime::Node,
         "tsx" => Runtime::Tsx,
         "ts-node" => Runtime::TsNode,
         "bun" => Runtime::Bun,
-        "bash" | "sh" | "zsh" => Runtime::Shell,
+        "bash" | "sh" | "zsh" | "dash" | "ash" | "ksh" => Runtime::Shell,
         "deno" => Runtime::Deno,
         "vitest" | "jest" | "mocha" => Runtime::TestRunner,
         "playwright" => Runtime::Playwright,
+        "python" | "python3" => Runtime::Python,
+        "ruby" => Runtime::Ruby,
+        "perl" => Runtime::Perl,
         _ => return None,
     })
 }
@@ -63,19 +73,20 @@ pub(super) fn runtime(word: &str) -> Option<Runtime> {
 impl Runtime {
     pub(super) fn is_subcommand(self, name: &str, word: &str) -> bool {
         match self {
-            Self::Bun => matches!(word, "run" | "test"),
+            Self::Bun => matches!(word, "run" | "test" | "build"),
             Self::Tsx => word == "watch",
-            Self::Deno => word == "run",
+            Self::Deno => matches!(word, "run" | "test"),
             Self::TestRunner => name == "vitest" && matches!(word, "run" | "watch" | "related"),
             Self::Playwright => word == "test",
-            Self::Node | Self::TsNode | Self::Shell => false,
+            Self::Node | Self::TsNode | Self::Shell | Self::Python | Self::Ruby | Self::Perl => {
+                false
+            }
         }
     }
 
-    /// `deno` and `playwright` only run a file through this subcommand.
+    /// `playwright` only runs a file through this subcommand.
     pub(super) fn required_subcommand(self) -> Option<&'static str> {
         match self {
-            Self::Deno => Some("run"),
             Self::Playwright => Some("test"),
             _ => None,
         }
@@ -89,6 +100,10 @@ impl Runtime {
             Self::Shell => {
                 flag == "--command" || (!flag.starts_with("--") && flag[1..].contains('c'))
             }
+            // `-m` names a module, so no file follows.
+            Self::Python => matches!(flag, "-c" | "-m"),
+            Self::Ruby => flag == "-e",
+            Self::Perl => matches!(flag, "-e" | "-E"),
             Self::Deno | Self::TestRunner | Self::Playwright => false,
         }
     }
@@ -102,6 +117,9 @@ impl Runtime {
             Self::Shell => SHELL_VAL_FLAGS,
             Self::Deno => DENO_VAL_FLAGS,
             Self::TestRunner | Self::Playwright => TEST_VAL_FLAGS,
+            Self::Python => PYTHON_VAL_FLAGS,
+            Self::Ruby => RUBY_VAL_FLAGS,
+            Self::Perl => PERL_VAL_FLAGS,
         }
         .contains(&flag)
     }
@@ -109,7 +127,8 @@ impl Runtime {
     /// Whether the flag's value is a file the launch also loads.
     pub(super) fn loads(self, flag: &str) -> bool {
         match self {
-            Self::Shell | Self::Deno => false,
+            Self::Shell | Self::Deno | Self::Python | Self::Perl => false,
+            Self::Ruby => flag == "-r",
             // A config file is loaded and run like a module.
             Self::TestRunner | Self::Playwright | Self::Bun => {
                 CONFIG_FLAGS.contains(&flag) || MODULE_FLAGS.contains(&flag)

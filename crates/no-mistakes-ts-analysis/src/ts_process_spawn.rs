@@ -4,7 +4,6 @@ use oxc_ast_visit::Visit;
 use oxc_span::SourceType;
 use std::path::{Path, PathBuf};
 
-mod bindings;
 mod bun;
 mod calls;
 mod context;
@@ -90,16 +89,13 @@ fn extract_spawn_edges_from_program_inner(
     root: &Path,
     visible_files: Option<&dyn crate::ts_resolver::VisiblePathLookup>,
 ) -> Vec<SpawnEdge> {
-    // Bindings are only needed where a launch can be written.
-    let semantic = ["Bun", "bun", "spawn", "exec", "fork"]
-        .iter()
-        .any(|name| source.contains(name))
-        .then(|| {
-            oxc_semantic::SemanticBuilder::new()
-                .with_build_nodes(true)
-                .build(program)
-                .semantic
-        });
+    // Only Bun launches need bindings.
+    let semantic = (source.contains("Bun") || source.contains("bun")).then(|| {
+        oxc_semantic::SemanticBuilder::new()
+            .with_build_nodes(true)
+            .build(program)
+            .semantic
+    });
     let mut visitor = visitor::SpawnVisitor {
         ctx: context::SpawnContext {
             file_path,

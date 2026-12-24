@@ -374,8 +374,8 @@ rules:
 
 When a selected workflow or composite action has invalid YAML, the rule
 reports the parser location. A selected workflow or action that cannot be read
-is reported at line 1. Commands nested more than four levels deep are reported
-on their own line.
+is reported at line 1. A script nested more than four levels deep that names
+`curl`, `wget`, or a configured helper is reported on its own line.
 The effective `unanalyzable` policy controls these diagnostics. Use `report`
 (the default) for a finding, `advise` for an advisory, or `ignore` to omit it.
 Restore read access or fix the YAML syntax so the rule can verify the file. Valid sibling files are

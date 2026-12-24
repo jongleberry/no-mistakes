@@ -20,7 +20,9 @@ impl ShellVariables<'_, '_> {
                 .is_some_and(|value| self.carries_secret(value, &assigned));
         }
         self.holds(name, &assigned)
-            && (self.env.holds_secret(name, self.options) || self.exported(name))
+            && (self.env.sets(name)
+                || self.env.holds_secret(name, self.options)
+                || self.exported(name))
     }
 
     fn names(&self, assignment: Node<'_>, name: &str) -> bool {

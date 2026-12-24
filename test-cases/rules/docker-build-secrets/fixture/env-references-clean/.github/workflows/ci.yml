@@ -103,3 +103,10 @@ jobs:
           docker build --build-arg A=$grown .
       - run: |
           id=$(REGISTRY_KEY=public; docker build -q --build-arg A=$REGISTRY_KEY .)
+      - env:
+          APP_KEY: placeholder
+        run: |
+          APP_KEY=$VERSION
+          docker build --build-arg APP_KEY .
+          local_key=$NPM_TOKEN
+          docker build --build-arg local_key .

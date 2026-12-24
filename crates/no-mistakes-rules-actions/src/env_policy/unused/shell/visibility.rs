@@ -93,11 +93,12 @@ fn bare_env(words: &[Word]) -> bool {
             continue;
         }
         if text == "env" || text.ends_with("/env") {
-            return words[index + 1..]
-                .iter()
-                .all(|word| word.text.starts_with('-') || words::is_assignment(&word.text));
+            return words::skip_options("env", words, index + 1) >= words.len();
         }
-        return false;
+        if !matches!(text, "sudo" | "xargs") {
+            return false;
+        }
+        index = words::skip_options(text, words, index + 1);
     }
     false
 }

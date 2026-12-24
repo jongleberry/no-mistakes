@@ -49,6 +49,8 @@ pub struct SqlUnanalyzableStatement {
     pub unsupported_index: Option<(Option<String>, String)>,
     /// Uncertainty inside an identified procedural body, including malformed body SQL.
     pub procedural_body: bool,
+    /// The same `DO` block runs an `EXECUTE` whose text nobody can read.
+    pub beside_unread: bool,
     /// Lexical statement ordinals, including enclosing routine bodies.
     pub source_order: Vec<usize>,
     /// INSERT relevance belongs to this failed chunk, never a valid sibling.

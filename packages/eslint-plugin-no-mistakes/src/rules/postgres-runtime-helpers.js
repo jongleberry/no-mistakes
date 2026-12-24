@@ -5,7 +5,7 @@ const { repoRelativeFilename } = require("./module-mock-helpers");
 const postgresExecutor = require("./postgres-executor");
 const postgresQueryText = require("./postgres-query-text");
 
-const { callDisposition, firstCallArgument, memberPropertyName } = postgresExecutor;
+const { callDisposition, memberPropertyName } = postgresExecutor;
 const { childNodes, quasiText, resolveVariable, unwrapTs } = postgresQueryText;
 
 const SCREAMING_CASE = /^[A-Z][A-Z0-9_]*$/;
@@ -106,8 +106,8 @@ function isPromiseAllCallee(node) {
   return object?.type === "Identifier" && object.name === "Promise";
 }
 
-function mapCallArgument(node) {
-  const argument = unwrapTs(firstCallArgument(node));
+function mapCall(expression) {
+  const argument = unwrapTs(expression);
   if (argument?.type !== "CallExpression") return null;
   const callee = unwrapTs(argument.callee);
   if (callee?.type !== "MemberExpression") return null;
@@ -119,7 +119,8 @@ function mapCallArgument(node) {
   };
 }
 
-function databaseCallStatus(node, bindings, invokedOnly = false) {
+// `mayLimit` tells which nested functions another call can hold back.
+function databaseCallStatus(node, bindings, invokedOnly = false, mayLimit = () => false) {
   let unresolved = false;
   const visit = (current) => {
     if (!current || typeof current !== "object") return null;
@@ -128,6 +129,7 @@ function databaseCallStatus(node, bindings, invokedOnly = false) {
       const call = argument.parent;
       if (call?.type !== "CallExpression" || !call.arguments.includes(argument)) return null;
     }
+    if (current !== node && mayLimit(current)) return null;
     if (current.type === "CallExpression") {
       const disposition = callDisposition(current, bindings);
       if (disposition === "call") return "call";
@@ -151,36 +153,17 @@ function containsDatabaseCall(node, bindings) {
 function functionFromDefinition(def) {
   const node = def?.node;
   if (!node) return null;
-  if (
-    node.type === "FunctionDeclaration" ||
-    node.type === "FunctionExpression" ||
-    node.type === "ArrowFunctionExpression"
-  ) {
-    return node;
-  }
+  if (isFunction(node)) return node;
   const init = unwrapExpression(node.init);
-  if (
-    init &&
-    (init.type === "FunctionExpression" ||
-      init.type === "ArrowFunctionExpression" ||
-      init.type === "FunctionDeclaration")
-  ) {
-    return init;
-  }
-  return null;
+  return isFunction(init) ? init : null;
 }
 
-function callbackContainsExecutor(callback, bindings, context, invokedOnly = false) {
+function callbackContainsExecutor(callback, bindings, context, invokedOnly = false, mayLimit) {
   callback = unwrapExpression(callback);
   if (!callback) return false;
-  if (
-    callback.type === "ArrowFunctionExpression" ||
-    callback.type === "FunctionExpression" ||
-    callback.type === "FunctionDeclaration"
-  ) {
-    const status = databaseCallStatus(callback, bindings, invokedOnly);
-    if (status === "call") return true;
-    return status === "unresolved" ? "unresolved" : false;
+  if (isFunction(callback)) {
+    const status = databaseCallStatus(callback, bindings, invokedOnly, mayLimit);
+    return status === "call" || (status ?? false);
   }
   const reference = bindings?.resolveCall?.reference(callback);
   if (reference === "unresolved") return "unresolved";
@@ -197,9 +180,9 @@ function callbackContainsExecutor(callback, bindings, context, invokedOnly = fal
     return false;
   for (const def of variable?.defs ?? []) {
     const fn = functionFromDefinition(def);
-    const status = fn ? databaseCallStatus(fn, bindings, invokedOnly) : null;
+    const status = fn ? databaseCallStatus(fn, bindings, invokedOnly, mayLimit) : null;
     if (status === "call") return true;
-    if (status === "unresolved") return "unresolved";
+    if (status) return status;
   }
   return false;
 }
@@ -212,5 +195,5 @@ module.exports = {
   isOwnerFile,
   isPromiseAllCallee,
   isStaticallyBounded,
-  mapCallArgument,
+  mapCall,
 };

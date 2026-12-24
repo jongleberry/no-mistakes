@@ -187,3 +187,16 @@ pub fn check_with_prepared_facts_and_graph(
     no_mistakes_rule_kernel::finding::sort_findings(&mut findings);
     Ok(findings)
 }
+
+/// Whether a read with an unknown target could use an allowed entry. A read in
+/// a module-level closure counts only for the rule that reaches its file:
+/// nearly every repository has a test body with a dynamic path.
+pub(super) fn may_read_unknown_resource(
+    graph: &DepGraph,
+    reached_files: &crate::fx::PathSet,
+) -> bool {
+    graph
+        .resource_diagnostics()
+        .iter()
+        .any(|read| !read.module_closure || reached_files.contains(&read.consumer))
+}

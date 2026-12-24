@@ -182,7 +182,12 @@ fn check_rule_application(
         graph,
         scope.sources,
         scope.file_universe,
-        (&checked, missing.as_ref(), !app_dotnet_diags.is_empty()),
+        (
+            &checked,
+            missing.as_ref(),
+            !app_dotnet_diags.is_empty()
+                || shared::may_read_unknown_resource(graph, &reached_files),
+        ),
     ));
     Ok((findings, app_dotnet_diags))
 }

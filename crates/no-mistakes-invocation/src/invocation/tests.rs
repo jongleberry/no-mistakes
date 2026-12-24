@@ -276,7 +276,7 @@ fn command_output_terminates_child_at_deadline() {
 fn child_wait_errors_cleanup_the_child() {
     use std::process::Stdio;
 
-    // `wait_timeout` errors are OS-level and cannot be induced reliably, so exercise
+    // A wait error with a live child cannot be induced reliably, so exercise
     // the shared cleanup path with the same live child and reader handles.
     let mut command = Command::new("sh");
     command

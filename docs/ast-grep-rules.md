@@ -58,10 +58,11 @@ one: after completion, any new baseline path fails the gate.
 
 ## Suppression
 
-These rules have no inline suppression comment. `ignores:` on the rule is the
-suppression mechanism.
+Use `ignores:` on the rule for a file that is the documented fallback itself. To
+excuse one call in a file, put `// ast-grep-ignore: <rule-id>` directly above it
+and the reason on the line above that, so the rest of the file stays checked.
 
-Each entry is a repo-relative path or glob. `ast-grep scan` skips those files
+Each `ignores:` entry is a repo-relative path or glob. `ast-grep scan` skips those files
 for that rule only. The same entry does not apply to `ast-grep test` snippets,
 which only check the structural match.
 
@@ -405,16 +406,24 @@ error. A name such as `|_error|` is the same as `|_|`. Steps through `.map(..)`
 and `.and_then(..)` do not hide the read, because the error passes through them.
 `.map_err(..)` ends the search when its closure sees the error, because it can
 report it. `.map_err(|_| ..)` does not: the error is gone.
-A closure that returns an `Err` of its own passes, and so does an arm or `else`
-block that ends with `return Err(..)` or `bail!(..)`, because the failure is
-still reported. `.is_ok()` and `.is_err()` pass too: there, whether
+A closure, arm or `else` block that returns an `Err` of its own passes, because
+the failure is still reported. Every way out must do so: a block that also has
+`return Ok(None)` or `continue` is flagged, and so is a `match` with one arm that
+returns `Err` and another that drops the error. `.is_ok()` and `.is_err()` pass too: there, whether
 the file can be read is the answer.
 
 Two helpers in `no-mistakes-rule-kernel` return no error on purpose.
 `reread_source` is for text this run already read, or whose failure another read
 reports. `read_language_source` is for the rules that document skipping an
-unreadable file. A read error stored in a variable first, or hidden behind
-another function that returns `Option`, is not seen.
+unreadable file. Each excuses its one call with an `ast-grep-ignore` comment.
+
+The rule does not see:
+
+- a read error stored in a variable first
+- a read hidden behind another function that returns `Option`
+- a read dropped by iterating the `Result`: `.flat_map(|path| sources.read_path(path))`,
+  `.map(|path| sources.read_path(path)).filter_map(Result::ok)`,
+  `read_path(path).into_iter()` and `for text in sources.read_path(path)`
 
 ## Adding more rules of this shape
 
@@ -429,8 +438,8 @@ another function that returns `Option`, is not seen.
 3. Add `valid`/`invalid` cases to `.ast-grep/rule-tests/<id>-test.yml` and
    confirm with `ast-grep test --skip-snapshot-tests`.
 4. Only allowlist a file via `ignores` when it is the documented fallback
-   itself. That list is the suppression mechanism. An ignored file hides every
-   later match, so leave every other call site caught.
+   itself. An ignored file hides every later match, so excuse a single call with
+   an inline comment instead ([Suppression](#suppression)).
 5. `ast-grep scan` is already wired into `.husky/pre-push` and into the
    `ast-analysis` job in `.github/workflows/ci.yml`. A new rule under
    `.ast-grep/rules/` is picked up by that scan. The inline fixture-write,

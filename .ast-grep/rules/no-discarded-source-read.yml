@@ -30,6 +30,8 @@ utils:
               has: { field: field, regex: "^(read_path|read_source_path|read_source)$" }
             - kind: scoped_identifier
               has: { field: name, regex: "^(read_path|read_source_path|read_source)$" }
+            # A free helper such as `read_source(path)`.
+            - { kind: identifier, regex: "^(read_path|read_source_path|read_source)$" }
             # `read(..).map(..)` still holds the read error.
             - kind: field_expression
               all:
@@ -54,8 +56,15 @@ utils:
       - regex: '^(return )?Err\('
       - { kind: macro_invocation, regex: '^(anyhow::)?bail!' }
       - { kind: expression_statement, has: { matches: failure } }
-      # A block whose last statement returns a failure.
-      - { kind: block, has: { nthChild: { position: 1, reverse: true }, matches: failure } }
+      # A block whose last statement returns a failure, and that has no other way out.
+      - kind: block
+        has: { nthChild: { position: 1, reverse: true }, matches: failure }
+        not: { has: { stopBy: { kind: closure_expression }, matches: other-exit } }
+  other-exit:
+    any:
+      - { kind: return_expression, not: { regex: '^return Err\(' } }
+      - kind: continue_expression
+      - kind: break_expression
   ok-of-read:
     all:
       - has: { field: pattern, regex: '^Ok\(' }
@@ -84,7 +93,7 @@ rule:
             has:
               matches: ignores-error
               # The closure returns a failure of its own.
-              not: { regex: 'Err\(' }
+              not: { has: { field: body, matches: failure } }
     # `let Ok(text) = read(..) else { .. };`
     - kind: let_declaration
       matches: ok-of-read
@@ -92,7 +101,8 @@ rule:
     # `if let Ok(text) = read(..)`, also in a chain or in `while`.
     - kind: let_condition
       matches: ok-of-read
-    # `match read(..)` in which no arm binds the error.
+    # `match read(..)` in which no arm binds the error, and an arm for it does not
+    # return a failure of its own.
     - kind: match_expression
       all:
         - has: { field: value, matches: source-read }
@@ -101,17 +111,17 @@ rule:
               field: body
               has:
                 kind: match_arm
-                any:
-                  - has: { field: pattern, regex: '^Err\((ref )?[a-z]' }
-                  # The arm returns a failure of its own.
-                  - all:
-                      - has: { field: pattern, regex: '^(Err\(|_)' }
-                      - has: { field: value, matches: failure }
+                has: { field: pattern, regex: '^Err\((ref )?[a-z]' }
+        - has:
+            field: body
+            has:
+              kind: match_arm
+              all:
+                - has: { field: pattern, not: { regex: '^Ok\(' } }
+                - not: { has: { field: value, matches: failure } }
 files:
   - "crates/*/src/**/*.rs"
 ignores:
-  # The optional-read helpers this rule points to.
-  - "crates/no-mistakes-rule-kernel/src/source_access.rs"
   # Keep crates/no-mistakes/src/tests/** (production `tests` CLI command modules) in scope.
   - "crates/*/src/?*/**/tests/**"
   - "crates/no-mistakes-napi/src/tests/**"

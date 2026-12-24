@@ -2,7 +2,7 @@ use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::playwright::playwright_config::parse::parse_from_path;
 use crate::playwright::playwright_config::{load_selected, GraphProjects};
-use no_mistakes_playwright::playwright_config::BrowserSetting;
+use no_mistakes_playwright::playwright_config::{BrowserSetting, TestProject};
 use std::path::{Path, PathBuf};
 
 fn overrides_fixture_root() -> PathBuf {
@@ -258,30 +258,38 @@ fn property_order_and_inline_browser_recovery_and_trace_spreads() {
 
 #[test]
 fn settings_that_the_graph_reader_resolves_are_no_longer_unread() {
-    let root = normalize_path(
-        &Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/codebase-analysis/playwright-unread-browser-settings/fixture"),
-    );
-    let path = root.join("playwright.shared.config.ts");
+    let root = recovery_fixture_root();
+    let path = root.join("inline-spread.config.ts");
     let source = std::fs::read_to_string(&path).unwrap();
     let standalone = parse_from_path(&source, &path, &root).unwrap();
-    let unread: Vec<_> = standalone.projects[0]
-        .unreadable_browser_settings
-        .iter()
-        .map(|reading| (reading.key, reading.line))
-        .collect();
-    assert_eq!(unread, [("baseURL", 7), ("testIdAttribute", 7)]);
-
     let tsconfig = TsConfig::default();
     let store = VisiblePathSnapshot::new(&root).source_store_for(&root);
     let graph = GraphProjects::new(&tsconfig, store);
-    let file = "playwright.shared.config.ts".into();
+    let file = "inline-spread.config.ts".into();
     let resolved = load_selected(&root, &[file], None, Some(&graph.sources), Some(&graph));
-    let project = &resolved.unwrap().projects[0];
-    assert_eq!(project.base_url.as_deref(), Some("http://localhost:3000"));
-    // The followed import proves that no attribute is set at all.
-    assert_eq!(project.test_id_attribute, None);
-    assert!(project.unreadable_browser_settings.is_empty());
+
+    let unread = |projects: &[TestProject]| -> Vec<(String, Vec<&str>)> {
+        projects
+            .iter()
+            .map(|project| {
+                let keys = project.unreadable_browser_settings.iter();
+                let name = project.name.clone().unwrap();
+                (name, keys.map(|reading| reading.key).collect())
+            })
+            .collect()
+    };
+    let both = vec!["baseURL", "testIdAttribute"];
+    assert_eq!(
+        unread(&standalone.projects),
+        [
+            ("web".to_string(), both.clone()),
+            ("preserved".to_string(), both.clone())
+        ]
+    );
+    assert_eq!(
+        unread(&resolved.unwrap().projects),
+        [("web".to_string(), vec![]), ("preserved".to_string(), both)]
+    );
 }
 
 #[test]

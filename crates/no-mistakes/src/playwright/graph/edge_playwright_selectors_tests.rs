@@ -10,6 +10,14 @@ use crate::playwright::graph::collect_playwright_route_edges_from_snapshot;
 use no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingWarning;
 use std::path::{Path, PathBuf};
 
+const OBSCURED_SPECS: [&str; 5] = [
+    "e2e/getter-after-spread/route.spec.ts",
+    "e2e/helper-spread/route.spec.ts",
+    "e2e/helper/route.spec.ts",
+    "e2e/opaque-after/route.spec.ts",
+    "e2e/top-level-opaque-after/route.spec.ts",
+];
+
 fn overrides_fixture_root() -> PathBuf {
     normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR")).join(
@@ -158,13 +166,7 @@ fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_help
         vec!["app/components/RootBtn.tsx"],
         "a conditional spread whose static keys are foreign must not hide the root settings"
     );
-    for obscured_spec in [
-        "e2e/opaque-after/route.spec.ts",
-        "e2e/top-level-opaque-after/route.spec.ts",
-        "e2e/getter-after-spread/route.spec.ts",
-        "e2e/helper/route.spec.ts",
-        "e2e/helper-spread/route.spec.ts",
-    ] {
+    for obscured_spec in OBSCURED_SPECS {
         assert_eq!(
             targets_for(obscured_spec),
             vec![
@@ -180,37 +182,13 @@ fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_help
 
 #[test]
 fn only_the_specs_of_obscured_projects_report_a_lost_base_url() {
+    // Every `getByTestId` call matches a configured attribute, so none is lost.
     let warnings = collect(&overrides_fixture_root()).warnings;
-    let base_warnings: Vec<_> = warnings
+    let mut reported: Vec<_> = warnings
         .iter()
-        .filter(|warning| warning.key == "baseURL")
-        .map(|warning| warning.test_file.to_string())
+        .map(|warning| (warning.key, warning.test_file.as_str()))
         .collect();
-    for obscured_spec in [
-        "e2e/opaque-after/route.spec.ts",
-        "e2e/top-level-opaque-after/route.spec.ts",
-        "e2e/getter-after-spread/route.spec.ts",
-        "e2e/helper/route.spec.ts",
-        "e2e/helper-spread/route.spec.ts",
-    ] {
-        assert!(
-            base_warnings.iter().any(|file| file == obscured_spec),
-            "obscured spec {obscured_spec} opens absolute URLs that matched nothing: base warnings {base_warnings:?}"
-        );
-    }
-    for readable_spec in [
-        "e2e/opaque-before/route.spec.ts",
-        "e2e/restored-later/route.spec.ts",
-        "e2e/root-inherited/route.spec.ts",
-        "e2e/conditional-foreign-keys/route.spec.ts",
-    ] {
-        assert!(
-            !base_warnings.iter().any(|file| file == readable_spec),
-            "readable spec {readable_spec} must not warn"
-        );
-    }
-    assert!(
-        warnings.iter().all(|warning| warning.key == "baseURL"),
-        "every getByTestId call matches a configured attribute: {warnings:?}"
-    );
+    reported.sort();
+    reported.dedup();
+    assert_eq!(reported, OBSCURED_SPECS.map(|spec| ("baseURL", spec)));
 }

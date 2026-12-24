@@ -215,8 +215,8 @@ conditional or static object spread whose keys are all foreign, such as
 `...(process.env.CI ? { launchOptions: { slowMo: 50 } } : {})`, keeps the root
 value, however opaque its values are: a value cannot add a key. A conditional
 branch that holds the key itself, a condition that is a call such as `isCI()`, a
-computed key, and a call such as `...getOptions()` leave the setting unknown.
-Test plans follow an imported object; `playwright check` does not. Both warn
+computed key, a call such as `...getOptions()`, and an imported object spread
+inside `use` leave the setting unknown. Test plans and `playwright check` warn
 about an unknown setting only when it costs a match; see
 [`playwright check`](../cli/playwright-check.md).
 

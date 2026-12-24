@@ -99,8 +99,8 @@ graph. Details:
 - When replacing an analyzer or graph pipeline, compare old and new behavior
   explicitly for public output shape, config fallback, rewrites, and route or
   selector index construction before opening a PR.
-- For changed production code, run focused coverage early after adding defensive
-  branches; prefer small helpers or refactors that avoid hard-to-cover ones.
+- In changed production code, prefer small helpers or refactors that avoid
+  hard-to-cover defensive branches.
 - When rejecting an automated review suggestion, add the rationale to the PR's
   Shepherd Journal before resolving the thread.
 - Every `no-mistakes` rule supports `no-mistakes-disable-file` (never
@@ -161,8 +161,8 @@ in that PR.
 ### After editing
 
 - Re-run focused impact/planning for changed files, then ask
-  `impacted-checks <file...> --format json` for configured tests and generic
-  validation. Use the [checkout-built CLI](CONTRIBUTING.md#checkout-built-validation)
+  `impacted-checks <file...> --format json` which tests and checks cover them; CI
+  runs them. Use the [checkout-built CLI](CONTRIBUTING.md#checkout-built-validation)
   and inspect warnings and fallback fields before treating an empty result as complete.
 - Prefer `--format json` for parseable output and `--format paths` only for
   trusted path lists. Do not parse human output or execute untrusted command
@@ -170,17 +170,19 @@ in that PR.
 
 ### Before handoff
 
-- Run `resolve-check` for changed TS/JS files and use the
-  [checkout-built CLI](CONTRIBUTING.md#checkout-built-validation) for
-  `check --root . --format json`. Also run `playwright check --json` for
-  Next.js route, selector, or Playwright changes.
+- Run `resolve-check` for changed TS/JS files, and `playwright check --json` for
+  Next.js route, selector, or Playwright changes. CI runs `check`; run it with the
+  [checkout-built CLI](CONTRIBUTING.md#checkout-built-validation) only for a CI finding.
 - For repeated in-process queries, use the async Node/N-API API—especially
   `analyzeProject()`—to share one request-scoped analysis rather than spawning
   repeated CLI processes.
 
-## Coverage
+## Testing and coverage
 
-- Before each push, run focused tests, then dogfood [the patch gate](.github/coverage-patch.yml)
-  on their LCOV ([steps](CONTRIBUTING.md#local-patch-coverage)); CI runs it last.
+- Before a push, run only the tests you add or change, to prove the fix; the push
+  hook runs format and lint checks. Pull request CI runs everything in about 16
+  minutes, and the merge queue tests the combined result.
+- CI enforces [the patch gate](.github/coverage-patch.yml); run
+  [coverage locally](CONTRIBUTING.md#local-patch-coverage) only for a gap.
 - **Never** use `cargo llvm-cov --ignore-filename-regex`. If a file cannot meet
   the gate, refactor it (extract logic, thin the entry point); no exceptions.

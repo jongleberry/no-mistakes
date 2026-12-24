@@ -110,7 +110,7 @@ pub fn run(args: ImpactedChecksArgs) -> Result<ExitCode> {
     .map(|()| {
         if matches!(format, Format::Paths) {
             for warning in &report.warnings {
-                if warning.r#type == "dotnet-msbuild-fallback" {
+                if warning.belongs_beside_plain_output() {
                     eprintln!("warning: {}: {}", warning.file, warning.message);
                 }
             }

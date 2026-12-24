@@ -1,9 +1,19 @@
 use crate::tests::comment::render_markdown_plan;
-use crate::tests::{PlanFormat, TestPlan};
+use crate::tests::{PlanFormat, TestPlan, Warning};
 use anyhow::Result;
 use std::fmt::Write;
 
 mod explain;
+
+impl Warning {
+    /// Whether a list of paths or commands is misleading without this warning.
+    pub(crate) fn belongs_beside_plain_output(&self) -> bool {
+        matches!(
+            self.r#type.as_str(),
+            "dotnet-msbuild-fallback" | "go-module-not-in-go-work"
+        )
+    }
+}
 
 pub(crate) fn render(plan: &TestPlan, format: PlanFormat, command_name: &str) -> Result<String> {
     let mut output = String::new();

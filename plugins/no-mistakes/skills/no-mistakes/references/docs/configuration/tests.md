@@ -786,7 +786,8 @@ run `base_command` and `runner_args` from the root too, not from the folder in
 
 For the plan warning `go-module-not-in-go-work`, add a `use` entry for the module
 to the root `go.work`, or run the command with `GOWORK=off`. Go refuses the tests
-of a module that this file leaves out. `tests targets go` gives no such warning.
+of a module that this file leaves out. `--format commands` prints the warning on
+`stderr`. `tests targets go` gives no such warning.
 
 A changed non-test file selects the tests of its own package, in `package cart`
 and `package cart_test`, and the tests of the packages that import it.

@@ -1,52 +1,54 @@
-use super::{to_discovered, DiscoveredTests, DiscoveryRequest, TestExecutionTarget};
+use super::{DiscoveredTests, TestExecutionTarget};
 use crate::codebase::testing_analysis::discovered_tests::DiscoveryProjectWarning;
-use crate::codebase::ts_source::relative_slash_path;
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_invocation::RepoPath;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-/// Make every Go command run from the root.
+/// The modules that the root's `go.work` lists.
+pub(super) type GoWork = BTreeSet<RepoPath>;
+
+/// Go uses this file whether or not the config sets `tests.go.workspace`.
+pub(super) fn read_go_work(root: &Path, sources: &SourceStore) -> Option<GoWork> {
+    let path = RepoPath::resolve_os_path(root, "go.work");
+    crate::config::v2::go_work_modules(&sources.read_path(&path).ok()?)
+}
+
+/// Make every Go command run from `root`.
 ///
 /// Go looks for `go.mod` from the folder it runs in, so a module in a subfolder
 /// needs `-C`, unless the root's `go.work` lists it. The nearest `go.mod`
 /// decides, because `tests.go.modules` can leave a module out. Go refuses a
 /// module that an existing `go.work` leaves out, so its tests get a warning.
-pub(super) fn discovered_from_root(
-    request: DiscoveryRequest<'_>,
-    mut targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>>,
-    used_fallback: bool,
-) -> DiscoveredTests {
-    let root = request.root;
-    let modules: BTreeSet<_> = request
-        .visible_paths
+pub(super) fn run_from_root(
+    discovered: &mut DiscoveredTests,
+    root: &Path,
+    visible_paths: &[PathBuf],
+    go_work: Option<&GoWork>,
+) {
+    let modules: BTreeSet<_> = visible_paths
         .iter()
         .filter(|path| path.file_name().is_some_and(|name| name == "go.mod"))
         .filter_map(|path| folder_of(root, path))
         .collect();
-    let go_work = request.config.tests.go.go_work.as_ref();
-    let mut command_warnings = BTreeMap::new();
-    for (path, targets) in &mut targets_by_path {
+    for (path, targets) in &mut discovered.targets_by_path {
         let Some(package) = folder_of(root, path) else {
             continue;
         };
-        *targets = std::mem::take(targets)
-            .into_iter()
-            .map(|mut target| {
-                let module = owner(&package, &modules, target.config.as_deref())
-                    .filter(|module| !go_work.is_some_and(|listed| listed.contains(module)));
-                if let Some(module) = module {
-                    run_in(&mut target, &module, &package);
-                    if go_work.is_some() {
-                        command_warnings.insert(path.clone(), not_listed(&module));
-                    }
-                }
-                target
-            })
-            .collect();
-    }
-    DiscoveredTests {
-        command_warnings,
-        ..to_discovered(targets_by_path, used_fallback)
+        for target in &mut *targets {
+            let module = owner(&package, &modules, target.config.as_deref())
+                .filter(|module| !go_work.is_some_and(|listed| listed.contains(module)));
+            let Some(module) = module else {
+                continue;
+            };
+            run_in(target, &module, &package);
+            if go_work.is_some() {
+                let warning = not_listed(&module);
+                discovered.command_warnings.insert(path.clone(), warning);
+            }
+        }
+        targets.sort();
+        targets.dedup();
     }
 }
 

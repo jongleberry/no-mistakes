@@ -178,9 +178,6 @@ fn discover_with_fallback(
                 .insert(targets::target_for(request.runner, None, false, None, &rel));
         }
     }
-    if request.runner == TestRunner::Go {
-        return go_commands::discovered_from_root(request, targets_by_path, used_fallback);
-    }
     to_discovered(targets_by_path, used_fallback)
 }
 

@@ -41,6 +41,12 @@ pub fn discover_tests_from_visible(
             &snapshot.source_store_for(root),
         );
     }
+    let go_work = (runner == TestRunner::Go)
+        .then(|| {
+            let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, visible_paths);
+            go_commands::read_go_work(root, &snapshot.source_store_for(root))
+        })
+        .flatten();
     let (projects, swift_facts) = if runner == TestRunner::Swift {
         let (projects, facts) =
             swift_projects::swift_projects_and_facts_from_visible(root, config, visible_paths);
@@ -48,12 +54,16 @@ pub fn discover_tests_from_visible(
     } else {
         (projects::runner_projects_from_visible(root, config, runner, visible_paths, tsconfig)?, None)
     };
-    discover_from_projects_from_visible(
+    let mut discovered = discover_from_projects_from_visible(
         DiscoveryRequest::new(root, config, runner, visible_paths, tsconfig)
             .with_swift_facts(swift_facts.as_ref()),
         projects,
         None,
-    )
+    )?;
+    if runner == TestRunner::Go {
+        go_commands::run_from_root(&mut discovered, root, visible_paths, go_work.as_ref());
+    }
+    Ok(discovered)
 }
 
 #[doc(hidden)]
@@ -71,7 +81,7 @@ pub fn discover_tests_from_prepared_projects(
     }
     let projects = prepared.requested_projects(runner).transpose()?
         .ok_or_else(|| anyhow::anyhow!("{} runner projects were not prepared", runner.as_str()))?;
-    discover_from_projects_from_files(
+    let mut discovered = discover_from_projects_from_files(
         DiscoveryRequest::new(root, config, runner, visible_paths, tsconfig)
             .with_swift_facts(prepared.swift_facts.as_ref()),
         projects,
@@ -88,7 +98,11 @@ pub fn discover_tests_from_prepared_projects(
                 })
         }),
         prepared.discovery_files(),
-    )
+    )?;
+    if runner == TestRunner::Go {
+        go_commands::run_from_root(&mut discovered, root, visible_paths, prepared.go_work.as_ref());
+    }
+    Ok(discovered)
 }
 
 pub fn discovered_test_globs(root: &Path, config: &NoMistakesConfig, runner: TestRunner) -> Result<Option<Vec<String>>> {

@@ -120,6 +120,54 @@ fn a_module_that_go_work_leaves_out_gets_a_plan_warning() {
 }
 
 #[test]
+fn go_work_counts_without_a_config_file() {
+    let root = fixture("go-work-no-config");
+    let root = root.to_str().unwrap();
+    for (test, command, warned) in [
+        ("app/cart/cart_test.go", "go test ./app/cart", false),
+        (
+            "unused/price/price_test.go",
+            "go -C unused test ./price",
+            true,
+        ),
+    ] {
+        let args = ["tests", "plan", "go", "--root", root, "--changed-file"];
+        let output = run(&[&args[..], &[test, "--format", "commands"]].concat());
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(stdout(&output).trim(), command);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(
+            stderr.contains("does not list the module"),
+            warned,
+            "{stderr}"
+        );
+    }
+}
+
+#[test]
+fn plain_commands_print_the_go_work_warning_on_stderr() {
+    let root = fixture("go-work-gap");
+    let root = root.to_str().unwrap();
+    let changed = "unused/price/price.go";
+    for (args, format) in [
+        (
+            &["tests", "plan", "go", "--changed-file", changed][..],
+            "commands",
+        ),
+        (&["impacted-checks", changed], "paths"),
+    ] {
+        let output = run(&[args, &["--root", root, "--format", format]].concat());
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(stdout(&output).trim(), "go -C unused test ./price");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            stderr.contains("warning: go.work: the root `go.work` does not list the module"),
+            "{stderr}"
+        );
+    }
+}
+
+#[test]
 fn test_targets_name_the_folder_of_the_module() {
     let root = fixture("go-command-folders");
     let output = run(&[

@@ -1,8 +1,9 @@
 use super::*;
 use crate::codebase::test_discovery::targets::target_for;
 use crate::codebase::test_discovery::TestRunner;
-use crate::codebase::ts_resolver::TsConfig;
-use crate::config::v2::load_v2_config;
+use crate::codebase::ts_source::FileInventory;
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
 fn discovered(name: &str, go_mods: &[&str], module: Option<&str>, test: &str) -> DiscoveredTests {
     let root = crate::codebase::ts_resolver::normalize_path(
@@ -12,12 +13,15 @@ fn discovered(name: &str, go_mods: &[&str], module: Option<&str>, test: &str) ->
             .join("fixture"),
     );
     let visible: Vec<_> = go_mods.iter().map(|file| root.join(file)).collect();
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&visible)));
     let target = target_for(TestRunner::Go, module, false, None, test);
-    let targets = BTreeMap::from([(root.join(test), BTreeSet::from([target]))]);
-    let config = load_v2_config(&root, None).unwrap();
-    let tsconfig = TsConfig::default();
-    let request = DiscoveryRequest::new(&root, &config, TestRunner::Go, &visible, &tsconfig);
-    discovered_from_root(request, targets, false)
+    let mut discovered = DiscoveredTests {
+        targets_by_path: BTreeMap::from([(root.join(test), vec![target])]),
+        ..Default::default()
+    };
+    let go_work = read_go_work(&root, &sources);
+    run_from_root(&mut discovered, &root, &visible, go_work.as_ref());
+    discovered
 }
 
 fn command(name: &str, go_mods: &[&str], module: Option<&str>, test: &str) -> String {

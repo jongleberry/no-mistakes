@@ -119,7 +119,9 @@ same literal separator.
 
 A test of the list's length, such as `if (filters.length === 0) return` or
 `` filters.length ? `WHERE ${filters.join(" AND ")}` : "" ``, picks the versions
-that have items. An assertion function does not: nothing shows that it throws.
+that have items. `"WHERE " + filters.join(" AND ")` reads the same as the
+template. A `+` needs an operand that is surely text, because two numbers are
+added up instead. An assertion function does not: nothing shows that it throws.
 
 A list that can still be empty at the join, or that has more versions than the
 limit, keeps the versions that are known, and the call is reported as incomplete.

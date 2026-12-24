@@ -30,3 +30,10 @@ export async function lockInConstant(mine: boolean) {
   const where = clauses.join(' ')
   return await read(`SELECT id FROM widgets WHERE ${where}`)
 }
+
+export async function lockAfterAddedClause(mine: boolean) {
+  const filters: string[] = []
+  if (mine) filters.push('owner_id = $1')
+  const where = filters.length ? 'WHERE ' + filters.join(' AND ') : ''
+  return await read(`SELECT id FROM widgets ${where} FOR UPDATE`, [mine])
+}

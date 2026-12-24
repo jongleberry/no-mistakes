@@ -26,3 +26,10 @@ export async function whole() {
   const words = ["SELECT 1", "FROM a"];
   await query(words.join(" "));
 }
+
+export async function added(name?: string) {
+  const filters: string[] = [];
+  if (name) filters.push("b");
+  const where = filters.length ? "WHERE (" + filters.join(" AND ") + ")" : "";
+  await query(`SELECT 1 ${where} LIMIT 1`);
+}

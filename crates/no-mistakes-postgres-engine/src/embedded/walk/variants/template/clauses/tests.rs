@@ -99,6 +99,10 @@ fn pushed_lists_and_counted_parameters_give_exact_text() {
             (vec!["SELECT 1 WHERE b"], true),
             (vec!["SELECT a, b"], false),
             (vec!["SELECT 1 FROM a"], false),
+            (
+                vec!["SELECT 1  LIMIT 1", "SELECT 1 WHERE (b) LIMIT 1"],
+                false
+            ),
         ]
     );
 }

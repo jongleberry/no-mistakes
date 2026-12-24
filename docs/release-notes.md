@@ -70,39 +70,6 @@ A separate React call also rejects if it reads that file; `targets` that leave
 the file out avoid this. `check` keeps its result either way. CLI commands do
 not change.
 
-### More PostgreSQL statements are read, so baselines can be stale
-
-The PostgreSQL rules now read SQL that they skipped or reported as
-`unanalyzable`:
-
-- [Filters that a function collects](postgres-facts/finite-sql-alternatives.md#local-lists)
-  in its own array and joins, as in `filters.push('deleted_at IS NULL')` and
-  `filters.join(' AND ')`.
-- [Counted parameters](postgres-facts/finite-sql-alternatives.md#counted-parameters)
-  in an untagged template, such as `$${values.push(id)}` and
-  `$${values.length}`.
-- [Shared column lists](postgres-facts/closed-identifiers.md#column-lists), such
-  as `NAMES.join(', ')` and `Object.values(COLUMNS).join(', ')`, also with a
-  `.map()` before the join or inside a helper that takes a table alias.
-- Text built before an `if` that returns or throws, in the code after that `if`.
-
-`no-mistakes check` can therefore exit 1 where it previously exited 0, without a
-change in the project:
-
-- A saved baseline can hold an `unanalyzable` entry for a statement that is now
-  read. The entry is stale. Run the same check with `--write-baseline` to prune
-  it, and commit the reviewed baseline.
-- A statement that is read for the first time can have a real finding, such as a
-  lock without a `lock-reason:` comment or a `SELECT *`. Fix it, or accept it
-  with `--write-baseline --allow-growth`.
-- A `no-mistakes-disable` comment for the old `unanalyzable` report is unused.
-  Remove it. With `reportUnusedDisableDirectives: report`, leaving it fails the
-  run.
-
-The saved examples for [filters](../test-cases/rules/postgres-lock-reason/issue-8755/fixture)
-and [column lists](../test-cases/rules/postgres-lock-reason/issue-8756/fixture)
-also show the forms that stay unread.
-
 ### PostgreSQL lock inventories use JSON Lines
 
 The catalog keeps the default path `.no-mistakes/postgres-locks.json` so
@@ -226,6 +193,23 @@ exits 2. A plan reports these gaps:
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- The PostgreSQL rules now read more SQL that they skipped or reported as
+  `unanalyzable`, so they can report true findings in it, such as a lock without
+  a `lock-reason:` comment or a `SELECT *`. They read
+  [filters that a function collects](postgres-facts/finite-sql-alternatives.md#local-lists)
+  in its own array and joins,
+  [counted parameters](postgres-facts/finite-sql-alternatives.md#counted-parameters)
+  such as `$${values.push(id)}`,
+  [shared column lists](postgres-facts/closed-identifiers.md#column-lists) such
+  as `NAMES.join(', ')`, and text built before an `if` that returns or throws.
+  With `baselineRatchet`, the `unanalyzable` entry of a statement that is now
+  read is stale, and the check exits 1 until you prune it with
+  `--write-baseline`. A `no-mistakes-disable` comment for that report is unused:
+  remove it, because it fails a run with `reportUnusedDisableDirectives: report`.
+  The saved examples for
+  [filters](../test-cases/rules/postgres-lock-reason/issue-8755/fixture) and
+  [column lists](../test-cases/rules/postgres-lock-reason/issue-8756/fixture)
+  also show the forms that stay unread.
 
 ## Migration notes
 

@@ -45,6 +45,70 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "src/added-open.mts",
+          "line": 13,
+          "message": "src/added-open.mts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets ${where}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/added-open.mts",
+          "line": 13,
+          "message": "src/added-open.mts:13: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets sql_placeholder_1\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return await read(`SELECT id FROM widgets ${where}`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/added-open.mts",
+          "line": 17,
+          "message": "src/added-open.mts:17: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets LIMIT ${mine ? SIZE * EXTRA : SIZE}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/added-open.mts",
+          "line": 17,
+          "message": "src/added-open.mts:17: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets LIMIT sql_placeholder_1\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return await read(`SELECT id FROM widgets LIMIT ${mine ? SIZE * EXTRA : SIZE}`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/added-open.mts",
+          "line": 25,
+          "message": "src/added-open.mts:25: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets ${where}`, [name])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/added-open.mts",
+          "line": 25,
+          "message": "src/added-open.mts:25: postgres-no-offset application #0 has unresolved SQL for offset: sql-variants-truncated; known SQL prefix \"SELECT id FROM widgets sql_placeholder_1\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return await read(`SELECT id FROM widgets ${where}`, [name])",
+          "target": "offset"
+        },
+        {
+          "file": "src/added-open.mts",
+          "line": 8,
+          "message": "src/added-open.mts:8: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets LIMIT ${all ? SIZE + EXTRA : SIZE}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/added-open.mts",
+          "line": 8,
+          "message": "src/added-open.mts:8: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets LIMIT sql_placeholder_1\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return await read(`SELECT id FROM widgets LIMIT ${all ? SIZE + EXTRA : SIZE}`)",
+          "target": "offset"
+        },
+        {
           "file": "src/exits-open.mts",
           "line": 12,
           "message": "src/exits-open.mts:12: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
@@ -186,6 +250,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/findings.mts:31: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${where}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/findings.mts",
+          "line": 38,
+          "message": "src/findings.mts:38: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets ${where} FOR UPDATE`, [mine])",
           "target": "for-update"
         },
         {
@@ -813,7 +885,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "sqlSkippedStatements": {
-        "postgres-no-offset": 45
+        "postgres-no-offset": 49
       },
       "sqlVerdicts": [
         {
@@ -890,6 +962,162 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             3909,
             3925
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/added.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1105,
+            1152
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/added.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1279,
+            1326
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/added.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1436,
+            1496
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/added.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            296,
+            343
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/added.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            487,
+            596
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/added.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            803,
+            850
           ],
           "status": "proven-clear",
           "subcheck": "offset"
@@ -1150,6 +1378,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             1131,
             1176
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/findings.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1399,
+            1457
           ],
           "status": "proven-clear",
           "subcheck": "offset"
@@ -1828,6 +2082,122 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             817
           ],
           "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/added-open.mts",
+          "knownPrefix": "SELECT id FROM widgets LIMIT sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            180,
+            245
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/added-open.mts",
+          "knownPrefix": "SELECT id FROM widgets LIMIT sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            494,
+            560
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/added-open.mts",
+          "knownPrefix": "SELECT id FROM widgets sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            383,
+            422
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/added-open.mts",
+          "knownPrefix": "SELECT id FROM widgets sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@app/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            803,
+            850
+          ],
+          "status": "abstain",
           "subcheck": "offset"
         },
         {

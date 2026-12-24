@@ -24,6 +24,7 @@ use oxc_span::GetSpan;
 use oxc_syntax::number::ToJsString;
 
 mod calls;
+mod concat;
 mod logic;
 mod finite_member;
 mod lists;
@@ -75,6 +76,7 @@ fn clause_init(visitor: &ScopeVisitor<'_>, init: &Expression<'_>) -> bool {
     match unwrap_ts_wrappers(init) {
         Expression::ConditionalExpression(_) | Expression::LogicalExpression(_) => true,
         Expression::CallExpression(call) => visitor.arrays.is_join(call.span),
+        Expression::BinaryExpression(sum) => clause_init(visitor, &sum.left) || clause_init(visitor, &sum.right),
         Expression::TemplateLiteral(template) => template.expressions.iter().any(|hole| {
             visitor.arrays.is_number(hole.span()) || visitor.arrays.is_join(unwrap_ts_wrappers(hole).span())
         }),
@@ -99,6 +101,7 @@ fn clause(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, depth: u8, constrai
             .or_else(|| constant(visitor, expr, constraints)),
         Expression::ConditionalExpression(branch) => conditional(visitor, branch, depth, constraints),
         Expression::LogicalExpression(branch) => logic::recover(visitor, branch, depth, constraints),
+        Expression::BinaryExpression(sum) => concat::recover(visitor, sum, depth, constraints),
         Expression::CallExpression(call) => calls::clause(visitor, expr, call, line, constraints),
         Expression::StaticMemberExpression(member) => finite_member::recover(visitor, member, expr, line).or_else(|| super::super::super::super::frozen_alias::member_hole(visitor, member)),
         _ => None,

@@ -43,15 +43,15 @@ fn with_module_read_callers(
         if known.contains(&relative) || !wanted(file) {
             continue;
         }
-        let reads = graph::symbol_module_reads(facts);
-        let kind = reads.iter().find_map(|read| {
+        let mut reads = graph::symbol_module_reads(facts);
+        let kind = reads.find_map(|read| {
             // The report lists a file that exports the symbol again as an export.
             if read.namespace.is_some() && read.names.is_some() && target_symbols.contains_key(file)
             {
                 return None;
             }
             let (target, kind) = graph::resolve_module_read(
-                (read.specifier, read.kind),
+                (&read.specifier, read.kind),
                 file,
                 resolver,
                 context.workspace,
@@ -74,9 +74,9 @@ fn with_module_read_callers(
 }
 
 /// `symbol` is `ns.name` when the module re-exports the target as `ns`.
-fn may_read(read: &crate::codebase::ts_source::module_facts::ModuleRead<'_>, symbol: &str) -> bool {
+fn may_read(read: &crate::codebase::ts_source::module_facts::ModuleRead, symbol: &str) -> bool {
     let exported = symbol.split('.').next().unwrap_or(symbol);
     read.names
         .as_ref()
-        .is_none_or(|names| names.contains(&exported))
+        .is_none_or(|names| names.iter().any(|name| name == exported))
 }

@@ -1,7 +1,7 @@
 use super::*;
 use std::path::PathBuf;
 
-fn facts(file: &str) -> TypeScriptModuleFacts {
+pub(super) fn facts(file: &str) -> TypeScriptModuleFacts {
     let result = analyze_typescript_modules(&TypeScriptModulesOptions {
         root: Some(
             PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -110,66 +110,4 @@ fn discarded_import_results_are_isolated_from_export_policy_selectors() {
     let mut without_discarded = facts.clone();
     without_discarded.discarded_loads.clear();
     assert_eq!(public, serde_json::to_value(without_discarded).unwrap());
-}
-
-#[test]
-fn module_reads_name_the_exports_each_load_may_use() {
-    let facts = facts("module-reads.tsx");
-    let mut reads: Vec<_> = facts
-        .module_reads()
-        .into_iter()
-        .filter(|read| read.specifier.starts_with("./"))
-        .map(|read| (read.specifier, read.names))
-        .collect();
-    reads.sort();
-    let default = Some(vec!["default"]);
-    assert_eq!(
-        reads,
-        [
-            ("./lazy-block", default.clone()),
-            ("./lazy-expression", default.clone()),
-            ("./lazy-function", default.clone()),
-            ("./local-wrapper", None),
-            ("./member", Some(vec!["one"])),
-            ("./member-wrapper", None),
-            ("./next-dynamic", default),
-            ("./next-named", Some(vec!["Chart"])),
-            ("./other-react-function", None),
-            ("./partly-unused", Some(vec!["used", "used", "nested"])),
-            ("./public", Some(vec!["shown"])),
-            ("./returned", None),
-            ("./side-effect", Some(vec![])),
-            ("./tags", Some(vec!["Item", "List"])),
-            ("./tags-passed", None),
-            ("./type", Some(vec!["Widget"])),
-            ("./type-module", None),
-            ("./whole", None),
-        ]
-    );
-}
-
-#[test]
-fn import_equals_may_read_every_export_beside_a_narrower_require() {
-    use no_mistakes_ts_facts::extract::ImportKind;
-    let result = analyze_typescript_modules(&TypeScriptModulesOptions {
-        root: Some(
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../fixtures/typescript-module-facts"),
-        ),
-        files: vec![PathBuf::from("module-reads-import-equals.cts")],
-    })
-    .unwrap();
-    let reads = result.modules[0].facts.module_reads();
-    let reads: Vec<_> = reads
-        .iter()
-        .map(|read| (read.specifier, read.kind, &read.names, read.namespace))
-        .collect();
-    assert_eq!(
-        reads,
-        [
-            ("./prices", ImportKind::Require, &Some(vec!["tax"]), None),
-            ("./prices", ImportKind::Require, &None, Some("prices")),
-            ("./types", ImportKind::Type, &None, Some("types")),
-        ]
-    );
 }

@@ -55,7 +55,7 @@ impl SymbolIndex {
         graph_files: &GraphFiles,
     ) -> Self {
         let plan = TsFactPlan {
-            module_bindings: true,
+            module_reads: true,
             ..TsFactPlan::imports_and_symbols()
         };
         let facts = collect_ts_facts(graph_files.indexable(), plan);

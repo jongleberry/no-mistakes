@@ -63,18 +63,17 @@ impl ModuleReaders<'_, '_> {
         file: &crate::codebase::ts_source::facts::TsFileFacts,
         symbols: &crate::codebase::ts_symbols::FileSymbols,
     ) {
-        let module = file.module_bindings.as_deref();
-        let reads = module.map(|module| module.module_reads()).unwrap_or_default();
-        for read in &reads {
+        let reads = &file.module_reads;
+        for read in reads {
             let names = read.names.as_ref();
             let names = names.map(|names| names.iter().map(|n| self.intern.string(n)).collect());
-            self.insert(read.specifier, read.kind, ModuleUse::Reads(names));
+            self.insert(&read.specifier, read.kind, ModuleUse::Reads(names));
         }
         // A whole-module import the module facts do not cover may read any export.
         for import in symbols.imports.iter().filter(|import| import.imported == "*") {
-            let covered = |read: &ModuleRead<'_>| {
+            let covered = |read: &ModuleRead| {
                 read.specifier == import.source
-                    && (read.namespace == Some(import.local.as_str())
+                    && (read.namespace.as_ref() == Some(&import.local)
                         || (import.is_require && read.kind == ImportKind::Require))
             };
             if !reads.iter().any(covered) {

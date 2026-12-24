@@ -11,7 +11,7 @@ mod reads;
 mod receiver_safety;
 mod static_dynamic;
 pub use node_loaders::NodeLoaderCall;
-pub use reads::ModuleRead;
+pub use reads::{module_reads, ModuleRead};
 pub use static_dynamic::FoldedImport;
 mod types;
 pub use types::*;

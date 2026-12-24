@@ -54,6 +54,9 @@ impl ExtractCtx<'_, '_> {
         object: &Expression<'_>,
         at: u32,
     ) -> Option<ProducerBinding> {
+        if let Some(field) = self.visitor.field_binding(object) {
+            return Some(field);
+        }
         match unwrap_ts_wrappers(object) {
             Expression::Identifier(id) => Some(self.visitor.producer_binding(id.name.as_str(), at)),
             other => {

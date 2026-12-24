@@ -1,0 +1,11 @@
+{
+  "name": "@gallery/filters",
+  "type": "module",
+  "exports": {
+    "./blur": {
+      "require": "./src/blur.worker.cjs",
+      "import": "./src/blur.worker.ts"
+    },
+    "./workers/*": "./src/workers/*.worker.ts"
+  }
+}

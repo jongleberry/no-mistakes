@@ -4,7 +4,7 @@ use crate::tests::{
     ImpactReason, PlanArgs, ResourceCallSite, SelectedTest, TestPlan, Warning, WarningKey,
 };
 use anyhow::Result;
-use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
+use no_mistakes::codebase::dependencies::graph::{queue_job_label, DepGraph, EdgeKind, NodeId};
 use no_mistakes::codebase::rules::path_filter::GlobMatcher;
 use no_mistakes::codebase::test_filter::TestFileFilter;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -191,6 +191,7 @@ fn generate_plan_with_prepared_inner(
 }
 
 include!("plan_bfs.rs");
+include!("plan_node_names.rs");
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 include!("plan_resources_tests.rs");
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

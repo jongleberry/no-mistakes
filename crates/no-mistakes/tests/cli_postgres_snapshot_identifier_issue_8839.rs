@@ -14,7 +14,7 @@ fn postgres_identifier_issue_8839_check_json_snapshot() {
         &[],
     );
     let findings = report["max"]["report"]["rules"].as_array().unwrap();
-    let actual: Vec<_> = findings
+    let mut actual: Vec<_> = findings
         .iter()
         .map(|finding| {
             (
@@ -23,6 +23,7 @@ fn postgres_identifier_issue_8839_check_json_snapshot() {
             )
         })
         .collect();
+    actual.sort_unstable();
     // Every query in reported.ts, and nothing in clean.ts.
     let expected: Vec<_> = [
         5, 10, 15, 20, 25, 30, 35, 41, 46, 51, 57, 62, 67, 72, 77, 84, 94,

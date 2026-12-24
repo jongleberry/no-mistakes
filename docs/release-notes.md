@@ -393,6 +393,26 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 - [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
   (`postgres-explain-write-rollback`) and
   [JSON relation ids](rules/postgres-json-relation-ids.md)
+  (`postgres-json-relation-ids`) read more of the queries they already judge,
+  so each can newly say that a query could not be read — an advisory by default,
+  or a finding with `unanalyzable: report`:
+  - A query chosen by `? :`, `??`, `||` or `&&` where any branch cannot be read,
+    such as `query(flag ? "SELECT 1" : buildPlan(id))`. The read branches no
+    longer stand for the unread ones. A choice whose branches are all read
+    completely stays quiet.
+  - A statement that follows a known one and cannot be read, such as
+    `` `SET LOCAL statement_timeout = 0; ${statement}` ``. A second statement
+    that is read completely stays quiet.
+  - The JSON rule also reads `EXPLAIN ANALYSE`, the second spelling, in front
+    of an unread statement.
+  - A `{ text, values }` object passed to a forwarding helper whose SQL
+    argument is not the first, such as `forward(query, request)`, is now judged
+    like the same object passed plainly. A use of it that another function
+    writes is no longer lost when a sibling scope has a local or a parameter
+    of the same name.
+- [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
+  (`postgres-explain-write-rollback`) and
+  [JSON relation ids](rules/postgres-json-relation-ids.md)
   (`postgres-json-relation-ids`) now say when an executed query could not be
   read. These are advisories by default. A repository that sets
   `unanalyzable: report` can now fail on the EXPLAIN rule; the JSON rule stays

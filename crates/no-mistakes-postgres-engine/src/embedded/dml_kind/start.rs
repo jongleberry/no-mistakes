@@ -2,6 +2,7 @@
 //! each statement in the text that is known.
 
 use super::recovered_sql_may_write_columns;
+use no_mistakes_postgres_sql::statement_start::is_marker;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan, Tokenizer};
@@ -17,10 +18,21 @@ pub fn column_write_may_start(known: &str) -> bool {
         .iter()
         .filter(|token| !matches!(token.token, Token::Whitespace(_)))
         .collect();
-    tokens.is_empty()
-        || tokens
-            .split(|token| token.token == Token::SemiColon)
-            .any(statement_may_write)
+    if tokens.is_empty() {
+        return true;
+    }
+    let mut segments = tokens.split(|token| token.token == Token::SemiColon).peekable();
+    let mut may = false;
+    while let Some(segment) = segments.next() {
+        // The text continues past its known end, so an empty last segment is a
+        // statement that was not read at all. An empty one before it is complete.
+        if segment.is_empty() {
+            may |= segments.peek().is_none();
+            continue;
+        }
+        may |= statement_may_write(segment);
+    }
+    may
 }
 
 fn statement_may_write(tokens: &[&TokenWithSpan]) -> bool {
@@ -33,9 +45,7 @@ fn statement_may_write(tokens: &[&TokenWithSpan]) -> bool {
         _ => return false,
     };
     // The markers that stand for a value which was not read.
-    if word.value.starts_with("sql_placeholder_")
-        || word.value.starts_with(['\u{10FFFE}', '\u{10FFFF}'])
-    {
+    if is_marker(&word.value) {
         return true;
     }
     match word.keyword {
@@ -65,10 +75,10 @@ fn explained<'a, 'b>(mut tokens: &'a [&'b TokenWithSpan]) -> &'a [&'b TokenWithS
         let end = tokens.iter().position(|t| t.token == Token::RParen);
         tokens = end.map_or(&[], |end| &tokens[end + 1..]);
     }
-    while matches!(
-        tokens.first().and_then(|t| keyword(t)),
-        Some(Keyword::ANALYZE | Keyword::VERBOSE)
-    ) {
+    while tokens.first().is_some_and(|t| {
+        matches!(keyword(t), Some(Keyword::ANALYZE | Keyword::VERBOSE))
+            || matches!(&t.token, Token::Word(word) if word.keyword == Keyword::NoKeyword && word.value.eq_ignore_ascii_case("ANALYSE"))
+    }) {
         tokens = &tokens[1..];
     }
     tokens

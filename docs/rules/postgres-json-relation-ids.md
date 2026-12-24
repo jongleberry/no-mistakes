@@ -35,10 +35,12 @@ finding names the table. `MERGE` and a sub-`SELECT` used as one value, such as
 `SET payload = (SELECT …)`, are skipped.
 
 With `idKeyPattern` set, an executed query that cannot be read is an advisory, so
-that a clean run does not hide a query that was never checked. It is one only
-when its start is unknown or can write a column. A `SELECT`, a `DELETE` or a
-`TRUNCATE` cannot. A `{ text, values }` query is checked like the same text
-passed plainly.
+that a clean run does not hide a query that was never checked. Each statement of
+it is judged by its own start, and each branch of a `? :`, `??`, `||` or `&&` is
+a start of its own. It is one only when a start is unknown or can write a
+column. A `SELECT`, a `DELETE` or a `TRUNCATE` cannot. A `{ text, values }`
+query is checked like the same text passed plainly, also when a forwarding
+helper takes it in an argument that is not the first.
 
 Nested keys and non-literal dynamic keys are out of scope and skipped. This rule
 does not infer a JSON document format. Only `jsonb_build_object` and literal objects

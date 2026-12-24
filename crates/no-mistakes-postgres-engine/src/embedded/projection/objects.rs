@@ -9,7 +9,7 @@ pub(super) fn settle(
 ) {
     let queries = &mut collected.object_queries;
     if queries.values().any(|query| query.named) {
-        let executors = queries.keys().copied().collect();
+        let executors = (queries.iter()).map(|(span, query)| (*span, query.sql_index)).collect();
         let uses = collect_uses(program, &executors);
         queries.retain(|span, query| {
             let held = uses.get(span);

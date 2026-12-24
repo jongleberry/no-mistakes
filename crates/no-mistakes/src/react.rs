@@ -95,34 +95,7 @@ pub(crate) fn run(args: ReactArgs) -> Result<ExitCode> {
         } => {
             let reported =
                 react_traits::run_check(&root, config.as_deref(), targets, *assert_no_fetch)?;
-            let violations = reported.findings();
-            // Exit 2 also with findings: a file that was asked for is not judged.
-            let exit = match (reported.unread_targets.is_empty(), violations.is_empty()) {
-                (false, _) => 2,
-                (true, false) => 1,
-                (true, true) => 0,
-            };
-            if violations.is_empty() {
-                return Ok(ExitCode::from(exit));
-            }
-            match effective_format {
-                Format::Json => {
-                    print_json(violations);
-                }
-                Format::Yml => {
-                    println!("{}", no_mistakes::cli::yaml_string(violations));
-                }
-                Format::Md => react_traits::print_violations_md(violations),
-                Format::Paths => {
-                    for v in violations {
-                        println!("{}", v.file);
-                    }
-                }
-                Format::Human => {
-                    react_traits::print_violations(violations);
-                }
-            }
-            Ok(ExitCode::from(exit))
+            Ok(print_check(&reported, effective_format))
         }
         ReactCommand::Usages {
             target,
@@ -151,6 +124,40 @@ pub(crate) fn run(args: ReactArgs) -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
     }
+}
+
+fn print_check(
+    reported: &react_traits::Reported<react_traits::Violation>,
+    format: Format,
+) -> ExitCode {
+    let violations = reported.findings();
+    // Exit 2 also with findings: a file that was asked for is not judged.
+    let exit = match (reported.unread_targets.is_empty(), violations.is_empty()) {
+        (false, _) => 2,
+        (true, false) => 1,
+        (true, true) => 0,
+    };
+    if violations.is_empty() {
+        return ExitCode::from(exit);
+    }
+    match format {
+        Format::Json => {
+            print_json(violations);
+        }
+        Format::Yml => {
+            println!("{}", no_mistakes::cli::yaml_string(violations));
+        }
+        Format::Md => react_traits::print_violations_md(violations),
+        Format::Paths => {
+            for v in violations {
+                println!("{}", v.file);
+            }
+        }
+        Format::Human => {
+            react_traits::print_violations(violations);
+        }
+    }
+    ExitCode::from(exit)
 }
 
 /// Deduplicated, sorted union of callsite and importer file paths for

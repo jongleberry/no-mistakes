@@ -18,7 +18,8 @@ pub struct Word {
 
 impl Word {
     /// The script a shell receives when it is handed this word to run. `text`
-    /// keeps the backslashes that Bash removes inside `"…"`.
+    /// can keep the backslashes that Bash removes inside `"…"`. They are
+    /// removed here only when the word holds a `\"`.
     pub fn script(&self) -> Cow<'_, str> {
         if !self.quotes.escaped() {
             return Cow::Borrowed(&self.text);
@@ -55,6 +56,7 @@ mod expansion;
 mod heredoc_body;
 pub use heredoc_body::next_substitution;
 mod scan;
+pub(crate) use scan::case_patterns;
 mod script_quotes;
 pub use script_quotes::ScriptQuotes;
 mod shell_syntax;

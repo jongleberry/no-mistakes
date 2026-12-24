@@ -1,0 +1,12 @@
+name: clean
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: no-space
+        run: |
+          find . -name '*.sh' -exec chmod +x {} \;&& tar --verbose -xf a.tar
+      - name: usual-spelling
+        run: |
+          find . -name '*.sh' -exec chmod +x {} \; && tar --verbose -xf a.tar

@@ -41,10 +41,11 @@ impl Scan<'_> {
             self.line += 1;
         }
         // `||`, `|&`, and the `;&` that ends a `case` branch are one operator.
+        // The `;` of `find … \;&& next` is an argument, so its `&&` is whole.
         let next = self.chars.get(self.index + 1);
         if double_ampersand
             || (ch == '|' && matches!(next, Some('|' | '&')))
-            || (ch == ';' && next == Some(&'&'))
+            || (ch == ';' && next == Some(&'&') && !self.escaped_in_shell())
         {
             self.index += 1;
         }

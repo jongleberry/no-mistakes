@@ -1,3 +1,4 @@
+mod case_pattern;
 mod heredoc;
 mod redirect;
 #[cfg(test)]
@@ -30,7 +31,8 @@ pub struct ScriptCommands {
 }
 
 pub fn commands(script: &str) -> ScriptCommands {
-    let (script, unterminated_heredoc) = heredoc::mask(script);
+    let (text, unterminated_heredoc) = heredoc::mask(script);
+    let script = case_pattern::mask(script, text);
     let mut scan = Scan {
         out: Vec::new(),
         command: Vec::new(),

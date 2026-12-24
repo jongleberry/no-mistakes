@@ -2,23 +2,23 @@
 
 ## Breaking
 
-### A path in `filesystem.skipDirectories` now applies to `check`
+### A path in `filesystem.skipDirectories` now applies to `complexity` and `unique-exports`
 
-A repository-relative entry such as `web/gen` had no effect on most `check`
-rules, and could leave `unique-exports` incomplete. It now leaves that folder
-out, like a name entry does. Graph rules such as `forbidden-dependencies` still
-follow imports into a skipped folder, as they do for a name entry.
+A repository-relative entry such as `web/gen` already left that folder out of
+filesystem rules, but `complexity` and `unique-exports` reported findings there.
+They now leave it out too, unless the rule names the folder.
 
-- `check` stops reporting findings in a folder listed by path. With
-  `baselineRatchet`, their entries are stale and the check exits 1 until you run
-  it with `--write-baseline`. A disable comment there is no longer used.
-- `unique-exports` now finishes and reports what it could not before. A rule's
-  own `include` that names a skipped folder, built in or configured, reports the
-  folder's duplicates. A file that only another rule's `include` reopens is left
-  out. Known limit: the `include` must write the folder out, as in `web/gen/**`,
-  or name it after a leading `**/`, as in `**/gen/**`. With a brace or wildcard before the folder, such as
-  `{src,web/gen}/**`, `*/gen/**` or `web/*/gen/**`, the folder stays skipped and
-  nothing says so.
+- Those two rules stop reporting findings in a folder listed by path. A rule
+  still reads it when a project root of the rule reaches into it, or when the
+  rule has an `include`: the `include` alone then decides, so a broad one such as
+  `**/*.ts` keeps the folder. With `baselineRatchet`, dropped entries are stale
+  and the check exits 1 until you run it with `--write-baseline`.
+- Other checks are unchanged. Those that link files, such as `queues` and
+  `forbidden-dependencies`, still read a folder listed by path.
+- `unique-exports` can finish where it was incomplete. Its own `include` reads a
+  skipped folder, built in or configured, that it writes out (`web/gen/**`) or
+  names after a leading `**/`. A file that only another rule's `include` reopens
+  is left out.
 - In `test-no-unmocked-dynamic-imports`, a plain name such as `gen` now skips a
   folder of that name at any depth, not only at the repository root.
 

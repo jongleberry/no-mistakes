@@ -6,16 +6,26 @@ target root intentionally preserves them. Entries may be single directory names
 `backend/migrations`). A name entry matches a directory of that name at any
 depth; a path entry is anchored at the repository root and matches exactly that
 directory tree, so `web/gen` skips `web/gen` but neither `web/generated` nor
-`other/web/gen`. Every check reads the same skipped inventory: filesystem
-rules, fact-based rules such as `unique-exports`, and `complexity` all leave
-the directory out. To check a skipped folder with one rule, name it in that
-rule's `include` (such as `web/gen/**`); the file stays out of rules whose own
-`include` does not name it. Write the folder out in that `include`, or name it
-after a leading `**/`, as in `**/gen/**`: with a brace or wildcard before the folder, such as
-`{src,web/gen}/**`, `*/gen/**` or `web/*/gen/**`, the folder stays skipped and
-nothing says so. Graph rules such as `forbidden-dependencies` still
-follow imports into a skipped folder and can report a file there, for a name
-entry and a path entry alike. `tests plan` excludes matching directories from
+`other/web/gen`.
+
+In `check`, filesystem rules, `complexity` and `unique-exports` leave a listed
+folder out. To check it with one of them:
+
+- A filesystem rule such as `no-empty-or-comments-only-files` or
+  `rust-max-lines-per-file`: give it a project root or `options.roots` that
+  names the folder. Its `include` alone does not reopen the folder
+  (`forbidden-lint-suppressions` is the exception).
+- `complexity` and `unique-exports`, path entry: give the rule a project root in
+  the folder, or any `include` that matches the files. An `include` decides for
+  itself, so a broad one such as `**/*.ts` keeps the folder; add an `exclude` to
+  leave it out.
+- `complexity` and `unique-exports`, name entry: write the folder out in
+  `include`, as in `web/gen/**`, or name it after a leading `**/`, as in
+  `**/gen/**`. A brace or wildcard before the folder does not reopen it.
+
+Checks that link files, such as `queues` and graph rules such as
+`forbidden-dependencies`, still read a folder listed by path, so a producer
+there still matches its worker. `tests plan` excludes matching directories from
 discovery, resource candidates, and graph construction.
 
 ```yaml

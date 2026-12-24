@@ -1,8 +1,8 @@
 # skip-path-entries
 
 `filesystem.skipDirectories` entries that are repository-relative paths
-(`web/gen`) must skip exactly that directory for every consumer: the fact
-rules (`unique-exports`, `complexity`) and the file views alike, without
+(`web/gen`) must skip exactly that directory for the fact rules
+(`unique-exports`, `complexity`) and the filesystem rules alike, without
 matching `web/generated` or `other/web/gen`. `name.yml` is the same rules with
 a name entry. The graph rule (`forbidden-dependencies`) reports
 `web/gen/reach.ts` under either entry, because the graph keeps skipped files.

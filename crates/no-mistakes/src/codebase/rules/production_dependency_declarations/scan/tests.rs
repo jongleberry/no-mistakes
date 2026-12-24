@@ -24,6 +24,19 @@ fn value_import(specifier: &str) -> FileImport {
     }
 }
 
+fn run_without_files(root: &Path, opts: &Options) -> Vec<RuleFinding> {
+    let sources = crate::codebase::rules::source_store_for_files(&[]);
+    let anchor = crate::codebase::rules::config_diagnostic::ConfigAnchor::fallback();
+    let catalog = crate::codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources(
+        root,
+        &[],
+        &[],
+        &sources,
+    );
+    let resolver = ScopedImportResolver::from_lookup(&catalog, &crate::fx::PathSet::default(), None);
+    run(root, &[], opts, &[], &sources, (None, &resolver), &anchor).unwrap()
+}
+
 #[test]
 fn allowed_fields_defaults_when_unconfigured() {
     let fields = allowed_fields(&Options::default()).unwrap();
@@ -98,10 +111,7 @@ fn run_reports_a_config_finding_for_an_unsupported_allowed_field() {
         allowed_fields: vec!["bogusField".to_string()],
         ..Options::default()
     };
-    let sources = crate::codebase::rules::source_store_for_files(&[]);
-
-    let anchor = crate::codebase::rules::config_diagnostic::ConfigAnchor::fallback();
-    let findings = run(&root, &[], &opts, &[], &sources, None, &anchor).unwrap();
+    let findings = run_without_files(&root, &opts);
 
     assert_eq!(findings.len(), 1);
     assert!(findings[0].message.contains("unsupported field"));
@@ -114,10 +124,7 @@ fn run_reports_a_config_finding_for_an_invalid_test_file_pattern() {
         test_file_patterns: vec!["[".to_string()],
         ..Options::default()
     };
-    let sources = crate::codebase::rules::source_store_for_files(&[]);
-
-    let anchor = crate::codebase::rules::config_diagnostic::ConfigAnchor::fallback();
-    let findings = run(&root, &[], &opts, &[], &sources, None, &anchor).unwrap();
+    let findings = run_without_files(&root, &opts);
 
     assert_eq!(findings.len(), 1);
     assert!(findings[0].message.contains("invalid glob pattern"));
@@ -126,19 +133,7 @@ fn run_reports_a_config_finding_for_an_invalid_test_file_pattern() {
 #[test]
 fn run_returns_no_findings_when_no_packages_are_discovered() {
     let root = fixture_root("dependencies-declared");
-    let sources = crate::codebase::rules::source_store_for_files(&[]);
-
-    let anchor = crate::codebase::rules::config_diagnostic::ConfigAnchor::fallback();
-    let findings = run(
-        &root,
-        &[],
-        &Options::default(),
-        &[],
-        &sources,
-        None,
-        &anchor,
-    )
-    .unwrap();
+    let findings = run_without_files(&root, &Options::default());
 
     assert!(findings.is_empty());
 }

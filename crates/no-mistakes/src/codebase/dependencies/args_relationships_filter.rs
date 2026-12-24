@@ -1,6 +1,5 @@
 use crate::codebase::dependencies::graph::VitestSetupField as SetupField;
 include!("args_relationships_filter_lang.rs");
-
 /// Convert `--relationship` values into a `HashSet<EdgeKind>` filter.
 /// Empty input and `all` expand to the standard public edge set; the
 /// conservative `route-import` relationship remains explicit opt-in.
@@ -144,6 +143,7 @@ fn standard_relationship_edges() -> std::collections::HashSet<EdgeKind> {
         EdgeKind::GoImplements,
         EdgeKind::RustUse,
         EdgeKind::RustMod,
+        EdgeKind::RustReexport,
         EdgeKind::RustPackage,
         EdgeKind::RubyRequire,
         EdgeKind::RubyReference,

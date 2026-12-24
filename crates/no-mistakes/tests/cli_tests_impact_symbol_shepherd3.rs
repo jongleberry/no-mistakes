@@ -340,7 +340,11 @@ fn dependencies_symbols_do_not_emit_owner_bridges_for_relationship_filters() {
     ]);
 
     assert!(output.status.success());
-    assert_eq!(stdout(&output), "dynamic-chunk.mts\n");
+    // The returned module may use `value`; the bridge to `dynamic-loader.mts#load` stays out.
+    assert_eq!(
+        stdout(&output),
+        "dynamic-chunk.mts\ndynamic-chunk.mts#value\n"
+    );
 }
 
 #[test]

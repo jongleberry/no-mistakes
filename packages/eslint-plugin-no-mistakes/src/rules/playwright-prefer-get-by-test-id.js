@@ -1,7 +1,7 @@
 "use strict";
 
 const {
-  cssSelectorValues,
+  exactAttributeValue,
   literalString,
   options,
   rule,
@@ -41,15 +41,9 @@ module.exports = rule(
           if (typeof source !== "string" || source === "") {
             continue;
           }
-          for (const selector of cssSelectorValues(source, attrs)) {
-            if (selector.operator === "=") {
-              const hidden = suppressed(arg);
-              if (hidden) {
-                continue;
-              }
-              context.report({ node: arg, messageId: "prefer", data: { value: selector.value } });
-            }
-          }
+          const value = exactAttributeValue(source, attrs);
+          if (value === null || suppressed(arg)) continue;
+          context.report({ node: arg, messageId: "prefer", data: { value } });
         }
       },
     };

@@ -1,1 +1,1 @@
-import "should-not-rewrite-js";
+import "rewritten-target-dependency";

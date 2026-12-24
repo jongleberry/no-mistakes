@@ -5,16 +5,25 @@ pub fn resolve_extended_config(dir: &Path, raw: &str) -> PathBuf {
     let raw = expand_config_dir(raw, dir);
     let candidate = PathBuf::from(&raw);
     let candidate = if candidate.is_absolute() { candidate } else { dir.join(candidate) };
-    let candidate = normalize_path(&candidate);
+    config_file(normalize_path(&candidate))
+}
+
+/// The file that a path in `extends` names.
+fn config_file(candidate: PathBuf) -> PathBuf {
     if candidate.is_dir() {
         candidate.join("tsconfig.json")
     } else if candidate.is_file() || candidate.extension() == Some(std::ffi::OsStr::new("json")) {
         candidate
     } else {
-        let mut json = candidate.into_os_string();
-        json.push(".json");
-        PathBuf::from(json)
+        with_json_suffix(candidate)
     }
+}
+
+/// Appends `.json`: a name such as `tsconfig.base` keeps its `.base`.
+fn with_json_suffix(path: PathBuf) -> PathBuf {
+    let mut json = path.into_os_string();
+    json.push(".json");
+    PathBuf::from(json)
 }
 
 impl CatalogBuilder<'_> {

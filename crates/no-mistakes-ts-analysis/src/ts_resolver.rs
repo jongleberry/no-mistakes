@@ -1,3 +1,7 @@
+use crate::workspace_resolution::{
+    exports_to_entry_path_for_load, package_name_and_subpath, resolve_export_subpath_for_load,
+    WorkspaceLoadKind,
+};
 use anyhow::{Context, Result};
 use dashmap::mapref::entry::Entry;
 use dashmap::DashMap;

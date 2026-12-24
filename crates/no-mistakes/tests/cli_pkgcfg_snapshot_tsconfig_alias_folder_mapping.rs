@@ -130,6 +130,16 @@ fn tsconfig_alias_folder_mapping_json_matches_snapshot() {
                 fixture("package-unreadable"),
                 agents.clone(),
             ),
+            (
+                "package_dotted_name",
+                fixture("package-dotted-name"),
+                agents.clone(),
+            ),
+            (
+                "package_exports",
+                fixture("package-exports"),
+                agents.clone(),
+            ),
             ("locations", locations.clone(), agents),
             (
                 "locations_empty_paths",

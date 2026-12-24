@@ -67,7 +67,6 @@ pub struct TsConfigPathLocations {
     pub lines: std::collections::BTreeMap<String, usize>,
 }
 
-///
 /// The packages are those that may hold the `paths`: none when some config
 /// that was read defines them.
 pub fn load_tsconfig_with_path_locations(

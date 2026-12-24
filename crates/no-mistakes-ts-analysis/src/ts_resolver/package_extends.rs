@@ -10,22 +10,45 @@ fn resolve_package_extends(dir: &Path, raw: &str) -> Result<PathBuf, String> {
 }
 
 fn package_config_in(node_modules: &Path, raw: &str) -> Option<PathBuf> {
+    if let Some(exported) = exported_config(node_modules, raw) {
+        return Some(exported);
+    }
     let candidate = node_modules.join(raw);
     if !candidate.exists() {
-        let json = candidate.with_extension("json");
+        let json = with_json_suffix(candidate);
         return json.exists().then_some(json);
     }
     if !candidate.is_dir() {
         return Some(candidate);
     }
-    let field = std::fs::read_to_string(candidate.join("package.json"))
-        .ok()
-        .and_then(|content| serde_json::from_str::<serde_json::Value>(&content).ok())
+    let field = manifest(&candidate)
         .and_then(|package| package.get("tsconfig")?.as_str().map(str::to_owned));
     Some(match field {
         Some(tsconfig) => resolve_extended_config(&candidate, &tsconfig),
         None => candidate.join("tsconfig.json"),
     })
+}
+
+/// The file that the package's `exports` map gives for `raw`, with the
+/// conditions of `require` as TypeScript uses them here. Without such a file,
+/// the files of the package are searched.
+fn exported_config(node_modules: &Path, raw: &str) -> Option<PathBuf> {
+    let (name, subpath) = package_name_and_subpath(raw)?;
+    let package = node_modules.join(name);
+    let manifest = manifest(&package)?;
+    let exports = manifest.get("exports")?;
+    let require = WorkspaceLoadKind::Require;
+    let target = match subpath {
+        Some(subpath) => resolve_export_subpath_for_load(exports, &subpath, require),
+        None => exports_to_entry_path_for_load(exports, require),
+    }?;
+    let config = normalize_path(&package.join(target));
+    config.is_file().then_some(config)
+}
+
+fn manifest(package: &Path) -> Option<serde_json::Value> {
+    let content = std::fs::read_to_string(package.join("package.json")).ok()?;
+    serde_json::from_str(&content).ok()
 }
 
 /// TypeScript reads a linked package where it really is, so its relative values
@@ -47,7 +70,7 @@ fn where_the_package_is(found: PathBuf, searched: &Path) -> PathBuf {
 /// Whether the package of `raw` is there, even if the config that `raw` names in
 /// it is not.
 fn package_is_installed(dir: &Path, raw: &str) -> bool {
-    crate::workspace_resolution::package_name_and_subpath(raw).is_some_and(|(name, _)| {
+    package_name_and_subpath(raw).is_some_and(|(name, _)| {
         dir.ancestors()
             .any(|searched| searched.join("node_modules").join(&name).is_dir())
     })

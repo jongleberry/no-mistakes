@@ -28,6 +28,12 @@ fn installed_packages_give_their_aliases() {
         ("linked", "@app/a", "src/a.ts"),
         // the package's own dependency sits next to where it really is
         ("pnpm", "@app/a", "src/a.ts"),
+        // a dot in the name is not a file extension
+        ("dotted", "@app/a", "src/a.ts"),
+        ("relative-dotted", "@app/a", "src/a.ts"),
+        // the `exports` map, with the conditions of `require`
+        ("exports-subpath", "@app/a", "src/a.ts"),
+        ("exports-root", "@app/a", "src/a.ts"),
         // the later entry of an `extends` array wins
         (
             "order",
@@ -71,6 +77,11 @@ fn a_package_that_is_not_read_is_named_only_without_other_paths() {
     assert_eq!(
         unloaded("missing-file"),
         [("@acme/tsconfig/absent.json".to_string(), true)]
+    );
+    // Neither the `exports` map nor the package's files give this config.
+    assert_eq!(
+        unloaded("exports-unlisted"),
+        [("@acme/tsconfig/other".to_string(), true)]
     );
     // The chain leads back to the entry config, so the package cannot be used.
     assert_eq!(unloaded("cycle"), [("@acme/tsconfig".to_string(), true)]);

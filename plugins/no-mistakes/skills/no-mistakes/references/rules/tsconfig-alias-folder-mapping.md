@@ -47,7 +47,8 @@ from any base, the rule reports each package in the chain that is not installed,
 or that is installed but cannot be loaded. Install the dependencies before the
 check, or set `tsconfig` to the config that holds the `paths`. A package without
 `paths` (such as `@tsconfig/node20`) gives no finding once installed. A
-package's `exports` map is not read.
+package's `exports` map is followed with the conditions of `require`; when it
+gives no file, the package's files are searched.
 
 ## Options and defaults
 

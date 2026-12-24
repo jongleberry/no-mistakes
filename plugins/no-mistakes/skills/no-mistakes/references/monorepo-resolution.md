@@ -42,7 +42,8 @@ folder, so several packages can share one base.
 "@scope/tsconfig"` reads the config from `node_modules`, and its relative values
 start at the folder the package really is in, also for a workspace link. Run the
 install first: without the package its aliases are unknown and a warning names
-it. A package's `exports` map is not read.
+it. A package's `exports` map is followed with the conditions of `require`; when
+it gives no file, the package's files are searched.
 
 ## 2. npm workspace packages
 

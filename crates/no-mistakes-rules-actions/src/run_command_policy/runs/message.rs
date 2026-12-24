@@ -82,12 +82,20 @@ pub(super) fn build_finding(
             command,
             wrapper,
             reason,
+            except,
         } => {
             let because = reason
                 .as_deref()
                 .map_or_else(String::new, |reason| format!(": {reason}"));
             let tail = custom_or_default(rule_message, || {
-                format!("Run it under `{wrapper}`, or list it in `requireWrapper.except`.")
+                let list = match except {
+                    Some(name) if name == command => {
+                        ", or list it in `requireWrapper.except`".to_string()
+                    }
+                    Some(name) => format!(", or list `{name}` in `requireWrapper.except`"),
+                    None => String::new(),
+                };
+                format!("Run it under `{wrapper}`{list}.")
             });
             (
                 command.clone(),

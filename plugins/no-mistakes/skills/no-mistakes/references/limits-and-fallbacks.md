@@ -274,6 +274,11 @@ name of a router, `redirect`, axios object, route helper, or backend register
 object hides it, so calls on it give nothing. All cases of a `switch` share one
 scope. Known limits:
 
+- Only a route helper declared at file level or imported is followed. A helper
+  declared inside a function or block gives no link, and it hides a helper of
+  the same name there. In two places the link to the file-level helper wrongly
+  stays: inside the body of another route helper, and in a function that
+  declares the name with a `var` two or more blocks deep, after those blocks.
 - A register object that is a function parameter, as in
   `(app) => app.get("/users", handler)`, or is declared inside a function, gives
   no route. Declare the object at file level and do not shadow it where the
@@ -426,6 +431,19 @@ before resolution. Computed and unresolved cross-package relative imports follow
 the shared `unanalyzable` policy (`advise` by default, `report`, or `ignore`);
 make the specifier literal or use `resolve-check` to diagnose resolution.
 See the [rule reference](rules/no-cross-package-relative-imports.md).
+
+## Swift files that cannot be parsed
+
+`no-mistakes could not parse this Swift file` means that a rule could not
+check the whole file. Run the Swift compiler on it first:
+
+- It does not compile: fix the syntax error.
+- It compiles: the parser does not know a form in it. The usual forms of the
+  value `()`, such as `.success(())` and `return ()`, are read. Some are not,
+  for example an array that starts with it, `[()]`, a block or closure that
+  holds only it, `{ () }`, the pattern `case ():` and `() == ()`. Write
+  `Void()` for a value, and `case _:` for the pattern. This list is not
+  complete.
 
 ## Fact extraction failures
 

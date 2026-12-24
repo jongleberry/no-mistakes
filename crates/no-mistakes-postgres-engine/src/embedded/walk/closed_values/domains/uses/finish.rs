@@ -32,6 +32,7 @@ impl Uses {
         speculative: &Vals,
         exports: &mut FxHashMap<String, u32>,
     ) -> FxHashSet<String> {
+        self.settle_arguments(domains);
         for elem in self.elements {
             if self.references.get(&elem.name).is_some_and(|refs| {
                 refs.range(elem.start..elem.end)

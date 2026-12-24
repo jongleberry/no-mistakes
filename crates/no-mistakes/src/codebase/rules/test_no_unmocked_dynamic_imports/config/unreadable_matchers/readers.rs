@@ -47,7 +47,8 @@ fn reaches(root: &Path, config: &NoMistakesConfig, rule: &RuleDef, folder: &Path
         || rule.projects.iter().any(|name| {
             config.projects.get(name).is_some_and(|project| {
                 let project_root = project.root.as_deref().unwrap_or(".").trim_matches('/');
-                let project_root = normalize(&root.join(project_root));
+                let project_root = crate::config::resolve(root, Path::new(project_root));
+                let project_root = normalize(&project_root);
                 folder.starts_with(&project_root) || project_root.starts_with(&folder)
             })
         })

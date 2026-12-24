@@ -1,5 +1,7 @@
-use super::{collect_static_export_values, distinct, Access, FileValues, Resolver};
+use super::origin::{distinct, is_pending};
+use super::{collect_static_export_values, Access, FileValues, Resolver, StaticValue};
 use crate::facts::static_exports::StaticExportValues;
+use no_mistakes_ts_analysis::playwright_selectors::Origin;
 use no_mistakes_ts_analysis::source_access::SourceAccess;
 use no_mistakes_ts_facts::fx::PathSet;
 use oxc_ast::ast::Expression;
@@ -8,7 +10,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 const DEFERRED_PREFIX: &str = "\0no-mistakes-playwright-import:";
-const PENDING_PREFIX: &str = "\0no-mistakes-playwright-pending:";
+pub(super) const PENDING_PREFIX: &str = "\0no-mistakes-playwright-pending:";
 
 /// Where imports of the current file resolve from, and when they are read.
 pub(in super::super) struct ImportSource<'s> {
@@ -28,20 +30,20 @@ struct Pending {
 
 #[derive(Deserialize, Serialize)]
 struct Deferred {
-    values: Vec<String>,
-    imports: Vec<Pending>,
+    /// Known strings, and one value per import still to be read.
+    values: Vec<StaticValue>,
     raw: String,
 }
 
 /// One attribute's values once every file's exports are known.
 pub struct DeferredValues {
-    pub values: Vec<String>,
+    pub values: Vec<StaticValue>,
     /// The attribute's source text, for when nothing resolved.
     pub raw: String,
 }
 
 impl ImportSource<'_> {
-    fn read(&self, specifier: &str, exported: &str, access: &Access) -> Vec<String> {
+    fn read(&self, specifier: &str, exported: &str, access: &Access) -> Vec<StaticValue> {
         let path = match self.visible_files {
             Some(visible) => no_mistakes_ts_analysis::fetch::resolve::resolve_import_from_visible(
                 self.file, specifier, visible,
@@ -57,15 +59,16 @@ impl ImportSource<'_> {
                 exported: exported.to_string(),
                 access: access.clone(),
             };
-            return vec![marker(PENDING_PREFIX, &pending)];
+            return vec![StaticValue::plain(marker(PENDING_PREFIX, &pending))];
         }
         let Ok(source) =
             no_mistakes_ts_analysis::source_access::read_prepared_or_open(self.sources, &path)
         else {
             return Vec::new();
         };
+        let path = no_mistakes_ts_facts::path_norm::normalize_path(&path);
         crate::ast::with_program(&path, &source, |program, _| {
-            collect_static_export_values(&FileValues::new(program))
+            collect_static_export_values(&FileValues::new(&path, program))
                 .values(exported, access)
                 .to_vec()
         })
@@ -85,29 +88,49 @@ pub(in super::super) fn resolve<'a>(
     expression: &Expression<'a>,
     imports: &ImportSource<'_>,
     raw: &str,
-) -> Vec<String> {
+) -> Vec<StaticValue> {
     let read = |specifier: &str, exported: &str, access: &Access| {
         imports.read(specifier, exported, access)
     };
     let mut values = Resolver::new(file, &read).expression(expression, &Access::Value);
     distinct(&mut values);
-    if !values.iter().any(|value| value.starts_with(PENDING_PREFIX)) {
+    if !values.iter().any(is_pending) {
         return values;
     }
-    let mut deferred = Deferred {
-        values: Vec::new(),
-        imports: Vec::new(),
+    let deferred = Deferred {
+        values,
         raw: raw.to_string(),
     };
-    for value in values {
-        match value.strip_prefix(PENDING_PREFIX) {
-            Some(pending) => deferred
-                .imports
-                .extend(serde_json::from_str::<Pending>(pending).ok()),
-            None => deferred.values.push(value),
-        }
+    vec![StaticValue::plain(marker(DEFERRED_PREFIX, &deferred))]
+}
+
+/// What the file behind one import marker gives.
+fn imported<'e>(
+    marker: &str,
+    exports: &'e HashMap<PathBuf, StaticExportValues>,
+) -> Option<&'e [StaticValue]> {
+    let payload = marker.strip_prefix(PENDING_PREFIX)?;
+    let pending: Pending = serde_json::from_str(payload).ok()?;
+    let file = exports.get(&pending.path)?;
+    Some(file.values(&pending.exported, &pending.access))
+}
+
+/// Where an imported string was evaluated: the importer's place, and the
+/// importer's helper when that is what has several results.
+fn placed(found: &StaticValue, marker: &StaticValue) -> StaticValue {
+    let mut value = found.clone();
+    if let Some(at) = &marker.origin {
+        let source = match &value.origin {
+            _ if !at.source.is_empty() => Some(at.source.clone()),
+            Some(origin) => Some(origin.source.clone()),
+            None => None,
+        };
+        value.origin = source.map(|source| Origin {
+            source,
+            site: at.site.clone(),
+        });
     }
-    vec![marker(DEFERRED_PREFIX, &deferred)]
+    value
 }
 
 pub fn resolve_deferred_import(
@@ -116,10 +139,17 @@ pub fn resolve_deferred_import(
 ) -> Option<DeferredValues> {
     let payload = value.strip_prefix(DEFERRED_PREFIX)?;
     let deferred: Deferred = serde_json::from_str(payload).ok()?;
-    let mut values = deferred.values;
-    for pending in &deferred.imports {
-        if let Some(file) = exports.get(&pending.path) {
-            values.extend_from_slice(file.values(&pending.exported, &pending.access));
+    let mut values = Vec::new();
+    for value in deferred.values {
+        let missing = |need: &String| imported(need, exports).is_none_or(<[StaticValue]>::is_empty);
+        if value.needs.iter().any(missing) {
+            continue;
+        }
+        if is_pending(&value) {
+            let found = imported(&value.text, exports).unwrap_or_default();
+            values.extend(found.iter().map(|found| placed(found, &value)));
+        } else {
+            values.push(value);
         }
     }
     distinct(&mut values);

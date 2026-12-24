@@ -1,3 +1,4 @@
+use no_mistakes_ts_analysis::playwright_selectors::Origin;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use serde::{Deserialize, Serialize};
 
@@ -10,13 +11,39 @@ pub enum Access {
     Call,
 }
 
+/// One string an expression can be.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct StaticValue {
+    pub text: String,
+    /// Set when it is one of several results of a call or a computed member.
+    pub origin: Option<Origin>,
+    /// Deferred imports that must all have a value for this string to stand.
+    pub needs: Vec<String>,
+}
+
+impl StaticValue {
+    pub fn plain(text: String) -> Self {
+        Self {
+            text,
+            origin: None,
+            needs: Vec::new(),
+        }
+    }
+}
+
+impl PartialEq<&str> for StaticValue {
+    fn eq(&self, other: &&str) -> bool {
+        self.text == *other
+    }
+}
+
 /// The strings one export is worth for each way of reading it.
 #[derive(Clone, Default)]
 pub struct StaticExport {
-    pub value: Vec<String>,
-    pub members: FxHashMap<String, Vec<String>>,
-    pub all_members: Vec<String>,
-    pub returns: Vec<String>,
+    pub value: Vec<StaticValue>,
+    pub members: FxHashMap<String, Vec<StaticValue>>,
+    pub all_members: Vec<StaticValue>,
+    pub returns: Vec<StaticValue>,
 }
 
 impl StaticExport {
@@ -24,7 +51,7 @@ impl StaticExport {
         self.value.is_empty() && self.all_members.is_empty() && self.returns.is_empty()
     }
 
-    pub fn values(&self, access: &Access) -> &[String] {
+    pub fn values(&self, access: &Access) -> &[StaticValue] {
         match access {
             Access::Value => &self.value,
             Access::Member(key) => self.members.get(key).map(Vec::as_slice).unwrap_or_default(),
@@ -47,7 +74,7 @@ impl StaticExportValues {
         }
     }
 
-    pub fn values(&self, exported_name: &str, access: &Access) -> &[String] {
+    pub fn values(&self, exported_name: &str, access: &Access) -> &[StaticValue] {
         self.exports
             .get(exported_name)
             .map(|export| export.values(access))

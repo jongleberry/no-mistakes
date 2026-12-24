@@ -63,12 +63,20 @@ A selector counts when its value can be read from the source without running it:
 - one member of an object literal (`IDS.save`, `IDS["save"]`), or every member
   for a computed read such as `IDS[kind]`
 - a direct call of a function declared in the file, or of an unchanged `const`
-  function: the strings it returns. A function with parameters counts only when
-  everything it can return is readable: each `return`, each branch of a ternary
-  or `||` in one, and no path that reaches the end of the body. Otherwise no
-  call of it has a value, because what one call returns says nothing of another
+  function: the strings it returns. Reaching the end of the body, or returning
+  `null` or `undefined`, adds no string. A function with parameters counts only
+  when everything else it can return is readable: each `return`, and each branch
+  of a ternary or `||` in one, imported helpers included. Otherwise no call of
+  it has a value, because what one call returns says nothing of another
 - the same forms imported by name or as a default, including a name exported
   with `export { NAME }`
+
+A function or a computed read that can give several strings may give a
+different one each time, so the unique-selector rules do not count two of its
+evaluations against each other. One evaluation used twice (`const id =
+toneId(on)` on two elements) still counts, and so do calls whose arguments are
+all the same literals. Such a string also counts against a literal or any other
+source. Coverage counts every string.
 
 Only relative import paths are followed, not tsconfig aliases, packages, or
 `export ... from`. Names are resolved by scope, so a prop or parameter that

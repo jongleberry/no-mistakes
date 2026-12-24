@@ -8,7 +8,39 @@ fn selector<'a>(file: &'a str, attribute: &'a str, line: usize) -> ExactSelector
         value: "save",
         line,
         recovered: false,
+        origin: None,
     }
+}
+
+#[test]
+fn two_evaluations_of_one_source_do_not_collide() {
+    let origin = |source: &str, site: &str| super::Origin {
+        source: source.into(),
+        site: site.into(),
+    };
+    let (first, second, other) = (origin("a", "1"), origin("a", "2"), origin("b", "1"));
+    let lines = |origins: &[Option<&super::Origin>]| {
+        let selectors: Vec<_> = origins
+            .iter()
+            .enumerate()
+            .map(|(line, origin)| ExactSelector {
+                origin: *origin,
+                ..selector("a.tsx", "data-testid", line)
+            })
+            .collect();
+        let policy = UniqueSelectorPolicy {
+            test_ids: true,
+            ..Default::default()
+        };
+        duplicate_selectors(selectors, policy, report_path)
+            .iter()
+            .map(|hit| hit.line)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(lines(&[Some(&first), Some(&second)]), [0usize; 0]);
+    assert_eq!(lines(&[Some(&first), Some(&second), Some(&first)]), [0, 2]);
+    assert_eq!(lines(&[Some(&first), None]), [0, 1]);
+    assert_eq!(lines(&[Some(&first), Some(&other)]), [0, 1]);
 }
 
 fn report_path(path: &Path) -> String {

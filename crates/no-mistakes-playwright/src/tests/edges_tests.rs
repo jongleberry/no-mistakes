@@ -131,6 +131,7 @@ fn selector_index_skips_unsupported_dynamic_selectors() {
         value: AppSelectorValue::Unsupported("expr".to_string()),
         line: 1,
         recovered: false,
+        origin: None,
     };
     let app_selectors = [unsupported];
     let targets = app_selector_targets(root, &app_selectors);

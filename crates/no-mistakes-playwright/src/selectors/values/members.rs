@@ -1,18 +1,19 @@
 use super::expression::unwrap;
 use super::object::{certain_members, is_written};
-use super::{distinct, Access, Resolver};
+use super::origin::distinct;
+use super::{Access, Resolver, StaticValue};
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{Expression, ObjectExpression};
 use oxc_syntax::symbol::SymbolId;
 
 /// The strings of each member by key, and those of any member.
-type ExportMembers = (FxHashMap<String, Vec<String>>, Vec<String>);
+type ExportMembers = (FxHashMap<String, Vec<StaticValue>>, Vec<StaticValue>);
 
 impl<'a> Resolver<'_, 'a> {
     /// The members of the object behind a name, following `const A = B`. A
     /// written member leaves no named member certain.
     pub(super) fn export_members(&mut self, symbol: SymbolId) -> ExportMembers {
-        let mut members = FxHashMap::<String, Vec<String>>::default();
+        let mut members = FxHashMap::<String, Vec<StaticValue>>::default();
         let mut all = Vec::new();
         let writes = self.file.writes(symbol);
         let key = (symbol, Access::Members);

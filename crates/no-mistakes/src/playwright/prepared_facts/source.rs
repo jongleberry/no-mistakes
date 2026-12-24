@@ -12,7 +12,8 @@ pub(super) fn collect(
     imports: &[crate::codebase::dependencies::extract::ImportedBinding],
     request: SourceRequest<'_, '_>,
 ) -> SourceFacts {
-    let values = crate::playwright::selectors::FileValues::with_prepared(program, request.semantic);
+    let values =
+        crate::playwright::selectors::FileValues::with_prepared(path, program, request.semantic);
     let mut selectors = HashMap::new();
     let mut text_targets = HashMap::new();
     let mut integration_routes = Vec::new();

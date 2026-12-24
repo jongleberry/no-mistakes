@@ -448,6 +448,7 @@ fn analysis(report: CoverageReport, edges: Vec<Edge>) -> Analysis {
             value: crate::selectors::AppSelectorValue::Exact(selector.value.clone()),
             line: selector.line,
             recovered: true,
+            origin: None,
         })
         .collect();
     Analysis {

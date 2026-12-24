@@ -28,24 +28,20 @@ function tried(on: boolean) {
     return "caught";
   }
 }
-function finished(on: boolean) {
-  try {
-    void on;
-  } finally {
-    return "finally";
-  }
-}
-function blocked(on: boolean) {
-  {
-    return "block";
-  }
-}
 
-// Each of these can end somewhere unreadable.
+// Reaching the end returns `undefined`, which is no string.
 function noDefault(kind: string) {
   switch (kind) {
     case "a":
       return "no-default";
+  }
+}
+function exhaustive(kind: "a" | "b"): string {
+  switch (kind) {
+    case "a":
+      return "exhaustive-a";
+    case "b":
+      return "exhaustive-b";
   }
 }
 function broken(kind: string) {
@@ -63,6 +59,8 @@ function uncaught(on: boolean) {
     return "uncaught";
   } catch {}
 }
+
+// Each of these can return something unreadable.
 const viaMember = (ids: { a: string }) => (ids.a ? "via-member" : ids.a);
 const viaMissing = (on: boolean) => (on ? "via-missing" : window.ids.make());
 const viaLocal = (name: string) => {
@@ -81,12 +79,11 @@ export function Helpers({ on, items }) {
       data-read={switched("a")}
       data-read={throwing(on)}
       data-read={tried(on)}
-      data-read={finished(on)}
-      data-read={blocked(on)}
-      data-unread={noDefault("a")}
-      data-unread={broken("a")}
-      data-unread={looped(items)}
-      data-unread={uncaught(on)}
+      data-read={noDefault("a")}
+      data-read={exhaustive("a")}
+      data-read={broken("a")}
+      data-read={looped(items)}
+      data-read={uncaught(on)}
       data-unread={viaMember({ a: "" })}
       data-unread={viaMissing(on)}
       data-unread={viaLocal("a")}

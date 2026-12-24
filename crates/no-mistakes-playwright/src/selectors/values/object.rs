@@ -1,9 +1,13 @@
-use super::{Access, Resolver};
+use super::{Access, Resolver, StaticValue};
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectProperty, ObjectPropertyKind, PropertyKey};
 
 impl<'a> Resolver<'_, 'a> {
-    pub(super) fn object(&mut self, expression: &Expression<'a>, access: &Access) -> Vec<String> {
+    pub(super) fn object(
+        &mut self,
+        expression: &Expression<'a>,
+        access: &Access,
+    ) -> Vec<StaticValue> {
         let Expression::ObjectExpression(object) = expression else {
             return self.unread();
         };
@@ -23,7 +27,7 @@ impl<'a> Resolver<'_, 'a> {
         &mut self,
         object: &ObjectExpression<'a>,
         written: &FxHashSet<String>,
-    ) -> Vec<String> {
+    ) -> Vec<StaticValue> {
         let mut values = Vec::new();
         for property in &object.properties {
             match property {

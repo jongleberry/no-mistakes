@@ -16,3 +16,9 @@ export let importedCurrent = "imported-reassigned";
 export function setImported(next: string) {
   importedCurrent = next;
 }
+
+export const importedFlag = (on: boolean) => (on ? "imported-flag-on" : "imported-flag-off");
+export const IMPORTED_PANES = { left: "imported-pane-left", right: "imported-pane-right" };
+export function importedRank(top: boolean) {
+  return top ? "imported-rank-top" : "imported-rank-rest";
+}

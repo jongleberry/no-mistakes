@@ -1,5 +1,5 @@
-use super::exits::always_exits;
-use super::{distinct, Access, Resolver};
+use super::origin::{distinct, require_imports};
+use super::{Access, Resolver, StaticValue};
 use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, Class, Expression, FormalParameters, Function,
     ReturnStatement, Statement,
@@ -9,7 +9,7 @@ use oxc_syntax::scope::ScopeFlags;
 
 impl<'a> Resolver<'_, 'a> {
     /// The strings a called function expression can return.
-    pub(super) fn function(&mut self, expression: &Expression<'a>) -> Vec<String> {
+    pub(super) fn function(&mut self, expression: &Expression<'a>) -> Vec<StaticValue> {
         match expression {
             Expression::ArrowFunctionExpression(arrow) if !arrow.r#async => {
                 if let Some(body) = arrow.body.as_expression() {
@@ -30,7 +30,7 @@ impl<'a> Resolver<'_, 'a> {
         }
     }
 
-    pub(super) fn returns(&mut self, function: &Function<'a>) -> Vec<String> {
+    pub(super) fn returns(&mut self, function: &Function<'a>) -> Vec<StaticValue> {
         match &function.body {
             Some(body) if !function.r#async && !function.generator => self
                 .called(&function.params, |resolver| {
@@ -46,22 +46,24 @@ impl<'a> Resolver<'_, 'a> {
     fn called(
         &mut self,
         params: &FormalParameters<'a>,
-        body: impl FnOnce(&mut Self) -> Vec<String>,
-    ) -> Vec<String> {
+        body: impl FnOnce(&mut Self) -> Vec<StaticValue>,
+    ) -> Vec<StaticValue> {
         let outer = std::mem::take(&mut self.gap);
-        let values = body(self);
+        let mut values = body(self);
         let parameterized = !params.items.is_empty() || params.rest.is_some();
         let unknown = parameterized && self.gap;
         self.gap |= outer;
         if unknown {
-            Vec::new()
-        } else {
-            values
+            return Vec::new();
         }
+        if parameterized {
+            require_imports(&mut values);
+        }
+        values
     }
 
-    fn returned(&mut self, statements: &[Statement<'a>]) -> Vec<String> {
-        self.gap |= !always_exits(statements);
+    /// Reaching the end returns `undefined`, which is no string.
+    fn returned(&mut self, statements: &[Statement<'a>]) -> Vec<StaticValue> {
         let mut returns = Returns {
             resolver: self,
             values: Vec::new(),
@@ -77,7 +79,7 @@ impl<'a> Resolver<'_, 'a> {
 
 struct Returns<'v, 'r, 'a> {
     resolver: &'v mut Resolver<'r, 'a>,
-    values: Vec<String>,
+    values: Vec<StaticValue>,
 }
 
 impl<'a> Visit<'a> for Returns<'_, '_, 'a> {

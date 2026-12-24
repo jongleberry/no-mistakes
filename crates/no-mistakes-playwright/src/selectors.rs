@@ -45,7 +45,7 @@ pub use types::{
     TemplatePattern,
 };
 pub use values::{
-    collect_static_export_values, resolve_deferred_import, DeferredValues, FileValues,
+    collect_static_export_values, resolve_deferred_import, DeferredValues, FileValues, StaticValue,
 };
 
 const SOURCE_EXTS: &[&str] = &["ts", "tsx", "js", "jsx", "mts", "cts", "mjs", "cjs"];

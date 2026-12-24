@@ -34,6 +34,7 @@ impl<'a> oxc_ast_visit::Visit<'a> for AppSelectorVisitor<'a, '_> {
                     value: resolved.value,
                     line,
                     recovered: resolved.recovered,
+                    origin: resolved.origin,
                 });
             }
         }

@@ -191,6 +191,7 @@ fn selector_coverage_sorts_and_counts_uncovered() {
         value: AppSelectorValue::Exact("save".to_string()),
         line: 1,
         recovered: false,
+        origin: None,
     }];
     let settings = default_settings(vec!["data-testid".to_string()]);
     let report = build_coverage(
@@ -217,6 +218,7 @@ fn selector_coverage_sort_uses_value_and_file_tiebreakers() {
             value: AppSelectorValue::Exact("same".to_string()),
             line: 1,
             recovered: false,
+            origin: None,
         },
         selectors::AppSelector {
             file: PathBuf::from("/repo/web/app/a.tsx"),
@@ -224,6 +226,7 @@ fn selector_coverage_sort_uses_value_and_file_tiebreakers() {
             value: AppSelectorValue::Exact("same".to_string()),
             line: 1,
             recovered: false,
+            origin: None,
         },
         selectors::AppSelector {
             file: PathBuf::from("/repo/web/app/c.tsx"),
@@ -231,6 +234,7 @@ fn selector_coverage_sort_uses_value_and_file_tiebreakers() {
             value: AppSelectorValue::Exact("zzz".to_string()),
             line: 1,
             recovered: false,
+            origin: None,
         },
     ];
     let settings = default_settings(vec!["data-testid".to_string()]);
@@ -257,6 +261,7 @@ fn selector_edges_mark_targets_covered() {
         value: AppSelectorValue::Exact("save".to_string()),
         line: 1,
         recovered: false,
+        origin: None,
     }];
     let edges = vec![Edge::Selector {
         test_file: std::sync::Arc::new("tests/e2e/app.spec.ts".to_string()),

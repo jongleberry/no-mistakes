@@ -66,7 +66,7 @@ export function WrittenOver() {
       <button id="card-fallback" />
       <button id="panel-fallback" />
       <button id="row-fallback" />
-      <button id="tab-fallback" />
+      <button id="note-fallback" />
       <button id="imported-card-fallback" />
       <button id="module-reassigned" />
       <button id="module-conditional" />
@@ -85,6 +85,11 @@ export function HelperTwins() {
       <button id="parameterless-fallback" />
       <button id="size-small" />
       <button id="size-large" />
+      <button id="row-open" />
+      <button id="row-closed" />
+      <button id="kind-a" />
+      <button id="kind-b" />
+      <button id="tab-fallback" />
     </form>
   );
 }

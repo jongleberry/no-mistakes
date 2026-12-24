@@ -3,33 +3,35 @@
 
 mod always;
 mod binding;
-mod exits;
 mod exports;
 mod expression;
 mod imports;
 mod leaves;
 mod members;
 mod object;
+mod origin;
 mod returns;
 mod writes;
 
 #[cfg(test)]
 mod tests;
 
-pub use crate::facts::static_exports::Access;
+pub use crate::facts::static_exports::{Access, StaticValue};
 pub use exports::collect_static_export_values;
 pub(super) use imports::{resolve, ImportSource};
 pub use imports::{resolve_deferred_import, DeferredValues};
 
-use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
+use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::Program;
 use oxc_semantic::{Semantic, SemanticBuilder};
 use oxc_syntax::symbol::SymbolId;
 use std::cell::{OnceCell, RefCell};
+use std::path::Path;
 use std::rc::Rc;
 
 /// One parsed file. Its symbols are built once, and only when a value needs them.
 pub struct FileValues<'a> {
+    path: &'a Path,
     pub(super) program: &'a Program<'a>,
     /// The request's symbols for this file, when it already built them.
     prepared: Option<&'a Semantic<'a>>,
@@ -39,17 +41,27 @@ pub struct FileValues<'a> {
 }
 
 impl<'a> FileValues<'a> {
-    pub fn new(program: &'a Program<'a>) -> Self {
-        Self::with_prepared(program, None)
+    pub fn new(path: &'a Path, program: &'a Program<'a>) -> Self {
+        Self::with_prepared(path, program, None)
     }
 
-    pub fn with_prepared(program: &'a Program<'a>, prepared: Option<&'a Semantic<'a>>) -> Self {
+    pub fn with_prepared(
+        path: &'a Path,
+        program: &'a Program<'a>,
+        prepared: Option<&'a Semantic<'a>>,
+    ) -> Self {
         Self {
+            path,
             program,
             prepared,
             built: OnceCell::new(),
             writes: RefCell::default(),
         }
+    }
+
+    /// A name for one position in this file.
+    fn place(&self, offset: u32) -> String {
+        format!("{}:{offset}", self.path.display())
     }
 
     fn semantic(&self) -> &Semantic<'a> {
@@ -72,14 +84,8 @@ impl<'a> FileValues<'a> {
     }
 }
 
-/// Keeps the first of each string.
-fn distinct(values: &mut Vec<String>) {
-    let mut seen = FxHashSet::default();
-    values.retain(|value| seen.insert(value.clone()));
-}
-
 /// Values of `(specifier, exported name)` read the way `Access` says.
-type Import<'r> = dyn Fn(&str, &str, &Access) -> Vec<String> + 'r;
+type Import<'r> = dyn Fn(&str, &str, &Access) -> Vec<StaticValue> + 'r;
 
 struct Resolver<'r, 'a> {
     file: &'r FileValues<'a>,
@@ -89,7 +95,7 @@ struct Resolver<'r, 'a> {
     /// Finished reads of one top-level query, so a call graph is walked once and
     /// not once per path. A result found inside a cycle can be partial while the
     /// query's own result has every string, so `fresh` clears it between queries.
-    memo: FxHashMap<(SymbolId, Access), (Vec<String>, bool)>,
+    memo: FxHashMap<(SymbolId, Access), (Vec<StaticValue>, bool)>,
     /// Set when the current read met something it cannot turn into strings, so
     /// there may be values it does not have. A cycle is not such a gap.
     gap: bool,
@@ -107,7 +113,7 @@ impl<'r, 'a> Resolver<'r, 'a> {
     }
 
     /// A read that has no strings to give.
-    fn unread(&mut self) -> Vec<String> {
+    fn unread(&mut self) -> Vec<StaticValue> {
         self.gap = true;
         Vec::new()
     }

@@ -13,6 +13,7 @@ fn html_low_does_not_narrow_a_selection_without_the_html_rule() {
             value: AppSelectorValue::Exact("same".to_string()),
             line: 1,
             recovered: true,
+            origin: None,
         })
         .collect();
     for (html_selected, expected) in [(false, 2), (true, 0)] {

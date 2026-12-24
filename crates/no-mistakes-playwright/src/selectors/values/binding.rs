@@ -1,11 +1,12 @@
 use super::expression::unwrap;
-use super::{distinct, writes, Access, Resolver};
+use super::origin::distinct;
+use super::{writes, Access, Resolver, StaticValue};
 use oxc_ast::ast::{BindingPattern, Expression};
 use oxc_ast::AstKind;
 use oxc_syntax::symbol::SymbolId;
 
 impl<'a> Resolver<'_, 'a> {
-    pub(super) fn symbol(&mut self, symbol: SymbolId, access: &Access) -> Vec<String> {
+    pub(super) fn symbol(&mut self, symbol: SymbolId, access: &Access) -> Vec<StaticValue> {
         let key = (symbol, access.clone());
         if let Some((values, gap)) = self.memo.get(&key) {
             self.gap |= *gap;
@@ -28,7 +29,7 @@ impl<'a> Resolver<'_, 'a> {
         values
     }
 
-    fn imported(&mut self, symbol: SymbolId, access: &Access) -> Option<Vec<String>> {
+    fn imported(&mut self, symbol: SymbolId, access: &Access) -> Option<Vec<StaticValue>> {
         let semantic = self.file.semantic();
         let declaration = semantic.scoping().symbol_declaration(symbol);
         let exported = match semantic.nodes().kind(declaration) {
@@ -52,7 +53,7 @@ impl<'a> Resolver<'_, 'a> {
         scoping.symbol_scope_id(symbol) == scoping.root_scope_id()
     }
 
-    fn local(&mut self, symbol: SymbolId, access: &Access) -> Vec<String> {
+    fn local(&mut self, symbol: SymbolId, access: &Access) -> Vec<StaticValue> {
         let writes = self.file.writes(symbol);
         let module = self.is_module_level(symbol);
         if module && !writes.assigned.is_empty() {
@@ -110,7 +111,7 @@ impl<'a> Resolver<'_, 'a> {
     /// The initializer and every assignment. A write that always runs and is
     /// not a string leaves the whole binding unknown; a conditional one only
     /// adds what it may assign.
-    fn assigned_values(&mut self, symbol: SymbolId) -> Vec<String> {
+    fn assigned_values(&mut self, symbol: SymbolId) -> Vec<StaticValue> {
         let writes = self.file.writes(symbol);
         let semantic = self.file.semantic();
         let mut values = Vec::new();

@@ -19,6 +19,7 @@ fn app_selector_equality_and_order_ignore_line_and_recovered() {
         value: AppSelectorValue::Exact("save".to_string()),
         line: 4,
         recovered: false,
+        origin: None,
     };
     let recovered = AppSelector {
         file: PathBuf::from("web/app/page.tsx"),
@@ -26,6 +27,7 @@ fn app_selector_equality_and_order_ignore_line_and_recovered() {
         value: AppSelectorValue::Exact("save".to_string()),
         line: 9,
         recovered: true,
+        origin: None,
     };
     let later_file = AppSelector {
         file: PathBuf::from("web/app/other.tsx"),
@@ -33,6 +35,7 @@ fn app_selector_equality_and_order_ignore_line_and_recovered() {
         value: AppSelectorValue::Exact("save".to_string()),
         line: 1,
         recovered: false,
+        origin: None,
     };
     assert_eq!(literal, recovered);
     assert!(later_file < literal);

@@ -33,7 +33,7 @@ fn aggregate_resolves_deferred_selectors_from_precollected_exports() {
         crate::playwright::selectors::extract_app_selectors_from_program_from_visible_deferred(
             &page,
             source,
-            &crate::playwright::selectors::FileValues::new(program),
+            &crate::playwright::selectors::FileValues::new(&page, program),
             &regexes,
             &visible,
             true,
@@ -42,7 +42,7 @@ fn aggregate_resolves_deferred_selectors_from_precollected_exports() {
     .unwrap();
     let exports_source = std::fs::read_to_string(&exports_path).unwrap();
     let static_exports = crate::ast::with_program(&exports_path, &exports_source, |program, _| {
-        let values = crate::playwright::selectors::FileValues::new(program);
+        let values = crate::playwright::selectors::FileValues::new(&exports_path, program);
         crate::playwright::selectors::collect_static_export_values(&values)
     })
     .unwrap();

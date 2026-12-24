@@ -1,5 +1,5 @@
 import { OUTSIDE } from "../../shared/outside";
-import { LATER, SHARED, SHARED_IDS, importedId } from "./ids";
+import { LATER, SHARED, SHARED_IDS, importedId, importedRank } from "./ids";
 
 const SAVE = "module-const";
 const IDS = { remove: "module-member", "quoted-key": "quoted-member", init: "member-init" } as const;
@@ -67,6 +67,53 @@ export function Helpers({ on }: { on: boolean }) {
       <button data-testid={badgeId(on)} />
       <button data-testid={maybeId()} />
       <button data-testid={size} />
+    </form>
+  );
+}
+
+// One evaluation used twice, and calls with the same literals, collide.
+const rankId = (top: boolean) => (top ? "rank-top" : "rank-rest");
+const moodId = (up: boolean) => (up ? "mood-up" : "mood-down");
+
+export function Reused({ on }: { on: boolean }) {
+  const rank = rankId(on);
+  const imported = importedRank(on);
+  return (
+    <form>
+      <button data-testid={rank} />
+      <a data-testid={rank} />
+      <button data-testid={moodId(true)} />
+      <a data-testid={moodId(true)} />
+      <button data-testid={imported} />
+      <a data-testid={imported} />
+    </form>
+  );
+}
+
+// Reaching the end of a helper returns no string; the other results stay.
+function stateId(state: string) {
+  if (state === "open") return "row-open";
+  if (state === "closed") return "row-closed";
+}
+function kindId(kind: "a" | "b"): string {
+  switch (kind) {
+    case "a":
+      return "kind-a";
+    case "b":
+      return "kind-b";
+  }
+}
+function tabId(name?: string) {
+  if (!name) return "tab-fallback";
+}
+
+export function Ends({ state, kind }: { state: string; kind: "a" | "b" }) {
+  const row = stateId(state);
+  return (
+    <form>
+      <button data-testid={row} />
+      <button data-testid={kindId(kind)} />
+      <button data-testid={tabId("title")} />
     </form>
   );
 }

@@ -20,7 +20,7 @@ fn exports_of(name: &str) -> StaticExportValues {
     let path = snippet(&["dynamic-cross-file", name]);
     let source = std::fs::read_to_string(&path).unwrap();
     crate::ast::with_program(&path, &source, |program, _| {
-        collect_static_export_values(&FileValues::new(program))
+        collect_static_export_values(&FileValues::new(&path, program))
     })
     .unwrap()
 }
@@ -105,17 +105,21 @@ fn a_helper_with_parameters_gives_nothing_unless_every_result_is_readable() {
         .collect();
     read.sort();
     let expected = [
-        "block",
-        "finally",
+        "broken",
+        "caught",
+        "exhaustive-a",
+        "exhaustive-b",
         "if-else-a",
         "if-else-b",
+        "looped",
+        "no-default",
         "no-params",
         "null-or",
         "switch-a",
         "switch-b",
         "throws",
         "tried",
-        "caught",
+        "uncaught",
     ];
     let mut expected = expected.map(String::from);
     expected.sort();
@@ -168,7 +172,7 @@ fn functions_that_call_each_other_are_walked_once() {
     assert_eq!(resolved, every);
 
     let exports = crate::ast::with_program(&path, &source, |program, _| {
-        collect_static_export_values(&FileValues::new(program))
+        collect_static_export_values(&FileValues::new(&path, program))
     })
     .unwrap();
     for name in &every {
@@ -229,7 +233,7 @@ fn deferred_imports_resolve_to_what_reading_the_file_gives() {
         extract_app_selectors_from_program_from_visible_deferred(
             &page,
             source,
-            &FileValues::new(program),
+            &FileValues::new(&page, program),
             &regexes,
             &visible,
             true,
@@ -248,7 +252,8 @@ fn deferred_imports_resolve_to_what_reading_the_file_gives() {
                 later.push((selector.line, format!("{{{}}}", found.raw)));
             }
             Some(found) => {
-                later.extend(found.values.into_iter().map(|value| (selector.line, value)));
+                let values = found.values.into_iter();
+                later.extend(values.map(|value| (selector.line, value.text)));
             }
             None => later.push((selector.line, value.clone())),
         }

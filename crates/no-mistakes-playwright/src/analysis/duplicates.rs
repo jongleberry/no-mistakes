@@ -19,6 +19,7 @@ pub fn build_duplicate_selectors(
             value,
             line: selector.line,
             recovered: selector.recovered,
+            origin: selector.origin.as_ref(),
         })
     });
     duplicate_selectors(exact, policy, |file| relative_string(root, file))

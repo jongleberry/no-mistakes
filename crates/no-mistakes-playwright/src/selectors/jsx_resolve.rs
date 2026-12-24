@@ -15,12 +15,14 @@ pub(super) struct SelectorContext<'s, 'a> {
 pub(super) struct ResolvedAppValue {
     pub(super) value: AppSelectorValue,
     pub(super) recovered: bool,
+    pub(super) origin: Option<no_mistakes_ts_analysis::playwright_selectors::Origin>,
 }
 
 fn literal(value: AppSelectorValue) -> Vec<ResolvedAppValue> {
     vec![ResolvedAppValue {
         value,
         recovered: false,
+        origin: None,
     }]
 }
 
@@ -82,8 +84,9 @@ fn expression_values<'a>(
     recovered
         .into_iter()
         .map(|value| ResolvedAppValue {
-            value: AppSelectorValue::Exact(value),
+            value: AppSelectorValue::Exact(value.text),
             recovered: true,
+            origin: value.origin,
         })
         .collect()
 }

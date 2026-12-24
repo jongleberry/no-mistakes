@@ -82,7 +82,7 @@ fn skip_dynamic_recovery_keeps_literals_and_prop_defaults_only() {
         extract_app_selectors_from_program_from_visible_deferred(
             path,
             source,
-            &crate::selectors::FileValues::new(program),
+            &crate::selectors::FileValues::new(path, program),
             &regexes,
             &visible,
             false,
@@ -93,7 +93,7 @@ fn skip_dynamic_recovery_keeps_literals_and_prop_defaults_only() {
         extract_app_selectors_from_program_from_visible_deferred(
             path,
             source,
-            &crate::selectors::FileValues::new(program),
+            &crate::selectors::FileValues::new(path, program),
             &regexes,
             &visible,
             true,

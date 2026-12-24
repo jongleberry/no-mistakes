@@ -1,6 +1,9 @@
 use super::leaves::literal_leaves;
-use super::{Access, Resolver};
-use oxc_ast::ast::{ChainElement, Expression, IdentifierReference};
+use super::origin::evaluated;
+use super::{Access, Resolver, StaticValue};
+use oxc_ast::ast::{
+    CallExpression, ChainElement, ComputedMemberExpression, Expression, IdentifierReference,
+};
 use oxc_syntax::operator::LogicalOperator;
 
 /// Removes parentheses and TypeScript-only wrappers, which keep the value.
@@ -21,7 +24,7 @@ impl<'a> Resolver<'_, 'a> {
         &mut self,
         expression: &Expression<'a>,
         access: &Access,
-    ) -> Vec<String> {
+    ) -> Vec<StaticValue> {
         let expression = unwrap(expression);
         if let Expression::Identifier(identifier) = expression {
             return self.identifier(identifier, access);
@@ -37,7 +40,7 @@ impl<'a> Resolver<'_, 'a> {
         &mut self,
         identifier: &IdentifierReference<'a>,
         access: &Access,
-    ) -> Vec<String> {
+    ) -> Vec<StaticValue> {
         // Building the symbols is what fills `reference_id`.
         let scoping = self.file.semantic().scoping();
         let symbol = identifier
@@ -51,10 +54,12 @@ impl<'a> Resolver<'_, 'a> {
         }
     }
 
-    fn value(&mut self, expression: &Expression<'a>) -> Vec<String> {
+    fn value(&mut self, expression: &Expression<'a>) -> Vec<StaticValue> {
         match expression {
             Expression::StringLiteral(literal) => {
-                vec![crate::ast::js_literal(literal).into_owned()]
+                vec![StaticValue::plain(
+                    crate::ast::js_literal(literal).into_owned(),
+                )]
             }
             Expression::ConditionalExpression(conditional) => {
                 let mut values = self.expression(&conditional.consequent, &Access::Value);
@@ -75,25 +80,21 @@ impl<'a> Resolver<'_, 'a> {
                 &member.object,
                 Access::Member(member.property.name.to_string()),
             ),
-            Expression::ComputedMemberExpression(member) => {
-                let access = match unwrap(&member.expression) {
-                    Expression::StringLiteral(key) => {
-                        Access::Member(crate::ast::js_literal(key).into_owned())
-                    }
-                    _ => Access::Members,
-                };
-                self.member(&member.object, access)
-            }
-            Expression::CallExpression(call) => self.call(&call.callee),
+            Expression::ComputedMemberExpression(member) => match unwrap(&member.expression) {
+                Expression::StringLiteral(key) => self.member(
+                    &member.object,
+                    Access::Member(crate::ast::js_literal(key).into_owned()),
+                ),
+                _ => self.any_of(member),
+            },
+            Expression::CallExpression(call) => self.call(call),
             Expression::ChainExpression(chain) => match &chain.expression {
                 ChainElement::StaticMemberExpression(member) => self.member(
                     &member.object,
                     Access::Member(member.property.name.to_string()),
                 ),
-                ChainElement::ComputedMemberExpression(member) => {
-                    self.member(&member.object, Access::Members)
-                }
-                ChainElement::CallExpression(call) => self.call(&call.callee),
+                ChainElement::ComputedMemberExpression(member) => self.any_of(member),
+                ChainElement::CallExpression(call) => self.call(call),
                 _ => self.unread(),
             },
             // No string, and nothing that could be one.
@@ -105,16 +106,31 @@ impl<'a> Resolver<'_, 'a> {
     }
 
     /// Members of a named object only; `props.ids.save` stays unknown.
-    fn member(&mut self, object: &Expression<'a>, access: Access) -> Vec<String> {
+    fn member(&mut self, object: &Expression<'a>, access: Access) -> Vec<StaticValue> {
         match unwrap(object) {
             Expression::Identifier(identifier) => self.identifier(identifier, &access),
             _ => self.unread(),
         }
     }
 
-    fn call(&mut self, callee: &Expression<'a>) -> Vec<String> {
-        match unwrap(callee) {
-            Expression::Identifier(identifier) => self.identifier(identifier, &Access::Call),
+    /// `MAP[key]`, which may be any member.
+    fn any_of(&mut self, member: &ComputedMemberExpression<'a>) -> Vec<StaticValue> {
+        let mut values = self.member(&member.object, Access::Members);
+        if let Expression::Identifier(map) = unwrap(&member.object) {
+            let source = self.binding_of(map);
+            evaluated(&mut values, &source, &self.file.place(member.span.start));
+        }
+        values
+    }
+
+    fn call(&mut self, call: &CallExpression<'a>) -> Vec<StaticValue> {
+        match unwrap(&call.callee) {
+            Expression::Identifier(identifier) => {
+                let mut values = self.identifier(identifier, &Access::Call);
+                let source = self.binding_of(identifier);
+                evaluated(&mut values, &source, &self.call_site(call));
+                values
+            }
             _ => self.unread(),
         }
     }

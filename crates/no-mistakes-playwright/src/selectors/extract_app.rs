@@ -93,7 +93,7 @@ fn extract_app_selectors_with_regexes_inner(
     ast::with_program(path, source, |program, source| {
         extract_app_selectors_from_program(
             source,
-            &FileValues::new(program),
+            &FileValues::new(path, program),
             regexes,
             ImportSource {
                 file: path,

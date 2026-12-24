@@ -1,4 +1,6 @@
 import { importedCard, importedCurrent, MAP, PROP_NAMED } from "./ids";
+import { importedFlag, IMPORTED_PANES } from "./ids";
+import { cardSlug } from "./slug";
 
 const WRITTEN = { save: "written-map" };
 WRITTEN.save = window.name;
@@ -45,9 +47,6 @@ function panelId(name?: string) {
   return `panel-${name}`;
 }
 const rowId = (name?: string) => name || "row-fallback";
-function tabId(name?: string) {
-  if (!name) return "tab-fallback";
-}
 
 export function Fallbacks() {
   const panel = panelId("title");
@@ -57,7 +56,6 @@ export function Fallbacks() {
       <button id={cardId("body")} />
       <button id={panel} />
       <button id={rowId("title")} />
-      <button id={tabId("title")} />
       <button id={importedCard("title")} />
     </form>
   );
@@ -77,6 +75,29 @@ export function Module() {
       <button id={current} />
       <button id={flagged} />
       <button id={importedCurrent} />
+    </form>
+  );
+}
+
+// Two evaluations of one helper or map may give different strings.
+const flagId = (on: boolean) => (on ? "flag-on" : "flag-off");
+const PANES = { left: "pane-left", right: "pane-right" };
+// The imported branch has no value, so no call is known to return the other.
+const noteId = (name?: string) => (name ? cardSlug(name) : "note-fallback");
+
+export function Evaluations({ left, right }: { left: "left"; right: "right" }) {
+  return (
+    <form>
+      <button id={flagId(true)} />
+      <button id={flagId(false)} />
+      <button id={PANES[left]} />
+      <button id={PANES[right]} />
+      <button id={importedFlag(true)} />
+      <button id={importedFlag(false)} />
+      <button id={IMPORTED_PANES[left]} />
+      <button id={IMPORTED_PANES[right]} />
+      <button id={noteId("title")} />
+      <button id={noteId("body")} />
     </form>
   );
 }

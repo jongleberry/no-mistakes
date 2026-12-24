@@ -1,9 +1,10 @@
 use super::expression::unwrap;
-use super::{Access, FileValues, Resolver};
+use super::origin::evaluated;
+use super::{Access, FileValues, Resolver, StaticValue};
 use crate::facts::static_exports::{StaticExport, StaticExportValues};
 use oxc_ast::ast::{
-    BindingPattern, Declaration, ExportDefaultDeclarationKind, Expression, ModuleExportName,
-    Statement, VariableDeclaration, VariableDeclarationKind,
+    BindingPattern, Declaration, ExportDefaultDeclarationKind, Expression, Function,
+    ModuleExportName, Statement, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_syntax::symbol::SymbolId;
 
@@ -21,10 +22,7 @@ pub fn collect_static_export_values(file: &FileValues<'_>) -> StaticExportValues
                 }
                 Declaration::FunctionDeclaration(function) => {
                     if let Some(id) = &function.id {
-                        let export = StaticExport {
-                            returns: resolver.fresh().returns(function),
-                            ..Default::default()
-                        };
+                        let export = resolver.export_function(function, id.span.start);
                         facts.insert(&id.name, export);
                     }
                 }
@@ -48,14 +46,22 @@ pub fn collect_static_export_values(file: &FileValues<'_>) -> StaticExportValues
                 }
             }
             Statement::ExportDefaultDeclaration(export) => {
+                // The binding of an unnamed default export.
+                let offset = export.span.start;
                 let export = match &export.declaration {
-                    ExportDefaultDeclarationKind::FunctionDeclaration(function) => StaticExport {
-                        returns: resolver.fresh().returns(function),
-                        ..Default::default()
-                    },
-                    declaration => declaration
-                        .as_expression()
-                        .map_or_else(StaticExport::default, |value| resolver.export_value(value)),
+                    ExportDefaultDeclarationKind::FunctionDeclaration(function) => {
+                        let offset = function.id.as_ref().map_or(offset, |id| id.span.start);
+                        resolver.export_function(function, offset)
+                    }
+                    declaration => {
+                        declaration
+                            .as_expression()
+                            .map_or_else(StaticExport::default, |value| {
+                                let mut export = resolver.export_value(value);
+                                resolver.name_results(&mut export, offset);
+                                export
+                            })
+                    }
                 };
                 facts.insert("default", export);
             }
@@ -66,6 +72,24 @@ pub fn collect_static_export_values(file: &FileValues<'_>) -> StaticExportValues
 }
 
 impl<'a> Resolver<'_, 'a> {
+    fn export_function(&mut self, function: &Function<'a>, offset: u32) -> StaticExport {
+        let mut export = StaticExport {
+            returns: self.fresh().returns(function),
+            ..Default::default()
+        };
+        self.name_results(&mut export, offset);
+        export
+    }
+
+    /// Says which helper or map several strings came from, so that an importer
+    /// tells them from the same strings of another. The importer adds where it
+    /// evaluated them.
+    fn name_results(&self, export: &mut StaticExport, offset: u32) {
+        let source = self.file.place(offset);
+        evaluated(&mut export.returns, &source, "");
+        evaluated(&mut export.all_members, &source, "");
+    }
+
     fn export_variables(
         &mut self,
         variable: &VariableDeclaration<'a>,
@@ -95,20 +119,28 @@ impl<'a> Resolver<'_, 'a> {
                     }
                 }
             }
+            // `export const A = B` keeps the name of `B`.
+            if !matches!(unwrap(init), Expression::Identifier(_)) {
+                self.name_results(&mut export, id.span.start);
+            }
             facts.insert(&id.name, export);
         }
     }
 
     fn export_symbol(&mut self, symbol: SymbolId) -> StaticExport {
         let value = self.fresh().symbol(symbol, &Access::Value);
-        let returns = self.fresh().symbol(symbol, &Access::Call);
+        let returns: Vec<StaticValue> = self.fresh().symbol(symbol, &Access::Call);
         let (members, all_members) = self.fresh().export_members(symbol);
-        StaticExport {
+        let mut export = StaticExport {
             value,
             members,
             all_members,
             returns,
-        }
+        };
+        let source = self.binding(symbol);
+        evaluated(&mut export.returns, &source, "");
+        evaluated(&mut export.all_members, &source, "");
+        export
     }
 
     fn export_value(&mut self, value: &Expression<'a>) -> StaticExport {

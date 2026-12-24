@@ -34,6 +34,8 @@ pub struct AppSelector {
     /// True when the exact value was recovered from an identifier, helper,
     /// ternary, object map, or imported binding rather than a literal.
     pub recovered: bool,
+    /// Set when the value is one of several results of a helper or a map.
+    pub origin: Option<no_mistakes_ts_analysis::playwright_selectors::Origin>,
 }
 
 impl PartialEq for AppSelector {

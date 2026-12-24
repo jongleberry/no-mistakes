@@ -113,6 +113,7 @@ pub(super) fn note_worker(
         processor_file: None,
         sweep_calls: Vec::new(),
         wildcard: true,
+        class_worker: false,
     });
     let index = visitor.facts.workers.len() - 1;
     visitor

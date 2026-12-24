@@ -33,7 +33,12 @@ fn queue_class_fields_clean_twin_has_no_findings() {
 
 #[test]
 fn queue_class_fields_queues_check_diagnostics_snapshot() {
-    let root = fixture("class-fields");
+    insta::assert_snapshot!(queues_check("class-fields"));
+}
+
+/// `queues check --include-diagnostics`, which also shows what was not judged.
+fn queues_check(name: &str) -> String {
+    let root = fixture(name);
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args([
             "--lock-timeout",
@@ -51,5 +56,45 @@ fn queue_class_fields_queues_check_diagnostics_snapshot() {
         .output()
         .unwrap();
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    insta::assert_snapshot!(serde_json::to_string_pretty(&report).unwrap());
+    serde_json::to_string_pretty(&report).unwrap()
+}
+
+#[test]
+fn queue_class_workers_clean_twin_has_no_findings() {
+    let mut prepare = |_: &mut serde_json::Value| {};
+    crate::check_json_snapshot::assert_saved_fixture_checked(
+        "queue_class_workers_clean",
+        &[
+            (
+                "declarations",
+                fixture("class-workers-clean"),
+                PathBuf::new(),
+            ),
+            ("unnamed", fixture("class-workers-unnamed"), PathBuf::new()),
+        ],
+        &[],
+        true,
+        &[],
+        &mut prepare,
+    );
+}
+
+#[test]
+fn queue_class_workers_unnamed_diagnostics_snapshot() {
+    insta::assert_snapshot!(queues_check("class-workers-unnamed"));
+}
+
+#[test]
+fn queue_class_workers_clean_diagnostics_snapshot() {
+    insta::assert_snapshot!(queues_check("class-workers-clean"));
+}
+
+#[test]
+fn queue_class_workers_reported_snapshot() {
+    insta::assert_snapshot!(queues_check("class-workers"));
+}
+
+#[test]
+fn queue_class_field_imports_snapshot() {
+    insta::assert_snapshot!(queues_check("class-field-imports"));
 }

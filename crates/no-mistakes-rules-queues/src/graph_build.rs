@@ -31,6 +31,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     let producer_index = checks::index_producers(&producers);
     let worker_index = checks::index_workers(&workers);
     let wildcards = checks::wildcard_queues(&workers);
+    let field_only = crate::factory_resolve::field_only_queue_names(facts);
     let mut relationships = Vec::new();
     let (mut check, single_flight_diagnostics) =
         crate::single_flight::findings(root, &producer_index, &workers, test_scope);
@@ -44,6 +45,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
                 job,
                 producers_for_job,
                 &workers,
+                &field_only,
                 test_scope,
                 &mut check,
                 &mut report_diagnostics,
@@ -64,7 +66,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
         &workers,
         &producer_index,
         &producers,
-        &crate::factory_resolve::field_only_queue_names(facts),
+        &field_only,
         test_scope,
         &mut report_diagnostics,
     ));

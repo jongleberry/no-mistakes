@@ -44,8 +44,14 @@ holds the field, also through `?.`, `!`, and `as`.
 - **Resolved:** the field gets its value in one place, its initializer or one
   `=` assignment in the constructor, and that value is what a `const` could
   hold: `new Queue(...)`, a configured queue factory call, or an identifier for
-  a local or imported queue. `new FlowProducer()` works the same way. A `const`
-  copy (`const queue = this.queue`) is the field. A static field is read the
+  a local or imported queue, including a default import (`emailQueue`, when the
+  module says `export default <name>` or `export { <name> as default }`; for an
+  inline `export default new Queue(...)` calls warn as unresolved) and a
+  member of a namespace import (`queues.orders`). `new FlowProducer()` works
+  the same way. A `const`
+  copy (`const queue = this.queue`) is the field. A `let` copy is not followed.
+  Neither is a field that takes a `let` variable.
+  A static field is read the
   same way inside static members.
 - **Warns:** the field is a queue but its source is unknown. Either its type is
   `Queue` or `TestQueue` from a queue package (also with `null` or
@@ -57,7 +63,9 @@ holds the field, also through `?.`, `!`, and `as`.
 
 Not followed: fields inherited from a base class, getters, and a
 queue reached from outside its class (`service.queue.add()`, `Holder.queue.add()`).
-Also not followed: `this.queue.name`, and destructuring (`const { queue } = this`).
+Also not followed: `this.queue.name`, destructuring (`const { queue } = this`),
+and a queue that is a property of an imported object (`import { queues }`,
+then `queues.orders`).
 `no-mistakes dependents` and `tests plan` do not yet read calls inside classes.
 
 **Workers of a field-only queue.** A queue is field-only when a class field (or
@@ -68,12 +76,28 @@ It gets one `unmatched-worker was not judged because only a class field declares
 this queue` diagnostic instead, which `queues check --include-diagnostics`
 prints. Do not delete such a worker on the strength of a clean check.
 
-**Workers that are not read.** NestJS `@Processor("name")` classes and classes
-that extend `Worker` do not count as workers, so a job enqueued on a field queue
-for them is reported as `unmatched-producer` although the worker exists. In
-`no-mistakes check`, put `// no-mistakes-disable-next-line queues-check` above
-the enqueue call, or `// no-mistakes-disable-file queues-check` in the file.
-Standalone `queues check` ignores these comments and has no per-call way out.
+**Worker classes.** Two class forms declare a worker, held queues or not:
+
+- `class X extends Worker` with `super("name", processor)` in its constructor,
+  where `Worker` comes from `bullmq` or `glide-mq` (also through a namespace
+  import).
+- `@Processor("name")` or `@Processor({ name: "name" })` from `@nestjs/bullmq`
+  (also renamed or through a namespace import). Job names come from the class's
+  own `process` method. Without one, the worker handles every job.
+
+A job name that the processor does not dispatch is still `unmatched-producer`.
+A processor that passes the job object on, as in `this.handle(job)` or
+`super.process(job)`, handles every job. `self-dedup-enqueue` and `queue-cycle`
+read these processors like inline ones.
+
+A class worker whose name is not readable (a constructor parameter, no
+constructor, an expression) withholds `unmatched-producer` for jobs enqueued
+through a class field, with a diagnostic that names the worker. A class worker
+is never judged as `unmatched-worker` or
+`unmatched-worker-unresolved-producers`, because injected queues are not read.
+`queues check --include-diagnostics` says so. Not read: a `super(...)` that is
+part of a larger expression, a `process` inherited from a base class, and a
+class that extends another class that extends `Worker`.
 
 The `defaultJobOptions` of a queue are checked wherever it is constructed, also
 in an object literal, an `export default`, or an argument. Such a queue has no

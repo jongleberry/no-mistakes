@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
-mod class_fields;
+pub(crate) mod class_fields;
 pub use class_fields::{ClassFieldFacts, HeldNote};
 mod job_options;
 mod job_state;
@@ -99,9 +99,9 @@ pub struct WorkerSite {
     pub jobs: Vec<String>,
     pub processor_specifier: Option<String>,
     pub processor_file: Option<PathBuf>,
-    /// Direct single-flight calls attributed to dispatch cases.
-    pub sweep_calls: Vec<SweepCall>,
+    pub sweep_calls: Vec<SweepCall>, // Direct single-flight calls of dispatch cases.
     pub wildcard: bool,
+    pub class_worker: bool, // `extends Worker` or `@Processor`.
 }
 
 #[derive(Debug, Clone)]

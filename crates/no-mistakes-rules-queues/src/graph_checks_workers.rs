@@ -7,6 +7,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 const FIELD_ONLY_MESSAGE: &str = "unmatched-worker was not judged because only a class field declares this queue, and calls through inherited fields, getters or other objects are not read";
+const CLASS_WORKER_MESSAGE: &str = "unmatched-worker was not judged because this worker is a class, and queues injected into its producers are not read";
 
 pub(in crate::graph_build) fn unmatched_workers(
     root: &Path,
@@ -23,13 +24,17 @@ pub(in crate::graph_build) fn unmatched_workers(
         if test_scope.is_match(root, &worker.site.file) {
             continue;
         }
-        let mut not_judged = false;
+        let mut not_judged = None;
         for (job, _) in worker.job_keys() {
             if producers_for_job.contains_key(&job) {
                 continue;
             }
+            if worker.site.class_worker {
+                not_judged = Some(CLASS_WORKER_MESSAGE);
+                continue;
+            }
             if field_only.contains(job.queue_name.as_str()) {
-                not_judged = true;
+                not_judged = Some(FIELD_ONLY_MESSAGE);
                 continue;
             }
             let queue = queue_key(&job);
@@ -46,12 +51,12 @@ pub(in crate::graph_build) fn unmatched_workers(
                 out.push(unresolved_worker(root, worker, &job, &lines));
             }
         }
-        if not_judged {
+        if let Some(message) = not_judged {
             diagnostics.push(Diagnostic {
                 severity: Severity::Warning,
                 file: relative_string(root, &worker.site.file),
                 line: worker.site.line,
-                message: FIELD_ONLY_MESSAGE.to_string(),
+                message: message.to_string(),
                 kind: DiagnosticKind::AnalysisNote,
             });
         }

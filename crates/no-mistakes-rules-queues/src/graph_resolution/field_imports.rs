@@ -2,7 +2,8 @@
 //! that resolves to a queue makes its untyped field a queue.
 use super::{local_queues, resolved_binding};
 use crate::extract::FileFacts;
-use crate::extract_model::{HeldNote, JobIdQueue, ProducerBinding};
+use crate::extract_model::{HeldNote, JobIdQueue, LocalQueue, ProducerBinding};
+use crate::factory_resolve::names_a_queue;
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -36,6 +37,12 @@ pub(crate) fn drop_unresolved_field_imports<R: ImportResolverFacade>(
                     definitions,
                 )
                 .is_none()
+                    // A queue that no file declares stays, to be reported as unresolved.
+                    && !matches!(
+                        file.queue_declarations.get(&field),
+                        Some(LocalQueue::ImportedQueue(binding))
+                            if names_a_queue(facts, resolver, remapper, path, binding)
+                    )
             })
             .collect::<HashSet<_>>();
         if !unresolved.is_empty() {

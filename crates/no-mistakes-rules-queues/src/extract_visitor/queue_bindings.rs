@@ -1,4 +1,5 @@
 use super::QueueVisitor;
+use crate::extract_helpers::literal_expr;
 use crate::extract_model::{LocalQueue, ProducerBinding};
 use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBinding;
 use oxc_ast::ast::{Argument, Expression};
@@ -11,17 +12,24 @@ impl QueueVisitor<'_> {
         &mut self,
         arg: &Argument<'_>,
     ) -> (Option<String>, Option<String>) {
-        if let Some(value) = self.literal_arg(arg) {
+        arg.as_expression()
+            .map(|expr| self.resolve_queue_name_expr(expr))
+            .unwrap_or((None, None))
+    }
+
+    pub(super) fn resolve_queue_name_expr(
+        &mut self,
+        expr: &Expression<'_>,
+    ) -> (Option<String>, Option<String>) {
+        if let Some(value) = literal_expr(expr, &self.const_strings) {
             return (Some(value), None);
         }
-        if let Some(ident) = crate::extract_factory::identifier_arg(arg) {
-            if self.facts.string_imports.contains_key(&ident) {
-                return (None, Some(ident));
+        if let Expression::Identifier(id) = expr {
+            if self.facts.string_imports.contains_key(id.name.as_str()) {
+                return (None, Some(id.name.to_string()));
             }
         }
-        let Some(Expression::StaticMemberExpression(member)) =
-            arg.as_expression().map(Expression::get_inner_expression)
-        else {
+        let Expression::StaticMemberExpression(member) = expr.get_inner_expression() else {
             return (None, None);
         };
         let Expression::Identifier(object) = member.object.get_inner_expression() else {
@@ -53,7 +61,8 @@ impl QueueVisitor<'_> {
 
     pub fn producer_binding(&self, name: &str, at: u32) -> ProducerBinding {
         match self.lexical_binding(name, at) {
-            // `const queue = this.queue` is the field itself.
+            // `const queue = this.queue` is the field itself. A `let` records no
+            // initializer, so it is never followed, reassigned or not.
             Some(binding) => ProducerBinding::Local(
                 binding
                     .init

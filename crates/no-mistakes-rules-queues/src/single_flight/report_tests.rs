@@ -70,6 +70,7 @@ fn worker_with_sweep(root: &Path, queue: &QueueKey, job: &str, sweep: SweepCall)
             processor_file: None,
             sweep_calls: vec![sweep],
             wildcard: false,
+            class_worker: false,
         },
         queue: Some(queue.clone()),
         reachable_files: HashSet::new(),

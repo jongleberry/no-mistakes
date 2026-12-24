@@ -33,7 +33,8 @@ impl<'a> QueueVisitor<'a> {
                 Bound::None
             }
             Expression::Identifier(id) => {
-                let Some(queue) = self.local_queue(id.name.as_str(), id.span.start) else {
+                let local = self.local_queue(id.name.as_str(), id.span.start);
+                let Some(queue) = local.or_else(|| self.import_reference(value)) else {
                     return Bound::None;
                 };
                 let library = self
@@ -55,8 +56,18 @@ impl<'a> QueueVisitor<'a> {
                 }
                 Bound::None
             }
+            Expression::StaticMemberExpression(_) => self.bind_member(name, declaration, value),
             _ => Bound::None,
         }
+    }
+
+    /// `const queue = queues.orders`. Its job ids are judged once the import resolves.
+    fn bind_member(&mut self, name: &str, declaration: u32, value: &Expression<'a>) -> Bound {
+        let Some(queue) = self.import_reference(value) else {
+            return Bound::None;
+        };
+        self.note_queue_declaration(name, declaration, queue);
+        Bound::Queue
     }
 
     fn bind_constructed(
@@ -157,6 +168,10 @@ impl<'a> QueueVisitor<'a> {
                 continue;
             }
             match self.facts.queue_declarations.get(&field.id) {
+                // An import this file cannot follow may not be a queue.
+                None if self.fields.maybe_imported.contains(&field.id) => {
+                    self.facts.class_fields.imported.insert(field.id);
+                }
                 None => {
                     self.facts.class_fields.unresolved.insert(field.id);
                 }

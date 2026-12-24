@@ -196,4 +196,4 @@ pub(super) fn binding_queue<R: ImportResolverFacade>(
 mod declarations;
 
 pub(super) use declarations::{declaring_files, definition_files, field_only_queue_names};
-pub(super) use follow::lookup_queue_origin;
+pub(super) use follow::{lookup_queue_origin, names_a_queue};

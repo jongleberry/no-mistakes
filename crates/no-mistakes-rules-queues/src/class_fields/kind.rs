@@ -56,6 +56,15 @@ impl Names {
                     None => Kind::Other,
                 }
             }
+            Expression::StaticMemberExpression(member) => match &member.object {
+                Expression::Identifier(id)
+                    if self.imports.contains(id.name.as_str())
+                        && bindings.lookup(&id.name, id.span.start).is_none() =>
+                {
+                    Kind::Imported
+                }
+                _ => Kind::Other,
+            },
             _ => Kind::Other,
         }
     }

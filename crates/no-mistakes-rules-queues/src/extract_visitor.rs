@@ -18,11 +18,13 @@ use std::path::Path;
 mod bindings;
 mod enqueue_calls;
 mod helpers;
+mod import_reference;
 mod queue_bindings;
 mod rate_limit;
 pub(super) use rate_limit::State as RateLimitState;
 mod wait_wrappers;
 mod waits;
+mod worker_sites;
 
 pub(super) struct QueueVisitor<'a> {
     pub path: &'a Path,
@@ -57,16 +59,13 @@ pub(super) struct QueueVisitor<'a> {
     pub sweep_labels: Vec<String>,
     pub single_flight: super::single_flight::State,
     pub namespace_imports: HashMap<String, String>,
-    /// `(processor span start, end, worker index)` for factory and `new Worker` processors.
-    pub processor_spans: Vec<(u32, u32, usize)>,
+    pub processor_spans: Vec<(u32, u32, usize)>, // (start, end, worker index)
     pub claimed_processors: Vec<usize>,
-    /// Function start used by ObjectBindings for the active processor parameters.
-    pub active_processor: Option<u32>,
+    pub active_processor: Option<u32>, // Function start of its parameters.
     pub worker_stack: Vec<usize>,
     pub dispatch_jobs: HashMap<usize, Vec<String>>,
     pub dispatch_dynamic_workers: HashSet<usize>,
-    /// Innermost function spans where `note_job` or `note_dynamic` fired.
-    pub dispatch_scopes: HashSet<u32>,
+    pub dispatch_scopes: HashSet<u32>, // Functions that noted a job.
     pub function_stack: Vec<u32>,
     pub top_level_callables: u32,
     pub worker_rate_limit: super::extract_worker_rate_limit::State,
@@ -102,6 +101,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         super::extract_factory::note_factory_call(self, call);
         let wrapper_call = self.alloc(call);
         super::enqueue_wrapper::note_call(self, wrapper_call);
+        self.note_job_handed_on(call);
         walk::walk_call_expression(self, call);
     }
 

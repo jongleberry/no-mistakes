@@ -17,6 +17,7 @@ without the class. A field that is a queue of unknown origin, such as an
 injected one, gives a warning instead of a silent pass. Other fields stay
 quiet. A worker whose queue only a class field declares is not judged as
 unused, because such a queue can be reached in ways the checks do not read.
+Workers declared as classes count, so a job they handle is not reported.
 
 ## Overlapping ordering keys
 

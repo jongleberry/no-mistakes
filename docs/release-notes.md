@@ -98,21 +98,28 @@ tool upgrade together.
 ## Checks that can start reporting
 
 - [Queue checks](cli/queues-check.md) now see a BullMQ queue that a class
-  holds in a field, as in `this.queue.add("send", {})`. `queues check` and
-  `check` can exit 1 where they previously exited 0, with no new configuration:
-  `unmatched-producer`, `invalid-job-id`, `debounce-ttl`, `mixed-priority`,
-  `queue-cycle`, `self-dedup-enqueue` and `shared-queue-rate-limit` can now
-  appear for these queues. An `unmatched-worker` finding can turn into
-  `unmatched-worker-unresolved-producers`. A worker whose queue only a class
-  field declares is not judged as unused.
+  holds in a field, as in `this.queue.add("send", {})`. They also read a worker
+  declared as a class: `extends Worker` and a NestJS `@Processor`. A `const` or
+  field that holds a default import or a namespace member of a queue module is
+  followed too.
+  An `unmatched-producer` for a job that such a worker class handles goes away.
+  `queues check` and `check` can exit 1 where they previously exited 0, with no
+  new configuration: `unmatched-producer`, `invalid-job-id`, `debounce-ttl`,
+  `mixed-priority`, `queue-cycle`, `self-dedup-enqueue` and
+  `shared-queue-rate-limit` can now appear. `unmatched-producer` also appears
+  for a job name that a class's `process` method does not dispatch. An
+  `unmatched-worker` finding can turn into
+  `unmatched-worker-unresolved-producers`. Class workers, and workers whose
+  queue only a class field declares, are not judged as unused. Edges, the
+  `queues` report lists and `tests plan` can now contain worker classes.
+  With their configuration, `unbounded-job-retention`, `missing-job-option` and
+  `single-flight-ordering` can also fail for these queues, and
+  `job-state-as-record` adds advisories. `defaultJobOptions` is checked
+  wherever a queue is constructed.
   When you upgrade, add the missing worker for a reported job that really has
-  none. If only a test enqueues it, declare that file in a `tests.*` scope.
-  Two kinds of worker are not read, so their jobs are reported as
-  `unmatched-producer` although the worker exists: NestJS `@Processor("name")`
-  classes and classes that extend `Worker`. In `no-mistakes check`, put
-  `// no-mistakes-disable-next-line queues-check` above such an enqueue call, or
-  `// no-mistakes-disable-file queues-check` in the file. Standalone
-  `queues check` ignores these comments and has no per-call way out.
+  none. If only a test enqueues it, declare that file in a `tests.*` scope. For
+  a retention or required-option finding, set the key on the call or in the
+  queue's `defaultJobOptions`.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check

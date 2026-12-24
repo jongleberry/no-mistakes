@@ -1,5 +1,6 @@
 //! Index local processors and scoped bindings using the prepared AST.
 use crate::class_fields::ClassFields;
+use crate::class_worker::ClassImports;
 use crate::extract_helpers::{binding_name, export_name, is_queue_package};
 use no_mistakes_ts_analysis::ts_queues::object_bindings::{
     Collector as ObjectBindingCollector, ObjectBindings,
@@ -10,7 +11,7 @@ use no_mistakes_ts_facts::fx::FxHashMap;
 #[path = "object_bindings_test_hook.rs"]
 pub mod test_hook;
 use oxc_ast::ast::{
-    AssignmentTarget, AssignmentTargetPropertyIdentifier, BindingIdentifier, CallExpression,
+    AssignmentTarget, AssignmentTargetPropertyIdentifier, BindingIdentifier, CallExpression, Class,
     Expression, Function, ImportDeclaration, ImportDeclarationSpecifier, NewExpression, Program,
     VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
@@ -38,6 +39,7 @@ pub(crate) fn queue_index<'a>(
         roles,
         object_bindings: ObjectBindingCollector::default(),
         class_fields: ClassFields::default(),
+        class_imports: ClassImports::default(),
     };
     collector.visit_program(program);
     QueueIndex {
@@ -52,6 +54,7 @@ struct Collector<'a, 'r> {
     roles: &'r no_mistakes_rule_kernel::config::queues::QueueFactoryRoles,
     object_bindings: ObjectBindingCollector<'a>,
     class_fields: ClassFields<'a>,
+    class_imports: ClassImports,
 }
 
 impl<'a> Visit<'a> for Collector<'a, '_> {
@@ -83,6 +86,7 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     }
 
     fn visit_import_declaration(&mut self, import: &ImportDeclaration<'a>) {
+        self.class_imports.note(import);
         for spec in import.specifiers.iter().flatten() {
             if let ImportDeclarationSpecifier::ImportSpecifier(spec) = spec {
                 let imported = export_name(&spec.imported);
@@ -103,6 +107,11 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
             }
         }
         walk::walk_import_declaration(self, import);
+    }
+
+    fn visit_class(&mut self, class: &Class<'a>) {
+        self.index.note_class_worker(class, &self.class_imports);
+        walk::walk_class(self, class);
     }
 
     fn visit_binding_identifier(&mut self, id: &BindingIdentifier<'a>) {

@@ -1,0 +1,52 @@
+---
+source: crates/no-mistakes/tests/cli_check_queue_class_fields.rs
+expression: "queues_check(\"class-workers\")"
+---
+{
+  "findings": [
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "src/workers.ts",
+      "line": 32,
+      "queueFile": "src/producers.ts",
+      "queueName": "repeated",
+      "job": "again",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/producers.ts",
+      "line": 11,
+      "queueFile": "src/producers.ts",
+      "queueName": "foreign-processor",
+      "job": "foreign-job",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/producers.ts",
+      "line": 12,
+      "queueFile": "src/producers.ts",
+      "queueName": "foreign-worker",
+      "job": "thread-job",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/producers.ts",
+      "line": 14,
+      "queueFile": "src/producers.ts",
+      "queueName": "dispatched",
+      "job": "missed",
+      "message": "static queue producer has no matching worker"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "file": "src/workers.ts",
+      "line": 37,
+      "message": "unmatched-worker was not judged because this worker is a class, and queues injected into its producers are not read"
+    }
+  ]
+}

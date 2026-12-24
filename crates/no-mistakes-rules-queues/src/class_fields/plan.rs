@@ -158,6 +158,8 @@ fn names(program: &Program<'_>, roles: &QueueFactoryRoles, factory_names: &[Stri
         let queue_package = is_queue_package(source.as_ref());
         for specifier in import.specifiers.iter().flatten() {
             let ImportDeclarationSpecifier::ImportSpecifier(specifier) = specifier else {
+                // A default or namespace import may hold a queue.
+                names.imports.insert(specifier.local().name.to_string());
                 continue;
             };
             let imported = export_name(&specifier.imported);

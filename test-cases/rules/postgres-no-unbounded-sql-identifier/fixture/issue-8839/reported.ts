@@ -245,3 +245,9 @@ export function patternOpenMember({ filter }: { filter: { order: string } }) {
   const openOrder = filter.order;
   return query(`SELECT id FROM users ORDER BY ${openOrder}`);
 }
+
+import type DefaultOpen from './default-open';
+export function separateDefaultOpenMember(options: DefaultOpen) {
+  const openDefault = options.sort;
+  return query(`SELECT id FROM users ORDER BY ${openDefault}`);
+}

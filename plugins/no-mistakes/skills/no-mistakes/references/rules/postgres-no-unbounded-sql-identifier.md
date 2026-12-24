@@ -107,21 +107,26 @@ depth, also on an optional member. Inline object types, type aliases and
 module-level interfaces are read, imported ones too. A member is not closed when
 the type does not declare it itself (`extends`), when the interface is declared
 twice or has type parameters, when the type is `Readonly<...>`, `Pick<...>`, an
-intersection, a union of object types or a generic alias, when the member or the
+intersection, a union of object types or a generic alias, when a `Partial<...>`,
+`Required<...>`, `Record<...>` or array type stands between the parameter and the
+member (`o.first` on a `Record`, `o[0]` on an array), when the member or the
 parameter is written, and when it is widened to `string`. A type read through a namespace
 import (`shapes.One`) is not followed. A member of a destructured
 object parameter (`{ filter }: Input`) is read from the pattern's annotation once
 a local copies it. A member interpolated directly (`${options.sort}`,
 `${filter.order}`) is still judged by its parameter.
 
-A member of a callback parameter is judged by the receiver when the callback is an
-argument of an array method (`map`, `forEach`, `filter`, `find`, `reduce` and the
-rest) or of `.then`: `TABLES.map((table) => ...)` is bounded, `tables.map(...)`
-on a parameter `tables` is reported. The accumulator of `reduce` and
-`reduceRight` is judged by the initial value too. Only a receiver that is itself
-open is followed: a built one (`tables.filter(Boolean).map`,
-`Object.values(input).map`, `[...input].map`) stays silent. Every other callback
-parameter, such as a request handler's `req`, is open.
+A local copy of a member of a callback parameter (`const name = table.name`) is
+judged by the receiver when the callback is an argument of an array method
+(`map`, `forEach`, `filter`, `find`, `reduce` and the rest) or of `.then`: the
+copy is bounded in `TABLES.map((table) => ...)` and reported in `tables.map(...)`
+on a parameter `tables`. For the accumulator of `reduce` and `reduceRight`, an
+initial value that is itself open, such as a parameter, is reported too. An
+object literal that holds an open value (`{ name: input }`) is not followed. A
+built receiver (`tables.filter(Boolean).map`, `Object.values(input).map`,
+`[...input].map`) is not followed either, so the copy stays silent. Every other
+callback parameter, such as a request handler's `req`, is open. None of this
+changes `${table.name}` written directly, which is reported.
 
 A value read through an optional chain (`options.filter?.order`) is not followed,
 directly or through a copy, so it stays silent.

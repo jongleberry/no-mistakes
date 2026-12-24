@@ -4,6 +4,8 @@ import { config } from './settings';
 import type { One, Paging, Paging as Pages } from './shapes';
 import { Later, type LaterType } from './shapes';
 import type Fallback from './fallback';
+import type DefaultAlias from './default-alias';
+import type DefaultLater from './default-interface';
 import type { BarrelDirection, Barrelled } from './barrel';
 import { assertIdent } from './validators';
 
@@ -367,4 +369,14 @@ export function reducedFromLiteral() {
     },
     { name: 'users' },
   );
+}
+
+export function separateDefaultAlias(options: DefaultAlias) {
+  const aliasSort = options.sort;
+  return query(`SELECT id FROM users ORDER BY ${aliasSort}`);
+}
+
+export function separateDefaultInterface(options: DefaultLater) {
+  const laterSort = options.sort;
+  return query(`SELECT id FROM users ORDER BY ${laterSort}`);
 }

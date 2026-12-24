@@ -184,10 +184,14 @@ exits 2. A plan reports these gaps:
 - [Unbounded SQL identifiers](rules/postgres-no-unbounded-sql-identifier.md)
   can now report a value of a parameter after it is copied into a local, as in
   `const column = options.sort` followed by `ORDER BY ${column}`. Before, only
-  the direct `${options.sort}` was reported. An array element whose source is a
-  parameter, as in `tables.map((table) => ... ${table.name})`, and a check that
-  a later loop undoes are reported too. To fix a finding, check the value
-  against a list right before use, or map it through a `switch` that throws.
+  the direct `${options.sort}` was reported. The same holds for a member of an
+  element of a parameter: `${table.name}` in `tables.map(...)` was already
+  reported, and `const name = table.name` followed by `${name}` now is too. A
+  check that a later loop undoes is also reported. A declared type closes a copy
+  only when it declares the member itself: a copy through `Partial<...>`,
+  `Required<...>`, `Record<...>` or an array type is reported. To fix a
+  finding, check the value against a list right before use, or map it through a
+  `switch` that throws.
   More forms of such a check are accepted now, so other findings can disappear
   and their saved baseline entries become stale.
 

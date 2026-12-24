@@ -11,8 +11,9 @@ pub struct IdentifierRuleFacts {
     /// Shapes of the module's interfaces, apart from `type_shapes`, which the
     /// dependency graph also reads.
     pub interfaces: FxHashMap<String, ValueType>,
-    /// Interfaces exported where declared, apart from `type_exports`, which
-    /// other rules also read.
+    /// Interfaces exported where declared, and names exported by
+    /// `export default Name`, apart from `type_exports`, which other rules also
+    /// read.
     pub interface_exports: Vec<ExportedBinding>,
     /// The annotation of a destructured object parameter, by the scope and name
     /// of each binding it declares.

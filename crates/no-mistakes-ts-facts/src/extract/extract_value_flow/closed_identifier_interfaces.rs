@@ -50,21 +50,27 @@ impl ImportCollector {
         }
     }
 
-    /// `export default interface Name` is imported as the default type.
-    pub(in crate::extract) fn note_default_interface_export(
+    /// `export default interface Name`, and `export default Name` of a type,
+    /// are imported as the default type.
+    pub(in crate::extract) fn note_default_type_export(
         &mut self,
         export: &ExportDefaultDeclaration<'_>,
     ) {
         if !self.collect_value_flow {
             return;
         }
-        if let ExportDefaultDeclarationKind::TSInterfaceDeclaration(declaration) =
-            &export.declaration
-        {
-            // The default export is walked in a scope of its own, where the
-            // shape would not be a module-level one.
-            self.note_interface_shape(declaration);
-            self.export_interface(&declaration.id.name, "default");
+        match &export.declaration {
+            ExportDefaultDeclarationKind::TSInterfaceDeclaration(declaration) => {
+                // The default export is walked in a scope of its own, where
+                // the shape would not be a module-level one.
+                self.note_interface_shape(declaration);
+                self.export_interface(&declaration.id.name, "default");
+            }
+            // A value name resolves to no type, so it needs no filter.
+            ExportDefaultDeclarationKind::Identifier(identifier) => {
+                self.export_interface(&identifier.name, "default");
+            }
+            _ => {}
         }
     }
 

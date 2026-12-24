@@ -60,3 +60,52 @@ export const arrow = (to) => () => ({ href: to() });
 export function scopesEnd() {
   redirect(to());
 }
+
+function path() {
+  return "/admin";
+}
+
+const site = () => "/site";
+
+export function localDeclarations(items) {
+  redirect(path());
+  redirect(site());
+  {
+    const path = () => "/public";
+    let site = items.site;
+    redirect(path());
+    redirect(site());
+  }
+  redirect(path());
+  redirect(site());
+}
+
+export function localFunction() {
+  redirect(path());
+  function path() {
+    return "/public";
+  }
+}
+
+export function localClassAndPattern(items) {
+  if (items) {
+    class path {}
+    const { site } = items;
+    redirect(path());
+    redirect(site());
+  }
+  for (const path of items) redirect(path());
+  redirect(path());
+  redirect(site());
+}
+
+export function localVar(items) {
+  if (items) {
+    var site = items.site;
+  }
+  redirect(site());
+}
+
+export function afterLocalVar() {
+  redirect(site());
+}

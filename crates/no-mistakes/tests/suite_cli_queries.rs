@@ -34,6 +34,8 @@ mod cli_deleted_import_priority;
 mod cli_diagnostic_resources;
 #[path = "cli_diagnostics.rs"]
 mod cli_diagnostics;
+#[path = "cli_dot_slash_globs.rs"]
+mod cli_dot_slash_globs;
 #[path = "cli_exported_value_receivers.rs"]
 mod cli_exported_value_receivers;
 #[path = "cli_extra.rs"]

@@ -1,0 +1,12 @@
+name: clean
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: selected
+        run: |
+          case "$1" in unit) vitest run --project widgets ;; esac
+      - name: command-among-alternatives
+        run: |
+          case "$1" in vitest|unit) echo hi ;; esac

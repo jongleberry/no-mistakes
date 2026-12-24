@@ -67,7 +67,7 @@ fn build_output(roots: &[String], entries: &[NodeEntry], root_dir: &Path) -> Out
                             .unwrap_or(queue_file.as_ref());
                         OutputNode::QueueJob(OutputQueueJob {
                             queue_file: rel.display().to_string(),
-                            queue_name: queue.as_deref().map(str::to_string),
+                            queue_name: queue.as_deref().map(|name| (**name).to_string()),
                             job: job.to_string(),
                             depth: entry.depth,
                             via,

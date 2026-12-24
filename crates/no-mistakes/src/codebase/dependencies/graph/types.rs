@@ -21,8 +21,9 @@ pub enum NodeId {
         queue_file: FileNode,
         job: InternedStr,
         /// The queue name, set only when two or more queues of `queue_file`
-        /// each add and handle a job of this name.
-        queue: Option<InternedStr>,
+        /// each add and handle a job of this name. Boxed: it is rare, and inline
+        /// it would make every node of the graph larger.
+        queue: Option<Box<InternedStr>>,
     },
     WorkflowJob {
         workflow_file: FileNode,

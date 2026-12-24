@@ -141,7 +141,10 @@ fn flow_node(node: &NodeId, root: &Path, depth: usize) -> FlowNode {
             queue_file,
             job,
             queue,
-        } => queue_job_flow_node(id, depth, root, queue_file, queue.as_deref(), job),
+        } => {
+            let queue = queue.as_deref().map(|name| &**name);
+            queue_job_flow_node(id, depth, root, queue_file, queue, job)
+        }
         NodeId::WorkflowJob { workflow_file, job } => FlowNode {
             id,
             kind: "workflow-job",

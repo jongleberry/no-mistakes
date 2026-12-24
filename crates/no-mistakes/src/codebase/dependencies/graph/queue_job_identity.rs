@@ -1,8 +1,8 @@
 /// The part of a queue-job id after `#`: `cleanup`, or `emails:cleanup` when the
 /// node carries its queue name. Every printed or sorted id goes through here.
-pub fn queue_job_label<'a>(queue: Option<&str>, job: &'a str) -> std::borrow::Cow<'a, str> {
+pub fn queue_job_label<'a>(queue: Option<&InternedStr>, job: &'a str) -> std::borrow::Cow<'a, str> {
     match queue {
-        Some(queue) => format!("{queue}:{job}").into(),
+        Some(queue) => format!("{}:{job}", &**queue).into(),
         None => job.into(),
     }
 }
@@ -11,7 +11,7 @@ impl NodeId {
     /// This queue-job node as the one of `queue`. Other nodes stay as they are.
     fn on_queue(mut self, interner: &PathInterner, name: &str) -> Self {
         if let Self::QueueJob { queue, .. } = &mut self {
-            *queue = Some(InternedStr::new(interner.intern_str(name)));
+            *queue = Some(Box::new(InternedStr::new(interner.intern_str(name))));
         }
         self
     }

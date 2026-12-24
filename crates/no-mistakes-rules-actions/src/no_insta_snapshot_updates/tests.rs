@@ -87,6 +87,7 @@ fn malformed_and_opaque_shapes_report_unanalyzable_at_their_lines() {
                 (29, "unanalyzable"),
                 (30, "unanalyzable"),
                 (31, "unanalyzable"),
+                (32, "accept"),
                 (32, "unanalyzable"),
                 (39, "unanalyzable"),
                 (40, "accept"),

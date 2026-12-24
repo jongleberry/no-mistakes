@@ -2,6 +2,8 @@
   options:
     workspaceRoots:
       - packages
+  scope: repository
 - rule: unique-exports
   exclude:
     - gone/**/*.ts
+  scope: repository

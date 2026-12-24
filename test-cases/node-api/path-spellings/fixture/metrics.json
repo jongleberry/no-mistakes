@@ -1,0 +1,9 @@
+{
+  "scenarios": [
+    {
+      "scenario": "list-orders",
+      "source": "simulated",
+      "events": [{ "operation": "query", "requests": 1, "pages": 1 }]
+    }
+  ]
+}

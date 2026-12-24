@@ -1,0 +1,634 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "disabled": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "empty-projects": {
+    "exitCode": 2,
+    "stderr": "error: empty-projects.yml:2: rules[0] (rule `unique-exports`) has no target, so it never runs; add `scope: repository` or `projects`\n"
+  },
+  "include-only": {
+    "exitCode": 2,
+    "stderr": "error: include-only.yml:2: rules[0] (rule `unique-exports`) has no target, so it never runs; `include` only narrows a target; add `scope: repository` or `projects`\n"
+  },
+  "mocks-both": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/e2e/orders.spec.ts",
+          "import": "nock",
+          "line": 2,
+          "message": "tests/e2e/orders.spec.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        },
+        {
+          "file": "tests/unit/checkout.test.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/unit/checkout.test.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { setupServer } from \"msw/node\";"
+        },
+        {
+          "file": "tests/unit/legacy/refund.test.ts",
+          "import": "nock",
+          "line": 1,
+          "message": "tests/unit/legacy/refund.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mocks-narrowed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/unit/checkout.test.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/unit/checkout.test.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { setupServer } from \"msw/node\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mocks-playwright": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/e2e/orders.spec.ts",
+          "import": "nock",
+          "line": 2,
+          "message": "tests/e2e/orders.spec.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mocks-project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/unit/legacy/refund.test.ts",
+          "import": "nock",
+          "line": 1,
+          "message": "tests/unit/legacy/refund.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mocks-repository": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/api/orders.test.ts",
+          "import": "sinon",
+          "line": 1,
+          "message": "tests/api/orders.test.ts: integration tests must not use mocking libraries (`sinon`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import sinon from \"sinon\";"
+        },
+        {
+          "file": "tests/e2e/orders.spec.ts",
+          "import": "nock",
+          "line": 2,
+          "message": "tests/e2e/orders.spec.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        },
+        {
+          "file": "tests/unit/checkout.test.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/unit/checkout.test.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { setupServer } from \"msw/node\";"
+        },
+        {
+          "file": "tests/unit/legacy/refund.test.ts",
+          "import": "nock",
+          "line": 1,
+          "message": "tests/unit/legacy/refund.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mocks-runner-config": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/api/orders.test.ts",
+          "import": "sinon",
+          "line": 1,
+          "message": "tests/api/orders.test.ts: integration tests must not use mocking libraries (`sinon`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import sinon from \"sinon\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mocks-unknown": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/unit/reviewed.test.ts",
+          "line": 1,
+          "message": "directive for `integration-test-no-mocks` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line integration-test-no-mocks",
+          "target": "integration-test-no-mocks"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "mocks-unknown.yml:11: rules[0] (integration-test-no-mocks) names the vitest project `untt`, which is not in `tests.vitest.projects` or in a vitest config that could be read, so it selects no files; fix the name or declare the project"
+      ]
+    }
+  },
+  "mocks-unknown-mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/unit/checkout.test.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/unit/checkout.test.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { setupServer } from \"msw/node\";"
+        },
+        {
+          "file": "tests/unit/legacy/refund.test.ts",
+          "import": "nock",
+          "line": 1,
+          "message": "tests/unit/legacy/refund.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": [
+        "mocks-unknown-mixed.yml:13: rules[0] (integration-test-no-mocks) names the vitest project `untt`, which is not in `tests.vitest.projects` or in a vitest config that could be read, so it selects no files; fix the name or declare the project",
+        "mocks-unknown-mixed.yml:14: rules[0] (integration-test-no-mocks) names the playwright project `e2ee`, which is not in `tests.playwright.projects` or in a playwright config that could be read, so it selects no files; fix the name or declare the project"
+      ]
+    }
+  },
+  "mocks-vitest": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/unit/checkout.test.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/unit/checkout.test.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { setupServer } from \"msw/node\";"
+        },
+        {
+          "file": "tests/unit/legacy/refund.test.ts",
+          "import": "nock",
+          "line": 1,
+          "message": "tests/unit/legacy/refund.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-target": {
+    "exitCode": 2,
+    "stderr": "error: no-target.yml:2: rules[0] (rule `unique-exports`) has no target, so it never runs; add `scope: repository` or `projects`\n"
+  },
+  "playwright-apps": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-unique-test-ids",
+          "message": "--project requires a named Playwright config, but no config was found matching e2e"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 2;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "react-traits": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [
+        {
+          "component": "default",
+          "detail": "GET /api/orders",
+          "file": "dashboard/app/page.tsx",
+          "rule": "assert-no-fetch"
+        }
+      ],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "react-traits-off": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "react-traits-off.yml:4: rules[0] (assert-no-fetch) does nothing while `reactTraits.assertNoFetch` is off; set it to `true` or remove the entry"
+      ]
+    }
+  },
+  "react-traits-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [
+        {
+          "component": "default",
+          "detail": "GET /api/orders",
+          "file": "dashboard/app/page.tsx",
+          "rule": "assert-no-fetch"
+        }
+      ],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "react-traits-root-key": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [
+        {
+          "component": "default",
+          "detail": "GET /api/orders",
+          "file": "dashboard/app/page.tsx",
+          "rule": "assert-no-fetch"
+        }
+      ],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "read-entrypoint-reachability": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/unit/reviewed.test.ts",
+          "line": 1,
+          "message": "directive names disabled or out-of-scope rule `integration-test-no-mocks`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line integration-test-no-mocks",
+          "target": "integration-test-no-mocks"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/a.ts",
+          "line": 1,
+          "message": "src/a.ts is not runtime-reachable from configured entrypoints: src/b.ts",
+          "rule": "required-entrypoint-reachability",
+          "sourceLine": "export const total = 1;",
+          "target": "src/b.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "read-forbidden-dependencies": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/unit/reviewed.test.ts",
+          "line": 1,
+          "message": "directive names disabled or out-of-scope rule `integration-test-no-mocks`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line integration-test-no-mocks",
+          "target": "integration-test-no-mocks"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "read-no-retries": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/unit/reviewed.test.ts",
+          "line": 1,
+          "message": "directive names disabled or out-of-scope rule `integration-test-no-mocks`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line integration-test-no-mocks",
+          "target": "integration-test-no-mocks"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "read-no-serial": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/unit/reviewed.test.ts",
+          "line": 1,
+          "message": "directive names disabled or out-of-scope rule `integration-test-no-mocks`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line integration-test-no-mocks",
+          "target": "integration-test-no-mocks"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "repository": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/unit/reviewed.test.ts",
+          "line": 1,
+          "message": "directive names disabled or out-of-scope rule `integration-test-no-mocks`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line integration-test-no-mocks",
+          "target": "integration-test-no-mocks"
+        }
+      ],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 2;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "supported-hint": {
+    "exitCode": 2,
+    "stderr": "error: supported-hint.yml:2: rules[0] (rule `playwright-coverage`) has no target, so it never runs; this rule cannot be targeted with `tests.vitest`; add `scope: repository` or `projects` or `tests.playwright`\n"
+  },
+  "two-entries": {
+    "exitCode": 2,
+    "stderr": "error: two-entries.yml:4: rules[1] (rule `unique-exports`) has no target, so it never runs; `include` only narrows a target; add `scope: repository` or `projects`\n"
+  },
+  "unread-disabled": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unread-dotnet": {
+    "exitCode": 2,
+    "stderr": "error: unread-dotnet.yml:5: rules[0] (rule `integration-test-no-mocks`) sets `tests.dotnet`, which this rule never reads, so it selects nothing; remove it\n"
+  },
+  "unread-playwright": {
+    "exitCode": 2,
+    "stderr": "error: unread-playwright.yml:5: rules[0] (rule `unique-exports`) sets `tests.playwright`, which this rule never reads, so it selects nothing; remove it\n"
+  },
+  "unread-react-traits": {
+    "exitCode": 2,
+    "stderr": "error: unread-react-traits.yml:7: rules[0] (rule `assert-no-fetch`) sets `tests.vitest`, which this rule never reads, so it selects nothing; remove it\n"
+  },
+  "unread-swift": {
+    "exitCode": 2,
+    "stderr": "error: unread-swift.yml:5: rules[0] (rule `integration-test-no-mocks`) sets `tests.swift`, which this rule never reads, so it selects nothing; remove it\n"
+  },
+  "unread-vitest": {
+    "exitCode": 2,
+    "stderr": "error: unread-vitest.yml:5: rules[0] (rule `unique-exports`) sets `tests.vitest`, which this rule never reads, so it selects nothing; remove it\n"
+  },
+  "unread-vitest-on-playwright-rule": {
+    "exitCode": 2,
+    "stderr": "error: unread-vitest-on-playwright-rule.yml:5: rules[0] (rule `playwright-unique-test-ids`) sets `tests.vitest`, which this rule never reads, so it selects nothing; remove it\n"
+  },
+  "unread-with-project": {
+    "exitCode": 2,
+    "stderr": "error: unread-with-project.yml:8: rules[0] (rule `unique-exports`) sets `tests.vitest`, which this rule never reads, so it selects nothing; remove it\n"
+  },
+  "unsupported-dotnet": {
+    "exitCode": 2,
+    "stderr": "error: unsupported-dotnet.yml:2: rules[0] (rule `unique-exports`) has no target, so it never runs; this rule cannot be targeted with `tests.dotnet` or `tests.swift`; add `scope: repository` or `projects`\n"
+  },
+  "unsupported-tests": {
+    "exitCode": 2,
+    "stderr": "error: unsupported-tests.yml:2: rules[0] (rule `unique-exports`) has no target, so it never runs; this rule cannot be targeted with `tests.vitest`; add `scope: repository` or `projects`\n"
+  }
+}

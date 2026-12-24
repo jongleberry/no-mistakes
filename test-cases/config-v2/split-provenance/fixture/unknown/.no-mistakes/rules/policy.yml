@@ -1,2 +1,3 @@
 - rule: unique-exports
   serverity: error
+  scope: repository

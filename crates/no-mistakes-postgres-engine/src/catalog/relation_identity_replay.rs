@@ -81,7 +81,7 @@ impl SchemaCatalog {
         let Some(table) = self.model_tables.get(&key) else {
             return false;
         };
-        !relation.columns.iter().any(|column| {
+        !relation.columns_known_to_replay().any(|(_, column)| {
             let replayed = super::from_state::convert_column(column, 0, self.schema.as_deref());
             match table.columns.iter().find(|row| row.name == column.name) {
                 None => true,

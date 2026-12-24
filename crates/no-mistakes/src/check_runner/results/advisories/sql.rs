@@ -5,6 +5,7 @@ use no_mistakes::codebase::check_facts::CheckFactMap;
 use no_mistakes::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
 use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::codebase::ts_source::{byte_offset_to_line, SourceStore};
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -66,9 +67,8 @@ fn finding(
     let line = facts
         .prepared_low_sql_display_line(root, verdict)
         .unwrap_or_else(|| {
-            sources
-                .read_path(&no_mistakes::config::resolve(root, verdict.file.as_ref()))
-                .ok()
+            let path = no_mistakes::config::resolve(root, verdict.file.as_ref());
+            reread_source(sources, &path)
                 .map(|source| byte_offset_to_line(&source, verdict.span.0 as usize) as usize)
                 .unwrap_or(1)
         });

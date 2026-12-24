@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import type { ZodString } from "zod/v3";
+import type { SchemaString } from "@fixture/schema/v3";
 
 test("typed", () => {
-  const schema: ZodString | undefined = undefined;
+  const schema: SchemaString | undefined = undefined;
   expect(schema).toBeUndefined();
 });

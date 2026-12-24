@@ -1,11 +1,15 @@
 rules:
   - rule: postgres-no-offset
     options: false
+    scope: repository
   - options: [one, two]
     rule: postgres-no-offset
+    scope: repository
   - rule: postgres-json-relation-ids
     options: null
+    scope: repository
   - options:
       schemaCatalogPath: schema.json
       keyColumnMap: {accountId: account_id, accountId: other_id}
     rule: postgres-json-relation-ids
+    scope: repository

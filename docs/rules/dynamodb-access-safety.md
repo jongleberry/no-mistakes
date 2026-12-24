@@ -129,7 +129,7 @@ opt-in rule on services and workers that use `@aws-sdk/client-dynamodb`,
 ## What it catches
 
 - Application `Scan` and scan paginator calls outside configured `allowScans` exceptions.
-- Unbounded paginator collections and cursor loops without an iteration cap or `Limit`.
+- Unbounded paginator collections and cursor loops without an iteration cap or `Limit`. In TypeScript and Rust, a counter of any name is a cap when every pass increments it and the loop compares it with a limit.
 - `LastEvaluatedKey` dropped on multi-item `Query`/`Scan` reads that omit an explicit single-page `Limit: 1` contract.
 - `ConsistentRead: true` on a Global Secondary Index, undeclared index names, and invalid `KeyConditionExpression` attributes when `schemaPath` or inline `schema` is provided.
 - Duplicate `(TableName, Key)` targets inside one `TransactWriteItems` or `TransactGetItems` call, and statically provable batches exceeding DynamoDB limits (`BatchGetItem` > 100, `BatchWriteItem` > 25, `Transact*` > 100).

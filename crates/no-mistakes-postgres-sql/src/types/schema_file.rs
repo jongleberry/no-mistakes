@@ -83,7 +83,10 @@ pub enum SqlUnreadColumnScope {
     AnyTable,
     /// Schema and name of a table; its descendants inherit the change.
     Table(Option<String>, String),
+    /// Can change a column's type or presence, but not which columns are generated.
     NoTable,
+    /// Changes nothing that the schema replay records, about columns or otherwise.
+    Nothing,
 }
 
 impl SqlUnanalyzableStatement {

@@ -171,8 +171,9 @@ rules:
 ## Fix
 
 - Replace `Scan` calls with `Query` against the table primary key or a secondary index, or document an administrative backfill under `allowScans`.
-- Cap paginator loops (`for` with explicit `maxPages` / `.take(n)`), or set an explicit `Limit: 1` for single-item lookups, or inspect and propagate `LastEvaluatedKey`.
 - In TypeScript, return the key or a value built from it: encoded (`encode(key)`, `JSON.stringify(key)`, a template literal, `+`, `await`), a method on such a result, a field of the key (`key?.id`), inside an object, array or spread (`...(key && { next })`), or as an argument of a call or `new` whose result is returned (`return reply.send({ items, cursor: key })`). The check does not read what the called function does with the key. `key ?? null` and `key || ""` count. A condition counts only when it tests the same key (`key`, `!key`, `key != null`, ...). A `const` that holds one response's key this way counts when it is returned, until one of its members is assigned or deleted. `if (key) { next = key; }` followed by the return of `next` counts. Logging the key, `Boolean(key)`, `!!key`, `typeof key`, a comparison and a function that only closes over the key do not count. `cursorOf(res)` and `{ ...res, Items: mapped }` are still reported: return `res.LastEvaluatedKey` by name.
+- Cap paginator loops (`for` with explicit `maxPages` / `.take(n)`, or a counter in a `while` loop), or set an explicit `Limit: 1` for single-item lookups, or inspect and propagate `LastEvaluatedKey`.
+- The counter of a TypeScript or Rust page loop can have any name. Write it once in the loop, as an increment that runs on every pass, and compare it with a number or a variable: `do { pagesRead += 1; } while (cursor && pagesRead < 5)`.
 - Retry only `UnprocessedKeys`/`UnprocessedItems` inside a bounded retry loop with exponential backoff/jitter (`sleep`, `setTimeout`, `backoff`).
 - Chunk static batch requests to fit within `BatchGetItem` (`<= 100`), `BatchWriteItem` (`<= 25`), and `Transact*` (`<= 100`) limits, and deduplicate `(TableName, Key)` targets within a single transaction.
 

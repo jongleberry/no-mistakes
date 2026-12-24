@@ -4,7 +4,8 @@ impl PreparedScope {
             .server
             .as_ref()
             .context("server analysis was not prepared")?;
-        let filters = server_filters(report_type, options);
+        let root = self.traversal.root();
+        let filters = server_filters(report_type, root, options);
         let key = canonical_filter_key(&filters)?;
         let traversal = matches!(report_type, "serverRouteEdges" | "serverRouteRelated")
             || self.server_traversal_keys.contains(&key);
@@ -19,7 +20,7 @@ impl PreparedScope {
         let report = report?;
         match report {
             CachedAnalysis::Plain(report) => {
-                render_server_report(report_type, options, prepared, &report, None, &filters)
+                render_server_report(report_type, options, root, prepared, &report, None, &filters)
             }
             CachedAnalysis::Indexed(indexed) => {
                 let traversal_report =
@@ -27,6 +28,7 @@ impl PreparedScope {
                 render_server_report(
                     report_type,
                     options,
+                    root,
                     prepared,
                     indexed.report(),
                     traversal_report.then_some(&indexed),
@@ -50,7 +52,7 @@ impl PreparedScope {
                     target,
                     &options.targets,
                     &include,
-                    &self.facts,
+                    self.domain_facts(),
                 );
             let usages = usages?;
             return Ok(json_raw_report(&usages));
@@ -61,7 +63,7 @@ impl PreparedScope {
                 self.traversal.root(),
                 self.traversal.config(),
                 &options.targets,
-                &self.facts,
+                self.domain_facts(),
             )
         })?;
         if report_type == "reactAnalyze" {
@@ -74,7 +76,7 @@ impl PreparedScope {
         let findings = no_mistakes::react_traits::run_check_with_prepared_facts(
             self.traversal.root(),
             &options.targets,
-            &self.facts,
+            self.domain_facts(),
             &prepared,
         );
         Ok(json_raw_report(&findings?))

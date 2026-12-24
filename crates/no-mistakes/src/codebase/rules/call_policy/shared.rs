@@ -2,13 +2,14 @@
 use super::root::{validate_root_options, Root};
 use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use crate::config::v2::schema::StringOrList;
-use anyhow::{Context, Result};
+use anyhow::Result;
+use no_mistakes_rule_kernel::validate_options::{invalid, option};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-struct RootOptions {
+pub(crate) struct RootOptions {
     roots: Vec<Root>,
     exclude_roots: Option<StringOrList>,
 }
@@ -25,19 +26,26 @@ pub(crate) struct SharedRoots<'a> {
     pub target_roots: &'a [PathBuf],
 }
 
-pub(crate) fn expand_roots(request: SharedRoots<'_>) -> Result<(Vec<NodeId>, Vec<PathBuf>)> {
+/// Decode and check root selectors, at configuration load and again when a rule runs.
+pub(crate) fn root_options(
+    rule: &str,
+    roots: Option<&serde_yaml::Value>,
+    exclude_roots: Option<&StringOrList>,
+) -> Result<RootOptions> {
     let mut mapping = serde_yaml::Mapping::new();
     let default_roots: serde_yaml::Value = serde_yaml::from_str("[{vitest: true}]")?;
-    mapping.insert(
-        "roots".into(),
-        request.roots.cloned().unwrap_or(default_roots),
-    );
-    if let Some(exclude) = request.exclude_roots {
+    mapping.insert("roots".into(), roots.cloned().unwrap_or(default_roots));
+    if let Some(exclude) = exclude_roots {
         mapping.insert("excludeRoots".into(), serde_yaml::to_value(exclude)?);
     }
     let options: RootOptions = serde_yaml::from_value(mapping.into())
-        .with_context(|| format!("{}: invalid roots", request.rule))?;
-    validate_root_options(&options.roots, options.exclude_roots.as_ref())?;
+        .map_err(|error| invalid(rule, option("roots"), format!("invalid roots: {error}")))?;
+    validate_root_options(rule, &options.roots, options.exclude_roots.as_ref())?;
+    Ok(options)
+}
+
+pub(crate) fn expand_roots(request: SharedRoots<'_>) -> Result<(Vec<NodeId>, Vec<PathBuf>)> {
+    let options = root_options(request.rule, request.roots, request.exclude_roots)?;
     super::roots::expand_with_files(super::roots::ExpandRequest {
         rule: request.rule,
         allow_sourceless: true,

@@ -2,7 +2,7 @@ use super::super::{family_scope::applies, CheckFactPlan};
 use crate::codebase::rules::nextjs_no_caching::{
     finish_visitor, prepare_visitor, NextjsCachingFinding, NextjsCachingVisitor,
 };
-use crate::codebase::storybook::StorybookFileFacts;
+use crate::codebase::storybook::{DynamicStoryImports, StorybookFileFacts};
 use crate::codebase::testing_analysis::dynamic_imports::{Collector, TestFacts};
 use oxc_ast::ast::Program;
 use oxc_ast_visit::Visit;
@@ -58,6 +58,7 @@ pub(super) fn collect_fused_check_program(
             crate::codebase::rules::nextjs_no_caching::low::Collector::new(path, source, program)
         }),
         storybook_ids: storybook.then(HashSet::new),
+        storybook_dynamic: storybook.then(DynamicStoryImports::default),
     };
     record_fused_work!(walk);
     visitor.visit_program(program);
@@ -66,7 +67,13 @@ pub(super) fn collect_fused_check_program(
         nextjs_caching: visitor.nextjs.map(finish_visitor),
         nextjs_caching_low: visitor.nextjs_low.map(|collector| collector.finish()),
         storybook: visitor.storybook_ids.map(|ids| {
-            crate::codebase::storybook::extract_program_with_references(source, program, &ids)
+            let mut facts =
+                crate::codebase::storybook::extract_program_with_references(source, program, &ids);
+            let dynamic = visitor.storybook_dynamic.unwrap_or_default();
+            facts
+                .used_runtime_imports
+                .extend(dynamic.finish(source, program, &ids));
+            facts
         }),
     }
 }
@@ -76,4 +83,5 @@ struct CheckProgramVisitor<'a> {
     nextjs: Option<NextjsCachingVisitor<'a>>,
     nextjs_low: Option<crate::codebase::rules::nextjs_no_caching::low::Collector<'a>>,
     storybook_ids: Option<HashSet<&'a str>>,
+    storybook_dynamic: Option<DynamicStoryImports>,
 }

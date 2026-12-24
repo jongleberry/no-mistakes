@@ -95,13 +95,12 @@ struct Matchers<'s> {
 impl<'a> Visit<'a> for Matchers<'_> {
     fn visit_object_expression(&mut self, object: &ObjectExpression<'a>) {
         let depth = self.root_dirs.len();
-        let written = object.properties.iter().filter_map(|property| match property {
+        let mut written = object.properties.iter().filter_map(|property| match property {
             ObjectPropertyKind::ObjectProperty(property) => Some(property),
             ObjectPropertyKind::MethodProperty(_) | ObjectPropertyKind::SpreadProperty(_) => None,
         });
         let root_dir = written
-            .filter(|property| property.key.static_name().is_some_and(|key| key == "rootDir"))
-            .last();
+            .rfind(|property| property.key.static_name().is_some_and(|key| key == "rootDir"));
         if let Some(property) = root_dir {
             self.root_dirs.push(match unwrap_ts_wrappers(&property.value) {
                 Expression::StringLiteral(literal) => literal.value.as_str().map(str::to_owned),

@@ -1,0 +1,9 @@
+version: 2
+baselineRatchet: baseline.jsonl
+rules:
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzableSql: fail

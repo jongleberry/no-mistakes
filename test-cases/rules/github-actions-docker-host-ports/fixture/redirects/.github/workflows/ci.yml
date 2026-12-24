@@ -1,0 +1,25 @@
+on: push
+jobs:
+  build:
+    runs-on: self-hosted
+    steps:
+      - run: docker run -d -p 8080:80 nginx
+      - run: docker run -d 2>&1 -p 8081:80 nginx
+      - run: docker run >run.log -p 8082:80 nginx
+      - run: docker run -d -p 8083:80 nginx > run.log 2>&1
+      - run: docker run -d > run.log -p 8084:80 nginx
+      - run: docker run -d &>run.log -p 8085:80 nginx
+      - run: docker run -d &>> run.log -p 8086:80 nginx
+      - run: docker run -i <<<seed -p 8087:80 nginx
+      - run: docker 2>/dev/null run -p 8088:80 nginx
+      - run: 2>&1 docker run -p 8089:80 nginx
+      - run: docker run -d -p 2>run.log 8090:80 nginx
+      - run: docker run -d >> "${{ runner.temp }}/run.log" -p 8091:80 nginx
+      - run: docker run -d > ${{ runner.temp }}/run.log -p 8092:80 nginx
+      - run: docker run -d > >(tee run.log) -p 8093:80 nginx
+      - run: docker run -d 2>&- -p 8094:80 nginx
+      - run: docker run -d > "$(mktemp)" -p 8095:80 nginx
+      - run: docker run -d < input.txt -p 8096:80 nginx
+      - run: docker run -d >| run.log -p 8097:80 nginx
+      - run: docker run -p 8098:80>run.log nginx
+      - run: bash -c 'docker run >run.log -p 8099:80 nginx'

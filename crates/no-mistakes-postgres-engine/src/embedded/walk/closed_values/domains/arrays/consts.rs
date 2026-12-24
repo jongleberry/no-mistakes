@@ -136,7 +136,7 @@ pub(super) fn scan_array_elements<'a>(
 }
 
 /// The variable declaration a top-level statement holds, exported or not.
-pub(super) fn declaration<'s, 'a>(
+pub(in super::super) fn declaration<'s, 'a>(
     statement: &'s super::Statement<'a>,
 ) -> Option<&'s oxc_ast::ast::VariableDeclaration<'a>> {
     match statement {

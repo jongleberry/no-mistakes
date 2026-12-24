@@ -1,5 +1,6 @@
 //! Lowers a top-level helper's AST to a [`Program`].
 
+mod columns;
 mod compound;
 mod expr;
 mod params;
@@ -100,5 +101,10 @@ impl Program {
     /// Whether any reachable-looking node can contribute SQL text.
     pub(crate) fn contributes_sql(&self) -> bool {
         self.body.iter().any(stmt::contributes_sql)
+    }
+
+    /// Whether the helper returns a list joined into text.
+    pub(crate) fn returns_join(&self) -> bool {
+        !self.params.iter().any(|param| param.builder) && columns::returned(&self.body)
     }
 }

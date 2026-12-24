@@ -9,6 +9,7 @@
 mod alias;
 mod bind;
 mod call;
+mod columns;
 mod expr;
 mod forms;
 mod loops;
@@ -92,6 +93,7 @@ pub(super) struct Machine<'a> {
     pub(super) callees: &'a mut dyn Callees,
     pub(super) params: Vec<String>,
     pub(super) joins: &'a crate::fx::FxHashMap<(u32, u32), String>,
+    pub(super) lists: &'a super::Lists,
     /// A value that is not known may be SQL whatever its declaration says.
     pub(super) strict: bool,
 }
@@ -122,6 +124,7 @@ pub fn run<'a>(
         callees,
         params: bind::names(program),
         joins: &program.joins,
+        lists: &program.lists,
         strict,
     };
     let (path, builders) = machine.bind_arguments(program, args)?;

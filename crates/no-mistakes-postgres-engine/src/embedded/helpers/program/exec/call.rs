@@ -107,7 +107,10 @@ impl Machine<'_> {
         }
         let exprs: Vec<&Expr> = args.iter().collect();
         let mut out = Vec::new();
-        for (mut path, values) in self.eval_all(&exprs, path)? {
+        for (mut path, mut values) in self.eval_all(&exprs, path)? {
+            for (value, expr) in values.iter_mut().zip(args) {
+                self.name_list(expr, value, &path);
+            }
             if repeats_builder(&values, &path) {
                 return None;
             }

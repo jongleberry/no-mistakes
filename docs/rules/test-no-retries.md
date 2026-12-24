@@ -60,6 +60,12 @@ setting with an unknown count. If it cannot establish whether a receiver
 is a Playwright test, the report can mark the analysis incomplete.
 Reruns inside external scripts can escape detection.
 
+A config that chooses between settings, such as retries in CI and none locally,
+is judged once for each branch. Retries in one branch hide a flaky test there,
+so another branch without them does not excuse the config. The
+[saved example](../../test-cases/rules/test-no-retries/fixture/choices) shows
+the forms.
+
 A settings file that cannot be read as UTF-8 also marks the analysis
 incomplete, because its retries are unknown. A file-level disable comment still
 counts there, so one Latin-1 byte does not undo an exception already accepted.

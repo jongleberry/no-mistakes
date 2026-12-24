@@ -1,0 +1,28 @@
+tests:
+  playwright:
+    configs:
+      - playwright/base-then-choice.config.ts
+      - playwright/base-then-choice-clean.config.ts
+      - playwright/choice.config.ts
+      - playwright/choice-clean.config.ts
+      - playwright/many-choices.config.ts
+      - playwright/nested-choices.config.ts
+      - playwright/projects.config.ts
+  vitest:
+    configs:
+      - vitest/base-then-choice.config.ts
+      - vitest/base-then-choice-clean.config.ts
+      - vitest/default-function.config.ts
+      - vitest/default-function-clean.config.ts
+      - vitest/many-choices.config.ts
+      - vitest/many-choices-clean.config.ts
+      - vitest/returns-ci-first.config.ts
+      - vitest/returns-ci-last.config.ts
+      - vitest/returns-clean.config.ts
+      - vitest/same-condition-clean.config.ts
+      - vitest/ternary-ci-first.config.ts
+rules:
+  - rule: test-no-retries
+    scope: repository
+  - rule: playwright-no-serial
+    scope: repository

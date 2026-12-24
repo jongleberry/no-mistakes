@@ -846,15 +846,14 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 - [`test-no-retries`](rules/test-no-retries.md) now reads a Vitest `retry`
   written through `each`, `for`, `skipIf`, `runIf`, `extend`, `suite` or a local
   constant, in `mergeConfig` layers, and in every object a configuration
-  callback returns: a concise body or a `return` in a block, in an arrow or a
-  function callback, including a returned `mergeConfig` or `defineConfig` and a
-  conditional choice between two configs. A branch that sets no retry stays
-  quiet. It and
+  callback returns, also from `export default function`. It and
   [`playwright-no-serial`](rules/playwright-no-serial.md) read every
   `defineConfig` argument, so a setting in a later one is reported and a later
-  reset is quiet. The
-  [saved example](../test-cases/rules/test-no-retries/fixture/layers)
-  shows these forms.
+  reset is quiet. Both also read a conditional between two configs, in Vitest
+  and Playwright, and judge each branch: a retry or a serial setting in one
+  branch is reported even when the other branch clears it. Saved examples show
+  the [layers](../test-cases/rules/test-no-retries/fixture/layers) and the
+  [choices](../test-cases/rules/test-no-retries/fixture/choices).
 - [`test-no-live-repository-scan`](rules/test-no-live-repository-scan.md) can
   report more:
   - Rust: `glob`, `glob_with`, `read_dir`, `fs` and `WalkDir` under a name that

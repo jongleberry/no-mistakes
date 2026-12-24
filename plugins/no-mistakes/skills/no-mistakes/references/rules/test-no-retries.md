@@ -94,16 +94,23 @@ and `//` in TypeScript or JavaScript.
 
 The rule reads configuration objects exported directly or via a local
 constant, every argument of `defineConfig` and Vitest's `mergeConfig`, and the
-object a configuration callback returns, in an arrow or a function callback,
-whether its body is concise or a block with a `return`, including a returned
-`mergeConfig` or `defineConfig` and a conditional choice between two configs. As in the
+object a Vitest configuration callback returns: an arrow or a function, also
+`export default function`, with a concise body or a `return` in a block. A
+function that is declared separately and passed by name is not read. As in the
 runner, a later argument wins, so a later `retries: 0` clears an earlier count,
 and Playwright projects with the same name are one project. An argument that the
 rule cannot read, such as an imported base, is skipped, so its settings need a
-separate review. Every return of a callback is read as a configuration of its
-own; a branch that sets no retry stays quiet. When branches set different retry
-counts, the last branch in source order wins, as the layers model cannot express
-alternatives. The rule reports a recognized retry setting whose count it cannot verify.
+separate review.
+
+A conditional between two configs, and each `return` of a callback, is a choice.
+The rule judges every configuration that the choices combine to, and reports a
+retry that applies in at least one of them. Set `retry: 0` in every branch, or
+in a later argument, to clear it. Branches of the same condition are combined
+only with each other. When the choices combine to more than 64 configurations,
+the rule reports a count above the cap that no later argument always replaces as
+an unverified retry count: use fewer conditions, or put the count in the last
+argument. The rule also reports a recognized retry setting whose count it cannot verify.
+
 Set `options.files` for modules that return literal Playwright configuration,
 such as `config/browser-options.ts` when the config calls
 `defineConfig(createBrowserOptions())`. Findings point to the returned

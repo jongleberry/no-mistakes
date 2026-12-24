@@ -73,7 +73,11 @@ The rule reads configuration objects exported directly or via a local
 constant, and every argument of `defineConfig`. As in Playwright, a later
 argument wins, and projects with the same name are one project. An argument that
 the rule cannot read, such as an imported base, is skipped, so its settings need
-a separate review. The rule also reads statically identifiable calls to Playwright's `test`. Local imports, re-exports, static `test.extend()` chains, repository-local
+a separate review. A conditional between two configs is a choice: the rule
+reports a serial setting that applies in at least one branch, so clear it in
+every branch or in a later argument. When the choices combine to more than 64
+configurations, it reports each serial setting that no later argument always
+replaces as unverified. The rule also reads statically identifiable calls to Playwright's `test`. Local imports, re-exports, static `test.extend()` chains, repository-local
 wrapper functions that return their argument or its `.extend(...)` result, and
 repository-local factory functions that return Playwright's `test` or its
 `.extend(...)` result can identify that binding. Set `tests.playwright.configs` for custom config names.

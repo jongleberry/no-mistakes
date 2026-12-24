@@ -634,6 +634,33 @@ findings are held back. See the
   entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
   is now reported as an advisory too, and fails the check with
   `reportUnusedAllowEntries: report`.
+- [Queue checks](cli/queues-check.md) now see a BullMQ queue that a class
+  holds in a field, as in `this.queue.add("send", {})`. They also read a worker
+  declared as a class: `extends Worker` and a NestJS `@Processor`. A `const` or
+  field that holds a default import or a namespace member of a queue module is
+  followed too.
+  An `unmatched-producer` for a job that such a worker class handles goes away.
+  In a file with a `new bullmq.Worker(...)` on a namespace import, the jobs a
+  named processor handles now belong to the right worker. Wrong `unmatched-*`
+  findings on that file go away, and a missing worker can be reported.
+  `queues check` and `check` can exit 1 where they previously exited 0, with no
+  new configuration: `unmatched-producer`, `invalid-job-id`, `debounce-ttl`,
+  `mixed-priority`, `queue-cycle`, `self-dedup-enqueue` and
+  `shared-queue-rate-limit` can now appear. `unmatched-producer` also appears
+  for a job name that a class's `process` method does not dispatch. An
+  `unmatched-worker` finding can turn into
+  `unmatched-worker-unresolved-producers`. Class workers, and workers whose
+  queue only a class field declares, are not judged as unused. `queues edges` and
+  the `queues` report lists can now contain worker classes. `tests plan` and
+  `dependents` do not follow them yet.
+  With their configuration, `unbounded-job-retention`, `missing-job-option` and
+  `single-flight-ordering` can also fail for these queues, and
+  `job-state-as-record` adds advisories. `defaultJobOptions` is checked
+  wherever a queue is constructed.
+  When you upgrade, add the missing worker for a reported job that really has
+  none. If only a test enqueues it, declare that file in a `tests.*` scope. For
+  a retention or required-option finding, set the key on the call or in the
+  queue's `defaultJobOptions`.
 - Test globs with a leading `./` now match. A rule limited to a runner project
   whose `include` starts with `./` judged no files, and can now report.
   In the

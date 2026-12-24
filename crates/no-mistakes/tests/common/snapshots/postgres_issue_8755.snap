@@ -3508,5 +3508,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "helpers": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "helpers/callers.mts",
+          "line": 42,
+          "message": "helpers/callers.mts:42: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await claimUntyped(mine, query)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helpers/callers.mts",
+          "line": 47,
+          "message": "helpers/callers.mts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await maybeEmptyUntyped(mine, query)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helpers/jobs.mts",
+          "line": 16,
+          "message": "helpers/jobs.mts:16: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(`SELECT id FROM jobs ${where} FOR UPDATE`, [mine])",
+          "target": "for-update"
+        },
+        {
+          "file": "helpers/jobs.mts",
+          "line": 22,
+          "message": "helpers/jobs.mts:22: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(`UPDATE jobs SET seen = true WHERE ${filters.join(' AND ')}`, [mine])",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "sqlVerdicts": [],
+      "warnings": []
+    }
   }
 }

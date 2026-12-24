@@ -9,6 +9,7 @@ fn postgres_issue_8755_check_json_snapshot() {
         &[
             ("fixture", root.clone(), root.join("config.yml")),
             ("exclude", root.clone(), root.join("exclude.yml")),
+            ("helpers", root.clone(), root.join("helpers.yml")),
         ],
         &[],
         &["--include-sql-verdicts"],

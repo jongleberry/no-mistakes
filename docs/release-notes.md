@@ -148,6 +148,8 @@ With no change to the repository's configuration:
 - With `testPlan.unresolvedConfig: error`, `tests plan vitest` and
   `impacted-checks` can start to fail, whatever files changed. With the default
   `warn` they add a `test-config-fallback` warning and set `fallback_triggered`.
+- `tests plan vitest` can select more tests: when a part of a config that can add
+  tests is not read, the tests that Vitest's default `include` matches stay planned.
 
 Write the config in one of the
 [forms that are read](../plugins/no-mistakes/skills/no-mistakes/references/tests.md#vitest-config-forms).

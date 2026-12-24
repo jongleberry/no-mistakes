@@ -1484,14 +1484,43 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
     "changed_files": [
       "backend/good.mock.test.mts"
     ],
-    "unaccounted_changed_files": [
-      "backend/good.mock.test.mts"
+    "selected_tests": [
+      {
+        "test_file": "backend/good.mock.test.mts",
+        "confidence": "high",
+        "reasons": [
+          {
+            "changed_file": "backend/good.mock.test.mts",
+            "path": [
+              "backend/good.mock.test.mts"
+            ],
+            "via": [
+              "self"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "vitest",
+            "config": "vitest.config.mts",
+            "base_command": [
+              "vitest"
+            ],
+            "runner_args": [
+              "--config",
+              "vitest.config.mts",
+              "backend/good.mock.test.mts"
+            ]
+          }
+        ]
+      }
     ],
-    "selected_tests": [],
     "groups": [
       {
         "type": "direct",
-        "selected": [],
+        "selected": [
+          "backend/good.mock.test.mts"
+        ],
         "remaining": 1,
         "limit": null
       },
@@ -1512,6 +1541,22 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
     ],
     "fallback_triggered": true,
     "fallback_reason": "Vitest projects could not be resolved statically",
+    "execution_targets": [
+      {
+        "runner": "vitest",
+        "config": "vitest.config.mts",
+        "base_command": [
+          "vitest"
+        ],
+        "runner_args": [
+          "--config",
+          "vitest.config.mts"
+        ],
+        "test_files": [
+          "backend/good.mock.test.mts"
+        ]
+      }
+    ],
     "inventory": {
       "scope": "projects",
       "total_files": 5,
@@ -1556,6 +1601,18 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
           {
             "runner": "vitest",
             "config": "vitest.config.mts",
+            "base_command": [
+              "vitest"
+            ],
+            "runner_args": [
+              "--config",
+              "vitest.config.mts",
+              "backend/good.test.mts"
+            ]
+          },
+          {
+            "runner": "vitest",
+            "config": "vitest.config.mts",
             "project": "plain",
             "base_command": [
               "vitest"
@@ -1577,13 +1634,13 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
         "selected": [
           "backend/good.test.mts"
         ],
-        "remaining": 0,
+        "remaining": 1,
         "limit": null
       },
       {
         "type": "dependencies",
         "selected": [],
-        "remaining": 0,
+        "remaining": 1,
         "limit": null
       }
     ],
@@ -1598,6 +1655,20 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
     "fallback_triggered": true,
     "fallback_reason": "Vitest projects could not be resolved statically",
     "execution_targets": [
+      {
+        "runner": "vitest",
+        "config": "vitest.config.mts",
+        "base_command": [
+          "vitest"
+        ],
+        "runner_args": [
+          "--config",
+          "vitest.config.mts"
+        ],
+        "test_files": [
+          "backend/good.test.mts"
+        ]
+      },
       {
         "runner": "vitest",
         "config": "vitest.config.mts",

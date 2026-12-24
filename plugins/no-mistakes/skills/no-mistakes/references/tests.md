@@ -360,7 +360,8 @@ projects" with the config and line, and `check` lists the config under
   `base.include = [...]` when the config spreads `base`. Writes to fields that do not select tests, such as
   `config.test.reporters`, and `console` or `JSON` calls are fine. So are calls that
   only give a `const` its value, such as `configDefaults.exclude.concat([...])` or
-  an imported helper, but not `const count = include.push(...)`. So are
+  an imported helper, but not `const count = include.push(...)`, at the top level or
+  in a callback. So are
   statements that only use `process`, `__dirname`, `__filename`, Node's `path` and
   `url` modules, or a `const` string, number or path, such as
   `process.env.TZ = 'UTC'` or `dotenv.config({ path: path.resolve(__dirname, '.env') })`.
@@ -369,10 +370,15 @@ projects" with the config and line, and `check` lists the config under
   incomplete. Declare the constant in the config, or build the path from
   `__dirname`.
 
-The parts that were read still apply. When `include` or `root` is not read, a plan
+The parts that were read still apply, also the ones of a partly read `extends` base.
+When `include` or `root` is not read, a plan
 also keeps every test that Vitest's default `include` matches, so it can be too
-broad but does not lose those tests. Rules and integration suites judge only the
-patterns that were read, and none when `root` was not read. The exception is a plain
+broad but does not lose those tests. The same holds when a part that can add
+`include` patterns or projects is not read: an argument of `mergeConfig` in any
+position, a call around the config, a part of an `extends` base, or an entry of
+`projects` next to one that is read. Rules and integration suites judge only the
+patterns that were read, and none when `root` was not read, so a test that only the
+default `include` matches gets no finding. The exception is a plain
 object or `defineConfig(() => ({ ... }))`: with an unread `root` it is still judged as
 if the config's own folder were the root, and it is reported. A parameter in another field, such as `define`,
 `test.env` or `test.retry`, changes nothing, also inside an entry of `projects`.

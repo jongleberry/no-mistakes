@@ -33,34 +33,28 @@ pub(in crate::integration_tests::test_config::vitest) fn unread_config() -> Opti
     options
 }
 
-/// Without any entry that was read, the default patterns of the root find the tests.
-pub(in crate::integration_tests::test_config::vitest::project_arrays) fn keep_unread_files(
-    entries: &mut [Options],
+/// Next to an entry that was read, an unread entry of `projects` would lose its tests:
+/// only without any read entry do the default patterns of the root find them. A config
+/// file keeps the tests below its own folder, any other entry those of the root.
+pub(in crate::integration_tests::test_config::vitest::project_arrays) fn keep_unread_entries(
+    entries: &mut Vec<Options>,
 ) {
     if entries.iter().all(|entry| entry.unresolved_entry) {
         return;
     }
-    for entry in entries {
-        if entry.unresolved_entry && entry.standalone_config_path.is_some() {
+    let mut without_file = false;
+    for entry in entries.iter_mut().filter(|entry| entry.unresolved_entry) {
+        if entry.standalone_config_path.is_some() {
             entry.unresolved_entry = false;
             entry.proven_only = true;
             mark(entry);
+        } else {
+            without_file = true;
         }
     }
-}
-
-/// A config whose object is behind a merge, an import or a callback. Next to entries
-/// that were read, an unread entry of `projects` would lose its tests.
-pub(super) fn without_object(mut config: Config) -> Config {
-    config.options.proven_only = !config.plain_callback;
-    let entries = &mut config.projects.options;
-    let read = entries.iter().any(|entry| !entry.unresolved_entry);
-    // An unread config file keeps the tests below its own folder.
-    let unread = |entry: &Options| entry.unresolved_entry && entry.standalone_config_path.is_none();
-    if read && entries.iter().any(unread) {
+    if without_file {
         entries.push(unread_config());
     }
-    config
 }
 
 fn mark(options: &mut Options) {

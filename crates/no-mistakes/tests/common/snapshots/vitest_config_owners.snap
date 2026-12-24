@@ -491,34 +491,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "e2e/checkout.spec.ts",
-          "import": "../src/heavy",
-          "line": 6,
-          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "expect(await import('../src/heavy')).toBeDefined()",
-          "target": "src/heavy.ts"
-        },
-        {
-          "file": "src/heavy.test.ts",
-          "import": "./heavy",
-          "line": 4,
-          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
-          "target": "src/heavy.ts"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "test-no-unmocked-dynamic-imports"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -991,6 +964,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "forbidden-calls",
           "sourceLine": "await new Promise((resolve) => setTimeout(resolve, 10))",
           "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/heavy.test.ts",
+          "import": "./heavy",
+          "line": 4,
+          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
+          "target": "src/heavy.ts"
         }
       ],
       "skills": [

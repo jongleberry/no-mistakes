@@ -129,24 +129,39 @@ vitest.setup.ts: fallback=true
 ## projects
 src/heavy.ts: fallback=true
   --config vitest.projects.config.ts --project browser e2e/checkout.spec.ts
+  --config vitest.projects.config.ts --project client e2e/checkout.spec.ts
+  --config vitest.projects.config.ts --project unit e2e/checkout.spec.ts
   --config vitest.projects.config.ts --project client src/heavy.test.ts
+  --config vitest.projects.config.ts --project unit src/heavy.test.ts
   dynamic-import e2e/checkout.spec.ts:0
   test-config-fallback vitest.projects.config.ts:7
 client/src/cart.ts: fallback=true
   --config vitest.projects.config.ts --project client client/src/cart.test.ts
+  --config vitest.projects.config.ts --project unit client/src/cart.test.ts
   --config vitest.projects.config.ts --project browser e2e/checkout.spec.ts
+  --config vitest.projects.config.ts --project client e2e/checkout.spec.ts
+  --config vitest.projects.config.ts --project unit e2e/checkout.spec.ts
   test-config-fallback vitest.projects.config.ts:7
 packages/ui/src/label.ts: fallback=true
   --config vitest.projects.config.ts --project client packages/ui/src/label.test.ts
+  --config vitest.projects.config.ts --project unit packages/ui/src/label.test.ts
   test-config-fallback vitest.projects.config.ts:7
 vitest.setup.ts: fallback=true
   --config vitest.projects.config.ts --project client client/src/cart.test.ts
+  --config vitest.projects.config.ts --project unit client/src/cart.test.ts
   --config vitest.projects.config.ts --project client client/src/checkout.test.ts
+  --config vitest.projects.config.ts --project unit client/src/checkout.test.ts
   --config vitest.projects.config.ts --project browser e2e/checkout.spec.ts
+  --config vitest.projects.config.ts --project client e2e/checkout.spec.ts
+  --config vitest.projects.config.ts --project unit e2e/checkout.spec.ts
   --config vitest.projects.config.ts --project client packages/ui/src/label.test.ts
+  --config vitest.projects.config.ts --project unit packages/ui/src/label.test.ts
   --config vitest.projects.config.ts --project client src/assistant.test.ts
+  --config vitest.projects.config.ts --project unit src/assistant.test.ts
   --config vitest.projects.config.ts --project client src/heavy.test.ts
+  --config vitest.projects.config.ts --project unit src/heavy.test.ts
   --config vitest.projects.config.ts --project client src/reports.test.ts
+  --config vitest.projects.config.ts --project unit src/reports.test.ts
   test-config-fallback vitest.projects.config.ts:7
 ## root
 src/heavy.ts: fallback=true

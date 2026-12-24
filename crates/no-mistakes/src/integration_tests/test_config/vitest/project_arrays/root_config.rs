@@ -1,4 +1,4 @@
-use super::function_returns::finish_project_list;
+use super::function_returns::{finish_project_list, unresolved_entry};
 use super::{config_module, with_program_ctx, Options};
 use crate::codebase::ts_resolver::ImportResolution;
 use anyhow::Result;
@@ -23,7 +23,11 @@ pub(in crate::integration_tests::test_config::vitest) fn root_config(
 ) -> Result<Option<RootConfig>> {
     with_program_ctx(program, source, path, resolver, |ctx| {
         let config = config_module::exported_config(program, ctx)?;
-        Ok(config.map(|config| {
+        Ok(config.map(|mut config| {
+            if config.partial && config.projects.explicit {
+                // The unread part can add projects to the ones that were read.
+                config.projects.options.push(unresolved_entry());
+            }
             let (projects, _, explicit_projects) = finish_project_list(config.projects);
             RootConfig {
                 options: config.options,

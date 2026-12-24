@@ -272,6 +272,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "extends-merge-package": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.extends-merge-package.config.ts",
+          "message": "vitest.extends-merge-package.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.extends-merge-package.config.ts",
+          "message": "vitest.extends-merge-package.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "extends-merge-spread": {
     "exitCode": 1,
     "report": {
@@ -294,23 +320,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -684,6 +694,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "function-package-wrapper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.function-package-wrapper.config.ts",
+          "message": "vitest.function-package-wrapper.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.function-package-wrapper.config.ts",
+          "message": "vitest.function-package-wrapper.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "function-test-env": {
     "exitCode": 1,
     "report": {
@@ -846,6 +882,160 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "initializer": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other/orphan.test.ts",
+          "line": 1,
+          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "initializer-helper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.initializer-helper.config.ts",
+          "message": "vitest.initializer-helper.config.ts:9: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.initializer-helper.config.ts",
+          "message": "vitest.initializer-helper.config.ts:9: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other/orphan.test.ts",
+          "line": 1,
+          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "initializer-push": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.initializer-push.config.ts",
+          "message": "vitest.initializer-push.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.initializer-push.config.ts",
+          "message": "vitest.initializer-push.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other/orphan.test.ts",
+          "line": 1,
+          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "initializer-push-exported": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.initializer-push-exported.config.ts",
+          "message": "vitest.initializer-push-exported.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.initializer-push-exported.config.ts",
+          "message": "vitest.initializer-push-exported.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other/orphan.test.ts",
+          "line": 1,
+          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "merge-arrays": {
     "exitCode": 1,
     "report": {
@@ -896,23 +1086,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -1172,23 +1346,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -1214,23 +1372,85 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "merge-package-include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
         {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.merge-package-include.config.ts",
+          "message": "vitest.merge-package-include.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.merge-package-include.config.ts",
+          "message": "vitest.merge-package-include.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
         }
       ],
-      "skills": [
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "merge-package-last": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
         {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.merge-package-last.config.ts",
+          "message": "vitest.merge-package-last.config.ts:8: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.merge-package-last.config.ts",
+          "message": "vitest.merge-package-last.config.ts:8: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
         }
       ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "merge-package-projects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.merge-package-projects.config.ts",
+          "message": "vitest.merge-package-projects.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.merge-package-projects.config.ts",
+          "message": "vitest.merge-package-projects.config.ts:5: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -1256,23 +1476,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -1354,23 +1558,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -1396,23 +1584,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -1438,23 +1610,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -1480,23 +1636,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "merge-spread-include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
         {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.merge-spread-include.config.ts",
+          "message": "vitest.merge-spread-include.config.ts:8: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.merge-spread-include.config.ts",
+          "message": "vitest.merge-spread-include.config.ts:8: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
         }
       ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -1652,23 +1818,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "projects-entry-next-to-read": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
         {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.projects-entry-next-to-read.config.ts",
+          "message": "vitest.projects-entry-next-to-read.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.projects-entry-next-to-read.config.ts",
+          "message": "vitest.projects-entry-next-to-read.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
         }
       ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -1734,13 +1910,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
-        },
-        {
           "file": "src/heavy.test.ts",
           "import": "./heavy",
           "line": 4,
@@ -1754,8 +1923,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "name": "testing-rules",
           "rules": [
-            "test-no-unmocked-dynamic-imports",
-            "vitest-project-mapping"
+            "test-no-unmocked-dynamic-imports"
           ]
         }
       ],
@@ -1785,13 +1953,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
-        },
         {
           "file": "src/heavy.test.ts",
           "import": "./heavy",
@@ -1952,25 +2113,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "projects-package-entry": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
         {
-          "file": "src/heavy.test.ts",
-          "import": "./heavy",
-          "line": 4,
-          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
-          "target": "src/heavy.ts"
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.projects-package-entry.config.ts",
+          "message": "vitest.projects-package-entry.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.projects-package-entry.config.ts",
+          "message": "vitest.projects-package-entry.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
         }
       ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "test-no-unmocked-dynamic-imports"
-          ]
-        }
-      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -1996,23 +2165,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -2040,12 +2193,49 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
+          "file": "src/heavy.test.ts",
+          "import": "./heavy",
+          "line": 4,
+          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
+          "target": "src/heavy.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "projects-wrapper-named": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.projects-wrapper-named.config.ts",
+          "message": "vitest.projects-wrapper-named.config.ts:12: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
         },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.projects-wrapper-named.config.ts",
+          "message": "vitest.projects-wrapper-named.config.ts:12: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "src/heavy.test.ts",
           "import": "./heavy",
@@ -2060,8 +2250,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "name": "testing-rules",
           "rules": [
-            "test-no-unmocked-dynamic-imports",
-            "vitest-project-mapping"
+            "test-no-unmocked-dynamic-imports"
           ]
         }
       ],
@@ -2572,25 +2761,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/heavy.test.ts",
-          "import": "./heavy",
-          "line": 4,
-          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
-          "target": "src/heavy.ts"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "test-no-unmocked-dynamic-imports"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -2618,13 +2789,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
-        },
-        {
           "file": "src/heavy.test.ts",
           "import": "./heavy",
           "line": 4,
@@ -2638,8 +2802,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "name": "testing-rules",
           "rules": [
-            "test-no-unmocked-dynamic-imports",
-            "vitest-project-mapping"
+            "test-no-unmocked-dynamic-imports"
           ]
         }
       ],
@@ -2670,13 +2833,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
-        },
-        {
           "file": "src/heavy.test.ts",
           "import": "./heavy",
           "line": 4,
@@ -2690,8 +2846,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "name": "testing-rules",
           "rules": [
-            "test-no-unmocked-dynamic-imports",
-            "vitest-project-mapping"
+            "test-no-unmocked-dynamic-imports"
           ]
         }
       ],

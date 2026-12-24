@@ -19,13 +19,13 @@ pub(super) fn is_incomplete(project: &Options) -> bool {
         || project.misses_tests()
 }
 
-/// Drops the entries that were not read and tells whether every entry was. A config
-/// file among them stays as a possible project when another entry was read.
+/// Drops the entries that were not read and tells whether every entry was. When another
+/// entry was read, a possible project stands in for them.
 pub(in crate::integration_tests::test_config::vitest) fn finish_project_options(
     mut options: Vec<Options>,
 ) -> (Vec<Options>, bool) {
     let complete = !options.iter().any(is_incomplete);
-    super::config_module::keep_unread_files(&mut options);
+    super::config_module::keep_unread_entries(&mut options);
     options.retain(|option| !option.unresolved_entry);
     (options, complete)
 }

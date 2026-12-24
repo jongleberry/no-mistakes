@@ -58,15 +58,15 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
         .and_then(|options| options),
     };
     ctx.seen.remove(&path);
-    // A base that is only partly read keeps the conservative setup fallback.
-    let readable = inherited?.filter(|config| config.read && !config.partial);
-    let Some(inherited) = readable.map(|config| config.options) else {
-        add_config_extends_provenance(options, &path, candidates.clone(), ctx);
+    let inherited = inherited?;
+    add_config_extends_provenance(options, &path, candidates.clone(), ctx);
+    // The unread part of a base can have setup files, so it keeps the setup fallback.
+    if inherited.as_ref().is_none_or(|config| config.partial) {
         add_unresolved_config_extends(options, specifier, candidates, ctx);
-        return Ok(());
-    };
-    add_config_extends_provenance(options, &path, candidates, ctx);
-    merge_inherited_options(options, inherited, &path);
+    }
+    if let Some(inherited) = inherited {
+        merge_inherited_options(options, inherited.options, &path);
+    }
     Ok(())
 }
 
@@ -85,8 +85,10 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
     }
     if options.include.is_none() {
         options.include = inherited.include;
-        options.unread_include = inherited.unread_include;
+        options.proven_only |= inherited.proven_only;
     }
+    // Vite joins the lists, so the project's own `include` does not settle it.
+    options.unread_include |= inherited.unread_include;
     options.exclude = combine_excludes(inherited.exclude, options.exclude.take());
     if !options.setup_files_cleared {
         options.setup_files =

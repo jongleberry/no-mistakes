@@ -20,7 +20,7 @@ pub(super) use entry::project_entry;
 use objects::spread_keys::selects_tests;
 pub(super) use parts::Config;
 use parts::{obscure_deadlines, read_object};
-pub(super) use possible::keep_unread_files;
+pub(super) use possible::keep_unread_entries;
 pub(in crate::integration_tests::test_config::vitest) use possible::unread_config;
 
 /// What the runner accepts at one place in the config.
@@ -61,8 +61,11 @@ pub(super) fn exported_config(
         (Some(unread), Some(object)) if !unread.read && !is_vitest_project_array_path(ctx.path) => {
             possible::from_preset(unread, object, scope, ctx).map(Some)
         }
-        // Without an object, only the default patterns can find the tests of an unread entry.
-        (Some(config), None) => Ok(Some(possible::without_object(config))),
+        // A config whose object is behind a merge, an import or a callback.
+        (Some(mut config), None) => {
+            config.options.proven_only = !config.plain_callback;
+            Ok(Some(config))
+        }
         (config, _) => Ok(config),
     }
 }
@@ -169,7 +172,7 @@ fn read_call(
             // The call can add a base, which a part of a config must not hide.
             let adds = want == Want::Object || calls::runs_repository_code(&call.callee, ctx);
             if adds && config.read {
-                config.mark_incomplete(expression.span().start);
+                config.mark_partial(expression.span().start);
             }
             return Ok(config);
         }

@@ -4,7 +4,7 @@ use super::Ctx;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 
-const NODE_NAMES: &[&str] = &["process", "__dirname", "__filename"];
+const NODE_NAMES: &[&str] = &["process", "require", "__dirname", "__filename"];
 
 /// Whether giving this name to a call, or writing to it, changes no config field.
 pub(super) fn is_constant(name: &str, ctx: &Ctx<'_, '_>) -> bool {

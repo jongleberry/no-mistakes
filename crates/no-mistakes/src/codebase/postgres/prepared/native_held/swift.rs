@@ -5,6 +5,7 @@ use tree_sitter::{Node, Parser};
 
 mod control;
 mod do_stmt;
+mod driver;
 mod error_names;
 mod exprs;
 mod helpers;
@@ -78,9 +79,6 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     let tree = parser
         .parse(source, None)
         .ok_or_else(|| "Could not parse Swift source".to_owned())?;
-    if tree.root_node().has_error() {
-        return Err("Could not parse Swift source".to_owned());
-    }
     let mut imports = BTreeSet::new();
     let mut fn_nodes = Vec::new();
     let mut top_items = Vec::new();
@@ -92,6 +90,14 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
         &mut top_items,
         &mut fn_nodes,
     );
+    let imports_driver = imports.iter().any(|name| driver::is_driver(name));
+    if tree.root_node().has_error() {
+        return if imports_driver {
+            Err("Could not parse Swift source".to_owned())
+        } else {
+            Ok(ModuleIr::default())
+        };
+    }
     fn_nodes.sort_by_key(|(n, _)| n.start_byte());
     let error_names = error_names::collect(tree.root_node(), source.as_bytes());
     let mut init_ctx = SwiftCtx::new(source.as_bytes(), &imports, &error_names);
@@ -111,7 +117,11 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
             funcs.push(func);
         }
     }
-    Ok(ModuleIr { init, funcs })
+    Ok(ModuleIr {
+        imports_driver,
+        init,
+        funcs,
+    })
 }
 
 fn extract_func(

@@ -57,7 +57,10 @@ fn argument_kinds_are_recorded_for_the_projection() {
     let facts = extract("pending.ts");
     let args = |index| pending_for(&facts, index).map(|pending| pending.sites[0].1.args.clone());
     assert_eq!(args(3), Some(vec![SiteArg::Scalar]));
-    assert_eq!(args(5), Some(vec![SiteArg::Builder, SiteArg::Scalar]));
+    let lent = args(5).expect("pending");
+    assert!(
+        matches!(&lent[..], [SiteArg::Fragment(sql), SiteArg::Scalar] if sql.0.sql == "SELECT 1 FROM p WHERE true")
+    );
     let template = pending_for(&facts, 5)
         .and_then(|pending| {
             pending.template.sql_text.clone().or_else(|| {

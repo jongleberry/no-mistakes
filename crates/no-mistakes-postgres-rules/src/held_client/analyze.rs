@@ -11,7 +11,7 @@ use super::local_sites_guards::Effect;
 use super::mappers::Holder;
 use super::model::{CallTarget, FileId, ProjectProjection};
 use super::options::CompiledOptions;
-use super::pools::{ExprResolution, PoolResolver};
+use super::pools::PoolResolver;
 use super::summaries::SummaryIndex;
 use super::{TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
 use no_mistakes_rule_kernel::allow_usage::AllowUsage;
@@ -53,6 +53,14 @@ pub(super) fn collect_findings(
             let (has_active_hold, held_pools) =
                 active_holds(site, &held_callbacks, &held_checkouts);
             if !has_active_hold || is_factory_client_call(site, &held_checkouts) {
+                continue;
+            }
+            // A configured helper's callers already hold their callbacks, so its own
+            // typed pool would report the same calls a second time.
+            if helpers.runs_own_callback(project, file_id, site)
+                && !held_pools.is_empty()
+                && held_pools.iter().all(|&pool| pools.is_typed_pool(pool))
+            {
                 continue;
             }
             let callback_hold = site.caller_id.and_then(|id| held_callbacks.get(&id));
@@ -99,8 +107,7 @@ pub(super) fn collect_findings(
                 let passes_held = summary.queried_params.iter().any(|&param_idx| {
                     site.spread_at.is_none_or(|spread| param_idx < spread)
                         && site.arguments.get(param_idx).is_some_and(|arg| {
-                            pools.resolve_expr(file_id, site.caller_id, arg)
-                                == ExprResolution::Pool(held_pool)
+                            pools.held_pool(file_id, site.caller_id, arg) == Some(held_pool)
                         })
                 });
                 if passes_held {

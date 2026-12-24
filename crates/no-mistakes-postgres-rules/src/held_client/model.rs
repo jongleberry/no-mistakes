@@ -106,6 +106,16 @@ pub struct ParamDecl {
     pub name: String,
 }
 
+/// A parameter annotated with a type name, such as `db: Pool` or `db: pg.Pool`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TypedParameter {
+    pub scope: usize,
+    pub name: String,
+    pub type_name: String,
+    /// The function writes the name, so it no longer names one pool.
+    pub reassigned: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocalAlias {
     pub scope: usize,
@@ -159,6 +169,9 @@ pub struct FileProjection {
     pub closure_guards: Vec<ClosureGuard>,
     pub parameters: Vec<ParamDecl>,
     pub local_aliases: Vec<LocalAlias>,
+    pub typed_parameters: Vec<TypedParameter>,
+    /// `import type` bindings. They have no value, so `imports` does not hold them.
+    pub type_imports: FxHashMap<String, ImportBinding>,
     pub reassigned: FxHashSet<u32>,
     pub generator_callables: FxHashSet<u32>,
     pub detached_results: FxHashSet<(u32, u32)>,

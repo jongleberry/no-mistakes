@@ -68,3 +68,15 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
         with:
           driver-opts: image=${{ format('{0},}}', env.BUILDKIT_IMAGE) }},network=host
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: ${{ inputs.driver }}
+          driver-opts: image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          append: |
+            - name: arm
+            - name: named
+              driver-opts:
+                - image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+            - name: ppc
+              driver-opts:
+                - network=host

@@ -1,8 +1,8 @@
 use super::super::options::CompiledOptions;
 use super::super::policy::{evaluate_image, finding};
 use crate::yaml_images::{
-    YamlImageRef, BUILDKIT_DEFAULT_IMAGE, BUILDX_APPEND, BUILDX_APPEND_DEFAULT, BUILDX_DEFAULT,
-    BUILDX_DRIVER, BUILDX_OPTS,
+    YamlImageRef, BUILDKIT_DEFAULT_IMAGE, BUILDX_APPEND, BUILDX_APPEND_DEFAULT,
+    BUILDX_APPEND_DRIVER, BUILDX_DEFAULT, BUILDX_DRIVER, BUILDX_OPTS,
 };
 use no_mistakes_rule_kernel::allow_usage::AuditContext;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
@@ -30,11 +30,16 @@ pub(super) fn evaluate_workflow_image(
         // An exactly allowed expression is left to `evaluate_image`, which
         // records that the entry is used.
         Some(driver)
-            if item.key == BUILDX_DRIVER
+            if [BUILDX_DRIVER, BUILDX_APPEND_DRIVER].contains(&item.key)
                 && !opts.allowed_expressions.iter().any(|entry| entry == driver) =>
         {
+            let place = if item.key == BUILDX_DRIVER {
+                "in `driver-opts`"
+            } else {
+                "in the `driver-opts` of the appended node"
+            };
             format!(
-                "`driver` of `docker/setup-buildx-action` is `{driver}`, outside `allowedExpressions`; cannot verify whether the default BuildKit image `{BUILDKIT_DEFAULT_IMAGE}` is pulled; name the image with `image=` in `driver-opts`."
+                "`driver` of `docker/setup-buildx-action` is `{driver}`, outside `allowedExpressions`; cannot verify whether the default BuildKit image `{BUILDKIT_DEFAULT_IMAGE}` is pulled; name the image with `image=` {place}."
             )
         }
         Some(image) => {

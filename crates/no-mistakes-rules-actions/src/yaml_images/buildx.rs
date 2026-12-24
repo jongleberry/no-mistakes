@@ -17,6 +17,7 @@ pub const BUILDX_DEFAULT: &str = "buildx-default";
 pub const BUILDX_APPEND_DEFAULT: &str = "buildx-append-default";
 /// The image of this event is the `driver` expression, not an image.
 pub const BUILDX_DRIVER: &str = "buildx-driver";
+pub const BUILDX_APPEND_DRIVER: &str = "buildx-append-driver";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Driver {
@@ -118,13 +119,13 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
         }
         if input(BUILDX_APPEND).is_some() {
             let append_site = site(BUILDX_APPEND, &uses_site);
-            self.inspect_append(&append_site, driver);
+            self.inspect_append(&append_site, driver, driver_text);
         }
     }
 
     /// `append` is a YAML string listing further nodes, each with its own
     /// options; a node without `image=` runs the default image.
-    fn inspect_append(&mut self, site: &Site, driver: Driver) {
+    fn inspect_append(&mut self, site: &Site, driver: Driver, driver_text: &str) {
         let doc = self.document;
         let Some(text) = doc.scalar(site.node).map(str::trim) else {
             if doc.mapping(site.node).is_some() || doc.sequence(site.node).is_some() {
@@ -155,11 +156,13 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
                 _ => {}
             }
             self.emit_options(site, BUILDX_APPEND, &opts, driver, &mut part);
-            if opts.names_no_image()
-                && matches!(driver, Driver::DockerContainer | Driver::Kubernetes)
-            {
-                let image = driver.default_image(&opts);
-                self.emit_part(site, part, BUILDX_APPEND_DEFAULT, Some(image));
+            if opts.names_no_image() {
+                let (key, image) = match driver {
+                    Driver::NoImage => continue,
+                    Driver::Expression => (BUILDX_APPEND_DRIVER, driver_text),
+                    _ => (BUILDX_APPEND_DEFAULT, driver.default_image(&opts)),
+                };
+                self.emit_part(site, part, key, Some(image));
                 part += 1;
             }
         }

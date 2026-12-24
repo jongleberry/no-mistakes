@@ -260,6 +260,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "container-image-policy",
           "sourceLine": "driver-opts: image=${{ format('{0},}}', env.BUILDKIT_IMAGE) }},network=host",
           "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/buildx.yml",
+          "line": 75,
+          "message": ".github/workflows/buildx.yml:75: `driver` of `docker/setup-buildx-action` is `${{ inputs.driver }}`, outside `allowedExpressions`; cannot verify whether the default BuildKit image `moby/buildkit:buildx-stable-1` is pulled; name the image with `image=` in the `driver-opts` of the appended node.",
+          "rule": "container-image-policy",
+          "sourceLine": "append: |",
+          "target": "unanalyzable"
         }
       ],
       "skills": [

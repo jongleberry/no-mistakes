@@ -4,25 +4,29 @@ use super::helpers::Helpers;
 use super::literal_helpers::LiteralHelpers;
 use super::names::is_value_name;
 use super::parser::target_calls;
+use super::read::dependency_list;
 use super::references::is_dependency;
-use super::written::is_written_out;
+use super::written::{is_written_out, reads_dependencies};
 use std::collections::BTreeMap;
-use tree_sitter::Node;
+use tree_sitter::{Node, Tree};
 
-/// A place in a manifest that can add targets the reader does not see.
+/// A place in a manifest that can add targets or dependencies the reader does
+/// not see.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct ManifestGap {
     pub(crate) line: u32,
     pub(crate) message: String,
 }
 
-/// At most one gap for each line of `source`. `edits` turned it into `text`.
+/// At most one gap for each line of `source`. `edits` turned it into `text`,
+/// which has the syntax tree `tree`.
 pub(super) fn find_gaps(
     root: Node<'_>,
     source: &str,
     helpers: &Helpers<'_>,
     edits: &[Edit],
     text: &str,
+    tree: &Tree,
 ) -> Vec<ManifestGap> {
     let mut gaps = BTreeMap::new();
     let mut report = |offset: usize, message: String| {
@@ -58,14 +62,16 @@ pub(super) fn find_gaps(
         pending.extend(node.named_children(&mut cursor));
     }
     for call in target_calls(text) {
-        if literal_name(call.body).is_some() {
+        let is_named = literal_name(call.body).is_some();
+        let list = dependency_list(tree, text, call.body);
+        if is_named && list.is_none_or(|list| reads_dependencies(list, text)) {
             continue;
         }
         let Some(start) = original_offset(edits, call.start) else {
             continue;
         };
         if !in_helper(start) && !is_dependency(root, source, start) {
-            report(start, target_message());
+            report(start, target_message(is_named));
         }
     }
     let gap = |(line, message)| ManifestGap { line, message };
@@ -88,10 +94,16 @@ fn original_offset(edits: &[Edit], offset: usize) -> Option<usize> {
     Some(moved)
 }
 
-fn target_message() -> String {
-    "This target is left out because its name is not a string literal or a top-level `let` \
-     string constant. Write the name as a literal."
-        .to_string()
+fn target_message(is_named: bool) -> String {
+    let message = if is_named {
+        "Some dependencies of this target cannot be read, so a change in them does not select its \
+         tests. Write them in the `dependencies` list, with names that are string literals or \
+         top-level `let` string constants."
+    } else {
+        "This target is left out because its name is not a string literal or a top-level `let` \
+         string constant. Write the name as a literal."
+    };
+    message.to_string()
 }
 
 fn call_message(name: &str) -> String {

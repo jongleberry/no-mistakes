@@ -18,7 +18,8 @@ pub(crate) struct ExpandedManifest<'a> {
     pub(crate) text: Cow<'a, str>,
     /// The syntax tree of `text`.
     pub(crate) tree: Tree,
-    /// Places in the original source that can add targets the text does not show.
+    /// Places in the original source that can add targets or dependencies the
+    /// text does not show.
     pub(crate) gaps: Vec<ManifestGap>,
 }
 
@@ -52,11 +53,13 @@ pub(crate) fn expand_manifest(source: &str) -> ExpandedManifest<'_> {
     edits.sort_by_key(|edit| edit.range.start);
     let written = (!edits.is_empty()).then(|| apply(source, 0..source.len(), &edits));
     let text = written.map_or(Cow::Borrowed(source), Cow::Owned);
-    let gaps = find_gaps(root, source, &helpers, &edits, &text);
-    let tree = match &text {
-        Cow::Borrowed(_) => tree,
-        Cow::Owned(text) => parse_tree(text),
+    let written = match &text {
+        Cow::Borrowed(_) => None,
+        Cow::Owned(text) => Some(parse_tree(text)),
     };
+    let of_text = written.as_ref().unwrap_or(&tree);
+    let gaps = find_gaps(root, source, &helpers, &edits, &text, of_text);
+    let tree = written.unwrap_or(tree);
     ExpandedManifest { text, tree, gaps }
 }
 

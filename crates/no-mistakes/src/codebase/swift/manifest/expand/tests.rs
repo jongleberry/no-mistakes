@@ -14,6 +14,7 @@ const BLOCKS: &str = "swift-manifest-target-helpers/blocks";
 const CHOICES: &str = "swift-manifest-target-helpers/choices";
 const CONDITIONS: &str = "swift-manifest-target-helpers/conditions";
 const REFERENCES: &str = "swift-manifest-target-helpers/references";
+const DEPENDENCIES: &str = "swift-manifest-target-helpers/dependency-lists";
 const UNREAD_TYPES: &str = "swift-manifest-target-helpers/unread-types";
 
 fn root(case: &str) -> PathBuf {
@@ -177,6 +178,10 @@ fn unread_helper_forms_are_reported_with_their_line() {
         (70, r#"twice("Twice"),"#),
         (72, ".target(name: flavor),"),
         (73, r#".target(name: "Flavor" + flavor),"#),
+        (
+            74,
+            r#".target(name: "Local", dependencies: [.target(name: flavor)]),"#,
+        ),
         (75, "] + looped(names)"),
         (76, "+ mapped(names)"),
         (77, r#"+ many("One", "Two")"#),
@@ -362,6 +367,20 @@ fn a_literal_target_does_not_hide_an_unread_one() {
         "+ shadowed()",
     ];
     assert_eq!(lines, expected);
+}
+
+#[test]
+fn dependency_lists_that_are_not_literal_are_reported() {
+    let source = manifest(DEPENDENCIES);
+    let gaps = expand_manifest(&source).gaps;
+    let start = "Some dependencies of this target cannot be read";
+    assert!(gaps.iter().all(|gap| gap.message.starts_with(start)));
+    let targets: Vec<_> = gap_lines(&source)
+        .into_iter()
+        .map(|(_, text)| text.split('"').nth(1).expect("a name"))
+        .collect();
+    let expected = ["Named", "Joined", "Member", "Called", "Suffix", "Mapped"];
+    assert_eq!(targets, expected);
 }
 
 #[test]

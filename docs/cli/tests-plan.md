@@ -92,8 +92,9 @@ workspace and the project file stores nothing but the product name.
 A `Package.swift` is a program, and many packages build their targets with a
 small helper function. The plan reads such calls, so these modules select their
 tests like targets written out. Code that only a Swift run can answer, such as a
-loop or an environment value, gives a warning with its line instead. Without the
-warning, a plan that misses a test target looks the same as a complete one.
+loop or a name from an environment value, gives a warning with its line instead.
+Without the warning, a plan that misses a test target looks the same as a
+complete one.
 
 Swift and .NET plans use the classes declared in each selected file to
 limit the runner command. Swift Testing selects suites by type and top-level

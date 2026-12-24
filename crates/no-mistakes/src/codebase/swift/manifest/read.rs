@@ -5,7 +5,7 @@ use super::parser::{manifest_dependencies, target_calls, Dependencies, TargetCal
 use super::references::is_dependency;
 use super::written::{labeled_values, read_items};
 use std::collections::{BTreeMap, BTreeSet};
-use tree_sitter::Tree;
+use tree_sitter::{Node, Tree};
 
 /// `tree` is the syntax tree of `source`.
 pub(crate) fn parse_manifest_targets(tree: &Tree, source: &str) -> Vec<SwiftTargetFacts> {
@@ -71,18 +71,23 @@ fn declarations<'s>(tree: &Tree, source: &'s str) -> Vec<(String, TargetCall<'s>
     calls
 }
 
+/// The value of `dependencies` in these arguments of a target.
+pub(super) fn dependency_list<'t>(
+    tree: &'t Tree,
+    source: &str,
+    arguments: &str,
+) -> Option<Node<'t>> {
+    let open = arguments.as_ptr() as usize - source.as_ptr() as usize - 1;
+    let parenthesis = tree.root_node().descendant_for_byte_range(open, open + 1)?;
+    let mut values = labeled_values(parenthesis.parent()?, source).into_iter();
+    values.find_map(|(label, value)| (label == "dependencies").then_some(value))
+}
+
 /// The dependencies of the target with these arguments.
 fn target_dependencies(tree: &Tree, source: &str, arguments: &str) -> Dependencies {
     let mut dependencies = Dependencies::default();
-    let open = arguments.as_ptr() as usize - source.as_ptr() as usize - 1;
-    let list = tree.root_node().descendant_for_byte_range(open, open + 1);
-    let values = list
-        .and_then(|parenthesis| parenthesis.parent())
-        .map(|list| labeled_values(list, source))
-        .unwrap_or_default();
-    let list = values.iter().find(|(label, _)| *label == "dependencies");
-    if let Some((_, list)) = list {
-        read_items(*list, &mut |item| {
+    if let Some(list) = dependency_list(tree, source, arguments) {
+        read_items(list, &mut |item| {
             manifest_dependencies(&source[item.byte_range()], &mut dependencies);
             true
         });

@@ -115,9 +115,7 @@ pub(super) fn is_target(callee: Node<'_>, call: Node<'_>, source: &str) -> bool 
                 is_literal(value, source)
             }
             "path" => value.kind() == "nil_literal" || is_literal(value, source),
-            "dependencies" => is_list(value, &mut |callee, call| {
-                is_dependency(callee, call, source)
-            }),
+            "dependencies" => reads_dependencies(value, source),
             _ => true,
         };
         if !is_read {
@@ -125,6 +123,13 @@ pub(super) fn is_target(callee: Node<'_>, call: Node<'_>, source: &str) -> bool 
         }
     }
     is_named
+}
+
+/// Whether every item is a literal, or a dependency with a literal name.
+pub(super) fn reads_dependencies(list: Node<'_>, source: &str) -> bool {
+    is_list(list, &mut |callee, call| {
+        is_dependency(callee, call, source)
+    })
 }
 
 fn is_dependency(callee: Node<'_>, call: Node<'_>, source: &str) -> bool {

@@ -11,8 +11,9 @@ pub struct ModuleNameMapping {
 pub struct ConfigProject<W, S, D, P> {
     pub config: Option<String>,
     /// The config the runner is started with, when that is not `config`: the list that
-    /// names a Jest config with `projects` of its own. Only command building reads it, so
-    /// `config` stays the identity that owns tests.
+    /// names a Jest config with `projects` of its own. Command building reads it, and so
+    /// does matching a plan's targets, which carry the command's config, back to their
+    /// project. `config` stays the identity that owns tests.
     pub run_config: Option<String>,
     /// The Vitest runner source is a workspace/project-array file and must be
     /// passed with `--workspace` rather than `--config`.

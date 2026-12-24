@@ -16,24 +16,6 @@ worker URL that is stored first, as in
 URL passed to a recognized file read or glob has no row, so a missing file there
 is not reported.
 
-The same URLs are now `resource` edges in the graph, so
-[`forbidden-dependencies`](rules/forbidden-dependencies.md) can report a path
-through one, and `check` can fail, also when nothing calls the function that
-holds the URL. This affects an entry without `relationships`, which follows
-every edge, and one that lists `resource`. Remove the reference, or set
-`relationships` to the edges that the entry is about.
-
-An entry without `relationships`, or one that lists `import` or
-`import-require`, can also report a path through:
-
-- a literal `require()` in a callback, a class method or a function that nothing
-  calls;
-- `import x = require("./file")`, also at the top level of a module.
-
-`import type x = require("./file")` is a type import. An entry without
-`relationships`, or one that lists `import` or `import-type`, can report a path
-through it, unless `includeTypeImports` is `false`.
-
 ### Nested tsconfig files now decide imports in graph queries
 
 `dependencies`, `dependents`, `related` and `tests plan` now resolve each file
@@ -312,6 +294,21 @@ exits 2. A plan reports these gaps:
   edges when `relationships` is omitted, so it can now fail on a file that a
   program is started with, for example `spawn("node", ["server/job.mjs"])`.
   Removed `process` edges can also make a finding go away.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) can now report a
+  path through more module references, so `check` can fail. An entry without
+  `relationships` follows all of them; an entry with `relationships` follows the
+  ones that it lists:
+  - `resource`: a literal `new URL("./file", import.meta.url)`, also when nothing
+    calls the function that holds it.
+  - `import` or `import-require`: a literal `require()` in a callback, a class
+    method or a function that nothing calls, and `import x = require("./file")`,
+    also at the top level of a module.
+  - `import` or `import-type`: `import type x = require("./file")`, unless
+    `includeTypeImports` is `false`.
+
+  Remove the reference, or set `relationships` to the edges that the entry is
+  about. The saved examples show [the URLs](../test-cases/codebase-analysis/module-url-references/fixture/src)
+  and [the `require()` forms](../test-cases/codebase-analysis/literal-require-scopes/fixture/src).
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

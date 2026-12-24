@@ -94,7 +94,7 @@ fn analyze_project_follows_shared_components_like_check() {
     });
     let output = check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
     let report: Value = serde_json::from_str(&output).unwrap();
-    assert_eq!(report["rules"].as_array().unwrap().len(), 8, "{report}");
+    assert_eq!(report["rules"].as_array().unwrap().len(), 18, "{report}");
     options["reports"] = json!([{ "type": "check" }]);
     let batch: Value = serde_json::from_str(
         &crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(

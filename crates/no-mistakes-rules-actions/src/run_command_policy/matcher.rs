@@ -30,14 +30,18 @@ pub(super) struct ParsedInvocation<'a> {
     pub(super) flag_splitting_word: Option<(String, usize)>,
 }
 
+/// The name a policy's first token is compared with.
+pub(super) fn command_name(word: &Word) -> String {
+    words::basename(unwrap_group(&word.text))
+}
+
 pub(super) fn match_command<'a>(
     words: &'a [Word],
     cmd_at: usize,
     command_dynamic: bool,
     policy: &CompiledPolicy,
 ) -> MatchOutcome<'a> {
-    let base = words::basename(unwrap_group(&words[cmd_at].text));
-    if base != policy.command[0] {
+    if command_name(&words[cmd_at]) != policy.command[0] {
         return MatchOutcome::NoMatch;
     }
     let mut global_args = Vec::new();

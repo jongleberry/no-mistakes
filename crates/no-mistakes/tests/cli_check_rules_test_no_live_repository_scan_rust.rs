@@ -42,6 +42,7 @@ fn test_no_live_repository_scan_rust_check_json_snapshot() {
 fn test_no_live_repository_scan_escape_check_json_snapshot() {
     for (name, fixture) in [
         ("rust_macros", "rust/macros"),
+        ("rust_imported_names", "rust/imported-names"),
         ("rust_extended", "rust/extended"),
         ("symlink_targets", "issue-6881"),
         ("macro_context", "issue-7114"),

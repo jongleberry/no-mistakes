@@ -25,3 +25,7 @@ when the imported type declares its own narrower `children`, such as
 as `list.push(1)` or `map.set(key, value)`, when the same test assigns the variable a
 value that can be shared, also in a nested callback. A hook that assigns a new
 array, `Map` or `Set` no longer hides it.
+
+`playwright-assertion-timeout-cap`, which is in the strict preset, reads a timeout
+from a `const` of the file and from arithmetic such as `60 * SECOND`, and checks the
+timeout of `expect.configure`.

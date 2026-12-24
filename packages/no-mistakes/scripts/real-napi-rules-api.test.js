@@ -43,6 +43,7 @@ require("./ephemeral-port-literal-api.test.js");
 require("./unbounded-identifier-effort-api.test.js");
 require("./mutable-registry-effort-api.test.js");
 require("./rule-severity-advisory-api.test.js");
+require("./api-tests/rule-config-errors-native");
 require("./test-no-live-repository-scan-api.test.js");
 require("./postgres-detached-executors-api.test.js");
 require("./postgres-executor-obligations-api.test.js");

@@ -21,5 +21,7 @@ mod workspace;
 #[path = "cli_codebase_acceptance/workspace_resolve.rs"]
 mod workspace_resolve;
 
+#[path = "cli_codebase_acceptance/invalid_utf8.rs"]
+mod invalid_utf8;
 #[path = "cli_codebase_acceptance/queue_virtual.rs"]
 mod queue_virtual;

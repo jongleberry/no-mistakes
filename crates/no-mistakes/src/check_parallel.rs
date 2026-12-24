@@ -38,6 +38,8 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
                             prepared: i.prepared_react,
                             sources: i.sources.as_ref(),
                             defer_suppression: i.defer_suppression,
+                            catalog: i.prepared_tsconfig_catalog,
+                            visible_paths: i.visible_paths,
                         })
                     })
                 },

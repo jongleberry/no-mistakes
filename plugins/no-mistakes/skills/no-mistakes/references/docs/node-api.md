@@ -346,7 +346,7 @@ only: a call gives the same result with and without it.
 | `serverRouteList`, `serverContracts` | `ServerRouteListOptions`, `ServerContractsOptions` | those of `queues`, `files`, `roots` |
 | `queueEdges`, `serverRouteEdges` | `QueueEdgesOptions`, `ServerRouteEdgesOptions` | those of `queues`, `files`, `roots`, `depth` |
 | `queueRelated`, `serverRouteRelated` | `QueueRelatedOptions`, `ServerRouteRelatedOptions` | those of `queues`, `files`, `roots`, `direction` |
-| `reactAnalyze` | `ReactAnalyzeOptions` | `root`, `config`, `targets`, `files`; `tsconfig` (no effect) |
+| `reactAnalyze` | `ReactAnalyzeOptions` | `root`, `tsconfig`, `config`, `targets`, `files` |
 | `reactCheck` | `ReactCheckOptions` | those of `reactAnalyze`, `assertNoFetch` |
 | `reactUsages` | `ReactUsagesOptions` | those of `reactAnalyze`, `target`, `include` |
 | `resolveConfig` | `ConfigResolveOptions` | `root`, `config`, `view`; `tsconfig` (no effect) |
@@ -1843,7 +1843,8 @@ changed server files outside that closure do not emit
 `playwright-backend-unreachable`. Selection reasons can use `file#export` for an
 HTTP client export, including the exported variable that holds a named function
 expression. Named imports stay precise when the importing client also calls a
-backend route. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
+backend route. The plan can also report `playwright-navigation-unresolved` for a
+`goto` call whose URL is not readable, or only in part. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
 
 `testsImpact()` includes the same `test-config-fallback` diagnostic in `warnings`
 when unresolved Vitest setup adds a test to the impact report, or when a Vitest

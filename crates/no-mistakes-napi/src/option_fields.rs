@@ -6,7 +6,7 @@
 //!
 //! `root`, `tsconfig` and `config` name the project. Callers pass one object with
 //! all three to several functions, so these stay accepted without an effect too:
-//! `tsconfig` in `resolveConfig` and the React functions, `config` in `symbolsList`.
+//! `tsconfig` in `resolveConfig`, `config` in `symbolsList`.
 
 use serde_json::{Map, Value};
 

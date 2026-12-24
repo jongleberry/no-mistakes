@@ -16,8 +16,9 @@ fn register_namespace_destructured_helper_aliases(
         if let (PropertyKey::StaticIdentifier(imported), Some(local)) =
             (&prop.key, binding_identifier_name(&prop.value))
         {
-            bindings.identifiers.insert(local.to_string());
-            bindings.aliases.insert(
+            insert_shared(&mut bindings.identifiers, local.to_string());
+            insert_shared_alias(
+                &mut bindings.aliases,
                 local.to_string(),
                 format!("{}.{}", namespace_id.name, imported.name),
             );

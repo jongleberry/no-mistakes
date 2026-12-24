@@ -39,10 +39,7 @@ pub(super) fn prepare_file<'a>(
     let Some(language) = DuplicationLanguage::from_path(path) else {
         return PreparedFile::Skipped;
     };
-    let suppressed = sources
-        .read_source_path(path)
-        .map(|source| DirectiveRanges::from_source_for_path(&source, path))
-        .unwrap_or_default();
+    let suppressed = DirectiveRanges::for_file(sources, path);
     let tokens = match language {
         DuplicationLanguage::JsTs => match facts
             .and_then(|facts| facts.ts.get(path))

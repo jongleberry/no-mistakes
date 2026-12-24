@@ -62,7 +62,7 @@ export type ServerRouteRelatedOptions = ProjectOptions & { direction?: Traversal
 
 /** Options for `reactAnalyze()`. */
 export interface ReactAnalyzeOptions extends ProjectScopeOptions {
-  /** Accepted for a shared project object. Without effect so far: imports through an alias are not followed. */
+  /** Forces one tsconfig for every import. If omitted, the nearest one of each importing file applies. A missing or invalid file rejects the call. */
   tsconfig?: string;
   /** Paths relative to `root` or absolute. `targets` and `files` name the same input. */
   targets?: string[];

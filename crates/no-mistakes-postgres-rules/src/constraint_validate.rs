@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 mod history;
-use history::{declared, live, validates_renamed, Declared};
+use history::{declared, grouped, live, validates_renamed, Declared};
 
 pub const RULE_ID: &str = "postgres-constraint-validate";
 
@@ -51,26 +51,26 @@ fn judge(
             constraint.name
         )
     };
-    let added: BTreeSet<_> = adds.iter().map(|add| key(add.constraint)).collect();
-    // The first and the last statement about one constraint that a deployment runs.
-    let ends = |of: &[Declared<'_>], wanted: &str| {
-        let mut places: Vec<_> = of
-            .iter()
-            .filter(|declared| !declared.rollback && key(declared.constraint) == wanted)
-            .map(|declared| (declared.order, declared.file.clone()))
-            .collect();
-        places.sort();
-        places.first().cloned().zip(places.last().cloned())
-    };
+    let adds_by_key = grouped(&adds, |add| key(add.constraint));
+    let checks_by_key = grouped(&validates, |validate| key(validate.constraint));
+    let lines = grouped(&adds, |add| (&add.file, add.constraint.line));
     for add in &adds {
         let Declared {
             file, constraint, ..
         } = add;
         let object = key(constraint);
-        let is_checked = |validate: &Declared<'_>| key(validate.constraint) == object;
-        if !validates.iter().any(is_checked) {
+        let siblings = &lines[&(file, constraint.line)];
+        // A deployed database never runs a validate that only undoes a migration.
+        let checks: Vec<_> = checks_by_key
+            .get(&object)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|validate| add.rollback || !validate.rollback)
+            .collect();
+        if checks.is_empty() {
             // A validate after a rename has another written name.
-            let settled = match live(&history, &adds, add) {
+            let settled = match live(&history, siblings, add) {
                 Fate::Removed => true,
                 Fate::Live(_, record) => record.validated,
                 Fate::Unknown => false,
@@ -83,7 +83,7 @@ fn judge(
         if add.rollback {
             continue;
         }
-        let (relation, record) = match live(&history, &adds, add) {
+        let (relation, record) = match live(&history, siblings, add) {
             Fate::Removed => continue,
             Fate::Live(_, record) if record.validated => continue,
             Fate::Live(relation, record) => (Some(relation), Some(record)),
@@ -96,11 +96,9 @@ fn judge(
                 .all(|name| history.constraint_is_proven(relation, name))
         });
         // A migration that validates and then adds again may add in its rollback.
-        let put_back = validates.iter().any(|validate| {
-            validate.order < add.order
-                && same_migration(&validate.file, file)
-                && is_checked(validate)
-        });
+        let put_back = checks
+            .iter()
+            .any(|validate| validate.order < add.order && same_migration(&validate.file, file));
         let written = (constraint.table_name.as_str(), constraint.name.as_str());
         let lost = record.is_some_and(|it| history.lost_validation(&it, written));
         if proven && !put_back && lost {
@@ -108,7 +106,7 @@ fn judge(
             continue;
         }
         let (Some((first_add, last_add)), Some((_, last_check))) =
-            (ends(&adds, &object), ends(&validates, &object))
+            (ends(&adds_by_key[&object]), ends(&checks))
         else {
             continue;
         };
@@ -128,7 +126,9 @@ fn judge(
         file, constraint, ..
     } in &validates
     {
-        if added.contains(&key(constraint)) || validates_renamed(&history, &adds, constraint) {
+        if adds_by_key.contains_key(&key(constraint))
+            || validates_renamed(&history, &adds, constraint)
+        {
             continue;
         }
         findings.entry((true, key(constraint))).or_insert_with(|| {
@@ -145,6 +145,18 @@ fn judge(
 }
 
 type Findings = BTreeMap<(bool, String), RuleFinding>;
+type Place = ((Option<usize>, usize), String);
+
+/// The first and the last of these statements that a deployment runs.
+fn ends(of: &[&Declared<'_>]) -> Option<(Place, Place)> {
+    let mut places: Vec<_> = of
+        .iter()
+        .filter(|declared| !declared.rollback)
+        .map(|declared| (declared.order, declared.file.clone()))
+        .collect();
+    places.sort();
+    places.first().cloned().zip(places.last().cloned())
+}
 
 fn missing(findings: &mut Findings, add: &Declared<'_>, object: String) {
     let name = &add.constraint.name;

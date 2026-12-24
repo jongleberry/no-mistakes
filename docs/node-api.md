@@ -12,8 +12,9 @@ caller has no way to notice. The option types list the same fields, so
 TypeScript reports the mistake before the call runs.
 
 `root`, `tsconfig` and `config` name the project, and callers pass one object
-with all three to several functions. Three groups of functions therefore accept
-one of them without an effect; the option table in the usage reference marks each.
+with all three to several functions. `resolveConfig` and the list mode of
+`symbols` therefore accept one of them without an effect; the option table in
+the usage reference marks each.
 
 Async `check()` and `analyzeProject()` use the same `playwright-test-flow` registrationPackages configuration as CLI `check` for wrapped fixture registrars.
 

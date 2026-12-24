@@ -10,4 +10,16 @@ Use this to learn whether components render children, call fetch, use context,
 or expose other traits tracked by the analyzer. A target is a file or a glob:
 root-relative, starting with `./` or `../`, or absolute.
 
+`children`, `dependencies` and inherited traits follow imported components.
+Imports resolve as they do for `dependencies` and `dependents`: relative paths,
+`.js` names for TypeScript sources, tsconfig `paths` and `baseUrl`, and
+workspace package names, each with the tsconfig of the importing file. A dotted
+name is part of the file name: `./Button.client` is `Button.client.tsx`, never
+`Button.tsx`. An npm package, an alias with no target and `import type` are not
+followed.
+
+Barrel files (`export ... from`) are not followed by this command: a component
+imported through one is reported as the barrel file, with none of its traits or
+fetches.
+
 Node API: `reactAnalyze(options)`.

@@ -79,11 +79,12 @@ include!("project_flow_contracts.rs");
 include!("project_query.rs");
 
 pub(crate) fn react_analyze_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    let (options, root, _) = project_setup("reactAnalyze", options)?;
+    let (options, root, tsconfig) = project_setup("reactAnalyze", options)?;
     let config = options.config.as_deref().map(PathBuf::from);
-    let report = no_mistakes::react_traits::run_analyze(
+    let report = no_mistakes::react_traits::run_analyze_with_tsconfig(
         &root,
         config.as_deref(),
+        tsconfig.as_deref(),
         &react_targets(&options),
         None,
     )
@@ -92,16 +93,17 @@ pub(crate) fn react_analyze_json_impl(options: serde_json::Value) -> napi::Resul
 }
 
 pub(crate) fn react_usages_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    let (options, root, _) = project_setup("reactUsages", options)?;
+    let (options, root, tsconfig) = project_setup("reactUsages", options)?;
     let config = options.config.as_deref().map(PathBuf::from);
     let target = options.target.clone().ok_or_else(|| {
         napi::Error::from_reason("target is required for react usages".to_string())
     })?;
     let include = no_mistakes::react_traits::UsagesInclude::parse(options.include.as_deref())
         .map_err(to_napi_error)?;
-    let report = no_mistakes::react_traits::run_usages(
+    let report = no_mistakes::react_traits::run_usages_with_tsconfig(
         &root,
         config.as_deref(),
+        tsconfig.as_deref(),
         &target,
         &react_targets(&options),
         &include,
@@ -111,11 +113,12 @@ pub(crate) fn react_usages_json_impl(options: serde_json::Value) -> napi::Result
 }
 
 pub(crate) fn react_check_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    let (options, root, _) = project_setup("reactCheck", options)?;
+    let (options, root, tsconfig) = project_setup("reactCheck", options)?;
     let config = options.config.as_deref().map(PathBuf::from);
-    let report = no_mistakes::react_traits::run_check(
+    let report = no_mistakes::react_traits::run_check_with_tsconfig(
         &root,
         config.as_deref(),
+        tsconfig.as_deref(),
         &react_targets(&options),
         options.assert_no_fetch,
     )

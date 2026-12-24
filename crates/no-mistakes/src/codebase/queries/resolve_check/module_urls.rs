@@ -1,6 +1,6 @@
 use super::{ImportRow, Status};
 use crate::codebase::dependencies::extract::is_indexable;
-use crate::codebase::ts_resolver::VisiblePathLookup;
+use crate::codebase::ts_resolver::{emitted_module_paths, VisiblePathLookup};
 use crate::codebase::ts_resources::{ResourceCall, ResourceCallKind};
 use std::path::{Path, PathBuf};
 
@@ -24,7 +24,8 @@ pub(super) fn module_url_rows(
         .filter_map(|call| {
             let path = call.module_url_path(importing_file)?;
             let target = candidates(call)
-                .into_iter()
+                .iter()
+                .flat_map(|path| emitted_module_paths(path))
                 .find(|candidate| visible.contains_visible(candidate));
             let status = match &target {
                 Some(_) => Status::Resolved,

@@ -5,16 +5,14 @@
 //! URLs looks beside the module first, and adds neither an extension nor an index
 //! file. An alias of the bundler's own config is not read here.
 
-use super::{
-    emitted_module_paths, normalize_path, ImportResolver, ImportResolverFacade,
-    ScopedImportResolver,
-};
+use super::{normalize_path, ImportResolver, ImportResolverFacade, ScopedImportResolver};
 use crate::ts_resources::ResourceCall;
 use crate::workspace_resolution::IndexedWorkspaceMap;
 use std::path::{Path, PathBuf};
 
-/// The paths that `call` in `importer` can name, best first. The first one that is
-/// in the project is the target. Empty for a file read or a glob.
+/// The paths that `call` in `importer` can name, best first. The target is at the
+/// first one where [`super::emitted_module_paths`] finds a file of the project, so an
+/// emitted file and its source stay together. Empty for a file read or a glob.
 pub fn module_url_candidates(
     call: &ResourceCall,
     importer: &Path,
@@ -28,17 +26,14 @@ pub fn module_url_candidates(
     // output beside the module is not in the project, but it still is the file that
     // the URL names.
     if call.names_relative_path() || beside.is_file() {
-        return emitted_module_paths(&beside);
+        return vec![beside];
     }
     let specifier = call.path.value.as_str();
     let mapped = resolver.mapped_paths(specifier, importer);
     let conditions = resolver.custom_conditions(importer);
     let packaged = workspace.named_paths(specifier, importer, conditions);
-    std::iter::once(beside)
-        .chain(mapped)
-        .chain(packaged)
-        .flat_map(|path| emitted_module_paths(&path))
-        .collect()
+    let modules = mapped.into_iter().chain(packaged);
+    std::iter::once(beside).chain(modules).collect()
 }
 
 impl ImportResolver<'_> {

@@ -1,0 +1,4 @@
+name: Scan
+runs:
+  using: docker
+  image: docker://aquasec/trivy:latest

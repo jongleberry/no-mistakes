@@ -7,3 +7,4 @@ and its name says which form it uses. `legacy` has a `baseUrl` and no `paths`.
 
 `src/encoder` is a folder with the name of the exact alias `encoder`, and does not hide it.
 `src/workers/deleted.worker.ts` does not exist: `deleted-worker.diff` deletes it.
+`blend.worker` and `grain.worker` exist as a `.ts` source and as the `.js` file built from it.

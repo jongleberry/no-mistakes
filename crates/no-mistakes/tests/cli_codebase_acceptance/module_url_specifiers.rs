@@ -176,6 +176,29 @@ fn a_change_behind_an_aliased_worker_selects_its_test() {
     assert_eq!(selected(&run_json(&root, &args)), ["src/alias.test.ts"]);
 }
 
+/// `resolve-check` names the file that runs. The graph also links its source, so a
+/// change to either one selects the test.
+#[test]
+fn a_built_worker_and_its_source_are_both_linked() {
+    let root = fixture(ROOT);
+    for (name, worker) in [
+        ("alias-built", "src/workers/blend.worker"),
+        ("package-built", "packages/plain/src/grain.worker"),
+    ] {
+        let (file, test) = (format!("src/{name}.ts"), format!("src/{name}.test.ts"));
+        let both = [format!("{worker}.js"), format!("{worker}.ts")];
+        let report = run_json(&root, &["resolve-check", &file]);
+        assert_eq!(report["imports"][0]["resolved"], both[0], "{report}");
+        let report = run_json(&root, &["dependencies", &file, "--depth", "1"]);
+        assert_eq!(file_paths(&report), both, "{report}");
+        for changed in &both {
+            let args = ["tests", "plan", "vitest", "--changed-file", changed];
+            let plan = run_json(&root, &args);
+            assert_eq!(selected(&plan), [test.as_str()], "{changed}: {plan}");
+        }
+    }
+}
+
 #[test]
 fn a_deleted_worker_behind_an_alias_selects_its_test() {
     let root = fixture(ROOT);

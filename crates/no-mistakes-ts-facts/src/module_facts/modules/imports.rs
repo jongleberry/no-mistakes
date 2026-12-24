@@ -63,6 +63,23 @@ pub(super) fn collect(
     });
 }
 
+/// Records `import("x").Name` written as a type.
+pub(super) fn type_reference(
+    value: &TSImportType<'_>,
+    picked: Option<Vec<String>>,
+    facts: &mut TypeScriptModuleFacts,
+) {
+    facts.imports.push(ModuleImport {
+        specifier: crate::ast::js_literal(&value.source).into_owned(),
+        type_only: true,
+        span: value.span.into(),
+        bindings: Vec::new(),
+        qualifier: qualifier_root(value),
+        picked,
+        is_type_reference: true,
+    });
+}
+
 /// Records `import x = require("y")`; `import x = Namespace.Member` loads no module.
 pub(super) fn equals(value: &TSImportEqualsDeclaration<'_>, facts: &mut TypeScriptModuleFacts) {
     if let TSModuleReference::ExternalModuleReference(module) = &value.module_reference {

@@ -2,7 +2,9 @@
 
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::GraphFiles;
-use crate::codebase::ts_resolver::{module_url_candidates, normalize_path, ScopedImportResolver};
+use crate::codebase::ts_resolver::{
+    emitted_module_paths, module_url_candidates, normalize_path, ScopedImportResolver,
+};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::path::{Path, PathBuf};
@@ -17,8 +19,9 @@ pub(super) fn existing_relative_asset(importer: &Path, specifier: &str) -> Optio
 }
 
 /// The scripts, such as workers, that `new URL("./file", import.meta.url)` names.
-/// The scope needs them for their own imports. Any other file has none, and its
-/// `resource` edge does not depend on the scope.
+/// The scope needs them for their own imports. A script and the source that emits it
+/// can both exist, and either can import more. Any other file has no imports, and
+/// its `resource` edge does not depend on the scope.
 pub(super) fn module_url_scripts<'a>(
     importer: &'a Path,
     facts: &'a TsFileFacts,
@@ -26,9 +29,14 @@ pub(super) fn module_url_scripts<'a>(
     workspace: &'a IndexedWorkspaceMap,
     lookup: &'a GraphFiles,
 ) -> impl Iterator<Item = PathBuf> + 'a {
-    facts.resource_calls.iter().filter_map(move |call| {
-        let paths = module_url_candidates(call, importer, resolver, workspace);
-        let found = paths.iter().find_map(|path| lookup.visible_path(path))?;
-        is_indexable(found).then(|| found.to_path_buf())
-    })
+    let targets = facts.resource_calls.iter().flat_map(move |call| {
+        let places = module_url_candidates(call, importer, resolver, workspace);
+        let mut found = places.iter().map(|place| {
+            let paths = emitted_module_paths(place);
+            let visible = paths.iter().filter_map(|path| lookup.visible_path(path));
+            visible.map(Path::to_path_buf).collect::<Vec<_>>()
+        });
+        found.find(|files| !files.is_empty()).unwrap_or_default()
+    });
+    targets.filter(|path| is_indexable(path))
 }

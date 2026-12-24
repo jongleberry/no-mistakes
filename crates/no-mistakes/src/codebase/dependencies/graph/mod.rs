@@ -1,7 +1,6 @@
 use super::extract::{is_indexable, ExtractedImport, FunctionCall, ImportKind};
 use crate::codebase::ts_resolver::{
-    is_declaration_path, module_url_candidates, ImportResolution, TsConfig,
-    WorkspaceFallbackResolver,
+    is_declaration_path, ImportResolution, TsConfig, WorkspaceFallbackResolver,
 };
 use crate::codebase::ts_source::facts::{
     collect_ts_facts, collect_ts_facts_with_session_and_context, TsFactContext, TsFactMap,
@@ -31,7 +30,7 @@ mod go_graph_facts;
 #[doc(hidden)]
 pub mod rust_test_facts;
 pub use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;
-pub use barrel_import_edge::is_barrel_import_edge;
+pub use barrel_import_edge::selects_barrel_exports;
 pub use barrel_index::BarrelReexportIndex;
 pub use barrel_reverse_bfs::ReverseDependencyPaths;
 

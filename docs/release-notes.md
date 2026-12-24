@@ -737,6 +737,13 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
     rule then judges no file, also when `cspFiles` lists others. If the file
     sets the enforced policy from a variable, write that policy there as text.
     Otherwise remove the file from `cspFiles`.
+  - In JS/TS, a policy in a constant, function or variable is followed to the
+    headers that read it. One that only report-only headers read no longer counts
+    as enforced, so origins are judged by the other policies alone. If it is also
+    exported or passed on, or if the name of its header cannot be read, the policy
+    is unanalyzable and the rule judges no origin. Set the header in the file that
+    holds the policy, with a name that is a string or a constant of that file, or
+    set `unanalyzable: advise`.
   - Outside JS/TS, a policy is now read from its first directive to its last. The
     first directives used to be skipped, so an origin that they forbid passed, in
     a quoted policy of several lines, in single quotes, after `<name>=`, and in a

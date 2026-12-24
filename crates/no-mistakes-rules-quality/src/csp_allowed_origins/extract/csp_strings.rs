@@ -22,8 +22,8 @@ use binary::eval_csp_binary;
 pub(super) use builders::{
     is_dynamic_policy_candidate, sets_csp_header, try_collect_call, try_collect_object,
 };
-pub(super) use detect::is_csp_identifier;
 pub(in crate::csp_allowed_origins) use detect::is_static_csp_policy_string;
+pub(super) use detect::{is_csp_identifier, is_header_identifier};
 pub(super) use eval::eval_static_string;
 use eval::{eval_csp_array_elements, eval_csp_template, CspEval};
 use join::collect_array_policies;

@@ -6,6 +6,13 @@
   },
   "overrides": [
     { "files": ["src/later.js"], "rules": { "no-redeclare": "error" } },
-    { "files": ["src/warned.js"], "rules": { "no-var": "warn", "max-lines": ["warn", { "max": 500 }] } }
+    {
+      "files": ["src/warned.js"],
+      "rules": {
+        "no-var": "warn",
+        "max-lines": ["warn", { "max": 500 }],
+        "no-redeclare": ["off", { "builtinGlobals": false }]
+      }
+    }
   ]
 }

@@ -20,7 +20,7 @@ impl Level {
             Self::Error => None,
             Self::Lower => Some("the rule is not enabled at error for this file"),
             Self::Options => {
-                Some("the rule is set with options, which may narrow it; set only its severity")
+                Some("the rule is set with options, which may narrow it; set it to `error` without options")
             }
         }
     }

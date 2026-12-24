@@ -77,7 +77,8 @@ impl OriginVisitor<'_> {
         (
             self.collected.csp_strings.len()
                 + self.collected.deferred_policies.len()
-                + self.collected.csp_report_only,
+                + self.collected.csp_report_only
+                + self.collected.held_policies.len(),
             self.collected.csp_unanalyzable.len(),
         )
     }

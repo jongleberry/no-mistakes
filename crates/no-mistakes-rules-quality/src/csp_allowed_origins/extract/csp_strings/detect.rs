@@ -1,4 +1,5 @@
 use super::super::super::CspDirective;
+pub(super) use super::super::header_name::{is_csp_header_name, is_report_only_header_name};
 use super::eval::eval_static_string;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -25,6 +26,12 @@ pub(in super::super) fn is_csp_identifier(name: &str) -> bool {
         || words
             .windows(3)
             .any(|win| win == ["content", "security", "policy"])
+}
+
+pub(in super::super) fn is_header_identifier(name: &str) -> bool {
+    split_identifier_words(name)
+        .iter()
+        .any(|word| word == "header" || word == "headers")
 }
 
 fn split_identifier_words(name: &str) -> Vec<String> {
@@ -59,15 +66,6 @@ pub(super) fn property_key_text<'a>(key: &'a PropertyKey<'a>) -> Option<std::bor
         }
         _ => None,
     }
-}
-
-pub(super) fn is_csp_header_name(raw: &str) -> bool {
-    raw.trim().eq_ignore_ascii_case("content-security-policy")
-}
-
-pub(super) fn is_report_only_header_name(raw: &str) -> bool {
-    raw.trim()
-        .eq_ignore_ascii_case("content-security-policy-report-only")
 }
 
 pub(super) fn object_is_csp_source_map(obj: &ObjectExpression<'_>) -> bool {

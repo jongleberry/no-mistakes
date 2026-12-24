@@ -7,6 +7,12 @@ use super::csp_strings::{
 use super::OriginVisitor;
 use oxc_ast::ast::{AssignmentExpression, CallExpression, ObjectProperty};
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::{GetSpan, Span};
+
+/// The arguments of a call. In a chain, the callee holds the earlier calls.
+pub(super) fn argument_span(call: &CallExpression<'_>) -> Span {
+    Span::new(call.callee.span().end, call.span.end)
+}
 
 impl OriginVisitor<'_> {
     pub(super) fn visit_header_property(&mut self, prop: &ObjectProperty<'_>) {

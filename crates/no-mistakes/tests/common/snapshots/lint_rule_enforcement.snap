@@ -484,7 +484,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "options/src/clean.js",
           "import": "options/oxlint.json",
           "line": 1,
-          "message": "Required lint rule `no-redeclare` is unproven: the rule is set with options, which may narrow it; set only its severity. Enable it at error for this file in options/oxlint.json and remove any suppression.",
+          "message": "Required lint rule `no-redeclare` is unproven: the rule is set with options, which may narrow it; set it to `error` without options. Enable it at error for this file in options/oxlint.json and remove any suppression.",
           "rule": "lint-rule-enforcement",
           "sourceLine": "export const clean = true;",
           "target": "no-redeclare"
@@ -493,7 +493,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "options/src/later.js",
           "import": "options/oxlint.json",
           "line": 1,
-          "message": "Required lint rule `no-redeclare` is unproven: the rule is set with options, which may narrow it; set only its severity. Enable it at error for this file in options/oxlint.json and remove any suppression.",
+          "message": "Required lint rule `no-redeclare` is unproven: the rule is set with options, which may narrow it; set it to `error` without options. Enable it at error for this file in options/oxlint.json and remove any suppression.",
           "rule": "lint-rule-enforcement",
           "sourceLine": "export const later = true;",
           "target": "no-redeclare"
@@ -502,7 +502,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "options/src/warned.js",
           "import": "options/oxlint.json",
           "line": 1,
-          "message": "Required lint rule `no-redeclare` is unproven: the rule is set with options, which may narrow it; set only its severity. Enable it at error for this file in options/oxlint.json and remove any suppression.",
+          "message": "Required lint rule `no-redeclare` is unproven: the rule is set with options, which may narrow it; set it to `error` without options. Enable it at error for this file in options/oxlint.json and remove any suppression.",
           "rule": "lint-rule-enforcement",
           "sourceLine": "export const warned = true;",
           "target": "no-redeclare"

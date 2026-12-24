@@ -61,7 +61,8 @@ The supported static subset is:
   `no-with`, and `prefer-object-spread`. Numeric and string error severities
   and single-element severity arrays are accepted. A required rule that has
   options, such as `["error", { "builtinGlobals": false }]`, is unproven, also
-  when a later entry sets only its severity. Options on any other rule are fine.
+  when a later entry sets only its severity. Set it to `error` without options.
+  Options on any other rule are fine.
   Unrecognized qualified aliases for these rules leave Oxlint enforcement unproven.
 
 A finding identifies the source file and line, the lint ID in `target`, and

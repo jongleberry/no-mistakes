@@ -57,6 +57,29 @@ const edges = await queueEdges({ root }); // skips the file that does not parse
 `reactAnalyze()` and the other separate React calls also reject on such a file,
 but `check` keeps its result. CLI commands do not change.
 
+### Preloaded files can fail a workflow path check
+
+`no-mistakes check` can now exit 1 where it exited 0, with the same
+configuration.
+
+- **`github-actions-workflow-script-paths`** now checks the files that `node`,
+  `tsx` and `ts-node` preload with flags such as `--import` or `--require`. For
+  `tsx` and `ts-node` it also checks the script after `--import` or `--loader`,
+  where it could stop at the preloaded file before.
+- **`github-actions-env-policy`** with `unused` reads preloaded files too, so it
+  no longer reports a variable that only such a file reads.
+- **`process` edges:** there are more of them, so `tests plan` can select more
+  tests and give more `process-spawn` warnings.
+- **Removed edges:** some are gone. They came from another program in a
+  `Bun.spawn` array (`git add x.mjs`), from a wrapper with no runtime after it
+  (`timeout 10 ./x.sh`), and from `python -m`.
+
+When you upgrade: if a finding names a preloaded file, add that file to the
+workflow's `on.push.paths`, or to the path filter of the other event that the
+finding names. The `node-preload` step of this
+[saved example](../test-cases/rules/github-actions-workflow-script-paths/fixture/command-forms/.github/workflows/bad.yml)
+shows one.
+
 ### PostgreSQL lock inventories use JSON Lines
 
 The catalog keeps the default path `.no-mistakes/postgres-locks.json` so

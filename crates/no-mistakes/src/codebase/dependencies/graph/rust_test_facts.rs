@@ -52,6 +52,7 @@ pub struct RustTestFacts {
     pub computed_fixture_readers: FxHashMap<PathBuf, PathSet>,
     pub harness_containers: PathSet,
     pub test_module_targets: FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
+    compiled: test_modules::compiled::Compiled,
     include_parents: FxHashMap<PathBuf, Vec<PathBuf>>,
     name_links: FxHashMap<PathBuf, PathSet>,
 }
@@ -138,6 +139,7 @@ pub(super) fn collect(
         through: Default::default(),
         targets: Default::default(),
         searched: Default::default(),
+        expanded: Default::default(),
     };
     for (file, _, parsed) in &parsed {
         let Some(parsed) = parsed else {

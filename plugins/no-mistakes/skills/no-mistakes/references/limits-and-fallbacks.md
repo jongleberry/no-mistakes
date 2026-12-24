@@ -18,6 +18,19 @@ shared across workspace packages.
 }
 ```
 
+## Source encodings
+
+A Markdown, C# or MSBuild file does not have to be UTF-8 to be in the graph:
+
+| File                                       | A byte that is not UTF-8                                     |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| Markdown, C#, MSBuild                      | Replaced with U+FFFD, and the rest of the file is analyzed   |
+| The same, in UTF-16 with a byte order mark | Decoded                                                      |
+| Swift, `Cargo.toml`                        | Unread, because the Swift compiler and Cargo reject the file |
+
+A rule that reads C# source itself does not decode UTF-16. Save such a file as
+UTF-8 when a rule has to check it.
+
 ## Dynamic import()
 
 String-literal `import("...")` expressions are tracked as `dynamic-import` edges under `--relationship import`. Non-literal expressions are not graph edges.
@@ -223,6 +236,15 @@ Swift, .NET, Java, Kotlin, Elixir, Dart, and Rust frontends record no
 language-specific queue jobs. The shared Kafka scanner checks configured
 globs for supported literal shapes; language-specific shapes apply only to files with that language's extension.
 The language-specific status cells are declined.
+
+For TypeScript and JavaScript queue edges, `<name>.add(...)`,
+`<name>.addBulk([{ name }])`, and `new Worker("queue", handler)` are read from
+any expression or statement, including an optional call `<name>?.add(...)`. A
+local declaration or parameter that hides an imported name gives no producer.
+Not read: a receiver that is not a plain name (`this.queue.add()`,
+`queues.email.add()`), `new ns.Worker(...)`, an `addBulk` argument that is not an
+array literal (`addBulk(ids.map(...))`), and a queue or job name that is not a
+string literal.
 
 Text-based Playwright selector edges are approximate. Prefer exact configured
 test ID attributes and literal locator values for strong route/component

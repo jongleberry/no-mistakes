@@ -119,6 +119,7 @@ fn record_include(parsed: &mut Parsed, mac: &Macro) {
             path: std::path::PathBuf::from(rel),
             manifest_relative,
             in_block: parsed.block.is_some(),
+            test_only: parsed.gated_depth > 0,
         });
     } else {
         parsed.opaque_include(mac);

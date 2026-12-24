@@ -1,0 +1,7 @@
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [e2e/settings.spec.ts]
+      forbiddenFiles: ['app/settings/**']
+      relationships: [import, workspace]

@@ -422,7 +422,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "exemption": "Catalog import supplies an offline query fixture.",
             "file": "src/orders.ts",
-            "fingerprint": "4a6bb6778e434c849a91203176193e14",
+            "fingerprint": "9ce39cbc4ae72ab9c0f5266dde91773e",
             "kind": "unanalyzable",
             "line": 18,
             "sourceLine": "execute(tail);"
@@ -637,15 +637,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             ],
             "count": 1,
             "file": "src/orders.ts",
-            "fingerprint": "1e250867ffb032d6ea114cd7bdfb78f5",
-            "kind": "unanalyzable"
-          },
-          {
-            "analysisProfiles": [
-              "f9c2747cc0ff25602b8cf06f79b9a354"
-            ],
-            "count": 1,
-            "file": "src/orders.ts",
             "fingerprint": "3442c794c0c999fcb4a338968b9ea0c0",
             "kind": "unproven-query"
           },
@@ -655,7 +646,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             ],
             "count": 1,
             "file": "src/orders.ts",
-            "fingerprint": "4a6bb6778e434c849a91203176193e14",
+            "fingerprint": "9ce39cbc4ae72ab9c0f5266dde91773e",
             "kind": "unanalyzable"
           },
           {
@@ -665,6 +656,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "count": 1,
             "file": "src/orders.ts",
             "fingerprint": "ce85f2bf244752d13cc5faf1bedb3912",
+            "kind": "unanalyzable"
+          },
+          {
+            "analysisProfiles": [
+              "f9c2747cc0ff25602b8cf06f79b9a354"
+            ],
+            "count": 1,
+            "file": "src/orders.ts",
+            "fingerprint": "faf2ddfb326ecdc986f03ab86adcf414",
             "kind": "unanalyzable"
           },
           {

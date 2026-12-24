@@ -364,6 +364,11 @@ await queue.add(jobName, payload);
 new Worker(prefix + queueName, processor);
 ```
 
+A producer or worker counts wherever it is written, for example in a loop, a
+class method, or another worker's handler, so that dependents of a processor do
+not miss a producer because of the syntax around it. A local name that hides an
+imported queue gives no edge.
+
 Static tRPC routers and client calls produce virtual procedure nodes:
 
 ```ts
@@ -495,6 +500,33 @@ await navigateTo(page, "/user/" + id); // string concatenation folds the same wa
 
 The interpolation matches a dynamic segment (`[param]`, `[...slug]`) only — it is
 not assumed to equal a concrete literal route such as `/user/settings`.
+
+A spec also gets the `route-test` edges of the navigations in the code it uses.
+Playwright recommends keeping navigation in page objects and fixtures, so a graph
+that reads only the spec file would miss most suites:
+
+```ts
+// settings-page.ts
+export class SettingsPage {
+  constructor(readonly page: Page) {}
+  async open() { await this.page.goto("/settings"); }
+  async openBilling() { await this.page.goto("/settings/billing"); }
+}
+
+// settings.spec.ts
+await new SettingsPage(page).open(); // -> app/settings/page.tsx, not billing
+```
+
+The graph follows calls to imported helpers, page-object methods (also inherited
+ones), `test.extend` fixtures the test uses or that run automatically, and
+constants. Only the functions a spec calls count. Each page object keeps its own
+constructor arguments, so two page objects that pass different paths to one base
+class link to different pages. When the graph cannot tell which
+function runs, such as `settings[method]()`, it links all candidates, because an
+extra test costs less than a missing one. The same holds for a function from
+`node_modules`: it can call every function it receives. Skipped tests and `afterEach` or
+`afterAll` hooks add no edge. The
+page-object fixture shows each form.
 
 ## Intentional Limits
 

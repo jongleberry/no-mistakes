@@ -161,7 +161,9 @@ impl super::Parsed {
             ImplItem::Macro(i) => &i.attrs,
             _ => &[],
         };
-        self.gated(tests_only(attributes), |p| syn::visit::visit_impl_item(p, item));
+        self.gated(tests_only(attributes), |p| {
+            syn::visit::visit_impl_item(p, item);
+        });
     }
 
     pub(super) fn visit_gated_trait_item(&mut self, item: &syn::TraitItem) {
@@ -173,7 +175,9 @@ impl super::Parsed {
             TraitItem::Macro(i) => &i.attrs,
             _ => &[],
         };
-        self.gated(tests_only(attributes), |p| syn::visit::visit_trait_item(p, item));
+        self.gated(tests_only(attributes), |p| {
+            syn::visit::visit_trait_item(p, item);
+        });
     }
 
     fn gated(&mut self, tests_only: bool, visit: impl FnOnce(&mut Self)) {

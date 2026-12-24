@@ -26,8 +26,8 @@ pub(crate) struct ExpandedManifest<'a> {
 /// from top-level string constants (`name: login`, `"\(login)Tests"`), and the
 /// targets of each call to a helper function (`feature("Login")`), so the
 /// manifest reader sees literals. The declarations of the helpers whose calls
-/// are written out are removed. Everything else keeps its text, including a
-/// top-level `path:`, for which the reader has its own fallback.
+/// are written out are removed. Everything else keeps its text, including the
+/// `path:` of a top-level target, for which the reader has its own fallback.
 pub(crate) fn expand_manifest(source: &str) -> ExpandedManifest<'_> {
     let tree = parse_tree(source);
     let root = tree.root_node();

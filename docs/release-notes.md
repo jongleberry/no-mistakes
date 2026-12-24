@@ -299,6 +299,15 @@ exits 2. A plan reports these gaps:
   that uses the catalog runs, with a `json-asset-key-fallback` warning. A
   catalog that no test body reads is still narrowed by key. See the
   [saved example](../fixtures/test-plan/json-asset-body-reads/src/entries.test.ts).
+- [Swift test plans](configuration/tests.md#swift) no longer use the first
+  literal of a computed dependency name or local package path in
+  `Package.swift`. `.target(name: "Core" + suffix)` used to select the tests
+  for `Core`, which can be another target; such a test now drops out of the
+  plan. The line gives a `swift-manifest-incomplete` warning, which is new for
+  the `path:` and `name:` of `.package(...)` and the `package:` of
+  `.product(...)`. A `path:` built from top-level `let` string constants is
+  now read, so a plan can also gain tests. See the
+  [saved example](../test-cases/codebase-analysis/swift-manifest-computed-names/fixture/Computed/Package.swift).
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline

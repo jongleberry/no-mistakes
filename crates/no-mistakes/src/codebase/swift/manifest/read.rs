@@ -1,7 +1,7 @@
-use super::super::scanner::{find_matching_delimiter, string_arg, Scanner};
 use super::super::SwiftTargetFacts;
-use super::arguments::{has_path, literal_name, literal_path, source_paths};
-use super::parser::{manifest_dependencies, target_calls, Dependencies, TargetCall};
+use super::arguments::{has_value, literal_argument, literal_name, source_paths};
+use super::dependencies::Dependencies;
+use super::parser::{target_calls, TargetCall};
 use super::references::is_dependency;
 use super::written::{labeled_values, read_items};
 use std::collections::{BTreeMap, BTreeSet};
@@ -16,8 +16,8 @@ pub(crate) fn parse_manifest_targets(tree: &Tree, source: &str) -> Vec<SwiftTarg
             let (roots, guessed_root) = match call.default_source_root {
                 None => (Vec::new(), false),
                 Some(default_root) => {
-                    let path = literal_path(call.body);
-                    let guessed = path.is_none() && has_path(call.body);
+                    let path = literal_argument(call.body, "path");
+                    let guessed = path.is_none() && has_value(call.body, "path");
                     let root = path.map(std::path::PathBuf::from).unwrap_or_else(|| {
                         no_mistakes_invocation::RepoPath::resolve_os_path(
                             std::path::Path::new(default_root),
@@ -88,43 +88,9 @@ fn target_dependencies(tree: &Tree, source: &str, arguments: &str) -> Dependenci
     let mut dependencies = Dependencies::default();
     if let Some(list) = dependency_list(tree, source, arguments) {
         read_items(list, &mut |item| {
-            manifest_dependencies(&source[item.byte_range()], &mut dependencies);
+            dependencies.read(item, source);
             true
         });
     }
     dependencies
-}
-
-pub(crate) fn parse_local_package_paths(source: &str) -> Vec<String> {
-    parse_local_package_bindings(source).into_keys().collect()
-}
-
-pub(crate) fn parse_local_package_bindings(
-    source: &str,
-) -> std::collections::BTreeMap<String, String> {
-    let mut paths = std::collections::BTreeMap::new();
-    let mut scanner = Scanner::new(source);
-    while let Some(index) = scanner.next_code_index() {
-        if !source[index..].starts_with(".package(") {
-            continue;
-        }
-        let open = index + ".package".len();
-        if let Some(close) = find_matching_delimiter(source, open, '(', ')') {
-            let body = &source[open + 1..close];
-            if let Some(path) = string_arg(body, "path") {
-                let identity = string_arg(body, "name")
-                    .unwrap_or_else(|| {
-                        path.trim_end_matches('/')
-                            .rsplit('/')
-                            .next()
-                            .unwrap_or(&path)
-                            .to_string()
-                    })
-                    .to_ascii_lowercase();
-                paths.insert(path, identity);
-            }
-            scanner.skip_to(close + 1);
-        }
-    }
-    paths
 }

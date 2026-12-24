@@ -113,7 +113,9 @@ A project root matches only that directory:
 queue namespace. Two factories with the same callee and different argument
 indexes are a configuration error.
 Empty lists disable that side of the relationship. A non-empty glob that
-matches no file is reported by [`queues check`](../cli/queues-check.md).
+matches no file is reported by [`queues check`](../cli/queues-check.md). Files
+of any language count, `--filter` has no effect on this finding, and a glob that
+matches only built-in skipped directories counts as non-empty.
 A producer whose queue and job both failed to resolve is listed on every
 unmatched worker, so that finding can be broader than the handler's own queue.
 Language test/graph frontends likewise

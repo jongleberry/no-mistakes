@@ -1,0 +1,5 @@
+rules:
+  - rule: playwright-unique-test-ids
+    scope: repository
+    tests:
+      vitest: [unit]

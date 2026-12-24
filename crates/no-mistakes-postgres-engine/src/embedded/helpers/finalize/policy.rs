@@ -6,7 +6,7 @@
 
 use super::super::sentinel;
 use super::super::split::coordinate;
-use super::super::summary::ImportedSite;
+use super::super::summary::{ImportedSite, SiteArg};
 use crate::embedded::placeholders::{internal_placeholder, publish_placeholders_with_positions};
 use crate::embedded::walk::{
     resolve::has_known_leading_statement, scope::has_diagnostic_leading_statement,
@@ -41,6 +41,10 @@ fn fragment_gap(text: &str, range: &Range<usize>, site: Option<&ImportedSite>) -
     let Some(site) = site else {
         return false;
     };
+    // A helper that takes the builder appends to it; it never completes a name.
+    if site.args.contains(&SiteArg::Builder) {
+        return true;
+    }
     if site.kind == super::super::summary::SiteKind::ConstRecord
         || sentinel::in_identifier_slot(text, range.start)
         || value_operand(text, range.start)

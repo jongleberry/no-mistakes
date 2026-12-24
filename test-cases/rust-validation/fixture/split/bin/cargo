@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ "$1" == metadata ]]; then
+  cat -- "${RUST_VALIDATION_FIXTURE_METADATA:-metadata.json}"
+  exit 0
+fi
 printf 'cargo:%s\n' "$@"
 case " $* " in
-  *' --test * '*) snapshot=integration.snap ;;
+  *' --test suite_cli_postgres '*) snapshot=postgres.snap ;;
+  *' --test suite_cli_rules '*) snapshot=rules.snap ;;
+  *' --test '*) snapshot=rest.snap ;;
   *' --tests '*) snapshot=all.snap ;;
   *) snapshot=unit.snap ;;
 esac

@@ -1,0 +1,17 @@
+version: 2
+projects:
+  api:
+    root: .
+    queues:
+      enqueues:
+        - scripts/**
+tests:
+  swift:
+    packages:
+      - swift-packages/core
+      - swift-packages/app
+  dotnet:
+    projects:
+      api:
+        project: dotnet-service/Api.csproj
+        test: false

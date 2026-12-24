@@ -138,7 +138,7 @@ Local `./` actions, `docker://` refs, and non-SHA tag/branch refs are excluded.
 
 ## Namespace imports and symbol queries
 
-`import * as ns from '...'` matches ALL no-mistakes symbols in a `no-mistakes dependents <file>#SYMBOL` query. If you need to verify a specific symbol is actually used (not just the namespace), search the callers manually with `rg`.
+In a `no-mistakes dependents <file>#SYMBOL` query, `import * as ns from '...'` counts for the members the file reads as `ns.name`. It counts for every symbol when the module is passed on whole (including `const { a } = ns`) or read in a way that is not recognized. To verify that such a file uses a specific symbol, search it with `rg`.
 
 ## Route, HTTP, queue, process, and selector dynamics
 

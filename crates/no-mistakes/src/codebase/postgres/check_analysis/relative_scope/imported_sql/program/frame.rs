@@ -2,7 +2,8 @@
 
 use super::Shared;
 use crate::codebase::postgres::{
-    run_helper_program, Callee, Callees, EmbeddedSqlOptions, HelperProgram, SiteArg, MAX_CALL_DEPTH,
+    run_helper_program, Callee, Callees, EmbeddedSqlFileFacts, EmbeddedSqlOptions, HelperProgram,
+    SiteArg, MAX_CALL_DEPTH,
 };
 use std::path::{Path, PathBuf};
 
@@ -38,7 +39,7 @@ impl<'s, 'a, 'o, R> Frame<'s, 'a, 'o, R> {
 }
 
 impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> {
-    fn call(&mut self, name: &str, args: &[SiteArg]) -> Callee {
+    fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee {
         if self.depth >= MAX_CALL_DEPTH {
             return Callee::Failed;
         }
@@ -58,13 +59,21 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             origin.clone(),
             local.clone(),
             args.to_vec(),
+            strict,
         );
-        if let Some(known) = self.shared.cache.get(&key) {
-            self.shared.failures.extend(known.1.iter().cloned());
-            return known.0.clone().map_or(Callee::Failed, Callee::Done);
+        let program = helper_program(self.shared, self.options, &origin, &local);
+        if let Some((outcomes, failures)) = self.shared.cache.get(&key) {
+            self.shared.failures.extend(failures.iter().cloned());
+            return match (outcomes, program) {
+                (Some(outcomes), _) => Callee::Done(outcomes.clone()),
+                (None, Some(program)) => program.failure(),
+                (None, None) => Callee::Failed,
+            };
         }
-        let Some(program) = helper_program(self.shared, self.options, &origin, &local) else {
-            return Callee::Unresolved;
+        let Some(program) = program else {
+            let facts = embedded(self.shared, self.options, &origin);
+            let silent = facts.is_some_and(|facts| facts.silent_functions.contains(&local));
+            return Callee::without_program(silent);
         };
         let mut stack = self.stack.clone();
         stack.push((origin.clone(), local));
@@ -79,12 +88,12 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             stack,
         };
         let stamp = (origin != self.root).then_some(origin.as_path());
-        let outcomes = run_helper_program(&program, args, stamp, &mut child);
+        let outcomes = run_helper_program(&program, args, stamp, &mut child, strict);
         self.shared
             .cache
             .insert(key, (outcomes.clone(), self.shared.failures.clone()));
         self.shared.failures.extend(previous);
-        outcomes.map_or(Callee::Failed, Callee::Done)
+        outcomes.map_or_else(|| program.failure(), Callee::Done)
     }
 }
 
@@ -94,12 +103,20 @@ pub(super) fn helper_program<R>(
     origin: &Path,
     local: &str,
 ) -> Option<std::sync::Arc<HelperProgram>> {
-    let (_, embedded) = shared
-        .files
-        .get(origin)?
-        .postgres()
-        .embedded_sql
-        .iter()
-        .find(|(known, _)| known == options)?;
-    embedded.exported_programs.get(local).cloned()
+    let facts = embedded(shared, options, origin)?;
+    facts.exported_programs.get(local).cloned()
 }
+
+fn embedded<'a, R>(
+    shared: &Shared<'a, R>,
+    options: &EmbeddedSqlOptions,
+    origin: &Path,
+) -> Option<&'a EmbeddedSqlFileFacts> {
+    let facts = shared.files.get(origin)?.postgres();
+    let mut profiles = facts.embedded_sql.iter();
+    Some(&profiles.find(|(known, _)| known == options)?.1)
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "frame_tests.rs"]
+mod tests;

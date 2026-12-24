@@ -21,7 +21,7 @@ pub(super) fn compute_owners(
         .collect()
 }
 
-fn nearest_package_dir(workspace: &WorkspaceMap, file: &Path) -> Option<PathBuf> {
+pub(super) fn nearest_package_dir(workspace: &WorkspaceMap, file: &Path) -> Option<PathBuf> {
     file.ancestors().find_map(|dir| {
         workspace
             .package_by_dir(dir)

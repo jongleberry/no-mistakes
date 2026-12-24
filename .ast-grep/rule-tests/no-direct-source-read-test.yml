@@ -2,7 +2,7 @@ id: no-direct-source-read
 valid:
   - |
     fn collect(sources: &SourceStore, path: &Path) {
-        let source = sources.read_path(path)?;
+        let source = sources.read_source_path(path)?;
     }
 invalid:
   - |

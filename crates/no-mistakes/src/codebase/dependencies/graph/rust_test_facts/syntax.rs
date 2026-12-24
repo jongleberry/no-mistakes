@@ -16,7 +16,7 @@ mod singles;
 pub(super) use imports::Binding;
 pub(super) use includes_fixtures::IncludeDecl;
 pub(super) use model::{Block, Inline, Module, ScopedPath};
-use module_attributes::{cfg_test, module_path};
+use module_attributes::{cfg_test, module_path, product_item};
 pub(super) use names::{Decl, DeclKind, GlobUse, Visible};
 
 #[derive(Default)]
@@ -26,6 +26,7 @@ pub(super) struct Parsed {
     pub(super) uncertain_modules: Vec<Vec<String>>,
     pub(super) test_names: Option<Vec<String>>,
     pub(super) has_test_functions: bool,
+    pub(super) has_product_code: bool,
     pub(super) has_macro_def: bool,
     pub(super) has_macro_export: bool,
     pub(super) why: macros::conditions::Why,
@@ -62,6 +63,7 @@ pub(super) struct Parsed {
 pub(super) fn project(syntax: &syn::File) -> Parsed {
     let mut parsed = Parsed {
         test_only: syntax.attrs.iter().any(cfg_test),
+        has_product_code: syntax.items.iter().any(product_item),
         glob: imports::globs(syntax.items.iter()),
         ..Parsed::default()
     };

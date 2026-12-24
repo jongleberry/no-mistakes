@@ -15,6 +15,19 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
 
+### Each unread helper call gets its own lock-reason advisory
+
+[`postgres-lock-reason`](rules/postgres-lock-reason.md#helpers-that-take-an-executor)
+no longer advises on a call to a helper it has read. When a transaction makes
+several calls whose SQL it could not read, each one now gets an advisory.
+Before, only the first did. `no-mistakes check` can therefore exit 1 where it
+previously exited 0.
+
+When you upgrade with a saved baseline, a second such call is a new entry. Make
+its SQL readable, or accept it with `--write-baseline --allow-growth`. A
+`no-mistakes-disable` comment above a call that is now silent is unused and can
+be removed. A later call with its own advisory needs its own comment.
+
 ### PostgreSQL lock inventories use JSON Lines
 
 The catalog keeps the default path `.no-mistakes/postgres-locks.json` so

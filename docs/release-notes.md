@@ -67,6 +67,33 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
 
+### Each unread helper call gets its own lock-reason advisory
+
+[`postgres-lock-reason`](rules/postgres-lock-reason.md#helpers-that-take-an-executor)
+no longer advises on a call to a helper it has read. A call whose SQL it could
+not read now gets an advisory of its own, also when it is not the first such
+call of its transaction. `no-mistakes check` can therefore exit 1 where it
+previously exited 0.
+
+This includes calls that had none before even as the only call of their
+transaction: a method that cannot be followed, such as `repo.claim(id, query)`
+or `adapter.lock(query)`, and an options argument such as `save({ query })`. A
+library function of `importSpecifier` keeps one when another argument can be SQL
+text, such as `one(query, buildSql(id))`.
+
+When you upgrade with a saved baseline, each such call is a new entry. Make its
+SQL readable, or accept it with `--write-baseline --allow-growth`.
+
+A `no-mistakes-disable` comment above a call that is now silent is unused: remove
+it. With `reportUnusedDisableDirectives: report`, leaving it fails the run. A
+later call with its own advisory needs its own comment.
+
+[`postgres-lock-inventory`](rules/postgres-lock-inventory.md) can list one more
+lock: a helper that starts a transaction callback is now followed when an option
+beside `query` is a template, a call or a spread, as in
+``transaction({ query, label: `job ${id}` }, async (tx) => { ... })``. Review the
+lock and add it to the baseline.
+
 ### One file that does not parse can reject a batch with `check`
 
 `analyzeProject()` can now reject when `check` shares a batch with a queue or

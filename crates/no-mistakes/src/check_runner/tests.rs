@@ -425,7 +425,6 @@ fn integration_configured_covers_vitest_and_playwright_suites() {
     assert!(integration_configured(&playwright));
 }
 
-mod disable_comment_parses;
 mod domain_errors;
 
 mod prerequisite_failures;

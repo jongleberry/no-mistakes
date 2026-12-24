@@ -1,0 +1,154 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 42,
+        "endColumn": 95,
+        "endLine": 6,
+        "file": "spreads.ts",
+        "line": 6,
+        "message": "Do not fan out unbounded mapped executor calls through Promise.all(). Use a static array, a SCREAMING_CASE constant, or a configured chunk helper first.",
+        "messageId": "unboundedFanout",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 68,
+        "endLine": 9,
+        "file": "spreads.ts",
+        "line": 9,
+        "message": "Do not fan out unbounded mapped executor calls through Promise.all(). Use a static array, a SCREAMING_CASE constant, or a configured chunk helper first.",
+        "messageId": "unboundedFanout",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 42,
+        "endLine": 12,
+        "file": "spreads.ts",
+        "line": 12,
+        "message": "Do not fan out unbounded mapped executor calls through Promise.all(). Use a static array, a SCREAMING_CASE constant, or a configured chunk helper first.",
+        "messageId": "unboundedFanout",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 98,
+        "endLine": 15,
+        "file": "spreads.ts",
+        "line": 15,
+        "message": "Do not fan out unbounded mapped executor calls through Promise.all(). Use a static array, a SCREAMING_CASE constant, or a configured chunk helper first.",
+        "messageId": "unboundedFanout",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 73,
+        "endLine": 18,
+        "file": "spreads.ts",
+        "line": 18,
+        "message": "Do not fan out unbounded mapped executor calls through Promise.all(). Use a static array, a SCREAMING_CASE constant, or a configured chunk helper first.",
+        "messageId": "unboundedFanout",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 76,
+        "endLine": 21,
+        "file": "spreads.ts",
+        "line": 21,
+        "message": "Do not fan out unbounded mapped executor calls through Promise.all(). Use a static array, a SCREAMING_CASE constant, or a configured chunk helper first.",
+        "messageId": "unboundedFanout",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 85,
+        "endLine": 24,
+        "file": "spreads.ts",
+        "line": 24,
+        "message": "Do not fan out unbounded mapped executor calls through Promise.all(). Use a static array, a SCREAMING_CASE constant, or a configured chunk helper first.",
+        "messageId": "unboundedFanout",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 5,
+        "endLine": 37,
+        "file": "spreads.ts",
+        "line": 34,
+        "message": "Do not fan out unbounded mapped executor calls through Promise.all(). Use a static array, a SCREAMING_CASE constant, or a configured chunk helper first.",
+        "messageId": "unboundedFanout",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 56,
+        "endLine": 52,
+        "file": "spreads.ts",
+        "line": 52,
+        "message": "Do not fan out unbounded mapped executor calls through Promise.all(). Use a static array, a SCREAMING_CASE constant, or a configured chunk helper first.",
+        "messageId": "unboundedFanout",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "6 report",
+        "9 report",
+        "12 report",
+        "15 report",
+        "18 report",
+        "21 report",
+        "24 report",
+        "34 report",
+        "52 report"
+      ],
+      "oxlint": [
+        "6 report",
+        "9 report",
+        "12 report",
+        "15 report",
+        "18 report",
+        "21 report",
+        "24 report",
+        "34 report",
+        "52 report"
+      ]
+    },
+    "file": "spreads.ts",
+    "reported": {
+      "eslint": [
+        "6 report",
+        "9 report",
+        "12 report",
+        "15 report",
+        "18 report",
+        "21 report",
+        "24 report",
+        "34 report",
+        "52 report"
+      ],
+      "oxlint": [
+        "6 report",
+        "9 report",
+        "12 report",
+        "15 report",
+        "18 report",
+        "21 report",
+        "24 report",
+        "34 report",
+        "52 report"
+      ]
+    }
+  }
+]

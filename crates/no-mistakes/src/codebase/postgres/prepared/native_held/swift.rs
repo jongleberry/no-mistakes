@@ -1,5 +1,8 @@
 //! Swift (PostgresNIO) held-client extractor using tree-sitter-swift.
 use super::model::{BindingKind, FuncIr, ModuleIr, StmtIr};
+use no_mistakes_rule_kernel::syntax::{
+    has_syntax_error, unparsed_file_message, SWIFT_PARSE_FAILURE,
+};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
@@ -84,9 +87,10 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
         &mut fn_nodes,
     );
     let imports_driver = imports.iter().any(|name| driver::is_driver(name));
-    if tree.root_node().has_error() {
+    if has_syntax_error(tree.root_node()) {
         return if imports_driver {
-            Err("Could not parse Swift source".to_owned())
+            let goal = "this check can verify the file";
+            Err(unparsed_file_message(SWIFT_PARSE_FAILURE, goal))
         } else {
             Ok(ModuleIr::default())
         };

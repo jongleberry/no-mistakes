@@ -1,6 +1,7 @@
 mod provenance;
 
 use super::{word, Origin, Token, TokenWithSpan};
+use crate::sql_names::{DYNAMIC_IDENTIFIER, DYNAMIC_VALUE};
 use provenance::{append_literal, has_block_comment, unicode_source_bytes, LiteralEscape};
 use std::borrow::Cow;
 
@@ -155,11 +156,11 @@ pub(super) fn normalize_format(template: &str) -> NormalizedFormat {
             if matches!(next, 'I' | 'L' | 's') {
                 chars.next();
                 let replacement = if next == 'I' {
-                    "dynamic_identifier"
+                    DYNAMIC_IDENTIFIER
                 } else if next == 'L' {
                     "'dynamic_literal'"
                 } else {
-                    "dynamic_value"
+                    DYNAMIC_VALUE
                 };
                 out.push_str(replacement);
                 // Identifier/string placeholders preserve policy shape, not live identity.

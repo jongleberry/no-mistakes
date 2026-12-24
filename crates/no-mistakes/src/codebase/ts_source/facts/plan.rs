@@ -33,6 +33,9 @@ pub struct TsFactPlan {
     pub sql_relations: bool,
     pub resources: bool,
     pub symbols: bool,
+    /// Member paths read from other modules, and the modules that exports pass on,
+    /// collected with `symbols` for `unique-exports`.
+    pub member_reads: bool,
     pub module_initialization: bool,
     #[doc(hidden)]
     pub never_reexports: bool,
@@ -76,6 +79,7 @@ impl TsFactPlan {
         self.sql_relations |= other.sql_relations;
         self.resources |= other.resources;
         self.symbols |= other.symbols;
+        self.member_reads |= other.member_reads;
         self.module_initialization |= other.module_initialization;
         self.never_reexports |= other.never_reexports;
         self.component_spreads |= other.component_spreads;

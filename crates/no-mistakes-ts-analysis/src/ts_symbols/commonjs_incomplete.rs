@@ -124,7 +124,7 @@ fn scan_nested_incomplete_cjs(program: &Program<'_>, shadowed: &ShadowedCjs, cjs
         }
     }
     if visitor.incomplete {
-        cjs.incomplete = true;
+        cjs.mark_overwritten();
     }
 }
 

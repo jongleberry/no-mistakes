@@ -121,6 +121,12 @@ mod cli_test_plan_playwright_http_wrappers;
 mod cli_test_plan_playwright_route_scope;
 #[path = "cli_workspace_tsconfig.rs"]
 mod cli_workspace_tsconfig;
+#[path = "cli_workspace_tsconfig_covering.rs"]
+mod cli_workspace_tsconfig_covering;
+#[path = "cli_workspace_tsconfig_nested.rs"]
+mod cli_workspace_tsconfig_nested;
+#[path = "cli_workspace_tsconfig_uncovered.rs"]
+mod cli_workspace_tsconfig_uncovered;
 
 include!("cli_queries_test_plans.rs");
 

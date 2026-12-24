@@ -10,7 +10,7 @@ mod tests;
 mod types;
 
 pub use compare::{baseline_site_identity, compare_baseline};
-pub use embedded::{record_embedded_calls, Positions};
+pub use embedded::{hands_off_to_followed_helper, record_embedded_calls, Positions};
 pub use helpers::LockHelperNames;
 pub use report::build_report;
 pub use sql::record_sql_statement;

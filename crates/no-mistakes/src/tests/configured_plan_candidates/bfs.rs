@@ -12,15 +12,28 @@ pub(super) fn bfs_path_find_set(
     start: &NodeId,
     test_files: &HashSet<PathBuf>,
 ) -> (ReachableTestPaths, PathParents) {
+    bfs_path_find_set_from(graph, std::slice::from_ref(start), test_files)
+}
+
+/// One search from several starts, as if they were one node.
+pub(super) fn bfs_path_find_set_from(
+    graph: &DepGraph,
+    starts: &[NodeId],
+    test_files: &HashSet<PathBuf>,
+) -> (ReachableTestPaths, PathParents) {
     let mut queue = VecDeque::new();
     let mut parents: PathParents = HashMap::new();
     let mut visited = HashSet::new();
     let mut reachable = Vec::new();
-    queue.push_back(start.clone());
-    visited.insert(start.clone());
-    while let Some(current) = queue.pop_front() {
+    queue.extend(starts.iter().cloned());
+    visited.extend(starts.iter().cloned());
+    let mut later = StrongestFirst::new(starts);
+    while let Some(current) = queue
+        .pop_front()
+        .or_else(|| later.resume(&mut visited, &mut parents, &mut queue))
+    {
         if let NodeId::File(path) = &current {
-            if current != *start && test_files.contains(path.as_ref()) {
+            if !starts.contains(&current) && test_files.contains(path.as_ref()) {
                 let mut edge_path = Vec::new();
                 let mut curr_node = current.clone();
                 while let Some((parent, kind)) = parents.get(&curr_node) {
@@ -33,8 +46,12 @@ pub(super) fn bfs_path_find_set(
         }
         if let Some(neighbors) = graph.dependents_of_node(&current) {
             for (neighbor, kind) in neighbors {
-                let at_start = current == *start;
-                if dependency_selection_edge_admissible(*kind, at_start) && !visited.contains(neighbor) {
+                let at_start = starts.contains(&current);
+                if dependency_selection_edge_admissible(*kind, at_start) && !visited.contains(neighbor)
+                {
+                    if later.defers(&current, neighbor, *kind) {
+                        continue;
+                    }
                     visited.insert(neighbor.clone());
                     parents.insert(neighbor.clone(), (current.clone(), *kind));
                     queue.push_back(neighbor.clone());

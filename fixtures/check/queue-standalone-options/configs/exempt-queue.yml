@@ -1,0 +1,5 @@
+queues:
+  requiredJobOptions: [attempts]
+  requiredJobOptionsByQueue:
+    orders: []
+    maintenance: []

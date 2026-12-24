@@ -12,6 +12,7 @@ pub(super) struct CargoTriggerContext<'a> {
     pub(super) traced: &'a HashSet<String>,
     pub(super) binary: &'a HashSet<String>,
     pub(super) unit_only: &'a PathSet,
+    pub(super) changed: &'a [PathBuf],
 }
 
 mod scope;
@@ -77,12 +78,13 @@ pub(super) fn classify_cargo_trigger(
         || facts.unjudgeable_test_macro_files.contains(path)
         || facts.failed.contains(path)
     {
-        Some(ctx.unjudgeable(path, &rel))
-    } else if rel
-        .split('/')
-        .any(|segment| matches!(segment, "test-cases" | "fixtures"))
-        && !traced.contains(&rel)
-    {
+        if owner.is_none() {
+            full_suite_reasons.extend(ctx.unlisted_trigger(path, &rel, pkg_triggers));
+            return;
+        }
+        let why = ctx.unjudgeable(path, &rel);
+        Some((why.clone(), why, false))
+    } else if ctx.untraced_fixture(&rel) {
         let msg = format!("fixture `{rel}` matched no static Cargo test reference");
         Some((msg.clone(), msg, true))
     } else if path.extension().is_some_and(|ext| ext == "rs")

@@ -226,6 +226,30 @@ fn ordering_directive_binding_snapshot() {
     }
 }
 
+// Every builder in `waived.ts` has a marker above the statement that writes its
+// SQL. In `reported.ts` a marker covers other SQL, or only a part of it.
+#[test]
+fn ordering_directive_builders_snapshot() {
+    for rule in ["postgres-lock-ordering", "postgres-conflict-ordering"] {
+        let root = rules_path(rule, "fixture", "directive-builders-ts");
+        let report = assert_saved_fixture_report(
+            &format!("{rule}-directive-builders-ts").replace('-', "_"),
+            &[("ordering", root.clone(), root.join(".no-mistakes.yml"))],
+            &[],
+            &["--include-sql-verdicts"],
+        );
+        let mut found: Vec<_> = findings(&report["ordering"])
+            .into_iter()
+            .map(|(file, line, _)| (file, line))
+            .collect();
+        // The constant tail on line 45 is a gap for this rule only.
+        found.retain(|(_, line)| *line != 45);
+        let expected =
+            [9, 15, 26, 33, 34, 38, 53, 60].map(|line| ("src/reported.ts".to_owned(), line));
+        assert_eq!(found, expected, "{rule}");
+    }
+}
+
 // Each source except local, recovered and unrelated exercises above, inline,
 // inside, trailing, blank gap and intervening comment, in that order. Keep
 // sibling calls on distinct lines.

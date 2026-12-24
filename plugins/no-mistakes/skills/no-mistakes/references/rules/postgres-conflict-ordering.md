@@ -261,6 +261,24 @@ When external serialization makes a multi-row write deadlock-safe, put a
 `/* deadlock-safe: ... */` comment on the statement or `-- deadlock-safe` in the
 SQL text.
 
+In TypeScript, the marker can also stand above the statement that writes the
+SQL, such as the `return` of a builder function or the declaration of a
+constant:
+
+```ts
+function upsertItems(ids: string[]) {
+  /* deadlock-safe: caller orders batch keys */
+  return sql`INSERT INTO items (id) SELECT i.id FROM unnest(${ids}::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING`;
+}
+await query(upsertItems(ids));
+```
+
+It waives that SQL wherever this file runs it, and no other builder's SQL. When
+several statements write one query, such as a later `.append(...)`, each needs a
+marker. Put the marker above the executor call instead when the SQL comes from
+another file, or when two constants are declared on one line. A marker above a
+statement that calls two builders covers the first only.
+
 ## Analysis
 
 ### Effort

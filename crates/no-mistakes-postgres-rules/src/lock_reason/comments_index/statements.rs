@@ -32,9 +32,15 @@ impl CommentIndex {
             .filter(|statement| statement.is_statement)
             .map(|statement| (statement.start, statement.end))
             .collect();
+        self.sole_arrows = syntax
+            .sole_arrows
+            .iter()
+            .map(|&arrow| (arrow, syntax.arrow_parents.get(&arrow).copied().flatten()))
+            .collect();
     }
 
-    /// The start of the innermost TypeScript statement containing `offset`.
+    /// The start of the innermost TypeScript statement containing `offset`,
+    /// unless another function starts between the two.
     pub(super) fn statement_head(&self, offset: u32) -> Option<u32> {
         let upto = self
             .statement_heads
@@ -44,6 +50,18 @@ impl CommentIndex {
             .rev()
             .find(|&&(_, end)| offset < end)
             .map(|&(start, _)| start)
+            .filter(|&head| self.reaches(head, offset))
+    }
+
+    fn reaches(&self, head: u32, offset: u32) -> bool {
+        let mut scope = self.function_scope_at(offset);
+        while let Some(arrow) = scope.filter(|&start| start >= head) {
+            let Some(&parent) = self.sole_arrows.get(&arrow) else {
+                return false;
+            };
+            scope = parent;
+        }
+        true
     }
 
     fn ordering_statement_at(&self, offset: u32) -> Option<(u32, u32, bool)> {

@@ -1,0 +1,33 @@
+import { query, sql } from "@example/db";
+
+function returned(ids: string[]) {
+    /* deadlock-safe: caller orders batch keys */
+    return sql`SELECT id FROM accounts WHERE id = ANY(${ids}) FOR UPDATE`;
+}
+export async function runReturned(ids: string[]) {
+    return query(returned(ids));
+}
+
+export async function runDeclared(ids: string[]) {
+    /* deadlock-safe: caller orders batch keys */
+    const statement = sql`SELECT id FROM accounts WHERE id = ANY(${ids}) FOR UPDATE`;
+    return query(statement);
+}
+
+function appended(ids: string[]) {
+    /* deadlock-safe: caller orders batch keys */
+    return sql`SELECT id FROM accounts WHERE id = ANY(${ids})`.append(
+        sql` FOR UPDATE`,
+    );
+}
+export async function runAppended(ids: string[]) {
+    return query(appended(ids));
+}
+
+export async function runBothMarked(ids: string[]) {
+    /* deadlock-safe: caller orders batch keys */
+    const statement = sql`SELECT id FROM accounts WHERE id = ANY(${ids})`;
+    /* deadlock-safe: caller orders batch keys */
+    statement.append(sql` FOR UPDATE`);
+    return query(statement);
+}

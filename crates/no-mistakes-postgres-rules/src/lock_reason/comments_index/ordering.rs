@@ -2,7 +2,9 @@ use super::{CommentIndex, CommentSpan, LockReasonSyntax, LockSites};
 use crate::lock_ordering::directive::comment_contains_directive;
 use no_mistakes_postgres_engine::EmbeddedSqlFileFacts;
 
+mod builders;
 mod sites;
+pub use builders::SourceWaiver;
 
 /// One entry per executor, shared by findings and branch verdicts. SQL
 /// comments are checked separately on each recovered alternative.
@@ -11,14 +13,14 @@ pub fn source_waivers(
     file: &EmbeddedSqlFileFacts,
     syntax: Option<&LockReasonSyntax>,
     directive: &str,
-) -> Option<Vec<bool>> {
+) -> Option<Vec<SourceWaiver>> {
     if file.calls.is_empty()
         || directive.is_empty()
         || !file.source_comment_spans.iter().any(|&(start, end)| {
             comment_contains_directive(&source[start as usize..end as usize], directive)
         })
     {
-        return Some(vec![false; file.calls.len()]);
+        return Some(vec![SourceWaiver::default(); file.calls.len()]);
     }
     if file.call_spans.len() != file.calls.len() {
         return None;
@@ -49,12 +51,31 @@ pub fn source_waivers(
     let mut calls = sites::site_spans(&index, file, is_rust);
     calls.sort_unstable();
     calls.dedup();
-    Some(
-        file.calls
+    // Rust reads the construction statement as part of the call.
+    let written = if is_rust {
+        vec![Vec::new(); file.calls.len()]
+    } else {
+        builders::written_parts(&index, syntax, file)
+    };
+    let mut writers = calls.clone();
+    writers.extend(written.iter().flatten().flatten().flatten());
+    writers.sort_unstable();
+    writers.dedup();
+    // One bare statement in the text leaves that text without a full reason.
+    let covered = |parts: &Vec<(u32, u32)>| {
+        parts
             .iter()
-            .zip(&file.call_spans)
-            .map(|(call, &span)| {
-                sites::call_waived(&index, source, call, span, is_rust, directive, &calls)
+            .all(|&part| index.waived(source, part, directive, &writers))
+    };
+    let waivers = file.calls.iter().zip(&file.call_spans).zip(&written);
+    Some(
+        waivers
+            .map(|((call, &span), versions)| SourceWaiver {
+                call: sites::call_waived(&index, source, call, span, is_rust, directive, &calls),
+                versions: versions
+                    .iter()
+                    .map(|parts| parts.as_ref().is_some_and(covered))
+                    .collect(),
             })
             .collect(),
     )

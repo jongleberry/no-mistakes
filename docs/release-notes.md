@@ -193,6 +193,13 @@ exits 2. A plan reports these gaps:
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- The `post-read-filtering` check of
+  [`dynamodb-access-safety`](rules/dynamodb-access-safety.md) can now report a
+  Query whose `FilterExpression` is a variable, a parameter or a function
+  result, such as `FilterExpression: filter`. Only filters with readable text
+  were reported before. DynamoDB applies the filter after it reads the items, so
+  add a sort-key condition that narrows the read, or accept the entry with
+  `check --write-baseline --allow-growth`.
 
 ## Migration notes
 

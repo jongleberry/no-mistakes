@@ -153,14 +153,15 @@ exits 2. A plan reports these gaps:
   entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
   is now reported as an advisory too, and fails the check with
   `reportUnusedAllowEntries: report`.
-- Configured globs with a leading `./` now match. A rule limited to a runner
-  project whose `include` starts with `./` judged no files, and can now report.
+- Test globs with a leading `./` now match. A rule limited to a runner project
+  whose `include` starts with `./` judged no files, and can now report.
   In the
   [saved example](../fixtures/test-plan/dot-slash-globs/rule/.no-mistakes.yml),
   `check` now exits 1 for an unmocked dynamic import. The same applies to
   [the other test globs](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md):
   an `exclude` with `./` now excludes, and test plans and impact queries can
   select more or fewer files.
+
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check

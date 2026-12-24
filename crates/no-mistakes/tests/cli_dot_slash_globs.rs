@@ -112,6 +112,34 @@ fn a_rule_limited_to_a_project_reports_through_a_leading_dot_slash() {
 }
 
 #[test]
+fn a_runner_config_path_glob_accepts_a_leading_dot_slash() {
+    let changed = "packages/a/src/a.check.ts";
+    let paths = run(
+        "configs",
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--changed-file",
+            changed,
+            "--format",
+            "paths",
+        ],
+    );
+    assert_eq!(paths.trim(), changed);
+
+    let saved = saved_fixture::materialize("test-plan", "dot-slash-globs");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--format", "json", "--root"])
+        .arg(saved.path().join("configs"))
+        .output()
+        .expect("no-mistakes should run");
+    assert_eq!(output.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["rules"][0]["file"], "packages/a/src/loader.ts");
+}
+
+#[test]
 fn a_test_plan_environment_accepts_a_leading_dot_slash() {
     assert_selects(
         "environment",

@@ -49,7 +49,7 @@ pub(crate) fn expand_explicit_config_values(
     let mut seen = HashSet::new();
     for pattern in patterns {
         if is_glob(pattern) {
-            if let Ok(glob) = Glob::new(pattern) {
+            if let Ok(glob) = Glob::new(without_dot_slash(pattern)) {
                 let matcher = glob.compile_matcher();
                 let mut matching_entries = Vec::new();
                 for file in visible_files {

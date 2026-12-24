@@ -320,4 +320,3 @@ fn nested_version_requirements_are_static_and_keep_trigger_selection() {
         );
     }
 }
-

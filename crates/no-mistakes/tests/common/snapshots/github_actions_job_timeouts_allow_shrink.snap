@@ -31,6 +31,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "earlier_application": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 15,
+          "message": "allow entry `a.yml#x` raised maxMinutes from 20 to 25; lower the limit, or justify the increase in a reviewed change",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: a.yml#x",
+          "target": "a.yml#x"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "exemption": {
     "exitCode": 1,
     "report": {
@@ -150,35 +179,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": ".no-mistakes.yml",
           "line": 8,
           "message": "allow entry `a.yml#x` is new at maxMinutes 25, above the default of 10 (reported as new because it has no name and no unnamed application was at .no-mistakes.yml position 1 at the merge base); lower the limit, or justify the increase in a reviewed change",
-          "rule": "github-actions-job-timeouts",
-          "sourceLine": "- job: a.yml#x",
-          "target": "a.yml#x"
-        }
-      ],
-      "skills": [
-        {
-          "name": "github-actions-rules",
-          "rules": [
-            "github-actions-job-timeouts"
-          ]
-        }
-      ],
-      "warnings": []
-    }
-  },
-  "untargeted_predecessor": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": ".no-mistakes.yml",
-          "line": 14,
-          "message": "allow entry `a.yml#x` raised maxMinutes from 20 to 25; lower the limit, or justify the increase in a reviewed change",
           "rule": "github-actions-job-timeouts",
           "sourceLine": "- job: a.yml#x",
           "target": "a.yml#x"

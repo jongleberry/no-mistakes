@@ -1,0 +1,7 @@
+{
+  // Reviewed quarterly.
+  "rules": [
+    { "rule": "unique-exports", "scope": "repository" },
+  ],
+  "rules": [],
+}

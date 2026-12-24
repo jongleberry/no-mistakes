@@ -11,13 +11,11 @@ pub(super) fn vitest_projects(
     catalog: Option<&super::super::PreparedVitestProjectCatalog>,
 ) -> Result<Vec<ConfigProject>> {
     if opts.explicit_projects_only {
-        let projects = super::super::vitest_project_catalog::explicit_vitest_projects(root, config);
-        if projects.is_empty() {
-            anyhow::bail!(
-                "vitest-project-mapping explicitProjectsOnly requires at least one tests.vitest.projects entry with include globs"
-            );
-        }
-        return Ok(projects);
+        return super::super::vitest_project_catalog::required_explicit_projects(
+            root,
+            config,
+            super::RULE_ID,
+        );
     }
 
     if let Some(catalog) = catalog {

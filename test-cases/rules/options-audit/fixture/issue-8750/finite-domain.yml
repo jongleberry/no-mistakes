@@ -1,0 +1,6 @@
+rules:
+  - rule: postgres-no-unbounded-sql-identifier
+    scope: repository
+    options:
+      importSpecifier: "@orders/db"
+      finiteDomainAssertions: [{ name: assertColumn, argument: 0, module: "@orders/sql" }]

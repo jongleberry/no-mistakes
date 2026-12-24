@@ -324,13 +324,13 @@ fn literal_switches_select_only_the_reachable_case_and_its_fallthrough() {
 }
 
 #[test]
-fn unsupported_abrupt_control_does_not_publish_unreachable_statement_versions() {
+fn abrupt_control_does_not_publish_unreachable_statement_versions() {
     let calls = calls("variants-abrupt.ts");
     assert_eq!(calls.len(), 3);
-    assert!(
-        calls.iter().all(EmbeddedSqlCall::is_unanalyzable),
-        "{calls:#?}"
-    );
+    assert_eq!(texts(&calls[0]), ["SELECT 1 OFFSET 1"]);
+    assert_eq!(texts(&calls[1]), ["SELECT 2 OFFSET 1"]);
+    // A `break` in the middle of a case is not followed.
+    assert!(calls[2].is_unanalyzable(), "{:#?}", calls[2]);
 }
 
 #[test]

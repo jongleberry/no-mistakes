@@ -10,6 +10,7 @@ pub struct Ctx<'a> {
     pub(super) const_strings: Option<&'a FxHashMap<String, String>>,
     pub(super) const_objects: Option<&'a FxHashMap<String, super::Val>>,
     pub(super) object_shadowed: bool,
+    pub(super) functions: Option<&'a super::Functions<'a>>,
     pub(super) import_names: Option<&'a FxHashSet<String>>,
     pub(super) shadowed: Option<&'a dyn Fn(&str) -> bool>,
     pub(super) projections: std::cell::RefCell<Vec<u32>>,
@@ -40,6 +41,7 @@ impl<'a> Ctx<'a> {
             const_strings: None,
             const_objects: None,
             object_shadowed: false,
+            functions: None,
             import_names: None,
             shadowed: None,
             projections: Default::default(),
@@ -60,6 +62,12 @@ impl<'a> Ctx<'a> {
     }
     pub fn with_object_shadowed(mut self, shadowed: bool) -> Self {
         self.object_shadowed = shadowed;
+        self
+    }
+    /// Functions callbacks may call. The caller proves that each call in the
+    /// chain reaches the function of that name.
+    pub fn with_functions(mut self, functions: Option<&'a super::Functions<'a>>) -> Self {
+        self.functions = functions;
         self
     }
     pub fn with_import_names(mut self, import_names: &'a FxHashSet<String>) -> Self {

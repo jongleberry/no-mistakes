@@ -63,7 +63,7 @@ pub(super) fn generate_configured_plan_with_prepared(
             plan.warnings.extend(vitest_setup_warnings);
             plan.warnings.extend(dependency_triggers.warnings);
             attach_targets(&mut plan, root, fallback_tests);
-            plan.warnings.extend(prepared.tsconfig_warnings());
+            plan.warnings.extend(prepared.tsconfig_warnings(Some(framework)));
             return Ok(Ok(plan));
         }
         Ok(Err((
@@ -96,7 +96,7 @@ pub(super) fn generate_configured_plan_with_prepared(
             build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests, graph);
         let json_assets = super::prepared_plan::javascript_dependency_framework(Some(framework))
             .then_some(json_assets);
-        let mut warnings: Vec<Warning> = prepared.tsconfig_warnings();
+        let mut warnings: Vec<Warning> = prepared.tsconfig_warnings(Some(framework));
         warnings.extend(python_fixture_warnings(framework, root, prepared.source_store()));
         if let Some(view) = cargo_view.as_ref() {
             warnings.extend(view.disabled_changes.iter().map(|file| {

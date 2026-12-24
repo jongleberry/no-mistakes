@@ -2,6 +2,24 @@
 
 ## Breaking
 
+### `resolve-check` can exit 1 for a missing worker script
+
+`resolve-check` now checks each literal `new URL("./file", import.meta.url)`.
+When the script of a `Worker` or `SharedWorker` does not exist, the URL is
+`unresolved` and the command exits 1 where it exited 0. `resolveCheck()` and
+the `resolveCheckDependencies` report return `allResolve: false`. Correct the
+path or restore the script. Any other missing URL target is `unknown` and does
+not fail.
+
+The same URLs are now `resource` edges in the graph, so
+[`forbidden-dependencies`](rules/forbidden-dependencies.md) can report a path
+through one, and `check` can fail, also when nothing calls the function that
+holds the URL. This affects an entry without `relationships`, which follows
+every edge, and one that lists `resource`. Remove the reference, or set
+`relationships` to the edges that the entry is about. An entry that includes
+`import` can also report a path through a literal `require()` in a callback, a
+class method or a function that nothing calls.
+
 ### Rule entries that never run and invalid options stop the run
 
 Commands that read the configuration now exit 2 where they exited 0 or 1. The
@@ -37,6 +55,23 @@ is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
 
+### `${configDir}` in `baseUrl` is read
+
+`no-mistakes queues check` and `no-mistakes check` can now exit 1 where they
+exited 0. A tsconfig with `baseUrl: "${configDir}/src"`, its own or inherited
+through `extends`, used to lose every import that needs that `baseUrl` when it
+was passed with `--tsconfig`. Those imports now resolve, so a job without a
+worker or a forbidden dependency behind one is found.
+
+Without `--tsconfig`, `server routes` reads the root `tsconfig.json` in the same
+way. A router imported through such a `baseUrl` now gets its mount prefix:
+`/api/admin/*` instead of `/admin/*`. Update a saved list or a filter that holds
+the old route.
+
+When you upgrade: fix the reported finding, or suppress it with a reason. The
+[saved example](../crates/no-mistakes/fixtures/ts-resolver/load-tsconfig-expands-config-dir-in-base-url)
+has such a shared config.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it
@@ -49,6 +84,33 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 `--write-baseline` to prune them and commit the reviewed baseline.
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
+
+### Each unread helper call gets its own lock-reason advisory
+
+[`postgres-lock-reason`](rules/postgres-lock-reason.md#helpers-that-take-an-executor)
+no longer advises on a call to a helper it has read. A call whose SQL it could
+not read now gets an advisory of its own, also when it is not the first such
+call of its transaction. `no-mistakes check` can therefore exit 1 where it
+previously exited 0.
+
+This includes calls that had none before even as the only call of their
+transaction: a method that cannot be followed, such as `repo.claim(id, query)`
+or `adapter.lock(query)`, and an options argument such as `save({ query })`. A
+library function of `importSpecifier` keeps one when another argument can be SQL
+text, such as `one(query, buildSql(id))`.
+
+When you upgrade with a saved baseline, each such call is a new entry. Make its
+SQL readable, or accept it with `--write-baseline --allow-growth`.
+
+A `no-mistakes-disable` comment above a call that is now silent is unused: remove
+it. With `reportUnusedDisableDirectives: report`, leaving it fails the run. A
+later call with its own advisory needs its own comment.
+
+[`postgres-lock-inventory`](rules/postgres-lock-inventory.md) can list one more
+lock: a helper that starts a transaction callback is now followed when an option
+beside `query` is a template, a call or a spread, as in
+``transaction({ query, label: `job ${id}` }, async (tx) => { ... })``. Review the
+lock and add it to the baseline.
 
 ### One file that does not parse can reject a batch with `check`
 

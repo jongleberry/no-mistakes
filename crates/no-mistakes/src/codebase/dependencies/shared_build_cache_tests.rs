@@ -1,21 +1,36 @@
 use super::*;
 
+fn test_key(id: u8) -> u8 {
+    id
+}
+
 #[test]
-fn graph_universe_key_uses_frozen_identity_not_path_clones() {
+fn graph_universe_key_shares_identity_only_after_an_exact_universe_match() {
     let a = PathBuf::from("/repo/a.ts");
     let b = PathBuf::from("/repo/b.ts");
-    let files = graph::GraphFiles::from_files(vec![b, a]);
+    let files = graph::GraphFiles::from_files(vec![b, a.clone()]);
 
-    let first = GraphFileUniverseKey::new(&files, 0);
-    let second = GraphFileUniverseKey::new(&files, 0);
+    let first = GraphFileUniverseKey::new(&files);
+    let second = GraphFileUniverseKey::new(&files);
     assert_eq!(first, second);
-    assert_ne!(GraphFileUniverseKey::new(&files, 0), GraphFileUniverseKey::new(&files, 1));
 
-    let rebuilt = graph::GraphFiles::from_files(files.all().to_vec());
+    let mut rebuilt = graph::GraphFiles::from_files(files.all().to_vec());
     assert_ne!(
-        GraphFileUniverseKey::new(&files, 0),
-        GraphFileUniverseKey::new(&rebuilt, 0),
-        "independently constructed universes must not share a cache key"
+        GraphFileUniverseKey::new(&files),
+        GraphFileUniverseKey::new(&rebuilt),
+        "independently constructed copies must not share a key before exact comparison"
+    );
+    assert!(files.same_universe_content(&rebuilt));
+    rebuilt.share_universe_identity_from(&files);
+    assert_eq!(
+        GraphFileUniverseKey::new(&files),
+        GraphFileUniverseKey::new(&rebuilt),
+        "the cache-sharing proof explicitly joins one universe identity cohort"
+    );
+    let changed = graph::GraphFiles::from_files(vec![a]);
+    assert_ne!(
+        GraphFileUniverseKey::new(&files),
+        GraphFileUniverseKey::new(&changed)
     );
 }
 
@@ -30,26 +45,27 @@ fn graph_universe_key_constructor_does_not_clone_path_lists() {
     assert!(!constructor.contains("to_vec()"));
     assert!(!constructor.contains(".sort("));
     assert!(constructor.contains("universe_identity"));
+    assert!(!constructor.contains("content_fingerprint"));
 }
 
 #[test]
 fn memoizes_successful_and_failed_builds() {
     let cache = SharedBuildCache::<u8, u8>::default();
-    assert_eq!(*cache.get_or_build(1, || Ok(7)).unwrap(), 7);
-    assert_eq!(*cache.get_or_build(1, || Ok(9)).unwrap(), 7);
+    assert_eq!(*cache.get_or_build_status(test_key(1), || Ok(7)).unwrap().0, 7);
+    assert_eq!(*cache.get_or_build_status(test_key(1), || Ok(9)).unwrap().0, 7);
 
     let first = cache
-        .get_or_build(2, || anyhow::bail!("first failure"))
+        .get_or_build_status(test_key(2), || anyhow::bail!("first failure"))
         .unwrap_err();
-    let second = cache.get_or_build(2, || Ok(9)).unwrap_err();
+    let second = cache.get_or_build_status(test_key(2), || Ok(9)).unwrap_err();
     assert_eq!(first.to_string(), "first failure");
     assert_eq!(second.to_string(), "first failure");
     assert_eq!(cache.build_count(), 2);
 
-    let (first, built) = cache.get_or_build_status(3, || Ok(1)).unwrap();
+    let (first, built) = cache.get_or_build_status(test_key(3), || Ok(1)).unwrap();
     assert_eq!(*first, 1);
     assert!(built);
-    let (second, built) = cache.get_or_build_status(3, || Ok(2)).unwrap();
+    let (second, built) = cache.get_or_build_status(test_key(3), || Ok(2)).unwrap();
     assert_eq!(*second, 1);
     assert!(!built);
 }
@@ -64,7 +80,7 @@ fn concurrent_callers_run_one_build() {
             let calls = calls.clone();
             std::thread::spawn(move || {
                 cache
-                    .get_or_build(1, || {
+                    .get_or_build_status(test_key(1), || {
                         calls.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                         Ok(7)
                     })
@@ -74,8 +90,41 @@ fn concurrent_callers_run_one_build() {
         .collect::<Vec<_>>();
 
     for thread in threads {
-        assert_eq!(*thread.join().unwrap(), 7);
+        assert_eq!(*thread.join().unwrap().0, 7);
     }
     assert_eq!(calls.load(std::sync::atomic::Ordering::Relaxed), 1);
     assert_eq!(cache.build_count(), 1);
+}
+
+#[test]
+fn clear_drops_entries_and_inflight_results_are_not_reinserted() {
+    let cache = std::sync::Arc::new(SharedBuildCache::<u8, u8>::default());
+    let worker_cache = std::sync::Arc::clone(&cache);
+    let (started_tx, started_rx) = std::sync::mpsc::channel();
+    let (release_tx, release_rx) = std::sync::mpsc::channel();
+    let worker = std::thread::spawn(move || {
+        worker_cache.get_or_build_status(test_key(1), || {
+            started_tx.send(()).expect("build start signal");
+            release_rx.recv().expect("build release signal");
+            Ok(7)
+        })
+    });
+
+    started_rx.recv().expect("build starts");
+    cache.clear();
+    assert!(
+        cache.entries.lock().expect("entries lock").is_empty(),
+        "invalidation must drop cached entries"
+    );
+    release_tx.send(()).expect("release build");
+    let value = worker.join().expect("worker joins").unwrap();
+    assert_eq!(*value.0, 7);
+    assert!(
+        cache.entries.lock().expect("entries lock").is_empty(),
+        "a build invalidated while running must not remain cached under its old key"
+    );
+
+    let fresh = cache.get_or_build_status(test_key(2), || Ok(9)).unwrap();
+    assert_eq!(*fresh.0, 9);
+    assert_eq!(cache.entries.lock().expect("entries lock").len(), 1);
 }

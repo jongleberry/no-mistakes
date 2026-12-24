@@ -33,7 +33,7 @@ fn import_file_pass(
     let mut edges = Vec::new();
     let mut targets = Vec::new();
     let mut callback_argument_scopes = None;
-    for extracted in &facts.imports {
+    for extracted in module_references(facts) {
         for_each_import_operation(extracted, |imp| {
             if imp.computed {
                 return;
@@ -66,7 +66,8 @@ fn import_file_pass(
                         .and_then(|entry| graph_files.visible_path(entry))
                         .filter(|entry| Some(*entry) != target_path && target_path.is_some())
                         .map(|entry| FileNode::new(interner.intern_path(entry))),
-                    dependency_eligible: kind.is_some()
+                    dependency_eligible: kind
+                        .is_some_and(|kind| kind != EdgeKind::ConditionalRequire)
                         || imp.function_scope_id.is_some_and(|scope_id| {
                             callback_argument_scopes
                                 .get_or_insert_with(|| {

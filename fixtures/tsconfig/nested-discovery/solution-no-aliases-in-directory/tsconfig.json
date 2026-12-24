@@ -1,0 +1,1 @@
+{"compilerOptions": {"paths": {"@/*": ["src/*"]}}, "exclude": ["**/*.test.ts"]}

@@ -44,10 +44,15 @@ The globs of all projects form one set per side, so a glob that only names
 another language's files, such as `**/tasks.py`, now leaves out every
 TypeScript file on that side.
 
-When you upgrade: to keep the old behavior, remove the `enqueues` and
-`workers` keys, or widen them to cover the files (`["**"]` under a project
-rooted at `.`). A list of `[]` switches its side off. To prune stale baseline
-entries, run `check --write-baseline` and review the change. See
+Once one project sets a side, the files of every project that does not set it
+are out of scope on that side. For example, with `enqueues` set only on a
+`jobs` project, an enqueue in an `api` project no longer takes part.
+
+When you upgrade: to keep the old results, widen the globs to cover the files
+(`["**"]` under a project rooted at `.`). Do not remove the keys: `check` then
+stops judging queues, and only `queues check` still does. A list of `[]`
+switches its side off. To prune stale baseline entries, run
+`check --write-baseline` and review the change. See
 [File scope](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/queues.md#file-scope).
 
 ### Rule entries that never run and invalid options stop the run

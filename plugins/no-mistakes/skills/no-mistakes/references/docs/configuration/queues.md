@@ -157,7 +157,7 @@ JavaScript, the globs of all projects form one set per side:
   `dependencies`, `dependents` and `tests plan` read all apply this.
 - The producers and workers that the `queues` report lists are the ones in
   scope.
-- A glob that does not compile leaves its side unnarrowed.
+- A glob that does not compile narrows nothing on its side.
 - `queues.includeTests` only lifts the exclusion of test files. A test file
   must still match the globs.
 

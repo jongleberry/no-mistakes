@@ -61,4 +61,3 @@ pub(super) fn get_or_cache_file(
     let facts = ast::extract(file, &source)?;
     Ok(Arc::new(CachedFileFacts { source, facts }))
 }
-

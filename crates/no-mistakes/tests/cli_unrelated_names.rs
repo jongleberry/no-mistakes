@@ -148,6 +148,30 @@ fn rust_names_still_match_where_dependencies_cannot_be_judged() {
 }
 
 #[test]
+fn rust_dependencies_that_are_not_listed_are_read_for_the_closure() {
+    let root = fixture("unrelated-names-rust-unlisted");
+    assert_eq!(
+        direct(&root, "dependencies", "crates/orders/src/run.rs"),
+        ["crates/mailer/src/smtp.rs", "crates/orders/src/config.rs"]
+    );
+    // `shared` is not listed, and depends on `pricing`, which is.
+    assert_eq!(
+        direct(&root, "dependencies", "crates/orders/src/panel.rs"),
+        [
+            "crates/orders/src/lib.rs",
+            "crates/pricing/src/tariff/apply.rs",
+            "crates/pricing/src/tariff/mod.rs"
+        ]
+    );
+    // A missing manifest, and one that does not parse.
+    for app in ["missing", "unparsed"] {
+        let found = direct(&root, "dependencies", &format!("broken/{app}/src/panel.rs"));
+        let other = "broken/lookalike/src/widget/render.rs".to_string();
+        assert!(found.contains(&other), "{found:?}");
+    }
+}
+
+#[test]
 fn rust_symbol_queries_agree_with_the_edges() {
     let root = fixture("unrelated-names-rust");
     let sites = query(

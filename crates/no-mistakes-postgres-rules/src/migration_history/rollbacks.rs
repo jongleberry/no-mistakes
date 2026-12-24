@@ -16,7 +16,7 @@ impl Rollbacks {
         let partners = Partners::of(files.iter().map(|(file, _)| *file));
         let lines = |file: &str, facts: &SqlSchemaFileFacts| {
             if partners.has_forward(file) {
-                vec![0..usize::MAX]
+                std::iter::once(0..usize::MAX).collect()
             } else {
                 facts.rollback_lines.clone()
             }

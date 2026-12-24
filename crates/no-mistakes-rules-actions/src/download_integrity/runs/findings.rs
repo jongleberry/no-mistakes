@@ -35,7 +35,11 @@ fn finding(
 ) -> RuleFinding {
     let url = &hit.url;
     let command = &hit.command;
-    let message = if hit.indirect_command {
+    let message = if hit.too_deep {
+        format!(
+            "nests shell commands deeper than this rule reads at `{url}`, so downloads there are not checked. Move the download to a command directly in the script."
+        )
+    } else if hit.indirect_command {
         format!(
             "downloader command is unanalyzable at effort low; call `{command}` directly with literal HTTP(S) URL arguments instead of a command alias."
         )

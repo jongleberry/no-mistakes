@@ -2,9 +2,11 @@ use super::ScopeVisitor;
 use crate::embedded::{bindings::member_query_receiver, EmbeddedSqlCall};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{ArrayExpressionElement, CallExpression, Expression};
+mod binding;
 mod boundary;
 pub(super) mod options;
 mod pending_factory;
+pub(super) use binding::factory_transaction;
 pub(super) use boundary::{end_boundary, note_method_boundary_read};
 pub(super) use pending_factory::annotate_pending_receiver;
 
@@ -140,12 +142,7 @@ pub(super) fn annotate_receiver(
     }
     if let Expression::Identifier(id) = unwrap_ts_wrappers(receiver) {
         let name = id.name.as_str();
-        let transaction = super::transaction_flow::scoped_transaction(visitor, name, position)
-            .filter(|span| {
-                visitor.scoped.transaction_callbacks.contains(&span.start)
-                    || !visitor.scoped.transaction_parameters.contains(&span.start)
-            });
-        if let Some(span) = transaction {
+        if let Some(span) = factory_transaction(visitor, name, position) {
             fact.transaction_id = Some(span.start);
             fact.transaction_line = Some(byte_offset_to_line(visitor.source, span.start as usize));
             fact.executor_transaction_known = !visitor.append_crosses_function(name)

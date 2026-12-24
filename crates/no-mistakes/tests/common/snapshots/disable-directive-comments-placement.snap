@@ -1,0 +1,246 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "placement": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/second-document.yml",
+          "line": 1,
+          "message": ".github/workflows/second-document.yml: invalid YAML (deserializing from YAML containing more than one document is not supported)",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "---"
+        },
+        {
+          "file": ".github/workflows/second-document.yml",
+          "line": 10,
+          "message": "directive for `github-actions-job-timeouts` cannot disable the file after its content has started; `no-mistakes-disable-file` must come before the first statement; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "# no-mistakes-disable-file github-actions-job-timeouts: a later document",
+          "target": "github-actions-job-timeouts"
+        },
+        {
+          "file": "app/after-directive.tsx",
+          "line": 3,
+          "message": "directive for `complexity` cannot disable the file after its content has started; `no-mistakes-disable-file` must come before the first statement; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file complexity: generated page",
+          "target": "complexity"
+        },
+        {
+          "file": "app/after-directive.tsx",
+          "line": 4,
+          "message": "function `pick` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function pick(open: boolean) {",
+          "target": "pick"
+        },
+        {
+          "file": "app/after-import.ts",
+          "line": 3,
+          "message": "directive for `complexity` cannot disable the file after its content has started; `no-mistakes-disable-file` must come before the first statement; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file complexity: generated page",
+          "target": "complexity"
+        },
+        {
+          "file": "app/page.tsx",
+          "line": 4,
+          "message": "selector [id=\"name\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-html-ids",
+          "sourceLine": "<i id=\"name\" />",
+          "target": "id=name"
+        },
+        {
+          "file": "app/page.tsx",
+          "line": 7,
+          "message": "directive for `playwright-unique-html-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "{/* no-mistakes-disable-next-line playwright-unique-html-ids: no longer needed */}",
+          "target": "playwright-unique-html-ids"
+        },
+        {
+          "file": "db/transaction.sql",
+          "line": 2,
+          "message": "directive for `postgres-no-offset` cannot disable the file after its content has started; `no-mistakes-disable-file` must come before the first statement; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-file postgres-no-offset: after a statement",
+          "target": "postgres-no-offset"
+        },
+        {
+          "file": "db/transaction.sql",
+          "line": 3,
+          "message": "directive for `postgres-no-offset` needs a space after `--` to suppress findings; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "--no-mistakes-disable-next-line postgres-no-offset: no space",
+          "target": "postgres-no-offset"
+        },
+        {
+          "file": "db/transaction.sql",
+          "line": 4,
+          "message": "db/transaction.sql:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM users OFFSET 5;",
+          "target": "offset"
+        },
+        {
+          "file": "db/transaction.sql",
+          "line": 5,
+          "message": "directive for `postgres-no-offset` in a block comment cannot suppress findings here; use a line comment instead; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/* no-mistakes-disable-next-line postgres-no-offset: a block */",
+          "target": "postgres-no-offset"
+        },
+        {
+          "file": "db/transaction.sql",
+          "line": 6,
+          "message": "db/transaction.sql:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM users OFFSET 5;",
+          "target": "offset#2"
+        },
+        {
+          "file": "docs/front-matter-prose.md",
+          "import": "other.md",
+          "line": 9,
+          "message": "docs/front-matter-prose.md: link text \"other.md\" does not match target basename \"real.md\"",
+          "rule": "markdown-link-display-text",
+          "sourceLine": "[other.md](real.md)",
+          "target": "real.md"
+        },
+        {
+          "file": "docs/front-matter-prose.md",
+          "line": 7,
+          "message": "directive for `markdown-link-display-text` cannot disable the file after its content has started; `no-mistakes-disable-file` must come before the first statement; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "<!-- no-mistakes-disable-file markdown-link-display-text: too late -->",
+          "target": "markdown-link-display-text"
+        },
+        {
+          "file": "docs/front-matter-unused.md",
+          "line": 5,
+          "message": "directive for `markdown-link-display-text` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "<!-- no-mistakes-disable-file markdown-link-display-text: no longer needed -->",
+          "target": "markdown-link-display-text"
+        },
+        {
+          "file": "settings.toml",
+          "line": 2,
+          "message": "directive for `complexity` cannot disable the file after its content has started; `no-mistakes-disable-file` must come before the first statement; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "# no-mistakes-disable-file complexity: after a table header",
+          "target": "complexity"
+        },
+        {
+          "file": "src/blocks.ts",
+          "line": 10,
+          "message": "directive for `complexity` in a block comment cannot suppress findings here; use a line comment instead; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/* no-mistakes-disable-file complexity: a block cannot disable the file */",
+          "target": "complexity"
+        },
+        {
+          "file": "src/blocks.ts",
+          "line": 16,
+          "message": "function `third` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function third(open: boolean) {",
+          "target": "third"
+        },
+        {
+          "file": "src/blocks.ts",
+          "line": 20,
+          "message": "directive for `complexity` shares its line with code, so it cannot apply to the next line; put it on its own line above the finding, or use `no-mistakes-disable-line`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "export const one = 1; // no-mistakes-disable-next-line complexity: shares the line",
+          "target": "complexity"
+        },
+        {
+          "file": "src/blocks.ts",
+          "line": 21,
+          "message": "function `fourth` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function fourth(open: boolean) {",
+          "target": "fourth"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 2,
+          "message": "directive for `complexity` cannot disable the file after its content has started; `no-mistakes-disable-file` must come before the first statement; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file complexity: after an import",
+          "target": "complexity"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 3,
+          "message": "directive for `complexity` in a block comment cannot suppress findings here; use a line comment instead; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/* no-mistakes-disable-file complexity: a block comment does not work in Rust */",
+          "target": "complexity"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 4,
+          "message": "directive for `complexity` shares its line with code, so it cannot apply to the next line; put it on its own line above the finding, or use `no-mistakes-disable-line`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "pub fn f() {} // no-mistakes-disable-next-line complexity: shares the line",
+          "target": "complexity"
+        },
+        {
+          "file": "src/module.py",
+          "line": 2,
+          "message": "directive for `complexity` cannot disable the file after its content has started; `no-mistakes-disable-file` must come before the first statement; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "# no-mistakes-disable-file complexity: after the docstring",
+          "target": "complexity"
+        },
+        {
+          "file": "src/tool.cs",
+          "line": 1,
+          "message": "directive for `complexity` in a block comment cannot suppress findings here; use a line comment instead; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/* no-mistakes-disable-next-line complexity: a block */",
+          "target": "complexity"
+        },
+        {
+          "file": "src/tool.cs",
+          "line": 2,
+          "message": "function `A::Pick` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "class A { int Pick(bool open) { return open ? 1 : 2; } }",
+          "target": "A::Pick"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts"
+          ]
+        },
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-html-ids"
+          ]
+        },
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

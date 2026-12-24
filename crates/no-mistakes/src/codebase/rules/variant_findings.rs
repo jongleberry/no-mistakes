@@ -79,7 +79,7 @@ impl<'a> VariantFindingDedup<'a> {
                             .map_or(locations.original_call_line, |_| {
                                 position.source_line as u32
                             });
-                        crate::codebase::ts_source::matching_disable_directive(
+                        crate::codebase::ts_source::written_disable_directive(
                             source,
                             Some(line),
                             &finding.rule,

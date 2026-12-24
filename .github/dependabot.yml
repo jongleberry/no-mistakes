@@ -28,10 +28,18 @@ updates:
           - "oxc_*"
     # Turbo still parses its globs with wax 0.6, so this repository must stay on
     # wax 0.6 until Turbo moves its own parser forward.
+    # tree-sitter-c-sharp stays on 0.24. From 0.25 on it parses only the first
+    # branch of an #if, and the code in #elif and #else is one unread token, so
+    # queue links, call links and findings in it would be lost without a message.
+    # Lift this when the grammar parses every branch again.
+    # https://github.com/tree-sitter/tree-sitter-c-sharp/pull/483
     ignore:
       - dependency-name: "wax"
         versions:
           - ">= 0.7"
+      - dependency-name: "tree-sitter-c-sharp"
+        versions:
+          - ">= 0.25"
 
   - package-ecosystem: npm
     directory: /

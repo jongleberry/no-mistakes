@@ -1,7 +1,18 @@
 pub(crate) use crate::codebase::playwright_facts::paths::{
     build_globset, relative_string, slash_path,
 };
+use no_mistakes_rule_kernel::paths::without_dot_slash;
 use std::path::{Path, PathBuf};
+
+/// `build_globset` for `testInclude`, `testExclude` and route coverage globs,
+/// which ignore a leading `./`.
+pub(crate) fn build_config_globset(patterns: &[String]) -> anyhow::Result<globset::GlobSet> {
+    let patterns: Vec<String> = patterns
+        .iter()
+        .map(|pattern| without_dot_slash(pattern).to_owned())
+        .collect();
+    build_globset(&patterns)
+}
 
 pub(crate) use crate::codebase::ts_source::VisiblePathSnapshot;
 

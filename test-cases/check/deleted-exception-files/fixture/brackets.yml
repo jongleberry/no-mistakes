@@ -1,0 +1,32 @@
+version: 2
+reportUnusedAllowEntries: report
+tests:
+  vitest: { configs: [vitest.config.ts] }
+rules:
+  - rule: complexity
+    scope: repository
+    options:
+      max: 30
+      baselineFile: brackets.json
+      exceptions:
+        - { file: "src/routes/[id]/gone.ts", symbol: load, max: 40, reason: vendored }
+  - rule: crap
+    scope: repository
+    include: ["src/**"]
+    options:
+      max: 1000
+      lcovFiles: [coverage.lcov]
+      baselineFile: brackets.json
+  - rule: duplication
+    scope: repository
+    include: ["src/**"]
+    options:
+      minLines: 500
+      minTokens: 4000
+      baselineFile: brackets-duplication.json
+  - rule: test-no-retries
+    scope: repository
+    options:
+      allowlist:
+        - { path: tests/flaky.test.ts, reason: vendor sandbox }
+        - { path: "tests/[ab]-gone.test.ts", reason: vendor sandbox }

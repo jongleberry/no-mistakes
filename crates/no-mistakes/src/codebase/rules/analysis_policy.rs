@@ -66,13 +66,10 @@ pub fn prepare_rule_analysis_with_support(
                     }
                     let uncovered = files.iter().any(|file| {
                         !covered.contains(file)
-                            || sources.read_path(file).map_or(true, |source| {
-                                crate::codebase::ts_source::has_disable_file_comment(
-                                    &source, partner,
-                                ) || !crate::codebase::ts_source::disabled_statement_lines(
-                                    &source, partner,
-                                )
-                                .is_empty()
+                            || sources.read_path(file).map_or(true, |_| {
+                                sources
+                                    .suppressions_for_path(file)
+                                    .is_none_or(|comments| comments.disables(partner))
                             })
                     });
                     if applications.is_empty() || uncovered {

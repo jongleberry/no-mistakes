@@ -32,6 +32,12 @@ impl<'a> Resolver<'a, '_> {
             && !matches!(head, "self" | "super" | "crate")
     }
 
+    pub(super) fn has_local_name(&self, module: &Module<'a>, name: &str) -> bool {
+        self.modules.child(module, name).is_some()
+            || self.modules.binding(module, name).is_some()
+            || self.modules.declares_type(module, name)
+    }
+
     /// Whether `path` is an import of `head` itself. It cannot name itself, or a
     /// conditional rival that a build has instead of it, so `head` is outside.
     fn binds_itself(&self, module: &Module<'a>, head: &str, path: &ScopedPath) -> bool {

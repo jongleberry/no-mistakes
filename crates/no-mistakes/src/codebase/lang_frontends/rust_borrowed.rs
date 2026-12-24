@@ -24,28 +24,28 @@ pub(crate) fn collect_compiled_files(
     let roots = configured_roots(root, packages);
     let workspace = ordinary_workspace(root, all_files, &roots, packages, sources);
     let files = files_under(all_files, &roots, "rs");
-    let (listed, unread_files): (Vec<_>, _) = files
+    let (listed, unread_files): (Vec<_>, Vec<_>) = files
         .into_par_iter()
         .filter(|path| !workspace.is_excluded_file(path))
         .partition_map(|path| {
-            let Ok(source) = sources.read_path(&path) else {
-                return Either::Right(path);
+            let source = match sources.read_path(&path) {
+                Ok(source) => source,
+                Err(error) => return Either::Right((path, error)),
             };
             sources.record_rust_parse();
             let package = workspace.owner_dir(&path);
             let links = unlisted::links(&path, &source, package, sources);
             Either::Left((path, links))
         });
-    let unread_files: Vec<PathBuf> = unread_files;
     let mut facts = LangFactMap::default();
     let files = (all_files, listed.as_slice());
     let unlisted = record_borrowed(root, &workspace, files, &mut facts, sources);
     for (path, links) in listed.into_iter().chain(unlisted) {
         sources.save_rust_projection(&path, links.into_projection());
     }
-    let unread = unread_files.iter().filter_map(|file| {
+    let unread = unread_files.iter().filter_map(|(file, error)| {
         let package = workspace.owner_dir(file)?;
-        Some(UnreadInclude::whole_file(file, package))
+        Some(UnreadInclude::whole_file(file, package, error))
     });
     facts.unread_includes.extend(unread);
     facts

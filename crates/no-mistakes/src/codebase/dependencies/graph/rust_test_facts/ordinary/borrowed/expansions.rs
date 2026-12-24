@@ -178,6 +178,7 @@ impl<'a> Expansions<'a> {
             elsewhere: false,
             hides_links: false,
             ends_with,
+            failure: None,
         });
     }
 }

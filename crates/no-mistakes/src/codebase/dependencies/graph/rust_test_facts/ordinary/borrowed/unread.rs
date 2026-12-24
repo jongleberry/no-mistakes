@@ -1,4 +1,5 @@
 //! An include whose file cannot be told.
+use std::io::{Error, ErrorKind};
 use std::path::{Path, PathBuf};
 
 /// Code that compiles another file, where the file cannot be told.
@@ -16,11 +17,13 @@ pub(crate) struct UnreadInclude {
     pub(crate) hides_links: bool,
     /// What the path of the file ends in, when that much can be read.
     pub(crate) ends_with: Option<String>,
+    /// Why `file` itself cannot be read.
+    pub(crate) failure: Option<ErrorKind>,
 }
 
 impl UnreadInclude {
     /// A file that cannot be read can take any other one.
-    pub(crate) fn whole_file(file: &Path, package: &Path) -> Self {
+    pub(crate) fn whole_file(file: &Path, package: &Path, error: &Error) -> Self {
         Self {
             file: file.to_path_buf(),
             line: None,
@@ -29,10 +32,14 @@ impl UnreadInclude {
             elsewhere: false,
             hides_links: false,
             ends_with: None,
+            failure: Some(error.kind()),
         }
     }
 
     pub(crate) fn message(&self) -> String {
+        if let Some(failure) = self.failure {
+            return format!("the file cannot be read ({failure})");
+        }
         match (self.line, &self.ends_with) {
             (Some(line), Some(ending)) => format!(
                 "line {line}: may compile a file of another package whose path ends in `{ending}`"
@@ -40,11 +47,11 @@ impl UnreadInclude {
             (Some(line), None) => {
                 format!("line {line}: the path of an included file cannot be read")
             }
-            (None, Some(name)) => {
+            (None, name) => {
+                let name = name.as_deref().unwrap_or_default();
                 let name = name.trim_start_matches('/');
                 format!("the file is not valid Rust, and it names `{name}`")
             }
-            (None, None) => "the file cannot be read".to_string(),
         }
     }
 

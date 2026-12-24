@@ -2003,6 +2003,7 @@ dependencies = [
  "anyhow",
  "globset",
  "hcl-rs",
+ "html5ever",
  "insta",
  "merman-analysis",
  "no-mistakes-coverage",

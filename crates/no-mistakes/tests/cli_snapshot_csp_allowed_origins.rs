@@ -433,6 +433,11 @@ fn csp_allowed_origins_header_forms_json_matches_snapshot() {
             case("script"),
             case("chain"),
             case("not-enforced"),
+            case("hash"),
+            case("interpolation"),
+            case("labels"),
+            case("header-in-quotes"),
+            case("html"),
         ],
     );
 }

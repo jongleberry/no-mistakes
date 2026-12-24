@@ -6,6 +6,7 @@ mod origin;
 mod source;
 mod structured;
 mod text;
+mod value;
 
 use super::extract::is_static_csp_policy_string;
 pub(crate) use origin::CspDirective;
@@ -90,17 +91,24 @@ impl CspPolicy {
         self.directives.is_empty()
     }
 
-    /// A directive name without a source, such as a key or an item of a list of
-    /// names, is not a policy.
+    /// The policies of a header value, separated by commas.
     pub(super) fn parse_list(text: &str) -> Vec<Self> {
+        text.split(',').filter_map(Self::parse).collect()
+    }
+
+    /// The policies of a string without a header name. A directive name without
+    /// a source, such as an item of a list of names, is not a policy there.
+    pub(super) fn parse_unnamed(text: &str) -> Vec<Self> {
         text.split(',')
             .filter(|serialized| is_static_csp_policy_string(serialized))
-            .map(|serialized| {
-                let mut policy = Self::default();
-                policy.parse_single_policy(serialized);
-                policy
-            })
+            .filter_map(Self::parse)
             .collect()
+    }
+
+    fn parse(serialized: &str) -> Option<Self> {
+        let mut policy = Self::default();
+        policy.parse_single_policy(serialized);
+        (!policy.is_empty()).then_some(policy)
     }
 
     pub(super) fn parse_single_policy(&mut self, text: &str) {

@@ -17,6 +17,188 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in src/chain.ts. Add 'https://next.example.com' to img-src in src/chain.ts or remove the third-party origin.",
           "rule": "csp-allowed-origins",
           "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        },
+        {
+          "file": "src/page.tsx",
+          "line": 3,
+          "message": "Origin 'https://js.example.com' used for script-src is not allowed by CSP in src/chain.ts. Add 'https://js.example.com' to script-src in src/chain.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const script = <script src=\"https://js.example.com/a.js\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "hash": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/page.tsx",
+          "line": 2,
+          "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in edge/headers/hash-middle/_headers. Add 'https://next.example.com' to img-src in edge/headers/hash-middle/_headers or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        },
+        {
+          "file": "src/page.tsx",
+          "line": 3,
+          "message": "Origin 'https://js.example.com' used for script-src is not allowed by CSP in edge/headers/hash-middle/_headers. Add 'https://js.example.com' to script-src in edge/headers/hash-middle/_headers or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const script = <script src=\"https://js.example.com/a.js\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "header-in-quotes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/page.tsx",
+          "line": 2,
+          "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in edge/nginx/more-set-headers.conf. Add 'https://next.example.com' to img-src in edge/nginx/more-set-headers.conf or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        },
+        {
+          "file": "src/page.tsx",
+          "line": 3,
+          "message": "Origin 'https://js.example.com' used for script-src is not allowed by CSP in edge/nginx/more-set-headers.conf. Add 'https://js.example.com' to script-src in edge/nginx/more-set-headers.conf or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const script = <script src=\"https://js.example.com/a.js\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "html": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/page.tsx",
+          "line": 2,
+          "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in edge/html/hash.html. Add 'https://next.example.com' to img-src in edge/html/hash.html or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        },
+        {
+          "file": "src/page.tsx",
+          "line": 3,
+          "message": "Origin 'https://js.example.com' used for script-src is not allowed by CSP in edge/html/hash.html. Add 'https://js.example.com' to script-src in edge/html/hash.html or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const script = <script src=\"https://js.example.com/a.js\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "interpolation": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/page.tsx",
+          "line": 2,
+          "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in edge/terraform/interpolation.tf. Add 'https://next.example.com' to img-src in edge/terraform/interpolation.tf or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        },
+        {
+          "file": "src/page.tsx",
+          "line": 3,
+          "message": "Origin 'https://js.example.com' used for script-src is not allowed by CSP in edge/terraform/interpolation.tf. Add 'https://js.example.com' to script-src in edge/terraform/interpolation.tf or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const script = <script src=\"https://js.example.com/a.js\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "labels": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/page.tsx",
+          "line": 2,
+          "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in edge/yaml/compose.yml. Add 'https://next.example.com' to img-src in edge/yaml/compose.yml or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        },
+        {
+          "file": "src/page.tsx",
+          "line": 3,
+          "message": "Origin 'https://js.example.com' used for script-src is not allowed by CSP in edge/yaml/compose.yml. Add 'https://js.example.com' to script-src in edge/yaml/compose.yml or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const script = <script src=\"https://js.example.com/a.js\" />;"
         }
       ],
       "skills": [
@@ -45,6 +227,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in edge/nginx/several-lines.conf. Add 'https://next.example.com' to img-src in edge/nginx/several-lines.conf or remove the third-party origin.",
           "rule": "csp-allowed-origins",
           "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        },
+        {
+          "file": "src/page.tsx",
+          "line": 3,
+          "message": "Origin 'https://js.example.com' used for script-src is not allowed by CSP in edge/nginx/several-lines.conf. Add 'https://js.example.com' to script-src in edge/nginx/several-lines.conf or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const script = <script src=\"https://js.example.com/a.js\" />;"
         }
       ],
       "skills": [
@@ -93,6 +282,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in src/forms.ts. Add 'https://next.example.com' to img-src in src/forms.ts or remove the third-party origin.",
           "rule": "csp-allowed-origins",
           "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        },
+        {
+          "file": "src/page.tsx",
+          "line": 3,
+          "message": "Origin 'https://js.example.com' used for script-src is not allowed by CSP in src/forms.ts. Add 'https://js.example.com' to script-src in src/forms.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const script = <script src=\"https://js.example.com/a.js\" />;"
         }
       ],
       "skills": [
@@ -121,6 +317,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in edge/terraform/variable.tf. Add 'https://next.example.com' to img-src in edge/terraform/variable.tf or remove the third-party origin.",
           "rule": "csp-allowed-origins",
           "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        },
+        {
+          "file": "src/page.tsx",
+          "line": 3,
+          "message": "Origin 'https://js.example.com' used for script-src is not allowed by CSP in edge/terraform/variable.tf. Add 'https://js.example.com' to script-src in edge/terraform/variable.tf or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const script = <script src=\"https://js.example.com/a.js\" />;"
         }
       ],
       "skills": [
@@ -149,6 +352,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in edge/yaml/traefik.yml. Add 'https://next.example.com' to img-src in edge/yaml/traefik.yml or remove the third-party origin.",
           "rule": "csp-allowed-origins",
           "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        },
+        {
+          "file": "src/page.tsx",
+          "line": 3,
+          "message": "Origin 'https://js.example.com' used for script-src is not allowed by CSP in edge/yaml/traefik.yml. Add 'https://js.example.com' to script-src in edge/yaml/traefik.yml or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const script = <script src=\"https://js.example.com/a.js\" />;"
         }
       ],
       "skills": [

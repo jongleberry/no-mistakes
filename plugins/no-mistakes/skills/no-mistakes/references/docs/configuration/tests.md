@@ -676,7 +676,7 @@ inputs only. Run selected packages with the same Go environment and tags.
 
 A changed non-test file selects the tests of its own package, in `package cart`
 and `package cart_test`, and the tests of the packages that import it.
-`dependents` also follows unexported functions, types, variables and constants
-between the files of one package. An unexported field or method reached as
+`dependents` also follows package-level functions, types, variables and constants,
+exported or not, between the files of one package. An unexported field or method reached as
 `value.name` adds no `go-ref` edge, so search for it with `rg` when you need the
 files that use it; the package's tests are still selected.

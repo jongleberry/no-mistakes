@@ -29,6 +29,8 @@ fn parse_go_file(
     let module = go_import_path(path, roots, manifests);
     let declaration_lines = declarations::extract_go_declarations(&symbols);
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
+    #[cfg(any(test, feature = "test-support"))]
+    crate::ast::record_parse_path(path);
     let parsed_go = http::parse_go(&source);
     let routes = parsed_go
         .as_ref()

@@ -68,6 +68,7 @@ include!("domain_parity_tests/repository_inventory.rs");
 include!("domain_parity_tests/playwright_react_server.rs");
 include!("domain_parity_tests/symbols.rs");
 include!("domain_parity_tests/symbol_parse_modes.rs");
+include!("domain_parity_tests/go_exported_names.rs");
 include!("domain_parity_tests/heterogeneous.rs");
 include!("domain_parity_tests/language_rules.rs");
 

@@ -19,6 +19,9 @@ fails the command, where it was ignored before. Fix the file named in the error.
   incomplete.
 - `react analyze`, `react check`, `reactAnalyze()` and `reactCheck()` also fail
   on a file that does not parse two or more components below an explicit target.
+- `react usages`, `reactUsages()` and its `analyzeProject()` report now fail on
+  a scanned file, or a barrel that an import reaches, which cannot be read or
+  parsed. They left such a file out before, with its callers.
 
 ### Node React calls use `tsconfig` and reject a missing or invalid file
 
@@ -205,6 +208,36 @@ review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
 
+### Baseline and allowlist rows for deleted files fail `check`
+
+`no-mistakes check` can now exit 1 where it exited 0, without a change in the
+configuration:
+
+- A `complexity` or `crap` row whose file was deleted is a finding of that rule.
+  This covers `baselineFile`, `fileTotals` and inline `exceptions`, whatever
+  `reportUnusedAllowEntries` says.
+- A `duplication` row in `baselineFile` whose file was deleted, or whose clone
+  is gone, is reported as `unused-allow-entry`. So is an `allowlist` path of
+  `test-no-retries` or `playwright-no-serial` whose file was deleted. These fail
+  with `reportUnusedAllowEntries: report`, and with `baselineRatchet`, because
+  the new advisory is not in its baseline.
+
+Each finding names the file and the line of the row. Delete that row, or correct
+its path if the file was renamed. The
+[saved example](../test-cases/check/deleted-exception-files/fixture) has one row
+of each kind.
+
+Without Git, every file missing from disk counts as deleted. In an unpacked
+archive or a container image, run `check` on a full copy and keep the row. Two
+`duplication` entries that check the same files need
+[separate baseline files](../plugins/no-mistakes/skills/no-mistakes/references/rules/duplication.md#stale-exceptions).
+
+`baselineRatchet` rows written by an earlier version stay valid. Run
+`no-mistakes check --write-baseline` once, and commit the reviewed file, so that
+a row notices when the SQL in a variable changes, or when a finding about a whole
+file is about something else. An earlier version does not read the new rows, so
+upgrade every machine and CI job first.
+
 ### Batched queue reports return `empty-glob`
 
 The `queueCheck` and `queues` reports of `analyzeProject()` now return the
@@ -239,6 +272,12 @@ exits 2. A plan reports these gaps:
 
 ## Checks that can start reporting
 
+- [Git identity writes](rules/no-git-identity-mutation.md) after `&&`, `||`,
+  `;` or `|`, inside `$(…)` and in folded `run` steps can now be reported.
+  `echo "x" && git config user.name bot` used to pass. Fix the script or
+  disable the line. The
+  [saved example](../test-cases/rules/no-git-identity-mutation/fixture/cases/shell-commands/release.sh)
+  holds these forms.
 - Queue policies now run in `no-mistakes check` as soon as their own key under
   `queues` is set: `requiredJobOptions`, `requiredJobOptionsByQueue`,
   `singleFlight`, `unboundedJobRetention` and `jobStateAsRecord`. They used to
@@ -256,7 +295,55 @@ exits 2. A plan reports these gaps:
   also follows imported factories that return Bun's Redis client. The
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/client-factories)
   shows both calls alongside unrelated clients that stay quiet.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
+  can now report more Go, Swift, Python and C# code, so `check` can go from
+  exit 0 to exit 1. The rule now follows an error that skips a release into
+  the `catch` or `finally` it reaches, and runs deferred calls in order. A
+  common new finding in Swift is an inner `catch` that wraps the error:
 
+  ```swift
+  do {
+      let conn = try await pool.leaseConnection()
+      do {
+          try await conn.query("select 1")
+      } catch let error as PSQLError {
+          conn.close()
+          throw OrderError.failed
+      }
+      conn.close()
+  } catch OrderError.failed {
+      try await Courier.send() // reported
+  }
+  ```
+
+  An error of another type gets past the inner `catch` with the connection
+  held, and one file does not show whether the query can throw an
+  `OrderError`. If it cannot, the finding is false. Release with `defer`, or
+  make the external call after the outer `do`. In Python and C#, an outer
+  handler for the same type as the inner one stays quiet, also when a query
+  argument reads a property such as `order.id`. The
+  [saved examples](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-swift/CatchAllHandlers.swift)
+  mark each reported line.
+
+- [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
+  now report a file that `node`, `tsx` or `ts-node` preloads with a flag such
+  as `--import` or `--require`. For `tsx` and `ts-node` it also judges the
+  script after `--import` or `--loader`, and for `node` after
+  `--experimental-loader`, where it could stop at the preloaded file. In the
+  `node-preload` step of the
+  [saved example](../test-cases/rules/github-actions-workflow-script-paths/fixture/command-forms/.github/workflows/bad.yml),
+  `scripts/instrument.mjs` is now reported. Add such a file to the path filter
+  that the finding names. The `unused` check of `github-actions-env-policy`
+  reads preloaded files too, so a variable that only such a file reads is no
+  longer reported. The graph has more `process` edges, so a test plan can
+  select more tests and give more `process-spawn` warnings. Some edges go away:
+  those to files of another program in a `Bun.spawn` array (`git add x.mjs`),
+  behind a wrapper with no runtime after it (`timeout 10 ./x.sh`), after
+  `python -m`, and to the value of a flag such as `--env-file x.mjs`.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) follows `process`
+  edges when `relationships` is omitted, so it can now fail on a file that a
+  program is started with, for example `spawn("node", ["server/job.mjs"])`.
+  Removed `process` edges can also make a finding go away.
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary
@@ -295,12 +382,24 @@ exits 2. A plan reports these gaps:
   could rename another config to the selected name. An unresolved imported
   default also leaves the project list unknown. A profile overwritten by an
   opaque spread no longer supplies a stale list.
+- [Production exports used only by tests](rules/production-exports-only-used-by-tests.md),
+  [Forbidden dependencies](rules/forbidden-dependencies.md) and other checks
+  that follow C# files can now report more in a .NET project with several
+  target frameworks. With the SDK installed, such a project had no default
+  compile files, so its files belonged to no project. They now come from the
+  project file.
 - [Playwright plans](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#playwright-root-overrides) now warn
   when a computed root key or conditional spread can override project
   selection. Strict plans fail instead of returning an incomplete selection.
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
+  now report an external call that a transaction callback returns, or one that
+  is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,
+  `return Promise.all(urls.map(notify))` and `await fetch(url).then(parse)`
+  used to be silent. The client stays checked out until that promise settles.
+  Move the call outside the transaction, or release the client first.
 - `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
   such as `./components/button.tsx`, an absolute path, or the exact path of a
   dynamic page such as `app/[slug]/page.tsx` used to match no file, so its
@@ -308,6 +407,30 @@ exits 2. A plan reports these gaps:
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- [Foreign key indexes](rules/postgres-fk-index.md) are now judged by the schema
+  that all migrations leave. A repository can newly fail without a change to its
+  configuration:
+  - A later `DROP INDEX`, `DROP CONSTRAINT` or `DROP COLUMN` that removes the last
+    index of a foreign key is a finding at that statement. A drop that may not
+    run gives an `unanalyzable` advisory.
+  - An `allowedColumns` or `allowedTables` entry is stale when a later migration
+    drops the foreign key, its column or its table. An `allowedColumns` entry is
+    also stale when the rule now finds an index for the key, for example one
+    created after a rename, or the parent's index that a partition inherits.
+    Remove the entry. The
+    [saved example](../test-cases/rules/postgres-fk-index/fixture/allowed-found-index/migrations/002_rename.sql)
+    shows a rename.
+- [Constraint validation](rules/postgres-constraint-validate.md) follows the same
+  order. A constraint that is dropped and added again as `NOT VALID` needs its own
+  `VALIDATE CONSTRAINT`. A validate that only a rollback runs, such as one after
+  `-- migrate:down`, no longer counts for an add that a deployment runs. The
+  [saved example](../test-cases/rules/postgres-constraint-validate/fixture/rollback-validate/migrations/002_checks.sql)
+  used to pass. Validate the constraint in a forward migration.
+- [Idempotent inserts](rules/postgres-idempotent-insert.md) accept values computed
+  from constants and `EXCLUDED` columns, such as `trim(EXCLUDED.name)` and
+  `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated
+  column of the stored row, a negated conflict column, and any negated `EXCLUDED`
+  column under `ON CONFLICT ON CONSTRAINT`.
 
 ## Migration notes
 

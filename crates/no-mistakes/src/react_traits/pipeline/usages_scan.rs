@@ -1,5 +1,3 @@
-type Symbols = Option<Arc<crate::codebase::ts_symbols::FileSymbols>>;
-
 #[expect(clippy::too_many_arguments, reason = "the request's inputs, passed once")]
 fn run_usages_from_visible(
     root: &Path,
@@ -22,26 +20,33 @@ fn run_usages_from_visible(
     let files = discover_react_files_from_visible(&root, file_config, scan_targets, visible_paths)?;
     let observer = crate::diagnostics::current();
     // Each scanned file is parsed once, for its usages and its export names.
-    let parsed: dashmap::DashMap<PathBuf, Symbols> = dashmap::DashMap::new();
-    let facts: Vec<(&PathBuf, UsageFileFacts)> = files
+    let parsed: dashmap::DashMap<PathBuf, link::Symbols> = dashmap::DashMap::new();
+    let scanned: Vec<Result<(&PathBuf, UsageFileFacts)>> = files
         .par_iter()
-        .filter_map(|file| {
+        .map(|file| {
             crate::diagnostics::with_observer(observer.clone(), || {
                 let (facts, symbols) = scan_file(file, sources)?;
-                parsed.insert(file.clone(), Some(symbols));
-                Some((file, facts))
+                parsed.insert(file.clone(), Ok(Some(symbols)));
+                Ok((file, facts))
             })
         })
         .collect();
+    // A scanned file could render the target, so one that cannot be read or
+    // parsed fails the report. The first in file order is named on every run.
+    let facts = scanned.into_iter().collect::<Result<Vec<_>>>()?;
     // A barrel outside the scanned files is read when an import reaches it.
-    let symbols = |path: &Path| -> Symbols {
+    let symbols = |path: &Path| -> link::Symbols {
         // A hit takes a shared lock; only a miss takes the exclusive one.
         if let Some(symbols) = parsed.get(path) {
             return symbols.clone();
         }
         parsed
             .entry(path.to_path_buf())
-            .or_insert_with(|| scan_file(path, sources).map(|(_, symbols)| symbols))
+            .or_insert_with(|| {
+                scan_file(path, sources)
+                    .map(|(_, symbols)| Some(symbols))
+                    .map_err(|error| error.to_string())
+            })
             .clone()
     };
     let linker = link::Linker {
@@ -52,7 +57,7 @@ fn run_usages_from_visible(
         answers: Default::default(),
     };
     let facts: Vec<_> = facts.iter().map(|(file, facts)| (*file, facts)).collect();
-    let (callsites, importer_files) = report::matches(&root, &facts, &linker);
+    let (callsites, importer_files) = report::matches(&root, &facts, &linker)?;
 
     let stories = include
         .stories
@@ -79,11 +84,12 @@ fn run_usages_from_visible(
 fn scan_file(
     file: &Path,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
-) -> Option<(
+) -> Result<(
     UsageFileFacts,
     Arc<crate::codebase::ts_symbols::FileSymbols>,
 )> {
-    let source = crate::codebase::ts_source::SourceStore::read_optional(sources, file)?;
+    let source = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, file)
+        .map_err(|error| anyhow::anyhow!("failed to read {}: {error}", file.display()))?;
     ast::with_program(file, &source, |program, _src| {
         let symbols = crate::codebase::ts_symbols::extract_symbols_from_program(program, &source);
         (
@@ -91,5 +97,4 @@ fn scan_file(
             Arc::new(symbols),
         )
     })
-    .ok()
 }

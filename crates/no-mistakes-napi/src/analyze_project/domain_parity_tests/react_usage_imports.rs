@@ -52,3 +52,34 @@ fn prepared_react_usages_resolve_imports_like_standalone() {
         assert_eq!(report_results(&output).remove(0), standalone, "{target}");
     }
 }
+
+#[test]
+fn react_usages_fails_on_a_barrel_or_scanned_file_that_does_not_parse() {
+    for (fixture_name, broken) in [
+        ("broken-barrel", "index.ts"),
+        ("broken-scanned", "Broken.tsx"),
+    ] {
+        assert_both_fail(fixture_name, broken);
+    }
+}
+
+fn assert_both_fail(fixture_name: &str, broken: &str) {
+    let root = category_fixture("react-traits-usages", fixture_name);
+    let target = "src/Button.tsx#Button";
+    let options = json!({ "root": root, "target": target });
+    let request = json!({
+        "root": root,
+        "reports": [{ "type": "reactUsages", "target": target }]
+    });
+
+    let standalone =
+        crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string()))
+            .expect_err("standalone");
+    let prepared = analyze_project_json_impl(crate::options::test_json_arg(request.to_string()))
+        .expect_err("prepared");
+
+    for error in [&standalone.reason, &prepared.reason] {
+        assert!(error.starts_with("failed to parse "), "{error}");
+        assert!(error.contains(broken), "{error}");
+    }
+}

@@ -2,15 +2,13 @@
 //! facts and resolver inputs.
 
 use super::helpers::{self, filter_importers, is_story, is_test, same_path, split_target};
-use super::link::Linker;
+use super::link::{Linker, Symbols};
 use crate::codebase::import_lookup::ImportInputs;
-use crate::codebase::ts_symbols::FileSymbols;
 use crate::imports::relative_string;
 use crate::react_traits::pipeline::run::discover_react_files_from_visible;
 use crate::react_traits::report::types::{UsagesReport, UsagesTarget};
 use anyhow::Result;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 fn prepared_target_path(root: &Path, target_abs: &Path) -> PathBuf {
     let path = root
@@ -45,16 +43,23 @@ pub fn run_usages_with_loaded_config_and_facts(
     let target_abs = candidate.canonicalize()?;
     let files =
         discover_react_files_from_visible(&root, &file_config, scan_targets, shared.files())?;
-    let facts: Vec<_> = files
-        .iter()
-        .filter_map(|file| {
-            let facts = shared.ts.get(file)?.react_usages.as_ref()?;
-            Some((file, facts))
-        })
-        .collect();
-    let symbols = |path: &Path| -> Option<Arc<FileSymbols>> {
-        shared.ts.get(path).and_then(|facts| facts.symbols.clone())
+    let symbols = |path: &Path| -> Symbols {
+        let Some(facts) = shared.ts.get(path) else {
+            return Ok(None);
+        };
+        match &facts.parse_error {
+            Some(error) => Err(format!("failed to parse {}: {error}", path.display())),
+            None => Ok(facts.symbols.clone()),
+        }
     };
+    let mut facts = Vec::new();
+    for file in &files {
+        // A scanned file that failed could render the target.
+        symbols(file).map_err(anyhow::Error::msg)?;
+        if let Some(found) = shared.ts.get(file).and_then(|f| f.react_usages.as_ref()) {
+            facts.push((file, found));
+        }
+    }
     let linker = Linker {
         lookup: resolution.lookup(),
         symbols: &symbols,
@@ -62,7 +67,7 @@ pub fn run_usages_with_loaded_config_and_facts(
         symbol: symbol.as_deref(),
         answers: Default::default(),
     };
-    let (callsites, importers) = super::report::matches(&root, &facts, &linker);
+    let (callsites, importers) = super::report::matches(&root, &facts, &linker)?;
     let prop_types = include.prop_types.then(|| {
         let normalized_candidate = crate::codebase::ts_resolver::normalize_path(&candidate);
         shared

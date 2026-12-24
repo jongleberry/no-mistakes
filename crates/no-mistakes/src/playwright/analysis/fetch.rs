@@ -4,7 +4,7 @@ use crate::fetch::cache::Cache;
 use crate::fetch::file_facts::ParsedFileCache;
 use crate::fetch::resolve::relative_string;
 use crate::fetch::route_analysis::{
-    collect_route_fetches_from_visible_with_facts, PreparedImports,
+    collect_route_fetches_from_visible_with_facts_and_session, PreparedImports,
 };
 use crate::playwright::analysis::types::FetchIndex;
 use crate::routes::Route;
@@ -79,7 +79,8 @@ fn collect(
     };
     let mut index = FetchIndex::new();
     for route in routes {
-        let fetches = collect_route_fetches_from_visible_with_facts(
+        let fetches = collect_route_fetches_from_visible_with_facts_and_session(
+            session,
             route,
             frontend_root,
             root,

@@ -330,19 +330,17 @@ fn missing_target_file_yields_empty_prop_types() {
 }
 
 #[test]
-fn unparseable_target_file_yields_empty_prop_types() {
-    let root = fixture();
-    // broken.tsx is unparseable: scanning skips it, and its prop types come back empty.
-    let report = run_usages(
+fn a_scanned_file_that_does_not_parse_fails_the_report() {
+    let root = fixture().join("../../broken-scanned/fixture");
+    let error = run_usages(
         &root,
         None,
-        "app/junk/broken.tsx#Broken",
+        "src/Button.tsx#Button",
         &[],
         &UsagesInclude::all(),
     )
-    .unwrap();
-    assert!(report.callsites.is_empty());
-    assert!(report.prop_types.unwrap().is_empty());
+    .unwrap_err();
+    assert!(error.to_string().contains("Broken.tsx"), "{error}");
 }
 
 #[test]

@@ -96,6 +96,8 @@ impl ImportCheck<'_> {
         {
             return None;
         }
+        // Without a summary, the callee counts as one that can change the config.
+        // ast-grep-ignore: no-discarded-source-read
         let source = read_prepared_or_open(self.sources, &target_path).ok()?;
         crate::ast::with_program(&target_path, &source, |program, _| {
             self.inspect_program(program, &target_path, export_name)

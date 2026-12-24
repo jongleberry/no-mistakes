@@ -68,8 +68,8 @@ pub(crate) fn attribute_name(name: &JSXAttributeName<'_>) -> String {
 /// Imported names resolve through `import_table`; a namespace import combined
 /// with a member suffix (`import * as Ns` + `<Ns.Button />`) resolves to the
 /// suffix as the exported name. Otherwise the root may be a locally declared
-/// component. Returns `None` when the name does not resolve to a known module
-/// or local component.
+/// component. Returns `None` when the name is neither an import binding nor a
+/// local component.
 pub(crate) fn resolve_target(
     root: &str,
     member_suffix: Option<&str>,

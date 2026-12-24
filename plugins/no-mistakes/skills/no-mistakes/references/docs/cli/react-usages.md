@@ -32,6 +32,11 @@ import that is exported again. A barrel can also be the target. When a barrel
 exports a namespace by name (`export * as ui from`), `<ui.Button>` counts for
 `Button` and `<ui.Card>` does not.
 
+The command exits 2 when a scanned file, or a barrel that an import reaches,
+cannot be read or parsed, because it could render the target. `reactUsages()`
+and the `analyzeProject()` report reject in the same way. The error names the
+file.
+
 An import that resolves to no file is not listed. The `diagnostics` of
 `dependents <file> --format json` say when a tsconfig setup leaves an alias
 unresolved, for example `ambiguous-ownership`.

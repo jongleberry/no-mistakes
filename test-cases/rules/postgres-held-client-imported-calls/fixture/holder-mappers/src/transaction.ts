@@ -7,7 +7,6 @@ export function loadInTransaction(ids: string[]) {
   });
 }
 
-// Known gap (#8782): a call written in the `return` does not count as joined.
 export function returnedFromTransaction(urls: string[]) {
   return withTransaction(pool, async () => {
     return Promise.all(urls.map((url) => fetch(url)));

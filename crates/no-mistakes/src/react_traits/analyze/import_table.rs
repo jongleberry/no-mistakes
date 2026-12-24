@@ -36,6 +36,10 @@ pub(crate) fn build_import_table(program: &Program<'_>) -> ImportTable {
                 ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => {
                     (&s.local, "*".to_string())
                 }
+                // `import { type Button, helper }` binds no `Button` at runtime.
+                ImportDeclarationSpecifier::ImportSpecifier(s) if s.import_kind.is_type() => {
+                    continue;
+                }
                 ImportDeclarationSpecifier::ImportSpecifier(s) => (
                     &s.local,
                     crate::ast::module_export_name(&s.imported).into_owned(),

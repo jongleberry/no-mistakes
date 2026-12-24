@@ -176,8 +176,9 @@ that is the time the step has to be planned for:
   starts its command twice.
 
 Some numbers are not in the file: how many files `*.txt` matches, how often a
-`while` loop runs, or whether two conditions can both hold. When a step goes over
-the limit only if such a guess is right, the rule does not call it a violation.
+`while` loop runs, or whether an optional command ran before a plain one. When a
+step goes over the limit only if such a guess is right, the rule does not call it a
+violation.
 It says that the step cannot be judged, and `options.unanalyzable` decides what
 happens then. One wrapper around the whole part bounds it either way.
 

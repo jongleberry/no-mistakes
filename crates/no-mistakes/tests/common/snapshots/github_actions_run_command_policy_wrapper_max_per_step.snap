@@ -106,6 +106,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-run-command-policy",
           "sourceLine": "timeout 5 ./b.sh",
           "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/unsure.yml",
+          "line": 54,
+          "message": ".github/workflows/unsure.yml:54: job `build` step 9 may start more than 1 `timeout` one after another. The number depends on a loop, a condition or a job that cannot be counted from the file. Put one `timeout` around all of it.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 ./a.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/unsure.yml",
+          "line": 57,
+          "message": ".github/workflows/unsure.yml:57: job `build` step 10 may start more than 1 `timeout` one after another. The number depends on a loop, a condition or a job that cannot be counted from the file. Put one `timeout` around all of it.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[ \"$TARGET\" = web ] && timeout 5 ./web.sh || [ \"$TARGET\" = app ] && timeout 5 ./app.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/unsure.yml",
+          "line": 64,
+          "message": ".github/workflows/unsure.yml:64: job `build` step 11 may start more than 1 `timeout` one after another. The number depends on a loop, a condition or a job that cannot be counted from the file. Put one `timeout` around all of it.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "retry || exit 1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/unsure.yml",
+          "line": 71,
+          "message": ".github/workflows/unsure.yml:71: job `build` step 12 may start more than 1 `timeout` one after another. The number depends on a loop, a condition or a job that cannot be counted from the file. Put one `timeout` around all of it.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "retry",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/unsure.yml",
+          "line": 76,
+          "message": ".github/workflows/unsure.yml:76: job `build` step 13 may start more than 1 `timeout` one after another. The number depends on a loop, a condition or a job that cannot be counted from the file. Put one `timeout` around all of it.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "app) timeout 5 ./app.sh ;;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/unsure.yml",
+          "line": 81,
+          "message": ".github/workflows/unsure.yml:81: job `build` step 14 may start more than 1 `timeout` one after another. The number depends on a loop, a condition or a job that cannot be counted from the file. Put one `timeout` around all of it.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "build",
+          "target": "unanalyzable"
         }
       ],
       "codebase": [],

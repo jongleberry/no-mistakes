@@ -281,28 +281,32 @@ narrow past steps written for PowerShell, Python or another language.
 
 ### `maxPerStep`
 
-The rule counts the wrapped commands on the longest path through the step. A step
-over the limit gives one result, on the first command over it:
+The rule goes through the step once and keeps the fewest and the most wrapped
+commands that ran in turn before each command. A step over the limit gives one
+result, on the first command over it:
 
-- A **finding** when a path over the limit exists.
-- An `unanalyzable` diagnostic when the file does not show whether one exists. Set
+- A **finding** when even the fewest is over the limit.
+- An `unanalyzable` diagnostic when only the most is, shown as "1 or 2" below. Set
   `options.unanalyzable: ignore` to drop these.
+
+It does not read conditions, so an optional command may or may not have run.
 
 | Script | Count |
 | --- | --- |
 | `timeout 5 a; timeout 5 b`, also with a newline, `&&` or `\|\|` | 2. The second side of `\|\|` runs after the first one timed out |
 | `if timeout 5 a; then timeout 5 b; else timeout 5 c; fi` | 2: the condition and one branch |
 | `if [ -z "$X" ]; then timeout 5 a; exit; fi; timeout 5 b` | 1. `exit`, `return`, `break`, `continue` and `exec x` end a path. `exit` in `( )`, `$( )` or a pipe ends only that subshell |
-| `case` arms | The largest arm. `;&` and `;;&` are read like `;;` |
+| `case` arms | The largest arm. After `;&` or `;;&`, the next arm may run too |
+| `[ -n "$X" ] && timeout 5 a; timeout 5 b`, also with `if` or `cd x && …` | 1 or 2: `a` is optional |
 | `timeout 5 a & timeout 5 b & wait` | 1. They run at the same time. A command after `wait` adds 1 |
 | `timeout 5 a & wait "$!"; timeout 5 b` | 1 or 2: `wait` with an argument is not followed |
 | `timeout 5 a \| timeout 5 b`, `timeout 5 a <(timeout 5 b)` | 1. They run at the same time |
 | `timeout 5 a "$(timeout 5 b)"`, also in a here-document | 2. The substitution runs first |
 | `for x in a "$B" {1..3}; do timeout 5 a; done` | 5: one for each item. A quoted variable is one item, a range counts up to 1000 |
 | `for x in *.txt`, `$LIST`, `"$@"`, `{a,b}` or `${{ … }}`; `while`, `until`, `select`, `for (( ))`; `xargs timeout 5 a` | Any number: 1 is certain, more is possible |
-| `[ "$X" = a ] && timeout 5 a; [ "$X" = b ] && timeout 5 b` | 1 or 2: conditions may exclude each other, also when they test different variables |
-| `for i in 1 2 3; do if timeout 5 a; then break; fi; done`, also with `timeout 5 a && break` | 3. A wrapped command as the condition can fail in every round. `cd x && …` and `echo x && …` do not count as conditions either |
-| `f() { timeout 5 a; }; f; f` | 2: a function counts where it is called, and not at all when it is not. One that calls itself has any number. Of two with the same name, the last one counts |
+| `[ "$X" = a ] && timeout 5 a; [ "$X" = b ] && timeout 5 b` | 1 or 2: conditions may exclude each other. The same in one list, `… \|\| [ "$X" = b ] && timeout 5 b` |
+| `for i in 1 2 3; do if timeout 5 a; then break; fi; done`, also with `timeout 5 a && break` | 3: the command can fail in every round |
+| `f() { timeout 5 a; }; f; f` | 2: a function counts where it is called, and not at all when it is not. One that calls itself has any number. Two with the same name give a diagnostic at most |
 | `bash -c 'timeout 5 a; timeout 5 b'` | 2 |
 | `trap 'timeout 5 a' EXIT` | Adds 1. For another signal, a second `trap` or a script with `&`, it may add 1 |
 | `timeout 60 bash -c '…'`, `timeout 9 timeout 5 a` | 1, whatever the script holds |

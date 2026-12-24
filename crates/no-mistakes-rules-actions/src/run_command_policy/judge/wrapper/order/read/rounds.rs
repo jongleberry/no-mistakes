@@ -32,8 +32,8 @@ fn values(word: Node<'_>, source: &str) -> Option<usize> {
     match word.kind() {
         "number" | "raw_string" | "ansi_c_string" => Some(1),
         "word" => (!text.contains(['*', '?', '[', '{'])).then_some(1),
-        // `"$@"` and `"${list[@]}"` give a word for each item.
-        "string" => (!text.contains('@')).then_some(1),
+        // `"$@"` and `"${list[@]}"` give a word for each item, `"@scope/a"` one.
+        "string" => (!text.contains('@') || !text.contains('$')).then_some(1),
         "concatenation" => word
             .children(&mut cursor)
             .all(|part| values(part, source) == Some(1))

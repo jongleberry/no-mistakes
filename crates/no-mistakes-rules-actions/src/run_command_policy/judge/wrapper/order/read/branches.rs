@@ -13,17 +13,11 @@ impl Reader<'_> {
             parts.retain(|part| !is_clause(*part));
             let then = parts.iter().position(|part| part.kind() == "then");
             let branch = self.sequence(parts.split_off(then.unwrap_or(0)));
-            let last = parts.iter().rfind(|part| part.is_named()).copied();
-            // `else` has no condition.
-            let Some(last) = last else {
-                rest = branch;
-                continue;
-            };
-            let condition = self.sequence(parts);
-            rest = Runs::Branches {
-                test: self.is_test(last, &condition),
-                condition: Box::new(condition),
-                branches: vec![branch, rest],
+            rest = if clause.kind() == "else_clause" {
+                branch
+            } else {
+                let branches = Runs::Branches(vec![(branch, false), (rest, false)]);
+                Runs::in_turn(vec![self.sequence(parts), branches])
             };
         }
         rest
@@ -34,16 +28,17 @@ impl Reader<'_> {
             .into_iter()
             .partition(|child| child.kind() == "case_item");
         let last = arms.last().and_then(|arm| arm.child_by_field_name("value"));
-        let mut branches = self.each(arms);
         // Without `*`, a value can pass all arms by.
-        if last.is_none_or(|pattern| &self.source[pattern.byte_range()] != "*") {
-            branches.push(Runs::none());
+        let complete = last.is_some_and(|value| &self.source[value.byte_range()] == "*");
+        let falls = |arm: Node<'_>| arm.child_by_field_name("fallthrough").is_some();
+        let mut branches: Vec<_> = arms
+            .into_iter()
+            .map(|arm| (self.node(arm), falls(arm)))
+            .collect();
+        if !complete {
+            branches.push((Runs::none(), false));
         }
-        Runs::Branches {
-            condition: Box::new(self.sequence(value)),
-            test: true,
-            branches,
-        }
+        Runs::in_turn(vec![self.sequence(value), Runs::Branches(branches)])
     }
 }
 

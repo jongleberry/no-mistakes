@@ -46,3 +46,38 @@ jobs:
           timeout 5 ./a.sh &
           wait "$!"
           timeout 5 ./b.sh
+      - name: optional-command-before-a-plain-one
+        run: |
+          if [ -n "$TOKEN" ]; then
+            timeout 5 ./login.sh
+          fi
+          timeout 5 ./a.sh
+      - name: either-or-in-one-list
+        run: |
+          [ "$TARGET" = web ] && timeout 5 ./web.sh || [ "$TARGET" = app ] && timeout 5 ./app.sh
+      - name: function-that-calls-itself-as-a-condition
+        run: |
+          retry() {
+            timeout 5 ./probe.sh && return 0
+            retry
+          }
+          retry || exit 1
+      - name: function-that-calls-itself
+        run: |
+          retry() {
+            timeout 5 ./probe.sh && return 0
+            retry
+          }
+          retry
+      - name: case-that-falls-through
+        run: |
+          case "$TARGET" in
+            all) timeout 5 ./web.sh ;&
+            app) timeout 5 ./app.sh ;;
+          esac
+      - name: function-defined-twice
+        run: |
+          build() { timeout 5 ./build.sh; }
+          build
+          build() { timeout 5 ./build.sh; timeout 5 ./pack.sh; }
+          build

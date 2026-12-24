@@ -90,7 +90,7 @@ impl Reader<'_> {
         if let Some(name) = node.child_by_field_name("name") {
             let name = self.source[name.byte_range()].to_string();
             let mut bodies = self.shell.bodies.borrow_mut();
-            bodies.insert(name, body);
+            bodies.entry(name).or_default().push(body);
         }
         Runs::none()
     }
@@ -134,12 +134,7 @@ impl Reader<'_> {
         if rest.is_empty() {
             return runs;
         }
-        let test = !self.is_wrapped(&runs);
-        Runs::List {
-            first: Box::new(runs),
-            rest,
-            test,
-        }
+        Runs::List(Box::new(runs), rest)
     }
 }
 

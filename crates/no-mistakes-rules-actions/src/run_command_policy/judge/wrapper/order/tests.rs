@@ -110,6 +110,7 @@ fn a_literal_list_counts_by_its_length() {
         (3, &of("'a b' \"c\" $'d' e\"f\""), Over(2)),
         (4, &of("'a b' \"c\" $'d' e\"f\""), Within),
         (2, &of("\"$A\" \"$B\""), Within),
+        (2, &of("\"@scope/a\" \"@scope/b\""), Within),
         (5, &of("{1..5}"), Within),
         (4, &of("{5..1}"), Over(2)),
         (9, &of("*.txt"), Unsure(2)),
@@ -152,7 +153,24 @@ fn a_loop_can_end_before_its_list() {
         (
             1,
             &body("for y in 1 2; do timeout 1 a; break 2; done"),
+            Within,
+        ),
+        (
+            1,
+            &body("for y in 1 2; do timeout 1 a; break \"$n\"; done"),
             Unsure(2),
+        ),
+        (
+            1,
+            &body("for y in 1 2; do timeout 1 a; continue 2; done; exit"),
+            Over(2),
+        ),
+        // It does nothing in a subshell or function without a loop.
+        (1, &body("(break; timeout 1 a); exit"), Within),
+        (
+            1,
+            "f() { break; timeout 1 a; }\nfor x in 1 2; do f; done",
+            Over(2),
         ),
     ]);
 }
@@ -195,19 +213,24 @@ fn conditions_that_may_exclude_each_other_are_not_a_finding() {
         (2, twice, Within),
         (1, lists, Unsure(2)),
         (1, flag, Unsure(2)),
-        // Every branch of the second one starts a command.
-        (1, both, Over(7)),
+        // `a` is optional, so `b` may be the first one.
+        (1, both, Unsure(5)),
         (1, shell, Unsure(2)),
-        (1, called, Unsure(2)),
+        // The values of variables are not read, so the arm for `b` counts.
+        (1, called, Over(2)),
         (1, same, Over(2)),
-        (1, "[ -n \"$X\" ] && timeout 1 a\ntimeout 1 b", Over(2)),
+        (1, "[ -n \"$X\" ] && timeout 1 a\ntimeout 1 b", Unsure(2)),
         (
             1,
             "[ -n \"$X\" ] && [ -n \"$Y\" ] && timeout 1 a && timeout 1 b",
             Over(1),
         ),
-        (1, "cd x && timeout 1 a\ncd y && timeout 1 b", Over(2)),
-        (1, "[ -f x ] && make && timeout 1 a || timeout 1 b", Over(1)),
+        (1, "cd x && timeout 1 a\ncd y && timeout 1 b", Unsure(2)),
+        (
+            1,
+            "[ -f x ] && make && timeout 1 a || timeout 1 b",
+            Unsure(1),
+        ),
         (1, "if ! timeout 1 a; then exit 1; fi\ntimeout 1 b", Over(2)),
         (
             1,
@@ -239,6 +262,53 @@ fn a_function_counts_where_it_is_called() {
 }
 
 #[test]
+fn a_function_that_calls_itself_has_any_number() {
+    let retry = "retry() {\ntimeout 1 a && return 0\nretry\n}";
+    let once = "wait_ready() { if timeout 1 a; then return 0; fi; wait_ready; }";
+    let last = "f() { [ -n \"$1\" ] && f; timeout 1 a; }";
+    check(&[
+        (9, &format!("{retry}\nretry"), Unsure(5)),
+        (9, &format!("{retry}\nretry || exit 1"), Unsure(5)),
+        (
+            9,
+            &format!("{once}\nif ! wait_ready; then exit 1; fi"),
+            Unsure(2),
+        ),
+        (9, &format!("{last}\nf x"), Unsure(2)),
+        (
+            9,
+            "f() { timeout 1 a; g; }\ng() { f; }\nf || exit 1",
+            Unsure(3),
+        ),
+        // It starts nothing, however often it runs.
+        (1, "f() { echo x; f; }\nf\ntimeout 1 a", Within),
+    ]);
+}
+
+#[test]
+fn two_functions_with_one_name_are_not_a_finding() {
+    let two = "f() { timeout 1 a; }\nf\nf() { timeout 1 a; timeout 1 b; }";
+    check(&[(1, two, Unsure(2)), (2, two, Within)]);
+}
+
+#[test]
+fn either_or_in_one_list_is_not_a_finding() {
+    let web = "[ \"$X\" = web ] && timeout 1 a";
+    let app = "[ \"$X\" = app ] && timeout 1 b";
+    let grouped = format!("{web} || {{ {app}; }}");
+    let branch = format!("{web} || if [ \"$X\" = app ]; then timeout 1 b; fi");
+    check(&[
+        (1, &format!("{web} || {app}"), Unsure(1)),
+        (1, &grouped, Unsure(1)),
+        (1, &branch, Unsure(1)),
+        (2, &grouped, Within),
+        // The issue's own form.
+        (1, "timeout 1 a && timeout 1 b", Over(1)),
+        (1, "timeout 1 a || timeout 1 b", Over(1)),
+    ]);
+}
+
+#[test]
 fn one_arm_of_a_case_runs() {
     let case = |end: &str| format!("case x in\na) timeout 1 a {end}\nb) timeout 1 b ;;\nesac");
     let every = "case x in\na) timeout 1 a ;;\n*) timeout 1 b ;;\nesac";
@@ -246,8 +316,12 @@ fn one_arm_of_a_case_runs() {
     let some = format!("[ -n \"$X\" ] && timeout 1 c\n{}", case(";;"));
     check(&[
         (1, &case(";;"), Within),
-        (1, &after, Over(4)),
+        (1, &after, Unsure(3)),
         (1, &some, Unsure(3)),
+        // The next arm runs too, after this one or alone.
+        (1, &case(";&"), Unsure(3)),
+        (1, &case(";;&"), Unsure(3)),
+        (2, &case(";&"), Within),
     ]);
 }
 
@@ -290,7 +364,13 @@ fn functions_that_call_each_other_stay_quick() {
         script += &format!("f{index}() {{ f{last}; f{last}; }}\n");
     }
     script += "f39";
-    check(&[(1, &script, Over(41))]);
+    let quiet = script.replacen("timeout 1 a", "echo", 1);
+    check(&[
+        (1, &script, Over(41)),
+        (1000, &script, Over(41)),
+        // Too many calls to walk, so nothing is claimed.
+        (1, &quiet, Unsure(41)),
+    ]);
 }
 
 #[test]
@@ -316,9 +396,9 @@ fn a_wrapped_condition_passes_or_fails_in_every_round() {
         (2, failed, Unsure(6)),
         (2, &round, Over(2)),
         (3, &round, Unsure(7)),
-        // Only the script decides here.
-        (1, &list(elif), Unsure(2)),
-        (2, &list(mixed), Unsure(2)),
+        (1, &list(elif), Over(2)),
+        // The values of variables are not read, so no round ends here.
+        (2, &list(mixed), Over(2)),
         (3, &other, Unsure(5)),
     ]);
 }

@@ -104,8 +104,8 @@ fn a_package_load_has_the_same_label_in_dependents_and_signature_impact() {
     assert_eq!(via(&impact["productionCallers"], "file"), label);
 }
 
-/// `flow.json` holds the output from before module-read edges existed. `flow`
-/// shows what calls or references a symbol, not what may read it.
+/// `flow` shows what calls or references a symbol. An edge that only says a load
+/// may read the symbol is not in `flow.json` and must not show up here.
 #[test]
 fn flow_leaves_out_loads_that_only_may_read_a_symbol() {
     let path = fixture("symbol-importers").join("../flow.json");
@@ -175,4 +175,62 @@ fn a_symbol_query_stays_within_the_requested_relationship() {
     let direct = ["packages/pricing/src/index.ts", "packages/shop/src/sale.ts"];
     let relative = dependents(package, &["--relationship", "import"]);
     assert_eq!(relative, set(&direct));
+}
+
+/// `taxLater` loads `price.ts` inside its body. Reading the function reads no
+/// export of that module, unlike `export * as ns`.
+#[test]
+fn a_function_that_loads_a_module_is_not_a_namespace_of_it() {
+    let read = |file: &str| -> Files {
+        let report = query(&["dependencies", file, "--symbols", "--depth", "1"]);
+        let rows = report["files"].as_array().unwrap().iter();
+        let rows = rows.filter(|row| row["file"] == "src/price.ts");
+        rows.map(|row| row["symbol"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(read("src/dynamic/use-loader.ts"), Files::new());
+    assert_eq!(read("src/dynamic/loader.ts"), set(&["tax"]));
+    let namespace = read("src/dynamic/barrel-namespace.ts");
+    assert!(namespace.is_superset(&set(&["price", "tax", "default"])));
+
+    let selects_loader_test = |symbol: &str| {
+        let report = query(&["tests", "plan", "--entrypoint", symbol, "--symbols"]);
+        files(&report["selected_tests"], "test_file").contains("tests/loader.test.ts")
+    };
+    assert!(selects_loader_test("src/price.ts#tax"));
+    assert!(!selects_loader_test("src/price.ts#price"));
+}
+
+/// The two files differ only in a comment that says `require()`.
+#[test]
+fn a_side_effect_import_of_a_barrel_is_a_dependent_whatever_the_comments_say() {
+    for symbol in ["src/price.ts#price", "src/price.ts#tax"] {
+        let found = dependents(symbol, &["--filter", "src/static/side-effect*"]);
+        let barrel_loads = [
+            "src/static/side-effect-barrel-comment.ts",
+            "src/static/side-effect-barrel.ts",
+        ];
+        assert_eq!(found, set(&barrel_loads), "{symbol}");
+    }
+}
+
+/// `binding.ts` loads the symbol's own file, `barrel.ts` a chain of `export *`
+/// and `named-barrel.ts` a named re-export.
+#[test]
+fn a_relationship_narrows_the_importers_and_not_the_barrels() {
+    let args = ["--relationship", "import-dynamic", "--depth", "1"];
+    let found = dependents("src/price.ts#price", &args);
+    for file in ["barrel", "binding", "named-barrel"] {
+        let file = format!("src/dynamic/{file}.ts");
+        assert!(found.contains(&file), "{file}: {found:?}");
+    }
+    let left_out = [
+        "src/barrel/use-namespace-star.ts",
+        "src/dynamic/barrel-other.ts",
+        "src/require/whole.cjs",
+        "src/static/namespace-member.ts",
+    ];
+    for file in left_out {
+        assert!(!found.contains(file), "{file}: {found:?}");
+    }
 }

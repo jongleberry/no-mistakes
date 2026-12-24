@@ -10,7 +10,10 @@ It follows the symbol through barrels, namespace imports and `import()`, and
 leaves out files that take only other names. When it cannot tell which names a
 file reads, it keeps the file, because a missing consumer costs more than an
 extra one. `symbols --mode signature-impact` and symbol test plans use the same
-reads, so the three agree on who is affected.
+reads, but their answers can differ. For `export * as ns`, `dependents` keeps
+every file that imports `ns`, while signature impact lists only the files that
+read the symbol through it. A test plan can also select a test that takes
+another name from the same barrel.
 
 Workspace imports use the importing project's TypeScript `customConditions`.
 An export with a Bun branch can therefore have different dependents from

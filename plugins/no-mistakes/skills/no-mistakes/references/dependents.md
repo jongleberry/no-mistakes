@@ -83,8 +83,8 @@ no-mistakes dependents src/queues.mts#sendEmail --root /path/to/project
 - `import()`, `require()` and `import("x")` types count for the names the file reads from them, by member access, destructuring or `.then()`. `import * as ns` narrows only to members read as `ns.name`. A module that is passed on whole (including `const { a } = ns`), or read in a way that is not recognized, counts as using every symbol
 - React `lazy` and `next/dynamic` read `default` from `() => import("x")`. Any other function that receives the import counts as using every symbol
 - `export * as ns` counts as using every symbol, and so does each file that imports `ns`
-- `import "x"`, `void import("x")` and other loads whose module is unused count as using none, and so does a name destructured from `await import()` that the file never uses
-- An importer reached only through a whole-module form follows `--relationship`, such as `import-dynamic` for `import()`
+- `import "x"`, `void import("x")` and other loads whose module is unused count as using none, and so does a name destructured from `await import()` that the file never uses. A file with `import "./barrel"` still depends on the barrel, so it is listed after the files that use the symbol, at depth 2 or more
+- `--relationship` narrows the files that load a whole module, such as `import-dynamic` for `import()`. Barrels, both `export *` and named re-exports, and files that import the symbol by name in a static `import` are listed with every `--relationship`, including `test` and `route`
 - `#SYMBOL` syntax is for `no-mistakes dependents` named-export impact, and for `no-mistakes dependencies --relationship call` callable roots
 
 ## Output

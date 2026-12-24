@@ -38,6 +38,30 @@ impl DepGraph {
     }
 }
 
+/// Whether `symbol` is a namespace: `export * as ns`, or an `import * as ns`
+/// that the file exports again. An exported function that loads a module has an
+/// edge to the module as well, but reading the function reads no export of it.
+fn exports_namespace(
+    file: Option<&crate::codebase::ts_source::facts::TsFileFacts>,
+    symbol: &str,
+) -> bool {
+    let Some(symbols) = file.and_then(|file| file.symbols.as_ref()) else {
+        return false;
+    };
+    let mut exports = symbols.exports.iter();
+    exports.any(|export| {
+        export_symbol_name(export) == symbol
+            && match &export.kind {
+                ExportKind::ReExport { imported, .. } => imported == "*",
+                _ => {
+                    let local = export_local_name(export);
+                    let mut imports = symbols.imports.iter();
+                    imports.any(|import| import.imported == "*" && import.local == local)
+                }
+            }
+    })
+}
+
 /// Connects the importing file to each symbol such a load may read, unless one
 /// of its symbols is connected to it already.
 fn collect_module_read_edges(
@@ -67,9 +91,11 @@ fn collect_module_read_edges(
                 let owner = exports.entry(file.as_ref()).or_default();
                 owner.push((to, symbol.as_ref()));
             }
-            // `export * as ns`: reading `ns` may read any export of the module.
-            (NodeId::Symbol { .. }, NodeId::File(module)) => {
-                namespaces.insert(from, module.as_ref());
+            // Reading an exported namespace may read any export of the module.
+            (NodeId::Symbol { file, symbol, .. }, NodeId::File(module)) => {
+                if exports_namespace(facts.get_ts_facts(file), symbol) {
+                    namespaces.insert(from, module.as_ref());
+                }
             }
             _ => {
                 let importer = from.as_file().filter(|file| importers.contains(file));

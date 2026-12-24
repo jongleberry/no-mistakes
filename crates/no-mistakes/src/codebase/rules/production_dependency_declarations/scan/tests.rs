@@ -34,7 +34,31 @@ fn run_without_files(root: &Path, opts: &Options) -> Vec<RuleFinding> {
         &sources,
     );
     let resolver = ScopedImportResolver::from_lookup(&catalog, &crate::fx::PathSet::default(), None);
-    run(root, &[], opts, &[], &sources, (None, &resolver), &anchor).unwrap()
+    let filter = permissive_filter(root);
+    let input = super::ScanInput {
+        sources: &sources,
+        facts: None,
+        resolver: &resolver,
+        anchor: &anchor,
+        report_filter: &filter,
+    };
+    run(root, &[], opts, &[], &input).unwrap()
+}
+
+pub(super) fn permissive_filter(
+    root: &Path,
+) -> crate::codebase::rules::path_filter::RulePathFilter {
+    let rule = crate::config::v2::schema::RuleDef {
+        rule: super::super::RULE_ID.to_string(),
+        scope: Some(crate::config::v2::schema::RuleScope::Repository),
+        ..Default::default()
+    };
+    crate::codebase::rules::path_filter::RulePathFilter::new(
+        root,
+        &crate::config::v2::NoMistakesConfig::default(),
+        &rule,
+    )
+    .unwrap()
 }
 
 #[test]

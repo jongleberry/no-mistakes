@@ -11,8 +11,7 @@ pub(super) fn native_input(
     let (functions, unanalyzable) = match result {
         Ok(functions) => (functions, Vec::new()),
         Err(error) => {
-            let reason = format!("failed to parse source: {error}");
-            let finding = unanalyzable_source(root, path, RULE_ID, reason);
+            let finding = unanalyzable_source(root, path, RULE_ID, error);
             (Vec::new(), vec![finding])
         }
     };

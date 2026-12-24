@@ -166,6 +166,8 @@ mod cli_check_rules_version_pin;
 mod cli_check_rules_workflow_topology;
 #[path = "cli_check_storybook_effort.rs"]
 mod cli_check_storybook_effort;
+#[path = "cli_check_swift_unit_value.rs"]
+mod cli_check_swift_unit_value;
 #[path = "cli_check_test_reliability.rs"]
 mod cli_check_test_reliability;
 #[path = "cli_check_unused_disable_directives.rs"]

@@ -5,10 +5,13 @@
 
 use serde_json::Value;
 
+/// Counts the removed sites of the whole baseline, and its fix regenerates the file.
+const WHOLE_BASELINE_RULE: &str = "postgres-lock-inventory";
+
 pub fn assert_stale_rows(label: &str, outcome: &Value) {
     for list in ["rules", "advisories"] {
         for finding in outcome["report"][list].as_array().into_iter().flatten() {
-            if finding["target"] == "stale-baseline" {
+            if finding["target"] == "stale-baseline" && finding["rule"] != WHOLE_BASELINE_RULE {
                 let message = finding["message"].as_str().unwrap_or_default();
                 let line = finding["sourceLine"].as_str().unwrap_or_default();
                 assert!(

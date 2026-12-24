@@ -11,22 +11,31 @@ fn resource_resolution_key(
             ResourceResolutionKey::Directory(resolve_resource_path(root, consumer, &call.path))
         }
         ResourceCallKind::Glob | ResourceCallKind::GlobSync => {
+            if let Some(key) = module_glob_key(consumer, &call.path) {
+                return key;
+            }
             let cwd = call
                 .cwd
                 .as_ref()
                 .map(|cwd| resolve_resource_path(root, consumer, cwd))
                 .unwrap_or(root.to_path_buf());
-            let pattern = match call.path.base {
-                ResourcePathBase::AnalysisRoot => normalize_glob_pattern(&call.path.value),
-                ResourcePathBase::SourceModule => {
-                    no_mistakes_invocation::RepoPath::slash_portable_display(&resolve_resource_path(
-                        root, consumer, &call.path,
-                    ))
-                }
-            };
+            let pattern = normalize_glob_pattern(&call.path.value);
             ResourceResolutionKey::Glob { cwd, pattern }
         }
     }
+}
+
+/// A glob relative to its module searches from the module's folder and ignores
+/// `cwd`. The folder stays a path, because `app/[slug]` is a name and not a class.
+fn module_glob_key(consumer: &Path, path: &ResourcePath) -> Option<ResourceResolutionKey> {
+    if path.base != ResourcePathBase::SourceModule {
+        return None;
+    }
+    let pattern = normalize_glob_pattern(&path.value);
+    let pattern = crate::codebase::ts_resolver::normalize_path(Path::new(&pattern));
+    let pattern = no_mistakes_invocation::RepoPath::slash_portable_display(&pattern);
+    let (cwd, pattern) = split_glob_directory(consumer.parent()?, &pattern)?;
+    Some(ResourceResolutionKey::Glob { cwd, pattern })
 }
 
 fn resolve_resource_path(root: &Path, consumer: &Path, path: &ResourcePath) -> PathBuf {

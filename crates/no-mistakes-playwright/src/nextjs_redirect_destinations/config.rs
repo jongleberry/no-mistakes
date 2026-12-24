@@ -14,18 +14,17 @@ pub fn resolve_config_path(
             .find(|path| no_mistakes_ts_facts::path_norm::normalize_path(path) == candidate)
             .cloned();
     }
-    for name in DEFAULT_CONFIG_NAMES {
-        let candidate = no_mistakes_ts_facts::path_norm::normalize_path(
-            &no_mistakes_rule_kernel::paths::resolve(target_root, Path::new(name)),
-        );
-        if let Some(path) = files
-            .iter()
-            .find(|path| no_mistakes_ts_facts::path_norm::normalize_path(path) == candidate)
-        {
-            return Some(path.clone());
-        }
-    }
-    None
+    let candidates = DEFAULT_CONFIG_NAMES.map(|name| normalize_option_path(target_root, name));
+    // Normalizes each file once. The first name wins, then the first file.
+    files
+        .iter()
+        .filter_map(|path| {
+            let normalized = no_mistakes_ts_facts::path_norm::normalize_path(path);
+            let name = candidates.iter().position(|name| *name == normalized)?;
+            Some((name, path))
+        })
+        .min_by_key(|(name, _)| *name)
+        .map(|(_, path)| path.clone())
 }
 
 fn normalize_option_path(target_root: &Path, rel: &str) -> PathBuf {

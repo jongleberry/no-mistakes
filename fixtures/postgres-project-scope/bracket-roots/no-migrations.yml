@@ -1,0 +1,26 @@
+version: 2
+projects:
+  tenant:
+    root: "apps/[tenant]"
+    postgres:
+      sqlInclude: ["migrations/**"]
+      executors:
+        importSpecifier: "@example/db"
+  catalogued:
+    root: "apps/[tenant]"
+    postgres:
+      schemaCatalogPath: sql/catalog.json
+      sqlInclude: ["migrations/**"]
+      executors:
+        importSpecifier: "@example/db"
+rules:
+  - rule: postgres-column-naming
+    projects: [catalogued]
+    options:
+      forbiddenColumnNames:
+        - pattern: "[A-Z]"
+          hint: Use snake case.
+  - rule: postgres-array-columns
+    projects: [tenant]
+    options:
+      sqlInclude: ["apps/[tenant]/migrations/v1/**"]

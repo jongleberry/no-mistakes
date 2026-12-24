@@ -4,6 +4,7 @@ use crate::fetch::types::SkippedHttpHelperCall;
 #[derive(Default)]
 struct GraphFactDiagnostics {
     go: go_graph_facts::GoGraphFacts,
+    dart: Arc<crate::codebase::lang_frontends::DartLibraries>,
     parse_errors: HashMap<PathBuf, String>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
 }
@@ -46,14 +47,15 @@ fn graph_fact_diagnostics(
     diagnostics
 }
 
-fn record_go_diagnostics(
+fn record_native_diagnostics(
     inputs: &GraphEdgeBuildInputs<'_>,
     session: &AnalysisSession,
     fact_diagnostics: &mut GraphFactDiagnostics,
 ) {
     if let Some(options) = inputs
         .config_options
-        .filter(|o| inputs.plan.language_frontends && !o.go_modules.is_empty())
+        .filter(|_| inputs.plan.language_frontends)
+        .filter(|o| !o.go_modules.is_empty() || !o.dart_packages.is_empty())
     {
         let sources = graph_edge_sources(session, inputs);
         let native = session.lang_frontend_facts(
@@ -62,6 +64,7 @@ fn record_go_diagnostics(
             &lang_config_from_options(options),
             &sources,
         );
+        fact_diagnostics.dart = Arc::clone(&native.dart.dart_libraries);
         if inputs.plan.correspondence_frontends {
             let symbols = native.correspondence(&sources);
             let go = &mut fact_diagnostics.go;

@@ -40,6 +40,10 @@ For configured Go modules, `dependencies()` and `dependents()` report
 An unreadable or malformed Go file appears in `diagnostics` with kind
 `unanalyzable-go-source`. Results from other files remain available.
 
+A Dart directive that leads to no file that was read appears there with kind
+`unanalyzable-dart-source`. `dependencies()` lists those in the files that it
+reached, and `dependents()` lists each that can hide a dependent.
+
 A shared project analysis can answer several questions about the same source
 snapshot. For example, an editor can show the consumers of a changed file
 alongside the tests affected by that change. Each result retains the scope

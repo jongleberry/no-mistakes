@@ -100,8 +100,9 @@ impl Application<'_> {
             ));
             return;
         }
+        let judged = findings.len();
         let targets = self.graph.dependencies_of_node(node).into_iter().flatten()
-            .filter(|(_, kind)| subject_edge(self.layout.options.language, *kind))
+            .filter(|(_, kind)| profiles::subject_edge(self.layout.options.language, *kind))
             .filter_map(|(node, _)| node.as_file())
             .filter(|target| self.subject_candidate(target) && !self.graph.go.only_shares_folder(file, target));
         let (local, mut foreign): (Vec<_>, Vec<_>) = targets.partition(|path| self.same_subject_package(file, path));
@@ -132,6 +133,12 @@ impl Application<'_> {
                 expected.first().copied(),
             ));
         }
+        // The missing link can be behind a directive that leads nowhere.
+        if let (true, Some(gap)) = (findings.len() > judged, self.graph.dart.gaps_seen_from(file).first()) {
+            findings.truncate(judged);
+            let detail = format!("{}{}: {}", messages::SUBJECT_PARSE_FAILURE, relative_slash_path(self.root, &gap.file), gap.message());
+            findings.push(self.unanalyzable(file, FindingKind::SubjectParseFailure, &detail));
+        }
     }
 
     fn has_local_rust_parent_subject(&self, file: &Path, node: &NodeId) -> bool {
@@ -161,16 +168,6 @@ impl Application<'_> {
 
     fn subject_package<'a>(&self, root: &'a Path, file: &'a Path) -> &'a Path {
         if self.layout.options.language == Language::Go { file.parent().unwrap_or(root) } else { root }
-    }
-}
-
-fn subject_edge(language: Language, kind: EdgeKind) -> bool {
-    match language {
-        Language::Rust => kind == EdgeKind::RustUse,
-        Language::TypeScript => matches!(kind, EdgeKind::Import | EdgeKind::Require
-            | EdgeKind::ConditionalRequire | EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport
-            | EdgeKind::WorkspaceImport | EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport),
-        _ => profiles::frontend_edges(language).is_some_and(|edges| edges.contains(&kind)),
     }
 }
 

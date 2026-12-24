@@ -218,7 +218,7 @@ requires the test and source to be selected by the same application.
 | `direction` | `both` (default), `test-to-source`, or `source-to-test` for location. |
 | `checks` | Chooses `location`, `subject`, or both. Both are enabled by default. |
 | `baselineFile` | Analysis-root-relative JSON file of existing findings to suppress by file, check id, and target. |
-| `unanalyzable` | Reports files with unavailable syntax facts, and a Rust `Cargo.toml` that cannot be parsed so its crate is not checked, by default. Set `advise` to show advisories or `ignore` for an intentionally unsupported input. |
+| `unanalyzable` | Reports files with unavailable syntax facts, and a Rust `Cargo.toml` that cannot be parsed so its crate is not checked, by default. A Dart test that is not linked to its source is reported this way when a directive that leads nowhere can hide the link. Set `advise` to show advisories or `ignore` for an intentionally unsupported input. |
 
 [`vitest-test-correspondence`](vitest-test-correspondence.md) runs separately
 with its own options and findings.

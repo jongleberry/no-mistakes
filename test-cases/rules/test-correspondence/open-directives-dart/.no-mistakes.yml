@@ -1,0 +1,10 @@
+version: 2
+tests:
+  dart:
+    packages: [app]
+rules:
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: dart
+      direction: test-to-source

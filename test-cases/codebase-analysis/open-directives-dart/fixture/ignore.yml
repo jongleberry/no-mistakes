@@ -1,0 +1,28 @@
+version: 2
+tests:
+  dart:
+    packages:
+      - broken_export
+      - core
+      - direct
+      - external
+      - generated
+      - legacy
+      - lost_part
+      - missing_file
+      - nameless
+      - no_name
+      - no_pubspec
+      - platform
+      - same_name
+      - twin_a
+      - twin_b
+      - unlisted
+      - unreadable
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["*/lib/*.dart"]
+      forbiddenFiles: ["core/lib/store.dart"]
+      unanalyzable: ignore

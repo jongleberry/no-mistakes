@@ -3,7 +3,7 @@ use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, NodeId};
 use crate::codebase::dependencies::EdgeKind;
 use crate::codebase::dotnet::DotnetSolutionDiagnostic;
 use crate::codebase::ts_source::SourceStore;
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::file_diagnostics::{self, AnalysisDiagnostics};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
 use std::collections::HashSet;
@@ -149,10 +149,10 @@ pub fn check_with_prepared_facts_and_graph(
     prepared_graph: Option<&crate::codebase::dependencies::graph::PreparedGraphConfig>,
     inferred_roots: Option<&crate::codebase::config::InferredRoots>,
     graph: &DepGraph,
-) -> Result<Vec<RuleFinding>> {
+) -> Result<AnalysisDiagnostics> {
     let applications = config.rule_applications(RULE_ID);
     if applications.is_empty() {
-        return Ok(Vec::new());
+        return Ok(AnalysisDiagnostics::default());
     }
     let opts_list: Vec<Options> = applications
         .iter()
@@ -165,7 +165,7 @@ pub fn check_with_prepared_facts_and_graph(
         .iter()
         .map(|path| crate::codebase::ts_resolver::normalize_path(path))
         .collect::<crate::fx::PathSet>();
-    let mut findings = Vec::new();
+    let mut output = AnalysisDiagnostics::default();
     let mut dotnet_diagnostics = Vec::new();
     for (rule, opts) in applications.iter().zip(opts_list.iter()) {
         let (app_findings, app_diags) = check_rule_application(
@@ -176,12 +176,11 @@ pub fn check_with_prepared_facts_and_graph(
             graph,
             application_scope(inferred_roots, Some(&file_universe), prepared.sources),
         )?;
-        findings.extend(app_findings);
+        output.append(super::helpers::route_hidden(config, rule, app_findings)?);
         dotnet_diagnostics.extend(app_diags);
     }
     report_dotnet_diagnostics(root, dotnet_diagnostics, prepared.session)?;
-    no_mistakes_rule_kernel::finding::sort_findings(&mut findings);
-    Ok(findings)
+    Ok(file_diagnostics::sorted(output))
 }
 
 /// Whether a read with an unknown target could use an allowed entry. A read in

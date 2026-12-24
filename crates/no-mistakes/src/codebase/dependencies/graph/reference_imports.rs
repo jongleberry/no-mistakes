@@ -10,6 +10,9 @@ struct ReferenceImports<'a> {
     open_modules: BTreeSet<&'a str>,
     qualified: BTreeSet<(&'a str, &'a str)>,
     stems: BTreeSet<Option<&'a str>>,
+    /// The Dart libraries that the file can name things from. Only these count
+    /// for a Dart file, whatever its module or a declared name is called.
+    libraries: Option<BTreeSet<usize>>,
 }
 
 impl<'a> ReferenceImports<'a> {
@@ -48,10 +51,13 @@ impl<'a> ReferenceImports<'a> {
     }
 
     fn for_kind(kind: EdgeKind, file: &'a LangFileFacts, facts: &'a LangFactMap) -> Self {
-        if kind == EdgeKind::GoReference {
-            Self::go(file, facts)
-        } else {
-            Self::new(file)
+        match kind {
+            EdgeKind::GoReference => Self::go(file, facts),
+            EdgeKind::DartReference => Self {
+                libraries: Some(facts.dart_libraries.visible_from(&file.path)),
+                ..Self::default()
+            },
+            _ => Self::new(file),
         }
     }
 
@@ -96,10 +102,11 @@ fn imported_modules<'a>(
     import: &'a str,
     kind: EdgeKind,
 ) -> Vec<&'a str> {
-    if kind == EdgeKind::GoImport {
-        facts.go_modules(&file.path, import)
-    } else {
-        vec![import]
+    match kind {
+        EdgeKind::GoImport => facts.go_modules(&file.path, import),
+        // Each URI is resolved to a file, in `resolved_imports`.
+        EdgeKind::DartImport => Vec::new(),
+        _ => vec![import],
     }
 }
 
@@ -156,6 +163,10 @@ fn reference_target_allowed(
     reference: &str,
 ) -> bool {
     let imports = ReferenceImports::for_kind(kind, file, facts);
+    if let Some(libraries) = &imports.libraries {
+        let library = facts.dart_libraries.library_of(&target.path);
+        return library.is_some_and(|library| libraries.contains(&library));
+    }
     let bound = crate_bound(kind, facts, file) && crate_bound(kind, facts, target);
     // Written paths, followed through declared dependencies, count everywhere.
     let written = || {

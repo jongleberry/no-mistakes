@@ -37,6 +37,9 @@ pub(crate) fn partition_files_by_extension(all_files: &[PathBuf]) -> LangFilesBy
             parts.rs.push(path.clone());
             continue;
         }
+        if path.file_name().and_then(|name| name.to_str()) == Some("pubspec.yaml") {
+            parts.dart.push(path.clone());
+        }
         match path.extension().and_then(|ext| ext.to_str()) {
             Some("py") => parts.py.push(path.clone()),
             Some("go") => parts.go.push(path.clone()),

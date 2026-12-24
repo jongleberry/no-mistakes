@@ -19,6 +19,7 @@ mod cargo_plan_classify;
 mod cargo_plan_entries;
 mod cargo_plan_targets;
 mod coverage_support;
+pub(super) mod dart_gaps;
 pub(super) mod dep_triggers;
 mod direct_test_owner;
 mod discovery;

@@ -1,0 +1,41 @@
+version: 2
+tests:
+  dart:
+    packages:
+      - broken_export
+      - core
+      - direct
+      - external
+      - generated
+      - legacy
+      - lost_part
+      - missing_file
+      - nameless
+      - no_name
+      - no_pubspec
+      - platform
+      - same_name
+      - twin_a
+      - twin_b
+      - unlisted
+      - unreadable
+rules:
+  # `no_name` can need its exception behind an import that leads nowhere.
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["no_name/lib/*.dart"]
+      forbiddenFiles: ["core/lib/store.dart"]
+      exceptions:
+        - roots: ["no_name/lib/*.dart"]
+          allowedFiles: ["core/lib/store.dart"]
+      unanalyzable: ignore
+  # `external` has no link to `core`, and every import of it is known.
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["external/lib/*.dart"]
+      forbiddenFiles: ["core/lib/store.dart"]
+      exceptions:
+        - roots: ["external/lib/*.dart"]
+          allowedFiles: ["core/lib/store.dart"]

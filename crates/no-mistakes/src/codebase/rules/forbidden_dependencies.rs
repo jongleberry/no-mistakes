@@ -171,6 +171,7 @@ fn check_rule_application(
     }
     let app_dotnet_diags =
         shared::application_dotnet_diagnostics(graph, &reached_files, allowed.as_ref());
+    let hidden = helpers::hidden_dart_dependencies(root, graph, &reached_files, allowed.as_ref());
     let missing = MissingFiles::new_with_inferred(root, config, rule, scope.sources, &inferred);
     findings.extend(selectors.audit(
         (&anchor, config, rule),
@@ -182,9 +183,11 @@ fn check_rule_application(
             &checked,
             missing.as_ref(),
             !app_dotnet_diags.is_empty()
+                || !hidden.is_empty()
                 || shared::may_read_unknown_resource(graph, &reached_files),
         ),
     ));
+    findings.extend(hidden);
     Ok((findings, app_dotnet_diags))
 }
 

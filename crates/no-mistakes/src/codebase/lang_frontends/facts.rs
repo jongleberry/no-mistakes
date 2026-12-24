@@ -15,6 +15,7 @@ pub(crate) struct LangFileFacts {
     /// Files found by following a used name to its declaration, without those
     /// in `resolved_imports`. Written module paths can lead to some of them too.
     pub named_imports: Vec<PathBuf>,
+    pub dart: Box<super::dart::DartHeader>,
     pub path_modules: Vec<String>,
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
@@ -74,6 +75,7 @@ pub(crate) struct LangFactMap {
     /// For each Rust package with a proven dependency closure, the other
     /// packages in it.
     pub crate_reach: BTreeMap<String, BTreeSet<String>>,
+    pub dart_libraries: std::sync::Arc<super::dart::DartLibraries>,
 }
 
 impl LangFactMap {

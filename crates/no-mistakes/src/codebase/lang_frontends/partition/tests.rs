@@ -19,6 +19,7 @@ fn partition_files_by_extension_buckets_go_mod_and_php_universe() {
         PathBuf::from("lib/app.ex"),
         PathBuf::from("test/app_test.exs"),
         PathBuf::from("lib/api.dart"),
+        PathBuf::from("pubspec.yaml"),
         PathBuf::from("notes.md"),
     ];
     let parts = partition_files_by_extension(&files);
@@ -34,7 +35,10 @@ fn partition_files_by_extension_buckets_go_mod_and_php_universe() {
     assert_eq!(parts.rb, vec![PathBuf::from("app.rb")]);
     assert_eq!(parts.php, vec![PathBuf::from("index.php")]);
     assert_eq!(parts.json, vec![PathBuf::from("composer.json")]);
-    assert_eq!(parts.yaml, vec![PathBuf::from("routes.yaml")]);
+    assert_eq!(
+        parts.yaml,
+        vec![PathBuf::from("routes.yaml"), PathBuf::from("pubspec.yaml")]
+    );
     assert_eq!(parts.yml, vec![PathBuf::from("services.yml")]);
     assert_eq!(parts.java, vec![PathBuf::from("Main.java")]);
     assert_eq!(parts.kt, vec![PathBuf::from("App.kt")]);
@@ -45,7 +49,10 @@ fn partition_files_by_extension_buckets_go_mod_and_php_universe() {
             PathBuf::from("test/app_test.exs")
         ]
     );
-    assert_eq!(parts.dart, vec![PathBuf::from("lib/api.dart")]);
+    assert_eq!(
+        parts.dart,
+        vec![PathBuf::from("lib/api.dart"), PathBuf::from("pubspec.yaml")]
+    );
     let universe = parts.php_universe();
     assert_eq!(
         universe,
@@ -53,6 +60,7 @@ fn partition_files_by_extension_buckets_go_mod_and_php_universe() {
             PathBuf::from("index.php"),
             PathBuf::from("composer.json"),
             PathBuf::from("routes.yaml"),
+            PathBuf::from("pubspec.yaml"),
             PathBuf::from("services.yml"),
         ]
     );

@@ -1,3 +1,4 @@
+mod gaps;
 mod kind;
 mod lines;
 mod load;
@@ -8,7 +9,6 @@ mod view;
 mod view_meta;
 
 use crate::cli::Format;
-use crate::codebase::queries::diagnostics::QueryDiagnostics;
 use crate::codebase::symbols::{SymbolsArgs, SymbolsMode};
 use anyhow::{bail, Result};
 use std::path::Path;
@@ -82,6 +82,7 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> DeadExportRows {
     };
     wanted.sort();
     wanted.dedup();
+    let diagnostics = view.gaps(&wanted.iter().map(String::as_str).collect());
     let rows = wanted
         .into_iter()
         .map(|name| {
@@ -93,7 +94,6 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> DeadExportRows {
             }
         })
         .collect();
-    let diagnostics = QueryDiagnostics::operational_gaps(&view.root, &view.unread_files());
     DeadExportRows {
         file: view.rel_file.clone(),
         rows,
@@ -138,7 +138,7 @@ fn build_call_rows(view: &view::View, export_name: &str) -> Result<CallSiteRows>
         })
         .collect();
     sites.sort_by(|left, right| (&left.file, left.line).cmp(&(&right.file, right.line)));
-    let diagnostics = QueryDiagnostics::operational_gaps(&view.root, &view.unread_files());
+    let diagnostics = view.gaps(&[export_name].into());
     Ok(CallSiteRows {
         file: view.rel_file.clone(),
         sites,

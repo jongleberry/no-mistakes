@@ -1,5 +1,5 @@
-//! A shared name alone must not link two Go packages, or two Rust crates that are
-//! proven not to depend on each other.
+//! A shared name alone must not link two Go packages, two Dart files that do not
+//! import each other, or two Rust crates that are proven not to depend on each other.
 use crate::common::{fixture, run, stdout};
 use std::path::Path;
 
@@ -374,4 +374,64 @@ fn go_names_reach_only_the_imported_package() {
     assert!(check.status.success(), "{}", stdout(&check));
     let sites = query(&root, &["call-sites", "app/users/store/store.go", "Load"]);
     assert!(sites.contains(r#""callSites":[]"#), "{sites}");
+}
+
+#[test]
+fn dart_names_reach_only_what_the_library_imports() {
+    let name = "unrelated-names-dart";
+    let money = "shared/lib/src/money.dart";
+    let shared = "shared/lib/shared.dart";
+    let cart = "orders/lib/cart.dart";
+    let lines = "orders/lib/src/cart_lines.dart";
+    let totals = "orders/lib/src/cart_totals.dart";
+    // Relative, and by package name with a prefix.
+    let files = ["orders/lib/pay.dart", "orders/lib/refund.dart"];
+    assert_direct(name, &files, &["orders/lib/store.dart"]);
+    let cases: [(&str, &[&str]); 9] = [
+        // Through two exports, one of them in a cycle.
+        ("orders/lib/total.dart", &[shared, money]),
+        // `rounding.dart` has a `Cart` too, but `money.dart` only imports it.
+        ("orders/lib/checkout.dart", &[cart, shared, money]),
+        // A part sees the other parts and the imports of its library, also when
+        // its `part of` gives a name.
+        (lines, &[cart, totals, money]),
+        (totals, &[money]),
+        ("orders/lib/receipt.dart", &[cart, lines]),
+        ("orders/test/pay_test.dart", &["orders/test/helpers.dart"]),
+        // A `pubspec.yaml` below, and one above, the configured folder.
+        (
+            "apps/web/lib/main.dart",
+            &["apps/kit/lib/panel.dart", "tools/lib/probe.dart"],
+        ),
+        // Two packages have this name: a file reaches its own.
+        ("apps/demo_a/lib/main.dart", &["apps/demo_a/lib/home.dart"]),
+        ("apps/demo_b/lib/home.dart", &[]),
+    ];
+    for (file, expected) in cases {
+        assert_direct(name, &[file], expected);
+    }
+}
+
+#[test]
+fn dart_queries_agree_that_an_unrelated_package_is_not_used() {
+    let root = fixture("unrelated-names-dart");
+    for file in ["mailer/lib/store.dart", "mailer/test/helpers.dart"] {
+        assert!(direct(&root, "dependents", file).is_empty(), "{file}");
+    }
+    let plan = |changed: &str| {
+        let args = ["tests", "plan", "dart", "--changed-file", changed];
+        query(&root, &[&args[..], &["--format", "paths"]].concat())
+    };
+    let own = plan("orders/test/helpers.dart");
+    assert!(own.contains("orders/test/pay_test.dart"), "{own}");
+    let other = plan("mailer/test/helpers.dart");
+    assert!(!other.contains("orders/test/pay_test.dart"), "{other}");
+    let check = run(&["check", "--root", root.to_str().unwrap()]);
+    assert!(check.status.success(), "{}", stdout(&check));
+    let sites = query(&root, &["call-sites", "mailer/lib/store.dart", "Store"]);
+    assert!(sites.contains(r#""callSites":[]"#), "{sites}");
+    let sites = query(&root, &["call-sites", "orders/lib/store.dart", "Store"]);
+    assert!(sites.contains("orders/lib/refund.dart"), "{sites}");
+    let unused = query(&root, &["dead-exports", "mailer/lib/store.dart"]);
+    assert!(unused.contains(r#""anyDead":true"#), "{unused}");
 }

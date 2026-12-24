@@ -252,14 +252,16 @@ exits 2. A plan reports these gaps:
   root. Remove `projects` from it. See the
   [saved example](../fixtures/test-plan/jest-project-forms/lone-own-folder-in-package).
 
-### A repeated name no longer links two Rust or Go packages
+### A repeated name no longer links two Rust, Go or Dart packages
 
 [`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited
-0. This affects repositories with several Rust or Go packages that repeat a
+0. This affects repositories with several Rust, Go or Dart packages that repeat a
 name. A shared name no longer links two packages that cannot use each other, so
-an export that only such a link kept alive is now reported. A few forms that use
-a name are not read, such as an `include!` inside a `macro_rules!` body, and can
-make a used export look dead.
+an export that only such a link kept alive is now reported. In Dart this also
+holds for two files of one package that do not import each other. A few forms
+that use a name are not read, such as an `include!` inside a `macro_rules!` body,
+and can make a used export look dead. Dart files with a directive that leads
+nowhere are listed in `incompleteFiles`.
 
 When you upgrade: remove the export. Keep it when its use is one of the forms
 that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
@@ -270,6 +272,18 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its
   path, as a use of its names already did.
+- `forbidden-dependencies` can newly report a Dart file that uses a type through
+  an `export` of another file or from a `part` of its library, a file that only
+  one platform of a conditional import uses, and a `package:` import of a package
+  whose `pubspec.yaml` is below or above the configured folder.
+- `forbidden-dependencies` and `test-correspondence` report a Dart directive that
+  leads nowhere, such as an `import` of a file that git ignores, when they cannot
+  judge a file without it. These findings have the target `unanalyzable`. Make
+  the directive lead to a file that is read, or set `options.unanalyzable` to
+  `advise` or `ignore`. A missing `part` is not reported.
+- `tests plan dart` can select more tests: those that depend on a Dart file with
+  such a directive, when a Dart file or a `pubspec.yaml` changed. `warnings`
+  names each directive.
 - [Git identity writes](rules/no-git-identity-mutation.md) after `&&`, `||`,
   `;` or `|`, inside `$(…)` and in folded `run` steps can now be reported.
   `echo "x" && git config user.name bot` used to pass. Fix the script or

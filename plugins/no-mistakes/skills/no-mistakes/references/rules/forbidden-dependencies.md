@@ -176,7 +176,9 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because it judges dependency edges in the canonical graph, where unresolved specifiers are already explicit graph facts, so `options.unanalyzable` has no effect on it.
+A Dart directive that leads nowhere can hide a forbidden dependency: an `import` or `export` that cannot be read or whose file was not read, a package that cannot be told from its name, or a `part of` without its library. When a root reaches a file with one, the rule reports that line with the target `unanalyzable`. `options.unanalyzable` sets what happens: `report` (default), `advise`, `ignore` or `error`. Fix the directive as described in [limits and fallbacks](../limits-and-fallbacks.md). A missing `part` is not reported, because a part cannot import anything itself.
+
+The rule judges the edges in the canonical graph, so `options.unanalyzable` has no effect on other languages.
 
 ## Related rules
 

@@ -75,6 +75,16 @@ pub(super) fn dotnet_project_subjects(graph: &DepGraph) -> FxHashMap<PathBuf, Pa
     })
 }
 
+pub(super) fn subject_edge(language: Language, kind: EdgeKind) -> bool {
+    match language {
+        Language::Rust => kind == EdgeKind::RustUse,
+        Language::TypeScript => matches!(kind, EdgeKind::Import | EdgeKind::Require
+            | EdgeKind::ConditionalRequire | EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport
+            | EdgeKind::WorkspaceImport | EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport),
+        _ => frontend_edges(language).is_some_and(|edges| edges.contains(&kind)),
+    }
+}
+
 #[cfg(test)]
 #[path = "profiles_tests.rs"]
 mod tests;

@@ -138,6 +138,24 @@ is missing, check that each Rust crate under `tests.rust.packages` has its
 `Cargo.toml` and lists the dependency; the dependency itself need not be listed
 there. See [Names that repeat](docs/graph-edges.md#names-that-repeat).
 
+A Dart file is linked only to its own library and to what its imports lead to,
+through `export` too. A directive that leads nowhere gives no link. Reports name
+it: `diagnostics` with kind `unanalyzable-dart-source` in `dependencies` and
+`dependents`, `incompleteFiles` in `dead-exports` and `call-sites`, and
+`warnings` in `tests plan dart` and `tests impact`. The plan selects the tests
+behind it, and the impact report leaves them out. To fix one, look at the
+reason:
+
+- "names a file that was not read": add the file, or list its package under
+  `tests.dart.packages`. A file that git ignores, such as generated code, is
+  never read.
+- "no `pubspec.yaml` has the package name": add the `pubspec.yaml`, or its
+  `name`.
+- "in several packages with the same name": give each package its own name.
+- "no library that was read has this file as a part": add the `part` to the
+  library, or use its path in `part of`.
+- "cannot be read": correct the syntax. A URI with `$` or a backslash is not read.
+
 Markdown files, CI YAML workflows, Terraform/OpenTofu, and process spawn
 configs participate via their own edge kinds (`md`, `ci`, `workflow`,
 `terraform`, `process`) and are not walked for TS/JS import-style edges.

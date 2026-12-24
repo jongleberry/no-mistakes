@@ -61,6 +61,13 @@ pub(super) fn finish(
         }
     }
 
+    let changed: Vec<&Path> = changed_files
+        .iter()
+        .chain(deleted_files)
+        .map(PathBuf::as_path)
+        .collect();
+    warnings.extend(dart_warnings(root, impact_graph, &changed, &selected_map));
+
     let mut selected_tests: Vec<SelectedTest> = selected_map.into_values().collect();
     for test in &mut selected_tests {
         test.reasons
@@ -97,4 +104,33 @@ pub(super) fn finish(
         &mut plan,
     );
     plan
+}
+
+/// The report holds only proven tests, so it names the Dart files that can hide
+/// another one.
+fn dart_warnings(
+    root: &Path,
+    impact_graph: &crate::tests::impact_graph::ImpactGraph,
+    changed: &[&Path],
+    selected: &HashMap<PathBuf, SelectedTest>,
+) -> Vec<Warning> {
+    let files = impact_graph
+        .graph
+        .all_files()
+        .filter_map(|node| node.as_file());
+    let open: Vec<PathBuf> = files
+        .filter(|path| path.extension().is_some_and(|ext| ext == "dart"))
+        .filter(|path| {
+            impact_graph.test_filter.is_match(root, path) && !selected.contains_key(*path)
+        })
+        .map(Path::to_path_buf)
+        .collect();
+    let gaps = impact_graph.graph.dart_gaps_reaching(changed, &open);
+    let outcome = "This report leaves them out, and `tests plan dart` selects them";
+    gaps.iter()
+        .map(|gap| {
+            let file = crate::tests::plan::relative_path(root, &gap.file);
+            crate::tests::configured_plan::dart_gaps::warning(gap, file, outcome)
+        })
+        .collect()
 }

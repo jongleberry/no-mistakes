@@ -49,7 +49,7 @@ pub(super) fn check_with_prepared_facts_and_session(
             session.clone(),
         )?,
     };
-    check_with_prepared_facts_and_graph(
+    let output = check_with_prepared_facts_and_graph(
         root,
         config,
         PreparedConfig {
@@ -61,7 +61,8 @@ pub(super) fn check_with_prepared_facts_and_session(
         prepared_graph,
         None,
         &graph,
-    )
+    )?;
+    Ok(output.findings)
 }
 
 #[test]

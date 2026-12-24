@@ -177,6 +177,7 @@ fn parse_rust_file(
             imports,
             resolved_imports: Vec::new(),
             named_imports: Vec::new(),
+            dart: Default::default(),
             path_modules,
             declarations,
             declaration_lines,

@@ -1,0 +1,367 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "broken_export/lib/barrel.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: `src/gone.dart` names a file that was not read: it is missing, ignored by git, or outside `tests.dart.packages`. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export 'src/gone.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lost_part/lib/lost_part.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: no library that was read has this file as a part of `lost.library`. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "part of lost.library;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "missing_file/lib/missing_file.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: `gone.dart` names a file that was not read: it is missing, ignored by git, or outside `tests.dart.packages`. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'gone.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "no_name/lib/no_name.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: no `pubspec.yaml` has the package name in `package:nameless/nameless.dart`, which can mean `nameless/lib/nameless.dart` in a package without a name. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'package:nameless/nameless.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "no_pubspec/lib/no_pubspec.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: no `pubspec.yaml` has the package name in `package:legacy/legacy.dart`, which can mean `legacy/lib/legacy.dart` in a package without a name. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'package:legacy/legacy.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "same_name/lib/same_name.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: `package:twin/twin.dart` names a file in several packages with the same name. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'package:twin/twin.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unlisted/lib/unlisted.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: `package:hidden/store.dart` names a file that was not read: it is missing, ignored by git, or outside `tests.dart.packages`. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'package:hidden/store.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unreadable/lib/unreadable.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: a directive cannot be read. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import store;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "direct/lib/direct.dart",
+          "import": "dart-import,dart-ref",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import,dart-ref. Reproduce: no-mistakes dependencies 'direct/lib/direct.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        },
+        {
+          "file": "legacy/lib/legacy.dart",
+          "import": "dart-import",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import. Reproduce: no-mistakes dependencies 'legacy/lib/legacy.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        },
+        {
+          "file": "nameless/lib/nameless.dart",
+          "import": "dart-import",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import. Reproduce: no-mistakes dependencies 'nameless/lib/nameless.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        },
+        {
+          "file": "twin_a/lib/twin.dart",
+          "import": "dart-import",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import. Reproduce: no-mistakes dependencies 'twin_a/lib/twin.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        },
+        {
+          "file": "twin_b/lib/twin.dart",
+          "import": "dart-import",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import. Reproduce: no-mistakes dependencies 'twin_b/lib/twin.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "exceptions": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "exceptions.yml",
+          "import": "forbidden-dependencies",
+          "line": 41,
+          "message": "stale forbidden-dependencies exceptions[0].allowedFiles entry `core/lib/store.dart` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowedFiles: [\"core/lib/store.dart\"]",
+          "target": "core/lib/store.dart"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "direct/lib/direct.dart",
+          "import": "dart-import,dart-ref",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import,dart-ref. Reproduce: no-mistakes dependencies 'direct/lib/direct.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        },
+        {
+          "file": "legacy/lib/legacy.dart",
+          "import": "dart-import",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import. Reproduce: no-mistakes dependencies 'legacy/lib/legacy.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        },
+        {
+          "file": "nameless/lib/nameless.dart",
+          "import": "dart-import",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import. Reproduce: no-mistakes dependencies 'nameless/lib/nameless.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        },
+        {
+          "file": "twin_a/lib/twin.dart",
+          "import": "dart-import",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import. Reproduce: no-mistakes dependencies 'twin_a/lib/twin.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        },
+        {
+          "file": "twin_b/lib/twin.dart",
+          "import": "dart-import",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import. Reproduce: no-mistakes dependencies 'twin_b/lib/twin.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "broken_export/lib/barrel.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: `src/gone.dart` names a file that was not read: it is missing, ignored by git, or outside `tests.dart.packages`. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export 'src/gone.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "direct/lib/direct.dart",
+          "import": "dart-import,dart-ref",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import,dart-ref. Reproduce: no-mistakes dependencies 'direct/lib/direct.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        },
+        {
+          "file": "legacy/lib/legacy.dart",
+          "import": "dart-import",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import. Reproduce: no-mistakes dependencies 'legacy/lib/legacy.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        },
+        {
+          "file": "lost_part/lib/lost_part.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: no library that was read has this file as a part of `lost.library`. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "part of lost.library;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "missing_file/lib/missing_file.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: `gone.dart` names a file that was not read: it is missing, ignored by git, or outside `tests.dart.packages`. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'gone.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "nameless/lib/nameless.dart",
+          "import": "dart-import",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import. Reproduce: no-mistakes dependencies 'nameless/lib/nameless.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        },
+        {
+          "file": "no_name/lib/no_name.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: no `pubspec.yaml` has the package name in `package:nameless/nameless.dart`, which can mean `nameless/lib/nameless.dart` in a package without a name. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'package:nameless/nameless.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "no_pubspec/lib/no_pubspec.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: no `pubspec.yaml` has the package name in `package:legacy/legacy.dart`, which can mean `legacy/lib/legacy.dart` in a package without a name. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'package:legacy/legacy.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "same_name/lib/same_name.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: `package:twin/twin.dart` names a file in several packages with the same name. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'package:twin/twin.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "twin_a/lib/twin.dart",
+          "import": "dart-import",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import. Reproduce: no-mistakes dependencies 'twin_a/lib/twin.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        },
+        {
+          "file": "twin_b/lib/twin.dart",
+          "import": "dart-import",
+          "line": 1,
+          "message": "*/lib/*.dart reaches forbidden file 'core/lib/store.dart' via dart-import. Reproduce: no-mistakes dependencies 'twin_b/lib/twin.dart' --filter 'core/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export 'package:core/store.dart';",
+          "target": "core/lib/store.dart"
+        },
+        {
+          "file": "unlisted/lib/unlisted.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: `package:hidden/store.dart` names a file that was not read: it is missing, ignored by git, or outside `tests.dart.packages`. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'package:hidden/store.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unreadable/lib/unreadable.dart",
+          "line": 1,
+          "message": "Dart dependency that cannot be checked: a directive cannot be read. Make the directive lead to a file that is read, or set `options.unanalyzable`.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import store;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "test_correspondence": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/test/cart_test.dart",
+          "line": 1,
+          "message": "app/test/cart_test.dart: could not analyze test subject: app/lib/all.dart: line 1: `src/generated.dart` names a file that was not read: it is missing, ignored by git, or outside `tests.dart.packages`",
+          "rule": "test-correspondence",
+          "sourceLine": "import 'package:app/all.dart';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app/test/order_test.dart",
+          "line": 1,
+          "message": "app/test/order_test.dart: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "import 'package:app/store.dart';",
+          "target": "app/lib/order.dart"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

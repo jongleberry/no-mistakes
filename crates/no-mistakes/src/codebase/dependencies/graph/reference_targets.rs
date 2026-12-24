@@ -4,6 +4,7 @@ struct ReferenceTargets<'a> {
     facts: &'a LangFactMap,
     files: Vec<&'a LangFileFacts>,
     crate_bound: Vec<bool>,
+    dart_libraries: Vec<Option<usize>>,
     nodes: Vec<NodeId>,
     declarations: crate::fx::FxHashMap<&'a str, Vec<usize>>,
     modules: crate::fx::FxHashMap<&'a str, Vec<usize>>,
@@ -16,6 +17,7 @@ impl<'a> ReferenceTargets<'a> {
             facts,
             files: Vec::new(),
             crate_bound: Vec::new(),
+            dart_libraries: Vec::new(),
             nodes: Vec::new(),
             declarations: crate::fx::fx_map(),
             modules: crate::fx::fx_map(),
@@ -26,6 +28,8 @@ impl<'a> ReferenceTargets<'a> {
             ids.insert(path, id);
             index.files.push(file);
             index.crate_bound.push(crate_bound(kind, facts, file));
+            let library = facts.dart_libraries.library_of(path);
+            index.dart_libraries.push(library);
             index.nodes.push(NodeId::file_in(interner, path));
             if let Some(module) = file.module.as_deref() {
                 index.modules.entry(module).or_default().push(id);
@@ -100,11 +104,17 @@ impl ReferenceEmitter<'_> {
                     NameMatch::Module => false,
                     NameMatch::Never => continue,
                 };
-                let reachable = self.visible[target] == source
-                    || (package && same_lang_package(file, other))
-                    || other.module.as_deref().is_some_and(|module| {
-                        imports.matches_reference(module, reference, by_name)
-                    });
+                let reachable = match &imports.libraries {
+                    Some(libraries) => self.targets.dart_libraries[target]
+                        .is_some_and(|library| libraries.contains(&library)),
+                    None => {
+                        self.visible[target] == source
+                            || (package && same_lang_package(file, other))
+                            || other.module.as_deref().is_some_and(|module| {
+                                imports.matches_reference(module, reference, by_name)
+                            })
+                    }
+                };
                 if self.allowed(file, other, reference, reachable) {
                     self.emitted[target] = source;
                     edges.push((

@@ -1,0 +1,6 @@
+diff --git a/generated/lib/generated.g.dart b/generated/lib/generated.g.dart
+deleted file mode 100644
+--- a/generated/lib/generated.g.dart
++++ /dev/null
+@@ -1 +0,0 @@
+-part of 'generated.dart';

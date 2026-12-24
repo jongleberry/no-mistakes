@@ -25,6 +25,8 @@ mod cli_pkgcfg_snapshot_forbidden_workspace_closure;
 mod cli_pkgcfg_snapshot_lint_prerequisite;
 #[path = "cli_pkgcfg_snapshot_lint_rule_enforcement.rs"]
 mod cli_pkgcfg_snapshot_lint_rule_enforcement;
+#[path = "cli_pkgcfg_snapshot_open_directives_dart.rs"]
+mod cli_pkgcfg_snapshot_open_directives_dart;
 #[path = "cli_pkgcfg_snapshot_package_json_export_target_prefix.rs"]
 mod cli_pkgcfg_snapshot_package_json_export_target_prefix;
 #[path = "cli_pkgcfg_snapshot_package_json_nested_workspace_coverage.rs"]

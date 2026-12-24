@@ -1,0 +1,10 @@
+version: 2
+tests:
+  dart:
+    packages: [orders, mailer, shared, apps, tools/lib]
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["orders/**/*.dart"]
+      forbiddenFiles: ["mailer/**"]

@@ -64,10 +64,12 @@ on large repositories.
 
 Recall inside a declared framework still comes first. When a Vitest setup
 declaration is dynamic, unresolved, or an unavailable inline `extends` target,
-or when a Dotnet or Swift change cannot be traced to a project, the plan
-widens only within that framework. Owner scope is selected first. The
-framework's discovered tests are used only when ownership is unknown. The
-widening never spills into another framework or the rest of the repository.
+when a Dotnet or Swift change cannot be traced to a project, or when a Dart
+directive leads to no file that was read, the plan widens only within that
+framework. Owner scope is selected first. The framework's discovered tests are
+used only when ownership is unknown. For Dart, the plan adds the tests that
+depend on the file with the directive. The widening never spills into another
+framework or the rest of the repository.
 The plan sets `fallback_triggered` and `fallback_reason`, and it emits a
 warning that names the declaration. This does not require
 `--global-config-fallback`. Repository-wide and full-suite selection still
@@ -91,13 +93,20 @@ grammar.
 
 ## Recall over precision
 
-A missed mistake is worse than a noisy report. An over-report costs a reviewer
-or agent a moment to dismiss or suppress; a silent omission cannot be detected
-at all. So `no-mistakes` never treats an input it cannot prove as clean:
-uncertain inputs (dynamic or unproven shapes) are surfaced through the
-`unanalyzable` policy, while definite violations are always findings. When a
-report says an input is unanalyzable, rewrite the code to a statically provable
-shape, raise `effort`, or suppress it with a reason. See
+What happens when something cannot be proven depends on who reads the answer:
+
+- A test plan takes recall over precision. A test that runs for nothing costs
+  some time, and a test that is left out hides a break. When the code does not
+  prove that a test is unrelated to a change, the plan selects it.
+- The graph is honest. Every link in it is real, and none is a guess from a name
+  that happens to match. What could not be read is named in the report.
+- A check has no false positives, because people stop reading a check that is
+  often wrong. Definite violations are always findings. What the rule cannot
+  judge goes through the `unanalyzable` policy, so it is never an ordinary
+  finding and never left out in silence.
+
+When a report says an input is unanalyzable, rewrite the code to a statically
+provable shape, raise `effort`, or suppress it with a reason. See
 [how analysis works](../README.md#how-analysis-works).
 
 ## Three jobs

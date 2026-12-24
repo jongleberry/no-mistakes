@@ -1,21 +1,17 @@
 use super::super::http_evidence::{unquote_any_string, NativeHttpCallFact};
-use tree_sitter::{Node, Parser};
+use super::directives::parse;
+use tree_sitter::{Node, Tree};
 
 pub(crate) fn extract_http_call_facts(source: &str) -> Vec<NativeHttpCallFact> {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_dart::LANGUAGE.into())
-        .expect("compatible Dart grammar");
-    let Some(tree) = parser.parse(source, None) else {
-        return Vec::new();
-    };
+    http_call_facts_in(&parse(source), source)
+}
+
+pub(super) fn http_call_facts_in(tree: &Tree, source: &str) -> Vec<NativeHttpCallFact> {
     let mut calls = Vec::new();
     if tree.root_node().has_error() {
         let wrapped = format!("void _() {{\n{source}\n}}");
-        if let Some(wrapped_tree) = parser
-            .parse(&wrapped, None)
-            .filter(|t| !t.root_node().has_error())
-        {
+        let wrapped_tree = parse(&wrapped);
+        if !wrapped_tree.root_node().has_error() {
             visit(wrapped_tree.root_node(), &wrapped, &mut calls);
             for call in &mut calls {
                 call.line = call.line.saturating_sub(1).max(1);

@@ -152,6 +152,11 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 fallback_reasons.push(reason);
             }
         }
+        dart_gaps::select(
+            (framework, root, graph, all_tests), (changed_files, deleted_files),
+            has_global_limit.then_some(global_limit), &mut used, &mut selected_map,
+            (&mut group_results, &mut fallback_reasons, &mut warnings),
+        );
         if !vitest_setup_fallback.checked_dependency_group() {
             let remaining_global = global_limit.saturating_sub(used.len());
             vitest_setup_fallback.apply_without_dependency_group(

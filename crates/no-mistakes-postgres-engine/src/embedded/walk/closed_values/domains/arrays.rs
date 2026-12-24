@@ -2,13 +2,11 @@ mod close;
 pub(super) mod consts;
 mod objects;
 use super::derived::{self, Ctx, Vals};
-use super::export_trust;
-use super::filtered;
 use super::rows::rows;
 use super::uses::Uses;
 use super::{
-    unwrap_ts_wrappers, Arc, ArrayExpressionElement, BindingPattern, Declaration, Domains,
-    Expression, Program, ScopeVisitor, Statement,
+    export_trust, filtered, formatted, unwrap_ts_wrappers, Arc, ArrayExpressionElement,
+    BindingPattern, Declaration, Domains, Expression, Program, ScopeVisitor, Statement,
 };
 use crate::fx::{FxHashMap, FxHashSet};
 use close::close_all;
@@ -151,12 +149,16 @@ pub(super) fn close_module(program: &Program<'_>, source: &str, domains: &mut Do
     // Key narrowing and find-key aliasing need every write even when no
     // array closes: collect before the empty-candidates early return.
     domains.reassigned = super::assigned::Assigned::collect(program);
-    if candidates.is_empty() && filtered::roots(program).next().is_none() && import_names.is_empty()
+    if candidates.is_empty()
+        && speculative_objects.is_empty()
+        && filtered::roots(program).next().is_none()
+        && import_names.is_empty()
     {
         return;
     }
     uses.strings = strings;
     filtered::note_reads(program, &uses.strings, &mut uses.safe);
+    let formatted = formatted::collect(program, &domains.reassigned, &mut uses);
     uses.visit_program(program);
     // Capture direct exports before alias propagation also marks private
     // roots whose rows are shared by a later export.
@@ -194,4 +196,5 @@ pub(super) fn close_module(program: &Program<'_>, source: &str, domains: &mut Do
     domains.module_const_strings = const_strings;
     domains.module_const_objects = safe_objects;
     domains.object_global_shadowed = object_shadowed;
+    domains.close_formatted(&formatted, source);
 }

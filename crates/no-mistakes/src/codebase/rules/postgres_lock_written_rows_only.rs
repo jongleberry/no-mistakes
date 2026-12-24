@@ -121,6 +121,7 @@ pub(in crate::codebase::rules) fn compile(options: &Options) -> Result<CompiledO
             .with_executor_options(&options.executor_options)
             .with_trusted_sql_tags(&options.trusted_sql_tags);
     embedded.track_transaction_helpers = true;
+    embedded.follow_callable_transactions = true;
     embedded.track_share_lock_writes = options
         .checks
         .get(SHARE_LOCK_THEN_WRITE)

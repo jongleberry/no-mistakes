@@ -35,12 +35,12 @@ impl RustTestFacts {
             && !self.test_only_files.contains(path)
     }
 
-    /// Whether `user` is linked to `used` only because a glob or conditional
-    /// import there may supply what it names.
-    pub fn added_link(&self, used: &Path, user: &Path) -> bool {
+    /// Whether `importer` is linked to `used` only because a glob or
+    /// conditional import there may supply what it names.
+    pub fn added_link(&self, used: &Path, importer: &Path) -> bool {
         self.added_links
             .get(used)
-            .is_some_and(|users| users.contains(user))
+            .is_some_and(|importers| importers.contains(importer))
     }
 
     /// Whether `path` is built only into the unit tests of `package`.

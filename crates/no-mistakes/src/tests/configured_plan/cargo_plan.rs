@@ -133,7 +133,7 @@ pub(super) fn cargo_fallback_selection(
     }
 
     for (changed, packages) in &traced.other_binaries {
-        reasons.insert(binaries::reason(changed));
+        reasons.insert(binaries::reason(root, changed));
         affected_packages.extend(packages.iter().cloned());
         let added = fallback_candidates_for_tests(
             root,
@@ -142,7 +142,7 @@ pub(super) fn cargo_fallback_selection(
             &binaries::integration_tests_of(facts, view, packages),
             &view.unfiltered_discovered,
             "cargo binary integration test",
-            Some(&root.join(changed)),
+            Some(changed),
         );
         for item in added {
             candidates.entry(item.test_file.clone()).or_insert(item);

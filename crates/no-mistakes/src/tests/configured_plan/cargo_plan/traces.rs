@@ -16,7 +16,7 @@ pub(super) struct Traced {
     /// Changed files that had a unit test of their package turned down.
     pub(super) unit_only: PathSet,
     /// Changed files that a binary of another package uses, with the packages.
-    pub(super) other_binaries: BTreeMap<String, BTreeSet<PathBuf>>,
+    pub(super) other_binaries: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
 }
 
 pub(super) fn collect_traced_changed_files<'a>(
@@ -110,7 +110,7 @@ pub(super) fn collect_traced_changed_files<'a>(
         }
     }
     let mut binary = HashSet::new();
-    let mut other_binaries: BTreeMap<String, BTreeSet<PathBuf>> = BTreeMap::new();
+    let mut other_binaries: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
     for file in changed {
         let rel = relative_path(root, file);
         if !facts.is_source_file(file) || view.disabled_changes.contains(&rel) {
@@ -124,7 +124,7 @@ pub(super) fn collect_traced_changed_files<'a>(
         for package in proof::untested_binaries(facts, graph, file, &reached) {
             if facts.owner(file) != Some(package.as_path()) {
                 other_binaries
-                    .entry(rel.clone())
+                    .entry(file.clone())
                     .or_default()
                     .insert(package);
             } else if traced.remove(&rel) {

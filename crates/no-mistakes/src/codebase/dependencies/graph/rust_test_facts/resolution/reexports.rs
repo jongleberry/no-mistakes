@@ -24,8 +24,8 @@ impl<'a> Resolver<'a, '_> {
                 if kind == EdgeKind::RustUse && Some(used) != target {
                     possible.insert(used.to_path_buf());
                 }
-                let user = NodeId::file_in(interner, file);
-                edges.push((user, NodeId::file_in(interner, used), kind));
+                let from = NodeId::file_in(interner, file);
+                edges.push((from, NodeId::file_in(interner, used), kind));
             }
         }
         for used in possible.difference(&named) {

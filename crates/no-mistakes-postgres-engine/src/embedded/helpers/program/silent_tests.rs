@@ -1,7 +1,9 @@
 //! Every function of the fixture says in its name whether it may change SQL.
 
+use super::{expr, stmt};
 use crate::embedded::helpers::program::exec::Callee;
 use crate::embedded::helpers::program::tests::{load, load_facts};
+use crate::embedded::helpers::program::{Expr, Stmt};
 
 #[test]
 fn only_a_body_known_in_full_that_writes_no_sql_is_silent() {
@@ -43,4 +45,12 @@ fn a_failed_helper_says_whether_it_may_have_changed_sql() {
     assert!(matches!(failure("writesThroughCall"), Callee::Unresolved));
     let positional = &load("fragments.ts")["isOpen"];
     assert!(matches!(positional.failure(), Callee::Failed));
+}
+
+/// Code that was not lowered is never taken for harmless.
+#[test]
+fn unread_code_is_not_silent() {
+    assert!(!expr(&Expr::Opaque));
+    assert!(!stmt(&Stmt::Opaque));
+    assert!(expr(&Expr::Null) && stmt(&Stmt::Throw));
 }

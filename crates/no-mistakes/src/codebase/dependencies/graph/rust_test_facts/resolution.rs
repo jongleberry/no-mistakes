@@ -178,6 +178,7 @@ impl<'a> Resolver<'a, '_> {
                 return resolved;
             };
             self.pass_rival_children(&module, rest, aliases_left);
+            self.pass_rival_imports(&module, rest, aliases_left);
             module = child?;
         }
         Some(module)

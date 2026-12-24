@@ -595,7 +595,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `#[rustfmt::skip]` or `#[cfg_attr(unix, allow(dead_code))]` does not count as
   a test. A change to a file that replaces a module in unit tests runs the
   package's tests also when an integration test mounts that file. A module that
-  an `include!`d file declares again keeps the tests that use it.
+  an `include!`d file declares again keeps the tests that use it. So does an
+  import that shares its name with a module under another `cfg`.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
   now report an external call that a transaction callback returns, or one that
   is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,

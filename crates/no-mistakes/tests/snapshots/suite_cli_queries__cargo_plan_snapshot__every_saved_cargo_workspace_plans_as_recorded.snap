@@ -1031,6 +1031,58 @@ glob-standard tests/exact.rs
   --manifest-path Cargo.toml -p subject --test consumer
   --manifest-path Cargo.toml -p subject --test exact
   reason: `tests/consumer.rs` contains a macro invocation Cargo cannot judge statically at line 4
+import-beside-module Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+import-beside-module app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  reason: `app/Cargo.toml` manifest changed
+import-beside-module app/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  reason: `app/src/lib.rs` did not trace to any specific Cargo test
+import-beside-module app/tests/clock.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+import-beside-module app/tests/files.rs
+  --manifest-path app/Cargo.toml -p app --test files
+import-beside-module app/tests/paths.rs
+  --manifest-path app/Cargo.toml -p app --test paths
+import-beside-module engine/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/Cargo.toml` manifest changed
+import-beside-module engine/src/clock.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+import-beside-module engine/src/files_windows.rs
+  --manifest-path app/Cargo.toml -p app --test files
+import-beside-module engine/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/lib.rs` did not trace to any specific Cargo test
+import-beside-module engine/src/paths_windows.rs
+  --manifest-path app/Cargo.toml -p app --test paths
+import-beside-module engine/src/posix.rs
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/posix.rs` did not trace to any specific Cargo test
+import-beside-module engine/src/posix_files.rs
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/posix_files.rs` did not trace to any specific Cargo test
+import-beside-module engine/src/windows.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/windows.rs` did not trace to any specific Cargo test
+import-beside-module engine/tests/other.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
 included-import-twins Cargo.toml
   --manifest-path app/Cargo.toml -p app --test files
   --manifest-path app/Cargo.toml -p app --test paths

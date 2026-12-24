@@ -31,6 +31,28 @@ impl<'a> Resolver<'a, '_> {
         }
     }
 
+    /// Another build can have an import for the module that `segments` starts
+    /// with. The module still decides the path, and what the imports lead to is
+    /// used too. One that leads nowhere, such as a function, changes nothing.
+    pub(super) fn pass_rival_imports(
+        &self,
+        module: &Module<'a>,
+        segments: &[String],
+        aliases_left: usize,
+    ) {
+        let Some((name, suffix)) = segments.split_first().filter(|_| self.plan_mode) else {
+            return;
+        };
+        if self.modules.binding(module, name).is_none() {
+            return;
+        }
+        let known = self.targets.borrow().len();
+        self.pass_rivals(module, name, suffix, aliases_left);
+        if self.targets.borrow().len() > known {
+            self.pass_through(module.file);
+        }
+    }
+
     /// Another build can take another file for the module that `segments` starts
     /// with, so the file the path ends in there is used too.
     pub(super) fn pass_rival_children(

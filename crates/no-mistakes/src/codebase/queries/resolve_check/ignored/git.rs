@@ -46,7 +46,9 @@ pub(super) fn ignore_rules(
 fn parse(output: &[u8]) -> FxHashMap<Vec<u8>, Rule> {
     let fields: Vec<&[u8]> = output.split(|byte| *byte == 0).collect();
     fields
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .filter(|record| !record[2].starts_with(b"!"))
         .filter_map(|record| {
             let rule = Rule {

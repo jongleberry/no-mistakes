@@ -1,12 +1,15 @@
 use crate::codebase::ts_resolver::normalize_path;
 use globset::{Glob, GlobMatcher};
+use no_mistakes_invocation::platform::path::os_path_to_slash_string;
+use no_mistakes_rule_kernel::paths::split_glob_directory;
 use std::path::{Path, PathBuf};
 
 pub(in crate::codebase::rules::forbidden_dependencies) enum PathSelector {
     Literal(PathBuf),
     Pattern {
         matcher: GlobMatcher,
-        relative: bool,
+        /// The folder the pattern starts from; empty for an absolute pattern.
+        base: PathBuf,
     },
 }
 
@@ -14,9 +17,9 @@ impl PathSelector {
     pub(super) fn new(root: &Path, raw: &str) -> anyhow::Result<Self> {
         let path = normalize_path(&crate::config::resolve(root, Path::new(raw)));
         Ok(match parse_glob(root, raw, &path)? {
-            Some((glob, relative)) => Self::Pattern {
+            Some((glob, base)) => Self::Pattern {
                 matcher: glob.compile_matcher(),
-                relative,
+                base,
             },
             None => Self::Literal(path),
         })
@@ -25,14 +28,10 @@ impl PathSelector {
     pub(super) fn matches(&self, root: &Path, path: &Path) -> bool {
         match self {
             Self::Literal(prefix) => path.starts_with(prefix),
-            Self::Pattern { matcher, relative } => {
-                let candidate = if *relative {
-                    path.strip_prefix(root).unwrap_or(path)
-                } else {
-                    path
-                };
-                matcher.is_match(candidate)
-            }
+            Self::Pattern { matcher, base } => match path.strip_prefix(base) {
+                Ok(below) => matcher.is_match(below),
+                Err(_) => base == root && matcher.is_match(path),
+            },
         }
     }
 }
@@ -46,7 +45,7 @@ pub(in crate::codebase::rules) fn validate(root: &Path, raw: &str) -> Result<(),
     .map(drop)
 }
 
-fn parse_glob(root: &Path, raw: &str, path: &Path) -> Result<Option<(Glob, bool)>, globset::Error> {
+fn parse_glob(root: &Path, raw: &str, path: &Path) -> Result<Option<(Glob, PathBuf)>, globset::Error> {
     let authored = Path::new(raw)
         .strip_prefix(root)
         .unwrap_or_else(|_| Path::new(raw))
@@ -58,13 +57,24 @@ fn parse_glob(root: &Path, raw: &str, path: &Path) -> Result<Option<(Glob, bool)
         return Ok(None);
     }
     // Keep the invocation root out of glob syntax (it may itself contain brackets).
-    let (pattern, relative) = match path.strip_prefix(root) {
-        Ok(relative) => (relative, true),
-        Err(_) => (path, false),
+    let (base, pattern) = match path.strip_prefix(root) {
+        Ok(relative) => (root.to_path_buf(), os_path_to_slash_string(relative)),
+        Err(_) => below_ancestor(root, authored)
+            .unwrap_or_else(|| (PathBuf::new(), os_path_to_slash_string(path))),
     };
-    let pattern = no_mistakes_invocation::platform::path::os_path_to_slash_string(pattern);
     if pattern != authored {
         Glob::new(authored)?;
     }
-    Glob::new(&pattern).map(|glob| Some((glob, relative)))
+    Glob::new(&pattern).map(|glob| Some((glob, base)))
 }
+
+/// A `../` pattern as a folder above `root` and the glob below it.
+fn below_ancestor(root: &Path, authored: &str) -> Option<(PathBuf, String)> {
+    let relative = normalize_path(Path::new(authored));
+    let relative = Some(relative).filter(|path| path.is_relative())?;
+    split_glob_directory(root, &os_path_to_slash_string(&relative))
+}
+
+#[cfg(test)]
+#[path = "path_selector_tests.rs"]
+mod tests;

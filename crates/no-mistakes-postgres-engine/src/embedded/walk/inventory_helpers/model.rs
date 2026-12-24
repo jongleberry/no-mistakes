@@ -18,6 +18,9 @@ impl ExecutorSlot {
 pub enum ExecutorOrigin {
     Param(usize),
     ParamProp(usize, String),
+    /// `x.prop` beside SQL at a library call. With a positional argument `x` is
+    /// the transaction and `prop` its own; in options it is the option `prop`.
+    ParamMember(usize, String),
     /// Name bound from parameter `usize` through an unmodeled pattern (nested
     /// destructuring, array pattern, rest, or computed key).
     ParamUnmodeled(usize, Option<String>),
@@ -29,6 +32,7 @@ impl ExecutorOrigin {
         match self {
             Self::Param(p)
             | Self::ParamProp(p, _)
+            | Self::ParamMember(p, _)
             | Self::ParamUnmodeled(p, _)
             | Self::Rest(p, _) => *p,
         }
@@ -122,7 +126,9 @@ impl InventoryEffect {
             }
         }
         if let (
-            ExecutorOrigin::ParamProp(_, prop) | ExecutorOrigin::ParamUnmodeled(_, Some(prop)),
+            ExecutorOrigin::ParamProp(_, prop)
+            | ExecutorOrigin::ParamMember(_, prop)
+            | ExecutorOrigin::ParamUnmodeled(_, Some(prop)),
             ExecutorSlot::OptionProperty(_, slot_prop),
         ) = (origin, slot)
         {

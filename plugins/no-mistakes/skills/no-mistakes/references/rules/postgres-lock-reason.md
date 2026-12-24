@@ -253,9 +253,11 @@ but the transaction (`query`, `{ query }` or `{ client: query.client }`) and
 numbers, booleans or `null`, is judged like executor SQL. Put the `lock-reason:`
 comment above the call. The function must be imported by name.
 
-An object built once is followed like the inline form:
+Inside a helper, an object built once is followed like the inline form:
 `const next = { ...options, query }`, `options ?? {}`, `options || {}` and
-`{ query, client: query.client }`.
+`{ query, client: query.client }`, the last only when `query` is a parameter of
+its own. A built object that also holds `null`, a call, an array or a property
+of a local value keeps its advisory.
 
 These uses of a transaction raise nothing: any argument of `assert` or `ok`
 imported from `node:assert`, `assert` or `http-assert`; the first argument of
@@ -307,7 +309,6 @@ What is still not seen:
   call that opens the transaction nothing is read.
 - A lock run through `const run = options.query` with no caller that passes a
   transaction. Give the parameter a destructured `{ query }` to have it read.
-
 - A local helper that runs SQL it receives as a parameter keeps its advisory
   inside the helper only, not at the caller that wrote the SQL.
 - SQL passed to a library function as a parameter or a property of one.
@@ -323,6 +324,14 @@ What is still not seen:
   `fill(options)` followed by `options.sql`.
 - An object a library function builds from the transaction, as in
   `wrap(query).run('...')`.
+- A lock run on what a map keyed by the transaction gives back, as in
+  `clients.get(query)!.query(...)`.
+- SQL given to a library function with the client of a transaction held in
+  options, as in `{ client: options.query.client }`. Pass the transaction as its
+  own parameter to have it read.
+- Where the transaction opens, `{ client: query.client }` beside a value that is
+  not a literal, and an object with a spread, as in `{ ...options, query }`.
+  Write the SQL on the transaction there.
 
 ## Valid example
 

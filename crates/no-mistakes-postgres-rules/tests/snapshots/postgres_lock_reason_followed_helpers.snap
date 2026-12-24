@@ -344,6 +344,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/built-once.mts",
+          "line": 125,
+          "message": "src/built-once.mts:125: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinedBare({}, query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 129,
+          "message": "src/built-once.mts:129: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await onlyQueryBare(query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 133,
+          "message": "src/built-once.mts:133: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await spreadBare({ query }) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
           "line": 77,
           "message": "src/built-once.mts:77: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
@@ -711,6 +735,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/library-sql.mts",
+          "line": 83,
+          "message": "src/library-sql.mts:83: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await scanBesideBare({ query, batchSize: 10 }) // reported",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/lone-calls.mts",
           "line": 10,
           "message": "src/lone-calls.mts:10: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
@@ -882,6 +914,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "new PostgreSQL lock site (for-update, ab0ff6a8421491a787498202fd5a503b#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await query('SELECT id FROM jobs FOR UPDATE') // reported at the lock",
+          "target": "for-update"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 125,
+          "message": "new PostgreSQL lock site (for-update, a3c216c52a8a85bcd9023ce76168bdf5#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinedBare({}, query) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 129,
+          "message": "new PostgreSQL lock site (for-update, cee95bffa718f527cf400c86f1420628#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await onlyQueryBare(query) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 133,
+          "message": "new PostgreSQL lock site (for-update, 382464e4c75d61b079eca88ed56ba4db#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await spreadBare({ query }) // reported",
           "target": "for-update"
         },
         {
@@ -1082,6 +1138,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "new PostgreSQL lock site (for-update, 1579f930d9034df8e4a6a1683e7b4813#4). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await cursorRows('SELECT id FROM jobs FOR UPDATE', { query })",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 83,
+          "message": "new PostgreSQL lock site (for-update, dbbda56d86be941724f29c267e93a7e1#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await scanBesideBare({ query, batchSize: 10 }) // reported",
           "target": "for-update"
         },
         {
@@ -1391,6 +1455,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/built-once.mts",
+          "line": 125,
+          "message": "new PostgreSQL lock site (for-update, a3c216c52a8a85bcd9023ce76168bdf5#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinedBare({}, query) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 129,
+          "message": "new PostgreSQL lock site (for-update, cee95bffa718f527cf400c86f1420628#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await onlyQueryBare(query) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 133,
+          "message": "new PostgreSQL lock site (for-update, 382464e4c75d61b079eca88ed56ba4db#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await spreadBare({ query }) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/built-once.mts",
           "line": 47,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
@@ -1587,6 +1675,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "new PostgreSQL lock site (for-update, 1579f930d9034df8e4a6a1683e7b4813#4). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await cursorRows('SELECT id FROM jobs FOR UPDATE', { query })",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 83,
+          "message": "new PostgreSQL lock site (for-update, dbbda56d86be941724f29c267e93a7e1#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await scanBesideBare({ query, batchSize: 10 }) // reported",
           "target": "for-update"
         },
         {
@@ -2155,6 +2251,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/built-once.mts",
+          "line": 125,
+          "message": "src/built-once.mts:125: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinedBare({}, query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 129,
+          "message": "src/built-once.mts:129: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await onlyQueryBare(query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 133,
+          "message": "src/built-once.mts:133: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await spreadBare({ query }) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
           "line": 77,
           "message": "src/built-once.mts:77: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
@@ -2519,6 +2639,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/library-sql.mts:62: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "await cursorRows(`SELECT id FROM jobs ${filter()}`, { query }) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 83,
+          "message": "src/library-sql.mts:83: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await scanBesideBare({ query, batchSize: 10 }) // reported",
           "target": "unanalyzable"
         },
         {

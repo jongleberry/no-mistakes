@@ -61,3 +61,28 @@ export async function directDynamic() {
   await using query = await beginTransaction()
   await cursorRows(`SELECT id FROM jobs ${filter()}`, { query }) // reported
 }
+
+// An option that stands beside the transaction is not the transaction.
+type Scan = { query: TransactionQuery; batchSize: number }
+
+async function scanBeside(options: Scan) {
+  await cursorRows('SELECT id FROM jobs', { query: options.query, batchSize: options.batchSize })
+}
+async function scanBesideBare(options: Scan) {
+  await cursorRows('SELECT id FROM jobs FOR UPDATE', { query: options.query, batchSize: options.batchSize })
+}
+async function scanHeldClient(options: { query: TransactionQuery; client: unknown }) {
+  await cursorRows('SELECT id FROM jobs', { client: options.client })
+}
+export async function beside() {
+  await using query = await beginTransaction()
+  await scanBeside({ query, batchSize: 10 })
+}
+export async function besideBare() {
+  await using query = await beginTransaction()
+  await scanBesideBare({ query, batchSize: 10 }) // reported
+}
+export async function heldClient() {
+  await using query = await beginTransaction()
+  await scanHeldClient({ query, client: query.client })
+}

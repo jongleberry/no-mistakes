@@ -27,6 +27,7 @@ mod body_stmts;
 mod body_unread;
 mod collect;
 mod invocation;
+mod invocation_callee;
 mod library_sql;
 mod model;
 mod model_slot;

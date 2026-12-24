@@ -6,9 +6,11 @@ pub(super) fn origin_matches_slot(origin: &ExecutorOrigin, slot: &ExecutorSlot) 
     match (origin, slot) {
         (ExecutorOrigin::Param(_), ExecutorSlot::Positional(_)) => true,
         (ExecutorOrigin::ParamProp(_, prop), ExecutorSlot::Positional(_)) => prop == "query",
-        (ExecutorOrigin::ParamProp(_, prop), ExecutorSlot::OptionProperty(_, slot_prop)) => {
-            prop == slot_prop
-        }
+        (ExecutorOrigin::ParamMember(..), ExecutorSlot::Positional(_)) => true,
+        (
+            ExecutorOrigin::ParamProp(_, prop) | ExecutorOrigin::ParamMember(_, prop),
+            ExecutorSlot::OptionProperty(_, slot_prop),
+        ) => prop == slot_prop,
         _ => false,
     }
 }

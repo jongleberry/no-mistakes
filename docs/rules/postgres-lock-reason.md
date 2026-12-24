@@ -232,6 +232,12 @@ What is still not seen:
 - SQL given to a library function after its first argument, or through a
   namespace such as `db.cursorRows(...)`: the call keeps the advisory a helper
   would give it, and at the call that opens the transaction nothing is read.
+- A lock run on what a map keyed by the transaction gives back, as in
+  `clients.get(query)!.query(...)`.
+- SQL given to a library function with the client of a transaction held in
+  options, as in `{ client: options.query.client }`.
+- Where the transaction opens, `{ client: query.client }` beside a value that is
+  not a literal, and an object with a spread, as in `{ ...options, query }`.
 
 ## Valid example
 

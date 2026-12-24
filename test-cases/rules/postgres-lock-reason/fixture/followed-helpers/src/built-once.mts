@@ -1,7 +1,7 @@
 // An object built once that holds the transaction is followed like the inline
 // form. Each form is here three times: with a helper that is quiet, with one
 // whose lock has no reason, and with one whose lock no check reads.
-import { beginTransaction, type TransactionQuery } from '@app/db'
+import { beginTransaction, transaction, type TransactionQuery } from '@app/db'
 import { bareLeaf, unreadLeaf, writeLeaf } from './built-leaves.mts'
 
 type Options = { query?: TransactionQuery }
@@ -87,4 +87,48 @@ export async function unreadWithClient() {
 export async function changedCopy() {
   await using query = await beginTransaction()
   await changed({}, query) // reported
+}
+
+// The object is the first argument of the library's `transaction`.
+async function joined(options: Options, query: TransactionQuery) {
+  const next = { ...options, query }
+  await transaction(next, async (inner) => {
+    await inner('SELECT id FROM jobs')
+    await inner('SELECT id FROM owners')
+  })
+}
+async function joinedBare(options: Options, query: TransactionQuery) {
+  const next = { ...options, query }
+  await transaction(next, async (inner) => {
+    await inner('SELECT id FROM slots FOR UPDATE')
+  })
+}
+async function onlyQueryBare(query: TransactionQuery) {
+  const next = { query }
+  await transaction(next, async (inner) => {
+    await inner('SELECT id FROM runs FOR UPDATE')
+  })
+}
+async function spreadBare(options: Options) {
+  const next = { ...options }
+  await transaction(next, async (inner) => {
+    await inner('SELECT id FROM leases FOR UPDATE')
+  })
+}
+
+export async function joinedCall() {
+  await using query = await beginTransaction()
+  await joined({}, query)
+}
+export async function joinedBareCall() {
+  await using query = await beginTransaction()
+  await joinedBare({}, query) // reported
+}
+export async function onlyQueryBareCall() {
+  await using query = await beginTransaction()
+  await onlyQueryBare(query) // reported
+}
+export async function spreadBareCall() {
+  await using query = await beginTransaction()
+  await spreadBare({ query }) // reported
 }

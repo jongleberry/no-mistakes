@@ -22,12 +22,7 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
             };
             let binding = match options {
                 Some(object) => query_property(walker, object),
-                None => resolve_tracked_expr(walker, arg).map(|mut b| {
-                    if let ExecutorOrigin::Param(i) | ExecutorOrigin::Rest(i, _) = b.origin {
-                        b.origin = ExecutorOrigin::ParamProp(i, "query".into());
-                    }
-                    b
-                }),
+                None => named_query(walker, arg),
             };
             if let (Some(binding), [param]) = (binding, callback.params.items.as_slice()) {
                 if let BindingPattern::BindingIdentifier(id) = &param.pattern {
@@ -79,6 +74,30 @@ fn query_property<'a>(
             .then(|| resolve_tracked_expr(walker, &p.value))
             .flatten()
     })
+}
+
+/// The `query` of options given by name: of an object built once, its own
+/// `query`, or else that of the object spread into it.
+fn named_query<'a>(walker: &BodyWalker<'a, '_>, arg: &Expression<'a>) -> Option<TrackedBinding> {
+    let held = match unwrap_ts_wrappers(arg) {
+        Expression::Identifier(id) => walker.lookup_binding(id.name.as_str()),
+        _ => None,
+    };
+    let Some(ScopeBinding::Options(fields)) = held else {
+        return resolve_tracked_expr(walker, arg).map(query_of);
+    };
+    let field = |name: Option<&str>| fields.iter().find(|(key, _)| key.as_deref() == name);
+    field(Some("query"))
+        .map(|(_, binding)| binding.clone())
+        .or_else(|| field(None).map(|(_, binding)| query_of(binding.clone())))
+}
+
+/// The `query` of an options parameter passed whole.
+fn query_of(mut binding: TrackedBinding) -> TrackedBinding {
+    if let ExecutorOrigin::Param(i) | ExecutorOrigin::Rest(i, _) = binding.origin {
+        binding.origin = ExecutorOrigin::ParamProp(i, "query".into());
+    }
+    binding
 }
 
 // The library runs the caller's SQL on this executor, and the rule does not.

@@ -413,6 +413,12 @@ exits 2. A plan reports these gaps:
   it with `--write-baseline --allow-growth`. See the
   [saved example](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/library-sql.mts).
 
+  The inventory can also report that it is incomplete, where such SQL cannot be
+  read in full. That includes a label with spaces, as in
+  `advisoryLock('nightly billing', { query })` inside a helper.
+  [`postgres-lock-written-rows-only`](rules/postgres-lock-written-rows-only.md)
+  follows the same calls, so it can report more too.
+
   Both rules also report less: they follow an object built once that holds the
   transaction, and `assert` from a package, a `Map` or `Set` key and a thrown
   error no longer count as uses that can lock. Remove a disable comment that is

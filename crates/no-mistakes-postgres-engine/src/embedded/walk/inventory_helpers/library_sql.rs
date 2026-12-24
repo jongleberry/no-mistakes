@@ -50,11 +50,13 @@ pub(super) fn helper_origins(
             continue;
         }
         let mut origin = resolve_tracked_expr(walker, value)?.origin;
-        // `query.client` is the transaction's own connection.
-        if let Expression::StaticMemberExpression(member) = value {
-            let property = matches!(&origin, ExecutorOrigin::ParamProp(_, key) if key != "query");
-            if property {
-                origin = resolve_tracked_expr(walker, &member.object)?.origin;
+        // `query.client` is the transaction's own, `options.batchSize` is not:
+        // which one this is depends on what the caller passes.
+        if let Expression::StaticMemberExpression(_) = value {
+            if let ExecutorOrigin::ParamProp(index, key) = &origin {
+                if key != "query" {
+                    origin = ExecutorOrigin::ParamMember(*index, key.clone());
+                }
             }
         }
         origins.push(origin);

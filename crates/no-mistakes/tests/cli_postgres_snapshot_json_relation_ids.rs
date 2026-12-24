@@ -45,6 +45,7 @@ fn postgres_json_relation_ids_check_json_snapshot() {
         ("wildcards", "wildcards", "ids.yml"),
         ("conflict_fail", "conflict-fail", "ids.yml"),
         ("conflict_pass", "conflict-pass", "ids.yml"),
+        ("column_lists", "column-lists", "ids.yml"),
         ("constructor_text", "constructor-text", "ids.yml"),
         ("literal_keys", "literal-keys", "ids.yml"),
         ("opaque_keys", "opaque-keys", "ids.yml"),

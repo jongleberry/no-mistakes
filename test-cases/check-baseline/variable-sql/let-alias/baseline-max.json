@@ -58,6 +58,15 @@
     {
       "kind": "unproven-query",
       "file": "src/queries.ts",
+      "fingerprint": "852b58af47317117957ca12e1929ab78",
+      "count": 1,
+      "analysisProfiles": [
+        "f34afa78ec1585f353c8d45748c1e739"
+      ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/queries.ts",
       "fingerprint": "faefb43badc5ada52d4501bc45d7be27",
       "count": 1,
       "analysisProfiles": [

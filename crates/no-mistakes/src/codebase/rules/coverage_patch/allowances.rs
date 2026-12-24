@@ -3,7 +3,8 @@
 use super::RULE_ID;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::allow_audit::AllowAudit;
-use crate::codebase::ts_source::SourceStore;
+use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::{cmp_os_str_paths, SourceStore};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_rule_kernel::baseline::{
@@ -11,39 +12,45 @@ use no_mistakes_rule_kernel::baseline::{
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::coverage_patch::{CoveragePatchRuleOptions, FileCoverage, TARGET};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub(super) struct Allowances<'a> {
-    root: &'a Path,
-    session: Option<&'a AnalysisSession>,
+    /// Absent without Git. A file missing from a copy then says nothing about the repository.
+    git_index: Option<Arc<Vec<PathBuf>>>,
     exceptions: &'a [BaselineEntry],
     inline: AllowAudit,
     committed: Option<(BaselineFile, AllowAudit)>,
 }
 
 impl<'a> Allowances<'a> {
+    /// `adds_lines` says whether the diff has lines to judge, which needs the baseline file.
     pub(super) fn read(
-        root: &'a Path,
+        root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,
         options: &'a CoveragePatchRuleOptions,
         sources: &SourceStore,
-        session: Option<&'a AnalysisSession>,
+        session: Option<&AnalysisSession>,
+        adds_lines: bool,
     ) -> Result<Self> {
+        let git_index = session
+            .map(|session| session.visible_paths(root))
+            .filter(|paths| paths.git_index_available_for(root))
+            .map(|paths| paths.git_index_paths_for(root));
         let audit = |option, rows: &[BaselineEntry]| {
             AllowAudit::new_files(root, config, rule, Some(sources), option, rows.len())
         };
         let committed = match options.baseline_file.as_deref() {
-            Some(file) => {
+            Some(file) if adds_lines || has_rows_to_judge(root, file, git_index.as_deref()) => {
                 let saved = read_baseline_file(root, RULE_ID, file, sources)?;
                 let audit = audit("baselineFile", &saved.entries).in_baseline(root, file, sources);
                 Some((saved, audit))
             }
-            None => None,
+            _ => None,
         };
         Ok(Self {
-            root,
-            session,
+            git_index,
             exceptions: &options.exceptions,
             inline: audit("exceptions", &options.exceptions),
             committed,
@@ -83,12 +90,19 @@ impl<'a> Allowances<'a> {
 
     /// Only the Git index tells a deleted file from one that a sparse checkout leaves out.
     fn is_deleted(&self, audit: &AllowAudit, file: &str) -> bool {
-        self.session.is_some_and(|session| {
-            audit.is_deleted(file, || {
-                session
-                    .visible_paths(self.root)
-                    .git_index_paths_for(self.root)
-            })
-        })
+        let deleted = |index| audit.is_deleted(file, || Arc::clone(index));
+        self.git_index.as_ref().is_some_and(deleted)
     }
+}
+
+/// Without added lines, only rows of deleted files matter. They cannot be judged without Git, or
+/// when a sparse checkout leaves out the baseline file itself.
+fn has_rows_to_judge(root: &Path, file: &str, git_index: Option<&Vec<PathBuf>>) -> bool {
+    let path = normalize_path(&root.join(file));
+    git_index.is_some_and(|index| {
+        path.symlink_metadata().is_ok()
+            || index
+                .binary_search_by(|entry| cmp_os_str_paths(entry, &path))
+                .is_err()
+    })
 }

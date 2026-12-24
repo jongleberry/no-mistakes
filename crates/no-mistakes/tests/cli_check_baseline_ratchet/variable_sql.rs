@@ -31,11 +31,9 @@ fn new_queries(root: &Path, effort: &str) -> Vec<String> {
         .map(|entry| owner(&source, entry))
         .collect();
     assert_eq!(status, i32::from(!new.is_empty()), "{report}");
-    assert_eq!(
-        report["baselineRatchet"]["counts"]["unanalyzable"]["stale"],
-        new.len(),
-        "{report}"
-    );
+    // An unmatched `unproven-query` row stays, because its file still has an unread query.
+    let counts = &report["baselineRatchet"]["counts"]["unanalyzable"];
+    assert_eq!(counts["stale"], counts["new"], "{report}");
     new
 }
 
@@ -88,6 +86,7 @@ fn changed_sql_behind_a_constant_alias_is_not_covered_by_the_old_row() {
         "objectVariable",
         "parameterAlias",
         "importAlias",
+        "memberChoice",
     ];
     assert_eq!(new_queries(root.path(), "low"), noticed);
     let root = with_baseline_of("let-alias", "let-alias", "low", true);

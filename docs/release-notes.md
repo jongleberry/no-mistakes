@@ -297,23 +297,15 @@ configuration:
   exists but a disable comment hides it. Remove the row or the comment.
 - An inline `duplication` `exceptions` entry for a deleted file is reported even
   when a source file outside `include` keeps the scan incomplete.
-- A `coverage-patch` row in `baselineFile` whose file was deleted is reported as
-  `unused-allow-entry`. This row, and an inline `exceptions` entry for a deleted
-  file, is now also reported when the diff adds no line, as in a pull request that
-  only deletes files. The rule reads `baselineFile` in such a run too, so a missing
-  or malformed one fails the check there as well.
 
-The file of a `complexity`, `crap`, `duplication` or `coverage-patch` entry is a
-path and not a glob. An entry for a deleted `app/users/[id]/page.tsx` is therefore
-reported too. A file that Git still tracks, for example in a sparse checkout, is not
-deleted. This now also holds for inline `coverage-patch` exceptions, which such a
-checkout used to report as unused.
+The file of a `complexity`, `crap` or `duplication` row, and of an inline
+`coverage-patch` exception, is a path and not a glob. An entry for a deleted
+`app/users/[id]/page.tsx` is therefore reported too.
 
 Each finding names the file and the line of the row. Delete that row, or correct
 its path if the file was renamed. The
 [saved example](../test-cases/check/deleted-exception-files/fixture) has one row
-of each kind, except for `coverage-patch`, which has
-[its own](../test-cases/rules/coverage-patch/fixture/deleted-rows/base).
+of each kind.
 
 Without Git, every file missing from disk counts as deleted. In an unpacked
 archive or a container image, run `check` on a full copy and keep the row. Two
@@ -322,9 +314,10 @@ archive or a container image, run `check` on a full copy and keep the row. Two
 
 `baselineRatchet` rows written by an earlier version stay valid. Run
 `no-mistakes check --write-baseline` once, and commit the reviewed file, so that
-a row notices when the SQL in a variable changes, also behind a `const` alias at low
-effort, or when a finding about a whole file is about something else. For example, a refreshed row for an unapproved Cargo
-dependency on `mail` no longer covers one on `queue`. This also holds for the job
+a row notices when the SQL in a variable changes, also behind a `const` alias at
+low effort, or when a finding about a whole file is about something else. For
+example, a refreshed row for an unapproved Cargo dependency on `mail` no longer
+covers one on `queue`. This also holds for the job
 edges, secrets and events of `workflow-topology-policy` and the entries of
 `package-json-nested-workspace-coverage`, whose findings now have a `target`. An
 earlier version does not read the new rows, so
@@ -383,6 +376,16 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- [`coverage-patch`](rules/coverage-patch.md) reports a `baselineFile` row whose
+  file was deleted as `unused-allow-entry`. This row, and an inline `exceptions`
+  entry for a deleted file, is now also reported when the diff adds no line, as in
+  a pull request that only deletes files. Delete the row, or correct its path. It
+  fails with `reportUnusedAllowEntries: report`, and with `baselineRatchet` until
+  the advisory is in its baseline. The rule reads `baselineFile` in such a run too,
+  so a missing or malformed one fails the check there as well. An inline exception
+  for a file that a sparse checkout leaves out is no longer reported. The
+  [saved example](../test-cases/rules/coverage-patch/fixture/deleted-rows/base) has
+  a row of each kind.
 - [`container-image-policy`](rules/container-image-policy.md) can newly report
   more images, so `check` can go from exit 0 to exit 1:
   - The default BuildKit image, `moby/buildkit:buildx-stable-1`, of a plain

@@ -44,3 +44,8 @@ export function importAlias() {
   const shared = imported;
   return query(shared);
 }
+export function memberChoice(client: { query(sql: string): unknown }, all: boolean) {
+  let base = "SELECT id FROM users";
+  const either = all ? base : "SELECT id FROM orders LIMIT 5";
+  return client.query(either);
+}

@@ -99,11 +99,13 @@ fn run_application(
         ignore_whitespace_eol: options.ignore_whitespace_eol,
     };
     let changed = super::changed_lines::changed_lines_cached(session, root, spec, &paths, RULE_ID)?;
-    let allowances =
-        allowances::Allowances::read(root, config, rule, &options, sources, session)?;
+    let adds_lines = changed.values().any(|lines| !lines.added.is_empty());
+    let allowances = allowances::Allowances::read(
+        root, config, rule, &options, sources, session, adds_lines,
+    )?;
     let baseline = allowances.index()?;
     let mut output = AnalysisDiagnostics::default();
-    if !changed.values().any(|lines| !lines.added.is_empty()) {
+    if !adds_lines {
         if options.require_records && !paths.is_empty() {
             let resolved =
                 lcov_files::resolve_lcov_files(root, &root.canonicalize()?, &options.lcov_files)?;

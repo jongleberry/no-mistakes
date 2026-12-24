@@ -15,7 +15,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct Values {
     /// Empty when the name has no local value, as with a parameter or an import.
     pub(super) spans: BTreeSet<Span>,
-    /// Some value is more than fixed text, so recovered SQL cannot stand in for it.
+    /// Some value is more than fixed text, or low effort did not follow it, so recovered SQL
+    /// cannot stand in for it.
     pub(super) dynamic: bool,
     /// Some name on the way has no local value.
     pub(super) unbound: bool,
@@ -29,6 +30,8 @@ impl Values {
     /// Returns whether these values say more than `inits`, and adds `inits` to them.
     pub(super) fn extend_past(&mut self, inits: &[Span]) -> bool {
         self.past_low = self.unbound || self.spans.iter().any(|span| !inits.contains(span));
+        // The SQL that low effort recovered leaves out what it did not follow.
+        self.dynamic |= self.past_low;
         self.spans.extend(inits);
         self.past_low
     }

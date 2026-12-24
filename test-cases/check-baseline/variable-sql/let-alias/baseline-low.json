@@ -63,6 +63,15 @@
       "analysisProfiles": [
         "4fad6027d606763f84dd40a7060eaeb1"
       ]
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/queries.ts",
+      "fingerprint": "501f6f274cb4abb6ed584cc9aed2d827",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
     }
   ]
 }

@@ -77,3 +77,26 @@ fn coverage_patch_deleted_rows_json_matches_snapshot() {
     let incomplete = &only["missing-baseline"]["report"]["incomplete"][0];
     assert_eq!(incomplete["consumer"], "coverage-patch");
 }
+
+/// A partial copy has none of the files, and nothing in it says that they were deleted.
+#[test]
+fn coverage_patch_partial_copy_json_matches_snapshot() {
+    let base = rules_path("coverage-patch", "fixture", "deleted-rows").join("base");
+    let without_git = super::super::saved_fixture::materialize_path(&base);
+    std::fs::remove_dir_all(without_git.path().join("src")).unwrap();
+    let sparse = committed_base(&base);
+    for file in FILES.into_iter().chain(["src/total.ts", "baseline.json"]) {
+        git(sparse.path(), &["update-index", "--skip-worktree", file]);
+        std::fs::remove_file(sparse.path().join(file)).unwrap();
+    }
+    let cases = [
+        ("without-git", without_git.path()),
+        ("sparse-without-baseline", sparse.path()),
+    ]
+    .map(|(name, root)| (name, root.to_owned(), root.join("config.yml")));
+    let results = assert_saved_fixture_report("coverage_patch_partial_copy", &cases, &[], &[]);
+    for (name, _, _) in &cases {
+        assert_eq!(results[name]["exitCode"], 0, "{name}");
+        assert!(stale(&results[name]).is_empty(), "{name}");
+    }
+}

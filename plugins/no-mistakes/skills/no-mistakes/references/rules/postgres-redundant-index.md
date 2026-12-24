@@ -367,6 +367,7 @@ In SQL-file mode, an unreadable selected migration fails the rule and reports no
 ```yaml
 rules:
   - rule: postgres-redundant-index
+    scope: repository
     exclude: ["migrations/001.sql"]
 ```
 

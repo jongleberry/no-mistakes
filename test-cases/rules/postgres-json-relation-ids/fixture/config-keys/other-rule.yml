@@ -2,6 +2,8 @@ rules:
   - rule: postgres-no-offset
     options:
       keyColumnMap: {accountId: a, accountId: b}
+    scope: repository
   - rule: postgres-json-relation-ids
     options:
       keyColumnMap: {accountId: a}
+    scope: repository

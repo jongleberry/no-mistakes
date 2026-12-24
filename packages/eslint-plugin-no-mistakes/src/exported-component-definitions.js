@@ -1,7 +1,6 @@
 "use strict";
 
-const { functionFromExpression } = require("./component-functions");
-const { unwrapExpression } = require("./rules/async-ast");
+const { functionFromExpression, wrappedComponentName } = require("./component-functions");
 
 function collectTopLevelDefinition(statement, definitions, opts, aliases, exported) {
   if (statement.type === "FunctionDeclaration" && statement.id) {
@@ -16,18 +15,12 @@ function collectTopLevelDefinition(statement, definitions, opts, aliases, export
       continue;
     }
     const fn = functionFromExpression(declaration.init, opts);
-    if (fn) {
-      definitions.set(declaration.id.name, { name: declaration.id.name, fn });
-      continue;
-    }
-    const init = unwrapExpression(declaration.init);
-    if (init?.type === "Identifier" && declaration.parent?.kind === "const") {
-      aliases.push({
-        name: declaration.id.name,
-        target: init.name,
-        exported,
-      });
-    }
+    if (fn) definitions.set(declaration.id.name, { name: declaration.id.name, fn });
+    // `withTheme(Layout, () => <a />)` also has an inline function. Either can be the component,
+    // so both are checked.
+    const target = wrappedComponentName(declaration.init, opts);
+    if (target && declaration.parent?.kind === "const")
+      aliases.push({ name: declaration.id.name, target, exported });
   }
 }
 

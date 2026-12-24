@@ -64,6 +64,12 @@ const rows = await findRows({ limit });
 const hasNext = rows.length === limit;
 ```
 
+With `rowProperties: ["rows"]`, `const { rows } = await findRows({ limit })` and
+`const { rows: users } = …` are the same fetched list as `result.rows`. A nested pattern, a
+default value, a computed key, and rows replaced on the result first are not judged. With
+`checkUnverifiedLengths`, such destructured rows are reported whatever size the fetch asks for,
+because the size can be inside the SQL text.
+
 ## Related rules
 
 - [no-consecutive-unbatched-reads](no-consecutive-unbatched-reads.md)

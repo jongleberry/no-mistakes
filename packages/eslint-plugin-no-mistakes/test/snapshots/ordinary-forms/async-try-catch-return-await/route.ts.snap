@@ -1,0 +1,154 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 14,
+        "endColumn": 58,
+        "endLine": 45,
+        "file": "route.ts",
+        "line": 45,
+        "message": "Use return await inside this try block so rejections are handled by the configured catch handler.",
+        "messageId": "awaitReturn",
+        "ruleId": "no-mistakes/async-try-catch-return-await",
+        "severity": 2
+      },
+      {
+        "column": 21,
+        "endColumn": 45,
+        "endLine": 46,
+        "file": "route.ts",
+        "line": 46,
+        "message": "Use return await inside this try block so rejections are handled by the configured catch handler.",
+        "messageId": "awaitReturn",
+        "ruleId": "no-mistakes/async-try-catch-return-await",
+        "severity": 2
+      },
+      {
+        "column": 21,
+        "endColumn": 51,
+        "endLine": 47,
+        "file": "route.ts",
+        "line": 47,
+        "message": "Use return await inside this try block so rejections are handled by the configured catch handler.",
+        "messageId": "awaitReturn",
+        "ruleId": "no-mistakes/async-try-catch-return-await",
+        "severity": 2
+      },
+      {
+        "column": 21,
+        "endColumn": 54,
+        "endLine": 48,
+        "file": "route.ts",
+        "line": 48,
+        "message": "Use return await inside this try block so rejections are handled by the configured catch handler.",
+        "messageId": "awaitReturn",
+        "ruleId": "no-mistakes/async-try-catch-return-await",
+        "severity": 2
+      },
+      {
+        "column": 21,
+        "endColumn": 48,
+        "endLine": 49,
+        "file": "route.ts",
+        "line": 49,
+        "message": "Use return await inside this try block so rejections are handled by the configured catch handler.",
+        "messageId": "awaitReturn",
+        "ruleId": "no-mistakes/async-try-catch-return-await",
+        "severity": 2
+      },
+      {
+        "column": 21,
+        "endColumn": 50,
+        "endLine": 50,
+        "file": "route.ts",
+        "line": 50,
+        "message": "Use return await inside this try block so rejections are handled by the configured catch handler.",
+        "messageId": "awaitReturn",
+        "ruleId": "no-mistakes/async-try-catch-return-await",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 24,
+        "endLine": 51,
+        "file": "route.ts",
+        "line": 51,
+        "message": "Use return await inside this try block so rejections are handled by the configured catch handler.",
+        "messageId": "awaitReturn",
+        "ruleId": "no-mistakes/async-try-catch-return-await",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 30,
+        "endLine": 59,
+        "file": "route.ts",
+        "line": 59,
+        "message": "Use return await inside this try block so rejections are handled by the configured catch handler.",
+        "messageId": "awaitReturn",
+        "ruleId": "no-mistakes/async-try-catch-return-await",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 74,
+        "endLine": 68,
+        "file": "route.ts",
+        "line": 68,
+        "message": "Use return await inside this try block so rejections are handled by the configured catch handler.",
+        "messageId": "awaitReturn",
+        "ruleId": "no-mistakes/async-try-catch-return-await",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "45 report",
+        "46 report",
+        "47 report",
+        "48 report",
+        "49 report",
+        "50 report",
+        "51 report",
+        "59 report",
+        "68 report"
+      ],
+      "oxlint": [
+        "45 report",
+        "46 report",
+        "47 report",
+        "48 report",
+        "49 report",
+        "50 report",
+        "51 report",
+        "59 report",
+        "68 report"
+      ]
+    },
+    "file": "route.ts",
+    "reported": {
+      "eslint": [
+        "45 report",
+        "46 report",
+        "47 report",
+        "48 report",
+        "49 report",
+        "50 report",
+        "51 report",
+        "59 report",
+        "68 report"
+      ],
+      "oxlint": [
+        "45 report",
+        "46 report",
+        "47 report",
+        "48 report",
+        "49 report",
+        "50 report",
+        "51 report",
+        "59 report",
+        "68 report"
+      ]
+    }
+  }
+]

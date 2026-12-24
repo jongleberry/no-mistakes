@@ -1,0 +1,6 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["**/*.{test,spec}.?(c|m)[jt]s?(x)", "./src/**"]
+        exclude: ["**/fixtures/**"]

@@ -39,10 +39,7 @@ pub(crate) fn check_with_files_and_sources(
 ) -> Result<Vec<RuleFinding>> {
     super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
         let opts: Options = rule.try_rule_options()?;
-        anyhow::ensure!(
-            opts.banned_domains.is_some(),
-            "{RULE_ID}: bannedDomains is required"
-        );
+        opts.validate()?;
         let target_roots = super::target_roots(root, config, rule);
         let skip = super::skip_dir_set(config);
         let files: Vec<PathBuf> = all_files

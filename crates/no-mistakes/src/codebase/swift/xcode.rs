@@ -13,6 +13,7 @@ mod test_plan_match;
 mod test_plan_validate;
 mod types;
 mod workspace;
+pub(super) mod workspace_packages;
 
 use crate::codebase::swift::SwiftPackageFacts;
 use crate::codebase::ts_resolver::normalize_path;
@@ -37,6 +38,7 @@ pub(crate) use types::{SwiftXcodeDiagnostic, SwiftXcodeOrigin};
 pub(crate) struct XcodeCollectionResult {
     pub packages: Vec<SwiftPackageFacts>,
     pub extra_swift_packages: Vec<PathBuf>,
+    pub workspaces: Vec<workspace::ParsedWorkspace>,
     pub diagnostics: Vec<SwiftXcodeDiagnostic>,
 }
 
@@ -48,6 +50,7 @@ pub(crate) fn collect_xcode_packages(
 ) -> XcodeCollectionResult {
     let mut diagnostics = Vec::new();
     let mut extra_swift_packages = Vec::new();
+    let mut workspaces = Vec::new();
     let mut project_bindings: Vec<(PathBuf, XcodeContainerMeta)> = Vec::new();
     for container in &xcode.projects {
         let project_path = resolve_container(root, container);
@@ -77,10 +80,10 @@ pub(crate) fn collect_xcode_packages(
             all_files,
             &mut diagnostics,
         );
-        extra_swift_packages.extend(ws.swift_packages);
-        for proj in ws.xcode_projects {
+        extra_swift_packages.extend(ws.swift_packages.iter().cloned());
+        for proj in &ws.xcode_projects {
             project_bindings.push((
-                proj,
+                proj.clone(),
                 XcodeContainerMeta {
                     container_path: workspace_path.clone(),
                     is_workspace: true,
@@ -90,6 +93,7 @@ pub(crate) fn collect_xcode_packages(
                 },
             ));
         }
+        workspaces.push(ws);
     }
 
     let (configured_plans, mut parsed_by_path) = resolve_plans_apply::load_configured_plans(
@@ -135,12 +139,12 @@ pub(crate) fn collect_xcode_packages(
             manifest_paths,
             local_package_paths: parsed.local_package_paths,
             local_package_bindings: parsed.local_package_bindings,
-            products: BTreeMap::new(),
             targets: parsed.targets,
             xcode: Some(SwiftXcodeOrigin {
                 project_path: parsed.project_path,
                 bindings: vec![binding],
             }),
+            ..Default::default()
         });
     }
 
@@ -164,6 +168,7 @@ pub(crate) fn collect_xcode_packages(
     XcodeCollectionResult {
         packages,
         extra_swift_packages,
+        workspaces,
         diagnostics,
     }
 }

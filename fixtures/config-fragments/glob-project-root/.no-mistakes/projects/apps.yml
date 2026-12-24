@@ -1,0 +1,4 @@
+web:
+  root: apps/web
+apps:
+  root: "apps/*"

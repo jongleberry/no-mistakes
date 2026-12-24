@@ -1,6 +1,7 @@
 use super::catalog_schema::{
     column_matches, resolve_target, ResolvedGeneratedColumn, TargetSchema,
 };
+use super::catalog_table::first_unproven_arbiter;
 use super::constraint::unproven_constraint;
 use super::{form_is_self, ConstraintReplays};
 use crate::catalog::SchemaCatalog;
@@ -21,7 +22,7 @@ pub(super) fn judge(
     if matches!(conflict.arbiter, SqlConflictArbiter::Unknown) {
         return None;
     }
-    let (generated_columns, non_generated_columns, columns_complete) =
+    let (generated_columns, non_generated_columns, columns_complete, columns_gap) =
         match resolve_target(insert, insert_path, schema, catalog) {
             TargetSchema::MissingTable(table) => {
                 return Some(format!(
@@ -32,8 +33,14 @@ pub(super) fn judge(
                 generated_columns,
                 non_generated_columns,
                 columns_complete,
+                columns_gap,
                 ..
-            } => (generated_columns, non_generated_columns, columns_complete),
+            } => (
+                generated_columns,
+                non_generated_columns,
+                columns_complete,
+                columns_gap,
+            ),
         };
     let has_non_self_assignment = conflict
         .assignments
@@ -58,7 +65,7 @@ pub(super) fn judge(
                 None => {
                     return (has_non_self_assignment
                         && (!generated_columns.is_empty() || !columns_complete))
-                        .then(|| unproven_constraint(name))
+                        .then(|| unproven_constraint(name) + &columns_gap)
                 }
             }
         }
@@ -98,7 +105,7 @@ pub(super) fn judge(
             first_unproven_arbiter(arbiter_cols, &generated_columns, &non_generated_columns)
         {
             return Some(format!(
-                "cannot prove source columns of generated arbiter {unproven}"
+                "cannot prove source columns of generated arbiter {unproven}{columns_gap}"
             ));
         }
     }
@@ -176,22 +183,4 @@ pub(super) fn arbiter_source_columns(
         sources.extend(arbiter.iter().cloned());
     }
     Ok(sources)
-}
-
-fn first_unproven_arbiter<'a>(
-    arbiter_cols: &'a [String],
-    generated: &[ResolvedGeneratedColumn],
-    non_generated: &[(String, bool)],
-) -> Option<&'a str> {
-    arbiter_cols
-        .iter()
-        .find(|candidate| {
-            !generated
-                .iter()
-                .any(|col| column_matches(candidate, &col.name, col.exact_case))
-                && !non_generated
-                    .iter()
-                    .any(|(name, exact)| column_matches(candidate, name, *exact))
-        })
-        .map(String::as_str)
 }

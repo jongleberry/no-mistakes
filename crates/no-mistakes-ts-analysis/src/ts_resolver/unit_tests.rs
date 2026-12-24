@@ -134,6 +134,13 @@ pub(super) fn include_config_directory_fixture() -> PathBuf {
     )
 }
 
+pub(super) fn bracket_config_directory_fixture() -> PathBuf {
+    normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/tsconfig/bracket-config-directory"),
+    )
+}
+
 pub(super) fn trailing_directory_include_tsconfig_fixture() -> PathBuf {
     normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

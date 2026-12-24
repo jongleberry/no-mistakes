@@ -5,7 +5,7 @@ use super::super::directive::{contains_for_update, has_safe_variant_directive};
 use super::CompiledOptions;
 use no_mistakes_postgres_engine::{
     EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlKind, SchemaCatalog, SqlBranchJudgment,
-    SqlStatementFileFacts,
+    SqlStatementFileFacts, SqlVerdictStatus,
 };
 use no_mistakes_postgres_sql::LockingSelectMetadata;
 use std::borrow::Cow;
@@ -33,9 +33,20 @@ pub fn evaluate_versions<'a>(
                 } else {
                     metadata(&version, prepared(index))
                 };
+            let unresolved_lock = metadata.is_ok()
+                && prepared(index)
+                    .and_then(|statement| statement.variant_locations.as_ref())
+                    .is_some_and(|locations| locations.unresolved_lock);
             checks
                 .iter()
                 .map(|check| judge(check, safe, &version, catalog, &metadata))
+                .map(|judgment| {
+                    if unresolved_lock && judgment.status == SqlVerdictStatus::ProvenClear {
+                        SqlBranchJudgment::abstain("unresolved-locking-select")
+                    } else {
+                        judgment
+                    }
+                })
                 .collect::<Vec<_>>()
         })
         .collect::<Vec<_>>();
@@ -122,7 +133,29 @@ fn judge(
     }
     if unknown {
         SqlBranchJudgment::abstain("unknown-locked-relation")
+    } else if locks
+        .iter()
+        .any(|lock| unproven_in_write(check, lock, catalog))
+    {
+        SqlBranchJudgment::abstain("unresolved-locking-select")
     } else {
         SqlBranchJudgment::clear()
     }
+}
+
+/// A lock in a write without `IN` or `= ANY` can still take many rows, as in
+/// `WHERE id IN (SELECT id FROM jobs WHERE stale FOR UPDATE)`.
+fn unproven_in_write(
+    check: &str,
+    lock: &LockingSelectMetadata,
+    catalog: Option<&SchemaCatalog>,
+) -> bool {
+    let ordered = lock.has_order_by
+        && (check == "row-lock-order"
+            || catalog.is_some_and(|catalog| orders_by_catalog_key(lock, catalog)));
+    lock.in_write
+        && !lock.has_multi_row_predicate
+        && !lock.skips_locked_rows
+        && !ordered
+        && !catalog.is_some_and(|catalog| locks_single_row(lock, catalog))
 }

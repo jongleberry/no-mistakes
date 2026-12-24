@@ -53,7 +53,8 @@ test(
       config: join(configs, "forbidden-events-custom.yml"),
     });
     assert.equal(custom.rules.length, 14);
-    const prefix = "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target;";
+    const prefix =
+      "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target;";
     assert.ok(custom.rules.every(({ message }) => message.startsWith(prefix)));
     const empty = await cjs.check({
       root: eventsRoot,

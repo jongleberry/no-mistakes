@@ -36,7 +36,8 @@ test(
       config: join(root, "../../configs/activity-types-custom.yml"),
     });
     assert.equal(custom.rules.length, 3);
-    const prefix = "Remove draft transitions; these workflows do not read draft state. forbidden workflow activity type: ";
+    const prefix =
+      "Remove draft transitions; these workflows do not read draft state. forbidden workflow activity type: ";
     assert.ok(custom.rules.every(({ message }) => message.startsWith(prefix)));
     const filtered = await cjs.check({
       root,

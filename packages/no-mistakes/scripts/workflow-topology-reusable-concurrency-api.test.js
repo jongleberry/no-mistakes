@@ -43,7 +43,8 @@ test(
     }
     const custom = await cjs.check({ root, config: config("-custom") });
     assert.equal(custom.rules.length, 6);
-    const prefix = "Declare concurrency on the caller or on individual jobs. forbidden workflow-level concurrency";
+    const prefix =
+      "Declare concurrency on the caller or on individual jobs. forbidden workflow-level concurrency";
     assert.ok(custom.rules.every(({ message }) => message.startsWith(prefix)));
     assert.deepEqual(custom.incomplete, report.incomplete);
     const request = { ...options, reports: [{ type: "check", id: "reusable-locks" }] };

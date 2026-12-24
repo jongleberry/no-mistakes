@@ -1,17 +1,11 @@
 use std::path::{Path, PathBuf};
 
 pub(super) fn descendant_dirs_matching_suffix_from_paths<'a>(
-    repo_root: &Path,
     base: &Path,
     suffix: &Path,
     files: impl Iterator<Item = &'a Path>,
     skip_directories: &[String],
 ) -> Vec<PathBuf> {
-    let matcher = no_mistakes::codebase::ts_source::rebased_for_anchor(
-        repo_root,
-        base,
-        &no_mistakes::codebase::ts_source::SkipDirMatcher::from_slice(skip_directories),
-    );
     let mut roots = Vec::new();
     for rel in files {
         // `rel` is already relative to `base` (git ls-files output), so the directory
@@ -24,7 +18,10 @@ pub(super) fn descendant_dirs_matching_suffix_from_paths<'a>(
             if accumulated.ends_with(suffix) {
                 roots.push(base.join(&accumulated));
             }
-            if matcher.matches(base, &base.join(&accumulated), true) {
+            let name = component.as_os_str().to_str().unwrap_or_default();
+            let skipped = no_mistakes::codebase::ts_source::is_skipped_dir(name)
+                || skip_directories.iter().any(|skip| skip == name);
+            if skipped {
                 break;
             }
         }

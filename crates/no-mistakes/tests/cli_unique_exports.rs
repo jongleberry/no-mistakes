@@ -98,6 +98,32 @@ fn check_skip_directories_entries_apply_to_every_rule_kind() {
     }
 }
 
+/// A path entry leaves out nothing a rule names by a project root,
+/// `options.roots` or `include`, and nothing a cross-file check links.
+#[test]
+fn check_skip_path_entry_keeps_named_and_linked_folders() {
+    let saved = check_discovery_fixture("skip-named-folders");
+    let git = crate::git_tracked_rule::materialize_tracked(&saved);
+    let cases: [(&str, &str, &[&str]); 6] = [
+        (
+            "owned.yml",
+            "rules",
+            &["web/gen/c.ts", "web/gen/empty.ts", "web/gen/long.rs"],
+        ),
+        ("include.yml", "rules", &[]),
+        ("braces.yml", "rules", &["src/worker.ts", "web/gen/c.ts"]),
+        ("globstar.yml", "rules", &["web/gen/c.ts"]),
+        ("unique.yml", "codebase", &["web/gen/total.ts"]),
+        ("queues.yml", "queues", &[]),
+    ];
+    for root in [saved.as_path(), git.path()] {
+        for (config, key, expected) in cases {
+            let report = check_report(root, config);
+            assert_eq!(finding_files(&report, key), expected, "{config}");
+        }
+    }
+}
+
 /// The rule's own `include` reopens a configured skipped folder and a built-in
 /// one, so the duplicates there are reported.
 #[test]

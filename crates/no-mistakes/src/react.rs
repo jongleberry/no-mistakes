@@ -94,32 +94,8 @@ pub(crate) fn run(args: ReactArgs) -> Result<ExitCode> {
         } => {
             let violations =
                 react_traits::run_check(&root, config.as_deref(), targets, *assert_no_fetch)?;
-            match effective_format {
-                Format::Json => {
-                    print_json(&violations);
-                }
-                Format::Yml => {
-                    println!("{}", no_mistakes::cli::yaml_string(&violations));
-                }
-                // Markdown stays silent on an empty list: its printer always
-                // emits a heading, which would report a violation section that
-                // has no violations.
-                Format::Md if violations.is_empty() => {}
-                Format::Md => react_traits::print_violations_md(&violations),
-                Format::Paths => {
-                    for v in &violations {
-                        println!("{}", v.file);
-                    }
-                }
-                Format::Human => {
-                    react_traits::print_violations(&violations);
-                }
-            }
-            if violations.is_empty() {
-                Ok(ExitCode::SUCCESS)
-            } else {
-                Ok(ExitCode::from(1))
-            }
+            print_check(effective_format, &violations);
+            Ok(ExitCode::from(u8::from(!violations.is_empty())))
         }
         ReactCommand::Usages {
             target,
@@ -146,6 +122,23 @@ pub(crate) fn run(args: ReactArgs) -> Result<ExitCode> {
             }
             Ok(ExitCode::SUCCESS)
         }
+    }
+}
+
+fn print_check(format: Format, violations: &[react_traits::Violation]) {
+    match format {
+        Format::Json => print_json(&violations),
+        Format::Yml => println!("{}", no_mistakes::cli::yaml_string(&violations)),
+        // Markdown stays silent on an empty list: its printer always emits a
+        // heading, which would report a violation section with no violations.
+        Format::Md if violations.is_empty() => {}
+        Format::Md => react_traits::print_violations_md(violations),
+        Format::Paths => {
+            for violation in violations {
+                println!("{}", violation.file);
+            }
+        }
+        Format::Human => react_traits::print_violations(violations),
     }
 }
 

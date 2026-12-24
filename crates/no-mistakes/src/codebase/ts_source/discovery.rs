@@ -160,8 +160,8 @@ pub fn discover_source_files_from_visible(
         .collect()
 }
 
-include!("discovery/skip_matcher.rs");
 include!("discovery/helpers.rs");
+include!("discovery/path_entry.rs");
 include!("discovery/ignore_walk.rs");
 include!("discovery/visible.rs");
 include!("discovery/git_ls.rs");

@@ -135,7 +135,6 @@ fn reopened_comment_files(
         for include in &rule.include {
             crate::check_discovery::preserved_roots::push_include_preserved_roots_from_files(
                 &mut preserved,
-                root,
                 base,
                 include,
                 &config.filesystem.skip_directories,

@@ -73,7 +73,7 @@ fn symbols_scope(
     if let FamilyPathScope::Only(paths) = &mut seeds {
         for application in config.rule_applications(UNIQUE_EXPORTS) {
             Arc::make_mut(paths).extend(
-                crate::codebase::unique_exports::files_reopened_by_own_include(
+                crate::codebase::unique_exports::files_read_through_own_include(
                     root,
                     config,
                     application,

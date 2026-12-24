@@ -62,14 +62,7 @@ pub(super) fn include_preserved_roots_from_files_with_inferred(
     inferred_roots: &mut no_mistakes::codebase::config::InferredRoots,
 ) -> Vec<PathBuf> {
     collect_preserved_roots(root, config, inferred_roots, |roots, base, include| {
-        push_include_preserved_roots_from_files(
-            roots,
-            root,
-            base,
-            include,
-            skip_directories,
-            files,
-        );
+        push_include_preserved_roots_from_files(roots, base, include, skip_directories, files);
     })
 }
 
@@ -121,7 +114,6 @@ fn normalized_project_root(
 
 pub(crate) fn push_include_preserved_roots_from_files(
     roots: &mut Vec<PathBuf>,
-    repo_root: &Path,
     base: &Path,
     include: &str,
     skip_directories: &[String],
@@ -133,7 +125,6 @@ pub(crate) fn push_include_preserved_roots_from_files(
     if let Some(suffix) = leading_globstar_literal_prefix(include) {
         let relative_files = files.iter().filter_map(|file| file.strip_prefix(base).ok());
         roots.extend(descendant_dirs_matching_suffix_from_paths(
-            repo_root,
             base,
             &suffix,
             relative_files,

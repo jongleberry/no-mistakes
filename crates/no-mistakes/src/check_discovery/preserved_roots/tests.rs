@@ -77,7 +77,6 @@ fn descendant_dirs_matching_suffix_from_files(
 ) -> Vec<PathBuf> {
     super::matching::descendant_dirs_matching_suffix_from_paths(
         base,
-        base,
         suffix,
         files.iter().map(Path::new),
         skip_directories,
@@ -99,11 +98,6 @@ fn collect_descendant_dirs_matching_suffix(
     let filter_base = base.clone();
     let filter_suffix = suffix.clone();
 
-    let filter_matcher = no_mistakes::codebase::ts_source::rebased_for_anchor(
-        &base,
-        &base,
-        &no_mistakes::codebase::ts_source::SkipDirMatcher::from_slice(&skip_directories),
-    );
     let mut builder = no_mistakes::codebase::ts_source::ignore_walk_builder(dir);
     builder.hidden(true).filter_entry(move |entry| {
         if entry.depth() == 0
@@ -124,7 +118,9 @@ fn collect_descendant_dirs_matching_suffix(
                 .expect("preserved-root match lock should not be poisoned")
                 .push(path.to_path_buf());
         }
-        !filter_matcher.matches(&filter_base, path, true)
+        let name = entry.file_name().to_str().unwrap_or_default();
+        !no_mistakes::codebase::ts_source::is_skipped_dir(name)
+            && !skip_directories.iter().any(|skip| skip == name)
     });
     for _ in builder.build() {}
     drop(builder);
@@ -200,7 +196,6 @@ fn literal_include_prefix_stops_before_brace_alternation() {
 fn descendant_dirs_matching_suffix_handles_empty_relative_path() {
     let files = [Path::new("")];
     let roots = super::matching::descendant_dirs_matching_suffix_from_paths(
-        Path::new("/repo"),
         Path::new("/repo"),
         Path::new("fixtures"),
         files.into_iter(),

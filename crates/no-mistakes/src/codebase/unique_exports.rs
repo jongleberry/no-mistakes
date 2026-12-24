@@ -20,7 +20,7 @@ mod unresolved;
 mod with_facts;
 
 pub(crate) use nextjs::{framework_consumed_export, is_framework_entrypoint_file};
-pub(crate) use reopened::files_reopened_by_own_include;
+pub(crate) use reopened::files_read_through_own_include;
 
 use collector::collect_file_exports;
 use findings::unique_export_findings;

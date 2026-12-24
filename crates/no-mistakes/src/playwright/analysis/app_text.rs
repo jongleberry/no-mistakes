@@ -1,5 +1,5 @@
 use crate::playwright::config::Settings;
-use crate::playwright::fsutil::{build_globset, VisiblePathSnapshot};
+use crate::playwright::fsutil::{build_config_globset, VisiblePathSnapshot};
 use anyhow::{Context, Result};
 pub use no_mistakes_playwright::analysis::app_text::*;
 use rayon::prelude::*;
@@ -10,8 +10,8 @@ pub(crate) fn collect_app_text_targets_from_visible(
     settings: &Settings,
     snapshot: &VisiblePathSnapshot,
 ) -> Result<Vec<AppTextTarget>> {
-    let include = build_globset(&settings.selector_include)?;
-    let exclude = build_globset(&settings.selector_exclude)?;
+    let include = build_config_globset(&settings.selector_include)?;
+    let exclude = build_config_globset(&settings.selector_exclude)?;
     let include_all = settings.selector_include.is_empty();
     let source_files =
         crate::playwright::analysis::app_collect::collect_selector_source_files_from_visible(

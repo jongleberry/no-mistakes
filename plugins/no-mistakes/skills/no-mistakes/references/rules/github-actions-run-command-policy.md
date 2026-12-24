@@ -116,7 +116,10 @@ Commands are found where the shell runs them:
   and `\\` escapes only the backslash, so the quote after it counts. A step for
   PowerShell, `cmd` or a runner that may be Windows (with no `shell`, a
   `runs-on` that names Windows or is an expression) is the exception: there `\"`
-  is a backslash and a quote, as in `"C:\tools\"`.
+  is a backslash and a quote, as in `"C:\tools\"`. A shell started through
+  `env`, as in `shell: /usr/bin/env bash {0}`, is read as the shell it starts.
+- An escaped `;` ends the arguments of `find -exec`, with or without a space
+  before the next operator: `find . -exec x {} \;&& y` runs `y`.
 - A `-c` script in `"…"` whose every expansion sits between escaped quotes, as
   in `sh -c "echo \"a $X\" && ls"`, is read: its commands are written out. An
   expansion anywhere else in it, as in `sh -c "echo $X"`, leaves the script

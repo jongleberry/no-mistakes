@@ -63,6 +63,7 @@ fn postgres_constraint_validate_check_json_snapshot() {
         ("inline_rollback", "inline-rollback", "migrations.yml"),
         ("rollback_pairs", "rollback-pairs", "migrations.yml"),
         ("rollback_unmarked", "rollback-unmarked", "migrations.yml"),
+        ("rollback_validate", "rollback-validate", "migrations.yml"),
         ("same_date", "same-date", "migrations.yml"),
         ("rename_around_drop", "rename-around-drop", "migrations.yml"),
         ("number_order", "number-order", "migrations.yml"),

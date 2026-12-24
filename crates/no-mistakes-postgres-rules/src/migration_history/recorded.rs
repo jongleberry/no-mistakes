@@ -39,6 +39,8 @@ pub(crate) struct Statement {
     lines: BTreeSet<usize>,
     /// How many foreign keys and checks it declares.
     declares: usize,
+    /// Whether `declares` leaves out the checks.
+    keys_only: bool,
 }
 
 impl Statement {
@@ -65,20 +67,24 @@ impl Statement {
                 .flat_map(|event| event.constraints())
                 .filter(counted)
                 .count(),
+            keys_only: false,
         }
     }
 
-    /// One line that declares foreign keys only.
+    /// The foreign keys of one line, without the checks beside them.
     pub(crate) fn of_keys(file: &str, line: usize, declares: usize) -> Self {
         Self {
             file: file.to_owned(),
             lines: BTreeSet::from([line]),
             declares,
+            keys_only: true,
         }
     }
 
-    pub(crate) fn declares(&self, at: &SchemaProvenance) -> bool {
-        at.file == self.file && self.lines.contains(&at.line)
+    pub(crate) fn declares(&self, record: &Recorded<'_>) -> bool {
+        let at = record.declared;
+        let is_check = record.columns.is_empty();
+        at.file == self.file && self.lines.contains(&at.line) && !(self.keys_only && is_check)
     }
 }
 
@@ -132,7 +138,7 @@ impl MigrationHistory {
     ) -> Fate<'_> {
         let found: Vec<_> = self
             .recorded()
-            .filter(|record| statement.declares(record.declared))
+            .filter(|record| statement.declares(record))
             .collect();
         // A rename leaves one record without its written name. That is certain only when every
         // declaration of the statement has a record.

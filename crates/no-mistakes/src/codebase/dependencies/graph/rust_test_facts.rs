@@ -16,7 +16,7 @@ mod owners;
 mod resolution;
 mod syntax;
 mod test_files;
-pub(crate) use ordinary::{ordinary_links, resolve_names, target_files};
+pub(crate) use ordinary::{borrowed_files, ordinary_links, resolve_names, target_files};
 pub(crate) use ordinary::{ExternalPaths, RustProjection};
 pub(crate) use ordinary_workspace::{ordinary_workspace, OrdinaryWorkspace};
 mod target_roots;
@@ -52,6 +52,8 @@ pub struct RustTestFacts {
     pub computed_fixture_readers: FxHashMap<PathBuf, PathSet>,
     pub harness_containers: PathSet,
     pub test_module_targets: FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
+    compiled: test_modules::compiled::Compiled,
+    stand_ins: PathSet,
     include_parents: FxHashMap<PathBuf, Vec<PathBuf>>,
     name_links: FxHashMap<PathBuf, PathSet>,
 }
@@ -138,6 +140,7 @@ pub(super) fn collect(
         through: Default::default(),
         targets: Default::default(),
         searched: Default::default(),
+        expanded: Default::default(),
     };
     for (file, _, parsed) in &parsed {
         let Some(parsed) = parsed else {

@@ -66,7 +66,7 @@ Set `baselineFile` to a repository-relative path such as
 `.crap-baseline.json`. An unreadable or invalid baseline produces a
 finding on that file. Evaluation continues with the configured thresholds and
 inline exceptions. The `exceptions` option uses the same `file`, `symbol`,
-`max`, and optional `reason` format. Use `countOptionalChaining: true` to count
+`max`, and optional `reason` format. `file` is a path and never a glob. Use `countOptionalChaining: true` to count
 optional chaining as a decision point, as with [complexity](complexity.md).
 
 A baseline `max` limits the CRAP score, which falls as coverage rises, so it does
@@ -82,6 +82,9 @@ move to a different closure when another is added before it (tracked in
 issue 5805).
 Project and file scopes
 report baseline entries whose symbols disappeared from fully analyzed files.
+In project scope, a run over the whole repository also reports an entry whose
+file was deleted. A file that Git still tracks, for example in a sparse checkout,
+is not deleted.
 In diff scope, Rust opaque-macro diagnostics follow their enclosing callable.
 Macros with no known enclosing callable remain eligible for diagnostics.
 In diff scope, the rule reports a shared baseline entry as stale only when

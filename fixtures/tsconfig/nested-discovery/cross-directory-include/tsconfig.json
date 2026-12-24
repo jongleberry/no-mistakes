@@ -1,0 +1,1 @@
+{"compilerOptions":{"paths":{"@value":["feature/value.ts"]}},"include":["**/*.ts"]}

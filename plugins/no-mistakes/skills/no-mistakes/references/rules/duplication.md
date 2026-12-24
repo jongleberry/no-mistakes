@@ -58,7 +58,8 @@ same lines in both files, even when their token offsets differ.
 Set `baselineFile` to a committed version 1 baseline JSON file. Use the
 finding's `file` and `target` for the entry's `file` and `symbol`.
 The `max` sets the greatest number of matched lines allowed in either
-fragment. Inline `exceptions` take the same entries. Both default to
+fragment. Inline `exceptions` take the same entries. `file` is a path and
+never a glob. Both default to
 empty. The target combines the partner path with both token fingerprints. Later
 occurrences with the same fingerprints in that file pair add a source-order
 ordinal to the target.
@@ -148,8 +149,18 @@ The rule runs through CLI `check`, async Node `check()`, and
 
 ## Stale exceptions
 
-An inline `exceptions` entry is used when its file, clone fingerprint, and line
-ceiling suppress a duplicate. A stale entry is reported as `unused-allow-entry`
-after a complete scan of the configured clone scope. A partial or failed scan
-can miss the other half of a clone pair and leaves the exception unaudited. Set
+An `exceptions` or `baselineFile` entry is used when its file and clone fingerprint
+name a duplicate, also when that duplicate is over the entry's `max`. A stale entry
+is reported as `unused-allow-entry` after a complete scan. For `baselineFile` that
+means every file in the application's `include`. For `exceptions`, a source file
+outside `include` keeps the scan incomplete, so stale ones are reported only
+without a narrowing `include`. A
+partial or failed scan can miss the other half of a clone pair and leaves the
+entry unaudited, unless one of its two files was deleted. A file that Git still
+tracks, for example in a sparse checkout, is not deleted. A `baselineFile` entry
+that names a file outside the rule's scope is left alone, so several rule
+applications can share one file when their scopes do not overlap. Applications
+that check the same files need separate baseline files: each one judges every
+entry in its scope by its own options, and would report an entry that only the
+other one uses. Remove a reported entry from the file it is in. Set
 `reportUnusedAllowEntries: report` to fail the check on stale entries.

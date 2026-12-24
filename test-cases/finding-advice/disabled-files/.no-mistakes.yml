@@ -5,6 +5,7 @@ rules:
     include: ["src/**"]
     options:
       max: 5
+      fileMax: 50
       baselineFile: complexity.json
       exceptions:
         - { file: src/legacy.ts, symbol: parse, max: 20, reason: ported parser }
@@ -21,4 +22,4 @@ rules:
     options: { baselineFile: budget.json }
   - rule: markdown-reachability
     scope: repository
-    options: { baselineFile: reachability.json }
+    options: { rootFilenames: [README.md], baselineFile: reachability.json }

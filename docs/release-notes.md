@@ -660,6 +660,10 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 - `dead-exports` now counts `import()` and whole-module `require()`, so it can
   exit 0 where it exited 1, and `exports-of` lists more importers.
+- `dead-exports`, `exports-of`, `importers` and `call-sites` now report
+  `partial: true`, with the reason `computed-import`, when an `import()` or
+  `require()` with a path built at run time may load the queried file. Exit codes
+  do not change. Check the listed files before you delete an export.
 - [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
   more `import()` forms in a story, so some findings go away. Where the rule is
   advisory and uses `baselineRatchet`, the rows for those findings are stale and

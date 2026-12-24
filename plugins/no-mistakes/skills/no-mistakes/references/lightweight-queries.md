@@ -47,7 +47,7 @@ and the root package scope rather than dropping the load.
 Reverse query JSON includes `partial` and `incompleteFiles`; each file has a
 root-relative `file`, `reason`, and `message`. Reasons are `operational-error`,
 `parse-error`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, and `incomplete-cjs-exports`. Check these before
+`computed-created-require`, `computed-import`, and `incomplete-cjs-exports`. Check these before
 treating an empty caller/importer
 list as proof that an export is unused. Failed source
 facts can hide imports, so warnings include candidate files with unknown
@@ -92,7 +92,10 @@ export. Inline types count: `import("./x").Name` for `Name`, and
 `typeof import("./x")` for every export. A preload that reads nothing, a Vitest
 mock that names a module with `import()`, a `typeof import("./x")` that only
 types a mocked module (on its `mock` or `doMock` call, or inside the factory),
-and a computed specifier do not count. `importActual` and `requireActual` calls
+and a computed specifier do not count. A computed `import()` or `require()` that
+may name the queried file sets `partial: true` with the reason `computed-import`:
+a template that starts with `./` or `../` may name files under that fixed start,
+and any other computed path may name any file. `importActual` and `requireActual` calls
 are not counted either; outside a factory, a `typeof import("./x")` type argument
 on one counts for every export.
 `exports-of` lists the same importers. `dependents file#symbol` and symbol test

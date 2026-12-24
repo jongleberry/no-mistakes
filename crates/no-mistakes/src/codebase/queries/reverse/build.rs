@@ -46,12 +46,15 @@ pub(crate) fn build_reverse_analysis_with_plan(
     let prepared = target.prepare_reverse()?;
     let facts = collect_prepared_reverse_facts(target, &prepared, additional_plan);
     let index = build_reverse_index_from_prepared(target, &prepared, &facts);
-    Ok(ReverseAnalysis::from_prepared(
-        index,
-        facts,
-        prepared.graph_files.indexable(),
+    let files = prepared.graph_files.indexable();
+    let mut analysis = ReverseAnalysis::from_prepared(index, facts, files, &target.root);
+    analysis.diagnostics.record_computed_loads(
+        files,
+        &analysis.facts,
+        &target.abs_file,
         &target.root,
-    ))
+    );
+    Ok(analysis)
 }
 
 /// Collect the full query demand through the existing prepared reverse owner.

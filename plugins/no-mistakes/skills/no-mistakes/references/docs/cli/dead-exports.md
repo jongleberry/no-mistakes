@@ -32,8 +32,13 @@ a mocked module's `import()` and type, because a partial mock runs the real code
 A load read with a
 computed or string key counts for every export. An inline type counts too:
 `import("./x").Name` for `Name`, and `typeof import("./x")` for every export.
-Computed specifiers are not detected, so a "dead" verdict means "no file imports
-this symbol." Wildcard edges are counted conservatively: an
+An `import()` or `require()` whose path is built at run time gives no importer,
+so a "dead" verdict means "no file imports this symbol." When such a path may
+name the queried file, the report sets `partial: true` and lists the loading
+file with the reason `computed-import`. A template that starts with `./` or
+`../`, such as `` `./pages/${name}.tsx` ``, may name only files under that fixed
+start. A variable (also a constant one), a concatenation or an alias may name any
+file. Wildcard edges are counted conservatively: an
 `export *` barrel or `import * as ns` that may forward a symbol keeps it
 "referenced" even if that specific symbol is shadowed or unused through the
 barrel — `dead-exports` favors a false "referenced" over a false "dead".
@@ -53,7 +58,7 @@ Node API: `deadExports(options)`.
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, or `incomplete-cjs-exports`), and a `message`. The
+`computed-created-require`, `computed-import`, or `incomplete-cjs-exports`), and a `message`. The
 list covers the prepared
 TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.

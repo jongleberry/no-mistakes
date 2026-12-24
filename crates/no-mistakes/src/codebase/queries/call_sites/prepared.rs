@@ -42,11 +42,10 @@ fn prepare_diagnostics(
     facts: &crate::codebase::ts_source::facts::TsFactMap,
 ) -> std::sync::Arc<super::QueryDiagnostics> {
     target.session.record_work("query_diagnostics.builds", 1);
-    std::sync::Arc::new(super::QueryDiagnostics::from_prepared(
-        files.indexable(),
-        facts,
-        &target.root,
-    ))
+    let files = files.indexable();
+    let mut diagnostics = super::QueryDiagnostics::from_prepared(files, facts, &target.root);
+    diagnostics.record_computed_loads(files, facts, &target.abs_file, &target.root);
+    std::sync::Arc::new(diagnostics)
 }
 
 fn build_graph(

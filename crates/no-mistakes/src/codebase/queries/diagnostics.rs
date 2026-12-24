@@ -154,5 +154,7 @@ fn incomplete_reason(facts: Option<&TsFileFacts>) -> Option<(&'static str, Strin
 const INCOMPLETE_CJS_EXPORTS_MESSAGE: &str =
     "CommonJS export writes cannot be statically enumerated; export and reverse results may be incomplete";
 
+mod computed;
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

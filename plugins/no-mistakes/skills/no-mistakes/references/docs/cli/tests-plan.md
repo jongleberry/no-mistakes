@@ -576,6 +576,29 @@ the plan combines the owners reached by each change. A direct edit or a
 reason that cannot be attributed to a project keeps every discovered owner.
 Adding a recognized test method never removes a sibling file from discovery.
 Explicit includes and exclusions still control the configured scope.
+
+A plan works before `dotnet restore`. Test packages set `IsTestProject` in their
+build files, so MSBuild can report it empty. An explicit value is kept. An empty
+one makes a test project in these cases:
+
+- Before a restore, the project references `TUnit`, `MSTest`,
+  `Microsoft.Testing.Platform` or a package below it,
+  `Microsoft.NET.Test.Sdk`, or xUnit (`xunit` or `xunit.*`).
+- After a restore, for a project with several target frameworks, it references
+  `TUnit` or `MSTest`. No other package counts here.
+- In both cases, `EnableMSTestRunner`, `EnableNUnitRunner`,
+  `UseMicrosoftTestingPlatformRunner` or `TestingPlatformDotnetTestSupport` is
+  `true`, and either the project file itself sets it, or the project references
+  a package named in the first case, `NUnit`, `NUnit3TestAdapter` or
+  `MSTest.TestFramework`. A property that only `Directory.Build.props` or
+  another import sets does not make a test project without such a package.
+
+Mark any other test project `test: true`, such as one whose only test package is
+`NUnit`.
+
+A project with several target frameworks takes its default files from the
+project file, because MSBuild lists none until one framework is chosen.
+
 When MSBuild is unavailable, static discovery collects top-level properties
 before compile items, so a later property group wins. A property assigned
 inside a `Target` does not replace that value. Includes and removals then
@@ -938,6 +961,26 @@ directory. A plan can still return sampled specs alongside this warning.
 could not be linked statically. It includes the call's file, line, and reason
 even when another spec reaches the changed backend through a static call.
 
+`playwright-navigation-unresolved` identifies a `goto` call that a discovered spec
+reaches, directly or through a page object, fixture or helper, with a URL that
+static code does not define, or defines only in part. The plan reports it only when
+a page the call can open uses a changed file and the plan does not select the spec.
+The message names up to three specs. Fix the call, or run the named specs too:
+
+- Pass a root-relative path (`/settings`) as a string literal, a `const`, a member
+  of a route object, or the result of a function that returns one. Do not start a
+  template with an unknown part (`${base}/users`).
+- An unknown segment (`/settings/${tab}`) links the spec to a dynamic page such as
+  `/settings/[tab]`. A static page such as `/settings/billing` gives the warning
+  instead, because `tab` can be `billing`. Pass each static path as a literal.
+- Write a relative path such as `./settings` as a root-relative one.
+- Keep route constants in the repository. The graph does not read `node_modules`.
+- Set a constant where it is declared. A URL that `Object.assign` or `declare const`
+  provides has no value in static code.
+
+The same warning without a `line` names a page object, fixture or helper that does
+not parse. Fix its syntax error.
+
 `playwright-app-binding-ambiguous` means the repository has multiple Next.js apps
 and a discovered Playwright project needs an
 [app binding](../configuration/tests.md#multiple-frontend-apps).
@@ -1061,7 +1104,8 @@ tests:
 - **Module-level selection:** `tests plan cargo` walks `Cargo.toml` target entrypoints, `mod`/`#[path]` declarations, `use`/`crate::` imports, `include!()` fragments, and static `fixtures/` or `test-cases/` references (`include_str!`, `include_bytes!`, `CARGO_MANIFEST_DIR`, saved-fixture helpers).
 - **Filterset merging:** Selected test modules under the same Cargo target are merged into one command per target with `-E 'test(/^(?:mod_a|mod_b)::/)'` for `nextest` (or `-- mod_a:: mod_b::` for `cargo-test`). Harness container roots (such as `tests/suite.rs` that declare `#[path]` submodules with no direct tests) stay excluded from sibling reverse-edge selection unless edited directly or included by a fallback.
 - **Fail-closed fallbacks (`fallback_triggered: true`):** Changes or parse failures in root `Cargo.toml` or `Cargo.lock` expand to all configured packages unfiltered; member `Cargo.toml`, `build.rs`/`package.build`, `#[macro_export]`, or `proc-macro = true` crates expand to the owning crate plus its transitive workspace dependents unfiltered; local `macro_rules!`, dynamic `include!`, unparseable `.rs` files, unmatched `test-cases/`/`fixtures/` files, and untraced `.rs` files expand to their owning crate unfiltered (or full workspace if unowned).
-- **Unit tests are not proof:** a changed source file's own `#[cfg(test)]` tests never count as tracing it. In a package with a selectable `--test` target, neither do other `--lib` or `--bin` tests of that package. Such a file widens to its package. A file that a binary uses also widens when that package has integration tests and none was traced, because they can run the binary without naming the file. A binary of another package adds that package's integration tests instead. A changed integration test or test-only module is its own proof. `fallback_reason` says which case applied.
+- **Unit tests are not proof:** a changed source file's own `#[cfg(test)]` tests never count as tracing it. In a package with a selectable `--test` target, neither do other `--lib` or `--bin` tests of that package. Such a file widens to its package. A file that a binary uses also widens when that package has integration tests and none was traced, because they can run the binary without naming the file. A binary of another package adds that package's integration tests instead. A changed integration test or test-only module is its own proof when it holds a test. A test-only file without one, or one that replaces a module of a library or binary in tests, proves neither itself nor the file that declares it, so a filter that matches no test is never the whole plan. That holds for a replacing file with a test of its own too, also when an integration test mounts it with `#[path]`. A function counts as a possible test when an attribute could make it one: `#[rstest]` and `#[cfg_attr(unix, test)]` could, `#[rustfmt::skip]`, `#[cfg_attr(unix, allow(dead_code))]` and `#[cfg_attr(coverage_nightly, coverage(off))]` could not. A file that a library or binary also builds is source even when a test mounts it with `#[path]`, and the mounting test counts like a unit test. That includes every file a conditional module can stand for: same-name `mod` declarations with different `#[path]` files, and each literal `#[cfg_attr(…, path = "…")]`. A module or `include!` that only `cfg(test)` compiles, also inside an `impl` or `trait` method, is not part of the build. `fallback_reason` says which case applied.
+- **Conditional modules:** a path through a module with several files, such as `engine::clock` with a default file and a `cfg_attr` path, links to each of them, also from other packages. A plan is as narrow as before when the default file changes, the one read when no `cfg_attr` applies. A change to another of the files, such as one that only `cfg(test)` takes, or to any file of a module declared twice, selects the same users and also widens to its package. When one of two same-name modules is written inline, the separate file is the default one, and a change to the file that holds the inline module selects the users of both. A module can also be declared again in a file that the first one takes in with `include!`, directly or through another `include!`. The declaration outside the included file is then the default one, and a change to the other source selects the same users and widens to its package. Imports of the same name, also several under different `cfg`s, are followed as well when the included module is two includes deep or written inline.
 - **Re-exports:** a path through `use` or `pub use` (renamed, grouped, glob, conditional or from another workspace package) links the test to each file holding one of them, so changing the re-exporting file selects it. These added links only add tests. A file reached only through them still widens to its package.
 - **Unchanged uncertain files:** after any change, an unchanged file with an unresolved fixture read, an include Cargo cannot resolve, a macro call it cannot judge, or (for a test module or helper) a parse failure still selects the tests of its package and dependents. `fallback_reason` names the file, the condition and the line; a shadowed macro or a missing include may have no line. To stop the widening, rewrite that place statically: read saved files through a literal `fixtures/` or `test-cases/` path, and replace the opaque macro or include with ordinary code.
 - **Uncertain files in unlisted packages:** when the package that owns such a file (changed or not) is not in `tests.rust.packages`, only its listed transitive dependents are selected, and nothing when it has none, since only those can use its library. The configured suite is selected when a `[patch]`, `[replace]` or `.cargo/config` (`paths`, `patch`) override can hide dependents, when the file is an untraced `.rs` file under `test-cases/` or `fixtures/`, or when the file is itself changed and its package, or a package that depends on it, has a binary (`[[bin]]`, `src/main.rs` or an automatic `src/bin` file), which a test of any package can start. `fallback_reason` names the owning crate. To have that package's own tests planned, add it to `tests.rust.packages`.

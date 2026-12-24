@@ -112,7 +112,9 @@ source in the request. Use it to debug an alias or preserve a legacy
 single-config workflow. An explicit config can remain outside the analysis root.
 
 **`tsconfig.extends` is followed:** if a workspace tsconfig extends a base config
-that defines `paths`, inherited aliases resolve correctly.
+that defines `paths`, inherited aliases resolve correctly. `${configDir}` in an
+inherited value is the folder of the config that is loaded as a project, not the
+base folder, so several packages can share one base.
 
 ## 2. npm workspace packages
 

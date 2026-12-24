@@ -48,9 +48,9 @@ fn record_tsconfig_problems(
 ) {
     let catalog = &shared.tsconfig_catalog;
     let foreign = foreign_runner_configs(shared, args, entrypoints);
-    let graph_ambiguities = || {
-        let graph = shared.graph_ambiguities().iter();
-        graph
+    let without_foreign = |ambiguities: &[crate::codebase::ts_resolver::TsConfigDiagnostic]| {
+        ambiguities
+            .iter()
             .filter(|diagnostic| ordinary_diagnostic_visible(&shared.root, diagnostic, &foreign))
             .cloned()
             .collect::<Vec<_>>()
@@ -64,8 +64,9 @@ fn record_tsconfig_problems(
             catalog.record_held_configs(read.clone());
             let import_only =
                 !args.include_symbols && relationships_are_import_only(&args.relationships);
-            let graph = if import_only { Vec::new() } else { graph_ambiguities() };
-            catalog.scope_ambiguities(&graph, &catalog.ambiguities(read));
+            let read = catalog.ambiguities(read);
+            let graph = if import_only { &read } else { shared.graph_ambiguities() };
+            catalog.scope_ambiguities(&without_foreign(graph), &read);
         }
         Direction::Dependents => {
             let importers = shared.graph_files.indexable().iter();
@@ -78,7 +79,7 @@ fn record_tsconfig_problems(
                 .ts_fact_plan(),
             );
             catalog.record_held_configs(split.dependent.iter().copied());
-            let graph = graph_ambiguities();
+            let graph = without_foreign(shared.graph_ambiguities());
             let mut read = graph.clone();
             catalog.drop_scanned_ambiguities(&mut read, split.independent);
             catalog.scope_ambiguities(&graph, &read);

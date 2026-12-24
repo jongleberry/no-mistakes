@@ -126,7 +126,6 @@ fn callable_alias_resolution_reaches_module_scope_from_outermost_function() {
                 target_identity: CallTargetIdentity::RepositoryFunction,
                 callee_binding_scope: Some(0),
                 static_arg: None,
-                static_cwd: None,
             },
             FunctionCall {
                 caller: Some("run".to_string()),
@@ -140,7 +139,6 @@ fn callable_alias_resolution_reaches_module_scope_from_outermost_function() {
                 target_identity: CallTargetIdentity::Unknown,
                 callee_binding_scope: Some(0),
                 static_arg: None,
-                static_cwd: None,
             },
         ],
         callable_scopes: vec!["run".to_string(), "target".to_string()],
@@ -194,7 +192,6 @@ fn callable_alias_lookup_does_not_cross_a_shadowed_parameter() {
                 target_identity: CallTargetIdentity::RepositoryFunction,
                 callee_binding_scope: Some(0),
                 static_arg: None,
-                static_cwd: None,
             },
             FunctionCall {
                 caller: Some("run".to_string()),
@@ -208,7 +205,6 @@ fn callable_alias_lookup_does_not_cross_a_shadowed_parameter() {
                 target_identity: CallTargetIdentity::Unknown,
                 callee_binding_scope: Some(1),
                 static_arg: None,
-                static_cwd: None,
             },
         ],
         callable_scopes: vec!["run".to_string(), "target".to_string()],
@@ -247,7 +243,6 @@ fn constructor_membership_is_reachable_but_other_member_membership_is_not() {
         target_identity: CallTargetIdentity::RepositoryFunction,
         callee_binding_scope: None,
         static_arg: None,
-        static_cwd: None,
     };
     let facts = crate::codebase::ts_source::facts::TsFileFacts {
         function_calls: vec![
@@ -263,7 +258,6 @@ fn constructor_membership_is_reachable_but_other_member_membership_is_not() {
                 target_identity: CallTargetIdentity::RepositoryFunction,
                 callee_binding_scope: Some(0),
                 static_arg: None,
-                static_cwd: None,
             },
             membership("constructor"),
             membership("unused"),

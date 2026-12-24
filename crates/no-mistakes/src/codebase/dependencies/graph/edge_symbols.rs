@@ -6,7 +6,7 @@ fn collect_symbol_edges(
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     config_options: Option<&GraphConfigOptions>,
     interner: &PathInterner,
-) -> Vec<Edge> {
+) -> (Vec<Edge>, NamespaceMembers) {
     let SymbolGraphFiles {
         indexable: files,
         all: all_files,
@@ -14,11 +14,10 @@ fn collect_symbol_edges(
         graph_files,
     } = graph_files;
     let http_route_defs = collect_symbol_http_route_defs(root, all_files, facts, config_options);
-    files
+    let (by_file, members): (Vec<Vec<Edge>>, Vec<NamespaceMembers>) = files
         .par_iter()
-        .flat_map(|path| {
+        .map(|path| {
             collect_symbol_edges_for_file(SymbolFileEdgeInputs {
-                root,
                 path,
                 facts,
                 resolver,
@@ -29,11 +28,13 @@ fn collect_symbol_edges(
                 interner,
             })
         })
-        .collect()
+        .unzip();
+    let mut edges = Vec::with_capacity(by_file.iter().map(Vec::len).sum());
+    edges.extend(by_file.into_iter().flatten());
+    (edges, members.into_iter().flatten().collect())
 }
 
 struct SymbolFileEdgeInputs<'a> {
-    root: &'a Path,
     path: &'a Path,
     facts: &'a dyn TsFactLookup,
     resolver: &'a dyn ImportResolution,

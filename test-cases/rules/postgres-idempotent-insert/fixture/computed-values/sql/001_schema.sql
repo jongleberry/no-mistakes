@@ -9,6 +9,7 @@ CREATE TABLE users (
   settings jsonb,
   labels text[],
   home place,
-  visits integer NOT NULL DEFAULT 0
+  visits integer NOT NULL DEFAULT 0,
+  due date
 );
 CREATE TABLE tags (id uuid PRIMARY KEY, name text UNIQUE, label text);

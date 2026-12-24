@@ -16,7 +16,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry: visual counts no longer match the baseline",
           "rule": "markdown-structure-budget",
-          "sourceLine": "| a |"
+          "sourceLine": "| a |",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -48,7 +49,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry: references a deleted or excluded Markdown file",
           "rule": "markdown-structure-budget",
-          "sourceLine": "| a |"
+          "sourceLine": "| a |",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -68,7 +70,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry: is no longer a structure-budget violation",
           "rule": "markdown-structure-budget",
-          "sourceLine": "short"
+          "sourceLine": "short",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -108,7 +111,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "stale baseline entry: visual counts no longer match the baseline",
           "rule": "markdown-structure-budget",
-          "sourceLine": "| a |"
+          "sourceLine": "| a |",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -127,7 +131,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "../external-project/stale.md",
           "line": 1,
           "message": "stale baseline entry: references a deleted or excluded Markdown file",
-          "rule": "markdown-structure-budget"
+          "rule": "markdown-structure-budget",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []

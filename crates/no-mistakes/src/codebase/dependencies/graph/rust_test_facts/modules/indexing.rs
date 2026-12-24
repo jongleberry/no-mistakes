@@ -1,4 +1,5 @@
-use super::{Attachment, Module, Modules, ParsedFile};
+use super::files::DeclaredFile;
+use super::{declared_files, Attachment, Module, Modules, ParsedFile};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
@@ -35,19 +36,16 @@ impl<'a> Modules<'a> {
                 continue;
             };
             for declaration in &source.modules {
-                let Some(child) = declared_file(file, declaration, self.files, directory_owned)
-                else {
-                    continue;
-                };
                 let parent = Module {
                     file,
                     inline: declaration.scope.clone(),
                 };
-                self.record_child_link(parent, &declaration.name, child, declaration.test_only);
-                pending.push((
-                    child,
-                    self.roots.contains(child) || declaration.path.is_some(),
-                ));
+                let files = self.files;
+                for child in declared_files(file, declaration, files, directory_owned, plan_mode) {
+                    self.record_child_link(parent.clone(), &declaration.name, &child);
+                    let owns_directory = self.roots.contains(child.file) || child.by_path;
+                    pending.push((child.file, owns_directory));
+                }
             }
             let effective_dir_owned = directory_owned
                 || self.roots.contains(file)
@@ -93,74 +91,33 @@ impl<'a> Modules<'a> {
                     .entry(parent)
                     .or_default()
                     .push(child);
-                self.includes_by_file
-                    .entry(file)
-                    .or_default()
-                    .push((inc.scope.clone(), child));
+                self.includes_by_file.entry(file).or_default().push((
+                    inc.scope.clone(),
+                    child,
+                    inc.test_only,
+                ));
                 pending.push((child, child.parent() == Some(inc_mod_dir.as_path())));
             }
         }
     }
 
-    fn record_child_link(
-        &mut self,
-        parent: Module<'a>,
-        name: &'a str,
-        child: &'a Path,
-        test_only: bool,
-    ) {
+    fn record_child_link(&mut self, parent: Module<'a>, name: &'a str, child: &DeclaredFile<'a>) {
         let nested = self.children.entry(parent.clone()).or_default();
-        nested
-            .entry(name)
-            .and_modify(|existing| {
-                if *existing != Some(child) {
-                    *existing = None;
-                }
-            })
-            .or_insert(Some(child));
+        let files = nested.entry(name).or_default();
+        files.add(child.file, child.conditional);
+        let test_only = child.test_only;
+        let link = (parent.inline.clone(), name, child.file, test_only);
+        let links = self.children_by_file.entry(parent.file).or_default();
+        if !links.contains(&link) {
+            links.push(link);
+        }
         self.parents
-            .entry(child.to_path_buf())
+            .entry(child.file.to_path_buf())
             .or_default()
             .push(Attachment {
                 module: parent,
                 test_only,
                 include_only: false,
             });
-    }
-}
-
-pub(in super::super) fn declared_file<'a>(
-    file: &Path,
-    declaration: &super::super::syntax::Module,
-    files: &'a crate::fx::PathSet,
-    directory_owned: bool,
-) -> Option<&'a Path> {
-    let parent = file.parent()?;
-    let base = if directory_owned
-        || declaration.source_relative
-        || file.file_name().is_some_and(|name| name == "mod.rs")
-    {
-        parent.to_path_buf()
-    } else {
-        parent.join(file.file_stem()?)
-    };
-    let base = base.join(&declaration.directory);
-    if let Some(path) = &declaration.path {
-        let directory = if declaration.scope.is_empty() {
-            parent
-        } else {
-            &base
-        };
-        return files
-            .get(&normalize_path(&directory.join(path)))
-            .map(std::path::PathBuf::as_path);
-    }
-    let stem = normalize_path(&base.join(&declaration.name));
-    match (
-        files.get(&stem.with_extension("rs")),
-        files.get(&stem.join("mod.rs")),
-    ) {
-        (Some(file), None) | (None, Some(file)) => Some(file.as_path()),
-        _ => None,
     }
 }

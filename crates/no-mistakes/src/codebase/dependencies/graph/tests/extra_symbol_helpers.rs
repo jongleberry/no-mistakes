@@ -342,7 +342,7 @@ fn star_reexport_edges_skip_invalid_default_and_unresolved_targets() {
         },
     );
 
-    let edges = collect_symbol_edges(
+    let (edges, _) = collect_symbol_edges(
         Path::new("/repo"),
         SymbolGraphFiles {
             indexable: std::slice::from_ref(&current),

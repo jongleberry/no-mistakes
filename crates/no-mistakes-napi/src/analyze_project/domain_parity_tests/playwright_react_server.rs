@@ -52,7 +52,6 @@ fn prepared_react_mixed_views_match_standalone_and_parse_once() {
     let source = category_fixture("react-traits-usages", "basic");
     let fixture = no_mistakes::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    // Keep the intentionally malformed junk fixture outside the explicit React target set.
     let targets = ["app/components/**/*.tsx"];
     let standalone = [
         parse_json(

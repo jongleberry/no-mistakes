@@ -40,6 +40,10 @@ error names the file, the line and the entry.
 - **An invalid glob in `tests.dotnet.projects`**: `include` and `exclude` of
   each project are checked. Before, the project was dropped without a message.
   Correct the glob.
+- **An invalid glob in `projects.<name>.queues.enqueues` or
+  `projects.<name>.queues.workers`**: the entry is checked when the
+  configuration loads. Before, the glob was dropped without a message while
+  the remaining queue globs still ran. Correct the glob.
 - **`test-no-duplicate-bodies requires a rule-level include`**: an enabled
   entry without `include` now stops every command that reads the
   configuration. Before, it stopped only a `check` that ran the rule. Add

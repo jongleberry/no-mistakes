@@ -1,0 +1,7 @@
+projects:
+  jobs:
+    type: server
+    root: jobs
+    queues:
+      enqueues: ["tasks/[*.ts"]
+      workers: ["workers/**"]

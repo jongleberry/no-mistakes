@@ -115,7 +115,10 @@ indexes are a configuration error.
 Empty lists disable that side of the relationship. A non-empty glob that
 matches no file is reported by [`queues check`](../cli/queues-check.md). Files
 of any language count, `--filter` has no effect on this finding, and a glob that
-matches only built-in skipped directories counts as non-empty.
+matches only built-in skipped directories counts as non-empty. A glob that does
+not compile is a configuration error: loading stops the command and names the
+file, line, and `projects.<name>.queues.enqueues` or
+`projects.<name>.queues.workers` entry.
 A producer whose queue and job both failed to resolve is listed on every
 unmatched worker, so that finding can be broader than the handler's own queue.
 Language test/graph frontends likewise

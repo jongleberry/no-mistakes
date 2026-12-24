@@ -90,7 +90,7 @@ pub(crate) fn findings(
                         .any(|name| configured_exports.contains(name.as_str()))
             })
             .map(|(path, sweep)| Diagnostic {
-                kind: DiagnosticKind::CheckAbstention,
+                kind: DiagnosticKind::PolicyAbstention,
                 severity: Severity::Warning,
                 file: relative_string(root, path),
                 line: sweep.line,

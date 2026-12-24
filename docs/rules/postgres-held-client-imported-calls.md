@@ -112,6 +112,20 @@ The same applies when a handler returns the saved promise, as in
 `finally` runs before the function adopts its return value. An `await`
 before that release still lets the query run.
 
+A call written in the returned value counts like a saved one. In a transaction
+callback, `return fetch(url)` and `async () => fetch(url)` are reported, because
+the helper waits for that promise before it releases the client. So are
+`return fetch(url).then(parse)`, `.catch` and `.finally` chains, both arms of
+`?:`, the operands of `&&`, `||` and `??`, the last comma operand, and the
+elements of an array passed to `Promise.all`, `allSettled`, `race` or `any`.
+`await fetch(url).then(parse)` reports `fetch` too.
+
+A call written inside an object or array literal, inside the arguments of an
+ordinary call, or in a condition is not treated as returned. A function that
+releases its own client in `finally` stays quiet when it returns a call, because
+the release runs before the promise settles.
+`return fetch(url).finally(() => client.release())` is reported.
+
 For `return Promise.all([pending])`, the transaction can stay open while
 the query runs. The rule follows saved inputs, including array spreads, to
 `Promise.all`, `allSettled`, `race`, and `any` because the saved query can
@@ -401,16 +415,22 @@ transaction left open there is missed.
 
 An error can skip a release. When a query throws between the checkout and `close()`, the
 `catch` block starts with the connection still held, even if both sit in a nested block,
-branch or loop. A `defer`, `using`, `with` or `finally` that releases on the way out
-keeps the handler clean. So does an inner handler that releases, if it takes every error
-(`except Exception`, `catch (Exception)`, `catch let error`); one for a single error
-type lets the others past with the connection held. An outer handler for the same type
-stays clean, because no such error gets past the inner one, unless the body between them
-also has an undecided statement, described below. Whether two different types are
-related cannot be told from one file, so an outer handler for another type is reported
-only when the checkout is a direct statement of its `try` body, not inside a loop or
-branch. Python's `except Exception` does not take `CancelledError`, `KeyboardInterrupt`
-or `SystemExit`, so an outer handler for one of those, for `BaseException`, or without a
+branch or loop. A `finally` that an uncaught error reaches starts the same way, so an
+external call in it is reported if it runs before the release. A `defer`, `using`,
+`with` or `finally` that releases on the way out keeps the handler clean. So does an
+inner handler that releases, if it takes every error (`except Exception`,
+`catch (Exception)`, `catch let error`, or `catch let error as` with `Error`,
+`any Error` or `NSError`); one for a single error type lets the others past with the connection held. An outer handler for the same
+type stays clean when the checkout is inside its `try` or `do` body and nothing between
+the checkout and the inner `try` can fail, because no such error gets past the inner one.
+In Swift, an outer `catch OrderError.failed` counts as the same type after an inner
+`catch let error as OrderError`, but not the other way round. A payload that tests a
+value, such as `failed(404)`, lets the rest of its case past.
+Whether two different types are related cannot be
+told from one file, so an outer handler for another type is reported only when the
+checkout is a direct statement of its `try` or `do` body, not inside a loop or branch.
+Python's `except Exception` does not take `CancelledError`, `KeyboardInterrupt` or
+`SystemExit`, so an outer handler for one of those, for `BaseException`, or without a
 type still starts with the connection held. An outer `finally` is not reported for that
 path alone. Calls that a handler or `finally` makes before it releases what was already
 held, such as logging or a rollback, are taken to succeed, except a Swift call marked
@@ -431,7 +451,70 @@ as `unanalyzable` while a connection is held if the same file declares that
 the file does not show, such as `tx.StmtContext(ctx, insert).ExecContext(ctx, 1)`,
 is no evidence of a pool and stays quiet.
 
-Unreadable or unparseable files, C# files with top-level statements (such as a
-top-level `Program.cs`), unresolved imported helpers passed a held pool, and
-uncertain pool identities are reported through the rule's `unanalyzable`
-policy.
+A limiter, a lock or a camera session can also have an `Acquire`, `leaseConnection` or
+`withConnection` method. So a call on a receiver of unknown type counts as a
+possible checkout only when the same file uses a PostgreSQL driver, or while a
+known connection is held:
+
+```go
+package worker
+
+import "context"
+
+type Server struct{ limiter Limiter }
+
+func (s *Server) Run(ctx context.Context) error {
+	_, err := s.limiter.Acquire(ctx) // quiet: this file has no driver
+	return err
+}
+```
+
+Go files with the same `package` clause in one directory share their struct
+fields and package variables. When `store.go` declares `pool *pgxpool.Pool`,
+`s.pool.Acquire(ctx)` in `touch.go` is a known checkout. That holds when `s` is
+a receiver, a parameter or a variable that shows its struct type, such as
+`var s *Store` or `s := &Store{pool: pool}`. Type parameters make no difference:
+`r *Repo[T]` has the fields of `Repo`. A driver import in `store.go` does not
+make other receivers in `touch.go` possible pools.
+
+A new variable hides an outer one with the same name until its block ends. After
+the `if`, `s` is the store again:
+
+```go
+func (s *Store) Find(ctx context.Context, name string) error {
+	if s := strings.TrimSpace(name); s == "" {
+		return nil
+	}
+	conn, err := s.pool.Acquire(ctx) // a known checkout
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+	_, err = s.pool.Exec(ctx, "SELECT 1") // reported: a second connection
+	return err
+}
+```
+
+`for _, pool := range pools` and `var pool Source` show no pool type and give the
+new variable no value to read. A file that uses a driver then reads it like the
+one it hides, because a second checkout from it should not be missed. In other
+files its type is unknown. `pool := pick()` and `pool := pools[0]` give it a value
+whose type the rule does not follow, so its type is unknown in every file. In a
+file that uses a driver, a checkout from it is reported as unproven.
+
+So a real pool stays quiet when a file without a driver reaches it in a way
+that shows no pool type:
+
+- through more than one field, as in `a.store.pool.Acquire(ctx)`, or through a
+  struct that embeds the pool;
+- from another package or module, as in `db.Pool.Acquire(ctx)` in Go or
+  `from .db import pool` in Python;
+- from a function, as in `pool := getPool()` or `s := NewStore()`, from
+  `new(Store)` or a type assertion, or from a slice, a map or a channel;
+- through a package variable of another file whose declaration does not show the
+  type, as in `var pool = mustOpen()`, or a variable of an unnamed struct type.
+
+Unreadable files, unresolved imported helpers passed a held pool, and uncertain
+pool identities are reported through the rule's `unanalyzable` policy. So are
+unparseable files and C# files with top-level statements (such as a top-level
+`Program.cs`) when they use a driver.

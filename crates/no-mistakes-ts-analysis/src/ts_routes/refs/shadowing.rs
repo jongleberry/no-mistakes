@@ -1,4 +1,4 @@
-fn router_method_binding_name<'a>(pattern: &'a BindingPattern<'a>) -> Option<&'a str> {
+fn router_method_binding_name<'a>(pattern: &BindingPattern<'a>) -> Option<&'a str> {
     match pattern {
         BindingPattern::BindingIdentifier(id) => Some(id.name.as_str()),
         BindingPattern::AssignmentPattern(assign) => router_method_binding_name(&assign.left),
@@ -7,11 +7,11 @@ fn router_method_binding_name<'a>(pattern: &'a BindingPattern<'a>) -> Option<&'a
 }
 
 fn remove_shadowed_name(name: &str, bindings: &mut RouterBindings<'_>) {
-    bindings.axios.remove(name);
+    remove_shared(&mut bindings.axios, name);
     bindings.url_shadowed |= matches!(name, "URL" | "location" | "window");
-    bindings.objects.remove(name);
-    bindings.methods.remove(name);
-    bindings.redirects.remove(name);
+    remove_shared(&mut bindings.objects, name);
+    remove_shared(&mut bindings.methods, name);
+    remove_shared(&mut bindings.redirects, name);
     if name == "fetch" {
         bindings.fetch_shadowed = true;
     }

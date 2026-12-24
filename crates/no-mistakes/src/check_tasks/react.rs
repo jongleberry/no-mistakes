@@ -1,6 +1,7 @@
 use super::CheckTask;
 use anyhow::Result;
 use no_mistakes::codebase::check_facts::CheckFactMap;
+use no_mistakes::codebase::import_lookup::ImportInputs;
 use no_mistakes::react_traits;
 
 pub fn run_react_check_with_session(
@@ -10,7 +11,7 @@ pub fn run_react_check_with_session(
     prepared: &react_traits::PreparedReactCheck,
     sources: &no_mistakes::codebase::ts_source::SourceStore,
     defer_suppression: bool,
-    session: Option<&no_mistakes::codebase::analysis_session::AnalysisSession>,
+    resolution: &ImportInputs<'_>,
 ) -> Result<CheckTask<Vec<react_traits::Violation>>> {
     let (((findings, react_suppression_targets), warning), duration) =
         no_mistakes::diagnostics::measure_if_enabled(
@@ -18,23 +19,13 @@ pub fn run_react_check_with_session(
             no_mistakes::diagnostics::TimingKind::Parallel,
             || {
                 if enabled {
-                    let result = match session {
-                        Some(session) => {
-                            react_traits::run_check_with_prepared_facts_for_aggregate_and_session(
-                                root,
-                                &[],
-                                facts,
-                                prepared,
-                                session,
-                            )
-                        }
-                        None => react_traits::run_check_with_prepared_facts_for_aggregate(
-                            root,
-                            &[],
-                            facts,
-                            prepared,
-                        ),
-                    };
+                    let result = react_traits::run_check_with_prepared_facts_for_aggregate(
+                        root,
+                        &[],
+                        facts,
+                        prepared,
+                        resolution,
+                    );
                     match result {
                         Ok(mut findings) => {
                             if !defer_suppression {

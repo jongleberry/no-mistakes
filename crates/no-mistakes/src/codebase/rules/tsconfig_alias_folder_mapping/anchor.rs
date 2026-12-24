@@ -1,3 +1,4 @@
+use super::build_path;
 use crate::codebase::relative_path::relative_path_between;
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::codebase::ts_source::{is_portably_absolute_path, relative_slash_path};
@@ -18,10 +19,7 @@ pub(super) struct Anchor {
 impl Anchor {
     pub(super) fn new(root: &Path, config: &TsConfig) -> Self {
         let config_dir = normalize_path(&config.dir);
-        let folder = match &config.base_url {
-            Some(base_url) => expand_base_url(base_url, &config_dir),
-            None => normalize_path(&config.paths_dir),
-        };
+        let folder = normalize_path(config.base_url.as_ref().unwrap_or(&config.paths_dir));
         Self {
             root: normalize_path(root),
             folder,
@@ -34,10 +32,24 @@ impl Anchor {
     pub(super) fn repo_path(&self, target: &str) -> Option<String> {
         // `${configDir}` is the loaded config's folder, even in inherited `paths`.
         let target = RepoPath::expand_native_dir_placeholder(target, CONFIG_DIR, &self.config_dir);
-        let path = normalize_path(&self.folder.join(target));
-        let relative = PathBuf::from(relative_slash_path(&self.root, &path));
+        self.inside_repository(&normalize_path(&self.folder.join(target)))
+    }
+
+    fn inside_repository(&self, path: &Path) -> Option<String> {
+        let relative = PathBuf::from(relative_slash_path(&self.root, path));
         (!is_portably_absolute_path(&relative))
             .then(|| RepoPath::slash_portable_display(&relative))
+    }
+
+    /// What `base_dir` names when read from the folder of a nested checked
+    /// config. `None` in the repository root, and when `base_dir` already names
+    /// that folder or one inside it.
+    pub(super) fn base_dir_from_config(&self, base_dir: &str) -> Option<String> {
+        let folder = self.inside_repository(&self.config_dir)?;
+        let folder = build_path(&[&folder]);
+        let base_dir = build_path(&[base_dir]);
+        let written_from_root = Path::new(&base_dir).starts_with(&folder);
+        (!folder.is_empty() && !written_from_root).then(|| build_path(&[&folder, &base_dir]))
     }
 
     /// How a repository path must be written as a target in this config.
@@ -50,15 +62,5 @@ impl Anchor {
         } else {
             format!("./{relative}")
         }
-    }
-}
-
-/// The config loader joins `baseUrl` to its folder without expanding `${configDir}`.
-fn expand_base_url(base_url: &Path, config_dir: &Path) -> PathBuf {
-    let mut parts = base_url.components();
-    if parts.any(|part| part.as_os_str() == CONFIG_DIR) {
-        normalize_path(&config_dir.join(parts.as_path()))
-    } else {
-        base_url.to_path_buf()
     }
 }

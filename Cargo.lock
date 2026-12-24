@@ -1382,9 +1382,9 @@ dependencies = [
 
 [[package]]
 name = "merman-analysis"
-version = "0.12.4"
+version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "74655a8913ced3fd52fef6da4195e198a2b8d1f78a30eadc5b3fcf3b4453a07c"
+checksum = "b30878d503013c3ac06c312af971f15cae077d3829ede29a8c92696a8daa538d"
 dependencies = [
  "merman-core",
  "merman-model",
@@ -1685,6 +1685,7 @@ dependencies = [
  "syn 3.0.10",
  "tempfile",
  "toml",
+ "toml_parser",
  "tree-sitter",
  "tree-sitter-bash",
  "tree-sitter-c-sharp",
@@ -3859,9 +3860,9 @@ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 
 [[package]]
 name = "uv-cache-key"
-version = "0.0.108"
+version = "0.0.109"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "15d4b4a906b7bc65ded9754033a1640530e9e07d753f1d8c8550519fac7b9f61"
+checksum = "6e6747384ca5e48334ce04e6be317e7af893ed577ec00ba3f774c7694c9a63c0"
 dependencies = [
  "hex",
  "memchr",
@@ -3872,9 +3873,9 @@ dependencies = [
 
 [[package]]
 name = "uv-pep440"
-version = "0.0.108"
+version = "0.0.109"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6ae90ff064437d5d34bee75fec402fc4ffd5db8b8b506d7ea5d38a737987ce78"
+checksum = "ecddd1d4590ec6c559edb099aa9d234f89319320ecf31471badbc0f42fccaf2d"
 dependencies = [
  "serde",
  "unicode-width",
@@ -3884,9 +3885,9 @@ dependencies = [
 
 [[package]]
 name = "uv-redacted"
-version = "0.0.108"
+version = "0.0.109"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c7af20625fe3a39e0f1515a7fe0beb31a25197715a7815954a00cd1df24aefcc"
+checksum = "9d87b259173307169b70c73d81632ae9e47d396a8373713769293808d3d3efc8"
 dependencies = [
  "ref-cast",
  "serde",

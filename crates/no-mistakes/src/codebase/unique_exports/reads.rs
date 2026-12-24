@@ -1,23 +1,28 @@
 use super::export_index::{star_source, ExportIndex};
 use super::origin::resolve_export_source;
+use super::unresolved::{names_a_missing_file, ModuleTails};
 use super::SourceFile;
 use crate::codebase::ts_resolver::ImportResolverFacade;
 use crate::codebase::ts_source::FrozenPathRemapper;
 use crate::codebase::ts_symbols::{Export, ExportForm, ExportKind, ANY_NAME};
-use crate::codebase::workspace_resolution::{WorkspaceLoadKind, WorkspaceMap};
+use crate::codebase::workspace_resolution::{IndexedWorkspaceMap, WorkspaceLoadKind};
+use crate::fx::{FxHashMap, FxHashSet};
 use anyhow::{Context, Result};
 use no_mistakes_ts_facts::extract::ImportKind;
-use std::collections::{HashMap, HashSet};
+use std::cell::OnceCell;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-/// Marks the CommonJS exports that no other checked file reads by name. A tool
-/// that loads a module by its path chose its names, so they are no API names.
+/// Marks the CommonJS exports that are no API names: keys that hold literal data,
+/// also when they are read, and names that no other checked file reads, as when a
+/// tool that loads a module by its path chose them. `module.exports = require()`
+/// is never marked.
 pub(super) fn mark_unread_commonjs<R: ImportResolverFacade>(
     checked: &[PathBuf],
     files: &mut HashMap<PathBuf, SourceFile>,
     resolver: &R,
-    workspace: &WorkspaceMap,
+    workspace: &IndexedWorkspaceMap,
     remapper: &FrozenPathRemapper,
 ) -> Result<()> {
     if files
@@ -26,9 +31,10 @@ pub(super) fn mark_unread_commonjs<R: ImportResolverFacade>(
     {
         return Ok(());
     }
-    let mut read = HashMap::new();
-    let mut targets = HashMap::new();
-    let mut indexes = HashMap::new();
+    let mut read = FxHashMap::default();
+    let mut targets = FxHashMap::default();
+    let mut indexes = FxHashMap::default();
+    let tails = OnceCell::new();
     for reader in checked.iter().filter_map(|path| files.get(path)) {
         let search = ReadSearch {
             reader,
@@ -36,8 +42,9 @@ pub(super) fn mark_unread_commonjs<R: ImportResolverFacade>(
             resolver,
             workspace,
             remapper,
-            seen: HashSet::new(),
+            seen: FxHashSet::default(),
             targets: &mut targets,
+            tails: &tails,
             indexes: &mut indexes,
             read: &mut read,
         };
@@ -48,7 +55,7 @@ pub(super) fn mark_unread_commonjs<R: ImportResolverFacade>(
         let names = read.get(path);
         file.uncounted = (exports.len() - file.symbols.commonjs_exports..exports.len())
             .filter(|index| {
-                let is_read = |names: &HashSet<String>| {
+                let is_read = |names: &FxHashSet<String>| {
                     names.contains(ANY_NAME) || names.contains(&exports[*index].name)
                 };
                 star_source(&exports[*index]).is_none()
@@ -63,19 +70,21 @@ pub(super) fn mark_unread_commonjs<R: ImportResolverFacade>(
 /// Longer paths only come from modules that pass each other on in a cycle.
 const MAX_PATH: usize = 16;
 
-/// The resolved module of each specifier in a file.
-type Targets<'f> = HashMap<(&'f Path, &'f str, ImportKind), Option<PathBuf>>;
+/// The modules that each specifier in a file can name. More than one only when it
+/// does not resolve.
+type Targets<'f> = FxHashMap<(&'f Path, &'f str, ImportKind), Rc<[PathBuf]>>;
 
 struct ReadSearch<'a, 'f, R: ImportResolverFacade> {
     reader: &'f SourceFile,
     files: &'f HashMap<PathBuf, SourceFile>,
     resolver: &'a R,
-    workspace: &'a WorkspaceMap,
+    workspace: &'a IndexedWorkspaceMap,
     remapper: &'a FrozenPathRemapper,
-    seen: HashSet<(PathBuf, Vec<String>)>,
+    seen: FxHashSet<(PathBuf, Vec<String>)>,
     targets: &'a mut Targets<'f>,
-    indexes: &'a mut HashMap<&'f Path, Rc<ExportIndex<'f>>>,
-    read: &'a mut HashMap<PathBuf, HashSet<String>>,
+    tails: &'a OnceCell<ModuleTails<'f>>,
+    indexes: &'a mut FxHashMap<&'f Path, Rc<ExportIndex<'f>>>,
+    read: &'a mut FxHashMap<PathBuf, FxHashSet<String>>,
 }
 
 impl<'f, R: ImportResolverFacade> ReadSearch<'_, 'f, R> {
@@ -107,24 +116,24 @@ impl<'f, R: ImportResolverFacade> ReadSearch<'_, 'f, R> {
         if path.is_empty() || path.len() > MAX_PATH {
             return;
         }
-        let resolve = || {
-            resolve_export_source(
-                source,
-                from,
-                self.resolver,
-                self.workspace,
-                self.remapper,
-                WorkspaceLoadKind::from(kind),
-            )
-        };
-        let target = self
-            .targets
-            .entry((from, source, kind))
-            .or_insert_with(resolve)
-            .clone();
-        if let Some(target) = target {
-            self.read_name(&target, path);
+        let key = (from, source, kind);
+        let known = self.targets.get(&key).cloned();
+        let targets = known.unwrap_or_else(|| self.resolve(from, source, kind));
+        self.targets.insert(key, Rc::clone(&targets));
+        for target in targets.iter() {
+            self.read_name(target, path);
         }
+    }
+
+    fn resolve(&self, from: &Path, source: &str, kind: ImportKind) -> Rc<[PathBuf]> {
+        let (resolver, workspace) = (self.resolver, self.workspace);
+        let load = WorkspaceLoadKind::from(kind);
+        let target = resolve_export_source(source, from, resolver, workspace, self.remapper, load);
+        if target.is_none() && names_a_missing_file(source, from, load, resolver, workspace) {
+            let tails = self.tails.get_or_init(|| ModuleTails::new(self.files));
+            return tails.matching(source, from).into();
+        }
+        target.into_iter().collect()
     }
 
     /// Follows the re-export behind `export`, with `rest` read from its value.

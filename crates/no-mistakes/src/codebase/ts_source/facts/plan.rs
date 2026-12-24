@@ -56,6 +56,8 @@ pub struct TsFactPlan {
     pub rsc_environment: bool,
     pub trpc_router: bool,
     pub trpc_calls: bool,
+    /// What a Playwright spec can open through the code it uses.
+    pub playwright_navigation: bool,
 }
 
 impl TsFactPlan {
@@ -98,6 +100,7 @@ impl TsFactPlan {
         self.rsc_environment |= other.rsc_environment;
         self.trpc_router |= other.trpc_router;
         self.trpc_calls |= other.trpc_calls;
+        self.playwright_navigation |= other.playwright_navigation;
     }
 
     pub(crate) fn needs_value_flow(self) -> bool {
@@ -153,3 +156,7 @@ impl TsFactPlan {
 }
 
 include!("plan_covers.rs");
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "plan_tests.rs"]
+mod tests;

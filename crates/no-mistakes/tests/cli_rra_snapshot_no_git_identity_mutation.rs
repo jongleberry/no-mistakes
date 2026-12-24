@@ -108,6 +108,16 @@ fn no_git_identity_mutation_json_matches_snapshot() {
                 empty.clone(),
             ),
             (
+                "shell_commands",
+                rules_path(RULE, "fixture/cases", "shell-commands"),
+                empty.clone(),
+            ),
+            (
+                "shell_text",
+                rules_path(RULE, "fixture/cases", "shell-text"),
+                empty.clone(),
+            ),
+            (
                 "shebang_deploy",
                 rules_path(RULE, "fixture/cases", "shebang-deploy"),
                 empty.clone(),

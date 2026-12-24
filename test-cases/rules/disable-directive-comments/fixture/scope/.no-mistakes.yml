@@ -1,0 +1,11 @@
+version: 2
+reportUnusedDisableDirectives: report
+projects:
+  web:
+    root: web
+rules:
+  - rule: complexity
+    projects: [web]
+    include: ["web/src/**"]
+    exclude: ["web/src/generated/**"]
+    options: { max: 1 }

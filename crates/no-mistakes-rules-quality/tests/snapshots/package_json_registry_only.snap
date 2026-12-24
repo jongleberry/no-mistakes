@@ -16,21 +16,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "package.json: \"a\": \"file:../a\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "a"
         },
         {
           "file": "package.json",
           "line": 1,
           "message": "package.json: \"b\": \"link:../b\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "b"
         },
         {
           "file": "package.json",
           "line": 1,
           "message": "package.json: \"c\": \"git+https://github.com/x/y\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "c"
         }
       ],
       "skills": [
@@ -155,28 +158,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "package.json: \"top-file\": \"file:../vendor/top-file\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "top-file"
         },
         {
           "file": "package.json",
           "line": 1,
           "message": "package.json: \"top-git\": \"github:example/top-git\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "top-git"
         },
         {
           "file": "package.json",
           "line": 1,
           "message": "package.json: \"ws-link\": \"link:../local-util\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "ws-link"
         },
         {
           "file": "package.json",
           "line": 1,
           "message": "package.json: \"ws-url\": \"https://example.invalid/pkg.tgz\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "ws-url"
         }
       ],
       "skills": [
@@ -252,7 +259,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "package.json: \"my-lib\": \"file:../my-lib\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{\"dependencies\": {\"my-lib\": \"file:../my-lib\", \"other\": \"^1.0.0\"}}"
+          "sourceLine": "{\"dependencies\": {\"my-lib\": \"file:../my-lib\", \"other\": \"^1.0.0\"}}",
+          "target": "my-lib"
         }
       ],
       "skills": [
@@ -280,7 +288,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "package.json: \"my-lib\": \"file:../my-lib\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{\"dependencies\": {\"my-lib\": \"file:../my-lib\"}}"
+          "sourceLine": "{\"dependencies\": {\"my-lib\": \"file:../my-lib\"}}",
+          "target": "my-lib"
         }
       ],
       "skills": [
@@ -308,7 +317,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "pnpm-lock.yaml: package \"is-buffer@1.1.6\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "---"
+          "sourceLine": "---",
+          "target": "is-buffer@1.1.6"
         }
       ],
       "skills": [
@@ -495,42 +505,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "pnpm-lock.yaml: package \"bad-codeload@https://codeload.github.com/acme/bad-codeload/tar.gz/abcdef\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "lockfileVersion: '9.0'"
+          "sourceLine": "lockfileVersion: '9.0'",
+          "target": "bad-codeload@https://codeload.github.com/acme/bad-codeload/tar.gz/abcdef"
         },
         {
           "file": "pnpm-lock.yaml",
           "line": 1,
           "message": "pnpm-lock.yaml: package \"bad-directory@1.0.0\" has a non-registry resolution (directory) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "lockfileVersion: '9.0'"
+          "sourceLine": "lockfileVersion: '9.0'",
+          "target": "bad-directory@1.0.0"
         },
         {
           "file": "pnpm-lock.yaml",
           "line": 1,
           "message": "pnpm-lock.yaml: package \"bad-file@file:vendor/bad-file.tgz\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "lockfileVersion: '9.0'"
+          "sourceLine": "lockfileVersion: '9.0'",
+          "target": "bad-file@file:vendor/bad-file.tgz"
         },
         {
           "file": "pnpm-lock.yaml",
           "line": 1,
           "message": "pnpm-lock.yaml: package \"bad-gitlab@https://gitlab.com/acme/bad-gitlab/-/archive/main/bad-gitlab-main.tar.gz\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "lockfileVersion: '9.0'"
+          "sourceLine": "lockfileVersion: '9.0'",
+          "target": "bad-gitlab@https://gitlab.com/acme/bad-gitlab/-/archive/main/bad-gitlab-main.tar.gz"
         },
         {
           "file": "pnpm-lock.yaml",
           "line": 1,
           "message": "pnpm-lock.yaml: package \"bad-host@1.0.0\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "lockfileVersion: '9.0'"
+          "sourceLine": "lockfileVersion: '9.0'",
+          "target": "bad-host@1.0.0"
         },
         {
           "file": "pnpm-lock.yaml",
           "line": 1,
           "message": "pnpm-lock.yaml: package \"bad-relative@1.0.0\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "lockfileVersion: '9.0'"
+          "sourceLine": "lockfileVersion: '9.0'",
+          "target": "bad-relative@1.0.0"
         }
       ],
       "skills": [
@@ -558,7 +574,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "pnpm-lock.yaml: package \"my-pkg@1.0.0\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "lockfileVersion: '9.0'"
+          "sourceLine": "lockfileVersion: '9.0'",
+          "target": "my-pkg@1.0.0"
         }
       ],
       "skills": [
@@ -638,7 +655,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "pnpm-lock.yaml: package \"config-plugin@1.0.0\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "---"
+          "sourceLine": "---",
+          "target": "config-plugin@1.0.0"
         }
       ],
       "skills": [
@@ -666,7 +684,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "pnpm-lock.yaml: package \"config-plugin@1.0.0\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "---"
+          "sourceLine": "---",
+          "target": "config-plugin@1.0.0"
         }
       ],
       "skills": [
@@ -694,7 +713,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "pnpm-lock.yaml: package \"github.com/org/repo\" has a non-registry resolution (repo) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "---"
+          "sourceLine": "---",
+          "target": "github.com/org/repo"
         }
       ],
       "skills": [
@@ -722,7 +742,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "packages/a/package.json: \"bad\": \"file:../bad\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{\"dependencies\": {\"bad\": \"file:../bad\"}}"
+          "sourceLine": "{\"dependencies\": {\"bad\": \"file:../bad\"}}",
+          "target": "bad"
         }
       ],
       "skills": [

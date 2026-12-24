@@ -1,0 +1,36 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "unique-exports": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "label",
+          "file": "src/b.ts",
+          "line": 2,
+          "message": "value export `label` is already exported from src/a.tsx:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const label = \"a string is not a comment\";"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/a.tsx",
+          "line": 4,
+          "message": "directive for `unique-exports` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export const own = 1; // no-mistakes-disable-line unique-exports: no other file has it",
+          "target": "unique-exports"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

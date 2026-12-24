@@ -155,6 +155,44 @@ fn queue_shared_test_scope_respects_include_tests_in_prepared_reports() {
 }
 
 #[test]
+fn queue_policies_run_without_globs_in_both_check_reports() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check");
+    for (directory, kinds, advisories) in [
+        (
+            "queue-standalone-options",
+            vec!["missing-job-option", "single-flight-ordering"],
+            0,
+        ),
+        (
+            "queue-standalone-policies",
+            vec!["unbounded-job-retention"],
+            2,
+        ),
+    ] {
+        let root = fixtures.join(directory);
+        let standalone = standalone_check_result(&root);
+        let mut found: Vec<_> = standalone["queues"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["kind"].as_str().unwrap())
+            .collect();
+        found.sort_unstable();
+        found.dedup();
+        assert_eq!(found, kinds, "{standalone}");
+        assert_eq!(
+            standalone["advisories"].as_array().unwrap().len(),
+            advisories,
+            "{standalone}"
+        );
+        let prepared = analyze_project_check_result(&root);
+        for channel in ["queues", "advisories", "warnings"] {
+            assert_eq!(prepared[channel], standalone[channel], "{directory}");
+        }
+    }
+}
+
+#[test]
 fn queue_retention_call_site_warnings_match_in_prepared_reports() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/check/queue-retention-call-site");

@@ -112,6 +112,8 @@ fn jest_project_entries_select_the_tests_jest_would_run() {
             None,
             "packages/a/src/login.js",
         ),
+        ("nested-projects-under-root", None, "examples/a/sum.js"),
+        ("missing-root-dir-token", None, "packages/a/sum.js"),
     ]
     .map(|(case, config, changed)| plan(case, config, changed))
     .to_vec();

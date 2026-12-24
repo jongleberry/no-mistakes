@@ -12,6 +12,10 @@ Queue facts are extracted only when `queuePattern`, `factorySpecifier`, and `fac
 
 A queue definition counts when a file matching `queuePattern` calls `factoryFunction` from `factorySpecifier` with a string-literal queue name. An enqueue counts when `<binding>.add("job", ...)` or `addBulk([{ name: "job" }, ...])` names that queue and the job is a string literal. A worker counts when `new Worker("queue-name", ...)` uses that same literal name and the file has a namespace import whose last path segment starts with `processors`. A job becomes edges only when that `(queue, job)` pair appears in both an enqueue and a worker. An enqueue with no worker, a worker with no enqueue, or a dynamic job or queue name produces no dashboard edge.
 
+The `projects.<name>.queues.enqueues` and `workers` globs apply to these edges
+too: the caller must be in `enqueues` and the worker registration in `workers`.
+See [File scope](../docs/configuration/queues.md#file-scope).
+
 ## Options and defaults
 
 Every field defaults to an empty string. Unknown option keys fail configuration validation. Keys such as `entrypoint` and `tsconfig` are not options of this rule.

@@ -2,6 +2,44 @@
 
 ## Breaking
 
+### Queue globs now limit TypeScript producers and workers
+
+`projects.<name>.queues.enqueues` and `workers` had no effect on BullMQ
+producers and workers in TypeScript and JavaScript. They now do, as they were
+documented to. For files outside the globs, `queues check` and `check` report
+fewer findings, `queues edges` and `queues related` print fewer edges, and the
+`queues` report lists fewer producers and workers. The TypeScript queue edges of
+`tests plan`, `dependents` and `dependencies`, which the
+`queue-dashboard-reachability` rule configures, follow the globs too, so
+`tests plan` can select fewer tests. A saved baseline can have entries that are
+now stale.
+
+```yaml
+version: 2
+projects:
+  jobs:
+    type: server
+    root: services
+    queues:
+      enqueues: ["src/**"]
+      workers: ["src/**"]
+```
+
+With this configuration, `services/scripts/backfill.ts` is outside `enqueues`.
+An `unmatched-producer` finding in it and its queue edges disappear, and a
+change to the worker of its job no longer selects the tests of the script
+through the queue.
+
+The globs of all projects form one set per side, so a glob that only names
+another language's files, such as `**/tasks.py`, now leaves out every
+TypeScript file on that side.
+
+When you upgrade: to keep the old behavior, remove the `enqueues` and
+`workers` keys, or widen them to cover the files (`["**"]` under a project
+rooted at `.`). A list of `[]` switches its side off. To prune stale baseline
+entries, run `check --write-baseline` and review the change. See
+[File scope](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/queues.md#file-scope).
+
 ### Rule entries that never run and invalid options stop the run
 
 Commands that read the configuration now exit 2 where they exited 0 or 1. The

@@ -261,6 +261,26 @@
       ]
     },
     {
+      "file": "docs.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": [
+        {
+          "targets": [
+            {
+              "calleeNamePatterns": [
+                "/^enqueue[A-Z].*/",
+                "/^sendSms$/"
+              ],
+              "sourceSpecifierPatterns": [
+                "@app/jobs"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "file": "retained-invalid.ts",
       "findings": [
         {

@@ -1,52 +1,112 @@
-use crate::codebase::test_discovery::{self, TestRunner};
-use crate::codebase::ts_source::relative_slash_path;
+use crate::codebase::test_discovery::{self, NamedProjects, RunnerProjects, TestRunner};
+use crate::codebase::ts_source::{relative_slash_path, VisiblePathSnapshot};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+pub(super) struct TestTarget<'a> {
+    runner: TestRunner,
+    names: &'a [String],
+    allow_fallback: bool,
+    projects: Arc<NamedProjects>,
+}
+
+/// Loads the projects of every runner that an entry of this rule names.
+pub(in crate::codebase::rules) fn runner_projects(
+    root: &Path,
+    config: &NoMistakesConfig,
+    visible: &[PathBuf],
+) -> RunnerProjects {
+    let mut loaded = RunnerProjects::default();
+    for rule in config.rule_applications(super::RULE_ID) {
+        for (runner, _, _) in selected_runners(rule) {
+            let slot = match runner {
+                TestRunner::Vitest => &mut loaded.vitest,
+                _ => &mut loaded.playwright,
+            };
+            slot.get_or_insert_with(|| Arc::new(NamedProjects::load(root, config, runner, visible)));
+        }
+    }
+    loaded
+}
+
+pub(super) fn load<'a>(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &'a RuleDef,
+    snapshot: &VisiblePathSnapshot,
+) -> Vec<TestTarget<'a>> {
+    selected_runners(rule)
+        .map(|(runner, _, names)| TestTarget {
+            runner,
+            names,
+            allow_fallback: names.iter().any(|name| configured(config, runner, name)),
+            projects: prepared(config, runner).cloned().unwrap_or_else(|| {
+                let visible = snapshot.paths_for(root);
+                Arc::new(NamedProjects::load(root, config, runner, &visible))
+            }),
+        })
+        .collect()
+}
 
 pub(super) fn selected_match(
     root: &Path,
     config: &NoMistakesConfig,
-    rule: &RuleDef,
+    targets: &[TestTarget<'_>],
     path: &Path,
 ) -> bool {
     let rel = relative_slash_path(root, path);
-    runner_match(
-        root,
-        config,
-        TestRunner::Vitest,
-        &rule.tests.vitest,
-        path,
-        &rel,
-        rule.tests
-            .vitest
-            .iter()
-            .any(|name| config.tests.vitest.projects.contains_key(name)),
-    ) || runner_match(
-        root,
-        config,
-        TestRunner::Playwright,
-        &rule.tests.playwright,
-        path,
-        &rel,
-        rule.tests
-            .playwright
-            .iter()
-            .any(|name| config.tests.playwright.projects.contains_key(name)),
-    )
+    targets.iter().any(|target| {
+        let fallback =
+            target.allow_fallback && test_discovery::fallback_runner_match(target.runner, &rel);
+        target
+            .projects
+            .is_match(config, target.names, path, &rel, fallback)
+    })
 }
 
-fn runner_match(
-    root: &Path,
+/// Named projects that select no file, because no configuration declares them.
+pub(in crate::codebase::rules) fn unknown_projects(
     config: &NoMistakesConfig,
-    runner: TestRunner,
-    names: &[String],
-    path: &Path,
-    rel: &str,
-    allow_fallback: bool,
-) -> bool {
-    if names.is_empty() {
-        return false;
+    rule: &RuleDef,
+) -> Vec<(&'static str, usize, String)> {
+    let mut unknown = Vec::new();
+    for (runner, key, names) in selected_runners(rule) {
+        let projects = prepared(config, runner);
+        for (index, name) in names.iter().enumerate() {
+            if !configured(config, runner, name)
+                && !projects.is_some_and(|projects| projects.contains(name))
+            {
+                unknown.push((key, index, name.clone()));
+            }
+        }
     }
-    let fallback = allow_fallback && test_discovery::fallback_runner_match(runner, rel);
-    test_discovery::named_project_match(root, config, runner, names, path, rel, fallback)
+    unknown
+}
+
+fn prepared(config: &NoMistakesConfig, runner: TestRunner) -> Option<&Arc<NamedProjects>> {
+    match runner {
+        TestRunner::Vitest => config.runner_projects.vitest.as_ref(),
+        _ => config.runner_projects.playwright.as_ref(),
+    }
+}
+
+fn selected_runners(rule: &RuleDef) -> impl Iterator<Item = (TestRunner, &'static str, &[String])> {
+    [
+        (TestRunner::Vitest, "vitest", rule.tests.vitest.as_slice()),
+        (
+            TestRunner::Playwright,
+            "playwright",
+            rule.tests.playwright.as_slice(),
+        ),
+    ]
+    .into_iter()
+    .filter(|(_, _, names)| !names.is_empty())
+}
+
+fn configured(config: &NoMistakesConfig, runner: TestRunner, name: &str) -> bool {
+    match runner {
+        TestRunner::Vitest => config.tests.vitest.projects.contains_key(name),
+        _ => config.tests.playwright.projects.contains_key(name),
+    }
 }

@@ -16,7 +16,7 @@ mod types;
 
 use dispatch::{
     graph_direction, is_artifact_report, is_command_report, is_playwright_report,
-    is_project_report, is_symbols_report,
+    is_project_report, is_queue_report, is_react_report, is_symbols_report,
 };
 use options::{flow_options, import_usages_options, symbols_options};
 use types::{

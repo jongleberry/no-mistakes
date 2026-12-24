@@ -1,0 +1,20 @@
+lockfileVersion: '9.0'
+packages:
+  '@acme/github-packages@1.0.0':
+    resolution: {integrity: sha512-aaaa, tarball: https://npm.pkg.github.com/download/@acme/github-packages/1.0.0/abcdef}
+  '@acme/private-scoped@1.0.0':
+    resolution: {integrity: sha512-aaaa, tarball: https://registry.example.com/@acme/private-scoped/-/private-scoped-1.0.0.tgz}
+  private-registry@1.0.0:
+    resolution: {integrity: sha512-aaaa, tarball: https://registry.example.com/private-registry/-/private-registry-1.0.0.tgz}
+  bad-codeload@https://codeload.github.com/acme/bad-codeload/tar.gz/abcdef:
+    resolution: {tarball: https://codeload.github.com/acme/bad-codeload/tar.gz/abcdef}
+  bad-directory@1.0.0:
+    resolution: {directory: vendor/bad-directory, tarball: https://registry.example.com/bad-directory/-/bad-directory-1.0.0.tgz}
+  bad-file@file:vendor/bad-file.tgz:
+    resolution: {integrity: sha512-aaaa, tarball: file:vendor/bad-file.tgz}
+  bad-gitlab@https://gitlab.com/acme/bad-gitlab/-/archive/main/bad-gitlab-main.tar.gz:
+    resolution: {tarball: https://gitlab.com/acme/bad-gitlab/-/archive/main/bad-gitlab-main.tar.gz}
+  bad-host@1.0.0:
+    resolution: {integrity: sha512-aaaa, tarball: https://files.example.com/bad-host-1.0.0.tgz}
+  bad-relative@1.0.0:
+    resolution: {integrity: sha512-aaaa, tarball: vendor/bad-relative/-/bad-relative-1.0.0.tgz}

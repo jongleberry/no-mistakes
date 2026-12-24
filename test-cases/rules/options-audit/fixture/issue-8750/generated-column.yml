@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-generated-column-predicates
+    scope: repository
+    options:
+      executorNames: []
+      schemaCatalogPath: schema.json
+      extraGeneratedColumns: [{ table: orders, column: total, sourceColumn: amount, source: amount }]

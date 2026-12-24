@@ -23,6 +23,8 @@ pub(crate) struct ScopeScan {
     pub(crate) opaque: Vec<String>,
     /// Path and text of every tracked file the scan read.
     pub(crate) files: Vec<(String, Arc<str>)>,
+    /// The script being read runs in a shell where `\` escapes no quote.
+    pub(crate) literal_backslash: bool,
 }
 
 impl ScopeScan {

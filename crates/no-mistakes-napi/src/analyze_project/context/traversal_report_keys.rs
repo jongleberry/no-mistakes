@@ -14,7 +14,7 @@ pub(super) fn traversal_report_keys(
         if matches!(request.report_type.as_str(), "queueEdges" | "queueRelated") {
             queue.insert(canonical_filter_key(&parsed.filters)?);
         } else {
-            server.insert(canonical_filter_key(&server_filters(&request.report_type, &parsed))?);
+            server.insert(canonical_filter_key(&parsed.filters)?);
         }
     }
     Ok((queue, server))

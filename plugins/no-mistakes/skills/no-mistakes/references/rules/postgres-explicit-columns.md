@@ -32,6 +32,7 @@ relation is wider than `maxColumns`, or when it is named in `relations`.
 ```yaml
 rules:
   - rule: postgres-explicit-columns
+    scope: repository
     options:
       include: ["src/**/*.ts", "queries/**/*.sql"]
       exclude: ["**/*.test.ts"]

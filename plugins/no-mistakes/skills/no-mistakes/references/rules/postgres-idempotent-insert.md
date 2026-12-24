@@ -255,10 +255,13 @@ from the statements of the selected files. Keep query files out of
 | --- | --- |
 | `ALTER TABLE t ALTER COLUMN c SET STATISTICS`, `SET STORAGE`, `SET COMPRESSION`, `SET (...)`, `RESET (...)` | none |
 | `ALTER SEQUENCE`, `ALTER TYPE`, `ALTER DOMAIN` | none |
-| `DROP EXTENSION ... CASCADE` | none |
+| `DROP EXTENSION ... CASCADE`, `DROP FUNCTION ... CASCADE` | none |
 | `DROP SCHEMA s CASCADE` | tables in `s` and tables that inherit from them |
 | `ALTER TABLE t` with another `ADD`, `ALTER`, `CLUSTER`, `DROP`, `RESET` or `SET` action | `t`, its partitions and tables that inherit from it |
 | Anything else, or a table the replay does not know | all |
+
+A table made later with `LIKE`, `INHERITS`, `PARTITION OF` or `ATTACH PARTITION`
+is as proven as the table it comes from, and the finding names the same statement.
 
 A `CREATE TEMP TABLE` hides the catalog table of the same name for unqualified
 or `pg_temp.` inserts later in the same SQL file, until `DROP TABLE` or
@@ -351,6 +354,13 @@ calls inside a subquery are not reported as volatile. Keep the current value wit
 `COALESCE(t.col, ...)`, or take the value from `EXCLUDED`. This applies to
 `CASE` branches and conditions and to updates guarded by `WHERE` too, so
 suppress the line when the guard makes the replay safe.
+
+Of the volatile fallbacks, only a bare call passes both checks, as in
+`COALESCE(t.seen, now())`. A compound one, as in
+`COALESCE(t.seen, now() + interval '1 day')`, passes
+`checkVolatility`, but `checkConvergence`, which is on by default, still reports
+it, as it does a parameter there. Insert the value and fall back to it with
+`COALESCE(t.seen, EXCLUDED.seen)`.
 
 ## Analysis
 

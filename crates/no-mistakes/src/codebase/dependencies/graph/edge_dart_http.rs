@@ -24,7 +24,7 @@ fn collect_dart_http_call_edges(
     dart_files
         .par_iter()
         .flat_map(|caller| {
-            let Ok(source) = sources.read_path(caller) else {
+            let Ok(source) = sources.read_source_path(caller) else {
                 return Vec::new();
             };
             let calls: Vec<_> = crate::codebase::lang_frontends::extract_http_call_facts(&source)

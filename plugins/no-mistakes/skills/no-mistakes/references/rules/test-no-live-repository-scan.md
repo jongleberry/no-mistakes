@@ -1353,6 +1353,13 @@ rules:
 The common `include` and `exclude` filters narrow which files may carry a
 finding; they do not remove traversal roots.
 
+In C# (`language: csharp`), `Directory`, `DirectoryInfo` and `Path` mean the
+`System.IO` types also without a `using`. A type or `using` alias of that name in
+the file wins everywhere, and a property, field, parameter or local wins inside
+the type or block that declares it. A member inherited from a base class is not
+seen: write its use as `this.Directory`, or suppress the line. Swift files are
+read when they import `Foundation` or `XCTest`.
+
 ## Valid example
 
 ```ts

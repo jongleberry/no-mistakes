@@ -1,7 +1,8 @@
 use super::super::{function_returns, root_spreads};
-use super::{calls, objects, obscure_deadlines, read, Ctx, Options, ProjectList, Scope, Want};
+use super::{calls, objects, read, Ctx, Options, ProjectList, Scope, Want};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use crate::integration_tests::test_config::vitest::Extends;
+use crate::integration_tests::test_config::{deadlines, vitest::Extends};
+use crate::integration_tests::types::DeadlineUnknownReason;
 use anyhow::Result;
 use oxc_ast::ast::{CallExpression, Expression, ObjectExpression};
 use oxc_span::{GetSpan, Span};
@@ -127,6 +128,29 @@ pub(super) fn read_object(
     Ok(config)
 }
 
+/// A preset such as `createConfig({ environment: 'jsdom' })` can return any config.
+/// It stays a project that every test below it can belong to, but none is proven to.
+pub(super) fn possible(
+    unread: Config,
+    input: &ObjectExpression<'_>,
+    scope: Scope<'_, '_>,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<Config> {
+    let lenient = Scope {
+        lenient: true,
+        ..scope
+    };
+    let mut config = read_object(input, lenient, ctx)?;
+    config.read = true;
+    config.partial = true;
+    config.gap = unread.gap;
+    config.options.incomplete_projects = true;
+    config.options.unread_include = true;
+    config.options.unread_root = true;
+    obscure_deadlines(&mut config.options, input.span, ctx);
+    Ok(config)
+}
+
 pub(super) fn read_merge(
     call: &CallExpression<'_>,
     direct: bool,
@@ -161,4 +185,9 @@ pub(super) fn read_merge(
 
 pub(super) fn is_boolean(value: &Expression<'_>) -> bool {
     matches!(unwrap_ts_wrappers(value), Expression::BooleanLiteral(_))
+}
+
+pub(super) fn obscure_deadlines(options: &mut Options, span: Span, ctx: &Ctx<'_, '_>) {
+    let reason = DeadlineUnknownReason::UnsupportedConfigCall;
+    deadlines::obscure(&mut options.deadlines, ctx.path, span, reason, true);
 }

@@ -42,3 +42,10 @@ fn every_vitest_config_root_json_matches_snapshot() {
 fn every_consumer_of_an_unread_vitest_config_json_matches_snapshot() {
     assert_forms("vitest_config_owners", "vitest-config-owners");
 }
+
+/// Presets stay projects that are not proven. A field that selects no tests, such as
+/// `retry` or `env`, and Node's own names never make a config `incomplete`.
+#[test]
+fn every_ordinary_vitest_config_json_matches_snapshot() {
+    assert_forms("vitest_config_ordinary", "vitest-config-ordinary");
+}

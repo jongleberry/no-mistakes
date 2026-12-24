@@ -7,6 +7,7 @@ use std::path::PathBuf;
 const FORMS: &str = "vitest-config-forms";
 const ROOTS: &str = "vitest-config-roots";
 const OWNERS: &str = "vitest-config-owners";
+const ORDINARY: &str = "vitest-config-ordinary";
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -100,6 +101,36 @@ fn an_unread_vitest_config_plans_each_test_once() {
         }
     }
     insta::assert_snapshot!("vitest_config_owners_plan", text);
+}
+
+/// `main/<form>.txt` holds what 0.116.0 reported for the form. Every test planned
+/// there stays planned, with the same arguments when it had a `--config`.
+#[test]
+fn an_ordinary_vitest_config_keeps_the_tests_planned_before() {
+    let mut text = String::new();
+    for form in forms(ORDINARY) {
+        writeln!(text, "## {form}").unwrap();
+        let saved = fixture(ORDINARY).join(format!("main/{form}.txt"));
+        let saved = std::fs::read_to_string(saved).unwrap();
+        for changed in [
+            "src/price.ts",
+            "lib/money.ts",
+            "packages/web/src/cart.ts",
+            "vitest.setup.ts",
+        ] {
+            let described = describe(ORDINARY, &form, changed);
+            let (_, before) = saved.split_once(&format!("\n{changed}: ")).unwrap();
+            let planned = before.lines().skip(1);
+            for args in planned
+                .take_while(|line| line.starts_with("  "))
+                .filter(|line| line.ends_with(".test.ts"))
+            {
+                assert!(described.contains(args.trim()), "{form}: {changed}: {args}");
+            }
+            text.push_str(&described);
+        }
+    }
+    insta::assert_snapshot!("vitest_config_ordinary_plan", text);
 }
 
 #[test]

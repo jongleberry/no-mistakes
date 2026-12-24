@@ -1,0 +1,259 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_vitest_config_forms.rs
+expression: text
+---
+## callback-env-file
+src/price.ts: fallback=true
+  --config vitest.callback-env-file.config.ts lib/money.test.ts
+  --config vitest.callback-env-file.config.ts packages/api/src/order.test.ts
+  --config vitest.callback-env-file.config.ts packages/icons/src/icon.test.ts
+  --config vitest.callback-env-file.config.ts packages/web/src/cart.test.ts
+  --config vitest.callback-env-file.config.ts src/price.test.ts
+  test-config-fallback vitest.callback-env-file.config.ts:11
+  vitest-setup-dynamic vitest.callback-env-file.config.ts:11
+lib/money.ts: fallback=true
+  --config vitest.callback-env-file.config.ts lib/money.test.ts
+  --config vitest.callback-env-file.config.ts packages/api/src/order.test.ts
+  --config vitest.callback-env-file.config.ts packages/icons/src/icon.test.ts
+  --config vitest.callback-env-file.config.ts packages/web/src/cart.test.ts
+  --config vitest.callback-env-file.config.ts src/price.test.ts
+  test-config-fallback vitest.callback-env-file.config.ts:11
+  vitest-setup-dynamic vitest.callback-env-file.config.ts:11
+packages/web/src/cart.ts: fallback=true
+  --config vitest.callback-env-file.config.ts lib/money.test.ts
+  --config vitest.callback-env-file.config.ts packages/api/src/order.test.ts
+  --config vitest.callback-env-file.config.ts packages/icons/src/icon.test.ts
+  --config vitest.callback-env-file.config.ts packages/web/src/cart.test.ts
+  --config vitest.callback-env-file.config.ts src/price.test.ts
+  test-config-fallback vitest.callback-env-file.config.ts:11
+  vitest-setup-dynamic vitest.callback-env-file.config.ts:11
+vitest.setup.ts: fallback=true
+  --config vitest.callback-env-file.config.ts lib/money.test.ts
+  --config vitest.callback-env-file.config.ts packages/api/src/order.test.ts
+  --config vitest.callback-env-file.config.ts packages/icons/src/icon.test.ts
+  --config vitest.callback-env-file.config.ts packages/web/src/cart.test.ts
+  --config vitest.callback-env-file.config.ts src/price.test.ts
+  test-config-fallback vitest.callback-env-file.config.ts:11
+  vitest-setup-dynamic vitest.callback-env-file.config.ts:11
+## callback-projects-env
+src/price.ts: fallback=false
+  --config vitest.callback-projects-env.config.ts --project unit src/price.test.ts
+lib/money.ts: fallback=false
+  --config vitest.callback-projects-env.config.ts --project unit lib/money.test.ts
+packages/web/src/cart.ts: fallback=false
+  --config vitest.callback-projects-env.config.ts --project unit packages/web/src/cart.test.ts
+vitest.setup.ts: fallback=false
+## callback-projects-named
+src/price.ts: fallback=false
+  --config vitest.callback-projects-named.config.ts --project unit src/price.test.ts
+lib/money.ts: fallback=false
+  --config vitest.callback-projects-named.config.ts --project lib lib/money.test.ts
+packages/web/src/cart.ts: fallback=false
+  --config vitest.callback-projects-named.config.ts --project web packages/web/src/cart.test.ts
+vitest.setup.ts: fallback=false
+## env-data-dir
+src/price.ts: fallback=false
+  --config vitest.env-data-dir.config.ts src/price.test.ts
+lib/money.ts: fallback=false
+  --config vitest.env-data-dir.config.ts lib/money.test.ts
+packages/web/src/cart.ts: fallback=false
+  --config vitest.env-data-dir.config.ts packages/web/src/cart.test.ts
+vitest.setup.ts: fallback=false
+## env-dotenv
+src/price.ts: fallback=true
+  --config vitest.env-dotenv.config.ts lib/money.test.ts
+  --config vitest.env-dotenv.config.ts packages/api/src/order.test.ts
+  --config vitest.env-dotenv.config.ts packages/icons/src/icon.test.ts
+  --config vitest.env-dotenv.config.ts packages/web/src/cart.test.ts
+  --config vitest.env-dotenv.config.ts src/price.test.ts
+  test-config-fallback vitest.env-dotenv.config.ts:10
+  vitest-setup-dynamic vitest.env-dotenv.config.ts:10
+lib/money.ts: fallback=true
+  --config vitest.env-dotenv.config.ts lib/money.test.ts
+  --config vitest.env-dotenv.config.ts packages/api/src/order.test.ts
+  --config vitest.env-dotenv.config.ts packages/icons/src/icon.test.ts
+  --config vitest.env-dotenv.config.ts packages/web/src/cart.test.ts
+  --config vitest.env-dotenv.config.ts src/price.test.ts
+  test-config-fallback vitest.env-dotenv.config.ts:10
+  vitest-setup-dynamic vitest.env-dotenv.config.ts:10
+packages/web/src/cart.ts: fallback=true
+  --config vitest.env-dotenv.config.ts lib/money.test.ts
+  --config vitest.env-dotenv.config.ts packages/api/src/order.test.ts
+  --config vitest.env-dotenv.config.ts packages/icons/src/icon.test.ts
+  --config vitest.env-dotenv.config.ts packages/web/src/cart.test.ts
+  --config vitest.env-dotenv.config.ts src/price.test.ts
+  test-config-fallback vitest.env-dotenv.config.ts:10
+  vitest-setup-dynamic vitest.env-dotenv.config.ts:10
+vitest.setup.ts: fallback=true
+  --config vitest.env-dotenv.config.ts lib/money.test.ts
+  --config vitest.env-dotenv.config.ts packages/api/src/order.test.ts
+  --config vitest.env-dotenv.config.ts packages/icons/src/icon.test.ts
+  --config vitest.env-dotenv.config.ts packages/web/src/cart.test.ts
+  --config vitest.env-dotenv.config.ts src/price.test.ts
+  test-config-fallback vitest.env-dotenv.config.ts:10
+  vitest-setup-dynamic vitest.env-dotenv.config.ts:10
+## env-local-names
+src/price.ts: fallback=false
+  --config vitest.env-local-names.config.ts src/price.test.ts
+lib/money.ts: fallback=false
+  --config vitest.env-local-names.config.ts lib/money.test.ts
+packages/web/src/cart.ts: fallback=false
+  --config vitest.env-local-names.config.ts packages/web/src/cart.test.ts
+vitest.setup.ts: fallback=false
+  --config vitest.env-local-names.config.ts lib/money.test.ts
+  --config vitest.env-local-names.config.ts packages/api/src/order.test.ts
+  --config vitest.env-local-names.config.ts packages/icons/src/icon.test.ts
+  --config vitest.env-local-names.config.ts packages/web/src/cart.test.ts
+  --config vitest.env-local-names.config.ts src/price.test.ts
+## env-written
+src/price.ts: fallback=false
+  --config vitest.env-written.config.ts --project unit src/price.test.ts
+lib/money.ts: fallback=false
+  --config vitest.env-written.config.ts --project lib lib/money.test.ts
+packages/web/src/cart.ts: fallback=false
+  --config vitest.env-written.config.ts --project lib packages/web/src/cart.test.ts
+vitest.setup.ts: fallback=false
+## preset-configs
+src/price.ts: fallback=true
+  --config vitest.dom.config.ts src/price.test.ts
+  test-config-fallback vitest.dom.config.ts:3
+lib/money.ts: fallback=true
+  --config vitest.dom.config.ts lib/money.test.ts
+  test-config-fallback vitest.dom.config.ts:3
+packages/web/src/cart.ts: fallback=true
+  --config vitest.dom.config.ts packages/web/src/cart.test.ts
+  test-config-fallback vitest.dom.config.ts:3
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.dom.config.ts:3
+## preset-local
+src/price.ts: fallback=true
+  --config vitest.preset-local.config.ts src/price.test.ts
+  test-config-fallback vitest.preset-local.config.ts:3
+lib/money.ts: fallback=true
+  --config vitest.preset-local.config.ts lib/money.test.ts
+  test-config-fallback vitest.preset-local.config.ts:3
+packages/web/src/cart.ts: fallback=true
+  --config vitest.preset-local.config.ts packages/web/src/cart.test.ts
+  test-config-fallback vitest.preset-local.config.ts:3
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.preset-local.config.ts:3
+## preset-merge
+src/price.ts: fallback=true
+  --config vitest.preset-merge.config.ts src/price.test.ts
+  test-config-fallback vitest.preset-merge.config.ts:4
+lib/money.ts: fallback=true
+  --config vitest.preset-merge.config.ts lib/money.test.ts
+  test-config-fallback vitest.preset-merge.config.ts:4
+packages/web/src/cart.ts: fallback=true
+  --config vitest.preset-merge.config.ts packages/web/src/cart.test.ts
+  test-config-fallback vitest.preset-merge.config.ts:4
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.preset-merge.config.ts:4
+## preset-named
+src/price.ts: fallback=true
+  --config vitest.preset-named.config.ts src/price.test.ts
+  test-config-fallback vitest.preset-named.config.ts:5
+lib/money.ts: fallback=true
+  --config vitest.preset-named.config.ts lib/money.test.ts
+  test-config-fallback vitest.preset-named.config.ts:5
+packages/web/src/cart.ts: fallback=true
+  --config vitest.preset-named.config.ts packages/web/src/cart.test.ts
+  test-config-fallback vitest.preset-named.config.ts:5
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.preset-named.config.ts:5
+## preset-plugins
+src/price.ts: fallback=true
+  --config vitest.preset-plugins.config.ts src/price.test.ts
+  test-config-fallback vitest.preset-plugins.config.ts:4
+lib/money.ts: fallback=true
+  --config vitest.preset-plugins.config.ts lib/money.test.ts
+  test-config-fallback vitest.preset-plugins.config.ts:4
+packages/web/src/cart.ts: fallback=true
+  --config vitest.preset-plugins.config.ts packages/web/src/cart.test.ts
+  test-config-fallback vitest.preset-plugins.config.ts:4
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.preset-plugins.config.ts:4
+## preset-projects
+src/price.ts: fallback=true
+  test-config-fallback packages/icons/vitest.config.ts:4
+  test-config-fallback packages/web/vitest.config.ts:3
+  test-config-fallback vitest.preset-projects.config.ts:3
+lib/money.ts: fallback=true
+  test-config-fallback packages/icons/vitest.config.ts:4
+  test-config-fallback packages/web/vitest.config.ts:3
+  test-config-fallback vitest.preset-projects.config.ts:3
+packages/web/src/cart.ts: fallback=true
+  --config vitest.preset-projects.config.ts packages/web/src/cart.test.ts
+  test-config-fallback packages/icons/vitest.config.ts:4
+  test-config-fallback packages/web/vitest.config.ts:3
+  test-config-fallback vitest.preset-projects.config.ts:3
+vitest.setup.ts: fallback=true
+  test-config-fallback packages/icons/vitest.config.ts:4
+  test-config-fallback packages/web/vitest.config.ts:3
+  test-config-fallback vitest.preset-projects.config.ts:3
+## preset-single
+src/price.ts: fallback=true
+  --config vitest.dom.config.ts src/price.test.ts
+  test-config-fallback vitest.dom.config.ts:3
+lib/money.ts: fallback=true
+  --config vitest.dom.config.ts lib/money.test.ts
+  test-config-fallback vitest.dom.config.ts:3
+packages/web/src/cart.ts: fallback=true
+  --config vitest.dom.config.ts packages/web/src/cart.test.ts
+  test-config-fallback vitest.dom.config.ts:3
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.dom.config.ts:3
+## unread-projects-changed
+src/price.ts: fallback=true
+  --config vitest.unread-projects-changed.config.ts --project unit src/price.test.ts
+  test-config-fallback vitest.unread-projects-changed.config.ts:11
+lib/money.ts: fallback=true
+  --config vitest.unread-projects-changed.config.ts --project lib lib/money.test.ts
+  test-config-fallback vitest.unread-projects-changed.config.ts:11
+packages/web/src/cart.ts: fallback=true
+  --config vitest.unread-projects-changed.config.ts --project lib packages/web/src/cart.test.ts
+  test-config-fallback vitest.unread-projects-changed.config.ts:11
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.unread-projects-changed.config.ts:11
+## unread-projects-include
+src/price.ts: fallback=true
+  src/price.test.ts
+  test-config-fallback vitest.unread-projects-include.config.ts:5
+lib/money.ts: fallback=true
+  lib/money.test.ts
+  test-config-fallback vitest.unread-projects-include.config.ts:5
+packages/web/src/cart.ts: fallback=true
+  packages/web/src/cart.test.ts
+  test-config-fallback vitest.unread-projects-include.config.ts:5
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.unread-projects-include.config.ts:5
+## unread-written-include
+src/price.ts: fallback=true
+  --config vitest.unread-written-include.config.ts src/price.test.ts
+  test-config-fallback vitest.unread-written-include.config.ts:14
+lib/money.ts: fallback=true
+  --config vitest.unread-written-include.config.ts lib/money.test.ts
+  test-config-fallback vitest.unread-written-include.config.ts:14
+packages/web/src/cart.ts: fallback=true
+  --config vitest.unread-written-include.config.ts packages/web/src/cart.test.ts
+  test-config-fallback vitest.unread-written-include.config.ts:14
+vitest.setup.ts: fallback=true
+  --config vitest.unread-written-include.config.ts lib/money.test.ts
+  --config vitest.unread-written-include.config.ts packages/api/src/order.test.ts
+  --config vitest.unread-written-include.config.ts packages/icons/src/icon.test.ts
+  --config vitest.unread-written-include.config.ts packages/web/src/cart.test.ts
+  --config vitest.unread-written-include.config.ts src/price.test.ts
+  test-config-fallback vitest.unread-written-include.config.ts:14
+## written-other-fields
+src/price.ts: fallback=false
+  --config vitest.written-other-fields.config.ts src/price.test.ts
+lib/money.ts: fallback=false
+  --config vitest.written-other-fields.config.ts lib/money.test.ts
+packages/web/src/cart.ts: fallback=false
+  --config vitest.written-other-fields.config.ts packages/web/src/cart.test.ts
+vitest.setup.ts: fallback=false
+  --config vitest.written-other-fields.config.ts lib/money.test.ts
+  --config vitest.written-other-fields.config.ts packages/api/src/order.test.ts
+  --config vitest.written-other-fields.config.ts packages/icons/src/icon.test.ts
+  --config vitest.written-other-fields.config.ts packages/web/src/cart.test.ts
+  --config vitest.written-other-fields.config.ts src/price.test.ts

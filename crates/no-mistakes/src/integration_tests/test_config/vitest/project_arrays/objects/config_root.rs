@@ -109,17 +109,19 @@ fn file_url(url: &NewExpression<'_>, ctx: &Ctx<'_, '_>) -> Option<PathBuf> {
     Some(normalize_path(&ctx.path.parent()?.join(target)))
 }
 
+/// The module an import names, without the optional `node:`.
+pub(in super::super) fn node_module(import: &ImportBinding) -> &str {
+    let source = import.source.as_str();
+    source.strip_prefix("node:").unwrap_or(source)
+}
+
 /// The function of Node's `path` or `url` module that a callee names.
 pub(in super::super) fn node_function<'a>(
     callee: &'a Expression<'_>,
     ctx: &'a Ctx<'_, '_>,
 ) -> Option<(&'a str, &'a str)> {
     let module = |import: &'a ImportBinding| {
-        let name = import
-            .source
-            .strip_prefix("node:")
-            .unwrap_or(&import.source);
-        matches!(name, "path" | "url").then_some(name)
+        Some(node_module(import)).filter(|name| matches!(*name, "path" | "url"))
     };
     match callee {
         Expression::Identifier(name) => {

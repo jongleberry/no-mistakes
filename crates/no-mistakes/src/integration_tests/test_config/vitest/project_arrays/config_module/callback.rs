@@ -1,18 +1,17 @@
 //! Reads the config a callback returns. A callback can branch on `mode` and can
 //! change module values first, so only names it leaves alone count as proven.
 use super::{objects, obscure_deadlines, read, shared, Config, Ctx, Scope, Want};
-use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared_project_arrays::ModuleScope;
 use anyhow::Result;
-use objects::spread_keys::{may_set, ROOT_KEYS, TEST_KEYS};
 use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, Expression, FormalParameters, Function,
-    FunctionBody, ObjectExpression, ObjectPropertyKind, Program, Statement,
+    FunctionBody, ObjectExpression, Program, Statement,
 };
 use oxc_span::{GetSpan, Span};
 use std::collections::BTreeSet;
 
 mod effects;
+mod selecting;
 
 /// Names whose value the caller or the callback body decides at runtime.
 #[derive(Clone, Default)]
@@ -33,43 +32,8 @@ impl Unstable {
     }
 
     /// Whether a field that selects tests reads one of these names.
-    pub(super) fn changes<'a>(&self, object: &ObjectExpression<'a>, ctx: &Ctx<'a, '_>) -> bool {
-        !self.0.is_empty() && self.object_changes(object, ROOT_KEYS, ctx)
-    }
-
-    fn object_changes<'a>(
-        &self,
-        object: &ObjectExpression<'a>,
-        keys: &[&str],
-        ctx: &Ctx<'a, '_>,
-    ) -> bool {
-        object.properties.iter().any(|property| match property {
-            ObjectPropertyKind::SpreadProperty(spread) => {
-                may_set(&spread.argument, keys, &ctx.bindings) && self.reads(&spread.argument, ctx)
-            }
-            ObjectPropertyKind::MethodProperty(_) => false,
-            ObjectPropertyKind::ObjectProperty(property)
-                if effects::fields::is_exclude_list(property) =>
-            {
-                false
-            }
-            ObjectPropertyKind::ObjectProperty(property) => {
-                let Some(key) = shared::property_key_name(&property.key) else {
-                    return true;
-                };
-                match unwrap_ts_wrappers(&property.value) {
-                    Expression::ObjectExpression(test) if key == "test" => {
-                        self.object_changes(test, TEST_KEYS, ctx)
-                    }
-                    value => keys.contains(&key.as_str()) && self.reads(value, ctx),
-                }
-            }
-        })
-    }
-
-    fn reads<'a>(&self, value: &Expression<'a>, ctx: &Ctx<'a, '_>) -> bool {
-        let names = effects::mentioned(value, ctx);
-        names.iter().any(|name| self.contains(name))
+    pub(super) fn changes(&self, object: &ObjectExpression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+        !self.0.is_empty() && !self.0.is_disjoint(&selecting::selecting_names(object, ctx))
     }
 }
 

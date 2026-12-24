@@ -334,7 +334,9 @@ projects" with the config and line, and `check` lists the config under
   such as `createBase({ environment: 'jsdom' })`. A function in the repository is
   followed. An object with config fields that is passed to an outside function,
   as in `withPreset({ test: { ... } })`, is read, and is still reported when the
-  call is only a part of the config;
+  call is only a part of the config. An exported config such as
+  `export default createConfig({ environment: 'jsdom' })` stays planned with its
+  `--config`, for every test that Vitest's default `include` matches below it;
 - a callback with more than one `return`, or whose `include`, `exclude`,
   `projects`, `setupFiles`, `globalSetup`, `name` or `root` reads `mode` or
   another parameter;
@@ -348,14 +350,18 @@ projects" with the config and line, and `check` lists the config under
   `fileURLToPath(new URL('./client', import.meta.url))`. `process.cwd()` is not read;
 - a config or array that a later statement may change, such as
   `config.test.include.push(...)`, `delete config.test.exclude` or
-  `tune(config)`. Writes to fields that do
-  not select tests, such as `config.test.reporters`, and `console` calls are fine.
+  `tune(config)`. Writes to fields that do not select tests, such as
+  `config.test.reporters`, and `console` or `JSON` calls are fine. So are
+  statements that only use `process`, `__dirname`, `__filename`, Node's `path` and
+  `url` modules, or a `const` string, number or path, such as
+  `process.env.TZ = 'UTC'` or `dotenv.config({ path: path.resolve(__dirname, '.env') })`.
 
 The parts that were read still apply. When `include` or `root` is not read, a plan
 also keeps every test that Vitest's default `include` matches, so it can be too
 broad but does not lose those tests. Rules and integration suites judge only the
-patterns that were read. A parameter in another field, such
-as `define` or `test.env`, changes nothing. An `exclude` list entry that is not
+patterns that were read. A parameter in another field, such as `define`,
+`test.env` or `test.retry`, changes nothing, also inside an entry of `projects`.
+An `exclude` list entry that is not
 read only keeps the selection broader.
 
 For `tests plan`, a fallback caused by an unresolved runner declaration prints

@@ -11,6 +11,7 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::BTreeSet;
 
+mod constants;
 pub(super) mod fields;
 
 /// Every name an expression reads, through local values and functions too.
@@ -34,7 +35,7 @@ pub(super) fn changed_by_module(program: &Program<'_>, ctx: &Ctx<'_, '_>) -> BTr
             effects.visit_statement(statement);
         }
     }
-    without_primitives(effects.0.names, ctx)
+    without_constants(effects.0.names, ctx)
 }
 
 /// Declared names that a call or an assignment before the `return` can change.
@@ -49,11 +50,11 @@ pub(super) fn changed_names<'a>(body: &FunctionBody<'a>, ctx: &Ctx<'a, '_>) -> B
         }
         effects.visit_statement(statement);
     }
-    without_primitives(effects.0.names, ctx)
+    without_constants(effects.0.names, ctx)
 }
 
-fn without_primitives(mut names: BTreeSet<String>, ctx: &Ctx<'_, '_>) -> BTreeSet<String> {
-    names.retain(|name| !is_primitive(name, ctx));
+fn without_constants(mut names: BTreeSet<String>, ctx: &Ctx<'_, '_>) -> BTreeSet<String> {
+    names.retain(|name| !constants::is_constant(name, ctx));
     names
 }
 
@@ -62,18 +63,6 @@ pub(super) fn return_count(body: &FunctionBody<'_>) -> usize {
     let mut returns = Returns(0);
     walk::walk_function_body(&mut returns, body);
     returns.0
-}
-
-fn is_primitive(name: &str, ctx: &Ctx<'_, '_>) -> bool {
-    !ctx.reassigned.contains(name)
-        && ctx.bindings.get(name).is_some_and(|value| {
-            matches!(
-                unwrap_ts_wrappers(value),
-                Expression::StringLiteral(_)
-                    | Expression::NumericLiteral(_)
-                    | Expression::BooleanLiteral(_)
-            )
-        })
 }
 
 struct Mentions<'a, 'c, 'r> {
@@ -109,21 +98,22 @@ impl<'a> Visit<'a> for Effects<'a, '_, '_> {
             return walk::walk_arguments(self, &call.arguments);
         }
         // Node's `path` and `url` functions only read their arguments.
-        if fields::is_console(&call.callee, self.0.ctx)
+        if fields::only_reads(&call.callee, self.0.ctx)
             || node_function(&call.callee, self.0.ctx).is_some()
         {
             return walk::walk_arguments(self, &call.arguments);
         }
         // A call cannot change the imported binding that it runs.
         match &call.callee {
-            Expression::StaticMemberExpression(method) if fields::keeps_tests(&method.object) => {}
+            Expression::StaticMemberExpression(method)
+                if fields::keeps_tests(&method.object, self.0.ctx) => {}
             Expression::Identifier(callee)
                 if self.0.ctx.imports.contains_key(callee.name.as_str()) => {}
             callee => self.0.visit_expression(callee),
         }
         for argument in &call.arguments {
             match argument.as_expression() {
-                Some(value) if fields::keeps_tests(value) => {}
+                Some(value) if fields::keeps_tests(value, self.0.ctx) => {}
                 _ => self.0.visit_argument(argument),
             }
         }
@@ -135,7 +125,10 @@ impl<'a> Visit<'a> for Effects<'a, '_, '_> {
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         if let AssignmentTarget::StaticMemberExpression(member) = &assignment.left {
-            if fields::member_keeps_tests(member) || fields::is_export(member) {
+            if fields::member_keeps_tests(member, self.0.ctx)
+                || fields::is_export(member)
+                || constants::is_process(&member.object, self.0.ctx)
+            {
                 return self.visit_expression(&assignment.right);
             }
         }
@@ -151,7 +144,8 @@ impl<'a> Visit<'a> for Effects<'a, '_, '_> {
             return walk::walk_unary_expression(self, unary);
         }
         match unwrap_ts_wrappers(&unary.argument) {
-            Expression::StaticMemberExpression(member) if fields::member_keeps_tests(member) => {}
+            Expression::StaticMemberExpression(member)
+                if fields::member_keeps_tests(member, self.0.ctx) => {}
             removed => self.0.visit_expression(removed),
         }
     }

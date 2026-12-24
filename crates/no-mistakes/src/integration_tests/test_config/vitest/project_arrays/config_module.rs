@@ -3,8 +3,7 @@
 use super::root_spreads::ProjectList;
 use super::{objects, shared, Ctx, Options};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use crate::integration_tests::test_config::deadlines;
-use crate::integration_tests::types::DeadlineUnknownReason;
+use crate::integration_tests::test_config::vitest::is_vitest_project_array_path;
 use anyhow::Result;
 use oxc_ast::ast::{CallExpression, Expression, Program};
 use oxc_span::{GetSpan, Span};
@@ -16,8 +15,8 @@ mod imports;
 mod parts;
 use callback::Unstable;
 use objects::spread_keys::selects_tests;
-use parts::read_object;
 pub(super) use parts::Config;
+use parts::{obscure_deadlines, read_object};
 
 /// What the runner accepts at one place in the config.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -45,12 +44,20 @@ pub(super) fn exported_config(
     program: &Program<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Option<Config>> {
+    let object = shared::default_export_object(program, &ctx.bindings);
     let scope = Scope {
         program: Some(program),
         unstable: &Unstable::default(),
-        lenient: shared::default_export_object(program, &ctx.bindings).is_none(),
+        lenient: object.is_none(),
     };
-    imports::exported(program, "default", Want::ObjectOrCallback, scope, ctx)
+    let config = imports::exported(program, "default", Want::ObjectOrCallback, scope, ctx)?;
+    match (config, object) {
+        // A workspace file has its own reader for the list that it exports.
+        (Some(unread), Some(object)) if !unread.read && !is_vitest_project_array_path(ctx.path) => {
+            parts::possible(unread, object, scope, ctx).map(Some)
+        }
+        (config, _) => Ok(config),
+    }
 }
 
 /// An entry of `test.projects` such as `defineProject({ ... })` or a callback.
@@ -185,9 +192,4 @@ fn read_call(
         }
         _ => Ok(Config::unread(expression.span())),
     }
-}
-
-fn obscure_deadlines(options: &mut Options, span: Span, ctx: &Ctx<'_, '_>) {
-    let reason = DeadlineUnknownReason::UnsupportedConfigCall;
-    deadlines::obscure(&mut options.deadlines, ctx.path, span, reason, true);
 }

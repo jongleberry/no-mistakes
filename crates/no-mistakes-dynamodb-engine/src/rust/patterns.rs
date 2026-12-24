@@ -1,0 +1,34 @@
+use super::flow::name;
+use crate::flow_index::FlowIndex;
+use syn::visit::Visit;
+use syn::{Expr, ExprClosure};
+
+pub(super) fn closure(flow: &mut FlowIndex, closure: &ExprClosure) {
+    flow.in_callback(|flow| {
+        for input in &closure.inputs {
+            super::control_flow::pattern(flow, input);
+        }
+        flow.visit_expr(&closure.body);
+    });
+}
+
+/// Records the names that a destructuring assignment such as `(a, b) = next` writes.
+pub(super) fn write_targets(flow: &mut FlowIndex, target: &Expr) {
+    match target {
+        Expr::Tuple(tuple) => write_all(flow, &tuple.elems),
+        Expr::Array(array) => write_all(flow, &array.elems),
+        Expr::Call(tuple_struct) => write_all(flow, &tuple_struct.args),
+        Expr::Struct(object) => write_all(flow, object.fields.iter().map(|field| &field.expr)),
+        _ => {
+            if let Some(id) = name(target) {
+                flow.write_untracked(&id);
+            }
+        }
+    }
+}
+
+fn write_all<'a>(flow: &mut FlowIndex, targets: impl IntoIterator<Item = &'a Expr>) {
+    for target in targets {
+        write_targets(flow, target);
+    }
+}

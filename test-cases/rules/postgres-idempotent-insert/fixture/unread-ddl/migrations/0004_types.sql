@@ -1,0 +1,3 @@
+ALTER TYPE mood RENAME TO feeling;
+ALTER TYPE feeling SET SCHEMA legacy;
+ALTER DOMAIN email ADD CONSTRAINT email_shape CHECK (VALUE LIKE '%@%');

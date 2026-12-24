@@ -80,6 +80,8 @@ mod cli_check_react_empty_components;
 mod cli_check_redirect_delegation;
 #[path = "cli_check_repository_inventory.rs"]
 mod cli_check_repository_inventory;
+#[path = "cli_check_rule_scope_test_files.rs"]
+mod cli_check_rule_scope_test_files;
 #[path = "cli_check_rules.rs"]
 mod cli_check_rules;
 #[path = "cli_check_rules2.rs"]
@@ -194,6 +196,8 @@ mod cli_gha_snapshot_cache_key_policy;
 mod cli_gha_snapshot_cache_setup_policy;
 #[path = "cli_gha_snapshot_checkout_credentials.rs"]
 mod cli_gha_snapshot_checkout_credentials;
+#[path = "cli_gha_snapshot_command_forms.rs"]
+mod cli_gha_snapshot_command_forms;
 #[path = "cli_gha_snapshot_composite_step_schema.rs"]
 mod cli_gha_snapshot_composite_step_schema;
 #[path = "cli_gha_snapshot_consistent_action_pins.rs"]

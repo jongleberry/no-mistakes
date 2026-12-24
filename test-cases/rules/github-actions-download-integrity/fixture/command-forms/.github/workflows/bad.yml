@@ -1,0 +1,21 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: parentheses
+        run: |
+          run_it() { curl -o a.tgz https://example.com/a.tgz; }
+      - name: spaced-parentheses
+        run: |
+          run_it () { curl -o a.tgz https://example.com/a.tgz; }
+      - name: keyword
+        run: |
+          function run_it { curl -o a.tgz https://example.com/a.tgz; }
+      - name: keyword-parentheses
+        run: |
+          function run_it() { curl -o a.tgz https://example.com/a.tgz; }
+      - name: subshell-body
+        run: |
+          run_it() (curl -o a.tgz https://example.com/a.tgz)

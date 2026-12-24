@@ -1,0 +1,8 @@
+INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = ($1, $2);
+INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = ROW($1, $2);
+INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = (SELECT $1, $2);
+INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = (EXCLUDED.a, EXCLUDED.b);
+INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = ROW(EXCLUDED.*);
+INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = (1, DEFAULT);
+INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT ON CONSTRAINT g_k_key DO UPDATE SET (a, b) = ($1, $2);
+INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = (1, 2), arr[g.k] = 1;

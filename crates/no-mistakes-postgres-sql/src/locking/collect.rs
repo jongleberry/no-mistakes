@@ -1,4 +1,5 @@
 use super::relations::locked_tables;
+use super::writes::collect_from_write;
 use super::{
     has_for_update, locks_skip_locked, order_keys, set_expr_has_multi_row, unwrap_expr,
     LockingSelectMetadata,
@@ -9,25 +10,33 @@ use sqlparser::ast::{
 
 pub(super) trait LockOutput {
     fn record(&mut self, query: &Query, metadata: LockingSelectMetadata);
+    /// A locking query was found whose row order cannot be judged.
+    fn unresolved(&mut self) {}
 }
 impl LockOutput for Vec<LockingSelectMetadata> {
     fn record(&mut self, _query: &Query, metadata: LockingSelectMetadata) {
         self.push(metadata);
     }
 }
-struct Located(Vec<(LockingSelectMetadata, sqlparser::tokenizer::Span)>);
-impl LockOutput for Located {
+#[derive(Default)]
+pub(crate) struct LocatedLocks {
+    pub(crate) locks: Vec<(LockingSelectMetadata, sqlparser::tokenizer::Span)>,
+    pub(crate) unresolved: bool,
+}
+impl LockOutput for LocatedLocks {
     fn record(&mut self, query: &Query, metadata: LockingSelectMetadata) {
-        self.0.push((metadata, query.span()));
+        self.locks.push((metadata, query.span()));
+    }
+    fn unresolved(&mut self) {
+        self.unresolved = true;
     }
 }
 pub(crate) fn collect_located(
     statement: &Statement,
+    out: &mut LocatedLocks,
     positions: &[(u32, u32)],
-) -> Vec<(LockingSelectMetadata, sqlparser::tokenizer::Span)> {
-    let mut out = Located(Vec::new());
-    collect_from_statement(statement, &mut out, positions);
-    out.0
+) {
+    collect_from_statement(statement, out, positions);
 }
 
 pub(super) fn collect_from_statement(
@@ -35,8 +44,12 @@ pub(super) fn collect_from_statement(
     out: &mut impl LockOutput,
     positions: &[(u32, u32)],
 ) {
-    if let Statement::Query(query) = statement {
-        collect_from_query(query, out, positions);
+    match statement {
+        Statement::Query(query) => collect_from_query(query, out, positions),
+        Statement::Insert(_) | Statement::Update(_) | Statement::Delete(_) => {
+            collect_from_write(statement, out, positions);
+        }
+        _ => {}
     }
 }
 
@@ -76,6 +89,7 @@ pub(crate) fn metadata_for_query(
                 .map_or_else(Default::default, |tables| tables.only_tables.clone()),
             table_qualifiers: locked_tables.map(|tables| tables.qualifiers),
             order: query.order_by.as_ref().and_then(order_keys),
+            in_write: false,
         })
     } else {
         None
@@ -100,6 +114,9 @@ pub(super) fn collect_from_set_expr(
         SetExpr::SetOperation { left, right, .. } => {
             collect_from_set_expr(left, out, positions);
             collect_from_set_expr(right, out, positions);
+        }
+        SetExpr::Insert(write) | SetExpr::Update(write) | SetExpr::Delete(write) => {
+            collect_from_statement(write, out, positions);
         }
         _ => {}
     }

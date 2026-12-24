@@ -17,8 +17,9 @@ pub struct SqlTemplateRelation {
     pub name: String,
     /// One-based line in the rendered SQL.
     pub line: u32,
-    /// One-based column in that line. For a fragment it is relative to the
-    /// statement completed around it.
+    /// One-based column in that line. On line 1 of a completed fragment it
+    /// also counts the text added before it, so there only `line` is a
+    /// position in the rendered SQL.
     pub column: u32,
     pub access: SqlAccess,
 }

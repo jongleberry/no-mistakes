@@ -4,6 +4,7 @@ use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 mod catalog;
+mod column_scope;
 mod create;
 mod cursor;
 mod data_type;
@@ -12,6 +13,7 @@ mod event;
 mod regress_alter;
 mod regress_create;
 mod regress_objects;
+pub(super) use column_scope::column_scope;
 use cursor::Cursor;
 
 fn strip_tokens(tokens: &[TokenWithSpan]) -> Vec<TokenWithSpan> {
@@ -71,10 +73,16 @@ pub(super) fn preserves_table_presence(tokens: &[TokenWithSpan]) -> bool {
 pub(super) fn alter_index_target(tokens: &[TokenWithSpan]) -> Option<(Option<String>, String)> {
     let code = strip_tokens(tokens);
     let mut cursor = Cursor(Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(code));
-    if !cursor.word("ALTER") || !cursor.word("INDEX") {
+    alter_target(&mut cursor, "INDEX")
+}
+
+/// Leaves the cursor after the name.
+fn alter_target(cursor: &mut Cursor<'_>, object: &str) -> Option<(Option<String>, String)> {
+    if !cursor.words(&["ALTER", object]) {
         return None;
     }
     cursor.words(&["IF", "EXISTS"]);
+    cursor.word("ONLY");
     // The bulk form `ALTER INDEX ALL IN TABLESPACE ...` stays untargeted; only
     // a quoted "all" names an individual index.
     if cursor.words(&["ALL", "IN", "TABLESPACE"]) {

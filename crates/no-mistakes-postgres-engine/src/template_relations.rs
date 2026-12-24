@@ -2,8 +2,7 @@
 //! templates no executor receives.
 use crate::embedded::TrustedSqlTag;
 use no_mistakes_postgres_sql::SqlAccess;
-use oxc_allocator::Allocator;
-use oxc_span::SourceType;
+use oxc_ast::ast::Program;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -45,7 +44,7 @@ impl Unresolved {
     }
 }
 
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TemplateRelationFacts {
     pub relations: BTreeSet<TemplateRelation>,
     /// Qualifiers of columns whose table the template does not name.
@@ -53,27 +52,32 @@ pub struct TemplateRelationFacts {
     pub unresolved: BTreeSet<(u32, Unresolved)>,
 }
 
-/// Read every template tagged by one of `tags`, resolved by binding.
-pub fn template_relations(
+/// What the parser said about a program it could only partly read.
+#[derive(Debug, Clone, Copy)]
+pub struct ParseFailure {
+    /// Byte offset of its first diagnostic.
+    pub offset: Option<usize>,
+}
+
+/// Read every template tagged by one of `tags`, resolved by binding, from a
+/// program the caller has parsed from `source`.
+pub fn template_relations_from_program(
     path: &Path,
+    program: &Program<'_>,
     source: &str,
     tags: &[TrustedSqlTag],
+    failure: Option<ParseFailure>,
 ) -> TemplateRelationFacts {
-    let allocator = Allocator::default();
-    let source_type = SourceType::from_path(path).unwrap_or_else(|_| SourceType::ts());
-    let parsed = no_mistakes_ts_facts::ast::parse(path, &allocator, source, source_type);
     let mut facts = TemplateRelationFacts::default();
     // A recovered parse still reports what it found, beside the reason.
-    if let Some(diagnostic) = parsed.diagnostics.first() {
-        let offset = diagnostic.labels.iter().next();
-        let line = offset.map_or(1, |label| units::line(source, label.offset() as usize));
+    if let Some(failure) = failure {
+        let line = failure
+            .offset
+            .map_or(1, |offset| units::line(source, offset));
         facts.unresolved.insert((line, Unresolved::ParseError));
     }
-    if parsed.fatal_error {
-        return facts;
-    }
-    let units = units::collect(&parsed.program, source, tags, &mut facts.unresolved);
-    let chains = chains::collect(path, &parsed.program, source, tags);
+    let units = units::collect(program, source, tags, &mut facts.unresolved);
+    let chains = chains::collect(path, program, source, tags);
     units::read(units, chains, &mut facts);
     facts
 }

@@ -1,10 +1,9 @@
+use crate::fx::FxHashMap;
 use cell::CachedProgram;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::Program;
 use oxc_span::SourceType;
 use std::{cell::RefCell, path::Path, rc::Rc, sync::Arc};
-
-use crate::fx::FxHashMap;
 
 struct ProgramOwner {
     allocator: Allocator,
@@ -18,6 +17,7 @@ struct ParsedProgram<'a> {
     strict_error: Option<String>,
     diagnostic_error: Option<String>,
     panic_error: Option<String>,
+    diagnostic_offset: Option<usize>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -56,6 +56,7 @@ pub(super) mod tests;
 
 mod fallback;
 mod intern;
+pub(crate) mod offset;
 mod parse;
 mod tokens;
 pub use parse::legacy_symbols_share_standard_parse;
@@ -137,6 +138,7 @@ impl ParsedProgramCache {
     ) -> Result<T, String> {
         let cached = self.cached_program(path, source, ParseMode::Standard, on_parse)?;
         Ok(cached.with_dependent(|owner, parsed| {
+            let _offset = offset::scope(parsed.diagnostic_offset);
             analyze(
                 &parsed.program,
                 owner.source.as_ref(),

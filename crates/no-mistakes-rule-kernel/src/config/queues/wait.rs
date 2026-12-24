@@ -1,3 +1,5 @@
+use crate::paths::{glob_below_directory, literal_path_glob};
+
 /// Wait-check globs for one project root. An empty `scopes` list checks every
 /// file under `root`. A file outside every project stays in scope.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -76,9 +78,11 @@ fn project_root(root: Option<&str>) -> String {
 fn prefix_scope(root: Option<&str>, glob: &str) -> String {
     let glob = glob.trim_start_matches("./");
     let root = project_root(root);
-    if root.is_empty() || glob == root || glob.starts_with(&format!("{root}/")) {
+    if root.is_empty() {
         glob.to_string()
+    } else if glob == root {
+        literal_path_glob(&root)
     } else {
-        format!("{root}/{glob}")
+        glob_below_directory(&root, glob)
     }
 }

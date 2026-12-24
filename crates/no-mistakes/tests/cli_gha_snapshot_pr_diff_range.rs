@@ -22,6 +22,7 @@ fn github_actions_pr_diff_range_json_matches_snapshot() {
         "shell-guard-time-control",
         "shell-guard-quoted-heredoc",
         "shell-guard-unquoted-heredoc",
+        "redirects",
     ]
     .into_iter()
     .map(|name| {

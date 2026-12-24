@@ -2,48 +2,69 @@ use super::discovery::{
     build_globset, build_regexes, config_files, extract_property_strings,
     extract_test_property_strings, extract_test_regexes, ConfigFile,
 };
-use super::rule_targets::{rule_test_project_globs, PreparedTargets};
+use super::rule_targets::PreparedTargets;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 pub use crate::codebase::testing_analysis::runner_filter::TestFilter;
 
-pub fn test_filter(root: &Path, config: &NoMistakesConfig) -> Result<TestFilter> {
-    test_filter_from_config_files(root, config, &config_files(root, config))
+/// The test files that the runner configs name. Every command and every other
+/// rule classifies files with this filter, so no rule entry has a say in it.
+pub(crate) fn runner_test_filter(root: &Path, config: &NoMistakesConfig) -> Result<TestFilter> {
+    let files = config_files(root, config);
+    test_filter_with_targets(root, &files, None, &PreparedTargets::default())
 }
 
-pub(crate) fn test_filter_from_visible(
+/// [`runner_test_filter`] over the inventory of the request.
+pub(crate) fn runner_test_filter_from_visible(
     root: &Path,
     config: &NoMistakesConfig,
     visible_files: &[PathBuf],
 ) -> Result<TestFilter> {
-    test_filter_from_config_files(
-        root,
-        config,
-        &super::discovery::config_files_from_visible(root, config, visible_files),
-    )
+    let files = super::discovery::config_files_from_visible(root, config, visible_files);
+    test_filter_with_targets(root, &files, None, &PreparedTargets::default())
 }
 
-pub(super) fn test_filter_from_config_files(
+/// The test files that this rule checks. `candidates` holds the matchers of the
+/// prepared runner projects.
+pub(super) fn rule_filter(
     root: &Path,
-    config: &NoMistakesConfig,
-    config_files: &[ConfigFile],
-) -> Result<TestFilter> {
-    test_filter_from_config_files_with_sources(root, config, config_files, None)
-}
-
-pub(super) fn test_filter_from_config_files_with_sources(
-    root: &Path,
-    config: &NoMistakesConfig,
     config_files: &[ConfigFile],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
+    targets: &PreparedTargets,
+    candidates: Vec<TestFilter>,
 ) -> Result<TestFilter> {
-    let targets = rule_test_project_globs(root, config)?;
-    test_filter_with_targets(root, config_files, sources, &targets)
+    let targeted = !targets.includes.is_empty() || !targets.executions.is_empty();
+    if targeted && targets.project_scope.is_empty() {
+        return test_filter_with_targets(root, config_files, sources, targets);
+    }
+    let mut untargeted = PreparedTargets::default();
+    untargeted.excludes.clone_from(&targets.excludes);
+    let runner = test_filter_with_targets(root, config_files, sources, &untargeted)?;
+    let mut filters = candidates;
+    if targets.project_scope.is_empty() {
+        filters.push(runner);
+        return TestFilter::union(filters, &targets.excludes);
+    }
+    // A test can belong to a runner whose matcher the raw configs do not show,
+    // so a project also keeps the files with a default test name.
+    let named = crate::codebase::dependencies::VITEST_JEST_TEST_GLOBS;
+    filters.push(TestFilter {
+        include: build_globset(&named.iter().map(ToString::to_string).collect::<Vec<_>>())?,
+        ..runner.clone()
+    });
+    filters.push(runner);
+    let mut scoped = TestFilter::union(filters, &targets.excludes)?;
+    scoped.required = Some(build_globset(&targets.project_scope)?);
+    if !targeted {
+        return Ok(scoped);
+    }
+    let selected = test_filter_with_targets(root, config_files, sources, targets)?;
+    TestFilter::union(vec![scoped, selected], &targets.excludes)
 }
 
-pub(super) fn test_filter_with_targets(
+fn test_filter_with_targets(
     root: &Path,
     config_files: &[ConfigFile],
     sources: Option<&crate::codebase::ts_source::SourceStore>,

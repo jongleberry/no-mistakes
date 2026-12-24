@@ -36,7 +36,7 @@ fn push_region_spans(
             continue;
         }
         let first = line_starts.partition_point(|&offset| offset <= start) as u32;
-        let last = line_starts.partition_point(|&offset| offset <= end - 1) as u32;
+        let last = line_starts.partition_point(|&offset| offset < end) as u32;
         if !spans.contains(&(first, last)) {
             spans.push((first, last));
         }

@@ -543,6 +543,7 @@ function unbounded; a name that resolves to a plain local binding still matches
 a same-named parameter elsewhere in the file, so existing findings are kept.
 
 ```yaml
+# Partial: under the rule's `options`
 identifierValidators:
   - module: "@example/sql-identifiers"
     name: assertWhitelistedSqlIdentifier

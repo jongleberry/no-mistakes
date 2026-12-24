@@ -83,7 +83,10 @@ fn judge_form(
     check_volatility: bool,
 ) -> Option<String> {
     match form {
-        SqlValueForm::Literal | SqlValueForm::Null | SqlValueForm::Excluded { .. } => None,
+        SqlValueForm::Literal
+        | SqlValueForm::Null
+        | SqlValueForm::Excluded { .. }
+        | SqlValueForm::Computed => None,
         SqlValueForm::SelfRef { column: name } if name.eq_ignore_ascii_case(column) => None,
         SqlValueForm::SelfRef { column: name } if check_convergence => Some(format!(
             "{column} = a reference to {name} is not a self-assignment"
@@ -110,7 +113,10 @@ fn judge_form(
                     "{column} = a volatile value ({name}) inside GREATEST/LEAST is not idempotent"
                 )),
                 SqlValueForm::SelfRef { column: name } if name.eq_ignore_ascii_case(column) => None,
-                SqlValueForm::Literal | SqlValueForm::Null | SqlValueForm::Excluded { .. } => None,
+                SqlValueForm::Literal
+                | SqlValueForm::Null
+                | SqlValueForm::Excluded { .. }
+                | SqlValueForm::Computed => None,
                 _ if check_convergence => Some(format!(
                     "{column} = a COALESCE/GREATEST/LEAST expression is not convergent"
                 )),

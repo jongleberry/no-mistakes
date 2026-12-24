@@ -175,11 +175,12 @@ fn server_reports_leave_out_skipped_directories_in_every_batch() {
             vec![routes.clone(), json!({"type": "check"})],
         ] {
             let listed = &batch(&root, config, reports)[0];
-            let generated = listed
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|route| route["file"] == "api/generated/admin.ts");
+            let lists = |file: &str| {
+                let mut routes = listed.as_array().unwrap().iter();
+                routes.any(|route| route["file"] == file)
+            };
+            assert!(lists("api/server.ts"), "{config}: {listed:#}");
+            let generated = lists("api/generated/admin.ts");
             assert_eq!(generated, expected, "{config}: {listed:#}");
         }
     }

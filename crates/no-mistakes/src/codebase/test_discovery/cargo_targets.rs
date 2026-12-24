@@ -124,6 +124,7 @@ impl CargoTargets {
                 );
                 crate::integration_tests::types::ConfigProject {
                     config: Some(scope.clone()),
+                    run_config: None,
                     workspace: false,
                     policy_name: Some(scope.clone()),
                     runner_project_arg: Some(package.name.clone()),

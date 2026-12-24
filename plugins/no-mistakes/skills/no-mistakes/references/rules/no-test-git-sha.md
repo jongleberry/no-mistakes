@@ -43,6 +43,7 @@ Generate a SHA-shaped fixture or assert the ref's shape. If a whole line is an
 intentional generated-ref assertion, configure its narrowly matching pattern:
 
 ```yaml
+# Partial: in the rule's entry
 options:
   allowedContexts: ["makeSyntheticSha\\("]
 ```

@@ -79,7 +79,7 @@ fn generate_plan_with_prepared_inner(
                     root, prepared, graph, &seed_files, None,
                 );
             let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
-            let mut warnings = prepared.tsconfig_warnings();
+            let mut warnings = prepared.tsconfig_warnings(None);
             warnings.extend_from_slice(&json_assets.warnings);
             let mut warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
 

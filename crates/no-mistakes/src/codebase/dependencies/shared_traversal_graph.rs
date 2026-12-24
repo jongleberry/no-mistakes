@@ -124,6 +124,7 @@ impl SharedTraversalContext {
         self.lazy_import_graph = None;
         self.bounded_lazy_import_graphs.clear();
         self.bounded_seed_diagnostics.clear();
+        self.graph_ambiguities = Default::default();
         self.analysis_generation = self.analysis_generation.wrapping_add(1);
         self.graph_cache.clear();
         self.symbol_index_cache.clear();

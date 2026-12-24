@@ -88,18 +88,26 @@ impl TsConfigCatalog {
     /// `files`, or that sits in a folder above one with no nearer config. Those
     /// files can resolve with missing or wrong aliases.
     pub fn record_held_configs<'a>(&self, files: impl IntoIterator<Item = &'a Path> + Clone) {
-        for held in &self.held {
-            let owner = self.configs.iter().position(|config| config.path == held.path);
-            let affected = files
-                .clone()
-                .into_iter()
-                .any(|file| self.is_affected_by(held, owner, file));
-            if affected {
-                for diagnostic in &held.diagnostics {
-                    self.push_diagnostic(diagnostic.clone());
-                }
-            }
+        for diagnostic in self.held_diagnostics(files) {
+            self.push_diagnostic(diagnostic);
         }
+    }
+
+    fn held_diagnostics<'a>(
+        &self,
+        files: impl IntoIterator<Item = &'a Path> + Clone,
+    ) -> Vec<TsConfigDiagnostic> {
+        self.held
+            .iter()
+            .filter(|held| {
+                let owner = self.configs.iter().position(|config| config.path == held.path);
+                files
+                    .clone()
+                    .into_iter()
+                    .any(|file| self.is_affected_by(held, owner, file))
+            })
+            .flat_map(|held| held.diagnostics.iter().cloned())
+            .collect()
     }
 
     fn is_affected_by(&self, held: &HeldConfig, owner: Option<usize>, file: &Path) -> bool {

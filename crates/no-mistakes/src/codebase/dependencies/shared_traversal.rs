@@ -22,6 +22,8 @@ pub struct SharedTraversalContext {
     bounded_lazy_import_graphs: HashMap<BoundedImportKey, std::sync::Arc<graph::DepGraph>>,
     bounded_seed_diagnostics:
         HashMap<BoundedImportKey, Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>>,
+    graph_ambiguities:
+        std::sync::OnceLock<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>>,
     candidate_inventory_applied: bool,
     escape_universe: Option<graph::GraphFiles>,
     graph_cache: std::sync::Arc<SharedBuildCache<EffectiveGraphPlanKey, graph::DepGraph>>,
@@ -50,6 +52,8 @@ struct TraversalCacheKey {
     allowed: Vec<EdgeKind>,
     include_symbols: bool,
     import_only: bool,
+    /// The runners decide which runner configs a report's diagnostics cover.
+    tests: Vec<String>,
     candidate_include: Vec<String>,
     candidate_exclude: Vec<String>,
 }

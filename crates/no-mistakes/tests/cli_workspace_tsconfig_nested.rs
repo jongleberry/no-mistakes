@@ -435,10 +435,41 @@ fn an_unrelated_query_never_names_a_test_in_an_undecided_scanned_folder() {
         ["invalid-config", "ambiguous-ownership"],
         "{followed:#?}"
     );
+    // Any file of the folder could be an importer that lost its aliases.
     let missed = dependents(&root, "src/root.ts");
     assert_eq!(
         kinds(&missed),
-        ["invalid-config", "ambiguous-ownership"],
+        [
+            "invalid-config",
+            "ambiguous-ownership",
+            "ambiguous-ownership"
+        ],
         "{missed:#?}"
+    );
+}
+
+#[test]
+fn several_covering_scanned_configs_are_silent_when_one_is_chosen() {
+    let root = nested_discovery_fixture_root("scan-overlap");
+    let ambiguous = |report: &serde_json::Value| {
+        report["diagnostics"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|diagnostic| diagnostic["file"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    let chosen = dependencies(&root, "web/src/a.ts", None);
+    assert_eq!(paths(&chosen), ["web/src/value.ts"], "{chosen:#?}");
+    assert_eq!(ambiguous(&chosen), [] as [&str; 0], "{chosen:#?}");
+    // `lib` has two configs with different aliases, and nothing to choose by.
+    let undecided = dependencies(&root, "lib/src/b.ts", None);
+    assert_eq!(ambiguous(&undecided), ["lib/src/b.ts"], "{undecided:#?}");
+    let importers = dependents(&root, "web/src/value.ts");
+    assert_eq!(paths(&importers), ["web/src/a.ts"], "{importers:#?}");
+    assert_eq!(
+        ambiguous(&importers),
+        ["lib/src/b.ts", "lib/src/value.ts"],
+        "{importers:#?}"
     );
 }

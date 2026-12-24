@@ -19,7 +19,9 @@ impl TsConfigCatalog {
     }
 
     fn selection(&self, importing_file: &Path) -> Option<usize> {
-        self.select(importing_file, &|file, candidates| self.ambiguous(file, candidates))
+        self.select(importing_file, &|file, candidates| {
+            self.push_diagnostic(self.ambiguity(file, candidates));
+        })
     }
 
     /// Select without recording an ambiguity, for callers that compare or
@@ -34,16 +36,29 @@ impl TsConfigCatalog {
         }
         let importing_file = real_path(importing_file).unwrap_or_else(|| normalize_path(importing_file));
         let applicable = self.applicable_configs(&importing_file);
-        let selected = self.deepest_unique(importing_file.as_path(), &applicable, ambiguous);
+        let contested = std::cell::RefCell::new(Vec::new());
+        let selected = self.deepest_unique(&importing_file, &applicable, &|_, candidates| {
+            contested.replace(candidates.to_vec());
+        });
+        let contested = contested.into_inner();
         match selected {
             Some(index) if !self.blocked_by_broken_boundary(&importing_file, self.configs[index].matcher.ownership_depth()) => {
-                Some(index)
+                return Some(index);
             }
             // A broken folder below that owner cuts it off, but not a config
             // between the broken folder and the file.
-            Some(_) if !self.covering_ownership => None,
-            _ => self.nearest_fallback(&importing_file, ambiguous),
+            Some(_) if !self.covering_ownership => return None,
+            _ => {}
         }
+        let selected = self.nearest_fallback(&importing_file, ambiguous);
+        // Several configs cover the file. When the directory rules still pick
+        // one of them, the file has its aliases and nothing is lost.
+        let decided = self.covering_ownership
+            && selected.is_some_and(|index| contested.contains(&index));
+        if !contested.is_empty() && !decided {
+            ambiguous(&importing_file, &contested);
+        }
+        selected
     }
 
     fn deepest_unique(
@@ -85,16 +100,16 @@ impl TsConfigCatalog {
             .is_some_and(|broken_depth| broken_depth >= owner_depth)
     }
 
-    fn ambiguous(&self, file: &Path, indexes: &[usize]) {
+    fn ambiguity(&self, file: &Path, indexes: &[usize]) -> TsConfigDiagnostic {
         let mut candidates = indexes.iter().map(|index| self.configs[*index].path.clone()).collect::<Vec<_>>();
         candidates.sort();
-        self.push_diagnostic(TsConfigDiagnostic {
+        TsConfigDiagnostic {
             kind: TsConfigDiagnosticKind::AmbiguousOwnership,
             config: None,
             file: Some(file.to_path_buf()),
             detail: "multiple TypeScript configs claim this source at the same directory depth".to_string(),
             candidates,
-        });
+        }
     }
 
     fn push_diagnostic(&self, diagnostic: TsConfigDiagnostic) {

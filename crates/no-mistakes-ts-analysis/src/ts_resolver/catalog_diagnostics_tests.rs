@@ -78,21 +78,57 @@ fn an_ambiguity_found_while_preparing_waits_for_a_report_that_reads_the_file() {
 }
 
 #[test]
-fn a_dependency_report_keeps_only_the_scanned_ambiguities_of_files_it_read() {
+fn a_report_names_the_same_ambiguities_whether_it_built_the_graph_or_not() {
     let root = fixture("solution-undecided-blocked");
     let unrelated = root.join("src/root.ts");
     let undecided = root.join("mid/web/src/a.test.ts");
-    let found = |catalog: &TsConfigCatalog, read: &Path| {
+    let found = |catalog: &TsConfigCatalog, read: &Path, builds_graph: bool| {
+        let graph = catalog.ambiguities([unrelated.as_path(), undecided.as_path()]);
         let ((), found) = catalog.isolate_runtime_diagnostics(|| {
-            catalog.provenance_for(&undecided);
-            catalog.scope_scanned_ambiguities([read]);
+            if builds_graph {
+                catalog.provenance_for(&undecided);
+            }
+            catalog.scope_ambiguities(&graph, &catalog.ambiguities([read]));
         });
         found.len()
     };
     let scanned = covering(&root, &["mid"]);
-    assert_eq!(found(&scanned, &unrelated), 0);
-    assert_eq!(found(&scanned, &undecided), 1);
-    // A rooted folder reports to every query, as in the legacy catalog.
     let rooted = covering(&root, &["mid", "mid/web"]);
-    assert_eq!(found(&rooted, &unrelated), 1);
+    for builds_graph in [true, false] {
+        assert_eq!(found(&scanned, &unrelated, builds_graph), 0);
+        assert_eq!(found(&scanned, &undecided, builds_graph), 1);
+        // A rooted folder reports to every query, as in the legacy catalog.
+        assert_eq!(found(&rooted, &unrelated, builds_graph), 1);
+    }
+}
+
+#[test]
+fn several_covering_configs_are_ambiguous_only_when_none_is_chosen() {
+    let web = ("web/src/a.ts", Some("web/tsconfig.json"), &[] as &[Problem]);
+    // The two configs of `lib` declare different aliases, and its
+    // `tsconfig.json` none, so neither can be chosen.
+    let lib = (
+        "lib/src/b.ts",
+        Some("tsconfig.json"),
+        &[UNDECIDED] as &[Problem],
+    );
+    assert_cases("scan-overlap", &[], &[web, lib]);
+    // A workspace package follows the same rule.
+    assert_cases("scan-overlap", &["web"], &[web, lib]);
+}
+
+#[test]
+fn the_problems_behind_some_files_do_not_depend_on_what_was_read_before() {
+    let root = fixture("solution-undecided-blocked");
+    let catalog = covering(&root, &[]);
+    let undecided = root.join("mid/web/src/a.test.ts");
+    catalog.provenance_for(&undecided);
+    assert_eq!(catalog.diagnostics_for(&[]), []);
+    assert_eq!(catalog.diagnostics_for(&[&root.join("src/root.ts")]), []);
+    let kinds = catalog
+        .diagnostics_for(&[&undecided])
+        .iter()
+        .map(|diagnostic| diagnostic.kind)
+        .collect::<Vec<_>>();
+    assert!(kinds.contains(&InvalidConfig), "{kinds:?}");
 }

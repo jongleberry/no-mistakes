@@ -134,6 +134,7 @@ impl SharedTraversalContext {
             lazy_import_graph: None,
             bounded_lazy_import_graphs: HashMap::new(),
             bounded_seed_diagnostics: HashMap::new(),
+            graph_ambiguities: std::sync::OnceLock::new(),
             candidate_inventory_applied: false,
             escape_universe: None,
             graph_cache: std::sync::Arc::new(SharedBuildCache::default()),

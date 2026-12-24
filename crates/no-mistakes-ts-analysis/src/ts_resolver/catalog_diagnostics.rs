@@ -15,25 +15,54 @@ impl TsConfigCatalog {
         diagnostics
     }
 
-    /// Building a graph selects a config for every test file, wherever it is.
-    /// Keep the ambiguities of folders that only the scan found for `files`, the
-    /// ones a report read. They are selected again because a report can reuse a
-    /// graph that another one built.
-    pub fn scope_scanned_ambiguities<'a>(&self, files: impl IntoIterator<Item = &'a Path>) {
+    /// Select a config for each of `files` again and return the ambiguities,
+    /// without recording them. A graph records them only for the caller that
+    /// builds it, so a caller that can reuse a graph must ask here. Only the
+    /// covering catalog is shared that way; any other returns none.
+    pub fn ambiguities<'a>(
+        &self,
+        files: impl IntoIterator<Item = &'a Path>,
+    ) -> Vec<TsConfigDiagnostic> {
+        if !self.covering_ownership {
+            return Vec::new();
+        }
+        let found = std::cell::RefCell::new(BTreeSet::new());
+        for file in files.into_iter().filter(|file| is_config_source(file, true)) {
+            self.select(file, &|file, candidates| {
+                found.borrow_mut().insert(self.ambiguity(file, candidates));
+            });
+        }
+        found.into_inner().into_iter().collect()
+    }
+
+    /// Record the ambiguities that belong in one report. `graph` holds those of
+    /// every file in the graph: a rooted folder is reported whatever the query,
+    /// as in the legacy catalog. `read` holds those of the files the report
+    /// read, which is all it says about a folder that only the scan found.
+    pub fn scope_ambiguities(&self, graph: &[TsConfigDiagnostic], read: &[TsConfigDiagnostic]) {
         if !self.covering_ownership {
             return;
         }
-        self.diagnostics
+        let mut diagnostics = self
+            .diagnostics
             .lock()
-            .expect("tsconfig catalog diagnostics mutex poisoned")
-            .retain(|diagnostic| !self.is_scanned_ambiguity(diagnostic));
-        for file in files.into_iter().filter(|file| is_config_source(file, true)) {
-            self.select(file, &|file, candidates| {
-                if !candidates.iter().any(|index| self.configs[*index].rooted) {
-                    self.ambiguous(file, candidates);
-                }
-            });
+            .expect("tsconfig catalog diagnostics mutex poisoned");
+        diagnostics.retain(|diagnostic| !self.is_scanned_ambiguity(diagnostic));
+        let rooted = graph.iter().filter(|diagnostic| !self.is_scanned_ambiguity(diagnostic));
+        let scanned = read.iter().filter(|diagnostic| self.is_scanned_ambiguity(diagnostic));
+        diagnostics.extend(rooted.chain(scanned).cloned());
+    }
+
+    /// The tsconfig problems behind `files` alone, whatever was resolved before.
+    /// Problems of rooted configs always count, unless there is no file.
+    pub fn diagnostics_for(&self, files: &[&Path]) -> Vec<TsConfigDiagnostic> {
+        if files.is_empty() {
+            return Vec::new();
         }
+        let mut diagnostics = self.build_diagnostics.iter().cloned().collect::<BTreeSet<_>>();
+        diagnostics.extend(self.held_diagnostics(files.iter().copied()));
+        diagnostics.extend(self.ambiguities(files.iter().copied()));
+        diagnostics.into_iter().collect()
     }
 
     fn is_scanned_ambiguity(&self, diagnostic: &TsConfigDiagnostic) -> bool {

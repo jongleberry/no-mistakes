@@ -5,6 +5,7 @@ use no_mistakes_postgres_sql::{
 };
 use no_mistakes_rule_kernel::source_access::RuleSources;
 use std::cmp::Ordering;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -199,6 +200,55 @@ fn prefix_helpers_cover_predicate_include_and_sort() {
         &live(&empty),
         &live(&long)
     ));
+}
+
+#[test]
+fn folded_table_column_schema_and_drop_names_follow_postgres_naming() {
+    // The issue #9069 fixture: "Kept" and Kept are different tables (no finding),
+    // while Folded and folded are one table (folded_a is redundant).
+    let (root, facts) = load_scenario_dir("folded-table-names");
+    let refs: Vec<_> = facts.iter().collect();
+    let findings = redundant_index::evaluate(&root, &refs, &FsSources, &Options::default(), false);
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert_eq!(
+        findings[0].target.as_deref(),
+        Some("folded.folded_a"),
+        "{findings:#?}"
+    );
+    assert!(findings[0].file.ends_with("2_folded.sql"), "{findings:#?}");
+
+    // Unquoted column and include names fold: (A) is a prefix of (a, b), and
+    // INCLUDE (B) is subsumed by INCLUDE (b). A quoted "A" is another column.
+    let (root, facts) = load_scenario_dir("folded-column-names");
+    let refs: Vec<_> = facts.iter().collect();
+    let findings = redundant_index::evaluate(&root, &refs, &FsSources, &Options::default(), false);
+    let targets: BTreeSet<_> = findings
+        .iter()
+        .filter_map(|finding| finding.target.as_deref())
+        .collect();
+    assert_eq!(
+        targets,
+        BTreeSet::from(["cols.col_folded_a", "inc_cols.col_include_folded"]),
+        "{findings:#?}"
+    );
+
+    // The schema part folds the same way: App.things is app.things, "App".things is not.
+    let (root, facts) = load_scenario_dir("folded-schema-names");
+    let refs: Vec<_> = facts.iter().collect();
+    let findings = redundant_index::evaluate(&root, &refs, &FsSources, &Options::default(), false);
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert_eq!(
+        findings[0].target.as_deref(),
+        Some("app.things.schema_folded_a"),
+        "{findings:#?}"
+    );
+
+    // DROP INDEX and DROP TABLE fold the same way, so every index is gone.
+    let (root, facts) = load_scenario_dir("folded-drop-names");
+    let refs: Vec<_> = facts.iter().collect();
+    assert!(
+        redundant_index::evaluate(&root, &refs, &FsSources, &Options::default(), false).is_empty()
+    );
 }
 
 #[test]

@@ -375,6 +375,15 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- [`postgres-redundant-index`](rules/postgres-redundant-index.md) now compares
+  table, schema, column and index names the way PostgreSQL reads them: a
+  quoted name as written, an unquoted name in lower case. Indexes on `Folded`
+  and `folded` now compare as one table, so a passing check can exit 1; the
+  saved [example](../test-cases/rules/postgres-redundant-index/fixture/folded-table-names)
+  shows it. The same reading decides whether a `DROP TABLE` or `DROP INDEX`
+  removes an index. In the other direction the rule no longer reports an index
+  on `"Kept"` as covered by one on `Kept`: PostgreSQL reads the unquoted name
+  as `kept`, a different table, so that finding was wrong and goes away.
 - [`postgres-redundant-index`](rules/postgres-redundant-index.md) now reports a
   redundant index whose covering `UNIQUE` or `PRIMARY KEY` constraint is
   created in the same file after a `DROP TABLE` of that table. The implicit

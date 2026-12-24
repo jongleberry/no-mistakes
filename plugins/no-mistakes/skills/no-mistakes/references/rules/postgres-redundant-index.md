@@ -4,7 +4,11 @@ A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/confi
 
 Flags a live btree index whose key columns are a strict prefix of another
 btree index on the same table with the same `WHERE` predicate. The shorter
-index is extra write cost with no extra lookup power.
+index is extra write cost with no extra lookup power. Table, schema, column
+and index names compare the way PostgreSQL reads them: a quoted name as
+written, an unquoted name in lower case. `ON "Kept"` and `ON Kept` are
+different tables; `ON Folded` and `ON folded` are one, and the same reading
+decides whether a `DROP TABLE` or `DROP INDEX` removes an index.
 
 ```yaml
 rules:

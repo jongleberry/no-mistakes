@@ -138,7 +138,7 @@ fn glob_targets(
     Some(targets)
 }
 
-/// Preserve the lexical path stored in the graph, but never permit a tracked
+/// Preserve the lexical path stored in the graph, but never permit a visible
 /// path that resolves through a symlink outside the analysis root to become a
 /// resource target. Deleted tracked paths have no canonical target, so their
 /// nearest existing ancestor establishes containment for the phantom node.

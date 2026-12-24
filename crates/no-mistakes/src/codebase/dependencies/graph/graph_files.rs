@@ -8,9 +8,9 @@ pub struct GraphFiles {
     /// Resolver visibility is normalized and canonicalized at most once per
     /// graph universe, then shared by scoped resolver facades.
     scoped_visible: std::sync::OnceLock<std::sync::Arc<crate::fx::PathSet>>,
-    /// The tracked (or non-Git fallback) files eligible for runtime resource
-    /// edges. This intentionally excludes explicit request roots and merely
-    /// visible ignored files.
+    /// The visible files (tracked, and untracked files that Git does not
+    /// ignore) eligible for runtime resource edges. Explicit request roots
+    /// are not in it.
     resource_candidates: std::sync::Arc<Vec<PathBuf>>,
 }
 

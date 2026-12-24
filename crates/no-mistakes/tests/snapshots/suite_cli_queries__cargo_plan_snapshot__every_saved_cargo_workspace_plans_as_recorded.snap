@@ -49,6 +49,13 @@ aliased-modules tests/alias.rs
   --manifest-path Cargo.toml -p demo --test alias
 aliased-modules tests/direct.rs
   --manifest-path Cargo.toml -p demo --test direct
+attribute-macro-tests Cargo.toml
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `Cargo.toml` manifest changed
+attribute-macro-tests src/cases.rs
+  --manifest-path Cargo.toml -p demo --lib -- cases::
+attribute-macro-tests src/lib.rs
+  --manifest-path Cargo.toml -p demo --lib -- cases::
 auto-bin Cargo.toml
   --manifest-path Cargo.toml -p tool --bin main
   --manifest-path Cargo.toml -p tool --test smoke
@@ -335,24 +342,21 @@ conditional-module-users engine/src/files_windows.rs
   --manifest-path tool/Cargo.toml -p tool --test run
   reason: `engine/src/files_windows.rs` did not trace to any specific Cargo test; `engine/src/files_windows.rs` is used by a binary of another package, so that package's integration tests are selected
 conditional-module-users engine/src/lib.rs
-  --manifest-path app/Cargo.toml -p app --test random
   --manifest-path app/Cargo.toml -p app --test width
-  --manifest-path engine/Cargo.toml -p engine --lib -- random::
 conditional-module-users engine/src/random.rs
   --manifest-path app/Cargo.toml -p app --test random
 conditional-module-users engine/src/random_fixed.rs
   --manifest-path app/Cargo.toml -p app --test random
-  --manifest-path engine/Cargo.toml -p engine --lib -- random::
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/random_fixed.rs` did not trace to any specific Cargo test
 conditional-module-users engine/src/width.rs
-  --manifest-path app/Cargo.toml -p app --test random
   --manifest-path app/Cargo.toml -p app --test width
-  --manifest-path engine/Cargo.toml -p engine --lib -- random::
 conditional-module-users engine/src/width_windows.rs
-  --manifest-path app/Cargo.toml -p app --test random
   --manifest-path app/Cargo.toml -p app --test width
   --manifest-path engine/Cargo.toml -p engine --lib
   --manifest-path engine/Cargo.toml -p engine --test other
-  reason: `engine/src/width_windows.rs` is reached only by unit tests, in a package with integration tests
+  reason: `engine/src/width_windows.rs` did not trace to any specific Cargo test
 conditional-module-users engine/tests/other.rs
   --manifest-path engine/Cargo.toml -p engine --test other
 conditional-module-users tool/Cargo.toml
@@ -1150,6 +1154,19 @@ inline-reached tests/code.rs
   --manifest-path Cargo.toml -p demo --test code
 inline-reached tests/name.rs
   --manifest-path Cargo.toml -p demo --test name
+inline-twin-module Cargo.toml
+  --manifest-path Cargo.toml -p demo --test limit
+  --manifest-path Cargo.toml -p demo --test version
+  reason: `Cargo.toml` manifest changed
+inline-twin-module src/files.rs
+  --manifest-path Cargo.toml -p demo --test limit
+inline-twin-module src/lib.rs
+  --manifest-path Cargo.toml -p demo --test limit
+  --manifest-path Cargo.toml -p demo --test version
+inline-twin-module tests/limit.rs
+  --manifest-path Cargo.toml -p demo --test limit
+inline-twin-module tests/version.rs
+  --manifest-path Cargo.toml -p demo --test version
 item-builtin Cargo.toml
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test indirect
@@ -2217,6 +2234,36 @@ shared-kinds shared/clean.rs
   --manifest-path c/Cargo.toml -p c --test t
   --manifest-path d/Cargo.toml -p d --test t
   reason: `shared/broken.rs` could not be parsed statically at line 3; several Cargo packages compile it
+stand-in-cfg-attr Cargo.toml
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `Cargo.toml` manifest changed
+stand-in-cfg-attr src/clock.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/clock.rs` did not trace to any specific Cargo test
+stand-in-cfg-attr src/clock_fixed.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/clock_fixed.rs` did not trace to any specific Cargo test
+stand-in-cfg-attr src/lib.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+stand-in-cfg-attr src/report.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/report.rs` did not trace to a Cargo test outside its own inline tests
+stand-in-twins Cargo.toml
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `Cargo.toml` manifest changed
+stand-in-twins src/clock.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/clock.rs` did not trace to any specific Cargo test
+stand-in-twins src/clock_fixed.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/clock_fixed.rs` did not trace to any specific Cargo test
+stand-in-twins src/lib.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+stand-in-twins src/report.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/report.rs` did not trace to a Cargo test outside its own inline tests
 static-arguments Cargo.toml
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test joins
@@ -2351,6 +2398,21 @@ test-only-items src/lib.rs
   --manifest-path Cargo.toml -p demo --test width
 test-only-items tests/width.rs
   --manifest-path Cargo.toml -p demo --test width
+testless-module Cargo.toml
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `Cargo.toml` manifest changed
+testless-module src/clock.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/clock.rs` did not trace to any specific Cargo test
+testless-module src/clock_fixed.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/clock_fixed.rs` did not trace to any specific Cargo test
+testless-module src/lib.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+testless-module src/report.rs
+  --manifest-path Cargo.toml -p demo --lib
+  reason: `src/report.rs` did not trace to a Cargo test outside its own inline tests
 twin-path-modules Cargo.toml
   --manifest-path Cargo.toml -p demo --test cli
   --manifest-path Cargo.toml -p demo --test unit

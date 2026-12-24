@@ -64,14 +64,10 @@ pub(super) fn populate(
         return;
     }
     collect_test_module_targets(facts, packages, modules);
+    facts.record_stand_ins(modules);
     record_file_flags(facts, modules);
-    facts.computed_fixture_readers = fixtures::emit_special_rust_edges(
-        &facts.harness_containers,
-        modules,
-        (root, files),
-        edges,
-        interner,
-    );
+    facts.computed_fixture_readers =
+        fixtures::emit_special_rust_edges(facts, modules, (root, files), edges, interner);
 }
 
 fn collect_test_module_targets(

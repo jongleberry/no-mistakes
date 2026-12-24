@@ -331,7 +331,9 @@ exits 2. A plan reports these gaps:
   files, and `#[cfg_attr(…, path = "…")]`. A change to any of them selects the
   tests that use the module, also in other packages. A plan can select more when
   a test mounts such a file, and it gives a `fallback_reason`. An `include!` in
-  a `#[cfg(test)]` method no longer widens a plan.
+  a `#[cfg(test)]` method no longer widens a plan. A test-only module without a
+  test no longer narrows a plan to a filter that runs nothing: the package's
+  tests run instead, with a `fallback_reason`.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
   now report an external call that a transaction callback returns, or one that
   is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,

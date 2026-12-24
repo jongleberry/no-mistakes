@@ -53,6 +53,10 @@ impl<'a> Modules<'a> {
         if let Some(files) = self.child_files(module, name) {
             return Some(files.resolved().map(Module::root));
         }
+        self.inline_child(module, name).map(Some)
+    }
+
+    fn inline_child(&self, module: &Module<'a>, name: &str) -> Option<Module<'a>> {
         let (_, parsed) = self.inventory.get(module.file)?;
         parsed
             .inline_modules
@@ -61,23 +65,41 @@ impl<'a> Modules<'a> {
             .then(|| {
                 let mut child = module.clone();
                 child.inline.push(name.to_owned());
-                Some(child)
+                child
             })
     }
 
-    /// The files another build takes for the module `name`, besides the one
-    /// that [`Self::child`] gives.
+    /// What another build takes for the module `name`, besides the file that
+    /// [`Self::child`] gives: another file, or a module written inline.
     pub(in super::super) fn rival_children(
         &self,
         module: &Module<'a>,
         name: &str,
     ) -> impl Iterator<Item = Module<'a>> + '_ {
-        let files = self.child_files(module, name).into_iter();
-        files.flat_map(|files| {
+        let files = self.child_files(module, name);
+        let inline = files.and_then(|_| self.inline_child(module, name));
+        let files = files.into_iter().flat_map(|files| {
             let resolved = files.resolved();
             let all = files.plain.iter().chain(&files.conditional).copied();
             all.filter(move |file| Some(*file) != resolved)
                 .map(Module::root)
+        });
+        files.chain(inline)
+    }
+
+    /// Files that only a test build takes for a module that has another source
+    /// in the product.
+    pub(in super::super) fn stand_ins(&self) -> impl Iterator<Item = &'a Path> + '_ {
+        self.children_by_file.iter().flat_map(|(parent, links)| {
+            let parsed = self.inventory.get(parent).map(|(_, parsed)| *parsed);
+            let tests = links.iter().filter(|link| link.3);
+            tests
+                .filter(move |(scope, name, _, _)| {
+                    let same = |s: &[String], n: &str| s == scope.as_slice() && n == *name;
+                    links.iter().any(|(s, n, _, test)| !test && same(s, n))
+                        || parsed.is_some_and(|p| p.inline_modules.iter().any(|(s, n)| same(s, n)))
+                })
+                .map(|link| link.2)
         })
     }
 }

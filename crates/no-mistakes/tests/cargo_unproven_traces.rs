@@ -8,6 +8,31 @@ fn plan(fixture: &str, changed: &str) -> (Vec<String>, Option<String>) {
 }
 
 fn plan_with(fixture: &str, changed: &str, narrowing: &[&str]) -> (Vec<String>, Option<String>) {
+    let plan = report(fixture, changed, narrowing);
+    let tests = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap().to_string())
+        .collect();
+    let reason = plan["fallback_reason"].as_str().map(str::to_string);
+    (tests, reason)
+}
+
+/// What each command runs, after the package.
+fn commands(fixture: &str, changed: &str) -> Vec<String> {
+    let plan = report(fixture, changed, &[]);
+    let targets = plan["execution_targets"].as_array().unwrap().iter();
+    targets
+        .map(|target| {
+            let args = target["runner_args"].as_array().unwrap();
+            let args: Vec<_> = args.iter().skip(4).filter_map(Value::as_str).collect();
+            args.join(" ")
+        })
+        .collect()
+}
+
+fn report(fixture: &str, changed: &str, narrowing: &[&str]) -> Value {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/test-plan/cargo-workspace-plan")
         .join(fixture);
@@ -25,17 +50,10 @@ fn plan_with(fixture: &str, changed: &str, narrowing: &[&str]) -> (Vec<String>, 
     args.extend_from_slice(narrowing);
     let output = run(&args);
     assert!(output.status.success(), "{output:?}");
-    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
-    let tests = plan["selected_tests"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|test| test["test_file"].as_str().unwrap().to_string())
-        .collect();
-    let reason = plan["fallback_reason"].as_str().map(str::to_string);
-    (tests, reason)
+    serde_json::from_str(&stdout(&output)).unwrap()
 }
 
+const UNTRACED: &str = "did not trace to any specific Cargo test";
 const OWN_TESTS: &str = "did not trace to a Cargo test outside its own inline tests";
 const UNIT_ONLY: &str = "is reached only by unit tests, in a package with integration tests";
 const BINARY: &str = "is used by a binary, and no integration test of its package was traced";
@@ -159,15 +177,49 @@ fn a_glob_brings_out_every_file_of_a_conditional_module() {
 }
 
 #[test]
-fn a_module_file_that_only_tests_take_needs_no_integration_tests() {
+fn a_file_that_replaces_a_module_in_tests_proves_nothing() {
+    // Neither file of the module holds a test, so a filter on it runs none.
+    for (fixture, changed) in [
+        ("stand-in-cfg-attr", "src/clock_fixed.rs"),
+        ("stand-in-cfg-attr", "src/lib.rs"),
+        ("stand-in-twins", "src/clock_fixed.rs"),
+        ("stand-in-twins", "src/lib.rs"),
+        ("testless-module", "src/clock_fixed.rs"),
+        ("testless-module", "src/lib.rs"),
+    ] {
+        let (_, reason) = plan(fixture, changed);
+        assert_eq!(commands(fixture, changed), ["--lib"], "{fixture} {changed}");
+        assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")), "{fixture}");
+    }
+}
+
+#[test]
+fn a_file_that_replaces_a_module_in_tests_widens_to_its_package() {
     let (tests, reason) = plan("conditional-module-users", "engine/src/random.rs");
     assert_eq!(tests, ["app/tests/random.rs"]);
     assert_eq!(reason, None);
 
-    // The library's own unit tests compile it. No integration test does.
-    let (tests, reason) = plan("conditional-module-users", "engine/src/random_fixed.rs");
-    assert_eq!(tests, ["app/tests/random.rs", "engine/src/random_fixed.rs"]);
-    assert_eq!(reason, None);
+    let changed = "engine/src/random_fixed.rs";
+    let (tests, reason) = plan("conditional-module-users", changed);
+    assert_eq!(tests, ["app/tests/random.rs", changed, "engine/tests/other.rs"]);
+    assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")));
+    let commands = commands("conditional-module-users", changed);
+    assert_eq!(commands, ["--test random", "--lib", "--test other"]);
+}
+
+#[test]
+fn a_test_module_whose_tests_a_macro_makes_stays_narrow() {
+    let changed = "src/cases.rs";
+    assert_eq!(commands("attribute-macro-tests", changed), ["--lib -- cases::"]);
+    assert_eq!(plan("attribute-macro-tests", changed).1, None);
+}
+
+#[test]
+fn a_module_written_inline_beside_a_file_keeps_its_users() {
+    let (tests, _) = plan("inline-twin-module", "src/lib.rs");
+    assert_eq!(tests, ["tests/limit.rs", "tests/version.rs"]);
+    let (tests, _) = plan("inline-twin-module", "src/files.rs");
+    assert_eq!(tests, ["tests/limit.rs"]);
 }
 
 #[test]

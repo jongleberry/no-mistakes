@@ -26,6 +26,7 @@ pub(super) struct Parsed {
     pub(super) uncertain_modules: Vec<Vec<String>>,
     pub(super) test_names: Option<Vec<String>>,
     pub(super) has_test_functions: bool,
+    pub(super) may_hold_tests: bool,
     pub(super) has_product_code: bool,
     pub(super) has_macro_def: bool,
     pub(super) has_macro_export: bool,

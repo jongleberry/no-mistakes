@@ -540,6 +540,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-coverage",
           "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
           "target": "data-testid=ternary-on"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"any-member\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { TABLE } from \"./ids\";",
+          "target": "data-testid=any-member"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"braceless-if\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { TABLE } from \"./ids\";",
+          "target": "data-testid=braceless-if"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"callback-write\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { TABLE } from \"./ids\";",
+          "target": "data-testid=callback-write"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"exported-any\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { TABLE } from \"./ids\";",
+          "target": "data-testid=exported-any"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"mixed-branch\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { TABLE } from \"./ids\";",
+          "target": "data-testid=mixed-branch"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"nullish-fallback\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { TABLE } from \"./ids\";",
+          "target": "data-testid=nullish-fallback"
         }
       ],
       "skills": [

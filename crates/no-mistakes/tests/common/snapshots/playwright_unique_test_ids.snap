@@ -913,6 +913,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/literals.tsx",
+          "line": 33,
+          "message": "selector [data-testid=\"mixed-branch\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"mixed-branch\" />",
+          "target": "data-testid=mixed-branch"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 34,
+          "message": "selector [data-testid=\"braceless-if\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"braceless-if\" />",
+          "target": "data-testid=braceless-if"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 35,
+          "message": "selector [data-testid=\"callback-write\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"callback-write\" />",
+          "target": "data-testid=callback-write"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 36,
+          "message": "selector [data-testid=\"nullish-fallback\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"nullish-fallback\" />",
+          "target": "data-testid=nullish-fallback"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 37,
+          "message": "selector [data-testid=\"any-member\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"any-member\" />",
+          "target": "data-testid=any-member"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 38,
+          "message": "selector [data-testid=\"exported-any\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"exported-any\" />",
+          "target": "data-testid=exported-any"
+        },
+        {
+          "file": "web/app/literals.tsx",
           "line": 5,
           "message": "selector [data-testid=\"shared\"] is duplicated; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
@@ -950,6 +998,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid=\"direct-helper\" />",
           "target": "data-testid=direct-helper"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 14,
+          "message": "selector [data-testid=\"mixed-branch\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "return <button data-testid={mixed} />;",
+          "target": "data-testid=mixed-branch"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 20,
+          "message": "selector [data-testid=\"braceless-if\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "return <button data-testid={braceless} />;",
+          "target": "data-testid=braceless-if"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 28,
+          "message": "selector [data-testid=\"callback-write\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "return <button data-testid={callback} />;",
+          "target": "data-testid=callback-write"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 34,
+          "message": "selector [data-testid=\"nullish-fallback\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "return <button data-testid={fallback} />;",
+          "target": "data-testid=nullish-fallback"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 41,
+          "message": "selector [data-testid=\"any-member\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={ANY[kind]} />",
+          "target": "data-testid=any-member"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 42,
+          "message": "selector [data-testid=\"exported-any\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={TABLE[kind]} />",
+          "target": "data-testid=exported-any"
         }
       ],
       "skills": [

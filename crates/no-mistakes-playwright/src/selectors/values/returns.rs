@@ -1,4 +1,4 @@
-use super::{Access, Resolver};
+use super::{distinct, Access, Resolver};
 use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, Class, Expression, Function, ReturnStatement,
     Statement,
@@ -42,6 +42,8 @@ impl<'a> Resolver<'_, 'a> {
         for statement in statements {
             returns.visit_statement(statement);
         }
+        // Several returns of a call graph repeat the same strings.
+        distinct(&mut returns.values);
         returns.values
     }
 }

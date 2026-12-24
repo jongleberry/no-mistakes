@@ -61,9 +61,7 @@ impl RustCallIndex<'_> {
         depth: usize,
         state: &mut ResolveState,
     ) -> Option<Vec<String>> {
-        let Some(parsed) = self.files.get(scope.file) else {
-            return None;
-        };
+        let parsed = self.files.get(scope.file)?;
         if let Some(idx) = self.uses_by_file.get(scope.file) {
             if let Some(binding) = lookup_use(parsed, idx, scope.mod_path, scope.block_id, name) {
                 if !state.enter_use(binding) {

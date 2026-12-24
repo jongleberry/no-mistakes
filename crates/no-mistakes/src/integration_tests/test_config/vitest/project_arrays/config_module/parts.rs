@@ -60,7 +60,7 @@ impl Config {
         }
     }
 
-    pub(super) fn from_call(mut self) -> Self {
+    pub(super) fn marked_as_called(mut self) -> Self {
         self.called = true;
         self
     }

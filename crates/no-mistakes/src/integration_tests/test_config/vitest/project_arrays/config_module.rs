@@ -156,7 +156,7 @@ fn read_call(
         }
     }
     if let (Some((calls::Role::Merge, direct)), true) = (role, want != Want::Callback) {
-        return Ok(parts::read_merge(call, direct, scope, ctx)?.from_call());
+        return Ok(parts::read_merge(call, direct, scope, ctx)?.marked_as_called());
     }
     // An unknown wrapper such as `getViteConfig({ test })` keeps its first object
     // argument. An object without config fields is only an input of the function.
@@ -184,5 +184,5 @@ fn read_call(
         }
         _ => Config::unread(expression.span()),
     };
-    Ok(config.from_call())
+    Ok(config.marked_as_called())
 }

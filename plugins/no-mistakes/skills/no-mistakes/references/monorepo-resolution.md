@@ -84,11 +84,13 @@ reports names the same problems as its separate call.
 `dependents`, `related` and a JavaScript `tests plan` leave out a file that no
 config can change: it parses, and every module path in it is relative or
 absolute. So a broken config that is not rooted is silent when only such files
-are below it, and an undecided folder that is not rooted does not name them. The
-queried file is the exception, because the report shows its config. Any other
-import keeps the problem in the report. That includes a built-in such as
-`node:path` and an installed package, because `paths` or `baseUrl` can send both
-to a local file, and a config that cannot be read does not say whether it does.
+are below it, and an undecided folder that is not rooted does not name them. In
+`dependents` and `related` the queried file is the exception, because those
+reports show its config. A `tests plan` shows no config, so it treats a changed
+file like any other. Any other import keeps the problem in the report. That
+includes a built-in such as `node:path` and an installed package, because `paths`
+or `baseUrl` can send both to a local file, and a config that cannot be read does
+not say whether it does.
 These two cases also keep every such problem:
 
 - `--relationship` selects no import edges, as in `--relationship test`.

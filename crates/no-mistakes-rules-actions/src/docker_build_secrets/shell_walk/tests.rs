@@ -13,7 +13,7 @@ fn token_options() -> CompiledOptions {
 
 #[test]
 fn quoted_chdir_functions_pipelines_and_control_flow_scope_cd() {
-    let _ = std::any::type_name::<ShellWalker<'_, '_>>();
+    let _ = std::any::type_name::<ShellWalker<'_, '_, '_>>();
     let opts = token_options();
     let wf = "\
 on: push

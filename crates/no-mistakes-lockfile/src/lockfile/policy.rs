@@ -2,6 +2,7 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 
 use classify::classify_non_registry_specifier;
+pub use classify::is_registry_tarball_url;
 pub use importers_bun::parse_bun_importers;
 pub use importers_npm::parse_npm_importers;
 pub use importers_yarn::parse_yarn_importers;

@@ -147,6 +147,18 @@ fn auxiliary_ownership_tsconfig_fixture() -> PathBuf {
     )
 }
 
+fn nested_discovery_fixture(name: &str) -> PathBuf {
+    normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/tsconfig/nested-discovery")
+            .join(name),
+    )
+}
+
+fn visible(root: &Path, entries: &[&str]) -> Vec<PathBuf> {
+    entries.iter().map(|entry| root.join(entry)).collect()
+}
+
 mod catalog_ownership;
 mod resolver_cache;
 mod scoped_resolution;

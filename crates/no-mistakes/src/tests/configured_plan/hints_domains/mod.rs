@@ -343,7 +343,7 @@ fn extract_for_test(
         if domains.queues {
             let usage =
                 no_mistakes::codebase::ts_queues::usage::extract_queue_usage_from_program(
-                    program, source,
+                    program, source, None,
                 );
             let mut pairs: Vec<QueueIdent> = Vec::new();
             for enqueue in &usage.enqueue_calls {

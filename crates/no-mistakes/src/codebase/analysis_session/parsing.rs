@@ -23,7 +23,12 @@ impl AnalysisSession {
                     parse_started.set(true);
                     self.record_parse(&path);
                 },
-                analyze,
+                |program, text| {
+                    if parse_started.get() {
+                        self.retain_javascript_directives(&path, source, Some(program));
+                    }
+                    analyze(program, text)
+                },
             )
         });
         self.record_parse_error_if(parse_started.get(), result.is_err());
@@ -62,9 +67,13 @@ impl AnalysisSession {
                     parse_started.set(true);
                     self.record_parse(&path);
                 },
-                |program, source, parse_error, panicked| {
+                |program, text, parse_error, panicked| {
                     self.record_parse_error_if(parse_started.get(), parse_error.is_some());
-                    analyze(program, source, parse_error, panicked)
+                    if parse_started.get() {
+                        let program = (!panicked).then_some(program);
+                        self.retain_javascript_directives(&path, source, program);
+                    }
+                    analyze(program, text, parse_error, panicked)
                 },
             )
         });
@@ -117,9 +126,12 @@ impl AnalysisSession {
                 parse_started.set(true);
                 self.record_parse(&path);
             },
-            |program, source, parse_error| {
+            |program, text, parse_error| {
                 self.record_parse_error_if(parse_started.get(), parse_error.is_some());
-                analyze(program, source, parse_error)
+                if parse_started.get() {
+                    self.retain_javascript_directives(&path, source, Some(program));
+                }
+                analyze(program, text, parse_error)
             },
         );
         self.record_parse_error_if(parse_started.get(), result.is_err());

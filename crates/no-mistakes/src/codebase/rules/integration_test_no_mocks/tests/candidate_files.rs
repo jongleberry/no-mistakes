@@ -58,6 +58,7 @@ fn project_scoped_test_target_rules_intersect_project_and_test_filters() {
         &skip,
         &target_roots,
         &config.rules[0],
+        &VisiblePathSnapshot::new(&root),
     );
 
     assert_eq!(files, vec![integration]);
@@ -198,4 +199,23 @@ fn unknown_directory_checks_native_and_portable_regex_paths() {
             "{file}"
         );
     }
+}
+
+#[test]
+fn every_entry_uses_the_projects_loaded_for_the_request() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/options-audit/fixture/issue-8749"),
+    );
+    let path = root.join("mocks-runner-config.yml");
+    let mut config = crate::config::v2::load_v2_config(&root, Some(&path)).unwrap();
+    let files = VisiblePathSnapshot::new(&root).paths_for(&root);
+    let findings = |config: &NoMistakesConfig| check_with_files(&root, config, &files).unwrap();
+
+    config.runner_projects = runner_projects(&root, &config, &files);
+    assert!(!findings(&config).is_empty());
+
+    // The runner config is still on disk, so a second read would find it.
+    config.runner_projects = runner_projects(&root, &config, &[]);
+    assert!(findings(&config).is_empty());
 }

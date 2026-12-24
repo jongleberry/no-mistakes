@@ -77,7 +77,7 @@ impl PreparedScope {
                     },
                     playwright_unique_policy(options),
                     &self.facts,
-                    self.traversal.visible_paths(),
+                    (self.traversal.visible_paths(), &self.traversal.session_arc()),
                 )?,
             ))
         })?;

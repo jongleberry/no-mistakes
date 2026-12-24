@@ -1,8 +1,4 @@
 use super::*;
-use oxc_allocator::Allocator;
-use oxc_ast::ast::{Expression, ObjectPropertyKind, PropertyKey, Statement};
-use oxc_parser::Parser;
-use oxc_span::SourceType;
 use std::fs;
 use std::path::PathBuf;
 
@@ -12,14 +8,6 @@ fn spawn_case(name: &str) -> PathBuf {
             .join("../../test-cases/ast-snippets/ts-process-spawn")
             .join(name),
     )
-}
-
-fn fixture_source(name: &str) -> (PathBuf, String) {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/ast-snippets/ts-process-spawn/fixture/project")
-        .join(name);
-    let source = fs::read_to_string(&path).expect("fixture source must be readable");
-    (path, source)
 }
 
 #[test]
@@ -39,83 +27,6 @@ fn pass4a_ignored_local_spawn_target_does_not_shadow_visible_root_fallback() {
 
     assert_eq!(edges.len(), 1);
     assert_eq!(edges[0].entry, root.join("worker.ts"));
-}
-
-#[test]
-fn helper_branches_visit_present_optional_values() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/ast-snippets/ts-process-spawn/fixture/project");
-    let (config_path, source) = fixture_source("configs/spawn-all.tsx");
-    let allocator = Allocator::default();
-    let program = Parser::new(&allocator, &source, SourceType::tsx())
-        .parse()
-        .program;
-
-    let mut edges = Vec::new();
-    let var_decl = program
-        .body
-        .iter()
-        .find_map(|stmt| match stmt {
-            Statement::VariableDeclaration(var_decl) => Some(var_decl),
-            _ => None,
-        })
-        .expect("fixture must contain variable declarations");
-    collect_from_optional_expr(
-        var_decl.declarations[0].init.as_ref(),
-        &source,
-        &config_path,
-        &root,
-        None,
-        &mut edges,
-    );
-
-    let config_object = program
-        .body
-        .iter()
-        .filter_map(|stmt| match stmt {
-            Statement::VariableDeclaration(var_decl) => var_decl.declarations.first(),
-            _ => None,
-        })
-        .filter_map(|decl| decl.init.as_ref())
-        .find(|expr| matches!(expr, Expression::ObjectExpression(_)))
-        .expect("fixture must contain an object expression");
-    extract_optional_web_server_entry(Some(config_object), &config_path, &root, None, &mut edges);
-
-    let command_expr = match config_object {
-        Expression::ObjectExpression(obj) => obj.properties.iter().find_map(|prop| {
-            let ObjectPropertyKind::ObjectProperty(prop) = prop else {
-                return None;
-            };
-            let PropertyKey::StaticIdentifier(id) = &prop.key else {
-                return None;
-            };
-            if id.name.as_str() != "webServer" {
-                return None;
-            }
-            let Expression::ArrayExpression(array) = &prop.value else {
-                return None;
-            };
-            let first = array.elements.first()?.as_expression()?;
-            let Expression::ObjectExpression(first_obj) = first else {
-                return None;
-            };
-            first_obj.properties.iter().find_map(|entry| {
-                let ObjectPropertyKind::ObjectProperty(entry) = entry else {
-                    return None;
-                };
-                let PropertyKey::StaticIdentifier(key) = &entry.key else {
-                    return None;
-                };
-                (key.name.as_str() == "command").then_some(&entry.value)
-            })
-        }),
-        _ => None,
-    };
-    let mut cwd = None;
-    if let Some(expr) = command_expr {
-        assign_literal_cwd(&mut cwd, expr);
-    }
-    assert!(cwd.is_some());
 }
 
 #[test]
@@ -212,14 +123,8 @@ fn spawn_call_with_literal_cmd() {
 
     let src = r#"spawn('node', ['scripts/runner.mts'], { cwd: undefined })"#;
     let edges = extract_spawn_edges(src, &caller, &root);
-    // The cmd is 'node' which is a runtime prefix, not a file path.
-    // The spawn call resolves the first arg, which is 'node' — not a file path.
-    // So no edges (the file is in args[1], which is an array, not directly supported).
-    // This tests that we don't crash; actual file-in-args case is a future enhancement.
-    assert!(
-        edges.is_empty(),
-        "file paths in spawn args arrays are not yet supported and must produce no edge"
-    );
+    assert_eq!(edges.len(), 1);
+    assert_eq!(edges[0].entry, root.join("scripts/runner.mts"));
 }
 
 #[test]

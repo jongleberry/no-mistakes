@@ -1,0 +1,6 @@
+[workspace]
+members = ["app", "shared", "lookalike"]
+resolver = "2"
+
+[replace]
+"shared:1.0.0" = { path = "shared" }

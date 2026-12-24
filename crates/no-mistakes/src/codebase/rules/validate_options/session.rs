@@ -14,7 +14,8 @@ pub fn validate_rule_options_for_session(
     if config.rule_configured(relative_imports::RULE_ID) {
         relative_imports::validate_options(root, config_path, config, &session.workspace(root))?;
     }
-    if config.allow_shrink_check {
+    // A command-line effort can enable option checks that the configured effort skipped at load.
+    if config.allow_shrink_check || config.effort_override.is_some() {
         let path = config
             .loaded_config_path
             .0

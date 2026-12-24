@@ -1,23 +1,15 @@
 use super::{ComponentFacts, HashMap, HashSet, Path, PathBuf, Result};
 
-type Sources<'a> = HashMap<PathBuf, &'a crate::codebase::check_facts::CheckFileFacts>;
-pub(super) fn source_index(shared: &crate::codebase::check_facts::CheckFactMap) -> Sources<'_> {
-    shared
-        .ts
-        .iter()
-        .map(|(path, facts)| {
-            (
-                crate::codebase::ts_source::normalize_discovery_path(path),
-                facts.as_ref(),
-            )
-        })
-        .collect()
-}
+pub(super) type ParseErrors<'a> = HashMap<PathBuf, &'a String>;
 
+/// The parse errors below `facts`. The components come from the linked cache,
+/// because shared facts hold them without their children.
 pub(super) fn child_failures<'a>(
     facts: &ComponentFacts,
     root: &Path,
-    sources: &Sources<'a>,
+    file_cache: &HashMap<PathBuf, std::sync::Arc<Vec<ComponentFacts>>>,
+    child_path_index: &HashMap<String, PathBuf>,
+    parse_errors: &ParseErrors<'a>,
 ) -> Vec<(PathBuf, &'a str)> {
     let mut failures = Vec::new();
     let mut pending = facts.children.iter().collect::<Vec<_>>();
@@ -29,19 +21,12 @@ pub(super) fn child_failures<'a>(
         if !seen.insert((path.clone(), child.name.as_str())) {
             continue;
         }
-        let Some(facts) = sources.get(&path) else {
-            continue;
-        };
-        if let Some(error) = &facts.parse_error {
+        if let Some(error) = parse_errors.get(&path) {
             failures.push((path, error.as_str()));
             continue;
         }
-        if let Some(component) = facts.react.as_ref().and_then(|analysis| {
-            analysis
-                .components
-                .iter()
-                .find(|facts| facts.name == child.name)
-        }) {
+        let component = super::lookup_child_component(child, file_cache, child_path_index);
+        if let Some(component) = component {
             pending.extend(component.children.iter());
         }
     }

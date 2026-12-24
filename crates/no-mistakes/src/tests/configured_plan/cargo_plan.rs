@@ -58,7 +58,6 @@ pub(super) fn cargo_fallback_selection(
     );
     let mut global = Vec::new();
     let mut pkg_triggers: BTreeMap<PathBuf, (String, Vec<PathBuf>)> = BTreeMap::new();
-
     if !facts.failed_manifests.is_empty() {
         global.push("Cargo manifest could not be parsed".to_string());
     }
@@ -70,6 +69,7 @@ pub(super) fn cargo_fallback_selection(
         traced: &traced.files,
         binary: &traced.binary,
         unit_only: &traced.unit_only,
+        changed: changed_files,
     };
     // Every opaque reader is independent of exact traces in other tests.
     let changes = changed_files.iter().chain(deleted_files);
@@ -106,10 +106,6 @@ pub(super) fn cargo_fallback_selection(
         });
     }
 
-    if pkg_triggers.is_empty() && traced.other_binaries.is_empty() {
-        return None;
-    }
-
     let mut affected_packages = PathSet::default();
     let mut candidates = BTreeMap::new();
     let mut reasons = BTreeSet::new();
@@ -132,24 +128,24 @@ pub(super) fn cargo_fallback_selection(
         }
     }
 
-    for (changed, packages) in &traced.other_binaries {
-        reasons.insert(binaries::reason(root, changed));
-        affected_packages.extend(packages.iter().cloned());
+    for pick in binaries::picks(root, facts, view, &traced.other_binaries) {
+        reasons.insert(pick.reason);
+        affected_packages.extend(pick.packages.iter().cloned());
         let added = fallback_candidates_for_tests(
             root,
             runner,
             facts,
-            &binaries::integration_tests_of(facts, view, packages),
+            &pick.tests,
             &view.unfiltered_discovered,
             "cargo binary integration test",
-            Some(changed),
+            Some(pick.changed),
         );
         for item in added {
             candidates.entry(item.test_file.clone()).or_insert(item);
         }
     }
 
-    Some(CargoFallbackPlan {
+    (!reasons.is_empty()).then(|| CargoFallbackPlan {
         reason: reasons.into_iter().collect::<Vec<_>>().join("; "),
         candidates: candidates.into_values().collect(),
         affected_packages: Some(affected_packages),

@@ -26,6 +26,7 @@ fn check_source_low(
             hosts,
             helpers,
             low: Some(policy),
+            unanalyzable: policy,
             strict: false,
             skip_scope: SkipAnnotationScope::Step,
         },

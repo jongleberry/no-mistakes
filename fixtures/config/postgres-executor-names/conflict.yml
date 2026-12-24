@@ -4,3 +4,4 @@ rules:
       importSpecifier: "@example/db"
       executorNames: []
       extraExecutorNames: []
+    scope: repository

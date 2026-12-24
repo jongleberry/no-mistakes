@@ -22,11 +22,14 @@ pub(in crate::embedded::walk) fn collect<'a>(
     }
     let reassigned =
         super::super::resolve::functions::reassigned::ReassignedNames::collect(program);
+    let scan = super::body_scan::scan(program);
     let ctx = ModuleContext {
         executor_bindings,
 
         imported_namespaces,
         library: &library,
+        unused_results: &scan.unused_results,
+        sql_names: &scan.sql,
     };
     for statement in &program.body {
         match statement {
@@ -52,6 +55,7 @@ pub(in crate::embedded::walk) fn collect<'a>(
         }
     }
     out.library = library;
+    out.sql_names = scan.sql;
     for helper in out.top_level.values().chain(out.scoped.values()) {
         for effect in &helper.effects {
             if let super::InventoryEffect::DirectSql { call_span, .. } = effect {

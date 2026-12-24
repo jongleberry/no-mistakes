@@ -70,6 +70,15 @@ pub struct LocatedFinding {
     pub fallback_path: Option<no_mistakes_rule_kernel::validate_options::ConfigPath>,
 }
 
+impl LocatedFinding {
+    /// Adds what to do about it. The target keeps only the fact, so a baseline row covers
+    /// that fact and survives a new wording of the advice.
+    pub(super) fn with_advice(mut self, advice: &str) -> Self {
+        self.finding.message.push_str(advice);
+        self
+    }
+}
+
 pub(super) fn finding(owner: FindingOwner<'_>, message: String) -> LocatedFinding {
     let (file, job) = match owner {
         FindingOwner::Workflow(file) => (file, None),
@@ -84,9 +93,9 @@ pub(super) fn finding(owner: FindingOwner<'_>, message: String) -> LocatedFindin
             rule: RULE_ID.to_string(),
             file: file.to_string(),
             line: 1,
+            target: Some(message.clone()),
             message,
             import: None,
-            target: None,
         },
         path: job.map_or_else(
             no_mistakes_rule_kernel::validate_options::ConfigPath::default,

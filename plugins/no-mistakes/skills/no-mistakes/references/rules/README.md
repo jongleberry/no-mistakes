@@ -10,6 +10,9 @@ keeps unknown rule IDs visible as advice. See
 [suppression hygiene](../docs/configuration/suppressions.md).
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: unique-exports
     projects: [web]
@@ -18,7 +21,7 @@ rules:
 Counterexample:
 
 ```yaml
-# Does nothing useful because the rule has no effective target.
+# Configuration error: it never runs because it has no target.
 rules:
   - rule: unique-exports
 ```

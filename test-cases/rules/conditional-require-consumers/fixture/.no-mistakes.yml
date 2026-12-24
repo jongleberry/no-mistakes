@@ -1,0 +1,19 @@
+version: 2
+tests:
+  vitest:
+    configs: vitest.config.mjs
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["src/api.js", "src/web.js"]
+      forbiddenFiles: ["src/internal/**"]
+      relationships: [import]
+  - rule: test-correspondence
+    scope: repository
+    include: ["src/**"]
+    options:
+      language: typescript
+      direction: test-to-source
+  - rule: test-no-live-repository-scan
+    scope: repository

@@ -1,0 +1,35 @@
+name: Checks
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -O https://example.invalid/u.tgz
+          sha256sum -c <(curl -fsSL https://example.invalid/SHA256SUMS | grep "tool-$(uname -m)")
+      - run: |
+          curl -O https://example.invalid/list.tgz
+          sha256sum -c <(curl -fsSL https://example.invalid/checksums.txt | grep "tool-$(uname -m)")
+      - run: |
+          curl -O https://example.invalid/sums.tgz
+          shasum -a 256 -c <(grep "$(uname -m)" SUMS)
+      - run: |
+          curl -O https://example.invalid/backticks.tgz
+          sha256sum -c <(grep `uname -m` SUMS)
+      - run: |
+          curl -O https://example.invalid/echoed.tgz
+          sha256sum -c <(echo "$(cat echoed.sha256)  echoed.tgz")
+      # A check inside a process substitution covers its own downloads.
+      - run: cat <(curl -O https://example.invalid/own && sha256sum -c own.sha256)
+      - run: tee >(curl -O https://example.invalid/own-out; sha256sum -c own.sha256) < log
+      # The status of a literal -c script does count.
+      - run: bash -c 'curl -O https://example.invalid/dash-c'; bash -c 'sha256sum -c c.sha256'
+      # A skip comment after a check in the same -c script still applies.
+      - run: |
+          curl -o a https://example.invalid/skip-a
+          bash -c '
+            sha256sum -c a.sha256
+            curl https://example.invalid/skip-b # integrity-check: skip reason=fixture
+          '
+      # Too deep to read, and no downloader is named.
+      - run: echo "$(a "$(b "$(c "$(d "$(e)")")")")"

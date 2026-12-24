@@ -1,0 +1,7 @@
+{
+  "name": "admin",
+  "private": true,
+  "dependencies": {
+    "@shared/date": "workspace:*"
+  }
+}

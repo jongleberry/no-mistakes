@@ -336,6 +336,43 @@ A separate React call also rejects if it reads that file; `targets` that leave
 the file out avoid this. `check` keeps its result either way. CLI commands do
 not change.
 
+### Vitest configs that cannot be fully read are reported
+
+Vitest configs exported through `mergeConfig` or a callback with parameters are
+now read, and a config that is not fully static is reported instead of ignored.
+With no change to the repository's configuration:
+
+- `check` can list the config under `incomplete` and exit 1, when a rule or
+  integration suite needs its projects.
+- `check` can report more, because more projects and tests are known. This can
+  happen for `vitest-project-mapping`, `vitest-ci-path-coverage`,
+  `test-no-unmocked-dynamic-imports`, for `forbidden-calls` and
+  `test-no-live-repository-scan` with a `vitest` root, for
+  `integration-test-no-mocks` with `tests.vitest`, and for integration suites.
+- With `testPlan.unresolvedConfig: error`, `tests plan vitest` and
+  `impacted-checks` can start to fail, whatever files changed. With the default
+  `warn` they add a `test-config-fallback` warning and set `fallback_triggered`.
+- `tests plan vitest` can select more tests: when a part of a config that can add
+  tests is not read, the tests that Vitest's default `include` matches stay planned.
+
+Write the config in one of the
+[forms that are read](../plugins/no-mistakes/skills/no-mistakes/references/tests.md#vitest-config-forms).
+If that is not possible, declare the projects in `tests.vitest.projects`, each
+with an `include`, so that a rule no longer depends on the config:
+
+- set `explicitProjectsOnly: true` on `vitest-project-mapping` and
+  `vitest-ci-path-coverage`;
+- name only declared projects in the `vitest` roots of `forbidden-calls` and
+  `test-no-live-repository-scan`, and in `tests.vitest` of
+  `integration-test-no-mocks`;
+- give each project with `integration_suites` its own `include`.
+
+`test-no-unmocked-dynamic-imports` needs the setup files of the config, so only a
+config that can be read clears it.
+
+The [saved examples](../fixtures/test-plan/vitest-config-packages) show packages
+that are not read next to one that is.
+
 ### PostgreSQL lock inventories use JSON Lines
 
 The catalog keeps the default path `.no-mistakes/postgres-locks.json` so

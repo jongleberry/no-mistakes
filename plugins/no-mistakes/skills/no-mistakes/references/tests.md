@@ -329,11 +329,84 @@ edits and deletions as owner triggers. Static CommonJS bindings support direct
 members, destructured aliases, and named `module.exports = { ... }` values;
 computed or non-literal forms are not followed.
 
+### Vitest config forms
+
+Configs are read without running them. These forms are read, also through a
+`const`, an import or a re-export, and with `satisfies` or `as`:
+
+- an object, `defineConfig(...)` or `defineProject(...)`;
+- `mergeConfig(a, b)`, nested in any order. As in Vite, `include`, `exclude`,
+  `setupFiles`, `globalSetup` and `projects` are joined, and for other fields the
+  later config wins;
+- a function, async function or arrow function, with or without
+  `({ mode, command })`, that has one `return`;
+- `baseConfig(env)` where `baseConfig` is such a function;
+- a spread of a local or imported object.
+
+`module.exports = ...` accepts the same forms. Anything else that can select
+tests gives the `test-config-fallback` warning "Cannot determine all Vitest
+projects" with the config and line, and `check` lists the config under
+`incomplete` for the rules that need its projects:
+
+- a config from a package outside the repository, or from a call that builds it,
+  such as `createBase({ environment: 'jsdom' })`. A function in the repository is
+  followed. An object with config fields that is passed to an outside function,
+  as in `withPreset({ test: { ... } })`, is read, and is still reported when the
+  call is only a part of the config. When a function in the repository gets such an
+  object, the object is read and the config is always reported, because the function
+  can add a shared base. Export `mergeConfig(base, { ... })` instead. An exported config such as
+  `export default createConfig({ environment: 'jsdom' })` stays planned with its
+  `--config`, for every test that Vitest's default `include` matches below it.
+  So does a package config that is not read, when another entry of `projects` or
+  of `tests.vitest.configs` is read;
+- a callback with more than one `return`, or whose `include`, `exclude`,
+  `projects`, `setupFiles`, `globalSetup`, `name` or `root` reads `mode` or
+  another parameter;
+- a spread or computed key that is not read and can set one of those fields. In
+  `{ ...packageConfig, test: { ... } }` that field is `root`; a `root` written
+  after the spread settles it;
+- an `include` list that spreads an unread list. `...configDefaults.include` from
+  `vitest/config` and spreads of local or imported static lists are read;
+- a `root` other than a literal, `__dirname`, or a path below the config's own
+  folder built with `path.resolve`, `path.join` or
+  `fileURLToPath(new URL('./client', import.meta.url))`. `process.cwd()` is not read;
+- a config or array that a later statement may change, such as
+  `config.test.include.push(...)`, `delete config.test.exclude` or
+  `tune(config)`, also in the module of an imported `projects` entry, and
+  `base.include = [...]` when the config spreads `base`. Writes to fields that do not select tests, such as
+  `config.test.reporters`, and `console` or `JSON` calls are fine. So are calls that
+  only give a `const` its value, such as `configDefaults.exclude.concat([...])` or
+  an imported helper, but not `const count = include.push(...)`, at the top level or
+  in a callback. So are
+  statements that only use `process`, `__dirname`, `__filename`, Node's `path` and
+  `url` modules, or a `const` string, number or path, such as
+  `process.env.TZ = 'UTC'` or `dotenv.config({ path: path.resolve(__dirname, '.env') })`.
+  An imported constant is not among them: a `repoRoot` from `./paths` that is used
+  both in such a statement and in `setupFiles` or `root` makes the config
+  incomplete. Declare the constant in the config, or build the path from
+  `__dirname`.
+
+The parts that were read still apply, also the ones of a partly read `extends` base.
+When `include` or `root` is not read, a plan
+also keeps every test that Vitest's default `include` matches, so it can be too
+broad but does not lose those tests. The same holds when a part that can add
+`include` patterns or projects is not read: an argument of `mergeConfig` in any
+position, a call around the config, a part of an `extends` base, or an entry of
+`projects` next to one that is read. Rules and integration suites judge only the
+patterns that were read, and none when `root` was not read, so a test that only the
+default `include` matches gets no finding. The exception is a plain
+object or `defineConfig(() => ({ ... }))`: with an unread `root` it is still judged as
+if the config's own folder were the root, and it is reported. A parameter in another field, such as `define`,
+`test.env` or `test.retry`, changes nothing, also inside an entry of `projects`.
+An `exclude` list entry that is not
+read only keeps the selection broader.
+
 For `tests plan`, a fallback caused by an unresolved runner declaration prints
 its location, expression, and a static rewrite on stderr and in
 `--format explain`. Set `testPlan.unresolvedConfig: error` in config or pass
 `--unresolved-config error` to fail the plan. The default `warn` returns the
-conservative plan.
+conservative plan. For a Vitest config that is not fully read, `error` fails
+`tests plan vitest` and `impacted-checks` whatever files changed.
 
 Treat `test-config-fallback` for an unresolved Playwright project list as
 incomplete selection, even when the plan is empty. Check the reported config

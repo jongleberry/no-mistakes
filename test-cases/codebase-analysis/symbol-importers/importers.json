@@ -38,7 +38,8 @@
     "src/static/renamed.ts",
     "src/types/star.ts",
     "src/types/typeof-import.ts",
-    "tests/barrel.test.ts"
+    "tests/barrel.test.ts",
+    "tests/require-star.test.cjs"
   ],
   "src/price.ts#tax": [
     "src/barrel/index.ts",
@@ -71,7 +72,8 @@
     "src/static/namespace-whole.ts",
     "src/types/star.ts",
     "src/types/typeof-import.ts",
-    "tests/barrel-other.test.ts"
+    "tests/barrel-other.test.ts",
+    "tests/require-star-other.test.cjs"
   ],
   "src/price.ts#default": [
     "src/barrel/default.ts",

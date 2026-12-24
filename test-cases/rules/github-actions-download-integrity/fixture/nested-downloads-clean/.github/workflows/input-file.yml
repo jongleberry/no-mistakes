@@ -1,0 +1,13 @@
+name: Input file
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -o tool <(echo https://example.invalid/not-downloaded.txt)
+      - run: wget -i <(cat urls.txt)
+      - run: wget -i <(echo urls.txt)
+      - run: wget -i <(echo https://example.invalid/tool.sha256)
+      - run: |
+          wget -i <(echo https://example.invalid/checked.txt)
+          sha256sum -c checked.txt.sha256

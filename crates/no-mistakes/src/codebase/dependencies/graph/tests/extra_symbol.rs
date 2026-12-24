@@ -172,7 +172,6 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
                     target_identity: CallTargetIdentity::Unknown,
                     callee_binding_scope: None,
                     static_arg: None,
-                    static_cwd: None,
                 },
                 FunctionCall {
                     caller: Some("helper".to_string()),
@@ -186,7 +185,6 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
                     target_identity: CallTargetIdentity::Unknown,
                     callee_binding_scope: None,
                     static_arg: None,
-                    static_cwd: None,
                 },
                 FunctionCall {
                     caller: Some("run".to_string()),
@@ -200,7 +198,6 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
                     target_identity: CallTargetIdentity::Unknown,
                     callee_binding_scope: None,
                     static_arg: None,
-                    static_cwd: None,
                 },
                 FunctionCall {
                     caller: Some("run".to_string()),
@@ -214,7 +211,6 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
                     target_identity: CallTargetIdentity::Unknown,
                     callee_binding_scope: None,
                     static_arg: None,
-                    static_cwd: None,
                 },
             ],
             symbol_references: vec![FunctionCall {
@@ -229,7 +225,6 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
                 target_identity: CallTargetIdentity::Unknown,
                 callee_binding_scope: None,
                 static_arg: None,
-                static_cwd: None,
             }],
             ..TsFileFacts::default()
         },

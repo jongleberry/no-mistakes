@@ -16,7 +16,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 9,
           "message": "forbidden-workspace-closure: Unknown Cargo feature 'bridge/typo' for package 'worker' in cargo.features. Choose a feature defined by 'worker' or remove the entry.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "features: [bridge/typo]"
+          "sourceLine": "features: [bridge/typo]",
+          "target": "unknown feature: worker/bridge/typo"
         }
       ],
       "warnings": []
@@ -60,7 +61,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 9,
           "message": "forbidden-workspace-closure: Unknown Cargo feature 'helper' for package 'worker' in cargo.features. Choose a feature defined by 'worker' or remove the entry.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "features: [helper]"
+          "sourceLine": "features: [helper]",
+          "target": "unknown feature: worker/helper"
         }
       ],
       "warnings": []
@@ -124,7 +126,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 9,
           "message": "forbidden-workspace-closure: Unknown Cargo feature 'nte' for package 'worker' in cargo.features. Choose a feature defined by 'worker' or remove the entry.",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "features: [nte]"
+          "sourceLine": "features: [nte]",
+          "target": "unknown feature: worker/nte"
         }
       ],
       "warnings": []

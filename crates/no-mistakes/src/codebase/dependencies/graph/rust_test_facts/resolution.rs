@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 mod lexical;
 mod reexports;
+mod rivals;
 use lexical::LexicalPath;
 
 pub(super) struct Resolver<'a, 'facts> {
@@ -18,9 +19,10 @@ pub(super) struct Resolver<'a, 'facts> {
     pub(super) plan_mode: bool,
     /// Files with an import that the current path went through.
     pub(super) through: RefCell<Vec<&'a Path>>,
-    /// Files the path can end in besides the one it resolves to.
-    pub(super) targets: RefCell<Vec<&'a Path>>,
+    /// Modules the path can end in besides the one it resolves to.
+    pub(super) targets: RefCell<Vec<Module<'a>>>,
     pub(super) searched: RefCell<FxHashSet<(Module<'a>, String)>>,
+    pub(super) expanded: RefCell<FxHashSet<rivals::Expansion<'a>>>,
 }
 
 impl<'a> Resolver<'a, '_> {
@@ -109,12 +111,6 @@ impl<'a> Resolver<'a, '_> {
         self.resolve_in(Module::root(entry), rest, aliases_left)
     }
 
-    fn has_local_name(&self, module: &Module<'a>, name: &str) -> bool {
-        self.modules.child(module, name).is_some()
-            || self.modules.binding(module, name).is_some()
-            || self.modules.declares_type(module, name)
-    }
-
     fn local_path<'s>(
         &self,
         current: Module<'a>,
@@ -174,6 +170,7 @@ impl<'a> Resolver<'a, '_> {
     ) -> Option<Module<'a>> {
         for (position, segment) in segments.iter().enumerate() {
             if let Some(child) = self.modules.child(&module, segment) {
+                self.pass_rival_children(&module, &segments[position..], aliases_left);
                 module = child?;
             } else if let Some(binding) = self.modules.binding(&module, segment) {
                 // Conditional imports leave the name open, and still decide it.

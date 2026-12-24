@@ -42,6 +42,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "allowed_found_index": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "comments.post_id",
+          "line": 1,
+          "message": "stale postgres-fk-index allowedColumns entry: comments.post_id",
+          "rule": "postgres-fk-index",
+          "target": "comments.post_id"
+        },
+        {
+          "file": "events_0.owner_id",
+          "line": 1,
+          "message": "stale postgres-fk-index allowedColumns entry: events_0.owner_id",
+          "rule": "postgres-fk-index",
+          "target": "events_0.owner_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "allowed_table": {
     "exitCode": 0,
     "report": {
@@ -733,6 +768,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "DROP INDEX reads_post_id_idx;",
           "target": "reads.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "key_beside_check": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001_create.sql",
+          "line": 6,
+          "message": "reads.post_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE post_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "CREATE TABLE reads (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id) CHECK (post_id IS NOT NULL));",
+          "target": "reads.post_id"
+        },
+        {
+          "file": "migrations/002_rename.sql",
+          "line": 5,
+          "message": "votes.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_create.sql:4",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX votes_post_id_idx;",
+          "target": "votes.post_id"
         }
       ],
       "skills": [

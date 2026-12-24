@@ -38,7 +38,7 @@ pub fn unparsed_findings(
                 "{file}: cannot be parsed as JSON, so its workspaces and dependencies are not checked: {}. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
                 manifest.error
             );
-            finding(&file, manifest.line, message)
+            finding(&file, manifest.line, "unparsed manifest".to_string(), message)
         })
         .collect())
 }

@@ -11,6 +11,7 @@ fn is_js_import_edge(kind: &EdgeKind) -> bool {
             | EdgeKind::DynamicImport
             | EdgeKind::ConditionalDynamicImport
             | EdgeKind::Require
+            | EdgeKind::ConditionalRequire
             | EdgeKind::RequireResolve
     )
 }

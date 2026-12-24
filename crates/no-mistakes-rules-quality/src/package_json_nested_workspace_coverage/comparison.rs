@@ -26,7 +26,7 @@ pub(super) fn check_manifest(
     let target_dirs = match targets(context, manifest) {
         Ok(target_dirs) => target_dirs,
         Err(name) => {
-            findings.push(finding(&file, line, format!("{file}: dependency `{name}` matches a configured prefix but has no unique visible package.json target")));
+            findings.push(finding(&file, line, format!("no unique package.json target: {name}"), format!("{file}: dependency `{name}` matches a configured prefix but has no unique visible package.json target")));
             return Ok(());
         }
     };
@@ -136,7 +136,7 @@ fn wildcard_finding(
                 .map(|_| &candidate.dir)
         });
         if workspace::wildcard_targets_dependency(root, entry, targets)? {
-            findings.push(finding(file, line, format!("{file}: workspace entry `{entry}` uses a wildcard for a configured dependency package; use its explicit relative path")));
+            findings.push(finding(file, line, format!("wildcard workspace entry: {entry}"), format!("{file}: workspace entry `{entry}` uses a wildcard for a configured dependency package; use its explicit relative path")));
             return Ok(true);
         }
     }
@@ -153,15 +153,14 @@ fn report_difference(
 ) {
     let entries: Vec<_> = right.difference(left).cloned().collect();
     if !entries.is_empty() {
-        findings.push(finding(
-            file,
-            line,
-            format!("{file}: {label}: {}", entries.join(", ")),
-        ));
+        let about = format!("{label}: {}", entries.join(", "));
+        let message = format!("{file}: {about}");
+        findings.push(finding(file, line, about, message));
     }
 }
 
-pub(super) fn finding(file: &str, line: usize, message: String) -> RuleFinding {
+/// `about` keeps two findings on the `workspaces` line apart.
+pub(super) fn finding(file: &str, line: usize, about: String, message: String) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -170,6 +169,6 @@ pub(super) fn finding(file: &str, line: usize, message: String) -> RuleFinding {
         line,
         message,
         import: None,
-        target: None,
+        target: Some(about),
     }
 }

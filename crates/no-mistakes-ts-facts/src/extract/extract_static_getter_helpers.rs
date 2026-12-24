@@ -80,7 +80,6 @@ fn record_static_getter_read(collector: &mut ImportCollector, offset: u32, calle
         target_identity: CallTargetIdentity::RepositoryFunction,
         callee_binding_scope: Some(binding_scope),
         static_arg: None,
-        static_cwd: None,
     });
 }
 
@@ -126,7 +125,6 @@ fn record_static_setter_assignment(
         target_identity: CallTargetIdentity::RepositoryFunction,
         callee_binding_scope: Some(binding_scope),
         static_arg: None,
-        static_cwd: None,
     });
     true
 }

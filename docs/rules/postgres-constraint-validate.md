@@ -15,7 +15,8 @@ The rule judges the schema that is left after every selected migration has run.
 A constraint that is dropped and added again `NOT VALID` needs a validate after
 the second add. A rename does not separate the two statements. The rollback of a
 migration, such as the part after `-- migrate:down` or a `.undo.sql` file, is no
-step: a deployed database never runs it. A constraint counts as gone only when
+step: a deployed database never runs it. A `VALIDATE CONSTRAINT` there does not
+count for an add that a deployment runs. A constraint counts as gone only when
 the rule followed the very statement that removed it from its table. In every
 other case, such as files that sort before the table they change, the add needs
 its validate.

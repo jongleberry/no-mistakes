@@ -23,6 +23,10 @@ impl CanonicalVisible {
         &self.universe
     }
 
+    fn share_universe(&mut self, universe: &std::sync::Arc<()>) {
+        self.universe = std::sync::Arc::clone(universe);
+    }
+
     fn bump_universe(&mut self) {
         self.universe = std::sync::Arc::new(());
         *self.scanned.lock().expect("canonical scan mutex") = 0;

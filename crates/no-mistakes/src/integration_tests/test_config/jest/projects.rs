@@ -65,7 +65,8 @@ pub(super) fn resolve_project_entries(
                     visible_files,
                 )
                 .unwrap_or_default();
-                // With the listing config planned, a folder without a default config is no gap.
+                // With the listing config planned, a folder without a default config leaves
+                // nothing unresolved. The next check still reports a command that cannot run it.
                 if matched_configs.is_empty() && !own_only {
                     record_unresolved_jest_config(input.path, 1);
                 }
@@ -158,7 +159,7 @@ pub(super) fn names_only_itself(
 }
 
 /// The folder an inline project's `rootDir` names, or `None` when it names no folder
-/// with a visible file.
+/// with a visible file in it. A file is no folder.
 ///
 /// Jest reads a plain relative value from the folder it is started in, which a plan cannot
 /// know, so the first of `bases` holding the folder wins. The parent's `rootDir` comes
@@ -178,7 +179,7 @@ fn resolve_inline_root_dir(
         let folder = normalize_path(&base.join(&expanded));
         visible
             .iter()
-            .any(|file| file.starts_with(&folder))
+            .any(|file| file != &folder && file.starts_with(&folder))
             .then(|| slash_path(&folder))
     })
 }

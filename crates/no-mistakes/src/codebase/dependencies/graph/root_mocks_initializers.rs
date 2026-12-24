@@ -44,6 +44,7 @@ impl DepGraph {
                     EdgeKind::Import
                         | EdgeKind::WorkspaceImport
                         | EdgeKind::Require
+                        | EdgeKind::ConditionalRequire
                         | EdgeKind::DynamicImport
                         | EdgeKind::ConditionalDynamicImport
                 ) {

@@ -213,14 +213,22 @@ try {
     assert_eq!(usage.worker_declarations[0].queue_name, None);
 }
 
-/// Parses the fixture by its own name, so that a TSX one keeps its JSX.
+/// Parses the fixture by its own name, so that a TSX one keeps its JSX. The
+/// result is the same whether or not the caller has the scoping already.
 fn fixture_usage(name: &str) -> QueueUsage {
     let source = queue_fixture_source(name);
     let allocator = Allocator::default();
     let path = PathBuf::from(name);
     let source_type = SourceType::from_path(&path).expect("fixture has a known extension");
     let parsed = no_mistakes_ts_facts::ast::parse(&path, &allocator, &source, source_type);
-    extract_queue_usage_from_program(&parsed.program, &source)
+    let usage = extract_queue_usage_from_program(&parsed.program, &source, None);
+    let semantic = oxc_semantic::SemanticBuilder::new()
+        .build(&parsed.program)
+        .semantic;
+    let scoped =
+        extract_queue_usage_from_program(&parsed.program, &source, Some(semantic.scoping()));
+    assert_eq!(usage.enqueue_calls, scoped.enqueue_calls);
+    usage
 }
 
 fn enqueued(usage: &QueueUsage) -> Vec<(u32, &str)> {
@@ -233,11 +241,42 @@ fn enqueued(usage: &QueueUsage) -> Vec<(u32, &str)> {
 #[test]
 fn every_syntax_form_gives_its_producer_and_worker() {
     let usage = fixture_usage("usage-walk-forms.tsx");
-    assert_eq!(enqueued(&usage), vec![(21, "try"), (23, "catch")]);
+    let expected = vec![
+        (4, "for"),
+        (5, "for-of"),
+        (6, "for-in"),
+        (7, "while"),
+        (8, "do"),
+        (14, "switch-case"),
+        (17, "switch-default"),
+        (21, "try"),
+        (23, "catch"),
+        (25, "finally"),
+        (30, "class-method"),
+        (32, "class-field"),
+        (34, "static-block"),
+        (39, "export-default"),
+        (43, "function-expression"),
+        (46, "new-promise"),
+        (47, "array"),
+        (48, "object-member"),
+        (49, "option-member"),
+        (50, "conditional-then"),
+        (50, "conditional-else"),
+        (51, "logical"),
+        (53, "assignment"),
+        (54, "template"),
+        (55, "void"),
+        (56, "optional-call"),
+        (57, "jsx-handler"),
+        (60, "wrapped"),
+        (64, "worker-handler"),
+    ];
+    assert_eq!(enqueued(&usage), expected);
     let workers = usage.worker_declarations.iter();
     let workers: Vec<_> = workers.map(|w| (w.line, w.queue_name.as_deref())).collect();
-    let main = vec![(63, Some("emails")), (68, Some("nested")), (71, None)];
-    assert_eq!(workers, main);
+    let expected = vec![(63, Some("emails")), (68, Some("nested")), (71, None)];
+    assert_eq!(workers, expected);
 }
 
 #[test]
@@ -246,14 +285,6 @@ fn a_name_that_hides_an_import_gives_no_producer() {
     assert_eq!(
         enqueued(&usage),
         vec![
-            (5, "parameter"),
-            (8, "arrow-parameter"),
-            (11, "destructured-parameter"),
-            (17, "catch-binding"),
-            (26, "function-name"),
-            (31, "class-name"),
-            (46, "local-const"),
-            (50, "hoisted-var"),
             (71, "not-imported"),
             (74, "after-scopes"),
             (75, "after-scopes-named"),

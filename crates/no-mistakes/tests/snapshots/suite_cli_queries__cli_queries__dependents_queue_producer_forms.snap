@@ -16,14 +16,21 @@ expression: "serde_json::to_string_pretty(&json(&output)).unwrap()"
       ]
     },
     {
-      "path": "plain.ts",
+      "path": "loop.ts",
       "depth": 2,
       "via": [
         "queue-enqueue"
       ]
     },
     {
-      "path": "shadowed.ts",
+      "path": "method.ts",
+      "depth": 2,
+      "via": [
+        "queue-enqueue"
+      ]
+    },
+    {
+      "path": "plain.ts",
       "depth": 2,
       "via": [
         "queue-enqueue"

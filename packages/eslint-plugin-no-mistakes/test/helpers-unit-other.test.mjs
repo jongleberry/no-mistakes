@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import helpers from "../src/helpers.js";
 
-const { callMethodName, cssSelectorValues, isFetchCall, isSelectorCall, rule } = helpers;
+const { callMethodName, exactAttributeValue, isFetchCall, isSelectorCall, rule } = helpers;
 
 describe("helpers", () => {
   describe("callMethodName", () => {
@@ -60,29 +60,29 @@ describe("helpers", () => {
     });
   });
 
-  describe("cssSelectorValues", () => {
-    it("extracts values from CSS attribute selectors", () => {
-      const source = "[data-testid=\"foo\"] [data-pw='bar'] [data-testid=baz]";
-      const attrs = ["data-testid", "data-pw"];
-      expect(cssSelectorValues(source, attrs)).toEqual([
-        { attribute: "data-testid", operator: "=", value: "foo" },
-        { attribute: "data-testid", operator: "=", value: "baz" },
-        { attribute: "data-pw", operator: "=", value: "bar" },
-      ]);
+  describe("exactAttributeValue", () => {
+    const attrs = ["data-testid", "data-pw"];
+
+    it.each([
+      ['[data-testid="foo"]', "foo"],
+      ["[data-pw='bar']", "bar"],
+      [" [ data-testid = baz ] ", "baz"],
+      ['css=[data-testid="foo"]', "foo"],
+      ['*[data-testid="foo"]', "foo"],
+      ['[data-testid=""]', ""],
+    ])("reads the value of the whole selector %s", (source, value) => {
+      expect(exactAttributeValue(source, attrs)).toBe(value);
     });
 
-    it("handles different operators and modifiers", () => {
-      const source = '[data-testid^="foo" i] [data-testid$="bar" s] [data-testid*="baz"]';
-      const attrs = ["data-testid"];
-      expect(cssSelectorValues(source, attrs)).toEqual([
-        { attribute: "data-testid", operator: "^=", value: "foo" },
-        { attribute: "data-testid", operator: "$=", value: "bar" },
-        { attribute: "data-testid", operator: "*=", value: "baz" },
-      ]);
-    });
-
-    it("returns empty array if no matches", () => {
-      expect(cssSelectorValues(".class-name", ["data-testid"])).toEqual([]);
+    it.each([
+      '[data-testid^="foo" i]',
+      '[data-testid$="bar" s]',
+      '[data-testid*="baz"]',
+      '[data-testid="foo"] [data-pw="bar"]',
+      '[data-testid="foo"][data-testid="bar"]',
+      ".class-name",
+    ])("returns null for %s", (source) => {
+      expect(exactAttributeValue(source, attrs)).toBeNull();
     });
   });
 

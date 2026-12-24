@@ -141,6 +141,7 @@ function namespaceSourceFromInit(init, context, namespaceBindings) {
 }
 
 module.exports = {
+  findVariable,
   isLocalRequire,
   isReassigned,
   memberPropertyName: stringMemberPropertyName,

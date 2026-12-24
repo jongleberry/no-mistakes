@@ -1,5 +1,5 @@
 import type { Pool, PoolClient } from 'pg'
-import type { MaybeClient, Source } from './types'
+import type { MaybeClient, Plain, Source } from './types'
 type LocalClient = PoolClient | undefined
 interface Context { client: PoolClient | null }
 declare function maybeRun(work: ((client: PoolClient) => Promise<void>) | undefined): void
@@ -51,3 +51,7 @@ export async function orVoid(client: PoolClient | void) {
 }
 maybeRun(async (client) => { await client.query('TRUNCATE nullable_callback') })
 runMaybe(async (client) => { await client?.query('TRUNCATE callback_parameter') })
+export async function nullableReceiver(nullableSource: Plain | null) {
+  const client = await nullableSource!.acquire()
+  await client.query('TRUNCATE nullable_receiver')
+}

@@ -564,6 +564,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sites.ts",
+          "line": 56,
+          "message": "sites.ts:56: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE nullable_receiver')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
           "line": 9,
           "message": "sites.ts:9: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",

@@ -46,16 +46,13 @@ fn discovered_configs_from_visible(root: &Path, visible_files: &[PathBuf]) -> Ve
         path: crate::config::resolve(root, Path::new(path)),
         runner: Runner::Jest,
     }));
-    normalize_configs(
-        discovered
-            .filter(|config| {
-                let config_path = crate::codebase::ts_resolver::normalize_path(&config.path);
-                visible_files
-                    .iter()
-                    .any(|path| crate::codebase::ts_resolver::normalize_path(path) == config_path)
-            })
-            .collect(),
-    )
+    let mut discovered = normalize_configs(discovered.collect());
+    let found = crate::codebase::ts_resolver::visible_candidates(
+        discovered.iter().map(|config| config.path.clone()),
+        visible_files,
+    );
+    discovered.retain(|config| found.contains(&config.path));
+    discovered
 }
 
 pub(in super::super) fn runner_config_files_from_visible(

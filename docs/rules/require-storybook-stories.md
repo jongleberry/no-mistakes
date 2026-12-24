@@ -16,6 +16,10 @@ The rule keeps expressions it cannot prove are null, such as `return render()`.
 Counterexample: exporting `UserCard` without a reachable story importing it or a
 parent that renders it.
 
+A rendered child is followed to the file that defines it, through a relative
+import, a tsconfig `paths` alias, a workspace package, or a barrel file that
+re-exports it. A child from an installed library is ignored.
+
 ## Why and when
 
 Use this rule for component libraries where exported UI is expected to have an

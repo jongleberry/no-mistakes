@@ -1,5 +1,4 @@
 mod edges;
-mod range;
 mod scc;
 
 use no_mistakes_rule_kernel::finding::RuleFinding;

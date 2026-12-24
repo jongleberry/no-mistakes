@@ -1,0 +1,1 @@
+{ "name": "@acme/editor", "exports": "./src/Editor.tsx" }

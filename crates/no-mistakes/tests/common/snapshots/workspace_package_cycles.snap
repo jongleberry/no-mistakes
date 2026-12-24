@@ -167,6 +167,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "range_forms": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/capped/package.json",
+          "line": 1,
+          "message": "packages/capped/package.json: workspace package cycle detected: @acme/capped -> @acme/capped-user -> @acme/capped",
+          "rule": "workspace-package-cycles",
+          "sourceLine": "{ \"name\": \"@acme/capped\", \"version\": \"1.2.5\", \"dependencies\": { \"@acme/capped-user\": \"1.0.0 - 2\" } }",
+          "target": "@acme/capped -> @acme/capped-user -> @acme/capped"
+        },
+        {
+          "file": "packages/preview-user/package.json",
+          "line": 1,
+          "message": "packages/preview-user/package.json: workspace package cycle detected: @acme/preview-user -> @acme/released -> @acme/preview-user",
+          "rule": "workspace-package-cycles",
+          "sourceLine": "{ \"name\": \"@acme/preview-user\", \"version\": \"1.0.0\", \"dependencies\": { \"@acme/released\": \"^1.0.0-rc.1\" } }",
+          "target": "@acme/preview-user -> @acme/released -> @acme/preview-user"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "star": {
     "exitCode": 1,
     "report": {

@@ -119,6 +119,7 @@ fn unrecovered_execute(
         valid_unsupported: false,
         unsupported_index: None,
         procedural_body: true,
+        beside_unread: false,
         source_order: Vec::new(),
         insert_keyword_count,
         recovered_insert_count,

@@ -112,6 +112,8 @@ that diff can be read with one revision too many.
 A process substitution target is not parsed as one: its words count as arguments
 too, as in `> >(tee out.diff)`, and what follows a `;`, `|` or `&` inside it is
 read as a command of its own.
+A `git diff` on the line of its `case` pattern (`a) git diff … ;;`) is judged like
+one on its own line.
 The fetch depth behind a three-dot diff is not judged.
 
 ## Options and defaults

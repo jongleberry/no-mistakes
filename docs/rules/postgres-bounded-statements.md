@@ -232,8 +232,12 @@ the file assigns the key (including a repeated `var` initializer), or when a
 second find uses the same key. A callback may destructure its element
 (`([table, column]) => ...`, `({ table }) => ...`) with plain names. A `const`
 text built as `LIST.map(callback).join('sep')` over a closed module-level array
-with a literal separator is one closed string, spliced into the statement; a
-local array, more than 64 members, or a joined text over 4096 bytes stays open.
+with a literal separator is one closed string, spliced into the statement. More
+than 64 members, or a joined text over 4096 bytes, stays open, and so does a
+local array unless it is a
+[local list](../postgres-facts/finite-sql-alternatives.md#local-lists). The
+callback of a joined text may also call a function of the same file that only
+[formats its arguments](../postgres-facts/closed-identifiers.md#column-lists).
 When an arrow callback cannot run because its receiver is open, the finding
 names that callback; a callback that is not an arrow function (`map(toTable)`)
 gets the non-arrow reason without a name.

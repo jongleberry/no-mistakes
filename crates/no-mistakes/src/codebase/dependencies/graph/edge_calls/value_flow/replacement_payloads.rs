@@ -128,8 +128,8 @@ impl ReplacementPayloads {
                 None,
             );
             let original = rv::replacement_candidates(flow, original);
-            let tail = index.tail(receiver, property, owner, region).map_or_else(
-                || rv::ReplacementCandidates::Single(None),
+            let tail = index.tail(receiver, property, owner, region).map_or(
+                rv::ReplacementCandidates::Single(None),
                 |tail| leaves[tail].clone(),
             );
             let target = rv::replacement_target(original.into_iter().chain(tail));

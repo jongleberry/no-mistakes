@@ -434,10 +434,12 @@ test("order has an id", () => {
 });
 ```
 
-A function in the file that nothing calls adds no edge, unless a closure or
-function that can run makes a call the analyzer cannot resolve, such as
-`loaders[name]()` or `makeLoader().load()`. Any function in the file could be its
-target, so all literal reads in the file count.
+A function in the file that nothing calls adds no edge. The exception is a call
+the analyzer cannot resolve, such as `loaders[name]()` or `makeLoader().load()`,
+in module code or in an exported function. Any function in the file could be its
+target, so all literal reads in the file count. Inside a module-level closure
+such a call has no effect, because nearly every test body has one:
+`expect(order.id).toBe(1)`.
 
 Computed paths, patterns, or cwd values intentionally produce no edge. Test
 planning reports a source-location warning (`dynamic-resource-path`,

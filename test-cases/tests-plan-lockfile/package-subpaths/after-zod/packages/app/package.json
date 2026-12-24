@@ -2,6 +2,7 @@
   "name": "app",
   "private": true,
   "dependencies": {
+    "assert": "2.0.0",
     "zod": "3.25.9",
     "zod-extra": "1.0.0"
   }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { glob } from "tinyglobby";
-import { beforeAll, describe, it, test } from "vitest";
+import { beforeAll, describe, expect, it, test } from "vitest";
 import { register, registerAll } from "./registry";
 
 const loadOrder = () => readFileSync("data/local-helper.json", "utf8");
@@ -34,6 +34,15 @@ test("wrapped", (() => {
 
 test("helper", () => {
   assert.ok(loadOrder());
+});
+
+const loader = {
+  load() {
+    return readFileSync("data/object-loader.json", "utf8");
+  },
+};
+test("object loader", () => {
+  expect(loader.load()).toBeTruthy();
 });
 
 test("early return", () => {

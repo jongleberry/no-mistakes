@@ -1,7 +1,10 @@
 use super::{slash_node_name, DepGraph, NodeId, Path, PathBuf, WorkspaceMap};
+use crate::tests::plan::path_confidence;
 use crate::tests::prepared_plan::LockfileChangedPackage;
 use no_mistakes::codebase::dependencies::graph::EdgeKind;
+use no_mistakes::codebase::ts_resolver::alternate_node_builtin_specifier;
 use no_mistakes::codebase::workspace_resolution::package_name_and_subpath;
+use std::collections::hash_map::Entry;
 use std::collections::HashMap;
 
 /// Subpath imports of the changed packages, such as `zod/v4` for `zod`.
@@ -20,7 +23,10 @@ impl PackageSubpaths {
         for (node, specifier) in graph.imported_modules() {
             if let Some((package, Some(_))) = package_name_and_subpath(specifier) {
                 if let Some(nodes) = packages.get_mut(&package) {
-                    nodes.push(node.clone());
+                    // `assert/strict` is Node's own module, not the npm package.
+                    if alternate_node_builtin_specifier(specifier).is_none() {
+                        nodes.push(node.clone());
+                    }
                 }
             }
         }
@@ -45,14 +51,43 @@ impl PackageSubpaths {
             entry.map(|entry| NodeId::file(entry.clone()))
         };
         let subpaths = self.0.get(package_name).into_iter().flatten();
-        named
-            .iter()
-            .chain(subpaths)
-            .flat_map(|node| {
-                scoped_importer_start_nodes(graph, node, manifest_scopes, workspace_map)
-            })
-            .collect()
+        let starts = named.iter().chain(subpaths).flat_map(|node| {
+            scoped_importer_start_nodes(graph, node, manifest_scopes, workspace_map)
+        });
+        strongest_per_node(starts)
     }
+}
+
+/// Each start is traced on its own, so a file that imports many subpaths of one
+/// package starts once, from its import with the highest confidence.
+fn strongest_per_node(
+    starts: impl Iterator<Item = ScopedImporterStart>,
+) -> Vec<ScopedImporterStart> {
+    let confidence = |start: &ScopedImporterStart| {
+        path_confidence(
+            start
+                .prefix
+                .as_ref()
+                .map_or(&[], |(_, kind)| std::slice::from_ref(kind)),
+        )
+    };
+    let mut kept: Vec<ScopedImporterStart> = Vec::new();
+    let mut positions: HashMap<NodeId, usize> = HashMap::new();
+    for start in starts {
+        match positions.entry(start.node.clone()) {
+            Entry::Vacant(entry) => {
+                entry.insert(kept.len());
+                kept.push(start);
+            }
+            Entry::Occupied(entry) => {
+                let current = &mut kept[*entry.get()];
+                if confidence(&start) > confidence(current) {
+                    *current = start;
+                }
+            }
+        }
+    }
+    kept
 }
 
 pub(in crate::tests) struct ScopedImporterStart {

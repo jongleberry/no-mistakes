@@ -41,37 +41,47 @@ fn collect_timed_resource_edges(
             if file_facts.resource_calls.is_empty() && file_facts.resource_diagnostics.is_empty() {
                 return (Vec::new(), Vec::new());
             }
-            // Start from exported scopes and module-level callbacks. When any reached
-            // scope makes an unresolved call, keep the file-wide fallback so
-            // sibling classes constructed through that call are never omitted;
-            // narrowing applies only when reached scopes have no unknown calls.
-            let reachable = import_scopes(file_facts, ImportRoots::Resource);
-            let exported = std::cell::OnceCell::new();
-            let exported =
-                || exported.get_or_init(|| import_scopes(file_facts, ImportRoots::Exported));
+            // Start from exported scopes. When any reached scope makes an
+            // unresolved call, keep the file-wide fallback so sibling classes
+            // constructed through that call are never omitted.
+            let exported = import_scopes(file_facts, ImportRoots::Exported);
+            // Module-level callbacks, such as test bodies, add only the scopes
+            // they reach: nearly all of them make an unresolved call, such as
+            // `expect(x).toBe(y)`, so the fallback would count uncalled reads.
+            let callbacks = std::cell::OnceCell::new();
+            let in_callback = |scope: Option<_>| {
+                scope.is_some_and(|id| {
+                    callbacks
+                        .get_or_init(|| import_scopes(file_facts, ImportRoots::Resource))
+                        .contains(&id)
+                })
+            };
             let diagnostics = file_facts
                 .resource_diagnostics
                 .iter()
-                .filter(|diagnostic| {
-                    resource_diagnostic_is_reachable(diagnostic, file_facts, &reachable)
-                })
-                .map(|diagnostic| ResourceGraphDiagnostic {
-                    consumer: consumer.clone(),
-                    kind: diagnostic.kind,
-                    line: diagnostic.line,
-                    module_closure: !resource_diagnostic_is_reachable(
-                        diagnostic,
-                        file_facts,
-                        exported(),
-                    ),
+                .filter_map(|diagnostic| {
+                    let module_closure =
+                        !resource_diagnostic_is_reachable(diagnostic, file_facts, &exported);
+                    if module_closure && !in_callback(diagnostic.function_scope_id) {
+                        return None;
+                    }
+                    Some(ResourceGraphDiagnostic {
+                        consumer: consumer.clone(),
+                        kind: diagnostic.kind,
+                        line: diagnostic.line,
+                        module_closure,
+                    })
                 })
                 .collect();
             let evaluation = std::cell::OnceCell::new();
             let calls = file_facts
                 .resource_calls
                 .iter()
-                .filter(|call| resource_is_reachable(call, file_facts, &reachable))
-                .map(|call| ResolvedResourceCall {
+                .map(|call| (call, !resource_is_reachable(call, file_facts, &exported)))
+                .filter(|(call, module_closure)| {
+                    !module_closure || in_callback(call.function_scope_id)
+                })
+                .map(|(call, module_closure)| ResolvedResourceCall {
                     consumer: consumer.clone(),
                     eager: trace_initialization
                         && call.function_scope_id.is_none_or(|id| {
@@ -79,11 +89,7 @@ fn collect_timed_resource_edges(
                                 .get_or_init(|| import_scopes(file_facts, ImportRoots::Evaluation))
                                 .contains(&id)
                         }),
-                    // Only an unparsed glob turns into a diagnostic.
-                    module_closure: matches!(
-                        call.kind,
-                        ResourceCallKind::Glob | ResourceCallKind::GlobSync
-                    ) && !resource_is_reachable(call, file_facts, exported()),
+                    module_closure,
                     key: resource_resolution_key(root, consumer, call),
                     site: ResourceCallSite {
                         call_kind: match call.kind {

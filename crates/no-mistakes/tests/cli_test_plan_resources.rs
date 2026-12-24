@@ -247,6 +247,7 @@ fn every_module_level_callback_form_links_the_files_it_reads() {
             "data/hook.json",
             "data/local-helper.json",
             "data/nested.json",
+            "data/object-loader.json",
             "data/options.json",
             "data/reference.json",
             "data/url.json",
@@ -255,21 +256,38 @@ fn every_module_level_callback_form_links_the_files_it_reads() {
     );
 }
 
-/// These forms have no edge inside an exported function either, so module
-/// level keeps the same result.
+/// The analyzer does not resolve what these forms run, and a guess would link
+/// functions that nothing calls.
 #[test]
-fn named_function_and_object_property_callbacks_stay_reported_as_unaccounted() {
+fn reads_in_unresolved_forms_stay_reported_as_unaccounted() {
     let fixture = body_resources();
-    for changed in ["data/named-function.json", "data/object-argument.json"] {
+    for changed in [
+        "data/class-instance.json",
+        "data/named-function.json",
+        "data/object-argument.json",
+    ] {
         let plan = plan_change(fixture.path(), "vitest", changed);
         assert_eq!(selected(&plan), [""; 0], "{plan:#}");
         assert_eq!(plan["unaccounted_changed_files"], json!([changed]));
     }
 }
 
+/// `expect(x).toBe(y)` and `response.status(200).json(body)` are calls on an
+/// unknown value, and they must not make every read in the file count.
 #[test]
-fn uncalled_reads_in_a_test_file_stay_unlinked() {
+fn uncalled_reads_stay_unlinked_beside_a_callback_with_an_unresolved_call() {
     let fixture = body_resources();
+    let readers = |file: &str| {
+        let report = run(
+            fixture.path(),
+            &["dependents", file, "--relationship", "resource"],
+        );
+        report["files"].clone()
+    };
+    assert_eq!(readers("data/uncalled.json"), json!([]));
+    assert_eq!(readers("data/route.json")[0]["path"], "src/api.ts");
+    let plan = plan_change(fixture.path(), "vitest", "src/uncalled.test.ts");
+    assert_eq!(plan["warnings"], json!([]));
     let plan = plan_change(fixture.path(), "vitest", "data/uncalled.json");
     assert_eq!(selected(&plan), [""; 0], "{plan:#}");
     assert_eq!(
@@ -279,10 +297,14 @@ fn uncalled_reads_in_a_test_file_stay_unlinked() {
 }
 
 #[test]
-fn an_unresolved_call_in_a_test_body_keeps_the_file_wide_link() {
+fn a_read_behind_an_unresolved_call_in_a_test_body_is_reported_as_unaccounted() {
     let fixture = body_resources();
     let plan = plan_change(fixture.path(), "vitest", "data/unknown-call.json");
-    assert_eq!(selected(&plan), ["src/unknown-call.test.ts"], "{plan:#}");
+    assert_eq!(selected(&plan), [""; 0], "{plan:#}");
+    assert_eq!(
+        plan["unaccounted_changed_files"],
+        json!(["data/unknown-call.json"])
+    );
 }
 
 #[test]

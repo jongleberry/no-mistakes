@@ -124,6 +124,12 @@ pub(crate) fn run(args: ReactArgs) -> Result<ExitCode> {
             let include = react_traits::UsagesInclude::parse(include.as_deref())?;
             let report =
                 react_traits::run_usages(&root, config.as_deref(), target, scan, &include)?;
+            for unread in &report.incomplete_files {
+                eprintln!(
+                    "warning: {}: this file could not be read, so its callsites are missing: {}",
+                    unread.file, unread.message
+                );
+            }
             match effective_format {
                 Format::Json => {
                     print_json(&report);

@@ -1,3 +1,5 @@
+import type { QueryIncompleteFile } from "./query-types";
+
 export interface ReactComponentFacts {
   name: string;
   file: string;
@@ -59,4 +61,9 @@ export interface ReactUsagesReport {
   tests?: string[];
   /** Exported prop type/interface names declared in the target file. */
   propTypes?: string[];
+  /**
+   * Files that could not be read or parsed, so their callsites are missing.
+   * Omitted when every file was read.
+   */
+  incompleteFiles?: QueryIncompleteFile[];
 }

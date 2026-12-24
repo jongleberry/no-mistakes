@@ -19,35 +19,28 @@ fn run_usages_from_visible(
     let imports = ImportSources::from_visible(&root, visible_paths, session, tsconfig)?;
     let files = discover_react_files_from_visible(&root, file_config, scan_targets, visible_paths)?;
     let observer = crate::diagnostics::current();
-    // Each scanned file is parsed once, for its usages and its export names.
-    let parsed: dashmap::DashMap<PathBuf, link::Symbols> = dashmap::DashMap::new();
-    let scanned: Vec<Result<(&PathBuf, UsageFileFacts)>> = files
+    // Each file is parsed once, for its usages and its export names.
+    let reads = read::Reads::default();
+    let facts: Vec<(&PathBuf, Arc<UsageFileFacts>)> = files
         .par_iter()
-        .map(|file| {
+        .filter_map(|file| {
             crate::diagnostics::with_observer(observer.clone(), || {
-                let (facts, symbols) = scan_file(file, sources)?;
-                parsed.insert(file.clone(), Ok(Some(symbols)));
-                Ok((file, facts))
+                let read = read::read_file(file, sources, session);
+                reads.insert(file.clone(), read.clone());
+                Some((file, read.ok()?.0))
             })
         })
         .collect();
-    // A scanned file could render the target, so one that cannot be read or
-    // parsed fails the report. The first in file order is named on every run.
-    let facts = scanned.into_iter().collect::<Result<Vec<_>>>()?;
     // A barrel outside the scanned files is read when an import reaches it.
     let symbols = |path: &Path| -> link::Symbols {
         // A hit takes a shared lock; only a miss takes the exclusive one.
-        if let Some(symbols) = parsed.get(path) {
-            return symbols.clone();
+        if let Some(read) = reads.get(path) {
+            return read::symbols(&read);
         }
-        parsed
+        let read = reads
             .entry(path.to_path_buf())
-            .or_insert_with(|| {
-                scan_file(path, sources)
-                    .map(|(_, symbols)| Some(symbols))
-                    .map_err(|error| error.to_string())
-            })
-            .clone()
+            .or_insert_with(|| read::read_file(path, sources, session));
+        read::symbols(&read)
     };
     let linker = link::Linker {
         lookup: imports.lookup(session),
@@ -56,8 +49,8 @@ fn run_usages_from_visible(
         symbol: symbol.as_deref(),
         answers: Default::default(),
     };
-    let facts: Vec<_> = facts.iter().map(|(file, facts)| (*file, facts)).collect();
-    let (callsites, importer_files) = report::matches(&root, &facts, &linker)?;
+    let facts: Vec<_> = facts.iter().map(|(file, facts)| (*file, &**facts)).collect();
+    let (callsites, importer_files) = report::matches(&root, &facts, &linker);
 
     let stories = include
         .stories
@@ -78,23 +71,6 @@ fn run_usages_from_visible(
         stories,
         tests,
         prop_types,
-    })
-}
-
-fn scan_file(
-    file: &Path,
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
-) -> Result<(
-    UsageFileFacts,
-    Arc<crate::codebase::ts_symbols::FileSymbols>,
-)> {
-    let source = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, file)
-        .map_err(|error| anyhow::anyhow!("failed to read {}: {error}", file.display()))?;
-    ast::with_program(file, &source, |program, _src| {
-        let symbols = crate::codebase::ts_symbols::extract_symbols_from_program(program, &source);
-        (
-            collect_usage_file_facts(file, &source, program),
-            Arc::new(symbols),
-        )
+        incomplete_files: read::incomplete_files(&root, &reads),
     })
 }

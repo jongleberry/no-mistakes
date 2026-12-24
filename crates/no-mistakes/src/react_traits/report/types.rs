@@ -41,6 +41,18 @@ pub struct UsagesReport {
     pub tests: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub prop_types: Option<Vec<String>>,
+    /// Files whose callsites are unknown, because they could not be read or
+    /// parsed. Left out when there are none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub incomplete_files: Vec<UsagesIncompleteFile>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UsagesIncompleteFile {
+    pub file: String,
+    pub reason: String,
+    pub message: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

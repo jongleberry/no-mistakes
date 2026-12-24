@@ -182,3 +182,42 @@ fn react_usages_follows_a_namespace_reached_through_a_namespace_import() {
     let callsites = importers("namespaces", "src/Button.tsx#Button").0;
     assert_eq!(callsites, ["src/AllPage.tsx"]);
 }
+
+#[test]
+fn react_usages_reads_js_files_with_jsx_and_names_a_broken_one() {
+    let root = react_fixture("js-jsx");
+    let usages = |scan: &[&str]| {
+        let mut args = vec![
+            "react",
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+            "usages",
+        ];
+        args.push("lib/Button.js#Button");
+        args.extend(scan);
+        let output = run(&args);
+        assert!(output.status.success());
+        let stderr = String::from_utf8(output.stderr.clone()).unwrap();
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        (report, stderr)
+    };
+    let (report, stderr) = usages(&[]);
+    let files: Vec<_> = report["callsites"].as_array().unwrap().iter().collect();
+    let files: Vec<_> = files
+        .iter()
+        .map(|site| site["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        files,
+        ["src/BarrelPage.tsx", "src/JsPage.js", "src/TsxPage.tsx"]
+    );
+    assert_eq!(report["incompleteFiles"][0]["file"], "src/BrokenPage.js");
+    assert!(stderr.contains("warning: src/BrokenPage.js: "), "{stderr}");
+
+    // The page imports a second `.js` component, which is outside the scan.
+    let (report, stderr) = usages(&["--scan", "src/TsxPage.tsx"]);
+    assert_eq!(report["callsites"][0]["file"], "src/TsxPage.tsx");
+    assert!(report.get("incompleteFiles").is_none());
+    assert!(!stderr.contains("warning"), "{stderr}");
+}

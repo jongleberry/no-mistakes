@@ -330,17 +330,32 @@ fn missing_target_file_yields_empty_prop_types() {
 }
 
 #[test]
-fn a_scanned_file_that_does_not_parse_fails_the_report() {
+fn a_scanned_file_that_does_not_parse_is_named_and_the_rest_is_reported() {
     let root = fixture().join("../../broken-scanned/fixture");
-    let error = run_usages(
+    let report = run_usages(
         &root,
         None,
         "src/Button.tsx#Button",
         &[],
         &UsagesInclude::all(),
     )
-    .unwrap_err();
-    assert!(error.to_string().contains("Broken.tsx"), "{error}");
+    .unwrap();
+    assert_eq!(report.callsites.len(), 1);
+    assert_eq!(report.callsites[0].file, "src/Page.tsx");
+    assert_eq!(report.incomplete_files.len(), 1);
+    assert_eq!(report.incomplete_files[0].file, "src/Broken.tsx");
+    assert_eq!(report.incomplete_files[0].reason, "parse-error");
+}
+
+#[test]
+fn a_scanned_file_that_cannot_be_read_is_named() {
+    let file = fixture().join("app/pages/not-on-disk.js");
+    let reads = super::read::Reads::default();
+    let read = super::read::read_file(&file, None, &AnalysisSession::disabled());
+    reads.insert(file, read);
+    let files = super::read::incomplete_files(&fixture(), &reads);
+    assert_eq!(files[0].file, "app/pages/not-on-disk.js");
+    assert_eq!(files[0].reason, "operational-error");
 }
 
 #[test]

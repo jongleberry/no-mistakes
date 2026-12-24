@@ -32,10 +32,11 @@ import that is exported again. A barrel can also be the target. When a barrel
 exports a namespace by name (`export * as ui from`), `<ui.Button>` counts for
 `Button` and `<ui.Card>` does not.
 
-The command exits 2 when a scanned file, or a barrel that an import reaches,
-cannot be read or parsed, because it could render the target. `reactUsages()`
-and the `analyzeProject()` report reject in the same way. The error names the
-file.
+A scanned file, or a barrel that an import reaches, can fail to be read or
+parsed. The report then lists it in `incompleteFiles` and the CLI adds a warning
+on stderr, because callsites behind that file are missing. The exit code stays 0.
+Fix the file before you rely on the list. `.js`, `.mjs` and `.cjs` files may
+contain JSX.
 
 An import that resolves to no file is not listed. The `diagnostics` of
 `dependents <file> --format json` say when a tsconfig setup leaves an alias
@@ -83,6 +84,8 @@ a missing or invalid file rejects the call. The CLI has no flag for it.
   may be incomplete.
 - `stories` / `tests` list files that import the target, classified by filename
   (`*.stories.*`, `*.test.*` / `*.spec.*`).
+- `incompleteFiles` is present only when a file could not be read or parsed. Each
+  entry has `file`, `reason` (`parse-error` or `operational-error`) and `message`.
 - Each section is omitted when not requested via `--include`.
 
 Node API: `reactUsages({ target, ... })`.

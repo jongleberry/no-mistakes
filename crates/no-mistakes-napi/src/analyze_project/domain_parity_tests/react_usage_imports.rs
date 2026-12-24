@@ -54,32 +54,46 @@ fn prepared_react_usages_resolve_imports_like_standalone() {
 }
 
 #[test]
-fn react_usages_fails_on_a_barrel_or_scanned_file_that_does_not_parse() {
-    for (fixture_name, broken) in [
-        ("broken-barrel", "index.ts"),
-        ("broken-scanned", "Broken.tsx"),
+fn react_usages_names_the_files_it_cannot_parse_both_ways() {
+    for (fixture_name, target, callsites, unread) in [
+        ("broken-barrel", "src/Button.tsx#Button", vec![], "src/components/index.ts"),
+        (
+            "broken-scanned",
+            "src/Button.tsx#Button",
+            vec!["src/Page.tsx"],
+            "src/Broken.tsx",
+        ),
+        (
+            "js-jsx",
+            "lib/Button.js#Button",
+            vec!["src/BarrelPage.tsx", "src/JsPage.js", "src/TsxPage.tsx"],
+            "src/BrokenPage.js",
+        ),
     ] {
-        assert_both_fail(fixture_name, broken);
-    }
-}
+        let root = category_fixture("react-traits-usages", fixture_name);
+        let options = json!({ "root": root, "target": target });
+        let request = json!({
+            "root": root,
+            "reports": [{ "type": "reactUsages", "target": target }]
+        });
+        let standalone = parse_json(
+            crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string()))
+                .unwrap(),
+        );
+        let output =
+            analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
 
-fn assert_both_fail(fixture_name: &str, broken: &str) {
-    let root = category_fixture("react-traits-usages", fixture_name);
-    let target = "src/Button.tsx#Button";
-    let options = json!({ "root": root, "target": target });
-    let request = json!({
-        "root": root,
-        "reports": [{ "type": "reactUsages", "target": target }]
-    });
-
-    let standalone =
-        crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string()))
-            .expect_err("standalone");
-    let prepared = analyze_project_json_impl(crate::options::test_json_arg(request.to_string()))
-        .expect_err("prepared");
-
-    for error in [&standalone.reason, &prepared.reason] {
-        assert!(error.starts_with("failed to parse "), "{error}");
-        assert!(error.contains(broken), "{error}");
+        assert_eq!(report_results(&output).remove(0), standalone, "{fixture_name}");
+        let files: Vec<_> = standalone["callsites"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|site| site["file"].as_str().unwrap())
+            .collect();
+        assert_eq!(files, callsites, "{fixture_name}");
+        let incomplete = standalone["incompleteFiles"].as_array().unwrap();
+        assert_eq!(incomplete.len(), 1, "{incomplete:#?}");
+        assert_eq!(incomplete[0]["file"], unread);
+        assert_eq!(incomplete[0]["reason"], "parse-error");
     }
 }

@@ -19,9 +19,6 @@ fails the command, where it was ignored before. Fix the file named in the error.
   incomplete.
 - `react analyze`, `react check`, `reactAnalyze()` and `reactCheck()` also fail
   on a file that does not parse two or more components below an explicit target.
-- `react usages`, `reactUsages()` and its `analyzeProject()` report now fail on
-  a scanned file, or a barrel that an import reaches, which cannot be read or
-  parsed. They left such a file out before, with its callers.
 
 ### Node React calls use `tsconfig` and reject a missing or invalid file
 
@@ -31,7 +28,10 @@ an existing, valid tsconfig, or remove the option.
 
 ### Imports through aliases and packages can change results
 
-`react usages` lists callsites, stories and tests it missed before.
+`react usages` lists callsites, stories and tests it missed before. It also reads
+`.js`, `.mjs` and `.cjs` files that contain JSX, which it left out without a word.
+A file that cannot be read or parsed is named in the new `incompleteFiles`, and on
+stderr by the CLI.
 `react check --assert-no-fetch` and the `assert-no-fetch` rule follow aliased
 and packaged components, so they can report new violations. `fetches` lists
 more calls. `./Button.client` is no longer read as `Button.tsx`, so

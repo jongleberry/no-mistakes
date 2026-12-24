@@ -11,6 +11,7 @@ mod names;
 mod parser;
 mod products;
 mod read;
+mod references;
 mod written;
 use super::scanner::{
     find_label_colon, find_matching_delimiter, read_quoted_string, string_arg, Scanner,

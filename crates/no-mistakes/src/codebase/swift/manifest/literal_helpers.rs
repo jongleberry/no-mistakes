@@ -165,7 +165,7 @@ impl<'t> Body<'_, '_, 't> {
     }
 
     fn is_list(&mut self, node: Node<'t>) -> bool {
-        is_list(node, true, &mut |callee, call| {
+        is_list(node, &mut |callee, call| {
             let name = self.text(callee);
             match callee.kind() {
                 "simple_identifier" if callee == call => self.lists.get(name) == Some(&true),

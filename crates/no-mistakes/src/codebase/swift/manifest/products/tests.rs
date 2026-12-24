@@ -21,6 +21,8 @@ fn product_lists_that_are_not_literal_are_unread() {
         ("empty", false),
         ("absent", false),
         ("joined-targets", false),
+        ("chosen-item", false),
+        ("chosen-list", false),
         ("function-call", true),
         ("helper-item", true),
         ("variable-name", true),
@@ -43,6 +45,16 @@ fn a_product_keeps_only_what_was_read() {
         (
             "joined-targets",
             vec![("CatalogKit", vec!["Catalog", "Theme"])],
+            false,
+        ),
+        (
+            "chosen-item",
+            vec![("CatalogKit", vec!["Shim", "Theme", "Catalog"])],
+            false,
+        ),
+        (
+            "chosen-list",
+            vec![("CatalogKit", vec!["Catalog", "Shim", "Theme"])],
             false,
         ),
         (

@@ -1,9 +1,10 @@
 use super::arguments::literal_name;
 use super::edits::Edit;
-use super::helpers::{return_type, Helpers};
+use super::helpers::Helpers;
 use super::literal_helpers::LiteralHelpers;
 use super::names::is_value_name;
 use super::parser::target_calls;
+use super::references::is_dependency;
 use super::written::is_written_out;
 use std::collections::BTreeMap;
 use tree_sitter::Node;
@@ -85,81 +86,6 @@ fn original_offset(edits: &[Edit], offset: usize) -> Option<usize> {
         moved = moved - edit.text.len() + edit.range.len();
     }
     Some(moved)
-}
-
-/// Whether `.target(name:)` at `offset` names a dependency of a target.
-fn is_dependency(root: Node<'_>, source: &str, offset: usize) -> bool {
-    let mut next = root.descendant_for_byte_range(offset, offset + 1);
-    let before = source[..offset].rsplit(|part: char| !part.is_alphanumeric());
-    let owner = before.take(1).next().unwrap_or_default();
-    if next.is_some_and(|node| is_dependency_type(owner, node, source)) {
-        return true;
-    }
-    while let Some(node) = next {
-        let text = |child: Node<'_>| &source[child.byte_range()];
-        let label = node.child_by_field_name("name").map(text);
-        let mut cursor = node.walk();
-        let found = match node.kind() {
-            "value_argument" => label == Some("dependencies"),
-            "function_declaration" => is_dependency_type(return_type(node, source), node, source),
-            "property_declaration" => node.named_children(&mut cursor).any(|child| {
-                child.kind() == "type_annotation" && is_dependency_type(text(child), node, source)
-            }),
-            // `{ (name: String) -> Target.Dependency in ... }`, not its parameters.
-            "lambda_literal" => node.child_by_field_name("type").is_some_and(|declared| {
-                text(declared).contains("->") && is_dependency_type(text(declared), node, source)
-            }),
-            // `target.dependencies.append(...)` and `target.dependencies += [...]`.
-            "call_expression" | "assignment" => node.named_child(0).is_some_and(|changed| {
-                let changed = text(changed);
-                let list = changed.strip_suffix(".append").unwrap_or(changed);
-                list.to_ascii_lowercase().ends_with("dependencies")
-                    || is_dependency_list(list, root, source)
-            }),
-            _ => false,
-        };
-        if found {
-            return true;
-        }
-        next = node.parent();
-    }
-    false
-}
-
-/// Whether every variable called `name` is declared as a list of dependencies.
-fn is_dependency_list(name: &str, root: Node<'_>, source: &str) -> bool {
-    let mut is_declared = false;
-    let mut pending = vec![root];
-    while let Some(node) = pending.pop() {
-        let mut cursor = node.walk();
-        if node.kind() == "property_declaration" {
-            let text = &source[node.byte_range()];
-            let mut parts = node.named_children(&mut cursor);
-            if parts.any(|part| part.kind() == "pattern" && &source[part.byte_range()] == name) {
-                // `var shared: [Target.Dependency] = []` or `= [Target.Dependency]()`.
-                if !text.contains("[Target.Dependency]") {
-                    return false;
-                }
-                is_declared = true;
-            }
-        }
-        let mut cursor = node.walk();
-        pending.extend(node.named_children(&mut cursor));
-    }
-    is_declared
-}
-
-/// Whether a type is a dependency, or returns one: parameters come before the
-/// last `->`. `Self` is the type around `node`.
-fn is_dependency_type(name: &str, node: Node<'_>, source: &str) -> bool {
-    let returned = name.rsplit("->").next().unwrap_or(name);
-    let mut words = returned.split(|part: char| !part.is_alphanumeric());
-    returned.contains("Dependency")
-        || (words.any(|word| word == "Self")
-            && std::iter::successors(Some(node), |node| node.parent())
-                .find(|node| node.kind() == "class_declaration")
-                .and_then(|around| around.child_by_field_name("name"))
-                .is_some_and(|around| source[around.byte_range()].contains("Dependency")))
 }
 
 fn target_message() -> String {

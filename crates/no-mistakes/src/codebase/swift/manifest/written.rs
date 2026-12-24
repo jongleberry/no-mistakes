@@ -16,7 +16,7 @@ pub(super) fn is_written_out(expression: &str, literal: &mut LiteralHelpers<'_, 
         .filter(|_| root.named_child_count() == 1);
     !root.has_error()
         && list.is_some_and(|list| {
-            is_list(list, true, &mut |callee, call| match callee.kind() {
+            is_list(list, &mut |callee, call| match callee.kind() {
                 "simple_identifier" if callee != call => {
                     literal.contains(&expression[callee.byte_range()])
                 }
@@ -25,29 +25,40 @@ pub(super) fn is_written_out(expression: &str, literal: &mut LiteralHelpers<'_, 
         })
 }
 
-/// `with_choice` allows `a ? b : c`: targets are found in both branches, but the
-/// dependencies of a target are not.
-pub(super) fn is_list<'t>(node: Node<'t>, with_choice: bool, is_item: IsItem<'_, 't>) -> bool {
+/// Both branches of `a ? b : c` count.
+pub(super) fn is_list<'t>(node: Node<'t>, is_item: IsItem<'_, 't>) -> bool {
     let mut part = |field| {
         node.child_by_field_name(field)
-            .is_some_and(|part| is_list(part, with_choice, is_item))
+            .is_some_and(|part| is_list(part, is_item))
     };
     match node.kind() {
         "array_literal" => {
             let mut cursor = node.walk();
             let mut items = node.named_children(&mut cursor);
-            items.all(|item| match item.kind() {
-                // Two parts of one name, not two lists.
-                "additive_expression" => is_item(item, item),
-                _ => item.is_extra() || is_list(item, with_choice, is_item),
-            })
+            items.all(|item| item.is_extra() || is_element(item, is_item))
         }
         "additive_expression" => part("lhs") && part("rhs"),
-        "ternary_expression" => with_choice && part("if_true") && part("if_false"),
+        "ternary_expression" => part("if_true") && part("if_false"),
+        "tuple_expression" if node.named_child_count() == 1 => node
+            .named_child(0)
+            .is_some_and(|inner| is_list(inner, is_item)),
         "call_expression" => node
             .named_child(0)
-            .is_some_and(|callee| is_called_list(callee, node, with_choice, is_item)),
+            .is_some_and(|callee| is_called_list(callee, node, is_item)),
         _ => is_item(node, node),
+    }
+}
+
+fn is_element<'t>(item: Node<'t>, is_item: IsItem<'_, 't>) -> bool {
+    let mut part = |part: Option<Node<'t>>| part.is_some_and(|part| is_element(part, is_item));
+    match item.kind() {
+        // Two parts of one name, not two lists.
+        "additive_expression" => is_item(item, item),
+        "ternary_expression" => {
+            part(item.child_by_field_name("if_true")) && part(item.child_by_field_name("if_false"))
+        }
+        "tuple_expression" if item.named_child_count() == 1 => part(item.named_child(0)),
+        _ => is_list(item, is_item),
     }
 }
 
@@ -55,10 +66,10 @@ pub(super) fn is_list<'t>(node: Node<'t>, with_choice: bool, is_item: IsItem<'_,
 /// Returns whether that is the whole list and `read` took every item.
 pub(super) fn read_items<'t>(list: Node<'t>, read: &mut dyn FnMut(Node<'t>) -> bool) -> bool {
     let mut is_whole = true;
-    is_list(list, false, &mut |_, item| {
-        let is_written = item
-            .parent()
-            .is_some_and(|parent| parent.kind() == "array_literal");
+    is_list(list, &mut |_, item| {
+        let is_written = std::iter::successors(item.parent(), |node| node.parent())
+            .find(|node| !["ternary_expression", "tuple_expression"].contains(&node.kind()))
+            .is_some_and(|around| around.kind() == "array_literal");
         if is_written {
             is_whole &= read(item);
             return true;
@@ -79,20 +90,15 @@ pub(super) fn read_items<'t>(list: Node<'t>, read: &mut dyn FnMut(Node<'t>) -> b
 }
 
 /// `[...] + tests()` parses as a call of `[...] + tests`.
-fn is_called_list<'t>(
-    callee: Node<'t>,
-    call: Node<'t>,
-    with_choice: bool,
-    is_item: IsItem<'_, 't>,
-) -> bool {
+fn is_called_list<'t>(callee: Node<'t>, call: Node<'t>, is_item: IsItem<'_, 't>) -> bool {
     let (head, tail) = match callee.kind() {
         "additive_expression" => ("lhs", "rhs"),
-        "ternary_expression" if with_choice => ("if_true", "if_false"),
+        "ternary_expression" => ("if_true", "if_false"),
         _ => return is_item(callee, call),
     };
     let part = |field| callee.child_by_field_name(field);
-    part(head).is_some_and(|head| is_list(head, with_choice, is_item))
-        && part(tail).is_some_and(|tail| is_called_list(tail, call, with_choice, is_item))
+    part(head).is_some_and(|head| is_list(head, is_item))
+        && part(tail).is_some_and(|tail| is_called_list(tail, call, is_item))
 }
 
 pub(super) fn is_target(callee: Node<'_>, call: Node<'_>, source: &str) -> bool {
@@ -109,7 +115,7 @@ pub(super) fn is_target(callee: Node<'_>, call: Node<'_>, source: &str) -> bool 
                 is_literal(value, source)
             }
             "path" => value.kind() == "nil_literal" || is_literal(value, source),
-            "dependencies" => is_list(value, false, &mut |callee, call| {
+            "dependencies" => is_list(value, &mut |callee, call| {
                 is_dependency(callee, call, source)
             }),
             _ => true,

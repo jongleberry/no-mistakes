@@ -263,10 +263,11 @@ fn swift_queries_show_the_line_of_an_unread_target() {
     let paths = query("paths");
     assert!(String::from_utf8_lossy(&paths.stderr).contains(expected));
 
-    let plan = run_in(
-        &root,
-        &["tests", "plan", "swift", "--changed-file", file, "--json"],
-    );
-    let plan: serde_json::Value = serde_json::from_str(&stdout(&plan)).unwrap();
-    assert_eq!(plan["warnings"], json["warnings"]);
+    let plan = |format| {
+        let plan = ["tests", "plan", "swift", "--changed-file", file];
+        stdout(&run_in(&root, &[&plan[..], &["--format", format]].concat()))
+    };
+    let warnings = serde_json::from_str::<serde_json::Value>(&plan("json")).unwrap();
+    assert_eq!(warnings["warnings"], json["warnings"]);
+    assert!(plan("md").contains("(`Package.swift:50`)"));
 }

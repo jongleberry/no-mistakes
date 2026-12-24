@@ -1,16 +1,17 @@
 use super::super::scanner::{find_matching_delimiter, string_arg, Scanner};
 use super::super::SwiftTargetFacts;
 use super::arguments::{has_path, literal_name, literal_path, source_paths};
-use super::parser::{manifest_dependencies, Dependencies};
+use super::parser::{manifest_dependencies, target_calls, Dependencies, TargetCall};
+use super::references::is_dependency;
 use super::written::{labeled_values, read_items};
+use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Tree;
 
 /// `tree` is the syntax tree of `source`.
 pub(crate) fn parse_manifest_targets(tree: &Tree, source: &str) -> Vec<SwiftTargetFacts> {
-    super::parser::target_calls(source)
+    declarations(tree, source)
         .into_iter()
-        .filter_map(|call| {
-            let name = literal_name(call.body)?;
+        .map(|(name, call)| {
             let deps = target_dependencies(tree, source, call.body);
             let (roots, guessed_root) = match call.default_source_root {
                 None => (Vec::new(), false),
@@ -26,7 +27,7 @@ pub(crate) fn parse_manifest_targets(tree: &Tree, source: &str) -> Vec<SwiftTarg
                     (vec![root], guessed)
                 }
             };
-            Some(SwiftTargetFacts {
+            SwiftTargetFacts {
                 name,
                 is_test: call.is_test,
                 dependencies: deps.names,
@@ -38,9 +39,36 @@ pub(crate) fn parse_manifest_targets(tree: &Tree, source: &str) -> Vec<SwiftTarg
                 exclude: source_paths(call.body, "exclude").unwrap_or_default(),
                 root_excludes: Default::default(),
                 members: Vec::new(),
-            })
+            }
         })
         .collect()
+}
+
+/// Target calls with a literal name. A dependency has the same form, as in
+/// `let core: Target.Dependency = .target(name: "Core")`: it is left out when
+/// the target is declared too.
+fn declarations<'s>(tree: &Tree, source: &'s str) -> Vec<(String, TargetCall<'s>)> {
+    let named = |call: TargetCall<'s>| Some((literal_name(call.body)?, call));
+    let mut calls: Vec<_> = target_calls(source).into_iter().filter_map(named).collect();
+    let mut counts = BTreeMap::<_, usize>::new();
+    for (name, _) in &calls {
+        *counts.entry(name.clone()).or_default() += 1;
+    }
+    let is_reference = |name: &String, call: &TargetCall<'_>| {
+        counts[name] > 1 && !call.is_test && is_dependency(tree.root_node(), source, call.start)
+    };
+    let references: BTreeSet<_> = calls
+        .iter()
+        .filter(|(name, call)| is_reference(name, call))
+        .map(|(_, call)| call.start)
+        .collect();
+    let declared: BTreeSet<_> = calls
+        .iter()
+        .filter(|(_, call)| !references.contains(&call.start))
+        .map(|(name, _)| name.clone())
+        .collect();
+    calls.retain(|(name, call)| !references.contains(&call.start) || !declared.contains(name));
+    calls
 }
 
 /// The dependencies of the target with these arguments.

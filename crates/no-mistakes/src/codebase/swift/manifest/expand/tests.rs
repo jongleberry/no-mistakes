@@ -12,6 +12,8 @@ const UNREAD: &str = "swift-manifest-target-helpers/unread";
 const QUIET: &str = "swift-manifest-target-helpers/quiet";
 const BLOCKS: &str = "swift-manifest-target-helpers/blocks";
 const CHOICES: &str = "swift-manifest-target-helpers/choices";
+const CONDITIONS: &str = "swift-manifest-target-helpers/conditions";
+const REFERENCES: &str = "swift-manifest-target-helpers/references";
 const UNREAD_TYPES: &str = "swift-manifest-target-helpers/unread-types";
 
 fn root(case: &str) -> PathBuf {
@@ -224,6 +226,8 @@ fn no_literal_target_is_lost() {
         UNREAD_TYPES,
         BLOCKS,
         CHOICES,
+        CONDITIONS,
+        REFERENCES,
     ] {
         let source = manifest(case);
         let names = |text: &str| -> BTreeSet<String> {
@@ -277,6 +281,55 @@ fn a_target_with_two_declarations_keeps_what_either_can_add() {
                 &["SmokeTests"],
             ),
             ("Tests/SmokeTests/Data/Sample.swift", &[]),
+        ],
+    );
+}
+
+#[test]
+fn both_branches_of_a_conditional_dependency_are_read() {
+    assert_eq!(gap_lines(&manifest(CONDITIONS)), []);
+    assert_test_targets(
+        CONDITIONS,
+        &[
+            (
+                "Sources/Core/Price.swift",
+                &["ItemTests", "JoinedTests", "KindTests", "PlainTests"],
+            ),
+            (
+                "Sources/Crypto/Price.swift",
+                &["ItemTests", "KindTests", "ListTests"],
+            ),
+            (
+                "Sources/Shim/Price.swift",
+                &["ItemTests", "JoinedTests", "KindTests", "ListTests"],
+            ),
+        ],
+    );
+}
+
+#[test]
+fn a_dependency_constant_does_not_change_its_target() {
+    let source = manifest(REFERENCES);
+    let gaps = gap_lines(&source);
+    let lines: Vec<_> = gaps.iter().map(|(_, text)| *text).collect();
+    assert_eq!(
+        lines,
+        [
+            r#"testDependencies.append(.target(name: name + "Mocks"))"#,
+            r#"feature(edition, uses: [.target(name: "Core")]),"#,
+        ]
+    );
+    assert_test_targets(
+        REFERENCES,
+        &[
+            ("Sources/Core/Prices/Price.swift", &["CoreTests"]),
+            ("Sources/Core/Drafts/Price.swift", &[]),
+            ("Sources/Core/Notes/Price.swift", &[]),
+            ("Sources/Kit/Price.swift", &["KitTests"]),
+            ("Sources/Kit/Drafts/Price.swift", &[]),
+            ("Sources/Theme/Colors/Price.swift", &["ThemeTests"]),
+            ("Sources/Theme/Notes/Price.swift", &[]),
+            ("Sources/Mocks/Price.swift", &["MocksTests"]),
         ],
     );
 }

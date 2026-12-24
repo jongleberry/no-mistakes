@@ -129,6 +129,8 @@ fn postgres_redundant_index_check_json_snapshot() {
             // The entry of the dropped index is reported as stale.
             case("qualified_drop_stale_allow", "qualified-drop", "qualified-drop-stale-allow.yml"),
             ("drop_table", fixture("dropped-table"), pair.clone()),
+            // One finding: `DROP TABLE Kept` drops kept, not "Kept".
+            ("drop_table_spelling", fixture("dropped-table-spelling"), pair.clone()),
             (
                 "numeric_later_drop",
                 fixture("numeric-order"),

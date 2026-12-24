@@ -185,6 +185,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "drop_table_spelling": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0001.sql",
+          "line": 5,
+          "message": "\"Kept\".kept_a: redundant index — its columns are a strict prefix of kept_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX kept_a ON \"Kept\" (a);",
+          "target": "\"Kept\".kept_a"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "dropped_case_variant_table_allowed_index": {
     "exitCode": 1,
     "report": {

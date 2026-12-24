@@ -1,8 +1,13 @@
 use crate::yaml_document::Document;
 use rustc_hash::{FxHashMap, FxHashSet};
 
+mod buildx;
 mod image_value;
 mod traversal;
+pub use buildx::{
+    BUILDKIT_DEFAULT_IMAGE, BUILDX_APPEND, BUILDX_APPEND_DEFAULT, BUILDX_APPEND_DRIVER,
+    BUILDX_DEFAULT, BUILDX_DRIVER, BUILDX_OPTS,
+};
 use image_value::normalize_image;
 
 const ALIAS_EXPANSION_ALLOWANCE: usize = 100_000;
@@ -11,6 +16,8 @@ pub const MAX_ALIAS_FINDING_BYTES: usize = 1024 * 1024;
 pub struct YamlImageRef<'a> {
     pub root_index: usize,
     pub resolved_id: usize,
+    /// Tells apart the images that one YAML node names.
+    pub part: usize,
     pub line: usize,
     pub key: &'static str,
     pub image: Option<&'a str>,
@@ -137,14 +144,15 @@ impl<'a, F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'a, F> {
         let field_line = doc
             .field_line(parent, key)
             .unwrap_or(doc.nodes[parent].line);
-        self.emit(val, key, image, alias_line, field_line);
+        self.emit(val, 0, key, image, alias_line, field_line);
     }
 
     fn emit(
         &mut self,
         val: usize,
+        part: usize,
         key: &'static str,
-        image: Option<&'a str>,
+        image: Option<&str>,
         alias_line: Option<usize>,
         field_line: usize,
     ) {
@@ -162,6 +170,7 @@ impl<'a, F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'a, F> {
         let item = YamlImageRef {
             root_index: self.root_index,
             resolved_id: doc.resolved_id(val),
+            part,
             line,
             key,
             image,

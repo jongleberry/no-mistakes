@@ -381,6 +381,19 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   index compared as if it were written at the start of the file, so the earlier
   drop removed it and the finding was lost; a passing check can now exit 1. A
   `DROP TABLE` after the create still removes it.
+- [`container-image-policy`](rules/container-image-policy.md) can newly report
+  more images, so `check` can go from exit 0 to exit 1:
+  - The default BuildKit image, `moby/buildkit:buildx-stable-1`, of a plain
+    `docker/setup-buildx-action` step. Name a pinned image from an allowed
+    registry with `driver-opts: image=…@sha256:…`. Under `requireDigest: true`,
+    allowing `docker.io/moby/` removes only the registry finding, and the pinned
+    `image=` is still needed.
+  - Images named with `image=` in `driver-opts` and in `append` nodes of that
+    action.
+  - A `runs.image: docker://…` in a Docker action.
+  - An expression in `driver`, `driver-opts` or `append` that may name the image
+    now follows `unanalyzable`. Write the value literally, or list the exact
+    expression in `allowedExpressions`.
 - Rules that read Swift no longer refuse a valid file that uses `()` as a
   value, such as `completion(.success(()))`, `promise.succeed(())` or
   `return ()`. They used to call it a syntax error and check nothing in it, so

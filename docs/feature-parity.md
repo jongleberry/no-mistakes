@@ -54,7 +54,9 @@ A receiver produced only by an unrecognized constructor, factory, or method is
 kept when its evidence matches `executorFactoryNames` or `executorTypeNames`,
 or when a proven driver annotation establishes it; unrelated factory-produced
 receivers are not treated as PostgreSQL. An explicit null Npgsql transaction
-leaves a proven connection usable.
+leaves a proven connection usable. C# SQL is judged as Npgsql sends it, so the
+named parameters `@name` and `:name` count as bound values and a key match stays
+a key match.
 
 The [check baseline](configuration/baseline-ratchet.md) tracks PostgreSQL
 analysis gaps from configured SQL files and TypeScript, JavaScript, Rust SQLx,

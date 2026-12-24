@@ -27,7 +27,9 @@ pub(super) fn read_redirect(
     if !owners.into_iter().any(|owner| feeds_shell(source, owner)) {
         return Some(());
     }
-    let mut children = redirect.named_children(&mut redirect.walk()).collect::<Vec<_>>();
+    let mut children = redirect
+        .named_children(&mut redirect.walk())
+        .collect::<Vec<_>>();
     if redirect.kind() == "herestring_redirect" {
         let Some(text) = children.pop() else {
             return Some(());
@@ -65,7 +67,10 @@ pub(super) fn read_pipeline(
         if stage.kind() != "command" {
             continue;
         }
-        if !stages[index + 1..].iter().any(|later| feeds_shell(source, *later)) {
+        if !stages[index + 1..]
+            .iter()
+            .any(|later| feeds_shell(source, *later))
+        {
             continue;
         }
         let words = words(source, *stage);

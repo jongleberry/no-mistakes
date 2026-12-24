@@ -42,6 +42,15 @@ EOF
 cat <<EOF
 Current: $(git config user.name bot)
 EOF
+$'git' config user.name bot
+bash -c -- 'git config user.name bot'
+su --command='git config user.name bot' builder
+su builder --command "git config user.name bot"
+diff <(git config user.name bot) names
+echo 'git config user.name bot' | ssh builder@example.com
+. /dev/stdin <<'EOF'
+git config user.name bot
+EOF
 setup() {
   if true; then
     git config user.name bot

@@ -14,10 +14,30 @@ options before `config` (for example `git -C . config` or
 `git --git-dir=.git config`) and single/double quotes around `git` or `config`
 are covered too, including a whole quoted `--git-dir=.git` option. Short
 options use separate arguments, such as `-C .` or `-c color.ui=false`.
-Global option arguments may be quoted shell words, including variables inside
-double quotes; their contents are never evaluated. Unquoted command
-substitutions and dynamically constructed executable/subcommand words are not
-interpreted.
+Option arguments may be any shell word and are never evaluated. Dynamically
+constructed executable/subcommand words are not interpreted.
+
+### How text is read
+
+Shell files and the `run` steps of workflows and composite actions are parsed
+with a Bash grammar. A write is any command, other than `echo` and `printf`,
+that has a separate `git` word followed by the `config` write.
+
+- Reported: commands after `&&`, `||`, `;` or `|`, inside `$(…)`, backticks,
+  functions and arrays, behind `sudo`, `xargs` or a retry helper, and the
+  text given to `sh`/`bash -c`, `eval`, `trap`, `su`/`runuser`/`flock`/`script
+  -c`, `ssh` and `git submodule foreach`. A here-document, here-string or
+  `echo` output fed to a shell is read too.
+- Not reported: comments, `echo`/`printf` arguments, quoted arguments of any
+  other command (`die "Run: git config …"`), string assignments, and
+  here-documents that no shell reads, even one written to a script file.
+- Matched as text, as before: `pwsh`, `cmd`, `python` and custom-shell steps,
+  steps on a Windows runner without `shell:`, YAML outside `run`, and any
+  script the grammar cannot parse. In that text only a line that starts with
+  `#`, `echo` or `printf` is skipped.
+
+The array and helper forms (`['git', 'config', …]`, `git('config', …)`) are
+reported everywhere except in comments and `echo`/`printf` arguments.
 
 ## Options and defaults
 

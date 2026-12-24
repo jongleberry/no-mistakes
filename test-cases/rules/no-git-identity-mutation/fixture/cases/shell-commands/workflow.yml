@@ -27,3 +27,16 @@ jobs:
     runs-on: windows-latest
     steps:
       - run: git config user.name bot
+  windows-labels:
+    runs-on:
+      group: builders
+      labels: [self-hosted, windows]
+    steps:
+      - run: git config user.name bot
+  pwsh-default:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - run: git config user.name bot

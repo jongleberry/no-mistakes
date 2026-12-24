@@ -1,0 +1,32 @@
+{
+  "workspace_members": ["a", "b"],
+  "packages": [
+    {
+      "id": "a",
+      "targets": [
+        {
+          "name": "a",
+          "kind": ["lib"]
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "targets": [
+        {
+          "name": "suite",
+          "kind": ["test"]
+        }
+      ]
+    },
+    {
+      "id": "outside",
+      "targets": [
+        {
+          "name": "external",
+          "kind": ["test"]
+        }
+      ]
+    }
+  ]
+}

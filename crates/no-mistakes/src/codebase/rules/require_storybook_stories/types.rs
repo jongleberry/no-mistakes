@@ -4,6 +4,17 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+/// The two ways the rule finds the file behind an import.
+#[derive(Clone, Copy)]
+pub(super) struct Resolvers<'a> {
+    /// Stories that import stories, namespace imports, mocks and boundary
+    /// files: relative paths and tsconfig aliases.
+    pub(super) story: &'a dyn crate::codebase::ts_resolver::ImportResolution,
+    /// Components that a story imports, rendered children and re-exports:
+    /// workspace packages too.
+    pub(super) component: &'a dyn crate::codebase::ts_resolver::ImportResolution,
+}
+
 pub(super) struct RuleCheck<'a> {
     pub(super) session: Option<&'a crate::codebase::analysis_session::AnalysisSession>,
     pub(super) root: &'a std::path::Path,
@@ -11,7 +22,7 @@ pub(super) struct RuleCheck<'a> {
     pub(super) config: &'a crate::config::v2::schema::NoMistakesConfig,
     pub(super) rule: &'a crate::config::v2::schema::RuleDef,
     pub(super) shared: &'a crate::codebase::check_facts::CheckFactMap,
-    pub(super) resolver: &'a dyn crate::codebase::ts_resolver::ImportResolution,
+    pub(super) resolvers: Resolvers<'a>,
     pub(super) inferred_roots: Option<&'a crate::codebase::config::InferredRoots>,
     pub(super) defer_suppression: bool,
     pub(super) sources: &'a crate::codebase::ts_source::SourceStore,

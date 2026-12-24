@@ -3,6 +3,7 @@ use crate::codebase::playwright_facts::test_patterns::Patterns;
 use crate::integration_tests::test_config::deadlines;
 use crate::integration_tests::test_config::playwright::BrowserSetting;
 use anyhow::Result;
+use no_mistakes_playwright::playwright_config::{spread_omits_key, DeviceNames};
 use oxc_ast::ast::Expression;
 
 mod merge;
@@ -88,18 +89,28 @@ pub(super) fn merge_property(
                     &ctx.reassigned,
                 ),
             };
+            let mut devices = DeviceNames::default();
+            for (local, import) in &ctx.imports {
+                devices.bind(local, &import.source, &import.imported);
+            }
             let read = |key| {
+                let bindings = bindings.as_ref();
                 let Some(object) = object else {
-                    return BrowserSetting::Override(None);
+                    let mut seen = std::collections::BTreeSet::new();
+                    return if spread_omits_key(value, key, bindings, written, &devices, &mut seen) {
+                        BrowserSetting::Missing
+                    } else {
+                        BrowserSetting::Override(None)
+                    };
                 };
-                match shared::property_lookup_literal_deep(object, key, bindings.as_ref(), written)
+                match shared::property_lookup_literal_deep(object, key, bindings, written, &devices)
                 {
                     shared::PropertyLookup::Missing => BrowserSetting::Missing,
                     shared::PropertyLookup::Invalidated(_)
                     | shared::PropertyLookup::OpaqueSpread(_) => BrowserSetting::Override(None),
                     shared::PropertyLookup::Value(expr) => {
                         let resolved = if in_module {
-                            shared::expression_value(expr, bindings.as_ref())
+                            shared::expression_value(expr, bindings)
                         } else {
                             resolve_browser_value(expr, ctx).0
                         };

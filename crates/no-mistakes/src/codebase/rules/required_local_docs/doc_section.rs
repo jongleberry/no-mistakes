@@ -102,7 +102,7 @@ pub(super) fn scan_doc_section_with_sources(
                     opts.required_heading
                 ),
                 import: None,
-                target: None,
+                target: Some(opts.required_heading.clone()),
             });
         }
     }

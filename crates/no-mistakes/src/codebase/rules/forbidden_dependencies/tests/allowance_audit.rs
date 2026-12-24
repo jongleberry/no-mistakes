@@ -105,6 +105,38 @@ fn an_unsupported_glob_cannot_prove_an_allow_entry_unused() {
 }
 
 #[test]
+fn a_dynamic_read_in_a_test_body_hides_only_entries_of_rules_that_reach_it() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rules/unused-allow-test-body"),
+    );
+    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let plan = GraphBuildPlan {
+        resources: true,
+        ..GraphBuildPlan::imports_and_workspace()
+    };
+    let graph =
+        DepGraph::build_with_plan(&root, &resolve_tsconfig(&root, None).unwrap(), plan).unwrap();
+    let diagnostics = graph.resource_diagnostics();
+    assert_eq!(diagnostics.len(), 2, "{diagnostics:?}");
+    assert!(diagnostics.iter().all(|read| read.module_closure));
+    let files = crate::codebase::ts_source::discover_files(&root, &[]);
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let unused_entries = |rule: usize| {
+        let rule = &config.rules[rule];
+        let opts: Options = rule.try_rule_options().unwrap();
+        let scope = application_scope(None, None, Some(&sources));
+        let (findings, _) =
+            check_rule_application(&root, &config, rule, &opts, &graph, scope).unwrap();
+        findings
+            .into_iter()
+            .filter_map(|finding| finding.target)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(unused_entries(0), ["src/clean.ts"]);
+    assert!(unused_entries(1).is_empty());
+}
+
+#[test]
 fn dotnet_diagnostics_are_scoped_to_reachable_applications_and_edges() {
     let root = crate::codebase::ts_resolver::normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR"))

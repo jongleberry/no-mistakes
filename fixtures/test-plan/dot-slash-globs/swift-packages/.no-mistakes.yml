@@ -1,0 +1,8 @@
+tests:
+  swift:
+    packages:
+      - clients/core
+      - clients/core-extra
+    projects:
+      extra:
+        include: ["./clients/core-extra/Tests/**"]

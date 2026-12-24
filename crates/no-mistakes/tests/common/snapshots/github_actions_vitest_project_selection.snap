@@ -71,6 +71,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-vitest-project-selection",
           "sourceLine": "- run: pnpm exec vitest run --project widgets \"quoted>name.test.ts\"",
           "target": "quoted>name.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 14,
+          "message": ".github/workflows/widgets.yml:14: job `test` step 8 narrows Vitest project `widgets` with positional test file `only.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: vitest run --project widgets only.test.ts >> \"$GITHUB_STEP_SUMMARY\"",
+          "target": "only.test.ts"
         }
       ],
       "skills": [
@@ -289,6 +297,123 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-vitest-project-selection",
           "sourceLine": "- run: pnpm exec vitest run --project widgets sibling.test.ts",
           "target": "sibling.test.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-vitest-project-selection"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "wrappers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 10,
+          "message": ".github/workflows/widgets.yml:10: job `unit` step 4 narrows Vitest project `widgets` with positional test file `src/unset.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: env -u CI vitest run --project widgets src/unset.test.ts",
+          "target": "src/unset.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 11,
+          "message": ".github/workflows/widgets.yml:11: job `unit` step 5 narrows Vitest project `widgets` with positional test file `src/unset-inline.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: env --unset=CI vitest run --project widgets src/unset-inline.test.ts",
+          "target": "src/unset-inline.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 12,
+          "message": ".github/workflows/widgets.yml:12: job `unit` step 6 narrows Vitest project `widgets` with positional test file `src/chdir.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: env -iC apps/web FOO=1 vitest run --project widgets src/chdir.test.ts",
+          "target": "src/chdir.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 13,
+          "message": ".github/workflows/widgets.yml:13: job `unit` step 7 narrows Vitest project `widgets` with positional test file `src/user.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: sudo -u ci vitest run --project widgets src/user.test.ts",
+          "target": "src/user.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 14,
+          "message": ".github/workflows/widgets.yml:14: job `unit` step 8 narrows Vitest project `widgets` with positional test file `src/cluster.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: sudo -Eu ci --group staff vitest run --project widgets src/cluster.test.ts",
+          "target": "src/cluster.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 15,
+          "message": ".github/workflows/widgets.yml:15: job `unit` step 9 narrows Vitest project `widgets` with positional test file `src/time.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: /usr/bin/time -o timing.txt vitest run --project widgets src/time.test.ts",
+          "target": "src/time.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 16,
+          "message": ".github/workflows/widgets.yml:16: job `unit` step 10 narrows Vitest project `widgets` with positional test file `src/bell.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: sudo -Bu ci vitest run --project widgets src/bell.test.ts",
+          "target": "src/bell.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 17,
+          "message": ".github/workflows/widgets.yml:17: job `unit` step 11 narrows Vitest project `widgets` with positional test file `src/no-update.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: sudo -Nu ci vitest run --project widgets src/no-update.test.ts",
+          "target": "src/no-update.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 18,
+          "message": ".github/workflows/widgets.yml:18: job `unit` step 12 narrows Vitest project `widgets` with positional test file `src/quiet.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: /usr/bin/time -qo timing.txt vitest run --project widgets src/quiet.test.ts",
+          "target": "src/quiet.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 7,
+          "message": ".github/workflows/widgets.yml:7: job `unit` step 1 narrows Vitest project `widgets` with positional test file `src/plain.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: nice vitest run --project widgets src/plain.test.ts",
+          "target": "src/plain.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 8,
+          "message": ".github/workflows/widgets.yml:8: job `unit` step 2 narrows Vitest project `widgets` with positional test file `src/nice.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: nice -n 10 vitest run --project widgets src/nice.test.ts",
+          "target": "src/nice.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 9,
+          "message": ".github/workflows/widgets.yml:9: job `unit` step 3 narrows Vitest project `widgets` with positional test file `src/adjustment.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: nice --adjustment 10 vitest run --project widgets src/adjustment.test.ts",
+          "target": "src/adjustment.test.ts"
         }
       ],
       "skills": [

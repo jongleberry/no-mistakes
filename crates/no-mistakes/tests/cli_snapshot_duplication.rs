@@ -10,6 +10,12 @@ fn duplication_json_matches_snapshot() {
             ("project", root.clone(), root.join(".no-mistakes.yml")),
             ("folder", root.clone(), root.join("folder.yml")),
             ("baseline", root.clone(), root.join("baseline.yml")),
+            ("over_ceiling", root.clone(), root.join("over-ceiling.yml")),
+            (
+                "over_ceiling_exception",
+                root.clone(),
+                root.join("over-ceiling-exception.yml"),
+            ),
             ("gapped", gapped.clone(), gapped.join(".no-mistakes.yml")),
             ("strict", gapped.clone(), gapped.join("strict.yml")),
         ],
@@ -20,6 +26,12 @@ fn duplication_json_matches_snapshot() {
     assert_eq!(result["baseline"]["exitCode"], 0);
     assert_eq!(result["strict"]["exitCode"], 1);
     assert_eq!(result["gapped"]["exitCode"], 1);
+    // The clone outgrew its row, so the row still belongs to it and is not stale.
+    for case in ["over_ceiling", "over_ceiling_exception"] {
+        let findings = result[case]["report"]["rules"].as_array().unwrap();
+        let rules: Vec<_> = findings.iter().map(|finding| &finding["rule"]).collect();
+        assert_eq!(rules, ["duplication"], "{case}");
+    }
     let strict = result["strict"]["report"]["rules"].as_array().unwrap();
     assert!(strict
         .iter()

@@ -38,6 +38,11 @@ pub(crate) struct DotnetProjectFacts {
     pub assembly_name: String,
     pub root_namespace: String,
     pub is_test: bool,
+    /// MSBuild evaluated a multi-framework project without one of its
+    /// frameworks, so it listed no default compile items.
+    pub without_framework: bool,
+    /// Enabled runner properties that count only if the project file sets them.
+    pub runner_properties_to_confirm: Vec<&'static str>,
     pub defines: Option<BTreeSet<String>>,
     pub speculative_files: BTreeSet<PathBuf>,
     pub widened_compile_files: BTreeSet<PathBuf>,
@@ -87,6 +92,18 @@ pub(crate) struct DotnetFileFacts {
     pub http_call_facts: Vec<crate::codebase::lang_frontends::NativeHttpCallFact>,
     pub invocations: super::csharp_invocations::CSharpFileInvocations,
     pub exports: super::csharp_exports::CSharpExportFacts,
+    /// Tree-sitter error-recovered over syntax it could not parse, so facts
+    /// may be incomplete: a file serving routes can look like it serves none.
+    pub has_parse_error: bool,
+}
+
+pub const SCENARIO_BLOCKER: &str = "Scenarios in .feature files have no class to list";
+
+/// The `.feature` files of one test project.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct FeatureProject {
+    pub files: BTreeSet<PathBuf>,
+    pub own_steps: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -99,6 +116,7 @@ pub(crate) struct DotnetFactMap {
     pub symbol_declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub methods: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_project: HashMap<PathBuf, BTreeSet<PathBuf>>,
+    pub feature_projects: BTreeMap<PathBuf, FeatureProject>,
     pub unread_files: BTreeSet<PathBuf>,
     pub warnings: Vec<String>,
     pub invocations_collected: bool,
@@ -107,6 +125,8 @@ pub(crate) struct DotnetFactMap {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct AttributeFacts {
     pub possible_bases: BTreeSet<String>,
+    /// Each class with a base list, with the bases it names.
+    pub class_bases: Vec<(String, Vec<AttributeUsage>)>,
     pub globals: Vec<Import>,
     pub local: Vec<(std::ops::Range<usize>, Import)>,
     pub non_methods: Vec<AttributeUsage>,

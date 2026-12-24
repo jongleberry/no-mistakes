@@ -59,10 +59,6 @@ impl EngineHooks for TestEngineHooks {
                 .map(|observer| observer as Arc<dyn MetricsObserver>)
         })
     }
-
-    fn has_matching_disable_directive(&self, _source: &str, _line: u32, _rule_id: &str) -> bool {
-        false
-    }
 }
 
 static TEST_HOOKS: TestEngineHooks = TestEngineHooks;

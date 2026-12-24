@@ -19,17 +19,11 @@ impl PreparedScope {
                     .check
                     .as_ref()
                     .context("check analysis was not prepared")?;
-                let dependency_graph =
-                    if check.graph_plan().is_some() && self.check_uses_traversal_graph {
-                        Some(self.traversal.graph_shared()?)
-                    } else {
-                        None
-                    };
                 // Check JSON sorts every object key. Embed that value once; do not rebuild it.
                 Ok(json_raw_report(&no_mistakes::check_runner::json_value(
                     &check.run(
                         &self.check_facts,
-                        dependency_graph.as_ref(),
+                        self.check_graph.as_ref(),
                         parsed.include_suppressed,
                         parsed.include_runner_config_deadlines,
                         parsed.include_sql_verdicts,
@@ -83,7 +77,7 @@ impl PreparedScope {
                     },
                     playwright_unique_policy(options),
                     &self.facts,
-                    self.traversal.visible_paths(),
+                    (self.traversal.visible_paths(), &self.traversal.session_arc()),
                 )?,
             ))
         })?;

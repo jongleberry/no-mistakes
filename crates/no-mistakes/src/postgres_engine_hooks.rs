@@ -23,11 +23,6 @@ impl EngineHooks for NoMistakesPostgresEngineHooks {
         crate::diagnostics::current()
             .map(|observer| Arc::new(PostgresMetricsObserver(observer)) as Arc<dyn MetricsObserver>)
     }
-
-    fn has_matching_disable_directive(&self, source: &str, line: u32, rule_id: &str) -> bool {
-        crate::codebase::ts_source::matching_disable_directive(source, Some(line), rule_id)
-            .is_some()
-    }
 }
 
 static POSTGRES_ENGINE_HOOKS: NoMistakesPostgresEngineHooks = NoMistakesPostgresEngineHooks;

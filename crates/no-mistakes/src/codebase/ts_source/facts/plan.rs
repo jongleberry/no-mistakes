@@ -1,6 +1,8 @@
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TsFactPlan {
     pub module_bindings: bool,
+    /// What each whole-module load reads, without the rest of `module_bindings`.
+    pub module_reads: bool,
     /// Opt-in finite literal argument summaries for call-policy predicates.
     pub call_arguments: bool,
     /// Opt-in lexical call-execution exclusions for assertion ownership.
@@ -31,6 +33,9 @@ pub struct TsFactPlan {
     pub sql_relations: bool,
     pub resources: bool,
     pub symbols: bool,
+    /// Member paths read from other modules, and the modules that exports pass on,
+    /// collected with `symbols` for `unique-exports`.
+    pub member_reads: bool,
     pub module_initialization: bool,
     #[doc(hidden)]
     pub never_reexports: bool,
@@ -51,11 +56,14 @@ pub struct TsFactPlan {
     pub rsc_environment: bool,
     pub trpc_router: bool,
     pub trpc_calls: bool,
+    /// What a Playwright spec can open through the code it uses.
+    pub playwright_navigation: bool,
 }
 
 impl TsFactPlan {
     pub fn include(&mut self, other: Self) {
         self.module_bindings |= other.module_bindings;
+        self.module_reads |= other.module_reads;
         self.call_arguments |= other.call_arguments;
         self.call_eligibility |= other.call_eligibility;
         self.builtin_receivers |= other.builtin_receivers;
@@ -73,6 +81,7 @@ impl TsFactPlan {
         self.sql_relations |= other.sql_relations;
         self.resources |= other.resources;
         self.symbols |= other.symbols;
+        self.member_reads |= other.member_reads;
         self.module_initialization |= other.module_initialization;
         self.never_reexports |= other.never_reexports;
         self.component_spreads |= other.component_spreads;
@@ -91,6 +100,7 @@ impl TsFactPlan {
         self.rsc_environment |= other.rsc_environment;
         self.trpc_router |= other.trpc_router;
         self.trpc_calls |= other.trpc_calls;
+        self.playwright_navigation |= other.playwright_navigation;
     }
 
     pub(crate) fn needs_value_flow(self) -> bool {
@@ -146,3 +156,7 @@ impl TsFactPlan {
 }
 
 include!("plan_covers.rs");
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "plan_tests.rs"]
+mod tests;

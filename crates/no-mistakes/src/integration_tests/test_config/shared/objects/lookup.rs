@@ -1,6 +1,7 @@
 use super::super::property_key_name;
 use super::conditional;
 use super::property_target_object;
+use no_mistakes_playwright::playwright_config::DeviceNames;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -24,7 +25,10 @@ pub(in crate::integration_tests) fn property_lookup_deep<'a>(
     reassigned: &BTreeSet<String>,
 ) -> PropertyLookup<'a> {
     let mut seen = BTreeSet::new();
-    property_expression_deep_inner(object, name, bindings, reassigned, &mut seen, true)
+    let devices = DeviceNames::default();
+    property_expression_deep_inner(
+        object, name, bindings, reassigned, &devices, &mut seen, true,
+    )
 }
 
 pub(in crate::integration_tests) fn property_lookup_literal_deep<'a>(
@@ -32,9 +36,12 @@ pub(in crate::integration_tests) fn property_lookup_literal_deep<'a>(
     name: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     reassigned: &BTreeSet<String>,
+    devices: &DeviceNames,
 ) -> PropertyLookup<'a> {
     let mut seen = BTreeSet::new();
-    property_expression_deep_inner(object, name, bindings, reassigned, &mut seen, false)
+    property_expression_deep_inner(
+        object, name, bindings, reassigned, devices, &mut seen, false,
+    )
 }
 
 pub(in crate::integration_tests) enum PropertyLookup<'a> {
@@ -49,6 +56,7 @@ fn property_expression_deep_inner<'a>(
     name: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     reassigned: &BTreeSet<String>,
+    devices: &DeviceNames,
     seen: &mut BTreeSet<String>,
     unwrap_calls: bool,
 ) -> PropertyLookup<'a> {
@@ -91,6 +99,7 @@ fn property_expression_deep_inner<'a>(
                         name,
                         bindings,
                         reassigned,
+                        devices,
                         seen,
                         unwrap_calls,
                     ) {
@@ -112,6 +121,7 @@ fn property_expression_deep_inner<'a>(
                     name,
                     bindings,
                     reassigned,
+                    devices,
                     seen,
                 ) {
                     continue;

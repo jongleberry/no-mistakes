@@ -1,7 +1,9 @@
 // Traces lockfile package changes into test candidates for configured framework plans.
 // This mirrors plan.rs §4b (non-framework path) but produces SelectedTest items
 // that the caller can merge into the dependencies group.
-use super::super::configured_plan_candidates::{bfs_path_find_set, merge_selected};
+use super::super::configured_plan_candidates::{
+    bfs_path_find_set, bfs_path_find_set_from, merge_selected,
+};
 use super::super::plan::{impact_reason_label, path_confidence, relative_path, slash_node_name};
 use super::super::{
     via_details_from_edges, ImpactReason, SelectedTest, TestPlan, TestPlanGroupResult,
@@ -67,38 +69,17 @@ pub(super) fn lockfile_seed_candidates(
     let mut candidates_map: std::collections::BTreeMap<String, SelectedTest> =
         std::collections::BTreeMap::new();
     let mut untraceable_dependencies = std::collections::BTreeSet::new();
+    let subpaths = package_scope::PackageSubpaths::of(graph, lockfile_changed_packages);
 
     for change in lockfile_changed_packages {
         let pkg_name = &change.package_name;
         let lockfile_rel = &change.lockfile_rel;
-        let start_node = {
-            let module_node = NodeId::module(pkg_name.clone());
-            if graph.has_reverse_node(&module_node) {
-                module_node
-            } else if let Some(entry) = workspace_map.resolve_package(pkg_name) {
-                NodeId::file(entry.clone())
-            } else {
-                if change.warn_if_untraceable {
-                    untraceable_dependencies.insert(UntraceableLockfileDependency {
-                        package_name: pkg_name.clone(),
-                        lockfile: lockfile_rel.clone(),
-                    });
-                }
-                continue;
-            }
-        };
-
-        let start_nodes = package_scope::scoped_importer_start_nodes(
-            graph,
-            &start_node,
-            &change.manifest_scope,
-            workspace_map,
-        );
+        let start_nodes =
+            subpaths.start_nodes(graph, pkg_name, &change.manifest_scope, workspace_map, true);
         let mut seeded_any_test = false;
         for start_node in start_nodes {
             if let Some(test_path) = start_node
-                .node
-                .as_file()
+                .file()
                 .filter(|path| all_test_set.contains(*path))
             {
                 seeded_any_test = true;
@@ -108,7 +89,7 @@ pub(super) fn lockfile_seed_candidates(
                 insert_lockfile_candidate(&mut candidates_map, rel_test, lockfile_rel, path, edges);
             }
             let (reachable_tests, path_parents) =
-                bfs_path_find_set(graph, &start_node.node, all_test_set);
+                bfs_path_find_set_from(graph, &start_node.nodes, all_test_set);
             for (test_node, edge_path) in reachable_tests {
                 let NodeId::File(test_path) = &test_node else {
                     continue;

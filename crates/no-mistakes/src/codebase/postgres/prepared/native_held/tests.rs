@@ -61,7 +61,10 @@ fn native_held_skips_unconfigured_files_without_reading() {
         );
     assert_eq!(sources.physical_read_count(), 0);
     assert!(facts.postgres().native_held.is_empty());
-    assert_eq!(super::lang_for_extension("go"), Some(super::NativeLang::Go));
+    assert_eq!(
+        super::lang_for_extension("py"),
+        Some(super::NativeLang::Python)
+    );
     assert_eq!(super::lang_for_extension("txt"), None);
     assert!(super::collect_source(super::NativeLang::Go, "package p\nfunc f() {}\n").is_ok());
 }
@@ -100,6 +103,7 @@ fn collect_ir_acq_lines(
                 collect_ir_acq_lines(body, out);
             }
             StmtIr::Block { body, .. } | StmtIr::Loop { body } => collect_ir_acq_lines(body, out),
+            StmtIr::Defer { body } => collect_ir_acq_lines(body, out),
             StmtIr::Branch { arms, .. } => {
                 for arm in arms {
                     collect_ir_acq_lines(arm, out);
@@ -110,10 +114,11 @@ fn collect_ir_acq_lines(
                 handlers,
                 else_body,
                 finally_body,
+                ..
             } => {
                 collect_ir_acq_lines(body, out);
                 for h in handlers {
-                    collect_ir_acq_lines(h, out);
+                    collect_ir_acq_lines(&h.body, out);
                 }
                 collect_ir_acq_lines(else_body, out);
                 collect_ir_acq_lines(finally_body, out);

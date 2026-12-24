@@ -15,6 +15,13 @@ impl DepGraph {
         &self.resource_diagnostics
     }
 
+    /// What Playwright specs open, and the navigations the graph cannot link.
+    pub(crate) fn playwright_navigations(
+        &self,
+    ) -> &crate::codebase::playwright_hooks::PlaywrightNavigations {
+        &self.playwright_navigations
+    }
+
     pub(crate) fn dotnet_solution_errors(
         &self,
     ) -> &[crate::codebase::dotnet::DotnetSolutionDiagnostic] {
@@ -162,6 +169,15 @@ impl DepGraph {
 
     pub(crate) fn has_reverse_node(&self, node: &NodeId) -> bool {
         self.traversal_edges().reverse().contains_key(node)
+    }
+
+    /// The external modules that some file imports, in unspecified order.
+    pub(crate) fn imported_modules(&self) -> impl Iterator<Item = (&NodeId, &str)> {
+        let nodes = self.traversal_edges().reverse().keys();
+        nodes.filter_map(|node| match node {
+            NodeId::Module(specifier) => Some((node, &**specifier)),
+            _ => None,
+        })
     }
 
     pub fn all_files(&self) -> impl Iterator<Item = &NodeId> {

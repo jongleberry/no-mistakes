@@ -1,0 +1,10 @@
+CREATE TABLE posts (id uuid PRIMARY KEY);
+CREATE TABLE users (id uuid PRIMARY KEY);
+CREATE TABLE comments (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id) CHECK (post_id IS NOT NULL));
+CREATE TABLE votes (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id) CHECK (post_id IS NOT NULL));
+CREATE INDEX votes_post_id_idx ON votes (post_id);
+CREATE TABLE reads (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id) CHECK (post_id IS NOT NULL));
+CREATE TABLE pins (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id), user_id uuid REFERENCES users (id), CHECK (post_id IS NOT NULL));
+CREATE INDEX pins_user_id_idx ON pins (user_id);
+CREATE TABLE likes (id uuid PRIMARY KEY);
+ALTER TABLE likes ADD COLUMN post_id uuid CONSTRAINT likes_post_fkey REFERENCES posts (id) CONSTRAINT likes_post_check CHECK (post_id IS NOT NULL);

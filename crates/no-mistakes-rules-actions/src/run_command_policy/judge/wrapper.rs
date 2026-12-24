@@ -21,7 +21,6 @@ use tree_sitter::Node;
 mod builtins;
 mod functions;
 mod heredoc;
-mod launchers;
 mod parse;
 mod policies;
 mod resolve;

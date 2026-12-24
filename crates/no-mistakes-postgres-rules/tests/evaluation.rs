@@ -1,3 +1,4 @@
+use no_mistakes_postgres_rules::HistoryCache;
 use no_mistakes_postgres_rules::{
     constraint_validate, require_fk_on_delete, require_named_constraints,
 };
@@ -32,7 +33,7 @@ fn targets(findings: &[RuleFinding]) -> Vec<&str> {
 #[test]
 fn pairs_named_not_valid_constraints_with_validation() {
     let (root, facts) = load_facts(constraint_validate::RULE_ID, "fail-set-null-columns");
-    let findings = constraint_validate::evaluate(&root, &[&facts]);
+    let findings = constraint_validate::evaluate(&root, &[&facts], &HistoryCache::default());
     assert_eq!(
         targets(&findings),
         ["child.child_topic_result_fk", "child.child_other_fk"]
@@ -42,7 +43,7 @@ fn pairs_named_not_valid_constraints_with_validation() {
         .all(|finding| finding.file == "migrations/001.sql"));
 
     let (root, facts) = load_facts(constraint_validate::RULE_ID, "pass-set-null-columns");
-    assert!(constraint_validate::evaluate(&root, &[&facts]).is_empty());
+    assert!(constraint_validate::evaluate(&root, &[&facts], &HistoryCache::default()).is_empty());
 }
 
 #[test]
@@ -82,7 +83,8 @@ fn pairs_constraints_across_files_by_table_and_name() {
     let (root, additions) = load_facts(constraint_validate::RULE_ID, "cross-file");
     let validations = read_migration(root.join("migrations/002.sql"));
 
-    let findings = constraint_validate::evaluate(&root, &[&additions, &validations]);
+    let findings =
+        constraint_validate::evaluate(&root, &[&additions, &validations], &HistoryCache::default());
     let locations: Vec<_> = findings
         .iter()
         .map(|finding| {
@@ -112,7 +114,7 @@ fn constraint_validation_accepts_matched_additions_and_validations() {
     ] {
         let (root, facts) = load_facts(constraint_validate::RULE_ID, scenario);
         assert!(
-            constraint_validate::evaluate(&root, &[&facts]).is_empty(),
+            constraint_validate::evaluate(&root, &[&facts], &HistoryCache::default()).is_empty(),
             "{scenario}"
         );
     }
@@ -126,7 +128,7 @@ fn unmatched_additions_and_orphan_validations_keep_their_identity() {
         ("fail-orphan", "comments.comments_body_check"),
     ] {
         let (root, facts) = load_facts(constraint_validate::RULE_ID, scenario);
-        let findings = constraint_validate::evaluate(&root, &[&facts]);
+        let findings = constraint_validate::evaluate(&root, &[&facts], &HistoryCache::default());
         assert_eq!(targets(&findings), [target], "{scenario}");
         assert_eq!(findings[0].file, "migrations/001.sql");
     }

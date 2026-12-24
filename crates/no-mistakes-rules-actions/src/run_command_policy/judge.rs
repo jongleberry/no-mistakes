@@ -8,7 +8,6 @@ mod env;
 mod hit;
 mod operands;
 mod shell_c;
-mod shell_options;
 mod wrapper;
 
 pub(in crate::run_command_policy) use env::EnvState;
@@ -45,7 +44,7 @@ fn scan_nested(
     env: &EnvState,
     hits: &mut Vec<Hit>,
 ) {
-    let parsed = operands::parse(script, line_offset, hits);
+    let parsed = operands::parse(script, line_offset, env.literal_backslash(), hits);
     if let Some(reason) = syntax_abstention(&parsed) {
         let detail = format!(
             "contains {reason}, so configured command policies could not be checked. Fix the shell syntax in this step."

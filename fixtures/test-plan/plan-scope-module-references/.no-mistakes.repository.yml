@@ -1,0 +1,4 @@
+# No projects, so the plan reads the whole repository.
+tests:
+  vitest:
+    configs: vitest.config.ts

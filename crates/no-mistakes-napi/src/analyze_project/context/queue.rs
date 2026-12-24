@@ -9,6 +9,7 @@ use no_mistakes::queue::{
     PreparedProjectReport, ProjectReport,
 };
 use serde_json::value::RawValue;
+use std::path::Path;
 
 #[derive(Default)]
 pub(super) struct QueueReports {
@@ -29,7 +30,7 @@ impl PreparedScope {
         let tsconfig_catalog = self.traversal.tsconfig_catalog();
         let config = self.traversal.config();
         let session = self.traversal.session_arc();
-        let facts = &self.facts;
+        let facts = self.domain_facts();
         let report = cached_analysis(
             &self.queue_reports.plain,
             &self.queue_reports.indexed,
@@ -59,13 +60,14 @@ impl PreparedScope {
         let report = report?;
         match report {
             CachedAnalysis::Plain(report) => {
-                render_queue_report(report_type, options, &report, None)
+                render_queue_report(report_type, options, root, &report, None)
             }
             CachedAnalysis::Indexed(indexed) => {
                 let traversal_report = matches!(report_type, "queueEdges" | "queueRelated");
                 render_queue_report(
                     report_type,
                     options,
+                    root,
                     indexed.report(),
                     traversal_report.then_some(&indexed),
                 )
@@ -77,6 +79,7 @@ impl PreparedScope {
 fn render_queue_report(
     report_type: &str,
     options: &ProjectOptions,
+    root: &Path,
     report: &ProjectReport,
     indexed: Option<&PreparedProjectReport>,
 ) -> Result<Box<RawValue>> {
@@ -84,10 +87,11 @@ fn render_queue_report(
         "queues" => Ok(json_raw(report)),
         "queueEdges" => {
             let depth = no_mistakes::cli::root_scoped_edge_depth(&options.files, options.depth);
+            let files = no_mistakes::cli::with_root_relative_spellings(root, &options.files);
             Ok(json_raw(
                 &indexed
                     .expect("typed queue traversal is prepared")
-                    .edge_view(&options.files, depth),
+                    .edge_view(&files, depth),
             ))
         }
         "queueRelated" => {
@@ -95,10 +99,11 @@ fn render_queue_report(
                 bail!("files must contain at least one file");
             }
             let direction = parse_queue_direction(options.direction.as_deref())?;
+            let files = no_mistakes::cli::with_root_relative_spellings(root, &options.files);
             Ok(json_raw(
                 &indexed
                     .expect("typed queue traversal is prepared")
-                    .related(&options.files, direction),
+                    .related(&files, direction),
             ))
         }
         "queueCheck" if options.include_diagnostics => Ok(json_raw(&CheckReport {

@@ -327,14 +327,20 @@ tag's own Vitest config defines. A resumed
 older tag whose manifest has no browser-test script skips only that absent
 script. When the script exists, its test failures still fail validation.
 
-The Rust execution budget is split by Cargo target class: unit targets
-(`--lib --bins`) and all integration targets (`--test '*'`) each have a separate
-15-minute step. Both retain the existing four test threads, one Rayon worker,
-and serial compiler setting. The full workspace is still built first, and
-documentation tests retain their separate step. Unit execution resets a job-local snapshot
-reference inventory and preserves it only on success. Integration execution
-appends its references and audits the complete inventory; either test failure or
-an orphan snapshot still fails validation.
+The Rust execution budget is split into four steps of 15 minutes each: unit
+targets (`--lib --bins`), then three integration phases for the PostgreSQL
+suite, the rules suite, and every other integration target. All keep four test
+threads, one Rayon worker, and the serial compiler setting. The full workspace
+is built once first, and documentation tests keep their separate step.
+
+The last phase is a remainder, not a list: each phase reads the target names
+from the validated source's own Cargo metadata, so a new test target runs there
+without a workflow change, and a resumed older tag is selected by what it
+contains. A contract test requires the phases to cover every target name exactly
+once and the two dedicated suites to keep their names. Unit execution resets a
+job-local snapshot reference inventory, each integration phase appends to it,
+and the last phase audits the whole inventory. A test failure or an orphan
+snapshot still fails validation.
 
 In release run `44170204235`,
 workflow source `4122bc4fa5b81feb2ad4c935e3883c06e3987de3` validated prepared
@@ -376,6 +382,23 @@ for per-harness results and measurement limits.
 
 Raw result lines, timestamps, provenance and censoring are saved in
 [the release timing fixture](../../.github/scripts/fixtures/release-rust-timing.json).
+
+Integration targets ran in one step until release run `51465959130` (prepared
+version `0.117.0`), where it reached its 15-minute limit while tests were still
+passing on a runner about 30% slower than usual. The step had taken 12.0 and
+13.4 minutes in the two earlier releases. The longer deadline was not an option,
+so the step was split in three. Each phase must use at most 60% of its limit at
+the slow runner's speed:
+
+| Phase      | Seconds on that runner | Share of 15 minutes |
+| ---------- | ---------------------: | ------------------: |
+| PostgreSQL |                    412 |                 46% |
+| Rules      |            301 or more |                 33% |
+| Rest       |       about 259 (part) |                 29% |
+
+The rules suite was cut off with one test unreported, and the contract suite and
+other crates were not reached, so those two rows are a lower bound and a partial
+estimate. The release timing fixture records each number and its source.
 
 The `Validate` join succeeds only when both jobs succeed. A failed, cancelled,
 or skipped suite blocks all publication channels. Native compilation continues

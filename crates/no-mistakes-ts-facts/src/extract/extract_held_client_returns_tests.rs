@@ -27,7 +27,8 @@ fn joined_lines(source: &str) -> Vec<usize> {
 #[test]
 fn returned_identifier_selects_its_own_producer_and_follows_aliases() {
     let source = include_str!("../../../../test-cases/rules/postgres-held-client-imported-calls/fixture/returned-identifier/src/example.ts");
-    assert_eq!(joined_lines(source), [19, 38]);
+    // The saved producers are on 19 and 38. The other lines hold returned calls.
+    assert_eq!(joined_lines(source), [7, 7, 7, 11, 18, 19, 25, 36, 38, 40]);
 }
 
 #[test]
@@ -35,7 +36,11 @@ fn returned_combinators_consume_only_their_inputs() {
     let source = include_str!("../../../../test-cases/rules/postgres-held-client-imported-calls/fixture/returned-combinators/src/example.ts");
     assert_eq!(
         joined_lines(source),
-        [12, 19, 26, 33, 54, 61, 68, 91, 101, 111, 125, 141, 150]
+        [
+            7, 7, 7, 11, 12, 13, 18, 19, 20, 25, 26, 27, 32, 33, 34, 39, 41, 46, 48, 53, 54, 55,
+            60, 61, 62, 67, 68, 70, 70, 75, 82, 84, 91, 92, 101, 102, 110, 111, 112, 112, 117, 119,
+            119, 124, 125, 127, 127, 132, 134, 134, 141, 142, 149, 150, 151, 151
+        ]
     );
 }
 

@@ -16,35 +16,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "bun.lock: package \"dir-dep\" has a non-registry resolution (directory) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "dir-dep"
         },
         {
           "file": "bun.lock",
           "line": 1,
           "message": "bun.lock: package \"git-dep\" has a non-registry resolution (git) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "git-dep"
         },
         {
           "file": "bun.lock",
           "line": 1,
           "message": "bun.lock: package \"link-dep\" has a non-registry resolution (link) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "link-dep"
         },
         {
           "file": "bun.lock",
           "line": 1,
           "message": "bun.lock: package \"portal-dep\" has a non-registry resolution (portal) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "portal-dep"
         },
         {
           "file": "bun.lock",
           "line": 1,
           "message": "bun.lock: package \"tar-dep\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "tar-dep"
         }
       ],
       "skills": [
@@ -171,7 +176,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "custom.lock: package \"tar-dep\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "tar-dep"
         }
       ],
       "skills": [
@@ -199,35 +205,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "package-lock.json: package \"git-dep@1.0.0\" has a non-registry resolution (git) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "git-dep@1.0.0"
         },
         {
           "file": "package-lock.json",
           "line": 1,
           "message": "package-lock.json: package \"local-dir\" has a non-registry resolution (directory) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "local-dir"
         },
         {
           "file": "package-lock.json",
           "line": 1,
           "message": "package-lock.json: package \"local-tar@0.2.0\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "local-tar@0.2.0"
         },
         {
           "file": "package-lock.json",
           "line": 1,
           "message": "package-lock.json: package \"no-origin@0.3.0\" has a non-registry resolution (directory) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "no-origin@0.3.0"
         },
         {
           "file": "package-lock.json",
           "line": 1,
           "message": "package-lock.json: package \"tar-dep@2.0.0\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "tar-dep@2.0.0"
         }
       ],
       "skills": [
@@ -395,14 +406,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "package-lock.json: package \"git-dep@git+https://example.com/acme/git-dep.git#1234\" has a non-registry resolution (git) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "git-dep@git+https://example.com/acme/git-dep.git#1234"
         },
         {
           "file": "package-lock.json",
           "line": 1,
           "message": "package-lock.json: package \"nested-tar@1.0.0\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "{",
+          "target": "nested-tar@1.0.0"
         }
       ],
       "skills": [
@@ -459,42 +472,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "yarn.lock: package \"dir-dep\" has a non-registry resolution (directory) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "__metadata:"
+          "sourceLine": "__metadata:",
+          "target": "dir-dep"
         },
         {
           "file": "yarn.lock",
           "line": 1,
           "message": "yarn.lock: package \"git-dep\" has a non-registry resolution (git) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "__metadata:"
+          "sourceLine": "__metadata:",
+          "target": "git-dep"
         },
         {
           "file": "yarn.lock",
           "line": 1,
           "message": "yarn.lock: package \"link-dep\" has a non-registry resolution (link) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "__metadata:"
+          "sourceLine": "__metadata:",
+          "target": "link-dep"
         },
         {
           "file": "yarn.lock",
           "line": 1,
           "message": "yarn.lock: package \"patched-dep\" has a non-registry resolution (patch) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "__metadata:"
+          "sourceLine": "__metadata:",
+          "target": "patched-dep"
         },
         {
           "file": "yarn.lock",
           "line": 1,
           "message": "yarn.lock: package \"portal-dep\" has a non-registry resolution (portal) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "__metadata:"
+          "sourceLine": "__metadata:",
+          "target": "portal-dep"
         },
         {
           "file": "yarn.lock",
           "line": 1,
           "message": "yarn.lock: package \"tar-dep\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "__metadata:"
+          "sourceLine": "__metadata:",
+          "target": "tar-dep"
         }
       ],
       "skills": [
@@ -563,14 +582,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "yarn.lock: package \"git-dep@1.0.0\" has a non-registry resolution (git) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "# yarn lockfile v1"
+          "sourceLine": "# yarn lockfile v1",
+          "target": "git-dep@1.0.0"
         },
         {
           "file": "yarn.lock",
           "line": 1,
           "message": "yarn.lock: package \"tar-dep@2.0.0\" has a non-registry resolution (tarball) — only npm registry packages are permitted",
           "rule": "package-json-registry-only",
-          "sourceLine": "# yarn lockfile v1"
+          "sourceLine": "# yarn lockfile v1",
+          "target": "tar-dep@2.0.0"
         }
       ],
       "skills": [

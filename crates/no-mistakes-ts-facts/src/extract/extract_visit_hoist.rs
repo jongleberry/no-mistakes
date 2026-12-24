@@ -83,6 +83,7 @@ pub(super) fn walk_arrow_function_with_body_bindings(
         } else if let Some(expression) = arrow.body.as_expression() {
             if collector.collect_value_flow {
                 collector.note_held_client_return(expression);
+                collector.note_held_client_expression_body(expression);
                 if let Some(owner) = collector.current_function_id() {
                     let value = collector.value_expression(expression);
                     collector.record_return_value(owner, Some(expression), value);

@@ -48,7 +48,10 @@ impl FlowIndex {
 impl FlowIndex {
     pub(super) fn finish_rust_loop(&mut self, expr: &Expr) {
         match expr {
-            Expr::Loop(l) => super::bounds::finish(self, &l.body, None),
+            Expr::Loop(l) => {
+                super::bounds::finish(self, &l.body, None);
+                self.complete_unconditional_child();
+            }
             Expr::While(w) => {
                 super::bounds::finish(self, &w.body, Some(&w.cond));
                 self.complete_child(false, None);

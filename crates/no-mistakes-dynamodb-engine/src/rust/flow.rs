@@ -144,20 +144,12 @@ impl<'a> Visit<'a> for FlowIndex {
                     self.observe(&id, &field.to_string());
                 }
             }
-            Expr::Binary(b)
-                if matches!(
-                    b.op,
-                    syn::BinOp::AddAssign(_)
-                        | syn::BinOp::SubAssign(_)
-                        | syn::BinOp::MulAssign(_)
-                        | syn::BinOp::DivAssign(_)
-                        | syn::BinOp::RemAssign(_)
-                ) =>
-            {
+            Expr::Binary(b) if super::patterns::assigns(&b.op) => {
                 if let Some(id) = name(&b.left) {
                     self.write(&id);
                 }
             }
+            Expr::Reference(r) => super::patterns::reference(self, r),
             Expr::Assign(a) => {
                 visit::visit_expr_assign(self, a);
                 if let Some(target) = name(&a.left) {

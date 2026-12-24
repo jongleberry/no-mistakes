@@ -56,6 +56,20 @@ impl FlowIndex {
         }
     }
 
+    /// Passes the writes of a loop without a condition to the loop around it.
+    /// Which of its passes ends it is not followed, so neither is what a batch
+    /// request or a cursor holds afterwards.
+    pub fn complete_unconditional_child(&mut self) {
+        let Some(key) = self.current else { return };
+        let child = &self.loops[&key];
+        let Some(parent) = child.parent else { return };
+        let mut written = self.child_untracked(child);
+        let names = child.writes.keys().chain(child.break_writes.keys());
+        written.extend(names.filter(|id| self.request(&id.0) == **id).cloned());
+        let scope = self.loops.entry(parent).or_default();
+        scope.untracked_writes.extend(written);
+    }
+
     // Names of the child's own scope are gone when it completes.
     pub(super) fn child_untracked(&self, child: &Loop) -> Vec<Request> {
         child

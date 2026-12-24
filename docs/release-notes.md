@@ -715,7 +715,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   Declare it before the loop. A write in a callback or by a pattern counts as
   well: `page.Items.forEach(() => total++)`, `[total] = next` and
   `let (total, _) = split(&page)` move the limit, and a callback that sets the
-  counter back to 0 removes it.
+  counter back to 0 removes it. In Rust, the limit also moves with a write inside
+  an inner `loop { .. }`, with an operator such as `total <<= 1` and with
+  `grow(&mut total)`. A Rust batch request that is written in an inner `loop` or
+  lent with `&mut items` is no longer reported as a full batch retry. Delete a
+  disable comment that covered such a report.
 - [DynamoDB reads](rules/dynamodb-access-safety.md) in Rust now follow a response
   whose `let` has a type, in a loop or outside one. Any `Query` or `Scan` that is
   written as `let page: QueryOutput = ...` can now be reported for a dropped

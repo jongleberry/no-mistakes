@@ -50,3 +50,30 @@ async fn typed_copy_in_inner_loop(client: &aws_sdk_dynamodb::Client, mut items: 
     }
     items
 }
+
+async fn rebuilt_in_bare_loop(client: &aws_sdk_dynamodb::Client, mut items: Items) {
+    while !items.is_empty() {
+        let r = client.batch_write_item().set_request_items(items.clone()).send().await.unwrap();
+        loop {
+            items = r.unprocessed_items().cloned().unwrap_or_default();
+            if done() { break; }
+        }
+    }
+}
+
+async fn rebuilt_by_mutable_reference(client: &aws_sdk_dynamodb::Client, mut items: Items) {
+    while !items.is_empty() {
+        let r = client.batch_write_item().set_request_items(items.clone()).send().await.unwrap();
+        keep_unprocessed(&mut items, r.unprocessed_items());
+    }
+}
+
+async fn full_batch_beside_bare_loop(client: &aws_sdk_dynamodb::Client, items: Items) {
+    while !items.is_empty() {
+        let r = client.batch_write_item().set_request_items(items.clone()).send().await.unwrap();
+        note(r.unprocessed_items());
+        loop {
+            if done() { break; }
+        }
+    }
+}

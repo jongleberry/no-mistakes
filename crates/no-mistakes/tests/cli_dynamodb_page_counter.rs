@@ -27,9 +27,24 @@ fn dynamodb_page_counter_check_json_snapshot() {
     // is reset, a loop without a limit and one that writes its limit stay unbounded.
     // A callback's own names are no write, even with the name of the counter or the
     // limit. Its writes to captured names are, and so are the writes of a pattern.
+    // `limits.rs` moves the limit in a bare `loop`, with each assigning operator
+    // and through `&mut`; its last three loops keep their limit.
     assert_eq!(
         unbounded,
         [
+            ("src/limits.rs", 104),
+            ("src/limits.rs", 115),
+            ("src/limits.rs", 126),
+            ("src/limits.rs", 137),
+            ("src/limits.rs", 148),
+            ("src/limits.rs", 159),
+            ("src/limits.rs", 18),
+            ("src/limits.rs", 34),
+            ("src/limits.rs", 4),
+            ("src/limits.rs", 48),
+            ("src/limits.rs", 62),
+            ("src/limits.rs", 79),
+            ("src/limits.rs", 93),
             ("src/pages.rs", 100),
             ("src/pages.rs", 119),
             ("src/pages.rs", 130),
@@ -72,13 +87,16 @@ fn dynamodb_page_counter_check_json_snapshot() {
         })
         .collect();
     // A counted batch retry has a limit too. The loop that waits between its
-    // tries is not reported, and neither is a loop whose callback rebuilds the
-    // request. A callback that only writes its own parameter resends the full batch.
+    // tries is not reported, with or without jitter, and neither is a loop whose
+    // callback, bare `loop` or mutable reference rebuilds the request. A callback
+    // that only writes its own parameter resends the full batch, and so does a loop
+    // beside a bare `loop` that writes nothing.
     assert_eq!(
         batches,
         [
             ("src/batches.rs", 25, "unbounded-retry-loop"),
             ("src/batches.rs", 4, "immediate-retry"),
+            ("src/batches.rs", 73, "unbounded-retry-loop"),
             ("src/batches.ts", 29, "unbounded-retry-loop"),
             ("src/batches.ts", 78, "unbounded-retry-loop"),
             ("src/batches.ts", 8, "immediate-retry"),

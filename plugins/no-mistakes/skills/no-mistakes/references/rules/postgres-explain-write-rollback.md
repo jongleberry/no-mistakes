@@ -172,7 +172,9 @@ to inspect the plan without executing the write.
 Before parsing a script for this rule, the check looks for an `EXPLAIN` keyword
 that can start a statement: the first token, the first one after a `;`, or the
 first one on a line (after a psql command, or where a `;` is missing). Comments,
-string literals, quoted identifiers and names such as `AS explain` do not count.
+string literals, quoted identifiers and names such as `AS explain` do not count,
+except in the body of a `DO` block, which runs (see
+[unread and unparsed queries](#unread-and-unparsed-queries)).
 A script without one is skipped. A script that cannot even be split into tokens
 is checked when it contains the word outside a comment. Incomplete parses of
 checked scripts follow `options.unanalyzable`. Other configured SQL rules can
@@ -210,9 +212,14 @@ a write was already read from the call.
 
 A query that was read and cannot be parsed follows the same option only when
 `EXPLAIN` is a keyword that can start a statement: the first token, or the first
-one after a `;`. Comments, strings and names do not count, so the body of a `DO`
-block or of a function, which is a string, is not read. A text that cannot even
-be split into tokens is reported when it contains the word outside a comment.
+one after a `;`. Comments, strings and names do not count, so the body of a
+function is not read. The body of a `DO` block runs, so it counts when it holds
+an `EXPLAIN` statement or a string that starts one, such as
+`EXECUTE 'EXPLAIN ANALYZE ' || q`. The text of a `RAISE` and prose such as
+`'explain the seed'` do not count. Take the plan outside the block, in a
+transaction that rolls back, or suppress the finding with a reason. A text that
+cannot even be split into tokens is reported when it contains the word outside a
+comment.
 
 To fix a finding, write the query so its start and its text are static: keep
 values as bound parameters, and pass the statement to logging or other calls

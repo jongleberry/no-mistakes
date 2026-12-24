@@ -344,8 +344,10 @@ fn postgres_explain_write_rollback_unread_queries_check_json_snapshot() {
         sites.sort_unstable();
         sites
     };
-    // Only an `EXPLAIN` that can start a statement: nothing in `quiet.*`.
-    let mut expected = vec![("plans/reported.sql", 1)];
+    // Only an `EXPLAIN` that can start a statement: nothing in `quiet.*`. A `DO`
+    // block runs its body, so the first function of `blocks.mts` is reported.
+    let mut expected = vec![("plans/block.sql", 1), ("plans/reported.sql", 1)];
+    expected.extend((5..=15).map(|line| ("src/blocks.mts", line)));
     expected.extend((4..=9).map(|line| ("src/reported.mts", line)));
     assert_eq!(sites("words"), expected);
     // In `use.mts`, line 12 is a finding, and lines 18 to 22 start as another

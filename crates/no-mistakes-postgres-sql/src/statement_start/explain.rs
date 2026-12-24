@@ -1,8 +1,11 @@
 //! Whether SQL that may not parse can hold an `EXPLAIN` statement.
 //!
 //! The unquoted word must be able to start a statement: the first token, or the
-//! first one after a `;`. Comments, strings and names are not statements, so
-//! the body of a `DO` block or a function, which is a string, is not read.
+//! first one after a `;`. Comments, strings and names are not statements. The
+//! body of a function is a string that only defines it. The body of a `DO` block
+//! is a string that runs, so it is read.
+
+mod block;
 
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
@@ -25,34 +28,40 @@ fn judge(sql: &str, lines: bool) -> bool {
     let mut tokens = Vec::new();
     match Tokenizer::new(&PostgreSqlDialect {}, sql).tokenize_with_location_into_buf(&mut tokens) {
         Ok(()) => at_statement_start(&tokens, lines),
-        // Statements cannot be told apart, so any mention outside a comment
-        // counts: in the tokens read, or in the text after them.
-        Err(_) => {
-            tokens.iter().any(|token| match &token.token {
-                Token::Whitespace(_) => false,
-                other => mentions(&other.to_string()),
-            }) || {
-                let end = tokens.last().map(|token| token.span.end);
-                let rest = end.map_or(sql, |end| after(sql, end));
-                !rest.starts_with("/*") && mentions(rest)
-            }
-        }
+        Err(_) => unsplit_mentions(sql, &tokens),
+    }
+}
+
+/// For text that cannot be split into tokens after `tokens`. Statements cannot
+/// be told apart, so any mention outside a comment counts: in the tokens read, or
+/// in the text after them.
+fn unsplit_mentions(sql: &str, tokens: &[TokenWithSpan]) -> bool {
+    tokens.iter().any(|token| match &token.token {
+        Token::Whitespace(_) => false,
+        other => mentions(&other.to_string()),
+    }) || {
+        let end = tokens.last().map(|token| token.span.end);
+        let rest = end.map_or(sql, |end| after(sql, end));
+        !rest.starts_with("/*") && mentions(rest)
     }
 }
 
 fn at_statement_start(tokens: &[TokenWithSpan], lines: bool) -> bool {
     let mut start = true;
-    for token in tokens {
+    for (index, token) in tokens.iter().enumerate() {
         match &token.token {
             Token::Whitespace(Whitespace::Newline | Whitespace::SingleLineComment { .. }) => {
                 start |= lines;
             }
             Token::Whitespace(_) => {}
             Token::SemiColon => start = true,
-            Token::Word(word)
-                if start && word.quote_style.is_none() && word.keyword == Keyword::EXPLAIN =>
-            {
-                return true;
+            Token::Word(word) if start && word.quote_style.is_none() => {
+                if word.keyword == Keyword::EXPLAIN
+                    || (word.keyword == Keyword::DO && block::may_run_explain(&tokens[index + 1..]))
+                {
+                    return true;
+                }
+                start = false;
             }
             _ => start = false,
         }

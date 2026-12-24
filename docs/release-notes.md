@@ -304,8 +304,10 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   [JSON](../test-cases/rules/postgres-json-relation-ids/fixture/unread/src/use.mts)
   examples show both sides.
 - The EXPLAIN rule stops reporting a query or script that cannot be parsed when
-  `explain` is only in a comment, a string or a name, such as the body of a `DO`
-  block. It also stops reporting a script that cannot be split into tokens and
+  `explain` is only in a comment, a string or a name, such as the body of a
+  function. A query with a `DO` block that may run an `EXPLAIN` is still
+  [reported](../test-cases/rules/postgres-explain-write-rollback/fixture/words/src/blocks.mts),
+  and a `.sql` script with one now is too. The rule also stops reporting a script that cannot be split into tokens and
   never mentions the word.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a

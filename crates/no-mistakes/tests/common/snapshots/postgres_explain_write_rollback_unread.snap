@@ -133,11 +133,107 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "plans/block.sql",
+          "line": 1,
+          "message": "plans/block.sql:1:1: cannot verify postgres-explain-write-rollback (SQL script could not be parsed completely). Fix the script so its SQL and transaction state can be statically analyzed, suppress with `-- no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "DO $$ BEGIN EXECUTE 'EXPLAIN ANALYZE DELETE FROM events'; END $$;",
+          "target": "unanalyzable"
+        },
+        {
           "file": "plans/reported.sql",
           "line": 1,
           "message": "plans/reported.sql:1:1: cannot verify postgres-explain-write-rollback (SQL script could not be parsed completely). Fix the script so its SQL and transaction state can be statically analyzed, suppress with `-- no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "SELECT (;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/blocks.mts",
+          "line": 10,
+          "message": "src/blocks.mts:10: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await write(`DO $$ DECLARE r record; BEGIN FOR r IN EXPLAIN ANALYZE DELETE FROM events LOOP NULL; END LOOP; END $$`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/blocks.mts",
+          "line": 11,
+          "message": "src/blocks.mts:11: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await write(`DO $$ BEGIN EXPLAIN ANALYZE DELETE FROM events; END $$ LANGUAGE`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/blocks.mts",
+          "line": 12,
+          "message": "src/blocks.mts:12: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await write(`SELECT 1; DO $$ BEGIN PERFORM run('SET LOCAL x = 1; EXPLAIN ANALYZE DELETE FROM events'); END $$`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/blocks.mts",
+          "line": 13,
+          "message": "src/blocks.mts:13: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await write(`DO $$ BEGIN EXECUTE 'EXPLAIN' || ' ANALYZE DELETE FROM events'; END $$`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/blocks.mts",
+          "line": 14,
+          "message": "src/blocks.mts:14: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await write(`DO $$ BEGIN EXECUTE 'EXPLAIN ANALYZE DELETE FROM events WHERE ${filter}'; END $$`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/blocks.mts",
+          "line": 15,
+          "message": "src/blocks.mts:15: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await write(`DO $$ BEGIN EXECUTE 'EXPLAIN ANALYZE DELETE FROM events; END $$`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/blocks.mts",
+          "line": 5,
+          "message": "src/blocks.mts:5: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await write(`DO $$ BEGIN EXECUTE 'EXPLAIN ANALYZE DELETE FROM events'; END $$`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/blocks.mts",
+          "line": 6,
+          "message": "src/blocks.mts:6: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await write(`DO LANGUAGE plpgsql $$ BEGIN EXECUTE format('EXPLAIN %s', 'DELETE FROM events'); END $$`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/blocks.mts",
+          "line": 7,
+          "message": "src/blocks.mts:7: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await write(`DO $$ DECLARE q text := 'DELETE FROM events'; BEGIN EXECUTE 'EXPLAIN ANALYZE ' || q; END $$`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/blocks.mts",
+          "line": 8,
+          "message": "src/blocks.mts:8: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await write(`DO $$ BEGIN EXECUTE $q$EXPLAIN (ANALYZE) DELETE FROM events$q$; END $$`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/blocks.mts",
+          "line": 9,
+          "message": "src/blocks.mts:9: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await write(`DO 'BEGIN EXECUTE ''EXPLAIN ANALYZE DELETE FROM events''; END'`);",
           "target": "unanalyzable"
         },
         {

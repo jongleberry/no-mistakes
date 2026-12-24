@@ -4,6 +4,7 @@ use super::detect::{
 };
 use super::eval::{eval_static_string, static_template_text};
 use super::is_static_csp_policy_string;
+use super::report_only::{array_is_report_only, object_has_report_only};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     Argument, ArrayExpression, ArrayExpressionElement, BinaryOperator, CallExpression, Expression,
@@ -155,9 +156,13 @@ fn expr_matches(expr: &Expression<'_>, mode: FragmentMode) -> bool {
         Expression::LogicalExpression(logical) => {
             expr_matches(&logical.left, mode) || expr_matches(&logical.right, mode)
         }
-        Expression::ArrayExpression(array) => array_matches(array, mode),
+        Expression::ArrayExpression(array) => {
+            !array_is_report_only(array) && array_matches(array, mode)
+        }
         Expression::ObjectExpression(obj) => {
-            csp_header_object_value(obj).is_none() && object_matches(obj, mode)
+            csp_header_object_value(obj).is_none()
+                && !object_has_report_only(obj)
+                && object_matches(obj, mode)
         }
         Expression::CallExpression(call) => {
             if let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) {

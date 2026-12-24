@@ -390,3 +390,23 @@ fn csp_allowed_origins_invalid_options_fail_early_with_exit_2() {
         assert!(stderr.contains(expected), "{config}: {stderr}");
     }
 }
+
+#[test]
+fn csp_allowed_origins_report_only_json_matches_snapshot() {
+    let root = rules_path("csp-allowed-origins", "fixture", "report-only");
+    let case = |name: &'static str| (name, root.clone(), root.join(format!("{name}.yml")));
+    assert_saved_fixture(
+        "csp_allowed_origins_report_only",
+        &[
+            case("headers"),
+            case("yaml"),
+            case("nginx"),
+            case("vercel"),
+            case("script"),
+            case("mixed"),
+            case("icons"),
+            case("only-headers"),
+            case("only-script"),
+        ],
+    );
+}

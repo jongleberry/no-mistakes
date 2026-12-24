@@ -9,9 +9,9 @@ use crate::csp_allowed_origins::CspDirective;
 use oxc_ast::ast::{
     ArrayExpression, ArrowFunctionExpression, BinaryExpression, BlockStatement, CallExpression,
     CatchClause, ConditionalExpression, ForInStatement, ForOfStatement, ForStatement, Function,
-    JSXOpeningElement, LogicalExpression, NewExpression, ObjectExpression, ReturnStatement,
-    StaticBlock, StringLiteral, SwitchStatement, TSModuleBlock, TSType, TemplateLiteral,
-    VariableDeclaration, VariableDeclarationKind,
+    JSXOpeningElement, LogicalExpression, NewExpression, ObjectExpression, ObjectProperty,
+    ReturnStatement, StaticBlock, StringLiteral, SwitchStatement, TSModuleBlock, TSType,
+    TemplateLiteral, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -59,6 +59,10 @@ impl<'a> Visit<'a> for OriginVisitor<'_> {
             CspExprResult::Ignored
         };
         self.apply_csp_result(result, |this| walk::walk_object_expression(this, obj));
+    }
+
+    fn visit_object_property(&mut self, prop: &ObjectProperty<'a>) {
+        self.visit_header_property(prop);
     }
 
     fn visit_binary_expression(&mut self, expr: &BinaryExpression<'a>) {

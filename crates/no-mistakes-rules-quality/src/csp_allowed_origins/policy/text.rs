@@ -1,74 +1,86 @@
 use super::CspPolicy;
 
+mod header;
+mod quoted;
+use header::HeaderName;
+
 pub(super) fn parse_policies_from_text(text: &str) -> Vec<CspPolicy> {
-    let mut policies = Vec::new();
-    let mut block = CspPolicy::default();
+    let mut reader = TextReader::default();
     for line in text.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with('#') || trimmed.starts_with("//") {
-            flush_block(&mut policies, &mut block);
-            continue;
+        reader.read_line(line.trim());
+    }
+    reader.flush_block();
+    reader.policies
+}
+
+#[derive(Default)]
+struct TextReader {
+    policies: Vec<CspPolicy>,
+    block: CspPolicy,
+    /// The next value belongs to a `Content-Security-Policy-Report-Only`
+    /// header, which the browser does not enforce. The name can be on an
+    /// earlier line than the value.
+    report_only: bool,
+}
+
+impl TextReader {
+    fn read_line(&mut self, line: &str) {
+        if line.is_empty() || line.starts_with('#') || line.starts_with("//") {
+            self.flush_block();
+            // A blank line separates a header name from an unrelated policy.
+            self.report_only &= !line.is_empty();
+            return;
         }
-        let quoted = extract_quoted_fragments(trimmed);
+        let quoted = quoted::fragments(line);
         if !quoted.is_empty() {
-            flush_block(&mut policies, &mut block);
-            for fragment in quoted {
-                policies.extend(CspPolicy::parse_list(fragment));
+            self.flush_block();
+            let mut before = 0;
+            for (span, fragment) in quoted {
+                self.read_name(&line[before..span.start]);
+                self.read_name(fragment);
+                self.read_value(fragment);
+                before = span.end;
             }
-            continue;
+            return;
         }
-        if let Some(value) = strip_header_prefix(trimmed) {
-            flush_block(&mut policies, &mut block);
-            policies.extend(CspPolicy::parse_list(value));
-            continue;
+        if let Some((name, value)) = header::split_prefix(line) {
+            self.flush_block();
+            self.read_name(name);
+            self.read_name(value);
+            self.read_value(value);
+            return;
         }
-        block.parse_single_policy(trimmed);
+        if HeaderName::last_in(line).is_some() {
+            self.flush_block();
+            self.read_name(line);
+        }
+        self.block.parse_single_policy(line);
     }
-    flush_block(&mut policies, &mut block);
-    policies
-}
 
-fn flush_block(policies: &mut Vec<CspPolicy>, block: &mut CspPolicy) {
-    if !block.is_empty() {
-        policies.push(std::mem::take(block));
+    fn read_name(&mut self, text: &str) {
+        if let Some(name) = HeaderName::last_in(text) {
+            self.report_only = name == HeaderName::ReportOnly;
+        }
     }
-}
 
-fn extract_quoted_fragments(mut rest: &str) -> Vec<&str> {
-    let mut fragments = Vec::new();
-    while let Some((open_idx, open_len, close)) = next_quoted_open(rest) {
-        rest = &rest[open_idx + open_len..];
-        let Some(end) = rest.find(close) else {
-            break;
-        };
-        fragments.push(&rest[..end]);
-        rest = &rest[end + close.len()..];
+    fn read_value(&mut self, value: &str) {
+        let policies = CspPolicy::parse_list(value);
+        self.add(policies);
     }
-    fragments
-}
 
-fn next_quoted_open(rest: &str) -> Option<(usize, usize, &'static str)> {
-    let double = rest.find('"').map(|idx| (idx, 1, "\""));
-    let single = rest.find("='").map(|idx| (idx, 2, "'"));
-    match (double, single) {
-        (Some(d), Some(s)) => Some(if d.0 <= s.0 { d } else { s }),
-        (Some(d), None) => Some(d),
-        (None, Some(s)) => Some(s),
-        (None, None) => None,
+    fn flush_block(&mut self) {
+        let block = std::mem::take(&mut self.block);
+        if !block.is_empty() {
+            self.add(vec![block]);
+        }
     }
-}
 
-fn strip_header_prefix(line: &str) -> Option<&str> {
-    let (prefix, rest) = line.split_once(':')?;
-    if prefix.is_empty()
-        || prefix.chars().any(char::is_whitespace)
-        || matches!(
-            prefix.to_ascii_lowercase().as_str(),
-            "http" | "https" | "ws" | "wss"
-        )
-        || rest.starts_with("//")
-    {
-        return None;
+    fn add(&mut self, policies: Vec<CspPolicy>) {
+        if policies.is_empty() {
+            return;
+        }
+        if !std::mem::take(&mut self.report_only) {
+            self.policies.extend(policies);
+        }
     }
-    Some(rest.trim())
 }

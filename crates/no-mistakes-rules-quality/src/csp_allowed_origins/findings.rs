@@ -34,6 +34,8 @@ pub struct CollectedOrigins {
     pub(crate) unanalyzable: Vec<UnanalyzableRef>,
     pub(crate) csp_strings: Vec<String>,
     pub(crate) csp_unanalyzable: Vec<usize>,
+    /// How many report-only header values the module sets.
+    pub(crate) csp_report_only: usize,
     /// Policies whose origin lists or finite constants come from a named import.
     pub(crate) deferred_policies: Vec<DeferredPolicy>,
     /// Bare arrays containing deferred imported values that may be policy arrays.

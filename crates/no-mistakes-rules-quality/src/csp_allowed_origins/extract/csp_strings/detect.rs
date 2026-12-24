@@ -51,7 +51,7 @@ fn split_identifier_words(name: &str) -> Vec<String> {
     words
 }
 
-fn property_key_text<'a>(key: &'a PropertyKey<'a>) -> Option<std::borrow::Cow<'a, str>> {
+pub(super) fn property_key_text<'a>(key: &'a PropertyKey<'a>) -> Option<std::borrow::Cow<'a, str>> {
     match key {
         PropertyKey::StaticStringLiteral(lit) => Some(no_mistakes_ts_facts::ast::js_literal(lit)),
         PropertyKey::StaticIdentifier(ident) => {
@@ -63,6 +63,11 @@ fn property_key_text<'a>(key: &'a PropertyKey<'a>) -> Option<std::borrow::Cow<'a
 
 pub(super) fn is_csp_header_name(raw: &str) -> bool {
     raw.trim().eq_ignore_ascii_case("content-security-policy")
+}
+
+pub(super) fn is_report_only_header_name(raw: &str) -> bool {
+    raw.trim()
+        .eq_ignore_ascii_case("content-security-policy-report-only")
 }
 
 pub(super) fn object_is_csp_source_map(obj: &ObjectExpression<'_>) -> bool {

@@ -15,6 +15,7 @@ mod detect;
 mod eval;
 mod join;
 mod policy_value;
+mod report_only;
 mod shape;
 
 use binary::eval_csp_binary;
@@ -24,6 +25,7 @@ pub(in crate::csp_allowed_origins) use detect::is_static_csp_policy_string;
 pub(super) use eval::eval_static_string;
 use eval::{eval_csp_array_elements, eval_csp_template, CspEval};
 use join::collect_array_policies;
+pub(super) use report_only::property_is_report_only;
 pub(super) use shape::expr_has_csp_policy_shape;
 use shape::{expr_contains_csp_string_fragment, template_contains_csp_fragment};
 
@@ -40,6 +42,10 @@ pub(super) fn try_collect_array(
     arrays: &ConstArrays,
     scopes: &LexicalScopes,
 ) -> CspExprResult {
+    if report_only::array_is_report_only(array) {
+        out.csp_report_only += 1;
+        return CspExprResult::Resolved;
+    }
     let evals = eval_csp_array_elements(array, arrays, scopes);
     collect_array_policies(array, evals, source, out)
 }

@@ -98,4 +98,22 @@ impl DepGraph {
     pub fn launch_gaps(&self) -> &[LaunchGap] {
         &self.launch_gaps
     }
+
+    /// Links each unreadable launch to every one of `files` that it could name.
+    /// For test planning only, where a missed test costs more than an extra one.
+    pub fn link_unreadable_launches<'a>(&mut self, files: impl IntoIterator<Item = &'a Path>) {
+        if self.launch_gaps.is_empty() {
+            return;
+        }
+        let mut edges = Vec::new();
+        for file in files {
+            for gap in &self.launch_gaps {
+                if gap.spawner != file && gap.could_name(file) {
+                    let spawner = NodeId::file(&gap.spawner);
+                    edges.push((spawner, NodeId::file(file), EdgeKind::UnreadableLaunch));
+                }
+            }
+        }
+        self.append_canonical_edges(edges);
+    }
 }

@@ -123,7 +123,7 @@ fn an_unreadable_launch_folder_is_reported_where_it_can_matter() {
     let process = Some(RelationshipArg::Process);
 
     let dependents = reported("q-unreadable.mjs", Direction::Dependents, process);
-    assert_eq!(dependents.len(), 8, "{dependents:#?}");
+    assert_eq!(dependents.len(), 11, "{dependents:#?}");
     assert_eq!(
         dependents[0],
         "line 8 starts `q-unreadable.mjs` from a folder that cannot be read (a variable, \
@@ -131,7 +131,7 @@ fn an_unreadable_launch_folder_is_reported_where_it_can_matter() {
          folder as a literal relative path"
     );
     let all = reported("folders-unreadable.mts", Direction::Deps, None);
-    assert_eq!(all.len(), 10, "{all:#?}");
+    assert_eq!(all.len(), 13, "{all:#?}");
 
     let unrelated = reported("s/moved/last.mjs", Direction::Dependents, process);
     assert_eq!(unrelated, Vec::<String>::new());

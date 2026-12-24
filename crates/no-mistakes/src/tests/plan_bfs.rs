@@ -96,7 +96,6 @@ pub(crate) fn bfs_path_find_from(
     queue.extend(starts.iter().cloned());
     visited.extend(starts.iter().cloned());
     let mut later = StrongestFirst::new(starts);
-
     while let Some(current) = queue
         .pop_front()
         .or_else(|| later.resume(&mut visited, &mut parents, &mut queue))
@@ -169,6 +168,7 @@ pub(crate) fn path_confidence(edges: &[EdgeKind]) -> Confidence {
         match edge {
             EdgeKind::HttpCall
             | EdgeKind::ProcessSpawn
+            | EdgeKind::UnreadableLaunch
             | EdgeKind::QueueEnqueue
             | EdgeKind::QueueWorker
             | EdgeKind::RouteRef

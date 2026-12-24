@@ -1,6 +1,10 @@
-//! The words of a command string and the shell operators between them. No shell
-//! parser is used: text built from a template is only partly authored, and a
-//! value put into it is one word, whatever it holds.
+//! The words of a command string and the shell operators between them. A
+//! `$(…)` or backtick substitution is part of the word it stands in, and its own
+//! commands are read after the outer ones.
+//!
+//! The Bash grammar is not used: it needs the whole script, while text built
+//! from a template is only partly authored, and a value put into it is one word,
+//! whatever it holds.
 
 use super::Element;
 
@@ -10,6 +14,11 @@ pub(crate) struct ShellWords {
     word: String,
     quote: Option<char>,
     escaped: bool,
+    /// What closes each substitution, group and quote that is open.
+    nest: Vec<char>,
+    /// The text of the open substitution, and of the ones that closed.
+    body: String,
+    bodies: Vec<String>,
 }
 
 impl ShellWords {
@@ -24,6 +33,18 @@ impl ShellWords {
         let mut chars = text.chars().peekable();
         while let Some(ch) = chars.next() {
             let escaped = std::mem::take(&mut self.escaped);
+            if !self.nest.is_empty() {
+                self.substituted(ch, escaped);
+                continue;
+            }
+            let opens = !escaped
+                && self.quote != Some('\'')
+                && (ch == '`' || (ch == '(' && self.word.ends_with('$')));
+            if opens {
+                self.word.push(ch);
+                self.nest.push(if ch == '`' { '`' } else { ')' });
+                continue;
+            }
             if let Some(quote) = self.quote {
                 // A quoted text is still split at whitespace, as words of its own.
                 if ch == quote && !escaped {
@@ -52,7 +73,10 @@ impl ShellWords {
                 };
             if operator {
                 self.end_word();
-                self.elements.push(Element::Operator);
+                // Nothing ran before it, so no command ends here.
+                if !self.elements.is_empty() {
+                    self.elements.push(Element::Operator);
+                }
             } else if ch.is_whitespace() {
                 self.end_word();
             } else {
@@ -65,6 +89,31 @@ impl ShellWords {
         }
     }
 
+    /// One character inside a substitution, where nothing ends the word.
+    fn substituted(&mut self, ch: char, escaped: bool) {
+        self.word.push(ch);
+        let top = self.nest.last().copied();
+        let single = top == Some('\'');
+        if !escaped && Some(ch) == top {
+            self.nest.pop();
+        } else if !escaped && !single {
+            match ch {
+                '`' => self.nest.push('`'),
+                // In a quote only `$(` opens a group.
+                '(' if top != Some('"') || self.body.ends_with('$') => self.nest.push(')'),
+                '"' => self.nest.push('"'),
+                '\'' if top != Some('"') => self.nest.push('\''),
+                _ => {}
+            }
+        }
+        self.escaped = ch == '\\' && !single && !escaped;
+        if self.nest.is_empty() {
+            self.bodies.push(std::mem::take(&mut self.body));
+        } else {
+            self.body.push(ch);
+        }
+    }
+
     /// A value put into the command, which the shell does not read again.
     pub(crate) fn value(&mut self, text: &str) {
         self.word.push_str(text);
@@ -72,6 +121,16 @@ impl ShellWords {
 
     pub(crate) fn finish(mut self) -> Vec<Element> {
         self.end_word();
+        // One that never closed is a syntax error, which runs nothing.
+        for body in std::mem::take(&mut self.bodies) {
+            let inner = Self::of(&body);
+            if !inner.is_empty() {
+                if !self.elements.is_empty() {
+                    self.elements.push(Element::Operator);
+                }
+                self.elements.extend(inner);
+            }
+        }
         self.elements
     }
 

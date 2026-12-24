@@ -26,6 +26,7 @@ pub(super) fn loose_launch(
             Element::Operator => {
                 done.add(std::mem::take(&mut launch).moved(&outer));
                 (outer, after_flag, installing) = (Folder::Same, false, false);
+                current = None;
                 continue;
             }
             Element::Unknown if after_flag => {
@@ -57,8 +58,9 @@ pub(super) fn loose_launch(
             continue;
         }
         after_flag = false;
-        // An assignment such as `NODE_ENV=test` sets the environment.
-        if word.contains('=') {
+        // An assignment such as `NODE_ENV=test` sets the environment. What a
+        // substitution prints cannot be read; its own commands are read apart.
+        if word.contains('=') || is_substitution(word) {
             continue;
         }
         installing |= current == Some(Runtime::Deno) && word == "install";
@@ -72,6 +74,13 @@ pub(super) fn loose_launch(
     }
     done.add(launch.moved(&outer));
     done
+}
+
+/// Whether the whole word is a `$(…)` or backtick substitution.
+fn is_substitution(word: &str) -> bool {
+    let word = word.trim_matches('"');
+    (word.starts_with("$(") && word.ends_with(')'))
+        || (word.starts_with('`') && word.ends_with('`'))
 }
 
 /// Reads one flag of a command string. Bun's folder flag is applied; a shell's

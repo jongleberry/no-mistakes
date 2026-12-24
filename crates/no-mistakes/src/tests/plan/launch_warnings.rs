@@ -3,8 +3,8 @@ use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
 use std::path::Path;
 
-/// A changed file that an unreadable launch folder could start has no process
-/// edge to the tests behind it. The plan says so and selects as before.
+/// A changed file that an unreadable launch folder could start has no read
+/// process link. The plan follows the guessed one and says where it comes from.
 pub(super) fn extend(root: &Path, graph: &DepGraph, plan: &mut TestPlan) {
     let kind = TsConfigDiagnosticKind::UnreadableLaunchFolder;
     let changed = &plan.changed_files;
@@ -13,7 +13,10 @@ pub(super) fn extend(root: &Path, graph: &DepGraph, plan: &mut TestPlan) {
         .filter(|gap| changed.iter().any(|file| gap.could_name(Path::new(file))))
         .map(|gap| Warning {
             r#type: crate::tests::unresolved_config::warning_type(kind).into(),
-            message: gap.detail(),
+            message: format!(
+                "{}. A link to each file it could name is guessed for this test plan",
+                gap.detail()
+            ),
             file: no_mistakes::codebase::ts_source::relative_slash_path(root, &gap.spawner),
             line: Some(gap.line),
         })

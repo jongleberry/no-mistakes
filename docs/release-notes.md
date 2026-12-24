@@ -363,8 +363,7 @@ exits 2. A plan reports these gaps:
 
 ### A repeated name no longer links two Rust or Go packages
 
-[`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited
-0. This affects repositories with several Rust or Go packages that repeat a
+[`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited 0. This affects repositories with several Rust or Go packages that repeat a
 name. A shared name no longer links two packages that cannot use each other, so
 an export that only such a link kept alive is now reported. A few forms that use
 a name are not read, such as an `include!` inside a `macro_rules!` body, and can
@@ -507,9 +506,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   instead of one with the same name where the launch started. A folder that
   cannot be read, or an absolute one, gives no edge. `dependencies` and
   `dependents` report it as `unreadable-launch-folder` where it can change the
-  answer, and `tests plan` and `impacted-checks` warn when a changed file could
-  be the one the launch names. No selected test or exit code changes because of
-  the warning.
+  answer. Test planning still selects the tests behind such a launch for every
+  file it could name, with `unreadable-launch` in `via`, and `tests plan` and
+  `impacted-checks` warn when a changed file could be that file.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in Go
   can now report a second checkout or an external call when the pool is a struct
   field or package variable from another file of the package, or a field of a
@@ -539,6 +538,7 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   Remove the reference, or set `relationships` to the edges that the entry is
   about. The saved examples show [the URLs](../test-cases/codebase-analysis/module-url-references/fixture/src)
   and [the `require()` forms](../test-cases/codebase-analysis/literal-require-scopes/fixture/src).
+
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

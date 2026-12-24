@@ -49,13 +49,18 @@ pub(super) fn marked_template(expr: &Expression) -> Option<String> {
 /// changes its folder, so a computed folder is not guessed.
 pub(super) fn command_text(expr: &Expression) -> Option<String> {
     let dropped = string_or_template_literal(expr)?;
-    let changes_folder = dropped
-        .split_whitespace()
-        .any(|word| is_folder_flag(word.split('=').next().unwrap_or(word)));
-    let marked = changes_folder
-        .then(|| marked_template(unwrap_ts_wrappers(expr)))
-        .flatten();
+    let marked = marked_template(unwrap_ts_wrappers(expr)).filter(|marked| {
+        marked.split_whitespace().any(|word| {
+            is_folder_flag(word.split('=').next().unwrap_or(word))
+                || (is_attached_folder(word) && word.contains('$'))
+        })
+    });
     Some(marked.unwrap_or(dropped))
+}
+
+/// `-Cdir`: the folder is part of the flag's own word.
+pub(super) fn is_attached_folder(word: &str) -> bool {
+    word.len() > 2 && word.starts_with("-C")
 }
 
 pub(super) fn literal_string(expr: &Expression) -> Option<String> {

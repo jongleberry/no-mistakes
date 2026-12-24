@@ -110,12 +110,14 @@ const OPERATORS: &[&str] = &[
     ";",
     " 2>&1 && ",
 ];
+/// Folders written so that one is read and two are not.
+const FOLDERS: &[&str] = &["app", "$DIR", "$(cd x && pwd)", "\"`pwd; true`\""];
 
 #[test]
 fn a_folder_flag_ends_at_every_shell_operator() {
     let is_file = |_: &str| false;
     for (program, flag, first) in FOLDER_COMMANDS {
-        for folder in ["app", "$DIR"] {
+        for folder in FOLDERS {
             for named in [format!("{flag} {folder}"), format!("{flag}={folder}")] {
                 for operator in OPERATORS {
                     let command = format!("{program} {named} {first}{operator}node second.mjs");
@@ -133,6 +135,33 @@ fn a_folder_flag_ends_at_every_shell_operator() {
             Some("app/first.mjs"),
             "{command:?}"
         );
+    }
+}
+
+#[test]
+fn nothing_is_carried_past_an_operator() {
+    let is_file = |_: &str| false;
+    // A leading newline ends no command, so the runner's flags are still read.
+    let launch = shell_launch(ShellWords::of("\n  pnpm -C app exec node x.mjs"), &is_file);
+    assert_eq!(launch.script.as_deref(), Some("app/x.mjs"));
+    // `--cwd` of the program after a Bun one is not Bun's.
+    let command = "bun run build && mytool --cwd app node x.mjs";
+    let launch = shell_launch(ShellWords::of(command), &is_file);
+    assert_eq!(launch.script.as_deref(), Some("x.mjs"));
+}
+
+#[test]
+fn the_commands_inside_a_substitution_are_still_read() {
+    let is_file = |_: &str| false;
+    for command in [
+        "echo $(node x.mjs --flag)",
+        "echo \"$(cd app && node x.mjs)\"",
+        "out=`node x.mjs --flag`; echo $out",
+        "echo $(printf ')' && node x.mjs)",
+        "echo $( (cd app); node x.mjs )",
+    ] {
+        let launch = shell_launch(ShellWords::of(command), &is_file);
+        assert_eq!(launch.script.as_deref(), Some("x.mjs"), "{command:?}");
     }
 }
 

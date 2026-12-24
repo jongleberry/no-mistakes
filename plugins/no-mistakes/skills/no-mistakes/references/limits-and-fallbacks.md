@@ -232,9 +232,13 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   `bunx --cwd` and `bun --cwd`, on top of the launch's own `cwd`. A folder
   that is a variable, a computed value or an absolute path gives no edge, and
   the launch is reported as `unreadable-launch-folder` when it names a file.
-  `tests plan` and `impacted-checks` add the same warning when a changed file
-  could be the named one; their selection does not change, so a test that
-  starts that file can be missing. Write the folder as a literal relative path.
+  Test planning (`tests plan`, `tests impact`, `impacted-checks`) still selects
+  the tests behind the launch: it guesses a link to every file the launch could
+  name, one whose path ends with the name. Such a selection has
+  `unreadable-launch` in `via`, and `tests plan` and `impacted-checks` also warn
+  when a changed file could be the named one. `dependencies` and `dependents`
+  never show the guessed link. Write the folder as a literal relative path to
+  drop the guess.
 - In a command string a folder ends at the first shell operator. A folder flag
   behind another program (`cross-env A=1 pnpm -C app exec node x.mjs`) is
   neither applied nor reported (#9035), so that link can name the wrong file.

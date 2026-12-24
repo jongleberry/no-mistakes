@@ -5,7 +5,8 @@ use super::launch::{
     argv_launch, is_folder_flag, shell_launch, Element, Launch, ShellWords, Unreadable,
 };
 use super::literals::{
-    callee_name, command_text, marked_template, string_or_template_arg, string_or_template_literal,
+    callee_name, command_text, is_attached_folder, marked_template, string_or_template_arg,
+    string_or_template_literal,
 };
 use super::SpawnEdge;
 use no_mistakes_ts_facts::syntax_helpers::{extract_cwd_from_opts, unwrap_ts_wrappers};
@@ -124,7 +125,8 @@ fn folder_word(expression: &Expression<'_>, after_folder_flag: bool) -> Option<E
     let marked = marked_template(unwrap_ts_wrappers(expression))?;
     let attached = marked
         .split_once('=')
-        .is_some_and(|(flag, _)| is_folder_flag(flag));
+        .is_some_and(|(flag, _)| is_folder_flag(flag))
+        || is_attached_folder(&marked);
     (after_folder_flag || attached).then_some(Element::Word(marked))
 }
 

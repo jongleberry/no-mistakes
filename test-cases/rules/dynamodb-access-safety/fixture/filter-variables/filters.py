@@ -123,3 +123,78 @@ def clean_unknown_key_condition(condition, filter_expr):
 
 def clean_scan(filter_expr):
     return table.scan(FilterExpression=filter_expr)
+
+
+def none_set_by_declaring_function(pk):
+    global configured_filter
+    configured_filter = None
+    return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=configured_filter)
+
+
+def owner_none_set_by_nested_function(pk):
+    chosen = None
+
+    def choose():
+        nonlocal chosen
+        chosen = "order_status = :status"
+
+    choose()
+    return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=chosen)
+
+
+def owner_none_set_by_method(pk):
+    picked = None
+
+    class Chooser:
+        def choose(self):
+            nonlocal picked
+            picked = "order_status = :status"
+
+    Chooser().choose()
+    return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=picked)
+
+
+def unpacked_value(pk):
+    first, second = None, "order_status = :status"
+    return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=second)
+
+
+def unpacked_call(pk, build_filters):
+    first, second = build_filters()
+    return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=first)
+
+
+def clean_local_none_of_global_name(pk):
+    configured_filter = None
+    return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=configured_filter)
+
+
+def clean_local_none_of_nonlocal_name(pk):
+    chosen = None
+    return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=chosen)
+
+
+def clean_none_beside_inner_owner(pk):
+    shadowed = None
+
+    def middle():
+        shadowed = ""
+
+        def choose():
+            nonlocal shadowed
+            shadowed = "order_status = :status"
+
+        choose()
+
+    middle()
+    return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=shadowed)
+
+
+def clean_unpacked_none(pk):
+    first, second = None, None
+    return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=first)
+
+
+def clean_nested_unpacked_none(pk):
+    [first, (second, third)] = None, (None, None)
+    return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=third)

@@ -1,37 +1,6 @@
-use super::bindings::Binding;
 use super::scope_flow::{self, collect_target_names, collect_walrus};
-use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{ExceptHandler, Expr, Stmt};
 use std::collections::HashSet;
-
-/// Names that a `global` or `nonlocal` statement lets another function write.
-pub fn collect_rebound(stmts: &[Stmt]) -> HashSet<String> {
-    struct Rebound(HashSet<String>);
-    impl<'ast> Visitor<'ast> for Rebound {
-        fn visit_stmt(&mut self, stmt: &'ast Stmt) {
-            let names = match stmt {
-                Stmt::Global(node) => &node.names,
-                Stmt::Nonlocal(node) => &node.names,
-                _ => return visitor::walk_stmt(self, stmt),
-            };
-            self.0.extend(names.iter().map(ToString::to_string));
-        }
-    }
-    let mut rebound = Rebound(HashSet::new());
-    rebound.visit_body(stmts);
-    rebound.0
-}
-
-/// A `None` in such a name proves nothing about what a later read sees.
-pub(super) fn unless_rebound(
-    target: &Expr,
-    bound: Option<Binding>,
-    rebound: &HashSet<String>,
-) -> Option<Binding> {
-    let written_elsewhere =
-        matches!(target, Expr::Name(name) if rebound.contains(name.id.as_str()));
-    bound.filter(|bound| !written_elsewhere || *bound != Binding::NoneValue)
-}
 
 pub fn collect_assigned(stmts: &[Stmt], out: &mut HashSet<String>) {
     for stmt in stmts {

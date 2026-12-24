@@ -41,7 +41,7 @@ fn dynamodb_native_filter_variables_check_json_snapshot() {
         .collect();
     filtered.sort_unstable();
     let expected = [
-        ("src/Filters.cs", [7, 12, 17, 23, 28].as_slice()),
+        ("src/Filters.cs", [7, 12, 17, 23, 28, 59, 64].as_slice()),
         ("src/Filters.swift", &[5, 10, 15, 21, 26]),
         ("src/filters.go", &[12, 21, 30, 39, 54]),
         ("src/filters.rs", &[4, 8, 12, 16, 20, 24, 32]),

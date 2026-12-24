@@ -144,7 +144,7 @@ fn apply(op: &mut Op, key: &str, value: Node<'_>, source: &str) {
         "FilterExpression" | "filterExpression" => {
             op.filter_expression = string();
             op.filter_expression_present = !match op.language {
-                Lang::CSharp => matches!(raw, "null" | "default"),
+                Lang::CSharp => is_cs_null(value, source),
                 _ => matches!(raw, "nil" | ".none"),
             };
         }
@@ -157,6 +157,17 @@ fn apply(op: &mut Op, key: &str, value: Node<'_>, source: &str) {
         }
         _ => {}
     }
+}
+
+/// Whether a C# expression is `null` or `default`, however it is wrapped.
+fn is_cs_null(value: Node<'_>, source: &str) -> bool {
+    let inner = match value.kind() {
+        "null_literal" | "default_expression" => return true,
+        "parenthesized_expression" | "postfix_unary_expression" => value.named_child(0),
+        "cast_expression" => value.child_by_field_name("value"),
+        _ => return text(value, source) == "default",
+    };
+    inner.is_some_and(|inner| is_cs_null(inner, source))
 }
 
 fn operation(cs: bool, recv: &str, method: &str) -> Option<(&'static str, Kind)> {

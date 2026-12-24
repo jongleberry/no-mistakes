@@ -1,7 +1,7 @@
 use super::bindings::{self, Binding, Scope};
 use super::blocks::assign_binding;
 use super::operations::LoopState;
-use super::{assigns, paginator, scope_flow, Walker};
+use super::{paginator, rebound, scope_flow, Walker};
 use ruff_python_ast::{Expr, Stmt, StmtClassDef, StmtFunctionDef};
 use ruff_text_size::Ranged;
 
@@ -54,10 +54,19 @@ impl Walker<'_> {
         match stmt {
             Stmt::Assign(node) => {
                 let bound = self.resolve_assigned(&node.value, scope);
+                let mut nones = Vec::new();
+                for target in &node.targets {
+                    rebound::unpacked_nones(target, &node.value, scope, &mut nones);
+                }
                 for target in &node.targets {
                     self.eval_target(target, scope, false);
-                    let bound = assigns::unless_rebound(target, bound.clone(), &self.rebound);
+                    let bound = rebound::unless_rebound(target, bound.clone(), &self.rebound);
                     assign_binding(target, bound, scope);
+                }
+                for name in nones {
+                    let bound = Some(Binding::NoneValue);
+                    let bound = rebound::unless_rebound(name, bound, &self.rebound);
+                    assign_binding(name, bound, scope);
                 }
             }
             Stmt::AnnAssign(node) => {
@@ -66,7 +75,7 @@ impl Walker<'_> {
                     .as_ref()
                     .and_then(|val| self.resolve_assigned(val, scope));
                 self.eval_target(&node.target, scope, false);
-                let bound = assigns::unless_rebound(&node.target, bound, &self.rebound);
+                let bound = rebound::unless_rebound(&node.target, bound, &self.rebound);
                 assign_binding(&node.target, bound, scope);
             }
             Stmt::AugAssign(node) => {
@@ -106,7 +115,9 @@ impl Walker<'_> {
             let (prev_loop, prev_try) =
                 (self.loop_exits.take(), std::mem::take(&mut self.try_states));
             self.in_function = true;
+            let outer = std::mem::replace(&mut self.rebound, rebound::in_function(node));
             self.in_loop(LoopState::None, |w| w.scope_body(&node.body, &mut inner));
+            self.rebound = outer;
             (self.loop_exits, self.try_states) = (prev_loop, prev_try);
             self.in_function = prev_fn;
         }
@@ -129,7 +140,9 @@ impl Walker<'_> {
             let mut inner = scope.clone();
             let (prev_loop, prev_try) =
                 (self.loop_exits.take(), std::mem::take(&mut self.try_states));
+            let outer = std::mem::replace(&mut self.rebound, rebound::in_class(&node.body));
             self.in_loop(LoopState::None, |w| w.scope_body(&node.body, &mut inner));
+            self.rebound = outer;
             (self.loop_exits, self.try_states) = (prev_loop, prev_try);
         }
         scope.remove(node.name.as_str());

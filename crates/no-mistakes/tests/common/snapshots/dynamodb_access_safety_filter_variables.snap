@@ -24,6 +24,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "filters.py",
+          "line": 131,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=configured_filter)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 142,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=chosen)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 154,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=picked)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 159,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=second)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 164,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=first)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
           "line": 17,
           "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
           "rule": "dynamodb-access-safety",
@@ -296,6 +336,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "return table.scan(FilterExpression=filter_expr)",
           "target": "scan"
+        },
+        {
+          "file": "filters.py",
+          "line": 131,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=configured_filter)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 142,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=chosen)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 154,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=picked)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 159,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=second)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 164,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=first)",
+          "target": "post-read-filtering"
         },
         {
           "file": "filters.py",

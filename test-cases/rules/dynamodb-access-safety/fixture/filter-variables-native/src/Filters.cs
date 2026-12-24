@@ -53,4 +53,44 @@ class Filters {
         var db = new AmazonDynamoDBClient();
         await db.ScanAsync(new ScanRequest { TableName = "orders", FilterExpression = filter });
     }
+
+    async Task CastValue(string filter) {
+        var db = new AmazonDynamoDBClient();
+        await db.QueryAsync(new QueryRequest { TableName = "orders", KeyConditionExpression = "pk = :pk", FilterExpression = (string?)filter });
+    }
+
+    async Task ForgivenValue(string filter) {
+        var db = new AmazonDynamoDBClient();
+        await db.QueryAsync(new QueryRequest { TableName = "orders", KeyConditionExpression = "pk = :pk", FilterExpression = (filter!) });
+    }
+
+    async Task CleanForgivenNull() {
+        var db = new AmazonDynamoDBClient();
+        await db.QueryAsync(new QueryRequest { TableName = "orders", KeyConditionExpression = "pk = :pk", FilterExpression = null! });
+    }
+
+    async Task CleanDefault() {
+        var db = new AmazonDynamoDBClient();
+        await db.QueryAsync(new QueryRequest { TableName = "orders", KeyConditionExpression = "pk = :pk", FilterExpression = default });
+    }
+
+    async Task CleanForgivenDefault() {
+        var db = new AmazonDynamoDBClient();
+        await db.QueryAsync(new QueryRequest { TableName = "orders", KeyConditionExpression = "pk = :pk", FilterExpression = default! });
+    }
+
+    async Task CleanTypedDefault() {
+        var db = new AmazonDynamoDBClient();
+        await db.QueryAsync(new QueryRequest { TableName = "orders", KeyConditionExpression = "pk = :pk", FilterExpression = default(string) });
+    }
+
+    async Task CleanParenthesizedNull() {
+        var db = new AmazonDynamoDBClient();
+        await db.QueryAsync(new QueryRequest { TableName = "orders", KeyConditionExpression = "pk = :pk", FilterExpression = (null) });
+    }
+
+    async Task CleanCastNull() {
+        var db = new AmazonDynamoDBClient();
+        await db.QueryAsync(new QueryRequest { TableName = "orders", KeyConditionExpression = "pk = :pk", FilterExpression = (string?)null });
+    }
 }

@@ -8,6 +8,7 @@ mod exprs;
 mod module_scope;
 mod operations;
 mod paginator;
+mod rebound;
 mod response;
 mod retry;
 pub mod scope_flow;
@@ -51,7 +52,7 @@ pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFi
         try_states: Default::default(),
         retry: None,
         tails: Default::default(),
-        rebound: assigns::collect_rebound(&module.body),
+        rebound: rebound::in_module(&module.body),
     };
     walker.collect_module_scope(&module.body);
     walker.collect_only = false;

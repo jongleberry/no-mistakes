@@ -61,6 +61,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/Filters.cs",
+          "line": 59,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await db.QueryAsync(new QueryRequest { TableName = \"orders\", KeyConditionExpression = \"pk = :pk\", FilterExpression = (string?)filter });",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "src/Filters.cs",
+          "line": 64,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await db.QueryAsync(new QueryRequest { TableName = \"orders\", KeyConditionExpression = \"pk = :pk\", FilterExpression = (filter!) });",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "src/Filters.cs",
           "line": 7,
           "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
           "rule": "dynamodb-access-safety",

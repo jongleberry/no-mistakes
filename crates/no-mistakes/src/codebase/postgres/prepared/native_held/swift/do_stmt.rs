@@ -1,5 +1,6 @@
 //! Swift `do`/`catch` lowering.
 use super::super::model::{Handler, StmtIr};
+use super::error_names::takes_every_error;
 use super::helpers::extract_scope;
 use super::stmts::extract_stmts;
 use super::{find_child, SwiftCtx};
@@ -45,7 +46,7 @@ pub(super) fn extract_do(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<S
 }
 
 /// The type or pattern that a `catch` clause names, and the wider names that take all of it.
-/// `None` takes every error: no pattern, `let error`, `_`, `Error`, `any Error`, or `NSError`, to
+/// `None` takes every error: no pattern, `let error`, `_`, the standard `Error`, or `NSError`, to
 /// which every Swift error converts.
 fn caught_types(clause: Node<'_>, ctx: &SwiftCtx<'_>) -> (Option<Vec<String>>, Vec<String>) {
     let Some(pattern) = clause.child_by_field_name("error") else {
@@ -59,7 +60,9 @@ fn caught_types(clause: Node<'_>, ctx: &SwiftCtx<'_>) -> (Option<Vec<String>>, V
             return (None, Vec::new());
         }
         [.., "user_type" | "existential_type"] => match ctx.text(parts[parts.len() - 1]) {
-            "NSError" | "Error" | "any Error" => return (None, Vec::new()),
+            ty if takes_every_error(ty, pattern.start_byte(), ctx.error_names) => {
+                return (None, Vec::new());
+            }
             name => (name.to_owned(), Vec::new()),
         },
         ["user_type", "simple_identifier", ..] => enum_case(pattern, &parts, false, ctx),

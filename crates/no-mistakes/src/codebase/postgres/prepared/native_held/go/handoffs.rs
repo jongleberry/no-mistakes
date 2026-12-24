@@ -171,11 +171,12 @@ fn is_assigned(node: Node<'_>) -> bool {
     let Some(parent) = node.parent() else {
         return false;
     };
-    let is_left = |list: Node<'_>, statement: Node<'_>| {
-        statement.child_by_field_name("left") == Some(list)
-    };
+    let is_left =
+        |list: Node<'_>, statement: Node<'_>| statement.child_by_field_name("left") == Some(list);
     match parent.kind() {
-        "expression_list" => parent.parent().is_some_and(|statement| is_left(parent, statement)),
+        "expression_list" => parent
+            .parent()
+            .is_some_and(|statement| is_left(parent, statement)),
         "var_spec" => {
             let mut cursor = parent.walk();
             let mut names = parent.children_by_field_name("name", &mut cursor);

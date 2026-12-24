@@ -1,4 +1,4 @@
-fn collect_import_bindings<'a>(stmts: &'a [Statement<'a>]) -> RouterBindings<'a> {
+fn collect_import_bindings<'a>(stmts: &[Statement<'a>]) -> RouterBindings<'a> {
     let mut bindings = RouterBindings::default();
     for stmt in stmts {
         let Statement::ImportDeclaration(import) = stmt else {
@@ -8,7 +8,7 @@ fn collect_import_bindings<'a>(stmts: &'a [Statement<'a>]) -> RouterBindings<'a>
             for specifier in import.specifiers.iter().flatten() {
                 if let ImportDeclarationSpecifier::ImportDefaultSpecifier(default) = specifier {
                     if no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref() == "axios" {
-                        bindings.axios.insert(default.local.name.as_str());
+                        insert_shared(&mut bindings.axios, default.local.name.as_str());
                     }
                 }
             }
@@ -24,8 +24,10 @@ fn collect_import_bindings<'a>(stmts: &'a [Statement<'a>]) -> RouterBindings<'a>
             let ImportDeclarationSpecifier::ImportSpecifier(specifier) = specifier else {
                 continue;
             };
-            if no_mistakes_ts_facts::ast::module_export_name(&specifier.imported).as_ref() == "redirect" {
-                bindings.redirects.insert(specifier.local.name.as_str());
+            if no_mistakes_ts_facts::ast::module_export_name(&specifier.imported).as_ref()
+                == "redirect"
+            {
+                insert_shared(&mut bindings.redirects, specifier.local.name.as_str());
             }
         }
     }
@@ -62,7 +64,7 @@ fn mark_shadowed_fetch_import(
 }
 
 fn register_router_bindings_from_statement<'a>(
-    stmt: &'a Statement<'a>,
+    stmt: &Statement<'a>,
     bindings: &mut RouterBindings<'a>,
 ) {
     match stmt {
@@ -105,10 +107,7 @@ fn register_router_bindings_from_statement<'a>(
     }
 }
 
-fn collect_scope_router_bindings<'a>(
-    stmts: &'a [Statement<'a>],
-    bindings: &mut RouterBindings<'a>,
-) {
+fn collect_scope_router_bindings<'a>(stmts: &[Statement<'a>], bindings: &mut RouterBindings<'a>) {
     for stmt in stmts {
         match stmt {
             Statement::VariableDeclaration(var_decl) => {

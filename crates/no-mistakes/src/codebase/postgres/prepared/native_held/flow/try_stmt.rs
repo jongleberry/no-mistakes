@@ -2,7 +2,7 @@
 use super::super::model::{Handler, StmtIr};
 use super::control::{eval_block, fall_through, Engine, FlowOut, FlowState, Throws};
 use super::exits::merge_opt_state;
-use super::handler_entry::{enter, go_past, with_entry};
+use super::handler_entry::{carry_nested, enter, go_past, with_entry};
 use std::collections::BTreeSet;
 
 pub(super) fn eval_try<E: Engine>(
@@ -43,6 +43,7 @@ pub(super) fn eval_try<E: Engine>(
     for state in ends.chain(&raised).chain(&body_out.undecided) {
         merge_opt_state(&mut errors, Some(state.clone()));
     }
+    carry_nested(st, &mut errors, &undecided);
     let mut catch_entry = with_entry(st, errors, &engine.mode().settled);
     // A checkout from before the `try` is held by its body as much as one of its own statements.
     let mut seen = body_out.seen;

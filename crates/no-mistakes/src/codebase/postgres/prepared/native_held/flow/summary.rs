@@ -83,7 +83,11 @@ impl Engine for Summary<'_> {
     ) -> FlowOut<SummaryState> {
         match stmt {
             StmtIr::Copy { binding, source } => st.copy_binding(binding, source),
-            StmtIr::Hide { binding, outer } => summarize_hide(binding, outer.as_deref(), st),
+            StmtIr::Hide {
+                binding,
+                outer,
+                keeps_fields,
+            } => summarize_hide(binding, outer.as_deref(), *keeps_fields, st),
             StmtIr::Declare {
                 binding,
                 source: Some(source),

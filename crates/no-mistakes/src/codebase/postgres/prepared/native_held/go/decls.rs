@@ -51,10 +51,11 @@ pub(super) fn extract_var_decl(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<St
                     out.push(StmtIr::Hide {
                         binding: name.clone(),
                         outer: None,
+                        keeps_fields: false,
                     });
                     name
                 } else {
-                    hide(&name, spec, out)
+                    hide(&name, spec, vals.is_empty(), out)
                 }
             });
             if let Some(&val) = vals.get(idx) {
@@ -107,6 +108,7 @@ pub(super) fn declare_param(name: &str, ty: &str, ctx: &GoCtx<'_>, out: &mut Vec
     out.push(StmtIr::Hide {
         binding: binding.clone(),
         outer: None,
+        keeps_fields: false,
     });
     if ctx.classify_type(ty) == BindingKind::NonPool {
         out.push(StmtIr::NonPool { binding });
@@ -114,7 +116,7 @@ pub(super) fn declare_param(name: &str, ty: &str, ctx: &GoCtx<'_>, out: &mut Vec
     push_fields(name, ty, ctx, out);
 }
 
-fn push_fields(var_name: &str, ty: &str, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
+pub(super) fn push_fields(var_name: &str, ty: &str, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
     let base = without_type_args(ty.trim().trim_start_matches('*'));
     let own = ctx.structs.get(base);
     let Some(fields) = own.or_else(|| ctx.package_structs.get(base)) else {

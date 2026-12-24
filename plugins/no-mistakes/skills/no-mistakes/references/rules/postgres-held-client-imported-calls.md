@@ -548,6 +548,9 @@ So are the fields of a variable that shows its struct type, such as
 `db.Pool.Acquire(ctx)` from another package, `pool := getPool()` and
 `s := NewStore()` are not. Pass the pool as a parameter instead:
 `func Load(ctx context.Context, pool *pgxpool.Pool)`.
+A Go variable that hides another and gets a value of unknown type, as in
+`s := pick()`, does not have the fields of the outer one. "Could not prove which
+pool" on `s.pool` then needs a declared type: `var s *Store = pick()`.
 
 Release with `defer`, `using`, `with` or `finally` instead of on the last line
 of a `try` or `do` block: an error before that line, also from `yield conn` or

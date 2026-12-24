@@ -502,6 +502,11 @@ files its type is unknown. `pool := pick()` and `pool := pools[0]` give it a val
 whose type the rule does not follow, so its type is unknown in every file. In a
 file that uses a driver, a checkout from it is reported as unproven.
 
+The same holds for fields. A range variable and a declaration without a value keep
+what is known of the fields of the one they hide, in a file that uses a driver. A
+value of unknown type takes that away: after `s := pick()`, `s.pool` is not the
+pool of the outer `s`, and a checkout from it is reported as unproven.
+
 So a real pool stays quiet when a file without a driver reaches it in a way
 that shows no pool type:
 

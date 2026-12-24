@@ -3,14 +3,18 @@ use super::state::State;
 use super::summary_state::SummaryState;
 use std::collections::BTreeMap;
 
-pub(super) fn eval_hide(binding: &str, outer: Option<&str>, st: &mut State) {
+pub(super) fn eval_hide(binding: &str, outer: Option<&str>, keeps_fields: bool, st: &mut State) {
     let inherits = outer.filter(|_| st.imports_driver);
-    let pools = renamed(&st.pools, inherits, binding);
+    let mut pools = renamed(&st.pools, inherits, binding);
     // A connection is no pool either, so a call on the variable that hides it stays quiet.
     let non_pools = st.non_pools.iter().chain(st.handles.keys());
-    let non_pools: Vec<_> = non_pools
+    let mut non_pools: Vec<_> = non_pools
         .filter_map(|name| Some(format!("{binding}{}", part_of(name, outer?)?)))
         .collect();
+    if !keeps_fields {
+        pools.retain(|(name, _)| name == binding);
+        non_pools.retain(|name| name == binding);
+    }
     st.clear_binding(binding);
     st.pools.retain(|name, _| !is_field(name, binding));
     st.non_pools.retain(|name| !is_field(name, binding));
@@ -32,9 +36,17 @@ pub(super) fn eval_declare(binding: &str, source: &str, st: &mut State) {
         .extend(non_pools.into_iter().map(|(name, ())| name));
 }
 
-pub(super) fn summarize_hide(binding: &str, outer: Option<&str>, st: &mut SummaryState) {
+pub(super) fn summarize_hide(
+    binding: &str,
+    outer: Option<&str>,
+    keeps_fields: bool,
+    st: &mut SummaryState,
+) {
     let inherits = outer.filter(|_| st.imports_driver);
-    let aliases = renamed(&st.aliases, inherits, binding);
+    let mut aliases = renamed(&st.aliases, inherits, binding);
+    if !keeps_fields {
+        aliases.retain(|(name, _)| name == binding);
+    }
     st.clear_binding(binding);
     st.aliases.retain(|name, _| !is_field(name, binding));
     st.aliases.extend(aliases);

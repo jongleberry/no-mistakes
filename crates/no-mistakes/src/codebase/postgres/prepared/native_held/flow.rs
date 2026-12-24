@@ -90,9 +90,11 @@ impl Engine for Direct<'_> {
             }
             StmtIr::Copy { binding, source } => eval_copy(binding, source, st),
             StmtIr::Clobber { binding } => st.clear_binding(binding),
-            StmtIr::Hide { binding, outer } => {
-                declare::eval_hide(binding, outer.as_deref(), st);
-            }
+            StmtIr::Hide {
+                binding,
+                outer,
+                keeps_fields,
+            } => declare::eval_hide(binding, outer.as_deref(), *keeps_fields, st),
             StmtIr::Declare {
                 binding,
                 source: Some(source),

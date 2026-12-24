@@ -1,5 +1,6 @@
 //! Go `defer` statement lowering.
 use super::super::model::{BindingKind, StmtIr};
+use super::decls::push_fields;
 use super::exprs::{extract_expr_effects, lower_call};
 use super::names::hide;
 use super::paths::{call_arg_names, lower_arg_effects};
@@ -34,10 +35,12 @@ fn bind_literal_params(literal: Node<'_>, call: Node<'_>, ctx: &GoCtx<'_>, out: 
     let mut names = Vec::new();
     for param in params.named_children(&mut cursor) {
         let mut name_cursor = param.walk();
-        names.extend(param.children_by_field_name("name", &mut name_cursor));
+        let ty = param.child_by_field_name("type").map(|ty| ctx.text(ty));
+        let declared = param.children_by_field_name("name", &mut name_cursor);
+        names.extend(declared.map(|name| (name, ty.unwrap_or_default())));
     }
-    for (name, arg) in names.into_iter().zip(call_arg_names(call, ctx)) {
-        let binding = hide(ctx.text(name), literal, out);
+    for ((name, ty), arg) in names.into_iter().zip(call_arg_names(call, ctx)) {
+        let binding = hide(ctx.text(name), literal, false, out);
         out.push(match arg.clone() {
             Some(source) => StmtIr::Copy {
                 binding: binding.clone(),
@@ -48,8 +51,10 @@ fn bind_literal_params(literal: Node<'_>, call: Node<'_>, ctx: &GoCtx<'_>, out: 
             },
         });
         out.push(StmtIr::Declare {
-            binding,
+            binding: binding.clone(),
             source: arg,
         });
+        // The declared type shows the fields, whatever the argument is.
+        push_fields(&binding, ty, ctx, out);
     }
 }

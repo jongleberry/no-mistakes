@@ -483,7 +483,10 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   lists what counts as a driver. A `no-mistakes-disable` comment for one of
   these old findings is now unused and can be reported as such; delete it. The
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-driver-proof)
-  has both kinds.
+  has both kinds. A blank driver import counts also below another blank import.
+  A Go variable that hides another and gets a value of unknown type no longer has
+  the fields of the outer one, so a checkout from such a field is reported as
+  unproven, not as a second one.
 - [Forbidden dependencies](rules/forbidden-dependencies.md) can now report a
   path through more module references, so `check` can fail. An entry without
   `relationships` follows all of them; an entry with `relationships` follows the

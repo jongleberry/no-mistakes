@@ -4,16 +4,22 @@ import (
 	"context"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/sync/semaphore"
 )
 
 type Cache struct {
 	pool *pgxpool.Pool
 }
 
+// The pool of a Limits is no database pool.
+type Limits struct {
+	pool *semaphore.Weighted
+}
+
 // A new variable with a value does not have the fields of the one it hides. In each
 // function down to Kept, the two calls on the inner s are not a second checkout.
 
-func Assigned(ctx context.Context, cache *pgxpool.Pool, pick func() *Store, ready bool) {
+func Assigned(ctx context.Context, cache *pgxpool.Pool, pick func() *Limits, ready bool) {
 	s := &Cache{pool: cache}
 	if ready {
 		s := pick()
@@ -23,7 +29,7 @@ func Assigned(ctx context.Context, cache *pgxpool.Pool, pick func() *Store, read
 	_ = s
 }
 
-func Declared(ctx context.Context, s *Cache, pick func() *Store) {
+func Declared(ctx context.Context, s *Cache, pick func() *Limits) {
 	{
 		var s = pick()
 		_, _ = s.pool.Acquire(ctx)
@@ -31,7 +37,7 @@ func Declared(ctx context.Context, s *Cache, pick func() *Store) {
 	}
 }
 
-func SecondName(ctx context.Context, s *Cache, open func() (string, *Store)) {
+func SecondName(ctx context.Context, s *Cache, open func() (string, *Limits)) {
 	{
 		_, s := open()
 		_, _ = s.pool.Acquire(ctx)
@@ -39,7 +45,7 @@ func SecondName(ctx context.Context, s *Cache, open func() (string, *Store)) {
 	}
 }
 
-func Together(ctx context.Context, s *Cache, pick func() *Store) {
+func Together(ctx context.Context, s *Cache, pick func() *Limits) {
 	{
 		name, s := "a", pick()
 		_ = name
@@ -48,7 +54,7 @@ func Together(ctx context.Context, s *Cache, pick func() *Store) {
 	}
 }
 
-func Received(ctx context.Context, s *Cache, stores chan *Store) {
+func Received(ctx context.Context, s *Cache, stores chan *Limits) {
 	select {
 	case s := <-stores:
 		_, _ = s.pool.Acquire(ctx)
@@ -56,8 +62,8 @@ func Received(ctx context.Context, s *Cache, stores chan *Store) {
 	}
 }
 
-func Deferred(ctx context.Context, s *Cache, pick func() *Store) {
-	defer func(s *Store) {
+func Deferred(ctx context.Context, s *Cache, pick func() *Limits) {
+	defer func(s *Limits) {
 		_, _ = s.pool.Acquire(ctx)
 		_, _ = s.pool.Acquire(ctx)
 	}(pick())

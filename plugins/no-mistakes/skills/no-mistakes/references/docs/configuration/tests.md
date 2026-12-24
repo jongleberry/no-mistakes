@@ -14,7 +14,10 @@ and valid include globs, including sources declared per app.
 A leading `./` is ignored, so `./tests/**` matches the same files as `tests/**`,
 in the globs of runner projects and `configs`, `testPlan` environments,
 `tests.impact.alwaysIncludeTests`, `tests.impact.registries`, route coverage
-sources, and the Playwright `testInclude` and `testExclude` lists.
+sources, and the Playwright `testInclude` and `testExclude` lists. The same holds
+for `include` and `exclude` globs read from runner config files: a
+`vitest.config.ts` with `include: ["./src/**/*.test.ts"]` selects the tests under
+`src/`.
 
 For opt-in canonical route credit from registered Vitest integration tests, see
 [integration route coverage](integration-route-coverage.md).

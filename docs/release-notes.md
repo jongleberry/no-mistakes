@@ -160,7 +160,12 @@ exits 2. A plan reports these gaps:
   `check` now exits 1 for an unmocked dynamic import. The same applies to
   [the other test globs](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md):
   an `exclude` with `./` now excludes, and test plans and impact queries can
-  select more or fewer files.
+  select more or fewer files. This includes `include` and `exclude` globs read
+  from runner config files, so a repository with no `./` in its no-mistakes
+  configuration can see different plans and `check` results. For example, the
+  [saved Vitest config](../fixtures/test-plan/dot-slash-globs/runner-config/vitest.config.ts)
+  with `include: ["./src/**/*.check.ts"]` selected no test before, and now
+  selects the changed one.
 
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**

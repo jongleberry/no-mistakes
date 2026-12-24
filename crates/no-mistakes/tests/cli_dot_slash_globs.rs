@@ -1,4 +1,4 @@
-//! A configured glob that starts with `./` selects the same files as one without.
+//! Test, project, runner config and impact globs ignore a leading `./`.
 
 use crate::saved_fixture;
 use std::process::Command;
@@ -137,6 +137,36 @@ fn a_runner_config_path_glob_accepts_a_leading_dot_slash() {
     assert_eq!(output.status.code(), Some(1));
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["rules"][0]["file"], "packages/a/src/loader.ts");
+}
+
+#[test]
+fn a_swift_include_picks_its_package_through_a_leading_dot_slash() {
+    let report = run(
+        "swift-packages",
+        &[
+            "tests",
+            "plan",
+            "swift",
+            "--changed-file",
+            "clients/core-extra/Tests/ExtraTests/ExtraTests.swift",
+            "--format",
+            "json",
+        ],
+    );
+    let report: serde_json::Value = serde_json::from_str(&report).unwrap();
+    let packages: Vec<&str> = report["execution_targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|target| target["config"].as_str())
+        .collect();
+    assert!(!packages.is_empty(), "{report:#}");
+    assert!(
+        packages
+            .iter()
+            .all(|package| *package == "clients/core-extra"),
+        "{report:#}"
+    );
 }
 
 #[test]

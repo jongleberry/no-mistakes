@@ -1,4 +1,5 @@
 use super::TestProjectPolicy;
+use no_mistakes_rule_kernel::paths::without_dot_slash;
 
 pub(super) fn swift_package_for_policy(
     project_name: &str,
@@ -42,6 +43,7 @@ fn glob_matches_package(glob: &str, package: &str) -> bool {
     if package.is_empty() {
         return true;
     }
-    glob.strip_prefix(package)
+    without_dot_slash(glob)
+        .strip_prefix(package)
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }

@@ -11,6 +11,7 @@ use crate::codebase::ts_source::FileIdMap;
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
+mod imports;
 mod resolve;
 
 struct Batch {
@@ -88,7 +89,12 @@ fn collect_batches(
                 let mut gaps = Vec::new();
                 let mut unread = Vec::new();
                 // A library function is not read, so SQL passed to it stays unread.
-                if library && !proven && chunk.iter().any(|item| item.sql_argument) {
+                if library
+                    && !proven
+                    && chunk
+                        .iter()
+                        .any(|item| imports::can_be_sql(shared, path, options, &item.sql))
+                {
                     unread.push(vec![(path.clone(), span)]);
                 }
                 batches.push(Batch {

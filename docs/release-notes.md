@@ -18,15 +18,23 @@ cover both cases and a helper that still executes SQL.
 ### Each unread helper call gets its own lock-reason advisory
 
 [`postgres-lock-reason`](rules/postgres-lock-reason.md#helpers-that-take-an-executor)
-no longer advises on a call to a helper it has read. When a transaction makes
-several calls whose SQL it could not read, each one now gets an advisory.
-Before, only the first did. `no-mistakes check` can therefore exit 1 where it
+no longer advises on a call to a helper it has read. A call whose SQL it could
+not read now gets an advisory of its own, also when it is not the first such
+call of its transaction. `no-mistakes check` can therefore exit 1 where it
 previously exited 0.
 
-When you upgrade with a saved baseline, a second such call is a new entry. Make
-its SQL readable, or accept it with `--write-baseline --allow-growth`. A
-`no-mistakes-disable` comment above a call that is now silent is unused and can
-be removed. A later call with its own advisory needs its own comment.
+This includes calls that had none before even as the only call of their
+transaction: a method that cannot be followed, such as `repo.claim(id, query)`
+or `adapter.lock(query)`, and an options argument such as `save({ query })`. A
+library function of `importSpecifier` keeps one when another argument can be SQL
+text, such as `one(query, buildSql(id))`.
+
+When you upgrade with a saved baseline, each such call is a new entry. Make its
+SQL readable, or accept it with `--write-baseline --allow-growth`.
+
+A `no-mistakes-disable` comment above a call that is now silent is unused: remove
+it. With `reportUnusedDisableDirectives: report`, leaving it fails the run. A
+later call with its own advisory needs its own comment.
 
 ### PostgreSQL lock inventories use JSON Lines
 

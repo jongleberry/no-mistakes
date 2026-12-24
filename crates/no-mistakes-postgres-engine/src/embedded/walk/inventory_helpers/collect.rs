@@ -29,7 +29,7 @@ pub(in crate::embedded::walk) fn collect<'a>(
         imported_namespaces,
         library: &library,
         unused_results: &scan.unused_results,
-        sql_constants: &scan.sql_constants,
+        sql_names: &scan.sql,
     };
     for statement in &program.body {
         match statement {
@@ -55,7 +55,7 @@ pub(in crate::embedded::walk) fn collect<'a>(
         }
     }
     out.library = library;
-    out.sql_constants = scan.sql_constants;
+    out.sql_names = scan.sql;
     for helper in out.top_level.values().chain(out.scoped.values()) {
         for effect in &helper.effects {
             if let super::InventoryEffect::DirectSql { call_span, .. } = effect {

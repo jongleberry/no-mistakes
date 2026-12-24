@@ -12,8 +12,8 @@ pub use positions::Positions;
 type VersionSites = BTreeMap<(Option<PathBuf>, Option<usize>, Occurrence), usize>;
 
 /// Whether `call` only hands its executor to a helper that was followed. True
-/// means only that the call has no SQL of its own and gets no advisory of its
-/// own; each rule decides whether the helper's SQL is judged elsewhere.
+/// means only that the call has no SQL of its own to record here; each rule
+/// decides whether the call still gets an advisory for the helper's SQL.
 pub fn hands_off_to_followed_helper(
     call: &EmbeddedSqlCall,
     covered_helper_spans: Option<&FxHashSet<(u32, u32)>>,

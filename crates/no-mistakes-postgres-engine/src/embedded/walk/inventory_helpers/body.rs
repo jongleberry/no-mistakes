@@ -16,7 +16,7 @@ pub(super) struct ModuleContext<'a> {
     pub imported_namespaces: &'a crate::fx::FxHashSet<String>,
     pub library: &'a crate::fx::FxHashSet<String>,
     pub unused_results: &'a crate::fx::FxHashSet<(u32, u32)>,
-    pub sql_constants: &'a crate::fx::FxHashSet<String>,
+    pub sql_names: &'a super::SqlNames,
 }
 
 #[derive(Clone)]

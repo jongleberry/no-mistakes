@@ -243,8 +243,16 @@ An `executor SQL could not be resolved` advisory stays at the call when:
   (`tx.client().query(...)`, `tx.select().from(jobs).for('update')`);
   `await tx.commit()` and `if (tx.isOpen())` drop or only test it and are fine;
 - the helper returns the transaction, alone or inside an object;
-- the call, or a call in the helper, passes SQL text to a function of
-  `importSpecifier`, written there or held in a `const` of that file.
+- the call, or a call in the helper, passes a library function an argument that
+  can be SQL.
+
+An argument can be SQL unless its shape shows that it is not. These cannot be: a
+number, a boolean, `null`, `undefined`, a regular expression, a comparison or
+other arithmetic, a single word such as `'sp1'`, a template or sum that starts
+with such text and has no spaces (`sp_${id}`), a function or class, and a
+parameter. A name is judged by what is assigned to it in its file, also through
+`import` and re-exports, and a property by its object. A call result, `this`, a
+package import and a name the analyzer cannot look up can be SQL.
 
 To fix it, call a function that the analyzer can follow, give the helper's
 parameter a type listed in `executorTypeNames`, run static SQL on the
@@ -254,8 +262,9 @@ What is still not seen:
 
 - A local helper that runs SQL it receives as a parameter keeps its advisory
   inside the helper only, not at the caller that wrote the SQL.
-- SQL passed to a library function through a parameter, an imported constant or
-  a `let` variable.
+- SQL passed to a library function as a parameter or a property of one.
+- A callback given to a library function is judged by what it runs, not by text
+  it returns.
 - A rest parameter, `arguments` or `this` used other than by spread.
 - A property read that gives back a client, as in `return tx.client`.
 - An executor put in a local object and read back from it.

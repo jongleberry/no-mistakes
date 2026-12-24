@@ -1,0 +1,96 @@
+//! Asks the file that exports a name whether its value can be SQL.
+//!
+//! Anything that cannot be looked up can be SQL.
+
+use super::super::program::Shared;
+use crate::codebase::dependencies::extract::ImportedBindingKind;
+use crate::codebase::postgres::embedded::walk::inventory_helpers::{NameRef, SqlNames, SqlSummary};
+use crate::codebase::postgres::EmbeddedSqlOptions;
+use crate::fx::FxHashSet;
+use std::path::{Path, PathBuf};
+
+pub(super) fn can_be_sql(
+    shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+    from: &Path,
+    options: &EmbeddedSqlOptions,
+    passed: &SqlSummary,
+) -> bool {
+    if passed.possible {
+        return true;
+    }
+    let mut pending: Vec<(PathBuf, NameRef)> = passed
+        .names
+        .iter()
+        .map(|name| (from.to_path_buf(), name.clone()))
+        .collect();
+    let mut seen = FxHashSet::default();
+    while let Some((file, (local, member))) = pending.pop() {
+        let Some((origin, name)) = exporter(shared, options, &file, &local, member.as_deref())
+        else {
+            return true;
+        };
+        if !seen.insert((origin.clone(), name.clone())) {
+            continue;
+        }
+        let Some(names) = sql_names(shared, &origin, options) else {
+            return true;
+        };
+        // An exported name the file never binds cannot be judged.
+        if !names.summaries.contains_key(&name) && !names.imports.contains(&name) {
+            return true;
+        }
+        let start = SqlSummary {
+            possible: false,
+            names: [(name, None)].into_iter().collect(),
+        };
+        let open = names.open(&start, |_| false);
+        if open.possible {
+            return true;
+        }
+        pending.extend(open.names.into_iter().map(|next| (origin.clone(), next)));
+    }
+    false
+}
+
+fn sql_names<'a>(
+    shared: &Shared<'a, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+    file: &Path,
+    options: &EmbeddedSqlOptions,
+) -> Option<&'a SqlNames> {
+    let facts = shared.files.get(file)?;
+    let parsed = facts.ts.parse_error.is_none() && facts.ts.operational_error.is_none();
+    let (_, embedded) = facts
+        .postgres()
+        .embedded_sql
+        .iter()
+        .find(|(profile, _)| parsed && profile == options)?;
+    Some(&embedded.inventory_helpers.sql_names)
+}
+
+/// The file and local name behind a name `from` imports.
+fn exporter(
+    shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+    options: &EmbeddedSqlOptions,
+    from: &Path,
+    local: &str,
+    member: Option<&str>,
+) -> Option<(PathBuf, String)> {
+    let import = shared
+        .files
+        .get(from)?
+        .ts
+        .imported_bindings
+        .iter()
+        .find(|binding| binding.local == local && !binding.is_type_only)?;
+    // A property of an imported object is judged by the object.
+    let member = member.filter(|_| import.kind == ImportedBindingKind::Namespace);
+    if let Some(found) = shared.find(from, local, member) {
+        return Some(found);
+    }
+    let name = member.unwrap_or(&import.imported);
+    let target = shared.locator.target(&import.specifier, from)?;
+    sql_names(shared, &target, options)?
+        .exported_enums
+        .contains(name)
+        .then(|| (target, name.to_string()))
+}

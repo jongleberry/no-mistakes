@@ -81,6 +81,9 @@ pub enum InventoryEffect {
         call_span: (u32, u32),
         /// True when the executor itself is handed back, not called.
         value: bool,
+        /// When not empty, the use counts only if one of these imported names
+        /// can be SQL.
+        imports: Vec<super::NameRef>,
     },
 }
 

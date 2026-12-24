@@ -1,21 +1,24 @@
 //! One pass over a module for what a helper walker cannot see where it stands.
 
+use super::sql_summary::{SqlNames, SqlSummary};
 use crate::fx::FxHashSet;
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    BindingPattern, CallExpression, ChainElement, ConditionalExpression, DoWhileStatement,
-    Expression, ExpressionStatement, ForStatement, IfStatement, Program, UnaryExpression,
-    UnaryOperator, VariableDeclaration, VariableDeclarationKind, WhileStatement,
+    AssignmentExpression, CallExpression, CatchParameter, Class, ConditionalExpression,
+    Declaration, DoWhileStatement, ExportDeclaration, ExportDefaultDeclaration,
+    ExportDefaultDeclarationKind, ExpressionStatement, ForInStatement, ForOfStatement,
+    ForStatement, FormalParameter, FormalParameterRest, Function, IfStatement, ImportDeclaration,
+    Program, TSEnumDeclaration, UnaryExpression, UnaryOperator, VariableDeclaration,
+    WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
+use oxc_syntax::scope::ScopeFlags;
 
 #[derive(Default)]
 pub(super) struct ModuleScan {
     /// Spans of the calls whose result is dropped or only tested.
     pub(super) unused_results: FxHashSet<(u32, u32)>,
-    /// Names a `const` initializes with text that can be SQL. Scopes are not
-    /// told apart: a shadowed name only keeps an advisory.
-    pub(super) sql_constants: FxHashSet<String>,
+    /// What each name of the file can hold.
+    pub(super) sql: SqlNames,
 }
 
 pub(super) fn scan(program: &Program<'_>) -> ModuleScan {
@@ -24,70 +27,101 @@ pub(super) fn scan(program: &Program<'_>) -> ModuleScan {
     scan
 }
 
-impl ModuleScan {
-    fn call(&mut self, call: &CallExpression<'_>) {
-        self.unused_results.insert((call.span.start, call.span.end));
-    }
-
-    // Everything that only decides which way to go.
-    fn condition(&mut self, expr: &Expression<'_>) {
-        match unwrap_ts_wrappers(expr) {
-            Expression::AwaitExpression(awaited) => self.condition(&awaited.argument),
-            Expression::LogicalExpression(logical) => {
-                self.condition(&logical.left);
-                self.condition(&logical.right);
-            }
-            Expression::UnaryExpression(unary) => self.condition(&unary.argument),
-            Expression::CallExpression(call) => self.call(call),
-            Expression::ChainExpression(chain) => self.chain(&chain.expression),
-            _ => {}
-        }
-    }
-
-    // The value of a whole statement.
-    fn dropped(&mut self, expr: &Expression<'_>) {
-        match unwrap_ts_wrappers(expr) {
-            Expression::AwaitExpression(awaited) => self.dropped(&awaited.argument),
-            Expression::UnaryExpression(unary) if unary.operator == UnaryOperator::Void => {
-                self.dropped(&unary.argument);
-            }
-            Expression::LogicalExpression(logical)
-                if logical.operator == oxc_ast::ast::LogicalOperator::And =>
-            {
-                self.condition(&logical.left);
-                self.dropped(&logical.right);
-            }
-            Expression::ConditionalExpression(choice) => {
-                self.dropped(&choice.consequent);
-                self.dropped(&choice.alternate);
-            }
-            Expression::CallExpression(call) => self.call(call),
-            Expression::ChainExpression(chain) => self.chain(&chain.expression),
-            _ => {}
-        }
-    }
-
-    fn chain(&mut self, element: &ChainElement<'_>) {
-        if let ChainElement::CallExpression(call) = element {
-            self.call(call);
-        }
-    }
-}
-
 impl<'a> Visit<'a> for ModuleScan {
     fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
-        if decl.kind == VariableDeclarationKind::Const {
-            for declarator in &decl.declarations {
-                if let (BindingPattern::BindingIdentifier(id), Some(init)) =
-                    (&declarator.id, &declarator.init)
-                {
-                    if super::sql_text::can_be_sql(init, &self.sql_constants) {
-                        self.sql_constants.insert(id.name.to_string());
-                    }
-                }
+        self.sql.declaration(decl);
+        walk::walk_variable_declaration(self, decl);
+    }
+
+    // A parameter is a listed limit: only its default is read.
+    fn visit_formal_parameter(&mut self, param: &FormalParameter<'a>) {
+        let mut value = SqlSummary::default();
+        if let Some(init) = &param.initializer {
+            super::sql_text::summarize(init, &mut value);
+        }
+        self.sql.pattern(&param.pattern, &value);
+        walk::walk_formal_parameter(self, param);
+    }
+
+    fn visit_formal_parameter_rest(&mut self, rest: &FormalParameterRest<'a>) {
+        self.sql
+            .pattern(&rest.rest.argument, &SqlSummary::default());
+        walk::walk_formal_parameter_rest(self, rest);
+    }
+
+    fn visit_catch_parameter(&mut self, param: &CatchParameter<'a>) {
+        self.sql.pattern(&param.pattern, &SqlSummary::default());
+        walk::walk_catch_parameter(self, param);
+    }
+
+    fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {
+        if let Some(id) = &function.id {
+            self.sql.bind(&id.name, &SqlSummary::default());
+        }
+        walk::walk_function(self, function, flags);
+    }
+
+    fn visit_class(&mut self, class: &Class<'a>) {
+        if let Some(id) = &class.id {
+            self.sql.bind(&id.name, &SqlSummary::default());
+        }
+        walk::walk_class(self, class);
+    }
+
+    fn visit_ts_enum_declaration(&mut self, decl: &TSEnumDeclaration<'a>) {
+        self.sql.enumeration(decl);
+        walk::walk_ts_enum_declaration(self, decl);
+    }
+
+    fn visit_export_declaration(&mut self, decl: &ExportDeclaration<'a>) {
+        if let Declaration::TSEnumDeclaration(declaration) = &decl.declaration {
+            let name = declaration.id.name.to_string();
+            self.sql.exported_enums.insert(name);
+        }
+        walk::walk_export_declaration(self, decl);
+    }
+
+    fn visit_import_declaration(&mut self, decl: &ImportDeclaration<'a>) {
+        if !decl.import_kind.is_type() {
+            for specifier in decl.specifiers.iter().flatten() {
+                self.sql.imports.insert(specifier.local().name.to_string());
             }
         }
-        walk::walk_variable_declaration(self, decl);
+        walk::walk_import_declaration(self, decl);
+    }
+
+    fn visit_export_default_declaration(&mut self, decl: &ExportDefaultDeclaration<'a>) {
+        if !matches!(
+            decl.declaration,
+            ExportDefaultDeclarationKind::Identifier(_)
+        ) {
+            let mut value = SqlSummary::default();
+            if let Some(expr) = decl.declaration.as_expression() {
+                super::sql_text::summarize(expr, &mut value);
+            }
+            self.sql.bind("default", &value);
+        }
+        walk::walk_export_default_declaration(self, decl);
+    }
+
+    fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
+        self.sql.assignment(expr);
+        walk::walk_assignment_expression(self, expr);
+    }
+
+    fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
+        walk::walk_for_of_statement(self, stmt);
+        self.sql.loop_value(&stmt.left, &stmt.right);
+    }
+
+    fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
+        walk::walk_for_in_statement(self, stmt);
+        self.sql.loop_value(&stmt.left, &stmt.right);
+    }
+
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.sql.mutation(call);
+        walk::walk_call_expression(self, call);
     }
 
     fn visit_expression_statement(&mut self, stmt: &ExpressionStatement<'a>) {

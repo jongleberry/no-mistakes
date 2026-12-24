@@ -6,9 +6,14 @@ use std::path::{Path, PathBuf};
 pub(in super::super) struct PreparedConfig {
     test_filter: TestFilter,
     setup_data: Vec<ConfigSetupData>,
+    unreadable_matchers: Vec<crate::codebase::rules::RuleFinding>,
 }
 
 impl PreparedConfig {
+    pub(in super::super) fn unreadable_matchers(&self) -> &[crate::codebase::rules::RuleFinding] {
+        &self.unreadable_matchers
+    }
+
     pub(in super::super) fn test_filter(&self) -> &TestFilter {
         &self.test_filter
     }
@@ -69,8 +74,15 @@ pub(super) fn prepare_inner(
         .collect();
     let test_filter =
         super::filter::rule_filter(root, &config_files, Some(sources), &targets, candidates)?;
+    // A selection by runner project name does not use the Jest configs.
+    let unreadable_matchers = if super::SelectedRunners::for_config(config).includes_all() {
+        super::unreadable_matchers::findings(root, &config_files, sources)
+    } else {
+        Vec::new()
+    };
     Ok(PreparedConfig {
         test_filter,
         setup_data,
+        unreadable_matchers,
     })
 }

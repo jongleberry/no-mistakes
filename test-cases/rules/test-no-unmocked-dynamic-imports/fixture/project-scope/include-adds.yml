@@ -1,0 +1,18 @@
+# A second entry with `include` adds the file. Each entry is checked on its own,
+# so this `exclude` does not remove the file from the first entry.
+version: 2
+projects:
+  web:
+    root: web
+tests:
+  vitest:
+    configs: [vitest.config.ts]
+  playwright:
+    configs: [playwright.config.ts]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [web]
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [web]
+    include: [src/manual.ts]
+    exclude: [src/by-name.test.ts]

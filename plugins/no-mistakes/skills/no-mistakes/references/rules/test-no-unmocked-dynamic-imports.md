@@ -163,8 +163,26 @@ project determines the test universe and mock semantics.
 `projects: [web]` without `include` or `tests:` checks the test files of that
 project: files that a runner config or a runner project policy matches, and
 files with a default Vitest or Jest test name. Production files of the project
-are not checked. To check a file that neither matches, name it in the rule
-entry's `include`.
+are not checked.
+
+`include` on such an entry replaces that selection: only the named files are
+checked. To add a file that neither matches, write a second entry with the same
+`projects` and that `include`:
+
+```yaml
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [web]
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [web]
+    include: ["src/a.check.ts"]
+```
+
+`check` runs each entry on its own, so an entry's `exclude` removes files from
+that entry only.
+
+Each runner project's matcher counts on its own. A file that a Vitest config
+excludes is still checked when a Playwright project includes it.
 
 A rule entry selects files for this rule only. Its `projects`, `include`,
 `exclude`, and `tests:` never change which files other rules and commands, such
@@ -242,7 +260,16 @@ import("./dynamic-helper.mts");
 
 A nonliteral runtime `import()` specifier, or an unresolved literal import
 without a matching mock, produces an ordinary finding. The shared policy
-below controls low-effort setup diagnostics.
+below controls low-effort setup diagnostics and unreadable Jest matchers.
+
+- A Jest `testMatch` or `testRegex` that is not a literal pattern or a list of
+  literal patterns, such as `testMatch: patterns`, follows
+  `options.unanalyzable` at any effort, once for each config:
+  `jest.config.js:3: Jest `testMatch` is unanalyzable`. Fix: write the patterns
+  as a literal list. An entry with `tests:` does not read Jest matchers.
+- A matcher that comes from a `preset`, a spread of an imported object, or the
+  `jest` key of `package.json` is not read and not reported. Only tests with
+  default names are checked there. Write `testMatch` in the Jest config.
 
 - Inputs this rule cannot prove (at low effort, a non-literal `vi.mock` specifier, an aliased or computed mock call, `vi.doMock`, `module.require()`, or a runtime `import()` in setup) follow `options.unanalyzable`:
   - `report` (default): fails as a finding, e.g. `src/setup.mts:12: setup reachability is unanalyzable at effort low`.

@@ -58,7 +58,7 @@ impl WorkspacePackage {
     }
 
     /// Resolve the root export, or the package entry while its target is not
-    /// built. A value import already uses the entry in that case.
+    /// built. A value import with no custom conditions already uses the entry.
     fn resolve_root_for_load(
         &self,
         load: WorkspaceLoadKind,

@@ -3,14 +3,15 @@ use super::{declared, scenarios, Import};
 use crate::codebase::dependencies::graph::dotnet_project_scope;
 use crate::codebase::dotnet::types::FeatureProject;
 use crate::codebase::dotnet::{DotnetFactMap, DotnetFileFacts, DotnetProjectFacts};
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use crate::fx::FxHashSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 /// What a repository and a project add to the built-in test attribute names.
 #[derive(Default)]
 pub(in super::super) struct Recognized {
-    declared: HashSet<String>,
-    bindings: HashSet<String>,
+    declared: FxHashSet<String>,
+    bindings: FxHashSet<String>,
 }
 
 // Returns whether this compilation finds a test or a step in the file, and
@@ -145,7 +146,7 @@ pub(in super::super) fn resolve_project_attributes(
     for (&project, &paths) in &memberships {
         let owner = facts.projects.get(project);
         let globals = &globals[project];
-        let bases: HashSet<_> = paths
+        let bases: FxHashSet<_> = paths
             .iter()
             .filter_map(|path| facts.files.get(path))
             .flat_map(|file| file.attributes.possible_bases.iter().cloned())

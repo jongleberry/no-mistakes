@@ -177,4 +177,4 @@ function directTestFlow(node, context) {
   return flow;
 }
 
-module.exports = { call, directTestFlow, imported, member };
+module.exports = { directTestFlow };

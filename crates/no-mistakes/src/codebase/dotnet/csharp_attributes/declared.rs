@@ -1,7 +1,8 @@
 use super::resolve::{candidates, is_test, name_suggests_test, simple_name};
 use super::{attribute_name, identifier, AttributeUsage, Import};
 use crate::codebase::dotnet::DotnetFactMap;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use crate::fx::{fx_map, FxHashMap, FxHashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use tree_sitter::Node;
 
@@ -37,10 +38,10 @@ pub(super) fn test_attributes<'a>(
     facts: &DotnetFactMap,
     globals: &BTreeMap<&'a PathBuf, Vec<Import>>,
     scopes: &BTreeMap<&'a PathBuf, BTreeSet<PathBuf>>,
-) -> BTreeMap<&'a PathBuf, HashSet<String>> {
+) -> BTreeMap<&'a PathBuf, FxHashSet<String>> {
     let mut found = Vec::new();
     // Base name to the classes, and their projects, that derive from it.
-    let mut derived: HashMap<String, Vec<(&PathBuf, &str)>> = HashMap::new();
+    let mut derived: FxHashMap<String, Vec<(&PathBuf, &str)>> = fx_map();
     for (&project, globals) in globals {
         let files = facts.files_by_project[project]
             .iter()
@@ -69,7 +70,7 @@ pub(super) fn test_attributes<'a>(
             }
         }
     }
-    let mut declared: HashMap<&PathBuf, HashSet<&str>> = HashMap::new();
+    let mut declared: FxHashMap<&PathBuf, FxHashSet<&str>> = fx_map();
     while let Some((project, name)) = found.pop() {
         if declared.entry(project).or_default().insert(name) {
             found.extend(

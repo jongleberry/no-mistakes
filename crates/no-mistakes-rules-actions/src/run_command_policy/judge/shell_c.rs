@@ -1,6 +1,7 @@
-use super::{env::EnvState, scan_nested_body, shell_options, unanalyzable, Hit};
+use super::{env::EnvState, scan_nested_body, unanalyzable, Hit};
 use crate::download_integrity::words::Word;
 use crate::run_command_policy::{matcher, options::CompiledOptions};
+use crate::shell_options::command_script;
 
 #[expect(
     clippy::too_many_arguments,
@@ -17,7 +18,7 @@ pub(super) fn try_scan_shell_c(
     env: &EnvState,
     hits: &mut Vec<Hit>,
 ) -> bool {
-    let Some(script) = shell_script(name, words, at) else {
+    let Some(script) = command_script(name, words, at) else {
         return false;
     };
     let operand = script.operand;
@@ -46,28 +47,5 @@ pub(super) fn try_scan_shell_c(
 
 /// The `-c` script the command pass reads for the shell at `words[at]`.
 pub(super) fn script_operand<'a>(name: &str, words: &'a [Word], at: usize) -> Option<&'a Word> {
-    shell_script(name, words, at).map(|script| script.operand)
-}
-
-struct ShellScript<'a> {
-    operand: &'a Word,
-    /// The shell's own entry also judges its options.
-    judge_shell: bool,
-}
-
-/// The shell runs the first word after its options, when one of them holds `c`.
-fn shell_script<'a>(name: &str, words: &'a [Word], at: usize) -> Option<ShellScript<'a>> {
-    if !matches!(name, "bash" | "sh" | "zsh") {
-        return None;
-    }
-    let read = shell_options::read(name, at + 1, |index| {
-        words.get(index).map(|word| (word.text.as_str(), false))
-    });
-    let operand = words
-        .get(read.operand)
-        .filter(|_| read.command && !read.runs_nothing)?;
-    Some(ShellScript {
-        operand,
-        judge_shell: read.judge_shell,
-    })
+    command_script(name, words, at).map(|script| script.operand)
 }

@@ -379,6 +379,18 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   now judges a `-p` written after a redirect, such as
   `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read
   as a redirect, as Bash reads it, so a port after one is no longer reported.
+- [`github-actions-download-integrity`](rules/github-actions-download-integrity.md)
+  now judges `curl`, `wget` and `downloadHelpers` inside `$(...)`, backticks,
+  `<(...)`, `>(...)` and `-c` scripts. A common new finding is
+  `VERSION=$(curl …)` on a host that is not trusted.
+- `github-actions-run-command-policy`, `github-actions-workflow-script-paths`,
+  `github-actions-env-policy` and `github-actions-no-insta-snapshot-updates` now
+  judge commands behind an option value of `env`, `sudo` or `xargs`, such as
+  `xargs -n 1`, `sudo -Eu ci` and `env -u CI`.
+- `docker-build-secrets` now follows secrets through shell and `env` variables,
+  `github-actions-vitest-project-selection` reads past the options of `nice`,
+  `env`, `sudo` and `time` to `vitest`, and `shellcheck-runner` selects a script
+  by the interpreter its shebang runs, such as `#!/usr/bin/bash`.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its

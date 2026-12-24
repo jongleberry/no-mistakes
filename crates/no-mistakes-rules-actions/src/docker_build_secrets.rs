@@ -2,10 +2,16 @@
 
 pub mod action_step;
 mod build_push;
+mod composite;
 pub mod dockerfile;
+mod env_bindings;
+mod expr_values;
 pub mod findings;
+mod flag_value;
 mod invoked_scripts;
+mod mask;
 pub mod options;
+mod run_defaults;
 pub(crate) mod secret_expr;
 mod shell_args;
 pub mod shell_build;

@@ -18,6 +18,9 @@ mod names;
 mod sites;
 use sites::Site;
 
+/// The matcher of each rule of a macro.
+type Matchers = Vec<Vec<TokenTree>>;
+
 pub(super) struct Expansions<'a> {
     workspace: &'a OrdinaryWorkspace,
     inventory: &'a PathSet,
@@ -25,7 +28,7 @@ pub(super) struct Expansions<'a> {
     texts: Vec<(&'a Path, &'a str)>,
     tokens: FxHashMap<&'a Path, &'a Unexpanded>,
     /// The matchers of each macro that was looked up, by its file and place.
-    matchers: RefCell<FxHashMap<(PathBuf, usize), Vec<Vec<TokenTree>>>>,
+    matchers: RefCell<FxHashMap<(PathBuf, usize), Matchers>>,
     /// Whether any call gives a macro of the repository the name of a file.
     hands_files: bool,
     calls: FxHashMap<&'a str, Vec<(&'a Path, &'a Call)>>,

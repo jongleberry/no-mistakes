@@ -269,6 +269,20 @@ Following recall over precision, inputs this rule can't prove are never treated 
   coverage. `unanalyzable: advise` and `ignore` likewise leave coverage unknown.
   Suppression audits retain real suppressed story
   diagnostics under `report` and `advise`.
+- A file that matches the story patterns in a skipped folder is not read, so
+  each selected component that nothing else covers follows
+  `options.unanalyzable`, at both efforts. The folder is skipped by a
+  `filesystem.skipDirectories` entry, or by a name that is always skipped:
+  `node_modules`, `dist`, `.git`, `.next`, `coverage`, `fixtures`, `target` or
+  `build`. The result is on the component, and its message names each such folder
+  and its entry:
+  `Storybook coverage of `{export}` is unknown because no story that was read covers it, and files that match the story patterns are in skipped folders: `web/gen` (`filesystem.skipDirectories` entry `gen`).`
+  This includes a component that has no story anywhere, because the rule does not
+  read the skipped file. To get a definite answer, remove or narrow the entry,
+  move the stories, or set `stories` to folders that are read. A skipped folder
+  without a matching file, or out of reach of the story patterns, changes nothing.
+  The rule reads paths from the Git-visible inventory, so an ignored story counts
+  as absent.
 - Error details include the first cause line when present, with the current
   source path relative to the repository; empty causes omit parentheses.
 

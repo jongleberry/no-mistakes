@@ -16,18 +16,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
     let opts: Options = rule.try_rule_options()?;
     let policy = config.effective_rule_analysis(rule)?;
     let low = policy.effort == crate::config::v2::Effort::Low;
-    let mut inferred_roots = inferred_roots.cloned().unwrap_or_else(|| {
-        if sources.inventory_is_complete() {
-            sources.inferred_roots_for_projects(
-                root,
-                rule.projects
-                    .iter()
-                    .filter_map(|name| config.projects.get(name)),
-            )
-        } else {
-            Default::default()
-        }
-    });
+    let mut inferred_roots = super::inferred_roots(root, config, rule, sources, inferred_roots);
     let rule_filter = RulePathFilter::new_with_inferred(root, config, rule, &mut inferred_roots)?;
     let include = GlobMatcher::new(&opts.include)?;
     let exclude = GlobMatcher::new(&opts.exclude)?;
@@ -141,6 +130,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         shared,
         Some((&scope, &selected_sources, &catalog_sources)),
     ));
+    let skipped = std::cell::OnceCell::new();
     for component in components {
         if covered.contains(&component.key)
             || (!component.explicit
@@ -151,7 +141,16 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         {
             continue;
         }
-        if let Some(session) = session.filter(|_| incomplete) {
+        let skipped = skipped.get_or_init(|| {
+            super::super::skipped::SkippedStories::find(
+                (root, project_root),
+                &config.filesystem.skip_directories,
+                &stories,
+                shared,
+                sources,
+            )
+        });
+        if let Some(session) = session.filter(|_| incomplete || !skipped.is_empty()) {
             session.record_check_file_analysis_gap(RULE_ID, &component.file);
         }
         if !defer_suppression
@@ -165,6 +164,10 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
                 (!visible_error)
                     .then(|| super::super::diagnostics::incomplete_component(component)),
             );
+            continue;
+        }
+        if !skipped.is_empty() {
+            unanalyzable.push(skipped.unanalyzable(component));
             continue;
         }
         // Without story seeds, only implicit components need boundary analysis.

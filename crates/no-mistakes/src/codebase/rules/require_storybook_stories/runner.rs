@@ -76,6 +76,25 @@ use execution::check_rule;
 use crate::codebase::testing_analysis::test_filter::TestFileFilter;
 use std::sync::Arc;
 
+fn inferred_roots(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    sources: &crate::codebase::ts_source::SourceStore,
+    prepared: Option<&crate::codebase::config::InferredRoots>,
+) -> crate::codebase::config::InferredRoots {
+    match prepared {
+        Some(roots) => roots.clone(),
+        None if sources.inventory_is_complete() => sources.inferred_roots_for_projects(
+            root,
+            rule.projects
+                .iter()
+                .filter_map(|name| config.projects.get(name)),
+        ),
+        None => Default::default(),
+    }
+}
+
 fn story_filter(
     root: &Path,
     config: &NoMistakesConfig,

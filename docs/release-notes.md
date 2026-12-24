@@ -644,6 +644,16 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Migration notes
 
+- [`require-storybook-stories`](rules/require-storybook-stories.md) no longer says
+  that a component has no story when a skipped folder holds a file that matches
+  the story patterns. The result now follows `unanalyzable`, and its message names
+  the folder and the `filesystem.skipDirectories` entry. With `unanalyzable: advise`
+  or `ignore`, `check` can exit 0 where it exited 1, also for a component that has
+  no story anywhere. Where the rule is advisory and uses `baselineRatchet`, `check`
+  exits 1 until `--write-baseline --allow-growth` replaces the rows of the old
+  findings. The
+  [saved example](../test-cases/rules/require-storybook-stories/fixture/skipped-stories)
+  shows both kinds of folder.
 - [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
   more `import()` forms in a story, so some findings go away. Where the rule is
   advisory and uses `baselineRatchet`, the rows for those findings are stale and

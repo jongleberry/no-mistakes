@@ -167,7 +167,8 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   assert.match(shardsIntegration, /rust-coverage-shards\.mts shard/);
   const step = stepBudgetSeconds(shards, "Run Rust tests for coverage");
   assert.equal(step, 480);
-  assert.equal(stepBudgetSeconds(shardsIntegration, "Run Rust tests for coverage"), 480);
+  // The slowest of 30 runs on 2026-12-24 took 421 seconds; the limit is at least 1.5 times that.
+  assert.equal(stepBudgetSeconds(shardsIntegration, "Run Rust tests for coverage"), 660);
   assert.ok(
     tests > step,
     "the historical serial suite is not evidence that each partition meets its deadline",

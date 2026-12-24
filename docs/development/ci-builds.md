@@ -1942,6 +1942,13 @@ the slowest JavaScript step 113; in 30 pull request runs, the slowest completed
 steps took 191 and 146 seconds. The pull request JavaScript job has 12 minutes,
 so a runner with that setup time still gets the full step limit.
 
+The same check over 30 pull request, 30 main and nine merge queue runs raised
+three more limits: the integration coverage shards (slowest 421 seconds) to 11
+minutes, the N-API crate tests (487 seconds) to 13, and the shadow test planner
+(181 seconds) to five. The workspace cache restores keep three minutes although
+the slowest took 168 seconds, because a stopped restore only makes the build
+cold.
+
 ## Linux real-addon aggregate budget measurement
 
 Main run `44093497081` (job 134076443238) on source `44ce3c4aec` recorded 895

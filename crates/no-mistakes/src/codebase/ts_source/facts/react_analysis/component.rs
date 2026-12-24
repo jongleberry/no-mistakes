@@ -18,6 +18,10 @@ pub struct ComponentFacts {
     pub fetches: Vec<FetchCall>,
     pub dependencies: Vec<String>,
     pub children: Vec<ComponentRef>,
+    /// Rendered children whose import needs a tsconfig alias or a workspace
+    /// package to resolve. `file` holds the import specifier.
+    #[serde(skip)]
+    pub(crate) unresolved_children: Vec<ComponentRef>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inherited_from_children: Option<AggregatedFacts>,
 }

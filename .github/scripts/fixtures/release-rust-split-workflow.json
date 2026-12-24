@@ -8,10 +8,26 @@
     "expected": ["unit reserve"]
   },
   {
-    "name": "an integration cap below observed work plus reserve",
-    "step": "Run Rust tests (integration)",
+    "name": "a PostgreSQL cap without its measured reserve",
+    "step": "Run Rust tests (integration, PostgreSQL)",
     "values": {
-      "timeout-minutes": 9
+      "timeout-minutes": 11
+    },
+    "expected": ["integration reserve"]
+  },
+  {
+    "name": "a rules cap without its measured reserve",
+    "step": "Run Rust tests (integration, rules)",
+    "values": {
+      "timeout-minutes": 8
+    },
+    "expected": ["integration reserve"]
+  },
+  {
+    "name": "a remainder cap without its measured reserve",
+    "step": "Run Rust tests (integration, rest)",
+    "values": {
+      "timeout-minutes": 7
     },
     "expected": ["integration reserve"]
   },
@@ -25,7 +41,7 @@
   },
   {
     "name": "an absent deadline",
-    "step": "Run Rust tests (integration)",
+    "step": "Run Rust tests (integration, PostgreSQL)",
     "values": {
       "timeout-minutes": null
     },
@@ -41,7 +57,7 @@
   },
   {
     "name": "ignored integration failure",
-    "step": "Run Rust tests (integration)",
+    "step": "Run Rust tests (integration, rules)",
     "values": {
       "continue-on-error": true
     },
@@ -49,7 +65,7 @@
   },
   {
     "name": "an integration inventory separate from unit tests",
-    "step": "Run Rust tests (integration)",
+    "step": "Run Rust tests (integration, PostgreSQL)",
     "values": {
       "env": {
         "RUST_VALIDATION_REFERENCES_FILE": "different.txt"
@@ -69,13 +85,19 @@
   },
   {
     "name": "integration before unit tests",
-    "step": "Run Rust tests (integration)",
+    "step": "Run Rust tests (integration, PostgreSQL)",
     "moveBefore": "Run Rust tests (unit)",
     "expected": ["phase order"]
   },
   {
+    "name": "the audit phase before an earlier integration phase",
+    "step": "Run Rust tests (integration, rest)",
+    "moveBefore": "Run Rust tests (integration, PostgreSQL)",
+    "expected": ["phase order"]
+  },
+  {
     "name": "unmeasured test concurrency",
-    "step": "Run Rust tests (integration)",
+    "step": "Run Rust tests (integration, PostgreSQL)",
     "values": {
       "env": {
         "RUST_TEST_THREADS": "8",
@@ -86,7 +108,7 @@
   },
   {
     "name": "a missing integration inventory",
-    "step": "Run Rust tests (integration)",
+    "step": "Run Rust tests (integration, PostgreSQL)",
     "values": {
       "env": {}
     },
@@ -94,7 +116,7 @@
   },
   {
     "name": "an empty integration inventory",
-    "step": "Run Rust tests (integration)",
+    "step": "Run Rust tests (integration, PostgreSQL)",
     "values": {
       "env": {
         "RUST_VALIDATION_REFERENCES_FILE": ""

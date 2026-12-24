@@ -1649,6 +1649,7 @@ dependencies = [
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
  "no-mistakes-workflow-topology",
+ "nodejs-semver",
  "num_cpus",
  "oxc_allocator",
  "oxc_ast",
@@ -2195,6 +2196,16 @@ dependencies = [
  "serde_yaml",
  "tempfile",
  "toml",
+]
+
+[[package]]
+name = "nodejs-semver"
+version = "8.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "63379122a1a60f1e944550c098caadfdb3f102e651c91f652aec9453a905dd18"
+dependencies = [
+ "smallvec",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

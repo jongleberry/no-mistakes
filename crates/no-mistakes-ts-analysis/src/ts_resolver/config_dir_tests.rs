@@ -51,8 +51,9 @@ fn automatic_configs_expand_config_dir_for_the_project_that_is_loaded() {
             ("apps/one/src/main.ts", "@rel/r", "config/rel/r.ts"),
         ],
     );
-    // An inherited `include` with the placeholder gives `shared/` to the web
-    // project, and its `exclude` leaves `shared/generated` to the root.
+    // Inherited values with the placeholder give the web project `shared/`
+    // (`include`) and one file of `listed/` (`files`). Its `exclude` leaves
+    // `shared/generated` to the root, and its `outDir` leaves `shared/built`.
     assert_automatic(
         "config-dir-ownership",
         &["", "apps/web"],
@@ -67,6 +68,9 @@ fn automatic_configs_expand_config_dir_for_the_project_that_is_loaded() {
             ("apps/web/src/main.ts", "@x/a", "apps/web/src/a.ts"),
             ("shared/main.ts", "@x/a", "apps/web/src/a.ts"),
             ("shared/generated/output.ts", "@x/a", "fallback/a.ts"),
+            ("shared/built/output.ts", "@x/a", "fallback/a.ts"),
+            ("listed/entry.ts", "@x/a", "apps/web/src/a.ts"),
+            ("listed/other.ts", "@x/a", "fallback/a.ts"),
         ],
     );
     assert_automatic(

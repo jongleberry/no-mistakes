@@ -77,6 +77,10 @@ a config passed with `--tsconfig`, had no edge. The same applies to
 a check can report what was behind them and test plans can select more tests.
 Server routes mounted through such an import get their mount prefix.
 
+`files`, `include` and `exclude` of a shared base now start at the package too.
+A shared file can move from the root config to a package's config, and its
+aliases then name other files.
+
 Fix the new findings, or review them into the baseline where the check has one.
 The [saved example](../test-cases/server-ast-routes/config-dir-alias/fixture/shared)
 gets a route prefix and an unmatched queue producer.

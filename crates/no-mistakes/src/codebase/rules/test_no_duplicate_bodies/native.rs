@@ -28,7 +28,7 @@ pub(super) fn record_failure(
     session: Option<&AnalysisSession>,
     incomplete: &mut bool,
 ) -> Result<()> {
-    let message = format!("{reason}. Repair this file so {RULE_ID} can compare its tests.");
+    let message = no_mistakes_rule_kernel::syntax::unparsed_file_message(reason, &format!("{RULE_ID} can compare its tests"));
     if let Some(session) = session.filter(|session| session.partial_checks_enabled()) {
         *incomplete = true;
         session.record_check_failure(CheckFailure {

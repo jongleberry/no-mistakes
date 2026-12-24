@@ -1,6 +1,10 @@
+use super::super::compose::tag_shadowed;
+use super::SqlTagNames;
 use super::{
     unwrap_ts_wrappers, CallExpression, Expression, LocalFunctions, ScopeVisitor, TemplateHelper,
 };
+use crate::embedded::placeholders::INTERNAL_PLACEHOLDER;
+use crate::embedded::tags::fragments::given_to;
 
 impl LocalFunctions {
     pub(crate) fn get_call_recovered(
@@ -20,6 +24,10 @@ impl LocalFunctions {
             });
         }
         if let Some(recovered) = self.resolved.get(name) {
+            let mut shadowed = |tag: &str| tag_shadowed(tag, visitor);
+            if hides_fragment(recovered, call, &mut shadowed, self.imported_sql_tags()) {
+                return super::super::super::imported::run_call(visitor, call, name);
+            }
             return Some(recovered.clone());
         }
         if let Some(template) = self.templates.get(name) {
@@ -27,6 +35,18 @@ impl LocalFunctions {
         }
         super::super::super::imported::recover_call(visitor, call, name)
     }
+}
+
+/// Whether `text`, a helper's fixed text, leaves out a fragment that this call
+/// hands over. It has a placeholder for each interpolated value, but a tag that
+/// does not bind every value writes a fragment into the text.
+pub(super) fn hides_fragment(
+    text: &super::provenance::RecoveredSql,
+    call: &CallExpression<'_>,
+    is_shadowed: &mut impl FnMut(&str) -> bool,
+    tags: &SqlTagNames,
+) -> bool {
+    text.sql.contains(INTERNAL_PLACEHOLDER) && given_to(call, is_shadowed, tags)
 }
 
 /// Splices a call's string arguments into a template helper.

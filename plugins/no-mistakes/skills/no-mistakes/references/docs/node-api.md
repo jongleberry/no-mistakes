@@ -1758,7 +1758,7 @@ initializers and changes to the static runtime dependency sequence.
 Local and workspace loads through `await import()` or `require()` at
 module scope run during initialization. A TypeScript alias to another
 file preserves the workspace entry as a possible runtime path.
-Asset imports, tracked file reads and immediately invoked functions
+Asset imports, file reads and immediately invoked functions
 also propagate changes through module initialization. An
 instance field does so when the module constructs the class. Tests that
 call an exported factory keep dependencies such as JSON assets imported

@@ -68,9 +68,11 @@ fn a_fragment_given_to_an_imported_helper_is_read() {
     let mut files = APPLICATION.to_vec();
     files.extend([
         "src/aliases.mts",
+        "src/defaults.mts",
         "src/forms.mts",
         "src/forwarded.mts",
         "src/kept.mts",
+        "src/skipped.mts",
         "src/statements.mts",
         "src/unknown.mts",
     ]);
@@ -83,6 +85,7 @@ fn a_fragment_given_to_an_imported_helper_is_read() {
 fn narrowing_keeps_the_locks_of_the_files_that_stay() {
     let root = fixture("imported-fragments");
     assert_marked(&root, "project.yml", &APPLICATION);
+    assert_marked(&root, "skipped.yml", &["src/skipped.mts"]);
     let mut files = APPLICATION.to_vec();
     files.push("src/forms.mts");
     assert_marked(&root, "exclude-helpers.yml", &files);
@@ -91,7 +94,8 @@ fn narrowing_keeps_the_locks_of_the_files_that_stay() {
 #[test]
 fn a_tag_that_splices_fragments_never_hides_an_unknown_one() {
     let root = fixture("imported-fragments-inline-tag");
-    assert_marked(&root, ".no-mistakes.yml", &["src/uses.mts"]);
+    let files = ["src/constant-uses.mts", "src/uses.mts"];
+    assert_marked(&root, ".no-mistakes.yml", &files);
 }
 
 #[test]

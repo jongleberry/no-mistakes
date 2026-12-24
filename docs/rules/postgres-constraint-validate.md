@@ -19,7 +19,8 @@ step: a deployed database never runs it. A `VALIDATE CONSTRAINT` there does not
 count for an add that a deployment runs. A constraint counts as gone only when
 the rule followed the very statement that removed it from its table. In every
 other case, such as files that sort before the table they change, the add needs
-its validate.
+its validate. Renaming an index or adding an `EXCLUDE` constraint validates
+nothing, so a migration that does this leaves every other constraint judged.
 
 ## Valid example
 

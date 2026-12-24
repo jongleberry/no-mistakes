@@ -56,7 +56,9 @@ type-only imports and `require()`.
 
 A literal relative URL with a direct `import.meta.url` base is a `resource` edge to the
 file it names, for example a worker script or an image. `--relationship resource`
-selects it, and an unfiltered traversal includes it. Write the URL in this form:
+selects it, and an unfiltered traversal includes it. A `.js` URL also has an edge to the
+TypeScript source that emits the file, whether or not the `.js` file exists. Write the
+URL in this form:
 `new globalThis.URL(...)`, a base stored in a variable, a computed path, and a worker
 path without its extension give no edge.
 
@@ -250,13 +252,21 @@ globs for supported literal shapes; language-specific shapes apply only to files
 The language-specific status cells are declined.
 
 For TypeScript and JavaScript queue edges, `<name>.add(...)`,
-`<name>.addBulk([{ name }])`, and `new Worker("queue", handler)` are read from
-any expression or statement, including an optional call `<name>?.add(...)`. A
-local declaration or parameter that hides an imported name gives no producer.
+`<name>.addBulk([{ name }])`, `<name>.addBulk(list.map(callback))`, and
+`new Worker("queue", handler)` are read from any expression or statement,
+including an optional call `<name>?.add(...)`. A local declaration or parameter
+that hides an imported name gives no producer in the graph; test planning still
+counts such a call in a test file, because a test can pass the queue in.
 Not read: a receiver that is not a plain name (`this.queue.add()`,
-`queues.email.add()`), `new ns.Worker(...)`, an `addBulk` argument that is not an
-array literal (`addBulk(ids.map(...))`), and a queue or job name that is not a
-string literal.
+`queues.email.add()`), `new ns.Worker(...)`, any other `addBulk` argument (a
+variable that holds the list, `list.map(callback).filter(...)`, `flatMap`), a
+`map` callback passed by name, and a queue or job name that is not a string
+literal. Only the factory call that defines a queue also reads a name from a
+top-level `const` string of its file; `new Worker(NAME, handler)` is not read.
+
+An enqueue through an import that does not show which queue of a definition file
+it is, such as a `let` or a wrapped queue, counts for every queue of that file,
+so it can reach processors that it never runs.
 
 Text-based Playwright selector edges are approximate. Prefer exact configured
 test ID attributes and literal locator values for strong route/component
@@ -431,6 +441,19 @@ before resolution. Computed and unresolved cross-package relative imports follow
 the shared `unanalyzable` policy (`advise` by default, `report`, or `ignore`);
 make the specifier literal or use `resolve-check` to diagnose resolution.
 See the [rule reference](rules/no-cross-package-relative-imports.md).
+
+## Swift files that cannot be parsed
+
+`no-mistakes could not parse this Swift file` means that a rule could not
+check the whole file. Run the Swift compiler on it first:
+
+- It does not compile: fix the syntax error.
+- It compiles: the parser does not know a form in it. The usual forms of the
+  value `()`, such as `.success(())` and `return ()`, are read. Some are not,
+  for example an array that starts with it, `[()]`, a block or closure that
+  holds only it, `{ () }`, the pattern `case ():` and `() == ()`. Write
+  `Void()` for a value, and `case _:` for the pattern. This list is not
+  complete.
 
 ## Fact extraction failures
 

@@ -30,7 +30,7 @@ const {
   isOwnerFile,
   isPromiseAllCallee,
   isStaticallyBounded,
-  mapCallArgument,
+  mapCall,
   resolveVariable,
   sqlStatementBindings,
   sqlText,
@@ -805,37 +805,29 @@ describe("postgres runtime helpers", () => {
       false,
     );
 
-    const mapped = mapCallArgument({
-      arguments: [
-        {
-          type: "CallExpression",
-          callee: {
-            type: "MemberExpression",
-            computed: false,
-            property: { name: "map" },
-            object: { type: "Identifier", name: "ids" },
-          },
-          arguments: [{ type: "Identifier", name: "load" }],
-        },
-      ],
+    const mapped = mapCall({
+      type: "CallExpression",
+      callee: {
+        type: "MemberExpression",
+        computed: false,
+        property: { name: "map" },
+        object: { type: "Identifier", name: "ids" },
+      },
+      arguments: [{ type: "Identifier", name: "load" }],
     });
     assert.equal(mapped.source.name, "ids");
     assert.equal(mapped.callback.name, "load");
-    assert.equal(mapCallArgument({ arguments: [] }), null);
-    assert.equal(mapCallArgument({ arguments: [{ type: "Identifier", name: "ids" }] }), null);
+    assert.equal(mapCall(undefined), null);
+    assert.equal(mapCall({ type: "Identifier", name: "ids" }), null);
     assert.equal(
-      mapCallArgument({
-        arguments: [
-          {
-            type: "CallExpression",
-            callee: {
-              type: "MemberExpression",
-              computed: false,
-              property: { name: "filter" },
-              object: { type: "Identifier", name: "ids" },
-            },
-          },
-        ],
+      mapCall({
+        type: "CallExpression",
+        callee: {
+          type: "MemberExpression",
+          computed: false,
+          property: { name: "filter" },
+          object: { type: "Identifier", name: "ids" },
+        },
       }),
       null,
     );

@@ -7,4 +7,5 @@
 | --- | --- | --- |
 | `root.yml` | The rule's project root | Reported |
 | `include.yml` | The rule's `include` | Reported |
+| `path.yml` | The project root, with the path entry `web/gen` instead | Reported |
 | `outside.yml` | Nothing | Not reported |

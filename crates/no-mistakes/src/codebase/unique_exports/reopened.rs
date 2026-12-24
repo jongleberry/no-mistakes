@@ -3,6 +3,7 @@
 //! in the shared inventory, but never in this rule's scope.
 
 use crate::codebase::rules::path_filter::RulePathFilter;
+use crate::codebase::ts_source::{roots_with_own_include, RuleSkipEntries};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use std::path::{Path, PathBuf};
@@ -23,40 +24,15 @@ pub(super) fn files_in_scope(
         .filter(|entry| !entry.contains('/'))
         .collect();
     let scope_roots = roots_with_own_include(root, project_roots, include, skip, files);
+    let skipped = RuleSkipEntries::new(root, include, project_roots, skip, files);
     files
         .iter()
         .filter(|path| {
             crate::codebase::rules::file_allowed_by_roots_and_skip(root, &names, path, &scope_roots)
-                && !crate::codebase::ts_source::rule_skips_path_entry(
-                    root,
-                    include,
-                    project_roots,
-                    path,
-                    skip,
-                )
+                && !skipped.skips(path)
         })
         .cloned()
         .collect()
-}
-
-/// `project_roots` plus the folders `include` names, under the repository root
-/// and under each project root.
-fn roots_with_own_include(
-    root: &Path,
-    project_roots: &[PathBuf],
-    include: &[String],
-    skip: &[String],
-    files: &[PathBuf],
-) -> Vec<PathBuf> {
-    let mut roots = project_roots.to_vec();
-    for base in std::iter::once(root).chain(project_roots.iter().map(PathBuf::as_path)) {
-        for include in include {
-            crate::check_discovery::preserved_roots::push_include_preserved_roots_from_files(
-                &mut roots, base, include, skip, files,
-            );
-        }
-    }
-    roots
 }
 
 /// The files an `application` with an `include` reads, so the shared parse also

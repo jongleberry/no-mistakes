@@ -22,6 +22,16 @@ folder out. To check it with one of them:
 - `complexity` and `unique-exports`, name entry: write the folder out in
   `include`, as in `web/gen/**`, or name it after a leading `**/`, as in
   `**/gen/**`. A brace or wildcard before the folder does not reopen it.
+  `complexity` also checks such a folder when another rule's `include` reopens
+  it; add an `exclude` to leave it out.
+
+For `complexity` and `unique-exports`, a name with a trailing slash (`gen/`)
+means the same as the name (`gen`), except that `complexity` leaves the folder
+out even when only another rule's `include` reopens it. Filesystem rules skip
+only a top-level `gen` for `gen/`.
+
+`test-no-unmocked-dynamic-imports` does not follow a dependency into a skipped
+folder, unless its project root or `include` names the folder.
 
 Checks that link files, such as `queues` and graph rules such as
 `forbidden-dependencies`, still read a folder listed by path, so a producer

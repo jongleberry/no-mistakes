@@ -8,6 +8,10 @@ A repository-relative entry such as `web/gen` already left that folder out of
 filesystem rules, but `complexity` and `unique-exports` reported findings there.
 They now leave it out too, unless the rule names the folder.
 
+A name written with a trailing slash, such as `gen/`, now means the same as
+`gen` to those two rules, so both stop reporting findings in every folder named
+`gen`. Filesystem rules still skip only a top-level `gen` for it.
+
 - Those two rules stop reporting findings in a folder listed by path. A rule
   still reads it when a project root of the rule reaches into it, or when the
   rule has an `include`: the `include` alone then decides, so a broad one such as
@@ -22,8 +26,14 @@ They now leave it out too, unless the rule names the folder.
   names after a leading `**/`. A file that only another rule's `include` reopens
   is left out.
 - In `test-no-unmocked-dynamic-imports`, a plain name such as `gen` now skips a
-  folder of that name at any depth, not only at the repository root. A folder
-  that the rule's project root or `include` names is still read.
+  folder of that name at any depth, not only at the repository root.
+- That rule can report more. It now reads a skipped folder that its project root
+  or `include` names, also one listed by path (`web/gen`), a top-level one listed
+  by name and a built-in one such as `fixtures`. It did not follow a dependency
+  into those before, so a `check` that passed can now exit 1: mock the reported
+  import. In the
+  [saved example](../test-cases/check-discovery/skip-named-dynamic/fixture/path.yml),
+  the project root is `web/gen` and `skipDirectories` lists `web/gen`.
 
 The [saved example](../test-cases/check-discovery/skip-path-entries) shows each
 case.

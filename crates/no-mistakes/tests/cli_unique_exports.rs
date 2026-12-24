@@ -84,9 +84,11 @@ fn check_skip_directories_entries_apply_to_every_rule_kind() {
         "web/generated/empty.ts",
     ];
     for root in [saved.as_path(), git.path()] {
+        // A filesystem rule reads `gen/` as the top-level folder only.
         for (config, other) in [
             (".no-mistakes.yml", Some("other/web/gen/c.ts")),
             ("name.yml", None),
+            ("slash.yml", Some("web/gen/empty.ts")),
         ] {
             let report = check_report(root, config);
             assert_eq!(finding_files(&report, "codebase"), ["src/b.ts"]);
@@ -116,8 +118,9 @@ fn check_unique_exports_keeps_tracked_folders_named_in_gitignore() {
 fn check_dynamic_import_rule_keeps_folders_it_names() {
     let saved = check_discovery_fixture("skip-named-dynamic");
     let git = crate::git_tracked_rule::materialize_tracked(&saved);
-    let cases: [(&str, &[&str]); 3] = [
+    let cases: [(&str, &[&str]); 4] = [
         ("root.yml", &["web/gen/load.ts"]),
+        ("path.yml", &["web/gen/load.ts"]),
         ("include.yml", &["web/gen/load.ts"]),
         ("outside.yml", &[]),
     ];
@@ -165,12 +168,15 @@ fn check_unique_exports_own_include_reopens_skipped_folders() {
     let saved = check_discovery_fixture("skip-path-entries");
     let git = crate::git_tracked_rule::materialize_tracked(&saved);
     for root in [saved.as_path(), git.path()] {
-        let report = check_report(root, "include.yml");
-        // `fixtures/d.ts` sorts first, so it is the export the others repeat.
-        assert_eq!(
-            finding_files(&report, "codebase"),
-            ["src/a.ts", "src/b.ts", "web/gen/dup.ts"]
-        );
+        for config in ["include.yml", "slash-include.yml"] {
+            let report = check_report(root, config);
+            // `fixtures/d.ts` sorts first, so it is the export the others repeat.
+            assert_eq!(
+                finding_files(&report, "codebase"),
+                ["src/a.ts", "src/b.ts", "web/gen/dup.ts"],
+                "{config}"
+            );
+        }
     }
 }
 

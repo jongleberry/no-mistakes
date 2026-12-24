@@ -50,6 +50,7 @@ impl PreparedScopePlan {
                 },
             )
         })?;
+        let domain_files = discovered_domain_files(options, &traversal);
         let authoritative_report_files = authoritative_report_files(demand_options, &root)?;
         traversal.set_ordinary_excluded_files(ordinary_excluded, &authoritative_report_files);
         apply_exclusive_candidate_inventory(demand_options, &mut traversal)?;
@@ -121,28 +122,20 @@ impl PreparedScopePlan {
         check_plan
             .graph_context
             .set_visible_file_set(graph_files.iter().cloned().collect());
-        let primary_paths = files
-            .iter()
-            .chain(graph_files.iter())
-            // Explicit Playwright config symbol targets are staged directly
-            // into primary facts without widening the check file scope.
-            .chain(symbol_configs.iter())
-            .collect::<std::collections::HashSet<_>>();
-        let mut supplemental_report_files = if check.is_some() {
-            let mut supplemental = authoritative_report_files;
-            supplemental.extend(import_usage_files);
-            supplemental
-                .into_iter()
-                .filter(|path| !primary_paths.contains(path))
-                .collect::<Vec<_>>()
-        } else {
-            Vec::new()
-        };
-        supplemental_report_files.extend(
-            ordinary_call_site_files(ordinary_calls.as_ref())
-                .into_iter()
-                .filter(|path| !primary_paths.contains(path)),
-        );
+        let mut supplemental_report_files = ordinary_call_site_files(ordinary_calls.as_ref());
+        if check.is_some() {
+            supplemental_report_files.extend(authoritative_report_files);
+            supplemental_report_files.extend(import_usage_files);
+        }
+        // Explicit Playwright config symbol targets are staged directly
+        // into primary facts without widening the check file scope.
+        supplemental_report_files.retain(|path| !symbol_configs.contains(path));
+        let mut supplemental_report_files =
+            no_mistakes::codebase::check_facts::into_ordered_path_exclusion(
+                supplemental_report_files,
+                &files,
+                &graph_files,
+            );
         supplemental_report_files.sort();
         supplemental_report_files.dedup();
         let sources = traversal.source_store();
@@ -150,6 +143,12 @@ impl PreparedScopePlan {
             check.as_ref(),
             &files,
             &graph_files,
+            std::sync::Arc::clone(&sources),
+        );
+        let domain = DomainFactPlan::new(
+            domain_files,
+            &files,
+            report_plan.clone(),
             std::sync::Arc::clone(&sources),
         );
         let mut supplemental_plan = report_plan;
@@ -179,6 +178,7 @@ impl PreparedScopePlan {
             // Configured finite-set call sources can intentionally sit outside
             // the discovered check scope, so the helper keeps them fact-only.
             supplemental_call_sites,
+            domain,
             configs,
             import_usages,
             check,

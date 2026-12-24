@@ -3,7 +3,6 @@ use std::io::Read;
 use std::process::{Command, Output, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
-use wait_timeout::ChildExt;
 
 #[path = "child/process_tree.rs"]
 pub(super) mod process_tree;
@@ -37,7 +36,7 @@ fn spawn_group(command: &mut Command) -> std::io::Result<(std::process::Child, P
         Err(error) => {
             let mut child = child;
             let _ = child.kill();
-            let _ = child.wait_timeout(CLEANUP_TIMEOUT);
+            let _ = wait::wait_for(&mut child, CLEANUP_TIMEOUT);
             return Err(error);
         }
     };
@@ -97,7 +96,7 @@ pub(super) fn cleanup_wait_error(
     error: std::io::Error,
 ) -> std::io::Result<Output> {
     let cleanup_error = process_tree.terminate(&mut child).err();
-    let _ = child.wait_timeout(CLEANUP_TIMEOUT);
+    let _ = wait::wait_for(&mut child, CLEANUP_TIMEOUT);
     let _ = stdout_reader.recv_timeout(CLEANUP_TIMEOUT);
     let _ = stderr_reader.recv_timeout(CLEANUP_TIMEOUT);
     cleanup_result(error, cleanup_error)
@@ -181,6 +180,11 @@ pub(super) fn read_pipe<R: Read>(mut pipe: R) -> std::io::Result<Vec<u8>> {
     pipe.read_to_end(&mut bytes)?;
     Ok(bytes)
 }
+
+#[cfg(unix)]
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "child/signal_tests.rs"]
+mod signal_tests;
 
 #[cfg(unix)]
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

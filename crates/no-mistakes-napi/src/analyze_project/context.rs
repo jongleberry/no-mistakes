@@ -19,6 +19,7 @@ include!("context/prepare_playwright_files.rs");
 include!("context/check_prepare.rs");
 include!("context/check_run.rs");
 include!("context/scope_types.rs");
+include!("context/domain_facts.rs");
 include!("context/scope_prepare.rs");
 include!("context/scope_prepare_with_cache.rs");
 include!("context/supplemental_call_sites.rs");

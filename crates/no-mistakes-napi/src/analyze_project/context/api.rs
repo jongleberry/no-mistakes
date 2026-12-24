@@ -162,7 +162,13 @@ impl AnalyzeProjectContext {
             let call_site_facts = collected
                 .next()
                 .expect("supplemental call-site facts are collected");
-            scopes.insert(key, plan.materialize(facts, supplemental, call_site_facts)?);
+            let domain_facts = collected
+                .next()
+                .expect("missing domain facts are collected");
+            scopes.insert(
+                key,
+                plan.materialize(facts, supplemental, call_site_facts, domain_facts)?,
+            );
         }
         // Seed the shared check graph for every scope before any call-site
         // materialization: both share one canonical cache key, and the check

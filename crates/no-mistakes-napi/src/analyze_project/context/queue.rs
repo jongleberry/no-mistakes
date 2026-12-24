@@ -29,7 +29,7 @@ impl PreparedScope {
         let tsconfig_catalog = self.traversal.tsconfig_catalog();
         let config = self.traversal.config();
         let session = self.traversal.session_arc();
-        let facts = &self.facts;
+        let facts = self.domain_facts();
         let report = cached_analysis(
             &self.queue_reports.plain,
             &self.queue_reports.indexed,

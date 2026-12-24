@@ -68,3 +68,30 @@ pub(super) fn module_path(module: &syn::ItemMod) -> Option<PathBuf> {
             .then(|| PathBuf::from(literal.value()))
     })
 }
+
+/// Whether a build without tests keeps `item` as something other code can use.
+/// A private `use` only brings names in.
+pub(super) fn product_item(item: &syn::Item) -> bool {
+    use syn::Item;
+    let attributes: &[syn::Attribute] = match item {
+        Item::Fn(i) => &i.attrs,
+        Item::Mod(i) => &i.attrs,
+        Item::Use(i) if matches!(i.vis, syn::Visibility::Inherited) => return false,
+        Item::Const(i) => &i.attrs,
+        Item::Enum(i) => &i.attrs,
+        Item::Impl(i) => &i.attrs,
+        Item::Static(i) => &i.attrs,
+        Item::Struct(i) => &i.attrs,
+        Item::Trait(i) => &i.attrs,
+        Item::Type(i) => &i.attrs,
+        _ => &[],
+    };
+    !attributes.iter().any(|attribute| {
+        cfg_test(attribute)
+            || attribute
+                .path()
+                .segments
+                .last()
+                .is_some_and(|name| name.ident == "test")
+    })
+}

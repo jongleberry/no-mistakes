@@ -1,5 +1,5 @@
 impl PreparedScopePlan {
-    fn fact_requests(&self) -> [no_mistakes::codebase::check_facts::BatchCheckFactRequest; 3] {
+    fn fact_requests(&self) -> [no_mistakes::codebase::check_facts::BatchCheckFactRequest; 4] {
         [
             self.primary.batch_request_with_discovery(
                 &self.root,
@@ -10,6 +10,7 @@ impl PreparedScopePlan {
             ),
             self.supplemental.batch_request(&self.root),
             self.supplemental_call_sites.batch_request(&self.root),
+            self.domain.missing.batch_request(&self.root),
         ]
     }
 
@@ -18,6 +19,7 @@ impl PreparedScopePlan {
         facts: no_mistakes::codebase::check_facts::CheckFactMap,
         symbol_facts: no_mistakes::codebase::check_facts::CheckFactMap,
         call_site_facts: no_mistakes::codebase::check_facts::CheckFactMap,
+        missing_domain_facts: no_mistakes::codebase::check_facts::CheckFactMap,
     ) -> Result<PreparedScope> {
         if let Some(check) = &mut self.check {
             let sources = check.prepared.visible_paths.source_store_for(&self.root);
@@ -25,6 +27,11 @@ impl PreparedScopePlan {
         }
         let graph_facts = facts.graph_view_with_supplemental(&symbol_facts);
         let check_facts = facts.fact_view_filling_missing(&call_site_facts);
+        let domain_facts = self
+            .domain
+            .files
+            .take()
+            .map(|files| facts.fact_view_for_files(&missing_domain_facts, files));
         self.traversal.use_check_facts(&graph_facts);
         // Config facts were prepared before the batch. Seed them before the
         // canonical graph so invalidation retains Playwright occurrences.
@@ -60,13 +67,20 @@ impl PreparedScopePlan {
             && graph_fact_files
                 .iter()
                 .all(|path| traversal_graph.contains_visible(path));
+        let check_graph_plan = self
+            .check
+            .as_ref()
+            .and_then(SharedCheckContext::graph_plan)
+            .filter(|_| check_shares_traversal_graph_universe)
+            .map(|plan| partial_check_plan.unwrap_or(plan));
         let server = has_server_report(&self.options).then(|| {
+            let facts = domain_facts.as_ref().unwrap_or(&facts);
             no_mistakes::server_routes::prepare_analysis_with_shared_facts_and_session(
                 &self.root,
                 self.traversal.tsconfig(),
                 self.traversal.config(),
                 facts.files(),
-                &facts,
+                facts,
                 self.session,
             )
         });
@@ -78,11 +92,13 @@ impl PreparedScopePlan {
             facts,
             check_facts,
             symbol_facts,
+            domain_facts,
             import_usages: self.import_usages,
             server,
             check: self.check,
             ci_topology: self.ci_topology,
-            check_uses_traversal_graph: check_shares_traversal_graph_universe,
+            check_graph_plan,
+            check_graph: None,
             playwright: self.playwright,
             queue_reports: QueueReports::default(),
             queue_traversal_keys: self.queue_traversal_keys,

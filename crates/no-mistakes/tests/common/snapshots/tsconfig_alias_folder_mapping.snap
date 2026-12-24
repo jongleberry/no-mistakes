@@ -329,6 +329,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "bare-missing-module.json",
+          "line": 4,
+          "message": "bare-missing-module.json: @api targets ./src/api/missing-client, which does not exist on disk",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api\": [\"./src/api/missing-client\"]"
+        },
+        {
           "file": "bare-missing.json",
           "line": 4,
           "message": "bare-missing.json: @api targets ./src/api/missing-client.ts, which does not exist on disk",

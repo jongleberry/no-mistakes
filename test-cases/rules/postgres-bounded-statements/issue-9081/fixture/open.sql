@@ -37,3 +37,6 @@ SELECT id FROM either_names WHERE LOWER(name) = ANY($1);
 -- A positional alias gives the name to another column.
 SELECT id FROM members AS m(id, city, handle) WHERE LOWER(handle) = ANY($1);
 SELECT id FROM hosts AS h(id, note, name) WHERE LOWER(name) = ANY($1);
+-- The outer lookup is by primary key, but the list reads each host.
+SELECT id FROM members WHERE id = $1 AND LOWER(handle) IN (SELECT name FROM hosts);
+SELECT id FROM members WHERE id = $1 AND LOWER(handle) = ANY(ARRAY(SELECT name FROM hosts));

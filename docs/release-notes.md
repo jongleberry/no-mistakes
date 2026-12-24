@@ -391,6 +391,10 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `github-actions-vitest-project-selection` reads past the options of `nice`,
   `env`, `sudo` and `time` to `vitest`, and `shellcheck-runner` selects a script
   by the interpreter its shebang runs, such as `#!/usr/bin/bash`.
+- [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) now judges
+  the inner query of `LOWER(col) IN (SELECT …)` and `LOWER(col) = ANY(ARRAY(SELECT …))`,
+  as it does for a plain column. An inner query that can read a whole table is a new
+  finding. Give it a `LIMIT` or a key.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its

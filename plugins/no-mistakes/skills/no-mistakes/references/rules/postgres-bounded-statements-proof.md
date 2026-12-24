@@ -328,7 +328,8 @@ Every key element must have a finite pin. Supported index shapes include:
   A list fixes the expression as it fixes a plain column: `lower(name) = ANY($1)`,
   `lower(name) IN ($1, $2)`, and `IN` with a bounded subquery match the same index.
   A list of the scanned row's own values (`ANY(ARRAY[t.alias])`), an unbounded
-  subquery, `NOT`, `NOT IN` and `<> ANY` do not.
+  subquery, `NOT`, `NOT IN` and `<> ANY` do not. The subquery of such a list is
+  judged on its own too, also when another key already bounds the outer query.
   Raw equality on a column also fixes an allowlisted function of that column.
   Equal inputs produce one result, so a unique index on the function admits at
   most one row. Recognized functions are unquoted `lower`, `upper`, and

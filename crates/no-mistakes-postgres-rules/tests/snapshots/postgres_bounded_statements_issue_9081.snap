@@ -221,6 +221,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "open.sql",
+          "line": 41,
+          "message": "open.sql:41: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE id = $1 AND LOWER(handle) IN (SELECT name FROM hosts);",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
+          "line": 42,
+          "message": "open.sql:42: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE id = $1 AND LOWER(handle) = ANY(ARRAY(SELECT name FROM hosts));",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
           "line": 6,
           "message": "open.sql:6: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
           "rule": "postgres-bounded-statements",

@@ -1,6 +1,6 @@
 use super::schema::relation_name;
 use super::types::SqlSchemaFileFacts;
-use sqlparser::ast::{ObjectName, ObjectType, Statement};
+use sqlparser::ast::{ObjectType, Statement};
 mod constraints;
 mod definitions;
 pub(crate) use definitions::pg_catalog_type_alias;
@@ -9,8 +9,8 @@ mod dynamic_merge;
 mod identifiers;
 mod indexes;
 mod locating;
-pub(super) use locating::qualified_relation;
 pub(crate) use locating::statement_keyword_position;
+pub(super) use locating::{qualified_relation, relation};
 pub mod predicate;
 mod recovery;
 pub(crate) mod statements;
@@ -189,10 +189,6 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
     }
     table_positions.project_facts(&mut facts, expire);
     (facts, search_path_ops)
-}
-
-pub(super) fn relation(name: &ObjectName) -> String {
-    relation_name(name)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

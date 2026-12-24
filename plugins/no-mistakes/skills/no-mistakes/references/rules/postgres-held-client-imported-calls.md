@@ -221,10 +221,13 @@ is ignored, because it cannot replace a held pool: `??=`, `||=`, or an assignmen
 inside an `if` whose test says that the same field is empty (`!this.pool`,
 `this.pool == null`, `=== null` or `=== undefined`). Any other assignment may put
 a new pool in the field. A query on the field is then not reported when the
-method assigns it between the checkout and the query, or when a called helper
-assigns it before the query. External calls still are. A lazy getter that returns
-early, as in `if (this.pool) return this.pool;` before the assignment, counts as
-such an assignment.
+method itself assigns it between the checkout and the query, or when a called
+helper itself assigns it before its own query. An assignment one call deeper, as in
+`this.reset(); await this.pool.query(sql)`, is not seen, so that query is reported.
+External calls still are. A lazy getter that returns early, as in
+`if (this.pool) return this.pool;` before the assignment, counts as such an
+assignment. So do `this.pool = this.pool ?? new Pool()` and
+`!this.pool && (this.pool = new Pool())`.
 
 In a constructor, a value that reads a local name of the constructor, or a
 property of one of its parameters, is not followed. The declared type of the

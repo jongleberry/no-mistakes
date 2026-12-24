@@ -1,10 +1,10 @@
 use super::{projects::coverage_units_with_catalog, Options, RULE_ID};
-use crate::codebase::ci_graph::discover_workflow_files_from_snapshot;
+use crate::codebase::ci_workflows::ParsedWorkflowSet;
 use crate::config::v2::schema::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_testing::vitest_ci_path_coverage::{
-    ci_filters_from_parsed_with_sources, ci_filters_from_paths, evaluate_units,
+    ci_filters_from_parsed_with_sources, evaluate_units,
 };
 use std::path::{Path, PathBuf};
 
@@ -17,7 +17,7 @@ pub(super) struct ScanInputs<'a> {
     pub(super) snapshot: &'a crate::codebase::ts_source::VisiblePathSnapshot,
     pub(super) catalog: Option<&'a super::super::PreparedVitestProjectCatalog>,
     pub(super) sources: &'a crate::codebase::ts_source::SourceStore,
-    pub(super) workflows: Option<&'a crate::codebase::ci_workflows::ParsedWorkflowSet>,
+    pub(super) workflows: Option<&'a ParsedWorkflowSet>,
 }
 
 #[doc(hidden)]
@@ -63,7 +63,7 @@ pub(crate) fn check_with_files_from_snapshot_catalog_sources_and_workflows(
     snapshot: &crate::codebase::ts_source::VisiblePathSnapshot,
     catalog: Option<&super::super::PreparedVitestProjectCatalog>,
     sources: &crate::codebase::ts_source::SourceStore,
-    workflows: Option<&crate::codebase::ci_workflows::ParsedWorkflowSet>,
+    workflows: Option<&ParsedWorkflowSet>,
 ) -> Result<Vec<RuleFinding>> {
     super::super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
         let opts: Options = rule.try_rule_options()?;
@@ -104,17 +104,18 @@ pub(super) fn scan(inputs: ScanInputs<'_>) -> Result<Vec<RuleFinding>> {
     if files.is_empty() && all_files.is_empty() {
         return Ok(Vec::new());
     }
-    let (filters, findings) = match workflows {
-        Some(workflows) => {
-            ci_filters_from_parsed_with_sources(root, &opts.workflows, workflows, sources)
+    let loaded;
+    let workflows = match workflows {
+        Some(workflows) => workflows,
+        None => {
+            loaded = ParsedWorkflowSet::load_from_snapshot_and_sources(
+                root, &config.ci, snapshot, sources,
+            );
+            &loaded
         }
-        None => ci_filters_from_paths(
-            root,
-            &opts.workflows,
-            discover_workflow_files_from_snapshot(root, &config.ci, snapshot),
-            sources,
-        ),
     };
+    let (filters, findings) =
+        ci_filters_from_parsed_with_sources(root, &opts.workflows, workflows, sources);
     let units = coverage_units_with_catalog(root, config, opts, catalog)?;
     evaluate_units(root, opts, files, all_files, &filters, findings, &units)
 }

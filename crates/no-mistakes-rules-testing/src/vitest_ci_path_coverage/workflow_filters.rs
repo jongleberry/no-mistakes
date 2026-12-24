@@ -1,5 +1,7 @@
+mod callers;
 mod extract;
 mod step;
+mod triggers;
 mod values;
 mod workflow_paths;
 
@@ -8,11 +10,11 @@ use super::{
     RuleFinding, RULE_ID,
 };
 use no_mistakes_rule_kernel::source_access::RuleSources;
-use no_mistakes_workflow_topology::ci_graph::relative_slash;
 use no_mistakes_workflow_topology::ci_workflows::{ParsedWorkflowSet, WorkflowDocumentErrorKind};
 use serde::Deserialize;
-use std::path::{Path, PathBuf};
-use workflow_paths::{workflow_path_filters, WorkflowPathFilters};
+use std::path::Path;
+pub use triggers::UnknownCaller;
+use triggers::WorkflowTriggers;
 
 #[cfg(test)]
 mod tests;
@@ -31,12 +33,22 @@ pub struct CiFilter {
     pub name: String,
     pub compiled: Vec<Vec<super::globs::CompiledGlob>>,
     pub quantifier: PredicateQuantifier,
-    workflow_paths: WorkflowPathFilters,
+    triggers: WorkflowTriggers,
 }
 
 impl CiFilter {
     pub fn workflow_allows(&self, path: &str) -> bool {
-        self.workflow_paths.allows(path)
+        self.triggers.allows(path)
+    }
+
+    /// Why it is unknown which file changes start the workflow.
+    pub fn unknown_caller(&self) -> Option<&UnknownCaller> {
+        self.triggers.unknown.as_ref()
+    }
+
+    /// The edits that let the workflow start for a path that it leaves out.
+    pub fn trigger_fixes(&self) -> std::collections::BTreeSet<String> {
+        self.triggers.fixes()
     }
 }
 
@@ -48,6 +60,8 @@ pub fn ci_filters_from_parsed_with_sources<S: RuleSources>(
 ) -> (Vec<CiFilter>, Vec<RuleFinding>) {
     let mut filters = Vec::new();
     let mut findings = Vec::new();
+    // `selectors` choose the filters to read. A caller counts without one.
+    let callers = callers::WorkflowCallers::from_parsed(parsed);
     for document in &parsed.documents {
         let rel = &document.path;
         if !selector_allows(selectors, rel) {
@@ -69,40 +83,7 @@ pub fn ci_filters_from_parsed_with_sources<S: RuleSources>(
             }
         };
         let (workflow_filters, workflow_findings) =
-            extract::from_value(root, rel, value, selectors, sources);
-        filters.extend(workflow_filters);
-        findings.extend(workflow_findings);
-    }
-    sort_filters(&mut filters);
-    (filters, findings)
-}
-
-pub fn ci_filters_from_paths<S: RuleSources>(
-    root: &Path,
-    selectors: &[WorkflowSelector],
-    workflow_files: Vec<PathBuf>,
-    sources: &S,
-) -> (Vec<CiFilter>, Vec<RuleFinding>) {
-    let mut filters = Vec::new();
-    let mut findings = Vec::new();
-    for path in workflow_files {
-        let rel = relative_slash(root, &path);
-        if !selector_allows(selectors, &rel) {
-            continue;
-        }
-        let source = match sources.read_path(&path) {
-            Ok(source) => source,
-            Err(error) => {
-                findings.push(workflow_finding(
-                    &rel,
-                    format!("{rel}: could not read workflow file: {error}"),
-                    None,
-                ));
-                continue;
-            }
-        };
-        let (workflow_filters, workflow_findings) =
-            extract::from_workflow(root, &rel, &source, selectors, sources);
+            extract::from_value(root, (rel, value), &callers, selectors, sources);
         filters.extend(workflow_filters);
         findings.extend(workflow_findings);
     }

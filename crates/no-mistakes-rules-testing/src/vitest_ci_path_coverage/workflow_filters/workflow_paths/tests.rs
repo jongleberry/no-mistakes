@@ -1,5 +1,4 @@
 use super::super::tests::{extract_filters_from_workflow, fixture_root};
-use super::workflow_path_filters;
 
 #[test]
 fn workflow_level_paths_must_allow_the_changed_source_path() {
@@ -164,8 +163,6 @@ jobs:
     assert!(findings.is_empty());
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
-    let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
 }
 
 #[test]
@@ -193,8 +190,6 @@ jobs:
     assert!(findings.is_empty());
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
-    let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
 }
 
 #[test]
@@ -220,8 +215,6 @@ jobs:
     assert!(findings.is_empty());
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
-    let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
 }
 
 #[test]
@@ -248,8 +241,6 @@ jobs:
     assert!(findings.is_empty());
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
-    let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
 }
 
 #[test]
@@ -279,6 +270,4 @@ jobs:
     assert!(findings.is_empty());
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
-    let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
 }

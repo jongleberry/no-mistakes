@@ -311,6 +311,15 @@ exits 2. A plan reports these gaps:
 
 ## Migration notes
 
+- [`vitest-ci-path-coverage`](rules/vitest-ci-path-coverage.md) no longer reports
+  every path of a filter in a reusable workflow. It reads the events of the
+  workflows that call it. Delete a suppression that this makes unused. A reusable
+  workflow that no workflow calls now gives one finding per project and filter
+  instead of one per path. When a filter selects the path but its workflow does
+  not start for it, the message now also names the event to change. With
+  `severity: advisory` and a `baselineRatchet`, such a finding counts as new:
+  review it, then run `no-mistakes check --write-baseline --allow-growth`. See the
+  [saved examples](../test-cases/rules/vitest-ci-path-coverage/reusable).
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With

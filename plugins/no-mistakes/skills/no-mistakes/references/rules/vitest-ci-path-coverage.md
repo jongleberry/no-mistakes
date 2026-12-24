@@ -81,7 +81,8 @@ Options:
 - `includeFullSuiteTriggers` defaults to `true`.
 - `explicitProjectsOnly` uses only `tests.vitest.projects` declarations.
 - `workflows` optionally narrows parsing to selected workflow `path`, `job`,
-  and `stepId`.
+  and `stepId`. It selects where filters are read. The callers of a selected
+  reusable workflow are found without being listed.
 
 Suppression caveat: findings report line 1 of the workflow file, so the
 practical opt-out is a top-of-file `no-mistakes-disable-file
@@ -98,6 +99,47 @@ triggers and a changed source file could skip the required test job.
 Each configured Vitest project input must be covered by the mapped workflow
 filter, including ordered negations and re-inclusions. Target-scoped full-suite
 triggers are checked against their named runner projects.
+
+The workflow of the filter must also start for the path. The `pull_request`,
+`pull_request_target` and `push` events count, with their `paths` or
+`paths-ignore`. A `push` for tags only does not count, and neither does any
+other event. The `if:` conditions of jobs are not read.
+
+### Filters in a reusable workflow
+
+A workflow with `on: workflow_call` starts when a workflow that calls it starts.
+The rule joins its own events with those of all its callers in `ci.workflowDirs`,
+also through further reusable workflows. One event that starts for the path is
+enough. Both `uses: ./.github/workflows/<file>` and
+`uses: $/.github/workflows/<file>` are local calls; `owner/repo/...@ref` is not.
+
+```yaml
+# .github/workflows/ci.yml
+on: pull_request
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+```
+
+```yaml
+# .github/workflows/changes.yml
+on:
+  workflow_call:
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            shared:
+              - 'ts-shared/**'
+```
+
+This covers `ts-shared/**`. With `paths: [docs/**]` under `pull_request` in
+`ci.yml`, each test file is reported, and the finding names
+`on.pull_request.paths` in `ci.yml` as the option to change.
 
 ## Options and defaults
 
@@ -238,6 +280,14 @@ This misses a nested `ts-shared/utils/index.mts` change selected locally.
 
 Broaden the workflow filter, correct `projectFilters`, or narrow the Vitest
 project input to the files CI really runs.
+
+- **`a filter selects the path, but its workflow does not start for it`**: leave
+  the filter as it is. Change the event that the message names.
+- **`is in a reusable workflow that no workflow calls`** (or `called through`
+  one, or `whose callers only call each other`): there is one such finding per
+  project and filter. Call the workflow from one with a `pull_request` event, or
+  remove the filter. If only another repository calls it, suppress the finding.
+  A caller with invalid YAML is not seen; repair it first.
 
 ## Analysis
 

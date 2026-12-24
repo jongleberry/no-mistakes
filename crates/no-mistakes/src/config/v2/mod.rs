@@ -4,7 +4,7 @@ pub use analysis_policy::{AnalysisFallback, EffectiveRuleAnalysis, Effort, Unana
 pub mod discover;
 pub mod frontend_apps;
 mod postgres_project_scope;
-pub(crate) use postgres_project_scope::postgres_project_pattern;
+pub(crate) use postgres_project_scope::{postgres_project_pattern, postgres_root_prefix};
 pub mod schema;
 pub mod test_plan;
 pub mod view;
@@ -20,6 +20,7 @@ pub use frontend_apps::{
     frontend_apps, frontend_apps_lenient, frontend_apps_or_default, FrontendApp,
 };
 pub use schema::{DisableDirectivePolicy, NoMistakesConfig};
+pub(crate) use view::project_relative_glob;
 pub use view::ConfigView;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

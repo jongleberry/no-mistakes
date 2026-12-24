@@ -3,6 +3,7 @@ use crate::config::v2::schema::{
     NamedFullSuiteTrigger, NoMistakesConfig, Project, TestPlanFrameworkConfig,
     TestPlanProjectDependency,
 };
+use no_mistakes_rule_kernel::paths::{glob_below_directory, glob_in_directory};
 
 pub(super) fn resolved_vitest_triggers(config: &NoMistakesConfig) -> Vec<ResolvedTrigger> {
     resolved_triggers_for(config, &config.test_plan.vitest)
@@ -128,7 +129,7 @@ fn project_root_patterns(project_root: &str) -> Vec<String> {
     if root.is_empty() || root == "." {
         vec!["**".to_string()]
     } else {
-        vec![format!("{root}/**")]
+        vec![glob_in_directory(&root, "**")]
     }
 }
 
@@ -139,10 +140,10 @@ fn project_relative_pattern(project_root: &str, raw_pattern: &str) -> String {
         .map_or((false, trimmed), |pattern| (true, pattern.trim()));
     let root = normalize_glob_part(project_root);
     let pattern = normalize_glob_part(pattern);
-    let joined = if root.is_empty() || root == "." || pattern.starts_with(&format!("{root}/")) {
+    let joined = if root.is_empty() || root == "." {
         pattern
     } else {
-        format!("{root}/{pattern}")
+        glob_below_directory(&root, &pattern)
     };
     if negated {
         format!("!{joined}")

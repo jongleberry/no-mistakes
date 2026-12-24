@@ -23,6 +23,8 @@ pub(crate) struct UnreadInclude {
     /// What `file` imports from the package that compiles it, where the code of
     /// that package does not show the declaration. Empty for an include.
     pub(crate) names: BTreeSet<String>,
+    /// The modules and includes of the files that it can take.
+    pub(crate) below: BTreeSet<PathBuf>,
 }
 
 impl UnreadInclude {
@@ -38,6 +40,7 @@ impl UnreadInclude {
             ends_with: None,
             failure: Some(error.kind()),
             names: BTreeSet::new(),
+            below: BTreeSet::new(),
         }
     }
 
@@ -57,6 +60,7 @@ impl UnreadInclude {
             ends_with: None,
             failure: None,
             names,
+            below: BTreeSet::new(),
         }
     }
 
@@ -90,13 +94,13 @@ impl UnreadInclude {
         }
     }
 
-    /// Whether `file` can be the one that is meant.
+    /// Whether `file` can be the one that is meant, or come with it.
     pub(crate) fn can_take(&self, file: &Path) -> bool {
         if !self.names.is_empty() {
             return file == self.file;
         }
         match &self.ends_with {
-            Some(ending) => ends_with(file, ending),
+            Some(ending) => ends_with(file, ending) || self.below.contains(file),
             None => file.extension().is_some_and(|extension| extension == "rs"),
         }
     }

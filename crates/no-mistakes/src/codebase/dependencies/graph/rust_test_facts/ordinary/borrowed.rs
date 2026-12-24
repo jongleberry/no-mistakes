@@ -73,6 +73,9 @@ pub(crate) fn borrowed_files(
     let mut unread = expanded.unread;
     unread.sort();
     unread.dedup();
+    for include in &mut unread {
+        include.below = graph.below(include);
+    }
     let taken = graph.taken;
     Borrowed { by, unread, taken }
 }
@@ -112,6 +115,23 @@ struct Links<'a> {
 }
 
 impl Links<'_> {
+    /// The files that come with each file that `include` can take.
+    fn below(&self, include: &UnreadInclude) -> BTreeSet<PathBuf> {
+        let mut found = BTreeSet::new();
+        // Without an ending, it can take every file by itself.
+        if include.ends_with.is_none() {
+            return found;
+        }
+        let files = self.inventory.iter().filter(|file| include.can_take(file));
+        let mut pending: Vec<_> = files.map(|file| (file.clone(), true)).collect();
+        while let Some((file, directory_owned)) = pending.pop() {
+            let mut children = self.children(&file, directory_owned);
+            children.retain(|(child, _)| !include.can_take(child) && found.insert(child.clone()));
+            pending.extend(children);
+        }
+        found
+    }
+
     fn children(&self, file: &Path, directory_owned: bool) -> Vec<(PathBuf, bool)> {
         let Some(links) = self.declarations.get(file) else {
             return Vec::new();

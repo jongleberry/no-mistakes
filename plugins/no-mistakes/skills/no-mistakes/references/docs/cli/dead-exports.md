@@ -71,7 +71,8 @@ not guess references the extractor did not record. There is no `--config`
 flag; the command reads the `.no-mistakes.yml` at `--root`.
 
 A Rust result has `uncertain: true` when no use is known, but a package compiles
-a file that cannot be told, and that file could use the name. The same goes for
+a file that cannot be told, and a file that it could be, or a module below that
+one, contains the name. The same goes for
 a file of another package that takes the name from the crate root, when a macro
 writes the re-export there or the compiling package is not listed. The field is
 left out otherwise. An uncertain name does not count in `anyDead`, does not change the

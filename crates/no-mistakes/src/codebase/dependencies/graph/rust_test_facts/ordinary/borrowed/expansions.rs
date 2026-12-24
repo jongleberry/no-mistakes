@@ -168,6 +168,7 @@ impl<'a> Expansions<'a> {
         let package = self.workspace.package_dir(site).map(Path::to_path_buf);
         self.unread.push(UnreadInclude {
             names: BTreeSet::new(),
+            below: BTreeSet::new(),
             file: file.to_path_buf(),
             line,
             package,

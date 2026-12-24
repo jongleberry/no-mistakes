@@ -1132,7 +1132,8 @@ A path that cannot be read makes no edge, because the edge would be a guess.
 `unread-rust-include`, and
 [`dead-exports`](cli/dead-exports.md) calls an export that it could use
 `uncertain`, not dead. It only concerns the files that the readable end of the
-path fits. The same goes for an `include!` that `quote!` writes, a file name that
+path fits, and the modules below them. Any name in such a file counts, because a
+re-export, a glob or the code around an `include!` can bring it in. The same goes for an `include!` that `quote!` writes, a file name that
 a macro from outside the repository gets, and a file name in text that is not
 even Rust tokens, and for a name that the file takes from `crate::` or `super::`
 where the code of the compiling package does not lead to the declaration: a macro
@@ -1149,6 +1150,8 @@ These ways to compile a file of another package are not seen, and not reported:
   macro that is imported under another name;
 - a name that reaches the file only through `use crate::*`, when a macro writes
   the re-export or the compiling package is not listed;
+- a package that is not listed and compiles a file which uses a re-export of a
+  listed package by its name, as in `use app::Item`;
 - a symbolic link to the file: the names in the linked path have their edges, and
   the ones in the real path do not.
 

@@ -165,6 +165,65 @@ fn an_export_that_an_unread_include_can_use_is_uncertain() {
 }
 
 #[test]
+fn a_reexport_that_an_unread_include_can_reach_is_uncertain() {
+    // The crate root of each package has `pub use helper::*`.
+    let root = fixture("borrowed-rust-files-unread-reexported");
+    let unread = [
+        ("filled", "FilledItem"),
+        ("folder", "GlobItem"),
+        ("outside", "OutsideItem"),
+        ("quoted", "QuotedItem"),
+        ("torn", "TornItem"),
+        // Without a `use` that names the item.
+        ("folder", "bare"),
+        ("folder", "SuperItem"),
+        ("folder", "written_out"),
+        ("quoted", "quoted_path"),
+        // In a module below the file.
+        ("folder", "InnerItem"),
+    ];
+    for (package, name) in unread {
+        let helper = format!("crates/{package}/src/helper.rs");
+        let (code, report) = dead_exports(&root, &helper, &[name]);
+        assert_eq!(code, Some(0), "{report}");
+        assert_eq!(
+            report["results"],
+            json!([{ "name": name, "referenced": false, "importerCount": 0, "uncertain": true }])
+        );
+        let gaps = report["incompleteFiles"].as_array().unwrap();
+        assert_eq!(gaps.len(), 1, "{report}");
+        assert_eq!(gaps[0]["file"], format!("crates/{package}/src/lib.rs"));
+        assert_eq!(gaps[0]["reason"], "unread-include");
+    }
+    // `alone.rs` uses that name, but no unread include can take the file.
+    for package in ["filled", "folder", "outside", "quoted", "torn"] {
+        let helper = format!("crates/{package}/src/helper.rs");
+        let (code, report) = dead_exports(&root, &helper, &["UnusedItem"]);
+        assert_eq!(code, Some(1), "{report}");
+        assert_eq!(report["partial"], false, "{report}");
+    }
+}
+
+#[test]
+fn a_module_below_an_unread_include_comes_with_it() {
+    let root = fixture("borrowed-rust-files-unread-reexported");
+    let args = [
+        "dependencies",
+        "crates/kit/src/inner.rs",
+        "--format",
+        "json",
+    ];
+    let report: Value = serde_json::from_str(&stdout(&query(&root, &args))).unwrap();
+    assert_eq!(report["files"], json!([]));
+    assert_eq!(report["diagnostics"][0]["file"], "crates/folder/src/lib.rs");
+    let found = planned(&root, "crates/kit/src/inner.rs");
+    assert!(
+        found.contains(&"crates/folder/tests/flow.rs".to_string()),
+        "{found:?}"
+    );
+}
+
+#[test]
 fn an_unread_include_leaves_other_exports_alone() {
     let root = fixture("borrowed-rust-files-unread");
     let helper = "crates/host/src/helper.rs";

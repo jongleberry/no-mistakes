@@ -97,6 +97,24 @@ fn lost_name_can_be(
         && name_match(facts, package.as_slice().into(), target) != NameMatch::Never
 }
 
+/// Whether `file` could reach a declaration of `target` once `include` takes it.
+/// Where the file ends up is not known then, so neither is what its names mean:
+/// a re-export, a glob or the code around an `include!` can bring each one in.
+fn unread_use_can_be(
+    facts: &LangFactMap,
+    include: &rust_test_facts::UnreadInclude,
+    file: &LangFileFacts,
+    target: Option<&[&str]>,
+) -> bool {
+    let package = include.package_name.as_deref();
+    // Any file in any package: that says nothing about this one.
+    let anything = package.is_none() && include.ends_with.is_none();
+    include.names.is_empty()
+        && !anything
+        && include.can_take(&file.path)
+        && name_match(facts, package.as_ref().map(std::slice::from_ref), target) != NameMatch::Never
+}
+
 /// The lost names that hide a link: a listed file declares one where that
 /// package can use it, and nothing else links the two files. A module is linked
 /// by its path, so it hides none.
@@ -149,8 +167,13 @@ impl ReferenceFacts<'_> {
         };
         let users: Vec<_> = facts.files.values().filter(named).collect();
         let used = |unread: &[rust_test_facts::UnreadInclude]| {
-            let mut users = users.iter();
-            users.any(|file| reference_target_allowed(*kind, facts, file, target, name, unread))
+            let packages = compiling_packages(*kind, facts, target, unread);
+            users.iter().any(|file| {
+                let mut unread_uses = unread.iter();
+                reference_target_allowed(*kind, facts, file, target, name, unread)
+                    || unread_uses
+                        .any(|one| unread_use_can_be(facts, one, file, packages.as_deref()))
+            })
         };
         let unread = &facts.unread_includes;
         if unread.is_empty() || !used(unread) {

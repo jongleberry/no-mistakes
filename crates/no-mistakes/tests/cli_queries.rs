@@ -202,6 +202,24 @@ fn resolve_check_batch_is_deterministic_and_reports_partial_failure() {
 }
 
 #[test]
+fn dependents_of_a_page_include_a_navigation_inside_an_inline_handler() {
+    let root = fixture("route-inline-handler");
+    let output = run(&[
+        "dependents",
+        "app/destination/page.tsx",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success());
+    insta::assert_snapshot!(
+        "dependents_route_inline_handler",
+        serde_json::to_string_pretty(&json(&output)).unwrap()
+    );
+}
+
+#[test]
 fn human_output_is_readable() {
     let root = fixture("queries");
     let output = run(&[

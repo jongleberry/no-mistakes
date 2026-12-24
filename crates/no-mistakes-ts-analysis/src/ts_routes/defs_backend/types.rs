@@ -19,51 +19,21 @@ pub fn extract_backend_routes_from_program(
     source: &str,
     register_object: &str,
 ) -> Vec<(String, u32)> {
-    let mut results = Vec::new();
-    let mut const_strings = HashMap::new();
-
-    for stmt in &program.body {
-        collect_from_statement(
-            stmt,
-            source,
-            register_object,
-            true,
-            &mut const_strings,
-            &mut results,
-        );
-    }
-
-    results
-}
-
-fn collect_from_function_body(
-    func: &oxc_ast::ast::Function,
-    source: &str,
-    register_object: &str,
-    register_object_in_scope: bool,
-    const_strings: &HashMap<String, String>,
-    results: &mut Vec<(String, u32)>,
-) {
-    let Some(body) = &func.body else {
-        return;
+    let mut visitor = BackendRouteVisitor {
+        source,
+        register_object,
+        in_scope: true,
+        global_this_visible: true,
+        const_strings: Rc::default(),
+        results: Vec::new(),
     };
-    let in_scope = register_object_in_scope
-        && !function_name_shadows_name(func, register_object)
-        && !params_shadow_name(&func.params, register_object)
-        && !statements_shadow_name(&body.statements, register_object);
-    let mut fn_consts = const_strings.clone();
-    if let Some(id) = &func.id {
-        fn_consts.remove(id.name.as_str());
-    }
-    clear_params_const_strings(&func.params, &mut fn_consts);
-    for s in &body.statements {
-        collect_from_statement(s, source, register_object, in_scope, &mut fn_consts, results);
-    }
+    visitor.visit_program(program);
+    visitor.results
 }
 
 fn clear_params_const_strings(
     params: &oxc_ast::ast::FormalParameters,
-    const_strings: &mut HashMap<String, String>,
+    const_strings: &mut Rc<HashMap<String, String>>,
 ) {
     for param in &params.items {
         clear_binding_pattern_names(&param.pattern, const_strings);
@@ -75,11 +45,27 @@ fn clear_params_const_strings(
 
 fn clear_binding_pattern_names(
     pattern: &BindingPattern,
-    const_strings: &mut HashMap<String, String>,
+    const_strings: &mut Rc<HashMap<String, String>>,
 ) {
     for name in crate::ts_resources::bindings::binding_names(pattern) {
-        const_strings.remove(&name);
+        set_const_string(const_strings, &name, None);
     }
+}
+
+/// Write to the shared map only when the write changes it.
+fn set_const_string(
+    const_strings: &mut Rc<HashMap<String, String>>,
+    name: &str,
+    value: Option<String>,
+) {
+    if const_strings.get(name) == value.as_ref() {
+        return;
+    }
+    let const_strings = Rc::make_mut(const_strings);
+    match value {
+        Some(value) => const_strings.insert(name.to_string(), value),
+        None => const_strings.remove(name),
+    };
 }
 
 /// Scan all `.mts`/`.ts` files under `dir` for backend route definitions using

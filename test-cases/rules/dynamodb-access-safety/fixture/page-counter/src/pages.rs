@@ -206,7 +206,7 @@ async fn limit_assigned_by_struct(client: &aws_sdk_dynamodb::Client, mut cursor:
         let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
         cursor = page.last_evaluated_key().cloned();
         n += 1;
-        Info { counts: [total, ..], .. } = info(&page);
+        Info { counts: Counts([total, ..]), .. } = info(&page);
     }
     cursor
 }

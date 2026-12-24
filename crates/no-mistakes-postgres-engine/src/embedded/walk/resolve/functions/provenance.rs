@@ -8,7 +8,7 @@ use oxc_span::GetSpan;
 use std::path::Path;
 
 /// Recovered SQL and its physical positions, carried through helper resolution.
-#[derive(Clone, Eq)]
+#[derive(Clone, Debug, Eq)]
 pub struct RecoveredSql {
     pub sql: String,
     pub line: u32,

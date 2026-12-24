@@ -87,6 +87,7 @@ fn build_graph(
             import_resolution_cache: None,
             dotnet_facts: None,
             swift_facts: None,
+            swift_reverse_seeds: None,
             visible_paths: Some(&target.visible_paths),
         },
         target.session.clone(),

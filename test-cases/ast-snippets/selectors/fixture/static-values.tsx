@@ -181,3 +181,100 @@ export function Page({ show, ids, list }) {
     />
   );
 }
+
+const TICK = `tick-const`;
+const TICKS = { a: `tick-member` };
+const tickHelper = () => `tick-helper`;
+const KEYS = { save: "key-save", other: "key-other" };
+KEYS[`save`] = window.name;
+const PAIR = { save: "pair-save", remove: "pair-remove" };
+const QUOTED = { [`a`]: "quoted-computed" };
+const ROW = "const-row";
+const ROW_NAME = ROW;
+function rowFor(name: string) {
+  return ROW;
+}
+const rowArrow = (name: string) => `tick-row`;
+const rowConstArrow = (name: string) => ROW;
+const rowByName = (name: string) => ROW_NAME;
+
+export function Ticks({ flag }) {
+  return (
+    <div
+      data-tick={TICK}
+      data-tick-helper={tickHelper()}
+      data-tick-member={TICKS.a}
+      data-tick-key={TICKS[`a`]}
+      data-tick-branch={flag ? `tick-on` : "tick-off"}
+      data-tick-and={flag && `tick-and`}
+      data-tick-written-named={KEYS.save}
+      data-tick-written-any={KEYS[flag]}
+      data-optional-key={PAIR?.["save"]}
+      data-optional-tick={PAIR?.[`remove`]}
+      data-quoted-computed={QUOTED.a}
+      data-row={rowFor(flag)}
+      data-row-arrow={rowArrow(flag)}
+      data-row-const={rowConstArrow(flag)}
+      data-row-renamed={rowByName(flag)}
+    />
+  );
+}
+
+// A write that always runs starts again from itself; a later write still counts.
+export function Rewrites({ props, flag }) {
+  let late;
+  late = props.id;
+  if (!late) late = "late-fallback";
+  let other = "other-kept";
+  other = other || props.id;
+  let either = "either-kept";
+  either = flag ? "either-new" : (either as string);
+  let drafted = "draft-dropped";
+  drafted = "draft-final";
+  let cleared = "cleared-dropped";
+  cleared = null;
+  let reset = "reset-dropped";
+  reset = undefined;
+  let suffixed = "suffixed-old";
+  suffixed = suffixed + "-x";
+  let passed = "passed-old";
+  passed = props.format(passed);
+  let swapped = "swap-old";
+  [swapped] = [swapped, props.id];
+  let looped = "loop-old";
+  for (looped of [looped, "loop-item"]) void 0;
+  let appended = "append-dropped";
+  appended += "!";
+  let early = "early-kept";
+  const reader = <i data-read-first={early} />;
+  early = "early-late";
+  let nested = "nested-dropped";
+  const change = () => {
+    nested = "nested-later";
+  };
+  nested = "nested-final";
+  let ids = { save: "object-dropped" };
+  ids = { save: "object-final" };
+  let getId;
+  getId = props.getId;
+  if (!getId) getId = () => "helper-fallback";
+  return (
+    <div
+      data-late={late}
+      data-other={other}
+      data-either={either}
+      data-drafted={drafted}
+      data-cleared={cleared}
+      data-reset={reset}
+      data-suffixed={suffixed}
+      data-passed={passed}
+      data-swapped={swapped}
+      data-looped={looped}
+      data-appended={appended}
+      data-nested={nested}
+      data-object={ids.save}
+      data-any-object={ids[flag]}
+      data-get={getId()}
+    />
+  );
+}

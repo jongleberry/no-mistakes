@@ -42,7 +42,21 @@ fn only_static_values_of_one_file_are_resolved() {
         .partition(|selector| selector.certainty != Certainty::Sure);
     // A module name that something writes, and a call that may give no string.
     let uncertain: Vec<_> = uncertain.iter().map(|one| one.display_value()).collect();
-    assert_eq!(uncertain, ["module-maybe", "recursion-end"]);
+    // Also what a write was made from, and a helper that a write may not reach.
+    assert_eq!(
+        uncertain,
+        [
+            "module-maybe",
+            "recursion-end",
+            "key-save",
+            "const-row",
+            "suffixed-old",
+            "passed-old",
+            "swap-old",
+            "loop-old",
+            "helper-fallback",
+        ]
+    );
     let resolved: Vec<(&str, String)> = sure
         .into_iter()
         .map(|selector| (selector.attribute.as_str(), selector.display_value()))
@@ -59,8 +73,32 @@ fn only_static_values_of_one_file_are_resolved() {
         ("data-outer", "outer-return"),
         ("data-null", "after-null"),
         ("data-nullish", "after-nullish"),
-        ("data-added", "added-first"),
         ("data-added", "added-second"),
+        ("data-tick", "tick-const"),
+        ("data-tick-helper", "tick-helper"),
+        ("data-tick-member", "tick-member"),
+        ("data-tick-key", "tick-member"),
+        ("data-tick-branch", "tick-on"),
+        ("data-tick-branch", "tick-off"),
+        ("data-tick-and", "tick-and"),
+        ("data-tick-written-any", "key-other"),
+        ("data-optional-key", "pair-save"),
+        ("data-optional-tick", "pair-remove"),
+        ("data-quoted-computed", "quoted-computed"),
+        ("data-row", "const-row"),
+        ("data-row-arrow", "tick-row"),
+        ("data-row-const", "const-row"),
+        ("data-late", "late-fallback"),
+        ("data-other", "other-kept"),
+        ("data-either", "either-new"),
+        ("data-either", "either-kept"),
+        ("data-drafted", "draft-final"),
+        ("data-read-first", "early-kept"),
+        ("data-read-first", "early-late"),
+        ("data-nested", "nested-final"),
+        ("data-nested", "nested-later"),
+        ("data-object", "object-final"),
+        ("data-any-object", "object-final"),
         ("data-and", "and-right"),
         ("data-or", "base"),
         ("data-wrapped", "base"),
@@ -164,6 +202,21 @@ fn exports_say_what_each_way_of_reading_them_gives() {
     assert_eq!(any[0].certainty, Certainty::Partial);
     assert_eq!(any[1].certainty, Certainty::Sure);
     assert!(member("overridden", "key").is_empty());
+    // A name that is written later is read from its writes, and stays unsure.
+    let partial = |found: &[crate::facts::static_exports::StaticValue], text: &str| {
+        assert_eq!(found, [text]);
+        assert_eq!(found[0].certainty, Certainty::Partial, "{text}");
+    };
+    for name in ["filled", "refilled", "chosen"] {
+        partial(exports.values(name, &Access::Value), name);
+    }
+    partial(exports.values("getter", &Access::Call), "getter-fallback");
+    partial(&member("remapped", "save"), "remapped-final");
+    partial(
+        exports.values("remapped", &Access::Members),
+        "remapped-final",
+    );
+    assert_eq!(member("quoted", "a-b"), ["quoted-key"]);
     assert_eq!(exports.values("helper", &Access::Call), ["helper-return"]);
     assert!(exports.values("deferred", &Access::Call).is_empty());
 }
@@ -345,6 +398,8 @@ fn one_evaluation_is_one_function_called_with_equal_literals() {
     }
     assert_ne!(origin(15), origin(16));
     assert!(origin(17).contains("=\\\"a\\\""), "{}", origin(17));
+    // Backticks without a placeholder are the same argument.
+    assert_eq!(origin(18), origin(17));
 }
 
 #[test]

@@ -56,7 +56,10 @@ pub struct StaticExport {
 
 impl StaticExport {
     pub fn is_empty(&self) -> bool {
-        self.value.is_empty() && self.all_members.is_empty() && self.returns.is_empty()
+        self.value.is_empty()
+            && self.members.values().all(Vec::is_empty)
+            && self.all_members.is_empty()
+            && self.returns.is_empty()
     }
 
     pub fn values(&self, access: &Access) -> &[StaticValue] {

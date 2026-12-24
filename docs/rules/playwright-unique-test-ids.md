@@ -58,20 +58,28 @@ A selector counts when its value can be read from the source without running it:
   a ternary or logical expression, and a prop's literal default
 - a name bound to a string. A name declared at the top level of a module, in the
   file or imported, gives an uncertain value when something writes it later
-- inside a function or block, every string assigned to such a name adds a value.
-  Assigning `null` or `undefined` adds nothing. Assigning anything else hides
-  the name's strings when the write always runs and nothing reads the name
-  before it. Such a write is a plain
-  assignment, `+=`, `++` or destructuring that stands directly where the name is
-  declared. The head of a `for…of` or `for…in` there counts too. A write inside
-  `if`, `switch`, a loop, `try` or a nested function hides nothing. Neither does
-  one with `??=`, `||=` or `&&=`
-- one member of an object literal (`IDS.save`, `IDS["save"]`), or every member
-  for a computed read such as `IDS[kind]`
+- inside a function or block, a name holds its first value and then what each
+  write gives it, in source order. Assigning `null` or `undefined` adds no
+  string. A plain assignment, a destructuring or the head of a `for…of` or
+  `for…in` always runs when it stands directly where the name is declared and
+  nothing reads the name before it. It starts again from what it gives, which is
+  no string when that cannot be read, and later writes still count. A write
+  inside `if`, `switch`, a loop, `try` or a nested function, or with `??=`,
+  `||=` or `&&=`, only adds to what came before
+- a write made from the name keeps the old strings. They stay as they were when
+  the name can be its result (`id || next`, `flag ? "new" : id`), and are
+  uncertain when the name is only used (`id + "-x"`, `format(id)`). `+=` and
+  `++` leave no readable string of the old value when they always run
+- a function declared further down and called before such a write still sees the
+  old string, which is not read
+- one member of an object literal (`IDS.save`, `IDS["save"]`, also with `?.` or
+  backticks), or every member for a computed read such as `IDS[kind]`
 - a direct call of a function declared in the file, or of an unchanged `const`
   function: the strings it returns. Reaching the end of the body, or returning
   `null` or `undefined`, adds no string. A function with parameters gives
-  uncertain values, unless one string is all that it can return, because what
+  uncertain values, unless its only return is sure to be a string: a literal, a
+  template without a placeholder, a member, a call, or a constant of the same
+  file set to such a string. An imported constant stays uncertain, because what
   one call returns says nothing of another
 - the same forms imported by name or as a default, including a name exported
   with `export { NAME }`
@@ -103,7 +111,8 @@ object with a written member, and nothing from a member that a later spread may
 replace, from a missing key, from a whole object or function, or from a function
 that returns its argument. A computed read still gives the object literal's
 strings after a member write. The string of a member that is written by name in
-a top-level object is uncertain, and so are the strings of a reassigned object.
+a top-level object is uncertain. So are the strings of a reassigned object or
+function that is top-level, or that a write may or may not replace.
 
 ## Limitations
 

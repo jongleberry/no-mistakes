@@ -103,21 +103,23 @@ impl<'a> Resolver<'_, 'a> {
         facts: &mut StaticExportValues,
     ) {
         for declarator in &variable.declarations {
-            let (BindingPattern::BindingIdentifier(id), Some(init)) =
-                (&declarator.id, &declarator.init)
-            else {
+            let BindingPattern::BindingIdentifier(id) = &declarator.id else {
                 continue;
             };
-            let mut export = self.export_value(init);
-            // A later write can take a value back, and so can one through the
-            // name of an object. Seeing writes needs symbols, so only a value
-            // that gave a string asks.
-            let changeable = variable.kind != VariableDeclarationKind::Const
-                || matches!(
+            let init = declarator.init.as_ref();
+            let mut export =
+                init.map_or_else(StaticExport::default, |init| self.export_value(init));
+            // A later write can add a value or take one back, and so can one
+            // through the name of an object. Seeing writes needs symbols, so a
+            // `const` asks only when its value gave a string.
+            let object_or_name = init.is_some_and(|init| {
+                matches!(
                     unwrap(init),
                     Expression::ObjectExpression(_) | Expression::Identifier(_)
-                );
-            if changeable && !export.is_empty() {
+                )
+            });
+            let rebindable = variable.kind != VariableDeclarationKind::Const;
+            if rebindable || (object_or_name && !export.is_empty()) {
                 self.file.semantic();
                 if let Some(symbol) = id.symbol_id.get() {
                     let writes = self.file.writes(symbol);
@@ -127,7 +129,7 @@ impl<'a> Resolver<'_, 'a> {
                 }
             }
             // `export const A = B` keeps the name of `B`.
-            if !matches!(unwrap(init), Expression::Identifier(_)) {
+            if !init.is_some_and(|init| matches!(unwrap(init), Expression::Identifier(_))) {
                 self.name_results(&mut export, id.span.start);
             }
             facts.insert(&id.name, export);

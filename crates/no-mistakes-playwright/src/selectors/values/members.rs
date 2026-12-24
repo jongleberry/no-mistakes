@@ -1,6 +1,7 @@
 use super::expression::unwrap;
 use super::object::{certain_members, is_written};
 use super::origin::{at_most, distinct};
+use super::sources::{Source, Strings};
 use super::{Access, Resolver, StaticValue};
 use no_mistakes_ts_analysis::playwright_selectors::Certainty;
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
@@ -10,54 +11,71 @@ use oxc_syntax::symbol::SymbolId;
 /// The strings of each member by key, and those of any member.
 type ExportMembers = (FxHashMap<String, Vec<StaticValue>>, Vec<StaticValue>);
 
+impl Strings for ExportMembers {
+    fn add(&mut self, other: Self) {
+        for (name, found) in other.0 {
+            self.0.entry(name).or_default().extend(found);
+        }
+        self.1.extend(other.1);
+    }
+
+    fn uncertain(&mut self) {
+        for values in self.0.values_mut() {
+            at_most(values, Certainty::Partial);
+        }
+        at_most(&mut self.1, Certainty::Partial);
+    }
+}
+
 impl<'a> Resolver<'_, 'a> {
     /// The members of the object behind a name, following `const A = B`. A
     /// written member leaves no named member certain.
     pub(super) fn export_members(&mut self, symbol: SymbolId) -> ExportMembers {
-        let mut members = FxHashMap::<String, Vec<StaticValue>>::default();
-        let mut all = Vec::new();
-        let writes = self.file.writes(symbol);
         let key = (symbol, Access::Members);
-        if writes.replaced() || self.visiting.contains(&key) {
-            return (members, all);
+        if self.visiting.contains(&key) {
+            return ExportMembers::default();
         }
         self.visiting.push(key);
-        let semantic = self.file.semantic();
-        let written = if self.is_module_level(symbol) {
+        let writes = self.file.writes(symbol);
+        let module = self.is_module_level(symbol);
+        let written = if module {
             writes.keys.clone()
         } else {
             FxHashSet::default()
         };
-        for declaration in semantic.scoping().symbol_declarations(symbol) {
-            let Some(init) = self.initializer(declaration, symbol).map(unwrap) else {
-                continue;
-            };
-            let (found, values) = match init {
-                Expression::ObjectExpression(object) => self.literal_members(object, &written),
-                Expression::Identifier(identifier) => identifier
-                    .reference_id
-                    .get()
-                    .and_then(|reference| semantic.scoping().get_reference(reference).symbol_id())
-                    .map_or_else(ExportMembers::default, |next| self.export_members(next)),
-                _ => continue,
-            };
-            for (name, found) in found {
-                members.entry(name).or_default().extend(found);
-            }
-            all.extend(values);
-        }
+        let (mut found, maybe): (ExportMembers, bool) =
+            self.in_order(symbol, |resolver, source| {
+                let expression = match source {
+                    Source::Declared(declaration) => resolver.initializer(declaration, symbol),
+                    Source::Written(value) => value,
+                };
+                expression.map_or_else(ExportMembers::default, |expression| {
+                    resolver.members_of(expression, &written)
+                })
+            });
         self.visiting.pop();
         if writes.member {
-            members.clear();
+            found.0.clear();
         }
-        if !writes.assigned.is_empty() {
-            at_most(&mut all, Certainty::Partial);
-            for values in members.values_mut() {
-                at_most(values, Certainty::Partial);
-            }
+        if maybe || (module && !writes.assigned.is_empty()) {
+            found.uncertain();
         }
-        distinct(&mut all);
-        (members, all)
+        distinct(&mut found.1);
+        found
+    }
+
+    fn members_of(
+        &mut self,
+        expression: &Expression<'a>,
+        written: &FxHashSet<String>,
+    ) -> ExportMembers {
+        match unwrap(expression) {
+            Expression::ObjectExpression(object) => self.literal_members(object, written),
+            Expression::Identifier(identifier) => self
+                .symbol_of(identifier)
+                .map_or_else(ExportMembers::default, |next| self.export_members(next)),
+            _ => ExportMembers::default(),
+        }
     }
 
     /// Reads each property of an object literal once. Each member is kept on

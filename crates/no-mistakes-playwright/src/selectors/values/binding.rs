@@ -1,9 +1,11 @@
 use super::expression::unwrap;
 use super::origin::{at_most, distinct};
+use super::sources::Source;
 use super::{writes, Access, Resolver, StaticValue};
 use no_mistakes_ts_analysis::playwright_selectors::Certainty;
 use oxc_ast::ast::{BindingPattern, Expression};
 use oxc_ast::AstKind;
+use oxc_syntax::node::NodeId;
 use oxc_syntax::symbol::SymbolId;
 
 impl<'a> Resolver<'_, 'a> {
@@ -56,53 +58,71 @@ impl<'a> Resolver<'_, 'a> {
 
     fn local(&mut self, symbol: SymbolId, access: &Access) -> Vec<StaticValue> {
         let writes = self.file.writes(symbol);
-        let module = self.is_module_level(symbol);
-        let rebound = !writes.assigned.is_empty();
-        if matches!(access, Access::Value) {
-            let mut values = self.assigned_values(symbol);
-            // Any code may write a module's name before or after this read.
-            if module && rebound {
-                self.gap = true;
-                at_most(&mut values, Certainty::Partial);
-            }
-            return values;
-        }
         // A written member only hides a read of one named member; any member may
         // still be one of the literal's.
-        if writes.replaced() || (matches!(access, Access::Member(_)) && writes.member) {
+        if matches!(access, Access::Member(_)) && writes.member {
             return self.unread();
         }
-        let semantic = self.file.semantic();
-        let mut values = Vec::new();
-        for declaration in semantic.scoping().symbol_declarations(symbol) {
-            match semantic.nodes().kind(declaration) {
-                AstKind::Function(function) if matches!(access, Access::Call) => {
-                    values.extend(self.returns(function));
-                }
-                _ => match self.initializer(declaration, symbol).map(unwrap) {
-                    // After `MAP.key = x`, `MAP[k]` may no longer give that literal.
-                    Some(Expression::ObjectExpression(object))
-                        if module && matches!(access, Access::Members) =>
-                    {
-                        values.extend(self.any_member(object, &writes.keys));
-                    }
-                    Some(init) => values.extend(self.expression(init, access)),
-                    None => self.gap = true,
-                },
-            }
-        }
-        // The name may hold something else by now.
-        if rebound {
+        let module = self.is_module_level(symbol);
+        let (mut values, maybe) = self.in_order(symbol, |resolver, source| match source {
+            Source::Declared(declaration) => resolver.declared_values(declaration, symbol, access),
+            Source::Written(Some(value)) if writes::is_no_value(value) => Vec::new(),
+            Source::Written(Some(value)) => resolver.source(value, symbol, access),
+            Source::Written(None) => resolver.unread(),
+        });
+        // Any code may write a module's name before or after this read. A
+        // function or an object that a write may have changed is as unsure.
+        let written = module && !writes.assigned.is_empty();
+        if written || (maybe && !matches!(access, Access::Value)) {
             self.gap = true;
             at_most(&mut values, Certainty::Partial);
         }
         values
     }
 
+    fn declared_values(
+        &mut self,
+        declaration: NodeId,
+        symbol: SymbolId,
+        access: &Access,
+    ) -> Vec<StaticValue> {
+        match self.file.semantic().nodes().kind(declaration) {
+            AstKind::Function(function) if matches!(access, Access::Call) => self.returns(function),
+            _ => match self.initializer(declaration, symbol) {
+                Some(init) => self.source(init, symbol, access),
+                None => {
+                    // A parameter, a destructured name or a function takes its
+                    // value from elsewhere. `let name;` has only its writes.
+                    let written = !self.file.writes(symbol).assigned.is_empty();
+                    self.gap |= !(written && matches!(access, Access::Value));
+                    Vec::new()
+                }
+            },
+        }
+    }
+
+    fn source(
+        &mut self,
+        expression: &Expression<'a>,
+        symbol: SymbolId,
+        access: &Access,
+    ) -> Vec<StaticValue> {
+        match unwrap(expression) {
+            // After `MAP.key = x`, `MAP[k]` may no longer give that literal.
+            Expression::ObjectExpression(object)
+                if self.is_module_level(symbol) && matches!(access, Access::Members) =>
+            {
+                let writes = self.file.writes(symbol);
+                self.any_member(object, &writes.keys)
+            }
+            other => self.expression(other, access),
+        }
+    }
+
     /// The initializer of `const name = ...`; a destructured name has none of its own.
     pub(super) fn initializer(
         &self,
-        declaration: oxc_syntax::node::NodeId,
+        declaration: NodeId,
         symbol: SymbolId,
     ) -> Option<&'a Expression<'a>> {
         let AstKind::VariableDeclarator(declarator) =
@@ -116,37 +136,5 @@ impl<'a> Resolver<'_, 'a> {
             }
             _ => None,
         }
-    }
-
-    /// The initializer and every assignment. A write that always runs and is
-    /// not a string leaves the whole binding unknown; a conditional one only
-    /// adds what it may assign.
-    fn assigned_values(&mut self, symbol: SymbolId) -> Vec<StaticValue> {
-        let writes = self.file.writes(symbol);
-        let semantic = self.file.semantic();
-        let mut values = Vec::new();
-        let mut declared = false;
-        for declaration in semantic.scoping().symbol_declarations(symbol) {
-            if let Some(init) = self.initializer(declaration, symbol) {
-                declared = true;
-                values.extend(self.expression(init, &Access::Value));
-            }
-        }
-        // A parameter, a destructured name or a function takes its value from elsewhere.
-        self.gap |= !declared && writes.assigned.is_empty();
-        for write in &writes.assigned {
-            if write.value.is_some_and(writes::is_no_value) {
-                continue;
-            }
-            let assigned = match write.value {
-                Some(value) => self.expression(value, &Access::Value),
-                None => self.unread(),
-            };
-            if assigned.is_empty() && write.always {
-                return Vec::new();
-            }
-            values.extend(assigned);
-        }
-        values
     }
 }

@@ -1,4 +1,4 @@
-use super::leaves::literal_leaves;
+use super::leaves::{literal_leaves, string_of};
 use super::origin::{evaluated, literals};
 use super::{Access, Resolver, StaticValue};
 use oxc_ast::ast::{
@@ -50,12 +50,10 @@ impl<'a> Resolver<'_, 'a> {
     }
 
     fn value(&mut self, expression: &Expression<'a>) -> Vec<StaticValue> {
+        if let Some(text) = string_of(expression) {
+            return vec![StaticValue::plain(text)];
+        }
         match expression {
-            Expression::StringLiteral(literal) => {
-                vec![StaticValue::plain(
-                    crate::ast::js_literal(literal).into_owned(),
-                )]
-            }
             Expression::ConditionalExpression(conditional) => {
                 let mut values = self.expression(&conditional.consequent, &Access::Value);
                 values.extend(self.expression(&conditional.alternate, &Access::Value));
@@ -75,20 +73,14 @@ impl<'a> Resolver<'_, 'a> {
                 &member.object,
                 Access::Member(member.property.name.to_string()),
             ),
-            Expression::ComputedMemberExpression(member) => match unwrap(&member.expression) {
-                Expression::StringLiteral(key) => self.member(
-                    &member.object,
-                    Access::Member(crate::ast::js_literal(key).into_owned()),
-                ),
-                _ => self.any_of(member),
-            },
+            Expression::ComputedMemberExpression(member) => self.computed(member),
             Expression::CallExpression(call) => self.call(call),
             Expression::ChainExpression(chain) => match &chain.expression {
                 ChainElement::StaticMemberExpression(member) => self.member(
                     &member.object,
                     Access::Member(member.property.name.to_string()),
                 ),
-                ChainElement::ComputedMemberExpression(member) => self.any_of(member),
+                ChainElement::ComputedMemberExpression(member) => self.computed(member),
                 ChainElement::CallExpression(call) => self.call(call),
                 _ => self.unread(),
             },
@@ -105,6 +97,14 @@ impl<'a> Resolver<'_, 'a> {
         match unwrap(object) {
             Expression::Identifier(identifier) => self.identifier(identifier, &access),
             _ => self.unread(),
+        }
+    }
+
+    /// `MAP["key"]` is one member, with or without `?.`.
+    fn computed(&mut self, member: &ComputedMemberExpression<'a>) -> Vec<StaticValue> {
+        match string_of(&member.expression) {
+            Some(key) => self.member(&member.object, Access::Member(key)),
+            None => self.any_of(member),
         }
     }
 

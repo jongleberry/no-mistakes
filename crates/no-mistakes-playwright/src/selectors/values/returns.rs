@@ -1,4 +1,5 @@
 use super::expression::unwrap;
+use super::leaves::string_of;
 use super::origin::{at_most, distinct, require_imports};
 use super::{Access, Resolver, StaticValue};
 use no_mistakes_ts_analysis::playwright_selectors::Certainty;
@@ -16,7 +17,8 @@ impl<'a> Resolver<'_, 'a> {
             Expression::ArrowFunctionExpression(arrow) if !arrow.r#async => {
                 if let Some(body) = arrow.body.as_expression() {
                     return self.called(&arrow.params, |resolver| {
-                        (resolver.expression(body, &Access::Value), is_plain(body))
+                        let values = resolver.expression(body, &Access::Value);
+                        (values, resolver.is_one_string(body))
                     });
                 }
                 match &arrow.body {
@@ -82,19 +84,29 @@ impl<'a> Resolver<'_, 'a> {
             Some(Statement::ReturnStatement(last)) => last.argument.as_ref(),
             _ => None,
         };
-        let plain = returns.count == 1 && last.is_some_and(is_plain);
-        (returns.values, plain)
+        let Returns { values, count, .. } = returns;
+        let plain = count == 1 && last.is_some_and(|last| self.is_one_string(last));
+        (values, plain)
     }
-}
 
-/// Whether nothing in the expression chooses between a string and no string.
-fn is_plain(expression: &Expression<'_>) -> bool {
-    matches!(
-        unwrap(expression),
-        Expression::StringLiteral(_)
-            | Expression::StaticMemberExpression(_)
-            | Expression::CallExpression(_)
-    )
+    /// Whether nothing in the expression chooses between a string and no
+    /// string. A name does, unless it is a constant of this file set to one.
+    fn is_one_string(&self, expression: &Expression<'a>) -> bool {
+        match unwrap(expression) {
+            Expression::StaticMemberExpression(_) | Expression::CallExpression(_) => true,
+            Expression::Identifier(identifier) => {
+                self.symbol_of(identifier).is_some_and(|symbol| {
+                    let semantic = self.file.semantic();
+                    let declaration = semantic.scoping().symbol_declaration(symbol);
+                    self.file.writes(symbol).assigned.is_empty()
+                        && self
+                            .initializer(declaration, symbol)
+                            .is_some_and(|init| string_of(init).is_some())
+                })
+            }
+            other => string_of(other).is_some(),
+        }
+    }
 }
 
 struct Returns<'v, 'r, 'a> {

@@ -20,6 +20,11 @@ fn a_plan_keeps_the_spec_of_every_id_an_element_may_get() {
         ("current", Some("tests/e2e/current.spec.ts")),
         ("tab", Some("tests/e2e/tab.spec.ts")),
         ("early", Some("tests/e2e/early.spec.ts")),
+        ("late", Some("tests/e2e/late.spec.ts")),
+        ("own", Some("tests/e2e/own.spec.ts")),
+        ("getter", Some("tests/e2e/getter.spec.ts")),
+        // Not `replaced.spec.ts`, which reads the string that is written over.
+        ("drafted", Some("tests/e2e/drafted.spec.ts")),
         // Its element never gets either string that the spec reads.
         ("plain", None),
     ] {

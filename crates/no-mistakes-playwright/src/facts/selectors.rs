@@ -37,7 +37,8 @@ pub struct AppSelector {
     pub recovered: bool,
     /// Set when the value is one of several results of a helper or a map.
     pub origin: Option<no_mistakes_ts_analysis::playwright_selectors::Origin>,
-    /// Test plans use every value. A rule reports only a sure one as a finding.
+    /// Test plans use every value. Coverage reports only a sure one as an ordinary
+    /// finding; the unique rules also report two uses of one readable evaluation.
     pub certainty: Certainty,
 }
 

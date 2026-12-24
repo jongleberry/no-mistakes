@@ -3,6 +3,7 @@
 
 use super::expression::unwrap;
 use super::imports::PENDING_PREFIX;
+use super::leaves::string_of;
 use super::{Resolver, StaticValue};
 use no_mistakes_ts_analysis::playwright_selectors::{Certainty, Origin};
 use no_mistakes_ts_facts::fx::FxHashMap;
@@ -138,8 +139,10 @@ pub(super) fn literals(call: &CallExpression<'_>) -> Option<String> {
 }
 
 fn literal(argument: &Argument<'_>) -> Option<String> {
+    if let Some(text) = argument.as_expression().and_then(string_of) {
+        return Some(format!("{text:?}"));
+    }
     Some(match argument {
-        Argument::StringLiteral(literal) => format!("{:?}", literal.value),
         Argument::NumericLiteral(literal) => literal.value.to_string(),
         Argument::BooleanLiteral(literal) => literal.value.to_string(),
         Argument::NullLiteral(_) => "null".to_string(),

@@ -11,6 +11,7 @@ mod members;
 mod object;
 mod origin;
 mod returns;
+mod sources;
 mod writes;
 
 #[cfg(test)]

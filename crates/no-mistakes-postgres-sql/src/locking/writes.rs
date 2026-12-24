@@ -6,8 +6,9 @@ use crate::erased_visit::VisitErased;
 use sqlparser::ast::{Expr, Query, Statement, Visitor};
 use std::ops::ControlFlow;
 
-/// Records every locking query of a write, wherever the write holds it: `WHERE`, `FROM`,
-/// `USING`, `SET`, `RETURNING` or the source of an `INSERT`.
+/// Records the locking queries of a write, wherever the write holds them: `WHERE`, `FROM`,
+/// `USING`, `SET`, `RETURNING` or the source of an `INSERT`. A locking query inside `EXISTS`
+/// is not recorded; it marks the output unresolved instead.
 pub(super) fn collect_from_write(
     statement: &Statement,
     out: &mut impl LockOutput,

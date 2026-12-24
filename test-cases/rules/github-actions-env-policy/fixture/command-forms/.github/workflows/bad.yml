@@ -22,3 +22,9 @@ jobs:
       - name: subshell-body
         run: |
           run_it() (echo "$USED")
+  package-preload:
+    runs-on: ubuntu-latest
+    env:
+      UNREAD_TOKEN: one
+    steps:
+      - run: node -r dotenv/config.js scripts/run.mjs

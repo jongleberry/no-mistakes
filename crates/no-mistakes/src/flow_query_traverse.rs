@@ -100,6 +100,7 @@ fn flow_node(node: &NodeId, root: &Path, depth: usize) -> FlowNode {
             symbol: None,
             module: None,
             queue_file: None,
+            queue_name: None,
             job: None,
             workflow_file: None,
             step: None,
@@ -114,6 +115,7 @@ fn flow_node(node: &NodeId, root: &Path, depth: usize) -> FlowNode {
             symbol: Some(symbol.to_string()),
             module: None,
             queue_file: None,
+            queue_name: None,
             job: None,
             workflow_file: None,
             step: None,
@@ -128,26 +130,18 @@ fn flow_node(node: &NodeId, root: &Path, depth: usize) -> FlowNode {
             symbol: None,
             module: Some(module.to_string()),
             queue_file: None,
+            queue_name: None,
             job: None,
             workflow_file: None,
             step: None,
             router_file: None,
             procedure: None,
         },
-        NodeId::QueueJob { queue_file, job } => FlowNode {
-            id,
-            kind: "queue-job",
-            depth,
-            file: None,
-            symbol: None,
-            module: None,
-            queue_file: Some(relative(root, queue_file)),
-            job: Some(job.to_string()),
-            workflow_file: None,
-            step: None,
-            router_file: None,
-            procedure: None,
-        },
+        NodeId::QueueJob {
+            queue_file,
+            job,
+            queue,
+        } => queue_job_flow_node(id, depth, root, queue_file, queue.as_deref(), job),
         NodeId::WorkflowJob { workflow_file, job } => FlowNode {
             id,
             kind: "workflow-job",
@@ -156,6 +150,7 @@ fn flow_node(node: &NodeId, root: &Path, depth: usize) -> FlowNode {
             symbol: None,
             module: None,
             queue_file: None,
+            queue_name: None,
             job: Some(job.to_string()),
             workflow_file: Some(relative(root, workflow_file)),
             step: None,
@@ -174,6 +169,7 @@ fn flow_node(node: &NodeId, root: &Path, depth: usize) -> FlowNode {
             symbol: None,
             module: None,
             queue_file: None,
+            queue_name: None,
             job: Some(job.to_string()),
             workflow_file: Some(relative(root, workflow_file)),
             step: Some(*step),
@@ -187,6 +183,7 @@ fn flow_node(node: &NodeId, root: &Path, depth: usize) -> FlowNode {
     }
 }
 
+include!("flow_query_traverse_queue.rs");
 include!("flow_query_traverse_trpc.rs");
 
 fn node_key(node: &NodeId, root: &Path) -> String {

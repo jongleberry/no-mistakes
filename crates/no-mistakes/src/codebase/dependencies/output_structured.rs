@@ -1,82 +1,6 @@
 use serde::Serialize;
 
-#[derive(Serialize)]
-#[serde(untagged)]
-enum OutputNode {
-    File(OutputFile),
-    Symbol(OutputSymbol),
-    QueueJob(OutputQueueJob),
-    WorkflowJob(OutputWorkflowJob),
-    WorkflowStep(OutputWorkflowStep),
-    TrpcProcedure(OutputTrpcProcedure),
-    Module(OutputModule),
-}
-
-#[derive(Serialize)]
-struct OutputFile {
-    path: String,
-    depth: usize,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    via: Vec<&'static str>,
-}
-
-#[derive(Serialize)]
-struct OutputSymbol {
-    file: String,
-    symbol: String,
-    depth: usize,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    via: Vec<&'static str>,
-}
-
-#[derive(Serialize)]
-struct OutputQueueJob {
-    #[serde(rename = "queueFile")]
-    queue_file: String,
-    job: String,
-    depth: usize,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    via: Vec<&'static str>,
-}
-
-#[derive(Serialize)]
-struct OutputModule {
-    module: String,
-    depth: usize,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    via: Vec<&'static str>,
-}
-
-#[derive(Serialize)]
-struct OutputWorkflowJob {
-    #[serde(rename = "workflowFile")]
-    workflow_file: String,
-    job: String,
-    depth: usize,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    via: Vec<&'static str>,
-}
-
-#[derive(Serialize)]
-struct OutputWorkflowStep {
-    #[serde(rename = "workflowFile")]
-    workflow_file: String,
-    job: String,
-    step: usize,
-    depth: usize,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    via: Vec<&'static str>,
-}
-
-#[derive(Serialize)]
-struct OutputTrpcProcedure {
-    #[serde(rename = "routerFile")]
-    router_file: String,
-    procedure: String,
-    depth: usize,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    via: Vec<&'static str>,
-}
+include!("output_structured_nodes.rs");
 
 #[derive(Serialize)]
 struct Output {
@@ -133,12 +57,17 @@ fn build_output(roots: &[String], entries: &[NodeEntry], root_dir: &Path) -> Out
                             via,
                         })
                     }
-                    NodeId::QueueJob { queue_file, job } => {
+                    NodeId::QueueJob {
+                        queue_file,
+                        job,
+                        queue,
+                    } => {
                         let rel = queue_file
                             .strip_prefix(root_dir)
                             .unwrap_or(queue_file.as_ref());
                         OutputNode::QueueJob(OutputQueueJob {
                             queue_file: rel.display().to_string(),
+                            queue_name: queue.as_deref().map(str::to_string),
                             job: job.to_string(),
                             depth: entry.depth,
                             via,

@@ -305,13 +305,72 @@ fn a_producer_reaches_the_processors_of_its_own_queue() {
 }
 
 #[test]
-fn two_queues_that_both_add_a_job_share_it() {
-    for producer in ["cleanup.ts", "sms-cleanup.ts"] {
+fn two_queues_that_both_add_a_job_get_a_job_each() {
+    for (producer, module) in [("cleanup.ts", "email"), ("sms-cleanup.ts", "sms")] {
         assert_eq!(
             reached_processors("shared-job-both-queues", producer),
-            ["email", "sms"],
+            [module],
             "{producer}"
         );
+    }
+    let root = fixture("queue-worker-processors").with_file_name("shared-job-both-queues");
+    let root = root.to_str().unwrap();
+    assert!(run(&["check", "--root", root]).status.success());
+    // The same rule, from the root that does add to the SMS queue.
+    let config = format!("{root}/really-reached.yml");
+    let output = run(&["check", "--root", root, "--config", &config]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(stdout(&output).contains("sms/processors.ts"));
+}
+
+#[test]
+fn a_job_that_two_queues_share_names_its_queue() {
+    let root = fixture("queue-worker-processors").with_file_name("shared-job-both-queues");
+    let root = root.to_str().unwrap();
+    let report = |args: &[&str]| {
+        let output = run(&[args, &["--root", root]].concat());
+        assert!(output.status.success(), "{args:?}");
+        stdout(&output)
+    };
+    let pretty = |args: &[&str]| {
+        let value: serde_json::Value = serde_json::from_str(&report(args)).unwrap();
+        serde_json::to_string_pretty(&value).unwrap()
+    };
+    let dependencies = ["dependencies", "cleanup.ts", "--format"];
+    let outputs = [
+        pretty(&[&dependencies[..], &["json"]].concat()),
+        report(&[&dependencies[..], &["paths"]].concat()),
+        pretty(&["dependents", "queues.ts#cleanup", "--format", "json"]),
+    ];
+    insta::assert_snapshot!("shared_queue_job_graph", outputs.join("\n"));
+
+    for (job, producers) in [
+        ("cleanup", "cleanup.ts\nsms-cleanup.ts\n"),
+        ("emails:cleanup", "cleanup.ts\n"),
+        ("sms:cleanup", "sms-cleanup.ts\n"),
+    ] {
+        let target = format!("queues.ts#{job}");
+        let found = report(&["dependents", &target, "--symbols", "--format", "paths"]);
+        assert_eq!(found, producers, "{job}");
+    }
+}
+
+#[test]
+fn an_unclear_import_reaches_the_job_of_each_queue() {
+    let root = fixture("queue-worker-processors").with_file_name("shared-job-imports");
+    for (producer, queues) in [
+        ("chosen.ts", &[Some("emails"), Some("sms")][..]),
+        ("reassigned.ts", &[Some("emails"), Some("sms")]),
+        // Only one queue adds this job, so its node stays without a queue.
+        ("renamed.ts", &[None]),
+    ] {
+        let root = root.to_str().unwrap();
+        let output = run(&["dependencies", producer, "--root", root, "--format", "json"]);
+        let report = json(&output);
+        let files = report["files"].as_array().unwrap();
+        let jobs = files.iter().filter(|file| file["job"].is_string());
+        let found: Vec<_> = jobs.map(|job| job["queueName"].as_str()).collect();
+        assert_eq!(found, queues, "{producer}");
     }
 }
 

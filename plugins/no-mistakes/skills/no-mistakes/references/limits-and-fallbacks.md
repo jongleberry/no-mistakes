@@ -248,9 +248,9 @@ Not read: a receiver that is not a plain name (`this.queue.add()`,
 `flatMap` or `push`, a callback passed by name, and a queue or job name that is
 not a string literal or, for a queue, a top-level `const` string.
 
-A dashboard queue job is a definition file and a job name. Two queues of one
-file that both add and handle a job of the same name share it, so dependents of
-either processor include the producers of both.
+An enqueue through an import that does not show which queue of a definition file
+it is, such as a `let` or a wrapped queue, counts for every queue of that file,
+so it can reach processors that it never runs.
 
 Text-based Playwright selector edges are approximate. Prefer exact configured
 test ID attributes and literal locator values for strong route/component

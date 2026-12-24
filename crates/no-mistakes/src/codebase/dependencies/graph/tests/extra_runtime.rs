@@ -85,7 +85,7 @@ fn queue_edges_use_precomputed_shared_facts() {
                 matches!(
                     (node, kind),
                     (
-                        NodeId::QueueJob { queue_file, job },
+                        NodeId::QueueJob { queue_file, job, queue: None },
                         EdgeKind::QueueEnqueue
                     ) if queue_file.as_ref() == emails.as_path() && job.as_ref() == "sendWelcomeEmail"
                 )

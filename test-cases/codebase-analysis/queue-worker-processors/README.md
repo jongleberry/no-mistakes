@@ -16,8 +16,9 @@ Two queues of one file whose processors export jobs of the same names:
 
 - `shared-job-name/`: only the emails queue adds the job, so its producer must
   not reach the SMS processors.
-- `shared-job-both-queues/` shows a limit: both queues add the job. A job is
-  known by its definition file and name, so they share one job.
+- `shared-job-both-queues/`: both queues add the job, so each job node names its
+  queue and a producer reaches only its own. `really-reached.yml` is the twin of
+  the passing check: its root does add to the SMS queue.
 - `shared-job-imports/`: `renamed.ts` and `default.ts` import one queue under
   another name. `reassigned.ts` and `chosen.ts` import a name that can hold
   either queue, so they must reach both.

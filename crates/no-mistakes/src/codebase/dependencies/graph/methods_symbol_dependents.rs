@@ -24,7 +24,9 @@ impl DepGraph {
         let mut direct = self.symbol_importers(file, symbol, allowed, symbol_index, excluded);
         let reverse = self.traversal_edges().reverse();
         let queue_job = NodeId::queue_job(file, symbol);
-        if reverse.contains_key(&queue_job) {
+        let mut queue_jobs = self.named_queue_jobs(file, symbol);
+        queue_jobs.extend(reverse.contains_key(&queue_job).then_some(queue_job));
+        for queue_job in queue_jobs {
             direct.users.insert(queue_job, vec![EdgeKind::Import]);
         }
         direct.barrels.retain(|node, _| !direct.users.contains_key(node));

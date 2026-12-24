@@ -370,10 +370,13 @@ not miss a producer because of the syntax around it. A local name that hides an
 imported queue gives no edge.
 
 A file can define several queues. A job is matched by its queue, so a producer
-of one queue does not reach the processors of another. The job node is only a
-definition file and a job name, so two queues of one file share it when both add
-and handle a job of the same name. A wrong edge there costs a test run; a
-missing one could skip a test.
+of one queue does not reach the processors of another. A job node is a
+definition file and a job name. When two queues of one file both add and handle
+a job of the same name, each gets its own node, which also names the queue,
+because one node for two different jobs would join their producers and
+processors. An import that does not show which queue it is counts for every
+queue of the file: a wrong edge costs a test run, and a missing one could skip a
+test.
 
 Static tRPC routers and client calls produce virtual procedure nodes:
 

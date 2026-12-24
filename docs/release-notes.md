@@ -72,24 +72,29 @@ When you upgrade: fix the reported finding, or suppress it with a reason. The
 [saved example](../crates/no-mistakes/fixtures/ts-resolver/load-tsconfig-expands-config-dir-in-base-url)
 has such a shared config.
 
-### Queues of one definition file can fail `forbidden-dependencies`
+### Queue edges cover every queue of a definition file
 
 The queue dependency graph now records every queue that a definition file
-creates, where it recorded only the first. A job is still known by its
-definition file and name. So when two queues of one file both add and handle a
-job of the same name, a producer of one now reaches the processors of both.
+creates, where it recorded only the first.
 [Forbidden dependencies](rules/forbidden-dependencies.md) follows queue edges
-when `relationships` is omitted, so `check` can exit 1 for a module that the
-producer never runs. In the
-[saved example](../test-cases/codebase-analysis/queue-worker-processors/shared-job-both-queues),
-a job added to the emails queue now reaches the SMS processors, because another
-file adds a job of that name to the SMS queue. Define the two queues in separate
-files, give the jobs different names, or set `relationships` on the rule to a
+when `relationships` is omitted, so `check` can exit 1 where it exited 0. It now
+reports real dependencies that used to be missed: through the later queues of a
+file, through `addBulk(ids.map(...))`, and through a second processors module
+in one worker file.
+
+It can also report a module that the producer never runs. An import that does
+not show which queue it is, such as a `let` or a wrapped queue, counts for every
+queue of its file. Import a `const` queue that the definition file exports,
+define the queues in separate files, or set `relationships` on the rule to a
 list without `queue`, such as `[import]`.
 
-The same change can report real dependencies that used to be missed: through
-the later queues of a file, through `addBulk(ids.map(...))`, and through a
-second processors module in one worker file.
+The id of a job node changes in one case: two queues of one file both add and
+handle a job of the same name. Each queue then has its own job node. Its id
+names the queue, as in `queues.ts#emails:cleanup`, and its JSON entry in
+`dependencies`, `dependents`, `related` and `flow` gains `queueName`. The root
+`queues.ts#cleanup` still finds both. All other job nodes are unchanged. The
+[saved example](../test-cases/codebase-analysis/queue-worker-processors/shared-job-both-queues)
+shows the case.
 
 ### Stale SQL helper allowances can change the check exit code
 

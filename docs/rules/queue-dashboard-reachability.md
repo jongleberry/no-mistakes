@@ -12,7 +12,7 @@ Queue facts are extracted only when `queuePattern`, `factorySpecifier`, and `fac
 
 A queue definition counts for each call of `factoryFunction` from `factorySpecifier` with a readable queue name in a file matching `queuePattern`, so one file can define several queues. An enqueue counts when a job with a string-literal name is added to an import from that file, one at a time with `add` or in bulk with `addBulk`, including a list built with `map`. A worker counts when `new Worker("queue-name", ...)` uses a defined name. It is linked to the processors modules its handler uses, among the namespace imports whose last path segment starts with `processors`, and to all of them when the handler does not show which, because a wrong edge costs less than a missing one. A job becomes edges only when it has both an enqueue and a worker. An enqueue with no worker, a worker with no enqueue, or a dynamic job or queue name produces no dashboard edge.
 
-An enqueue and a worker are matched when they use the same queue. When an import does not show which queue of a file it is, it counts for all of them. The job itself is a definition file and a job name. So when two queues of one file both add and handle a job of the same name, they share it, and a producer of either reaches the processors of both. Keep such queues in separate definition files.
+An enqueue and a worker are matched when they use the same queue. When an import does not show which queue of a file it is, it counts for all of them. A job is a definition file and a job name. When two queues of one file both add and handle a job of the same name, they are two jobs that also name their queue, so a producer reaches only the processors of its own queue.
 
 ## Valid example
 

@@ -14,31 +14,36 @@ struct WorkerSite {
     jobs: Vec<String>,
 }
 
+/// The files that add each job of each queue.
+type EnqueueIndex<'s> = HashMap<(&'s QueueId, &'s str), Vec<&'s Path>>;
+
 /// The edges of each job that has both an enqueue and a worker on one queue.
-///
-/// The job node does not name its queue. So two queues of one file still share
-/// a node when both have an enqueue and a worker for a job of the same name.
 fn matched_queue_relationships(
     enqueue_sites: &[EnqueueSite],
     worker_sites: &[WorkerSite],
     interner: &PathInterner,
 ) -> Vec<DashboardQueueRelationship> {
-    let mut enqueue_index: HashMap<(&QueueId, &str), Vec<&Path>> = HashMap::new();
+    let mut enqueue_index = EnqueueIndex::new();
     for site in enqueue_sites {
         enqueue_index
             .entry((&site.queue, &site.job))
             .or_default()
             .push(&site.file);
     }
+    let shared = jobs_of_several_queues(&enqueue_index, worker_sites);
 
     let mut relationships = Vec::new();
     for worker in worker_sites {
+        let (queue_file, queue) = &worker.queue;
         for job in &worker.jobs {
             let Some(enqueue_files) = enqueue_index.get(&(&worker.queue, job.as_str())) else {
                 continue;
             };
 
-            let queue_job = NodeId::queue_job_in(interner, worker.queue.0.clone(), job.clone());
+            let mut queue_job = NodeId::queue_job_in(interner, queue_file, job);
+            if shared.contains(&(queue_file.as_path(), job.as_str())) {
+                queue_job = queue_job.on_queue(interner, queue);
+            }
 
             // Enqueue site → QueueJob.
             for enqueue_file in enqueue_files {
@@ -65,4 +70,27 @@ fn matched_queue_relationships(
         }
     }
     relationships
+}
+
+/// The definition files and job names for which two or more queues each have an
+/// enqueue and a worker. Decided over all sites, so that no order matters.
+fn jobs_of_several_queues<'s>(
+    enqueue_index: &EnqueueIndex<'s>,
+    worker_sites: &'s [WorkerSite],
+) -> HashSet<(&'s Path, &'s str)> {
+    let mut first_queue: HashMap<(&Path, &str), &str> = HashMap::new();
+    let mut shared = HashSet::new();
+    for worker in worker_sites {
+        let (queue_file, queue) = &worker.queue;
+        for job in &worker.jobs {
+            if !enqueue_index.contains_key(&(&worker.queue, job.as_str())) {
+                continue;
+            }
+            let key = (queue_file.as_path(), job.as_str());
+            if *first_queue.entry(key).or_insert(queue) != queue {
+                shared.insert(key);
+            }
+        }
+    }
+    shared
 }

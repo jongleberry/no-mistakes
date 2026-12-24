@@ -22,6 +22,20 @@ their source provenance. This includes `const e = process.env; e.SCHEMA` and
 chooses between two literal schemas stays finite; reading env only in that
 condition is not an unbounded value branch.
 
+A request or options value keeps its source when it is copied into a local first,
+so moving it out of the SQL text does not hide it:
+
+```ts
+const column = options.sort;
+query(`SELECT id FROM users ORDER BY ${column}`);
+```
+
+The same copy stays quiet when the code or the declared type closes what it can
+hold: a membership check, or a member declared as a number or a union of string
+literals. A local that falls back to a default is closed only when every value it
+ever holds is. A value outside an identifier position, such as a `LIMIT`, is a
+bind value when it comes from a parameter or a literal.
+
 Destructured query rows and `for (const row of result.rows)` are checked when
 their source resolves to a configured SQL executor. This includes array
 destructuring such as `const [first] = result.rows` followed by `const { schema

@@ -83,19 +83,9 @@ fn membership<'a>(expr: &'a Expression<'a>) -> Option<&'a oxc_ast::ast::CallExpr
     if some_subject(call).is_some() {
         return Some(call);
     }
-    let mut argument = call.arguments[0].as_expression()?;
-    while let Expression::ParenthesizedExpression(parenthesized) = argument {
-        argument = &parenthesized.expression;
-    }
-    if matches!(
-        argument,
-        Expression::TSAsExpression(_)
-            | Expression::TSTypeAssertion(_)
-            | Expression::TSSatisfiesExpression(_)
-    ) {
-        return None;
-    }
-    expression(argument)?;
+    // A cast around the tested value changes its type, not the value that the
+    // test reads, so `expression` looks through it.
+    expression(call.arguments[0].as_expression()?)?;
     let Expression::StaticMemberExpression(member) =
         crate::syntax_helpers::unwrap_ts_wrappers(&call.callee)
     else {

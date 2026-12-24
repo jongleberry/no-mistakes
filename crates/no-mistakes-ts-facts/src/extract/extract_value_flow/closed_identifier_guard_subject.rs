@@ -112,12 +112,14 @@ impl ImportCollector {
             });
         }
         self.value_flow.parameters.iter().find_map(|parameter| {
-            (parameter.scope == scope && parameter.name == name && parameter.projection.is_empty())
-                .then_some(GuardSubject::Parameter {
+            // A destructured parameter is checked by its own name, as any other.
+            (parameter.scope == scope && parameter.name == name).then_some(
+                GuardSubject::Parameter {
                     scope,
                     owner: parameter.owner,
                     index: parameter.index,
-                })
+                },
+            )
         })
     }
 }

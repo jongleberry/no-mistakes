@@ -2,6 +2,7 @@ use super::{
     BindingPattern, Expression, IdentifierAssignment, IdentifierInitializer, ImportCollector,
     ValueExpression,
 };
+use crate::extract::TextOrigin;
 use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, VariableDeclarator};
 
 impl ImportCollector {
@@ -30,6 +31,7 @@ impl ImportCollector {
                 })
         };
         let owner = self.current_function_id();
+        let origin = declarator.init.as_ref().and_then(assigned_origin);
         self.identifier_initializers
             .entry(scope)
             .or_default()
@@ -39,6 +41,7 @@ impl ImportCollector {
                     declared_at: declarator.span.start,
                     owner,
                     value,
+                    origin,
                 },
             );
     }
@@ -64,6 +67,7 @@ impl ImportCollector {
                 && !self.receiver_write_is_conditional
                 && self.replacement_region.is_none(),
             value: self.identifier_assignment_expression(&assignment.right),
+            origin: assigned_origin(&assignment.right),
             initial: None,
         }))
     }
@@ -150,6 +154,33 @@ impl ImportCollector {
             write.assigned = Some(value);
         }
     }
+}
+
+/// The literal parts of an assigned value, in the order that
+/// `identifier_assignment_expression` keeps them.
+fn assigned_origin(expression: &Expression<'_>) -> Option<TextOrigin> {
+    let expression = crate::syntax_helpers::unwrap_ts_wrappers(expression);
+    if super::super::templates::literal_argument(expression) {
+        return Some(TextOrigin {
+            literal: true,
+            ..Default::default()
+        });
+    }
+    let operands: Vec<&Expression<'_>> = match expression {
+        Expression::TemplateLiteral(template) => template.expressions.iter().collect(),
+        Expression::BinaryExpression(binary) => vec![&binary.left, &binary.right],
+        Expression::ConditionalExpression(value) => vec![&value.consequent, &value.alternate],
+        Expression::LogicalExpression(value) => vec![&value.left, &value.right],
+        Expression::SequenceExpression(value) => {
+            return value.expressions.last().and_then(assigned_origin)
+        }
+        _ => return None,
+    };
+    let parts: Vec<_> = operands.into_iter().map(assigned_origin).collect();
+    parts.iter().any(Option::is_some).then_some(TextOrigin {
+        parts,
+        ..Default::default()
+    })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

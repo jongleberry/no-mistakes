@@ -30,7 +30,15 @@ fn postgres_identifier_issue_8771_check_json_snapshot() {
     ]
     .into_iter()
     .map(|line| ("reported.ts", line))
-    .chain([("shadowed.ts", 7)])
+    .chain(
+        [
+            14, 22, 30, 37, 46, 52, 57, 62, 69, 75, 81, 90, 97, 105, 114, 121, 129, 143, 149, 154,
+            160, 167, 177, 186, 196, 204, 213, 222, 228, 237, 244, 253, 260, 269, 276, 287, 294,
+            312, 326, 335,
+        ]
+        .map(|line| ("reported-members.ts", line)),
+    )
+    .chain([("shadowed.ts", 7), ("shadowed-members.ts", 7)])
     .collect();
     assert_eq!(actual, expected);
     assert_eq!(findings.len(), actual.len());

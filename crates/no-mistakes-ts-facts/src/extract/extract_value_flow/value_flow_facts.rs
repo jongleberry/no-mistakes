@@ -165,7 +165,7 @@ pub struct ValueFlowFacts {
     pub possible_receiver_mutations: Option<std::sync::Arc<ValueReceiverMutations>>,
     pub replacements: Option<std::sync::Arc<replacements::ValueReplacementFacts>>,
     pub bindings: Vec<ValueBinding>,
-    pub identifier_locals: Vec<ValueBinding>,
+    pub identifiers: closed_identifiers::IdentifierRuleFacts,
     /// Static CommonJS locals projected only into the canonical call index.
     pub commonjs_imported_bindings: Vec<ImportedBinding>,
     /// Iterable provenance for const loop bindings, never ordinary runtime values.
@@ -196,6 +196,5 @@ pub struct ValueFlowFacts {
     pub metadata_row_helpers: Vec<closed_identifiers::RowHelper>,
     pub finite_identifier_guards: Vec<closed_identifiers::FiniteIdentifierGuard>,
     pub identifier_writes: Vec<closed_identifiers::IdentifierWrite>,
-    pub loops: Vec<(u32, u32)>, // Spans of loop statements.
     pub generated_identifier_returns: Vec<closed_identifiers::GeneratedIdentifierReturn>,
 }

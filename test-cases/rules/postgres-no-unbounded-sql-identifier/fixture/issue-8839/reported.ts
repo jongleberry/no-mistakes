@@ -79,7 +79,7 @@ export function letObject(options: { sort: string }) {
 
 const COLUMNS = ['name', 'created_at'];
 
-export function unionTypedMember(options: { sort: 'name' | 'created_at' }) {
+export function widenedUnionMember(options: { sort: 'name' | string }) {
   const column = options.sort;
   return query(`SELECT id FROM users ORDER BY ${column}`);
 }
@@ -91,5 +91,121 @@ export function innerCheckedOuterUsed(options: { sort: string }, flag: boolean) 
     if (!COLUMNS.includes(column)) throw new Error('bad column');
     console.log(column);
   }
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+// A value outside an identifier position is a bind value only when every part
+// of it is a literal or comes from a plain parameter.
+const USERS = 'users';
+
+export function envLimit() {
+  const limit = process.env.LIMIT;
+  return query(`SELECT id FROM ${USERS} LIMIT ${limit}`);
+}
+
+export function envFallbackLimit(options: { limit?: string }) {
+  const limit = options.limit ?? process.env.LIMIT;
+  return query(`SELECT id FROM ${USERS} LIMIT ${limit}`);
+}
+
+export function rewrittenEnvLimit(options: { limit: string }) {
+  let limit = options.limit;
+  if (!limit) limit = process.env.LIMIT;
+  return query(`SELECT id FROM ${USERS} LIMIT ${limit}`);
+}
+
+export function loadedLimit() {
+  const limit = loadLimit();
+  return query(`SELECT id FROM ${USERS} LIMIT ${limit}`);
+}
+
+// A callback over an open collection gets open elements.
+export function openElements(tables: { name: string }[]) {
+  return tables.map((table) => {
+    const name = table.name;
+    return query(`SELECT count(*) FROM ${name}`);
+  });
+}
+
+export function openMemberElements(options: { tables: { name: string }[] }) {
+  options.tables.forEach((table) => {
+    const { name } = table;
+    query(`SELECT count(*) FROM ${name}`);
+  });
+}
+
+export function route(app: any) {
+  app.get('/users', (req: any) => {
+    const sort = req.query.sort;
+    return query(`SELECT id FROM users ORDER BY ${sort}`);
+  });
+}
+
+// A member type that does not close the value.
+interface Open {
+  sort: string;
+}
+interface Twice {
+  sort: 'name';
+}
+interface Twice {
+  other: number;
+}
+interface Base {
+  sort: 'name';
+}
+interface Inherited extends Base {
+  other: number;
+}
+interface Generic<T> {
+  sort: T;
+}
+
+export function openInterfaceMember(options: Open) {
+  const column = options.sort;
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+export function twiceDeclaredMember(options: Twice) {
+  const column = options.sort;
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+export function inheritedMember(options: Inherited) {
+  const column = options.sort;
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+export function genericMember(options: Generic<string>) {
+  const column = options.sort;
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+export function writtenTypedMember(options: { sort: 'name' }, input: string) {
+  options.sort = input;
+  const column = options.sort;
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+// A destructured parameter is proven only by a check of it that still holds.
+export function checkedOtherName({ sort, other }: { sort: string; other: string }) {
+  if (!COLUMNS.includes(other)) throw new Error('bad column');
+  return query(`SELECT id FROM users ORDER BY ${sort}`);
+}
+
+export function checkedAfterUse({ sort }: { sort: string }) {
+  query(`SELECT id FROM users ORDER BY ${sort}`);
+  if (!COLUMNS.includes(sort)) throw new Error('bad column');
+}
+
+export function writtenAfterPatternCheck({ sort }: { sort: string }, input: string) {
+  if (!COLUMNS.includes(sort)) throw new Error('bad column');
+  sort = input;
+  return query(`SELECT id FROM users ORDER BY ${sort}`);
+}
+
+// Without `as const` the elements of a list are any string.
+export function widenedElementMember(options: { sort: (typeof COLUMNS)[number] }) {
+  const column = options.sort;
   return query(`SELECT id FROM users ORDER BY ${column}`);
 }

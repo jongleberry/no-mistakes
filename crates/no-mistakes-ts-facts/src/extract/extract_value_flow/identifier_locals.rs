@@ -15,16 +15,17 @@ impl ImportCollector {
         kind: VariableDeclarationKind,
         declarator: &VariableDeclarator<'_>,
     ) {
+        if !self.collect_value_flow {
+            return;
+        }
+        self.note_default_origins(&declarator.id, declarator.span.start);
         let rebindable = kind == VariableDeclarationKind::Let;
         let Some(init) = &declarator.init else {
             return;
         };
         // A `const` already has a binding unless `||` made its value opaque.
         // `var` can redeclare a parameter, so it keeps the ordinary binding.
-        if !self.collect_value_flow
-            || kind == VariableDeclarationKind::Var
-            || !rebindable && !logical_or(init)
-        {
+        if kind == VariableDeclarationKind::Var || !rebindable && !logical_or(init) {
             return;
         }
         let reachable = self
@@ -66,7 +67,7 @@ impl ImportCollector {
                 let scope = self
                     .callee_binding_scope(&name)
                     .unwrap_or(self.current_lexical_scope_id());
-                self.value_flow.identifier_locals.push(ValueBinding {
+                self.value_flow.identifiers.locals.push(ValueBinding {
                     immutable,
                     owner: self.current_function_id(),
                     name,
@@ -102,7 +103,7 @@ impl ImportCollector {
 
     /// Runs after the walk, when every write is known.
     pub(in crate::extract) fn finish_identifier_locals(&mut self) {
-        let mut locals = std::mem::take(&mut self.value_flow.identifier_locals);
+        let mut locals = std::mem::take(&mut self.value_flow.identifiers.locals);
         // The first write offset of each name, and whether it has another.
         // A declaration records one write at its own offset.
         let mut writes = fx_map();
@@ -133,10 +134,20 @@ impl ImportCollector {
         // A guard recorded during the walk found no binding for these locals.
         // The guard's scope names the declaration it checks, so a local of the
         // same name in another block never takes the guard over.
-        let declared: FxHashMap<_, _> = locals
+        let mut declared: FxHashMap<_, _> = locals
             .iter()
             .map(|local| ((local.scope, local.name.as_str()), local.declared_at))
             .collect();
+        // A local written again is named by the initializer of its assignments.
+        declared.extend(
+            self.value_flow
+                .identifier_writes
+                .iter()
+                .filter_map(|write| {
+                    let initial = write.assigned.as_ref()?.initial.as_ref()?;
+                    Some(((write.scope, write.name.as_str()), initial.declared_at))
+                }),
+        );
         for (guard, scope) in std::mem::take(&mut self.unresolved_guard_scopes) {
             let guard = &mut self.value_flow.finite_identifier_guards[guard];
             guard.subject = declared
@@ -145,7 +156,7 @@ impl ImportCollector {
                 .map(|&declared_at| GuardSubject::Binding { scope, declared_at });
         }
         drop(declared);
-        self.value_flow.identifier_locals = locals;
+        self.value_flow.identifiers.locals = locals;
     }
 }
 

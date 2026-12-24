@@ -47,6 +47,8 @@ pub(in super::super) fn hole_proven(
     .expression(value.0, value.1, &mut FxHashSet::default())
 }
 
+mod values;
+
 struct Proof<'a, 'b> {
     graph: &'a DepGraph,
     opts: &'a CompiledOptions,
@@ -95,6 +97,11 @@ impl Proof<'_, '_> {
         }) {
             return true;
         }
+        if members.is_empty() {
+            if let Some(proven) = self.written_local(name, scope, offset, seen) {
+                return proven;
+            }
+        }
         let Some(binding) = self.bindings.value(&self.call.file, scope, name, offset) else {
             return false;
         };
@@ -130,6 +137,9 @@ impl Proof<'_, '_> {
         origin: Option<&TextOrigin>,
         seen: &mut FxHashSet<(usize, String, u32)>,
     ) -> bool {
+        if origin.is_some_and(|origin| origin.literal) {
+            return true;
+        }
         match value {
             ValueExpression::Named {
                 name,
@@ -140,8 +150,10 @@ impl Proof<'_, '_> {
             ValueExpression::Derived(parts) => {
                 !parts.is_empty() && self.every(parts.iter(), origin, seen)
             }
-            // `a ?? b` and `a || b` are bounded when both sides are.
-            ValueExpression::Nullish(left, right) => {
+            // `a ?? b`, `a || b`, a ternary and a default hold either side.
+            ValueExpression::Nullish(left, right)
+            | ValueExpression::Either(left, right)
+            | ValueExpression::Default(left, right) => {
                 self.every([left.as_ref(), right.as_ref()].into_iter(), origin, seen)
             }
             ValueExpression::Member(_, _) => {
@@ -168,26 +180,12 @@ impl Proof<'_, '_> {
                     false
                 }
             }
-            ValueExpression::Unknown => origin.is_some_and(|origin| origin.literal),
             ValueExpression::Call(_, _) | ValueExpression::Awaited(_) => {
                 self.bindings.identifier_value(&self.call.file, value, &[])
             }
+            ValueExpression::Undefined | ValueExpression::Null | ValueExpression::Scalar(_) => true,
             _ => false,
         }
-    }
-
-    fn every<'v>(
-        &self,
-        parts: impl Iterator<Item = &'v ValueExpression>,
-        origin: Option<&TextOrigin>,
-        seen: &mut FxHashSet<(usize, String, u32)>,
-    ) -> bool {
-        parts.enumerate().all(|(index, part)| {
-            let origin = origin
-                .and_then(|origin| origin.parts.get(index))
-                .and_then(Option::as_ref);
-            self.expression(part, origin, seen)
-        })
     }
 }
 

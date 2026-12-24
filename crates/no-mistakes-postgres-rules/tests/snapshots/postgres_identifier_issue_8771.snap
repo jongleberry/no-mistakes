@@ -12,6 +12,366 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 105,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 114,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 121,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 129,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 14,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 143,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 149,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 154,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 160,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 167,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 177,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 186,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 196,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 204,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 213,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 22,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 222,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 228,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 237,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 244,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 253,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 260,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 269,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 276,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 287,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 294,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 30,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 312,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 326,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 335,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 37,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 46,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 52,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 57,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 62,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 69,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 81,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 90,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "column",
+          "line": 97,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
+        },
+        {
+          "file": "reported-members.ts",
+          "import": "options",
+          "line": 75,
+          "message": "Unbounded identifier source `options` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "options.sort = other, query(`SELECT id FROM users ORDER BY ${options.sort}`);",
+          "target": "options"
+        },
+        {
           "file": "reported.ts",
           "import": "column",
           "line": 136,
@@ -262,6 +622,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return [1].map(() => query(`SELECT id FROM users ORDER BY ${sort}`));",
           "target": "sort"
+        },
+        {
+          "file": "shadowed-members.ts",
+          "import": "column",
+          "line": 7,
+          "message": "Unbounded identifier source `column` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${column}`);",
+          "target": "column"
         },
         {
           "file": "shadowed.ts",

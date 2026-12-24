@@ -13,9 +13,17 @@ pub fn guard_subject_holds(
         Some(GuardSubject::Binding {
             scope: guard_scope,
             declared_at,
-        }) => binding.is_some_and(|binding| {
-            binding.scope == guard_scope && binding.declared_at == declared_at
-        }),
+        }) => match binding {
+            Some(binding) => binding.scope == guard_scope && binding.declared_at == declared_at,
+            // A local written again has no single binding. Its scope and name
+            // identify the declaration.
+            None => {
+                scope == guard_scope
+                    && flow.identifier_writes.iter().any(|write| {
+                        write.scope == scope && write.name == name && write.assigned.is_some()
+                    })
+            }
+        },
         Some(GuardSubject::Parameter {
             scope: guard_scope,
             owner,
@@ -54,7 +62,7 @@ pub fn written_since(flow: &ValueFlowFacts, guard: &FiniteIdentifierGuard, use_a
     // A loop that starts after the proof runs its later writes before its next
     // use, without checking again.
     let repeats = |at: u32| {
-        flow.loops.iter().any(|&(start, end)| {
+        flow.identifiers.loops.iter().any(|&(start, end)| {
             start >= from && (start..end).contains(&use_at) && (start..end).contains(&at)
         })
     };

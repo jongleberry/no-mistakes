@@ -26,7 +26,8 @@ fn postgres_identifier_issue_8839_check_json_snapshot() {
     actual.sort_unstable();
     // Every query in reported.ts, and nothing in clean.ts.
     let expected: Vec<_> = [
-        5, 10, 15, 20, 25, 30, 35, 41, 46, 51, 57, 62, 67, 72, 77, 84, 94,
+        5, 10, 15, 20, 25, 30, 35, 41, 46, 51, 57, 62, 67, 72, 77, 84, 94, 103, 108, 114, 119, 126,
+        133, 140, 166, 171, 176, 181, 187, 193, 197, 204, 210,
     ]
     .into_iter()
     .map(|line| ("reported.ts", line))

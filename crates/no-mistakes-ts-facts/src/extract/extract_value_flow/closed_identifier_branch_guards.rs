@@ -8,7 +8,10 @@ impl ImportCollector {
     /// Notes a loop, so that a write anywhere in it can reach a use in it.
     pub fn note_loop(&mut self, span: oxc_span::Span) {
         if self.collect_value_flow {
-            self.value_flow.loops.push((span.start, span.end));
+            self.value_flow
+                .identifiers
+                .loops
+                .push((span.start, span.end));
         }
     }
 

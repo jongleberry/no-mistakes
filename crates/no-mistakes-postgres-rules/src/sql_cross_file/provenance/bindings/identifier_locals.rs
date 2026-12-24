@@ -21,7 +21,7 @@ impl Bindings<'_> {
             let Some(ts) = facts.get_ts_facts(file) else {
                 continue;
             };
-            for local in &ts.value_flow.identifier_locals {
+            for local in &ts.value_flow.identifiers.locals {
                 self.identifier_locals
                     .insert((file, local.scope, &local.name, local.declared_at));
                 self.values

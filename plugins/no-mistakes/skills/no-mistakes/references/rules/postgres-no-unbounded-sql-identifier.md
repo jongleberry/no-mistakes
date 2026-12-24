@@ -81,6 +81,46 @@ parameter at any depth (`const column = options.sort`, `req.query.sort`), for
 read like a `const`. Check the local or the member before the copy
 (`if (!ALLOWED.includes(options.sort)) throw`) to prove it.
 
+A local that is written again is proven when its initializer and every write to
+it, anywhere in the file, are proven, each where it stands. A missing initializer
+and a literal are proven, and order is not read:
+
+```ts
+let column = "name";
+if (ALLOWED.includes(options.sort)) column = options.sort; // proven
+
+let chosen = options.sort;
+if (!ALLOWED.includes(chosen)) chosen = "name"; // reported: the initializer is not proven
+```
+
+Write `const chosen = ALLOWED.includes(options.sort) ? options.sort : "name"`
+instead. A write that records no value (`+=`, `++`, destructuring,
+`for (name of ...)`) proves nothing.
+
+A member that any statement in the function writes keeps no member check, also
+when the check is repeated in every iteration of a loop. Copy the member first
+and check the copy.
+
+A copied member is bounded when the parameter's declared type closes it: a number,
+a union of string literals, `(typeof LIST)[number]`, or an alias of one, at any
+depth, also on an optional member. Inline object types, type aliases and
+module-level interfaces are read, imported ones too. A member is not closed when
+the type does not declare it itself (`extends`), when the interface is declared
+twice or has type parameters, when the member or the parameter is written, and
+when it is widened to `string`. A member interpolated directly
+(`${options.sort}`) is still judged by its parameter.
+
+A member of a callback parameter is judged by the receiver when the callback is an
+argument of an array method (`map`, `forEach`, `filter`, `find`, `reduce` and the
+rest) or of `.then`: `TABLES.map((table) => ...)` is bounded, `tables.map(...)`
+on a parameter `tables` is reported. Every other callback parameter, such as a
+request handler's `req`, is open.
+
+Outside an identifier position, a value is a bind value when every part of it is a
+literal or comes from a plain parameter, through member reads, `??`, `||`, both
+arms of a ternary, a destructuring default and the parts of a template. An
+environment value, a query result and a call result are not.
+
 Destructured query rows and `for (const row of result.rows)` are checked when
 their source resolves to a configured SQL executor. This includes array
 destructuring such as `const [first] = result.rows` followed by `const { schema
@@ -447,10 +487,9 @@ supported generated identifier shape, or an explicit trusted helper contract:
   later queries, plain or await-using transactions, and captured executor
   helpers share the same proof. An alias captured before validation does not. A guard inside
   a branch does not cover a query after that branch. A regex test is not a finite
-  domain. Membership operands cast to the array element type remain outside
-  this proof; an unchecked array-element annotation alone also remains unbounded.
-  An inner `const` that shadows
-  the guarded name stays unbounded.
+  domain. A cast on the tested value (`as`, `<T>` or `satisfies`) keeps the
+  check; a cast without a check, or an array-element annotation alone, remains
+  unbounded. An inner `const` that shadows the guarded name stays unbounded.
 - A value read inside the branch that a membership test selects, with the same
   tests (`has`, `includes`, or a strict `some`) and the same collections as
   above. The branch is an `if` or `else` block or statement, or an arm of a
@@ -471,8 +510,8 @@ supported generated identifier shape, or an explicit trusted helper contract:
   loops. After `if (ALLOWED.has(value)) { ... } else { throw ... }` the value
   is proven; after `if (!ALLOWED.has(value)) { return null } else { ... }` it
   is too. A `throw` inside `try` proves nothing after the `try` block. `break`
-  and `continue` do not count as leaving. A cast on the tested value, such as
-  `ALLOWED_LIST.includes(value as Allowed)`, proves nothing.
+  and `continue` do not count as leaving. A destructured parameter is checked by
+  its own name, as any other parameter.
 - A value used in a loop that starts after the check stays unbounded when the
   value is written anywhere in that loop, including its header, because the next
   iteration uses it unchecked. Check inside the loop body, or assign a new
@@ -605,9 +644,9 @@ module-level finite type aliases preserve it, including assertions through
 those aliases. Conflicting declarations, reassignment, an unresolved type,
 a union that includes `string`, or widening through `as string` leave the
 parameter unbounded. Optional or defaulted parameters and casts of external
-data stay unbounded. This trust does not extend to a member of an object
-parameter: `options.sort` stays unbounded when its declared type is such a
-union.
+data stay unbounded. For a member of an object parameter, see the rule on copied
+members above: the copy is bounded, and `${options.sort}` written directly is
+not.
 
 A helper that returns `record[key]` for a non-literal key is
 also quiet: value-flow records that computed member as unknown, and an unknown

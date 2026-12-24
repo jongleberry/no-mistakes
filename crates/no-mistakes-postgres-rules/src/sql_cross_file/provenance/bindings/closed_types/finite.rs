@@ -46,7 +46,11 @@ impl Bindings<'_> {
             )
     }
 
-    pub(super) fn finite_string_type(&self, file: &Path, shape: &ValueType) -> bool {
+    pub(in crate::sql_cross_file::provenance::bindings) fn finite_string_type(
+        &self,
+        file: &Path,
+        shape: &ValueType,
+    ) -> bool {
         self.finite_string_type_inner(file, shape, &mut Default::default())
     }
 

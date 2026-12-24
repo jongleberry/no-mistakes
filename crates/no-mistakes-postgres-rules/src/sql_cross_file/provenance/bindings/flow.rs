@@ -84,7 +84,9 @@ impl Bindings<'_> {
                 offset,
                 ..
             } => self.named_unbounded(file, name, scope.unwrap_or(0), *offset, seen),
-            ValueExpression::Member(inner, key) => self.member_unbounded(file, inner, key, seen),
+            ValueExpression::Member(inner, key) => {
+                !self.closed_member(file, value) && self.member_unbounded(file, inner, key, seen)
+            }
             ValueExpression::Awaited(inner) => self.expr_unbounded(file, inner, seen),
             ValueExpression::Call(start, end) if self.numeric_parameter_bounds_only => {
                 super::super::helpers::value_call_at(self.facts, file, *start, *end).is_some_and(
@@ -138,6 +140,7 @@ impl Bindings<'_> {
     }
 }
 
+mod closed_members;
 mod members;
 mod returns;
 

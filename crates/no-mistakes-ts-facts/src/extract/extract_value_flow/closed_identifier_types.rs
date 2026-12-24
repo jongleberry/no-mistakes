@@ -1,4 +1,17 @@
-use crate::extract::{CallableId, ValueExpression};
+use crate::extract::{CallableId, TextOrigin, ValueBinding, ValueExpression, ValueType};
+use crate::fx::FxHashMap;
+
+/// Facts only the identifier rule reads.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct IdentifierRuleFacts {
+    /// Locals as an identifier source reads them.
+    pub locals: Vec<ValueBinding>,
+    /// Shapes of the module's interfaces, apart from `type_shapes`, which the
+    /// dependency graph also reads.
+    pub interfaces: FxHashMap<String, ValueType>,
+    /// Spans of loop statements.
+    pub loops: Vec<(u32, u32)>,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClosedStringRegistry {
@@ -91,6 +104,8 @@ pub struct IdentifierAssignment {
     pub owner: Option<CallableId>,
     pub unconditional: bool,
     pub value: ValueExpression,
+    /// Which parts of `value` are written as literals.
+    pub origin: Option<TextOrigin>,
     pub initial: Option<Box<IdentifierInitializer>>,
 }
 
@@ -99,6 +114,7 @@ pub struct IdentifierInitializer {
     pub declared_at: u32,
     pub owner: Option<CallableId>,
     pub value: ValueExpression,
+    pub origin: Option<TextOrigin>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

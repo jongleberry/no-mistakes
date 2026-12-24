@@ -73,6 +73,44 @@ impl Bindings<'_> {
                 .assignment_unbounded(file, 0, name, at, seen)
                 .unwrap_or(false);
         }
+        // A callback over the elements of a collection gets what the collection
+        // holds, so its parameter is as open as that receiver.
+        if let Some(receiver) = self.callback_receiver(file, scope, name) {
+            return self.expr_unbounded(file, receiver, seen);
+        }
         self.named_unbounded(file, name, scope, at, seen)
     }
+
+    /// The object whose method takes the function that declares the parameter.
+    fn callback_receiver(&self, file: &Path, scope: usize, name: &str) -> Option<&ValueExpression> {
+        let owner = self.scoped_parameters(file, scope, name).first()?.owner;
+        let callback = ValueExpression::Callable(owner);
+        let calls = &self.facts.get_ts_facts(file)?.value_flow.calls;
+        calls.iter().find_map(|call| {
+            let ValueExpression::Member(receiver, method) = &call.callee else {
+                return None;
+            };
+            (ELEMENT_METHODS.contains(&method.as_str()) && call.arguments.contains(&callback))
+                .then_some(receiver.as_ref())
+        })
+    }
 }
+
+/// Methods that call a function with what the receiver holds.
+const ELEMENT_METHODS: &[&str] = &[
+    "every",
+    "filter",
+    "find",
+    "findIndex",
+    "findLast",
+    "findLastIndex",
+    "flatMap",
+    "forEach",
+    "map",
+    "reduce",
+    "reduceRight",
+    "some",
+    "sort",
+    "then",
+    "toSorted",
+];

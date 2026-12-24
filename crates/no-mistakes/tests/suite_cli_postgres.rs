@@ -27,6 +27,9 @@ mod cli_postgres_snapshot_identifier_issue_8771;
 #[path = "cli_postgres_snapshot_identifier_issue_8839.rs"]
 mod cli_postgres_snapshot_identifier_issue_8839;
 
+#[path = "cli_postgres_snapshot_identifier_issue_8849.rs"]
+mod cli_postgres_snapshot_identifier_issue_8849;
+
 #[path = "cli_postgres_snapshot_issue_3505.rs"]
 mod cli_postgres_snapshot_issue_3505;
 

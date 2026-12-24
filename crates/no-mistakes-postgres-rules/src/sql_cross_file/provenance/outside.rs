@@ -6,7 +6,6 @@ use super::Provenance;
 use crate::sql_cross_file::prepared::Facts;
 use crate::sql_cross_file::prepared::Graph;
 use no_mistakes_ts_facts::extract::ValueExpression;
-use no_mistakes_ts_facts::fx::FxHashSet;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -29,52 +28,47 @@ pub(super) fn retain(
     }
 }
 
-/// Plain parameters and immutable forwarding aliases are known bind values.
+/// Drops from `out` the bind values that `hole` added to it.
+pub(super) fn release(
+    graph: &dyn Graph,
+    facts: &dyn Facts,
+    call: &SqlCall<'_>,
+    bindings: &Bindings<'_>,
+    hole: &ValueExpression,
+    out: &mut BTreeSet<Provenance>,
+) {
+    // `sql.raw(id)` holds a plain parameter and is still not a bind value.
+    if !bind_value::bind_expression(bindings, &call.file, hole) {
+        return;
+    }
+    let mut extra = BTreeSet::new();
+    classify_value(graph, facts, &call.file, hole, &mut extra, bindings);
+    for item in extra
+        .iter()
+        .filter(|item| !retained(bindings, &call.file, item))
+    {
+        out.remove(item);
+    }
+}
+
+/// Plain parameters, their members and locals built from them and from literals
+/// are known bind values.
 fn retained(bindings: &Bindings<'_>, file: &Path, item: &Provenance) -> bool {
     match item {
         Provenance::Reference {
             name,
             scope,
             offset,
-            members,
+            ..
         } => {
             !bindings.plain_parameter(file, *scope, name)
-                && !(members.is_empty() && bind_alias(bindings, file, *scope, name, *offset))
+                && !bind_value::bind_value(bindings, file, *scope, name, *offset)
         }
         _ => true,
     }
 }
 
-fn bind_alias(bindings: &Bindings<'_>, file: &Path, scope: usize, name: &str, at: u32) -> bool {
-    let mut seen = FxHashSet::default();
-    let (mut scope, mut name, mut at) = (scope, name, at);
-    while let Some(binding) = bindings.value(file, scope, name, at) {
-        if !bindings.keeps_value(file, binding) || !seen.insert((scope, name, binding.declared_at))
-        {
-            return false;
-        }
-        let ValueExpression::Named {
-            name: next,
-            scope: next_scope,
-            offset,
-            ..
-        } = &binding.value
-        else {
-            return false;
-        };
-        (scope, name, at) = (next_scope.unwrap_or(0), next.as_str(), *offset);
-    }
-    bindings.plain_parameter(file, scope, name)
-        && bindings.facts.get_ts_facts(file).is_some_and(|ts| {
-            ts.value_flow.parameters.iter().any(|parameter| {
-                parameter.scope == scope
-                    && parameter.name == name
-                    && parameter.projection.is_empty()
-                    && parameter.invalidated_at.is_none_or(|write| write > at)
-            })
-        })
-}
-
+mod bind_value;
 #[cfg(test)]
 mod harness;
 #[cfg(test)]

@@ -223,13 +223,17 @@ fn a_replacing_file_with_a_test_of_its_own_proves_nothing() {
 
 #[test]
 fn an_attribute_that_cannot_make_a_test_is_no_test() {
-    let fixture = "conditional-attributes";
-    for changed in ["src/linted.rs", "src/skipped.rs"] {
+    for (fixture, changed) in [
+        ("conditional-attributes", "src/linted.rs"),
+        ("conditional-attributes", "src/skipped.rs"),
+        ("compiler-attributes", "src/samples.rs"),
+        ("compiler-attributes", "src/exported.rs"),
+    ] {
         assert_eq!(commands(fixture, changed), ["--lib"], "{changed}");
         let reason = plan(fixture, changed).1;
         assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")));
     }
-    let changed = "src/platform.rs";
+    let (fixture, changed) = ("conditional-attributes", "src/platform.rs");
     assert_eq!(commands(fixture, changed), ["--lib -- platform::"]);
     assert_eq!(plan(fixture, changed).1, None);
 }
@@ -256,9 +260,13 @@ fn a_module_declared_again_in_an_included_file_keeps_its_users() {
         assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")));
     }
     // An import can take the name too, and is still followed.
-    let (tests, reason) = plan(fixture, "engine/src/posix.rs");
-    assert!(tests.contains(&"app/tests/paths.rs".into()), "{tests:?}");
-    assert_eq!(reason, None);
+    let [files, paths] = ["app/tests/files.rs", "app/tests/paths.rs"];
+    let posix = "engine/src/posix.rs";
+    assert_eq!(plan(fixture, posix).0, [files, paths]);
+    // So are two imports that rival each other.
+    let (users, other) = (|c| plan("included-import-twins", c).0, "engine/tests/other.rs");
+    assert_eq!(users(posix), [files, paths, other]);
+    assert_eq!(users("engine/src/posix/names.rs"), [files, other]);
 }
 
 #[test]

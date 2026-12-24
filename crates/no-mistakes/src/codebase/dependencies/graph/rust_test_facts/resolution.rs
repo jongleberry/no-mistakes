@@ -169,26 +169,16 @@ impl<'a> Resolver<'a, '_> {
         aliases_left: usize,
     ) -> Option<Module<'a>> {
         for (position, segment) in segments.iter().enumerate() {
-            self.pass_rival_children(&module, &segments[position..], aliases_left);
-            if let Some(child) = self.modules.child(&module, segment) {
-                module = child?;
-            } else if let Some(binding) = self.modules.binding(&module, segment) {
-                // Conditional imports leave the name open, and still decide it.
-                self.pass_through(module.file);
-                let suffix = &segments[position + 1..];
-                let Some(binding) = binding else {
-                    self.pass_rivals(&module, segment, suffix, aliases_left);
-                    return None;
-                };
-                return self.resolve_binding(module, binding, suffix, aliases_left);
-            } else {
-                if !self.holds(&module, segment) {
-                    self.through_globs(&module, &segments[position..], aliases_left);
-                }
-                let resolved =
-                    position == segments.len() - 1 || self.modules.declares_type(&module, segment);
-                return resolved.then_some(module);
-            }
+            let rest = &segments[position..];
+            let Some(child) = self.modules.child(&module, segment) else {
+                // An included file can declare the name for another build. That
+                // only adds to what the name is here, so it comes second.
+                let resolved = self.resolve_name(module.clone(), segment, rest, aliases_left);
+                self.pass_rival_children(&module, rest, aliases_left);
+                return resolved;
+            };
+            self.pass_rival_children(&module, rest, aliases_left);
+            module = child?;
         }
         Some(module)
     }

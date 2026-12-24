@@ -45,25 +45,34 @@ fn make_no_test(attributes: &[Attribute]) -> bool {
 }
 
 fn makes_no_test(meta: &Meta) -> bool {
-    const BUILT_IN: [&str; 15] = [
+    const BUILT_IN: [&str; 23] = [
         "allow",
+        "automatically_derived",
         "cfg",
         "cold",
+        "coverage",
         "deny",
         "deprecated",
         "doc",
         "expect",
+        "export_name",
         "forbid",
         "inline",
+        "instruction_set",
+        "link_section",
+        "macro_use",
         "must_use",
+        "naked",
         "no_mangle",
         "path",
         "target_feature",
         "track_caller",
+        // As in `unsafe(no_mangle)`. It takes only attributes of the compiler.
+        "unsafe",
         "warn",
     ];
     // The compiler leaves the attributes of these tools alone.
-    const TOOLS: [&str; 4] = ["clippy", "diagnostic", "miri", "rustfmt"];
+    const TOOLS: [&str; 5] = ["clippy", "diagnostic", "miri", "rust_analyzer", "rustfmt"];
     let path = meta.path();
     if path.is_ident("cfg_attr") {
         // One it adds can still make a test, as `cfg_attr(unix, test)` does.

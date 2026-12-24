@@ -58,8 +58,9 @@ time. An `assert-no-fetch` entry gives a warning while
 ### Node API functions reject options that they do not read
 
 Several functions of the Node API accepted an option and then ignored it. Each
-one now uses the option or rejects its promise with the option's name, for
-example ``unknown field `depth` for `serverRouteList` ``. The same applies to the
+one now uses the option or, apart from the project options named below, rejects
+its promise with the option's name, for example
+``unknown field `depth` for `serverRouteList` ``. The same applies to the
 options of a report in `analyzeProject()`. The
 [option table](../plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md#options-each-function-reads)
 lists what each function reads.
@@ -77,6 +78,11 @@ a different result:
   as `files`.
 - `files` next to `roots` on `serverRouteEdges`, `serverRouteRelated` and
   `serverContracts`: both lists are read. Before, `files` was ignored.
+
+These options are still accepted without an effect, so that one project object
+with `root`, `tsconfig` and `config` fits every function that took it before:
+`tsconfig` on `resolveConfig`, `reactAnalyze`, `reactCheck` and `reactUsages`, and
+`config` on `symbols` in list mode.
 
 These options are rejected. Remove them; the result stays the same:
 
@@ -99,8 +105,10 @@ The `.d.ts` types changed in the same way. `ProjectOptions` keeps `root`,
 `tsconfig`, `config` and `filters`; use the type of the function for the others,
 such as `QueueEdgesOptions` or `ReactAnalyzeOptions`. `PlaywrightOptions` and
 `InfraOptions` keep only what all functions of the group read. `SymbolsOptions`,
-`TestsWhyOptions` and `TestsPlanDocumentOptions` are now type aliases, so an
-interface cannot extend `SymbolsOptions` any more.
+`QueueRelatedOptions`, `TestsWhyOptions` and `TestsPlanDocumentOptions` are now
+union types, so an interface cannot extend them any more; use a type alias with
+`&`. A wrapper that passes `mode: SymbolsMode` as a variable to `symbols` must
+choose the mode first, because each mode has its own options.
 
 `no-mistakes queues edges`, `queues related` and every `server` subcommand accept
 `--config <path>`. The CLI rejects nothing new.

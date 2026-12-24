@@ -156,7 +156,7 @@ test(
     for (const api of [cjs, esm])
       await assert.rejects(
         api.resolveConfig({ root, effort: "low" }),
-        /unknown field `effort` for `resolveConfig`, expected one of `config`, `root`, `view`/,
+        /unknown field `effort` for `resolveConfig`, expected one of `config`, `root`, `tsconfig`, `view`/,
       );
   },
 );

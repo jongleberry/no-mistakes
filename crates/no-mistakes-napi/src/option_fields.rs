@@ -3,6 +3,10 @@
 //! `deny_unknown_fields` accepts every field that any user of the struct reads.
 //! A function that skips one of them answers a different question than the
 //! caller asked, so such a field is rejected by name.
+//!
+//! `root`, `tsconfig` and `config` name the project. Callers pass one object with
+//! all three to several functions, so these stay accepted without an effect too:
+//! `tsconfig` in `resolveConfig` and the React functions, `config` in `symbolsList`.
 
 use serde_json::{Map, Value};
 
@@ -70,7 +74,7 @@ fn read_fields(function: &str) -> Option<&'static str> {
         "reactAnalyze" => "config files root targets tsconfig",
         "reactCheck" => "assertNoFetch config files root targets tsconfig",
         "reactUsages" => "config files include root target targets tsconfig",
-        "resolveConfig" => "config root view",
+        "resolveConfig" => "config root tsconfig view",
         // `allowGrowth` without `writeCheckBaseline` has its own message.
         "check" | "writeCheckBaseline" => {
             "allowGrowth base catalogConflictTreatment catalogConflicts config connectionEnv \

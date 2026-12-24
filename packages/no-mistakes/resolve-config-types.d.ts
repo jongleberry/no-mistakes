@@ -101,6 +101,8 @@ export interface ConfigResolveOptions {
   root?: string;
   /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
   config?: string;
+  /** Accepted for a shared project object. Without effect: a configuration does not depend on it. */
+  tsconfig?: string;
   view?: ConfigResolveView;
 }
 

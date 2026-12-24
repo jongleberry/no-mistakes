@@ -127,6 +127,8 @@ export type SymbolsInclude = "exports" | "imports" | "both";
 
 /** Options for `symbols()` in list mode. */
 export interface SymbolsListOptions extends ProjectScopeOptions {
+  /** Accepted for a shared project object. Only signature-impact mode reads it. */
+  config?: string;
   files: string[];
   mode?: "list";
   kinds?: ExportKind[];

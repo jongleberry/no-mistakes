@@ -335,6 +335,10 @@ invalid options JSON: unknown field `depth` for `serverRouteList`, expected one 
 These functions share option names, but each reads only its own. Every function
 also takes the [invocation options](node-api/invocation.md).
 
+`root`, `tsconfig` and `config` name the project, so one object with all three
+fits several functions. An option marked "no effect" is accepted for that reason
+only: a call gives the same result with and without it.
+
 | Function | Type | Options |
 | --- | --- | --- |
 | `queues`, `serverRoutes` | `ProjectOptions` | `root`, `tsconfig`, `config`, `filters` |
@@ -342,10 +346,10 @@ also takes the [invocation options](node-api/invocation.md).
 | `serverRouteList`, `serverContracts` | `ServerRouteListOptions`, `ServerContractsOptions` | those of `queues`, `files`, `roots` |
 | `queueEdges`, `serverRouteEdges` | `QueueEdgesOptions`, `ServerRouteEdgesOptions` | those of `queues`, `files`, `roots`, `depth` |
 | `queueRelated`, `serverRouteRelated` | `QueueRelatedOptions`, `ServerRouteRelatedOptions` | those of `queues`, `files`, `roots`, `direction` |
-| `reactAnalyze` | `ReactAnalyzeOptions` | `root`, `tsconfig`, `config`, `targets`, `files` |
+| `reactAnalyze` | `ReactAnalyzeOptions` | `root`, `config`, `targets`, `files`; `tsconfig` (no effect) |
 | `reactCheck` | `ReactCheckOptions` | those of `reactAnalyze`, `assertNoFetch` |
 | `reactUsages` | `ReactUsagesOptions` | those of `reactAnalyze`, `target`, `include` |
-| `resolveConfig` | `ConfigResolveOptions` | `root`, `config`, `view` |
+| `resolveConfig` | `ConfigResolveOptions` | `root`, `config`, `view`; `tsconfig` (no effect) |
 | `check` | `CheckOptions` | the project and the `check` flags; no `files`, `targets` or `filters` |
 | `playwrightEdges` | `PlaywrightOptions` | `root`, `config`, `playwrightConfig`, `project`, `app`, `assertConditionalTests`, `allowSkippedTests` |
 | `playwrightCheck` | `PlaywrightCheckOptions` | those of `playwrightEdges`, `assertUniqueTestIds`, `assertUniqueHtmlIds` |
@@ -353,7 +357,7 @@ also takes the [invocation options](node-api/invocation.md).
 | `infraResourceRefs` | `InfraResourceRefsOptions` | `root`, `config`, `address` |
 | `infraOutputs` | `InfraOutputsOptions` | `root`, `config`, `moduleDir` |
 | `infraTestFor` | `InfraTestForOptions` | `root`, `config`, `tfFile` |
-| `symbols` in list mode | `SymbolsListOptions` | `root`, `tsconfig`, `config`, `files`, `mode`, `kinds`, `include` |
+| `symbols` in list mode | `SymbolsListOptions` | `root`, `tsconfig`, `files`, `mode`, `kinds`, `include`; `config` (no effect) |
 | `symbols` in signature-impact mode | `SymbolsSignatureImpactOptions` | `root`, `tsconfig`, `config`, `files`, `mode`, `symbol` |
 
 - `files` and `roots` name the same input of the queue and server functions, and

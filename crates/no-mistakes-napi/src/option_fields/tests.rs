@@ -342,6 +342,40 @@ fn options_of_a_whole_run_are_rejected_in_a_report() {
     }
 }
 
+/// Callers keep one object for the project and pass it to every function.
+#[test]
+fn one_project_object_fits_functions_that_read_only_a_part_of_it() {
+    let project = json!({"tsconfig": "tsconfig.json", "config": "explicit.yml"});
+    let calls: [(&str, Api, Value); 6] = [
+        ("check", crate::check_json_impl, json!({})),
+        ("queues", crate::queues_json_impl, json!({})),
+        ("reactAnalyze", crate::react_analyze_json_impl, json!({})),
+        ("reactCheck", crate::react_check_json_impl, json!({})),
+        (
+            "reactUsages",
+            crate::react_usages_json_impl,
+            json!({"target": "web/orders-button.tsx"}),
+        ),
+        (
+            "symbols",
+            crate::symbols_json_impl,
+            json!({"files": ["api/queue.ts"]}),
+        ),
+    ];
+    for (name, function, options) in calls {
+        let options = with(options, &project);
+        alone(function, &options).unwrap_or_else(|error| panic!("{name}: {error}"));
+        batched(name, &options, &json!({})).unwrap_or_else(|error| panic!("{name}: {error}"));
+    }
+
+    // A configuration does not depend on a tsconfig, and is no report of a batch.
+    let config = json!({"config": "explicit.yml"});
+    assert_eq!(
+        alone(crate::resolve_config_json_impl, &project).unwrap(),
+        alone(crate::resolve_config_json_impl, &config).unwrap()
+    );
+}
+
 #[test]
 fn shared_options_stay_accepted_beside_a_report_that_does_not_read_them() {
     let shared = json!({"config": "explicit.yml", "filters": ["api/**"]});

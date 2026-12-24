@@ -28,9 +28,14 @@ import type { SavedPlanInput, SymbolsOptions } from "no-mistakes";
 const config = "explicit.yml";
 const files: [string, ...string[]] = ["api/queue.ts"];
 const roots = ["api/server.ts"];
+const project = { root: ".", tsconfig: "tsconfig.json", config };
 
 export function accepted(options: SymbolsOptions) {
   return [
+    resolveConfig({ ...project, view: "resolved" }),
+    check({ ...project }),
+    reactAnalyze({ ...project }),
+    symbols({ ...project, files }),
     queues({ config, filters: ["api/**"], timeout: 10 }),
     queueEdges({ config, files, roots, depth: 2 }),
     queueRelated({ config, files, direction: "both" }),

@@ -59,7 +59,7 @@ pub(super) fn shell_script(args: &[Word]) -> Option<&Word> {
             return args.next().filter(|_| reads_string);
         }
         if !text.starts_with(['-', '+']) || text.len() == 1 {
-            return Some(word).filter(|_| reads_string);
+            return reads_string.then_some(word);
         }
         if !text.starts_with("--") {
             reads_string |= text.starts_with('-') && text.contains('c');

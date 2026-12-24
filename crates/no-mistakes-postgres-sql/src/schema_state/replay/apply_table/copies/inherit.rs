@@ -66,6 +66,7 @@ impl Inherited {
         };
         if parent.coverage.generated_columns_gap().is_none() {
             for column in &parent.columns {
+                let column = column.copied(&parent.coverage);
                 self.inherit_column(destination, column, partition);
             }
         }
@@ -77,7 +78,7 @@ impl Inherited {
     fn inherit_column(
         &mut self,
         destination: &mut SchemaRelation,
-        column: &SchemaColumn,
+        mut column: SchemaColumn,
         partition: bool,
     ) {
         if let Some(&position) = self.columns.get(&column.name) {
@@ -111,14 +112,13 @@ impl Inherited {
             if existing.generated_provenance != column.generated_provenance {
                 existing.generated_provenance = None;
             }
-            if !existing.same_replay_type(column)
+            if !existing.same_replay_type(&column)
                 || existing.generated != column.generated
                 || existing.generated_expression != column.generated_expression
             {
                 mark_ambiguous_column(destination);
             }
         } else {
-            let mut column = column.clone();
             self.columns
                 .insert(column.name.clone(), destination.columns.len());
             column.bind_copy(&destination.provenance);

@@ -85,7 +85,8 @@ fn copy_like(
     let source = source?;
     let mut identities = Vec::new();
     if source.coverage.generated_columns_gap().is_none() {
-        for mut column in source.columns.iter().cloned() {
+        for column in &source.columns {
+            let mut column = column.copied(&source.coverage);
             column.bind_copy(&provenance);
             column.local = true;
             column.local_not_null = !column.nullable;

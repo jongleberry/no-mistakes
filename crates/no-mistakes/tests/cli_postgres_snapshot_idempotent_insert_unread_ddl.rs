@@ -56,3 +56,16 @@ fn postgres_column_naming_unread_ddl_check_json_snapshot() {
     });
     assert_saved_fixture("postgres_column_naming_unread_ddl", &cases);
 }
+
+/// A saved catalog that only lists columns decides the type of a copied column, and a
+/// copy needs no more evidence than that, also when gaps are errors.
+#[test]
+fn postgres_column_naming_copies_of_a_renamed_type_check_json_snapshot() {
+    let cases = ["type-renamed", "type-renamed-error"].map(|config| {
+        let rule = "postgres-column-naming";
+        let path = rules_path(rule, "configs", &format!("unread-{config}.yml"));
+        let root = rules_path(rule, "fixture", "unread-ddl-renamed-type");
+        (config, root, path)
+    });
+    assert_saved_fixture("postgres_column_naming_renamed_type", &cases);
+}

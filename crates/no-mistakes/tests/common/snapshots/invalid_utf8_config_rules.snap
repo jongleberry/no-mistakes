@@ -20,7 +20,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "app.yml",
-          "line": 1,
+          "line": 2,
           "message": "app.yml: config path `missing.json` from `schema` does not exist; correct the path, or remove the entry if the file is gone for good",
           "rule": "config-path-references",
           "target": "missing.json"

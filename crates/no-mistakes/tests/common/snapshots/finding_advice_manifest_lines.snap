@@ -62,7 +62,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 8,
           "message": "package.json: \"left\": \"file:../left\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "\"left\": \"file:../left\","
+          "sourceLine": "\"left\": \"file:../left\",",
+          "target": "left"
         },
         {
           "file": "packages/a/package.json",

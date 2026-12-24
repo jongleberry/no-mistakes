@@ -55,7 +55,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "docs/guide.md: contains banned substring \"legacy API\" on line 5",
           "rule": "doc-consistency",
-          "sourceLine": "# Guide"
+          "sourceLine": "# Guide",
+          "target": "banned-substring:legacy API"
         },
         {
           "file": "scripts/build.cjs",

@@ -37,8 +37,23 @@ and packaged components, so they can report new violations. `fetches` lists
 more calls. `./Button.client` is no longer read as `Button.tsx`, so
 `require-storybook-stories` can newly report a `Button.tsx` that only that
 import had covered. New
-`react-render` edges can widen `dependents` and test plans. Barrel files are
+`react-render` edges can widen `dependents`, and test plans that name no
+framework. Barrel files are
 still not followed by `fetches`, `react analyze` and `react check`.
+
+`tests plan vitest` and `tests plan playwright` can select fewer tests. A
+component that a page renders through a barrel now counts only by the names the
+page imports, as other imports from a barrel do. Before, a page that rendered
+`Button` from `./ui` was also selected when `./ui/modal.tsx` changed. A plan
+still selects the page when its names cannot be read, as with
+`import * as Ui from "./ui"`, when the barrel has code of its own, or when the
+changed component can act while it loads, as with a top-level call or an
+imported stylesheet.
+
+Vitest and Playwright plans from a diff also select that page when the patch
+only adds an import to the component. A Playwright plan can also newly warn
+`playwright-backend-unreachable` for a backend file that is called only by a
+component that no page renders.
 
 ### `resolve-check` can exit 1 for a missing worker script
 
@@ -426,6 +441,21 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   error, because the file may be valid. Update a baseline or script that matches
   the old text. See
   [what to do with such a file](../plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md#swift-files-that-cannot-be-parsed).
+- [Forbidden dependencies](rules/forbidden-dependencies.md) in a batched
+  `analyzeProject()` check can now report a read of an untracked file that Git
+  does not ignore, as `check()` and the CLI already did. In the
+  [saved example](../fixtures/gitignore/forbidden-dependencies-untracked-resource),
+  a rule forbids `data/**` and `src/api.ts` reads the untracked
+  `data/route.json`. The batch returned no finding and now returns one. A Node
+  caller that fails on findings can fail after an upgrade: remove the read, or
+  allow the file under `exceptions`. Files that Git ignores stay quiet.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) with `resource` in
+  its relationships can now report a TypeScript file behind a `.js` URL, also in
+  the CLI `check`. `new URL("./resize.worker.js", import.meta.url)` led only to
+  `resize.worker.js` when that file existed. It now leads to
+  `resize.worker.ts` too, which emits it. Remove the reference, or allow the
+  file under `exceptions`. The
+  [saved example](../fixtures/test-plan/module-url-beside-source) has both files.
 - [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
   now judges a `-p` written after a redirect, such as
   `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read
@@ -735,6 +765,22 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   a test. A change to a file that replaces a module in unit tests runs the
   package's tests also when an integration test mounts that file. A module that
   an `include!`d file declares again keeps the tests that use it.
+- [Go test plans](cli/tests-plan.md) can now select more tests, and in some cases
+  fewer:
+  - **More.** When a program (`package main`) uses the changed file, the tests of
+    the file's own package and of the program no longer count as proof that every
+    test was found, because an end-to-end test can start the program without
+    importing it. Without another test the plan runs the whole module, and the
+    module of the program, with a `fallback_reason`. A package that only its own
+    tests covered used to run just those.
+  - **Fewer.** A test is now linked to every file of its package, also when it
+    uses only unexported names. When such tests were the only ones to reach a
+    changed file, the plan used to run the whole module. It now runs just those
+    tests, unless a program needs more as above. For example, `cmd/server`
+    imports `internal/service`, which imports `internal/store`, and only `service`
+    has a test. A change to `store` now runs that test, and no longer the
+    end-to-end test that starts the program. Run end-to-end tests that every
+    change needs in a job of their own.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
   now report an external call that a transaction callback returns, or one that
   is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,
@@ -913,6 +959,19 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   builder. Before, only a marker at the executor call counted. The
   [saved example](../test-cases/rules/postgres-lock-ordering/fixture/directive-builders-ts/src/waived.ts)
   shows the accepted places.
+
+## Test plans
+
+- [Resource impact](../plugins/no-mistakes/skills/no-mistakes/references/docs/graph-edges.md)
+  now includes untracked files that Git does not ignore, exactly as import
+  resolution already does. Adding a case file to a folder a test reads and
+  planning with it as a changed file selects the test before the file is
+  staged; previously the plan selected nothing and printed no warning. Ignored
+  files stay out of resource edges. A `.js` file in a literal
+  `new URL("./file.js", import.meta.url)` no longer hides the TypeScript source
+  that emits it: a change to either one selects the tests.
+  `dependencies`, `dependents` and `tests impact` show the same files on
+  `resource` edges.
 
 ## Migration notes
 

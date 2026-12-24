@@ -3,9 +3,10 @@ use std::cmp::Ordering;
 #[cfg(test)]
 mod tests;
 
-/// Compares two files: by number when both names have one, else by name. Over
-/// more than two files that can form a circle (`s3` < `h264` < `orders` < `s3`),
-/// so never pass this to a sort. Use [`sort_sql_files`].
+/// Compares two files: by directory, then by number when both names have one,
+/// else by name. Over more than two files that can form a circle
+/// (`s3` < `h264` < `orders` < `s3`), so never pass this to a sort. Use
+/// [`sort_sql_files`].
 #[doc(hidden)]
 pub fn cmp_sql_rel(left: &str, right: &str) -> Ordering {
     cmp_keys(&sort_key(left), &sort_key(right))
@@ -13,7 +14,7 @@ pub fn cmp_sql_rel(left: &str, right: &str) -> Ordering {
 
 /// Sorts files into replay order: by name, then each file in turn moves back
 /// while [`cmp_sql_rel`] puts it before its neighbour. Rust's sort does the same
-/// with up to 20 files. Longer lists panic there when the comparison has a circle.
+/// with up to 20 files. Longer lists can panic there when the comparison has a circle.
 /// Without a circle this is the order of [`cmp_sql_rel`].
 #[doc(hidden)]
 pub fn sort_sql_files<T>(files: &mut [T], rel: impl Fn(&T) -> String) {

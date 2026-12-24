@@ -797,8 +797,16 @@ jobs:
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 25
         run: |
-          cargo build --locked -p no-mistakes --bin no-mistakes -p no-mistakes-napi --lib --config .github/ci-analysis-cli.toml
+          cargo build --locked -p no-mistakes --bin no-mistakes -p no-mistakes-napi --lib --config .github/ci-analysis-cli.toml --message-format=json-render-diagnostics > "$RUNNER_TEMP/linux-cargo-messages.jsonl"
           cp target/debug/libno_mistakes_napi.so target/debug/no-mistakes.node
+      - name: Prune stale Linux build units
+        if: >-
+          ${{ github.ref == 'refs/heads/main' && env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
+              steps.linux-workspace-cache.outcome == 'success' && steps.linux-workspace-cache.outputs.cache-primary-key &&
+              steps.linux-workspace-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node .github/scripts/native-cache-prune.mts prune-messages target "$RUNNER_TEMP/linux-cargo-messages.jsonl"
       - name: Record verified Linux compiler inputs
         if: >-
           ${{ github.ref == 'refs/heads/main' && env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' &&
@@ -3151,6 +3159,13 @@ jobs:
       - name: Build and archive merge-queue Rust tests
         timeout-minutes: 25
         run: node .github/scripts/rust-merge-queue-shards.mts archive target/merge-queue-bundle
+      - name: Prune stale merge-queue build units
+        if: >-
+          ${{ success() && env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' &&
+              steps.merge-queue-workspace-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node .github/scripts/native-cache-prune.mts prune-messages "$CARGO_TARGET_DIR" target/merge-queue-bundle/cargo-messages.jsonl
       - name: Record verified merge-queue compiler inputs
         if: >-
           ${{ success() && env.COLD_BUILD != 'true' && github.ref == 'refs/heads/main' &&
@@ -3614,7 +3629,7 @@ jobs:
           retention-days: 14
   retain-caches-linux:
     name: Retain Linux CI caches
-    needs: [linux-runtime, rust-coverage-build, rust-tests-merge-group-build]
+    needs: [linux-runtime, rust-tests-merge-group-build]
     if: >-
       ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
           contains(needs.*.result, 'success') }}

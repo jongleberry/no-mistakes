@@ -1,0 +1,81 @@
+use std::path::PathBuf;
+use std::process::Command;
+
+fn fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/queue-not-judged")
+        .join(name)
+}
+
+#[test]
+fn queue_policy_not_judged_check_json_snapshot() {
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_policy_not_judged",
+        &[
+            ("job-options", fixture("job-options"), PathBuf::new()),
+            ("queue-name", fixture("queue-name"), PathBuf::new()),
+            ("job-state", fixture("job-state"), PathBuf::new()),
+        ],
+        &[],
+        &["--include-suppressed"],
+    );
+    for (case, expected) in [
+        (
+            "job-options",
+            &[
+                "queues-check: enqueue.ts:10 job options were not judged because the options object is not statically known",
+                "queues-check: enqueue.ts:11 job options were not judged because defaultJobOptions is not statically known",
+                "queues-check: enqueue.ts:13 job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
+            ][..],
+        ),
+        (
+            "queue-name",
+            &["queues-check: enqueue.ts:8 job options were not judged because the queue name did not resolve"][..],
+        ),
+        (
+            "job-state",
+            &["queues-check: retry.ts:5 job-state-as-record was not judged because the queue receiver did not resolve"][..],
+        ),
+    ] {
+        let result = &reports[case];
+        assert_eq!(result["exitCode"], 0, "{case}: {result}");
+        assert_eq!(result["report"]["warnings"], serde_json::json!(expected));
+        assert_eq!(result["report"]["queues"], serde_json::json!([]), "{case}");
+    }
+    let suppressed = reports["job-options"]["report"]["suppressed"]
+        .as_array()
+        .unwrap();
+    assert_eq!(suppressed.len(), 1, "{suppressed:?}");
+    assert_eq!(suppressed[0]["line"], 18);
+}
+
+/// `queues check` names these calls only on request.
+#[test]
+fn queue_policy_not_judged_stays_out_of_plain_queues_check() {
+    for (case, message) in [
+        ("job-options", "job options were not judged"),
+        ("queue-name", "the queue name did not resolve"),
+        ("job-state", "the queue receiver did not resolve"),
+    ] {
+        let run = |args: &[&str]| {
+            let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+                .args(["--lock-timeout", "0", "queues", "check", "--root"])
+                .arg(fixture(case))
+                .args(["--format", "json"])
+                .args(args)
+                .output()
+                .unwrap();
+            assert_eq!(output.status.code(), Some(0), "{case}");
+            (
+                String::from_utf8(output.stdout).unwrap(),
+                String::from_utf8(output.stderr).unwrap(),
+            )
+        };
+        let (stdout, stderr) = run(&[]);
+        assert_eq!(stdout.trim(), "[]", "{case}");
+        assert_eq!(stderr, "", "{case}");
+        let (stdout, stderr) = run(&["--include-diagnostics"]);
+        assert!(stdout.contains(message), "{case}: {stdout}");
+        assert!(stderr.contains(message), "{case}: {stderr}");
+    }
+}

@@ -58,6 +58,12 @@ pub fn is_check_warning(diagnostic: &Diagnostic) -> bool {
     )
 }
 
+/// Aggregate `check` cannot list diagnostics, so it also warns about the calls
+/// that `queues check` names only with `--include-diagnostics`.
+pub fn is_aggregate_warning(diagnostic: &Diagnostic) -> bool {
+    is_check_warning(diagnostic) || diagnostic.kind == DiagnosticKind::PolicyNote
+}
+
 pub fn format_aggregate_warning(diagnostic: &Diagnostic) -> String {
     format!(
         "queues-check: {}:{} {}",
@@ -109,6 +115,12 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
                         facts.debounce_ttl_abstentions.iter().map(|&line| {
                             (line, DEBOUNCE_TTL_ABSTENTION, DiagnosticKind::AnalysisNote)
                         }),
+                    )
+                    .chain(
+                        facts
+                            .policy_notes
+                            .iter()
+                            .map(|&(line, message)| (line, message, DiagnosticKind::PolicyNote)),
                     )
                     .map(|(line, message, kind)| Diagnostic {
                         kind,

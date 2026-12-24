@@ -97,6 +97,11 @@ tool upgrade together.
 
 ## Checks that can start reporting
 
+- `no-mistakes check` now warns about each call that `queues.requiredJobOptions`,
+  `queues.requiredJobOptionsByQueue` or `queues.jobStateAsRecord` could not
+  judge. A clean run used to hide these calls. The warnings name the file and
+  line and do not change the exit code. The
+  [saved examples](../fixtures/check/queue-not-judged) show each reason.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check

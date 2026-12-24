@@ -24,7 +24,7 @@ pub use no_mistakes_rules_queues::{
     source, types, worker_rate_limit, EmptyTestScope, PathRemapper, TestScopeMatcher,
 };
 pub use no_mistakes_rules_queues::{
-    format_aggregate_warning, format_diagnostic, is_check_warning,
+    format_aggregate_warning, format_diagnostic, is_aggregate_warning, is_check_warning,
     is_worker_rate_limit_unresolved_diagnostic, relative_string, CheckFinding, CheckReport,
     CheckSeverity, Diagnostic, DiagnosticKind, Edge, EdgeKind, ProjectReport, QueueJobNode,
     QueueProducer, QueueWorker, Severity, WORKER_RATE_LIMIT_UNRESOLVED_MESSAGE,

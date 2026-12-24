@@ -195,7 +195,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "queues-check: enqueues/deep-write.ts:71 job options were not judged because the options object is not statically known"
+      ]
     }
   },
   "controls": {
@@ -478,7 +480,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "queues-check: controls.ts:11 job options were not judged because the options object is not statically known",
+        "queues-check: controls.ts:12 job options were not judged because the options object is not statically known",
+        "queues-check: controls.ts:13 job options were not judged because the options object is not statically known",
+        "queues-check: controls.ts:14 job options were not judged because the options object is not statically known",
+        "queues-check: controls.ts:16 job options were not judged because the options object is not statically known",
+        "queues-check: controls.ts:66 job options were not judged because the options object is not statically known",
+        "queues-check: enqueues.ts:24 job options were not judged because the options object is not statically known",
+        "queues-check: mutated-token.ts:10 job options were not judged because the options object is not statically known",
+        "queues-check: mutations.ts:29 job options were not judged because the options object is not statically known",
+        "queues-check: mutations.ts:35 job options were not judged because the options object is not statically known",
+        "queues-check: mutations.ts:40 job options were not judged because the options object is not statically known"
+      ]
     }
   }
 }

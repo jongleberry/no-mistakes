@@ -25,7 +25,12 @@ the retention and listing abstentions described below to stderr by default. The
 standalone flag
 prints all queue diagnostics to stderr in every format, including human and
 paths, so topology notes are available without altering those stdout streams.
-Aggregate `check` includes these warnings in JSON `warnings` too.
+Aggregate `check` includes these warnings in JSON `warnings` too. It also warns
+about each call that [required job options](#required-job-options) or
+[`jobStateAsRecord`](#queue-job-state-as-record-of-work) could not judge, which
+`queues check` prints only with `--include-diagnostics`. Pass a literal options
+object or a resolvable queue to have the call judged, or suppress the warning
+with `// no-mistakes-disable-next-line queues-check: <reason>`.
 Diagnostics leave the exit status unchanged.
 
 A `.add(...)` or `.addBulk(...)`
@@ -241,8 +246,9 @@ queue. Calls that identify a queue only by name, such as flow nodes, abstain
 if multiple constructions could supply the defaults. Explicit options can
 still satisfy every required key.
 
-An unknown spread, call, or computed key makes the check abstain. With
-`--include-diagnostics`, the queue report includes the reason, such as
+An unknown spread, call, or computed key makes the check abstain. Aggregate
+`check` warns with the file, line, and reason. With
+`--include-diagnostics`, the queue report includes the same reason, such as
 `job options were not judged because the options object is not statically
 known`. The diagnostic can also identify unknown `defaultJobOptions` or an
 unresolved queue name. The queue-name warning is emitted only when a
@@ -400,8 +406,8 @@ for two patterns on resolved queue bindings:
   including when the binding has a default.
 
 Unresolved queue receivers abstain with a diagnostic (`job-state-as-record was
-not judged because the queue receiver did not resolve`) and non-queue action
-objects (such as `Set.add`) are ignored. Because the finding is advisory,
+not judged because the queue receiver did not resolve`), which aggregate `check`
+prints as a warning, and non-queue action objects (such as `Set.add`) are ignored. Because the finding is advisory,
 `queues check` still exits `0` when only advisory findings are present, and
 aggregate `no-mistakes check` reports it under `advisories`.
 

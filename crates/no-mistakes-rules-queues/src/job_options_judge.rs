@@ -90,7 +90,7 @@ pub(crate) fn judge_into_facts(
         let file = facts.get_mut(&note.path).unwrap();
         match note.body {
             NoteBody::Abstention(message) => file.check_abstentions.push((note.line, message)),
-            NoteBody::Diagnostic(message) => file.diagnostics.push((note.line, message)),
+            NoteBody::NotJudged(message) => file.policy_notes.push((note.line, message)),
             NoteBody::Finding(finding) => file.job_option_findings.push(finding),
         }
     }
@@ -104,7 +104,7 @@ struct Note {
 
 enum NoteBody {
     Abstention(&'static str),
-    Diagnostic(String),
+    NotJudged(&'static str),
     Finding(JobOptionFinding),
 }
 
@@ -119,7 +119,7 @@ fn judge_site(
         return None;
     }
     if site.queue_name.is_none() && !policy.by_queue.is_empty() {
-        return Some(diagnostic(path, site.line, NAME_OPEN));
+        return Some(not_judged(path, site.line, NAME_OPEN));
     }
     let required: Vec<String> = policy
         .for_queue(site.queue_name.as_deref())
@@ -131,22 +131,22 @@ fn judge_site(
         return None;
     }
     if site.evidence.open {
-        return Some(diagnostic(path, site.line, CALL_OPEN));
+        return Some(not_judged(path, site.line, CALL_OPEN));
     }
     if missing(&required, &site.evidence.keys).is_empty() {
         return None;
     }
     if site.ambiguous_defaults {
-        return Some(diagnostic(path, site.line, DEFAULTS_AMBIGUOUS));
+        return Some(not_judged(path, site.line, DEFAULTS_AMBIGUOUS));
     }
     let Some(defaults) = defaults.lookup_evidence(site) else {
         return Some(finding(path, site, &required, &site.evidence.keys));
     };
     let Ok(defaults) = defaults else {
-        return Some(diagnostic(path, site.line, DEFAULTS_AMBIGUOUS));
+        return Some(not_judged(path, site.line, DEFAULTS_AMBIGUOUS));
     };
     if defaults.open {
-        return Some(diagnostic(path, site.line, DEFAULTS_OPEN));
+        return Some(not_judged(path, site.line, DEFAULTS_OPEN));
     }
     let mut present = site.evidence.keys.clone();
     present.extend(defaults.keys.iter().cloned());
@@ -164,11 +164,11 @@ fn missing<'a>(required: &'a [String], present: &BTreeSet<String>) -> Vec<&'a st
         .collect()
 }
 
-fn diagnostic(path: &Path, line: usize, message: &str) -> Note {
+fn not_judged(path: &Path, line: usize, message: &'static str) -> Note {
     Note {
         path: path.to_path_buf(),
         line,
-        body: NoteBody::Diagnostic(message.to_string()),
+        body: NoteBody::NotJudged(message),
     }
 }
 

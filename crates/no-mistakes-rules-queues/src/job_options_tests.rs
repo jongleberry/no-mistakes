@@ -94,7 +94,7 @@ fn declaration_miss_and_imported_queue_default_still_report_the_global_key() {
     facts.insert(path.clone(), file);
     judge_into_facts(Path::new("/tmp"), &mut facts, &EmptyTestScope);
     let judged = facts.get(&path).unwrap();
-    assert!(judged.diagnostics.is_empty(), "{:?}", judged.diagnostics);
+    assert!(judged.policy_notes.is_empty(), "{:?}", judged.policy_notes);
     assert_eq!(judged.job_option_findings.len(), 1);
     assert_eq!(
         judged.job_option_findings[0].message,
@@ -126,5 +126,5 @@ fn unresolved_receiver_abstains_without_queue_overrides() {
     judge_into_facts(Path::new("/tmp"), &mut facts, &EmptyTestScope);
     let judged = facts.get(Path::new("/tmp/enqueue.ts")).unwrap();
     assert!(judged.job_option_findings.is_empty());
-    assert!(judged.diagnostics.is_empty());
+    assert!(judged.policy_notes.is_empty());
 }

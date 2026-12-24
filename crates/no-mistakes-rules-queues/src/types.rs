@@ -82,6 +82,9 @@ impl fmt::Display for Severity {
 pub enum DiagnosticKind {
     AnalysisNote,
     CheckAbstention,
+    /// A configured policy did not judge a call. `check` warns about it;
+    /// `queues check` lists it only with `--include-diagnostics`.
+    PolicyNote,
     WorkerRateLimitUnresolved,
 }
 

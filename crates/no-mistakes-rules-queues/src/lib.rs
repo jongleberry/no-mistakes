@@ -42,8 +42,8 @@ pub use extract_factory::index::test_hook as object_bindings_test_hook;
 pub use graph_build::{build_report, build_report_and_relationships, public_node};
 pub use graph_model::{
     build_filter, dedup_sorted, diagnostics, format_aggregate_warning, format_diagnostic,
-    is_check_warning, node_name, CheckFinding, CheckReport, CheckSeverity, InternalProducer,
-    InternalWorker, ProjectReport,
+    is_aggregate_warning, is_check_warning, node_name, CheckFinding, CheckReport, CheckSeverity,
+    InternalProducer, InternalWorker, ProjectReport,
 };
 pub use resolve::resolve_queue_relationships_with_resolver;
 pub use source::relative_string;

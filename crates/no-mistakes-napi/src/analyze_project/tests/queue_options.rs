@@ -155,6 +155,21 @@ fn queue_shared_test_scope_respects_include_tests_in_prepared_reports() {
 }
 
 #[test]
+fn queue_policy_not_judged_warnings_match_in_prepared_reports() {
+    let fixtures =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-not-judged");
+    for (directory, expected) in [("job-options", 3), ("queue-name", 1), ("job-state", 1)] {
+        let root = fixtures.join(directory);
+        let standalone = standalone_check_result(&root);
+        let prepared = analyze_project_check_result(&root);
+        let warnings = standalone["warnings"].as_array().unwrap();
+        assert_eq!(warnings.len(), expected, "{directory}: {standalone}");
+        assert_eq!(prepared["warnings"], standalone["warnings"], "{directory}");
+        assert_eq!(standalone["queues"], json!([]), "{directory}");
+    }
+}
+
+#[test]
 fn queue_retention_call_site_warnings_match_in_prepared_reports() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/check/queue-retention-call-site");

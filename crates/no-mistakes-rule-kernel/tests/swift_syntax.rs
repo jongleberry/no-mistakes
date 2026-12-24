@@ -3,10 +3,12 @@ use no_mistakes_rule_kernel::syntax::{
 };
 
 fn is_rejected(source: &str) -> bool {
+    is_rejected_in(tree_sitter_swift::LANGUAGE.into(), source)
+}
+
+fn is_rejected_in(language: tree_sitter::Language, source: &str) -> bool {
     let mut parser = tree_sitter::Parser::new();
-    parser
-        .set_language(&tree_sitter_swift::LANGUAGE.into())
-        .expect("compatible Swift grammar");
+    parser.set_language(&language).expect("compatible grammar");
     let tree = parser.parse(source, None).expect("parsed");
     has_syntax_error(tree.root_node())
 }
@@ -40,13 +42,27 @@ fn other_errors_are_still_errors() {
         "send(()",
         "let next = (",
         "let done: Void = ()\nfunc broken( {",
+        // The parser adds the missing name as a token that the tree does not show.
+        "let = 3",
+        "import ",
+        "func f(item: ) {}",
+        "let = 3\nlet done: Void = ()",
         // Valid Swift that the grammar does not recover from.
         "let all = [()]",
         "let run = { () }",
         "let same = () == ()",
+        "switch result { case (): stop() }",
+        "if ready { () } else { stop() }",
     ] {
         assert!(is_rejected(source), "{source}");
     }
+}
+
+#[test]
+fn a_missing_name_is_an_error_in_other_languages() {
+    let is_rejected = |source| is_rejected_in(tree_sitter_c_sharp::LANGUAGE.into(), source);
+    assert!(is_rejected("class A { int = 3; }"));
+    assert!(!is_rejected("class A { int size = 3; }"));
 }
 
 #[test]

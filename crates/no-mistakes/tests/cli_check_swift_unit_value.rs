@@ -14,6 +14,8 @@ fn swift_unit_value_check_json_snapshot() {
             case("unit"),
             case("void"),
             case("broken"),
+            // Swift and C#: the parser adds the missing name without showing it.
+            case("missing-name"),
             ("broken_scan", broken.clone(), broken.join("scan.yml")),
         ],
         &[],

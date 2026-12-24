@@ -1967,6 +1967,7 @@ dependencies = [
  "serde_yaml",
  "tempfile",
  "tree-sitter",
+ "tree-sitter-c-sharp",
  "tree-sitter-swift",
 ]
 

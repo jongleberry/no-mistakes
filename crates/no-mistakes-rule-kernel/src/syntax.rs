@@ -12,11 +12,15 @@ pub const SWIFT_PARSE_FAILURE: &str = "no-mistakes could not parse this Swift fi
 pub fn has_syntax_error(node: Node<'_>) -> bool {
     let mut pending = vec![node];
     while let Some(node) = pending.pop() {
-        if node.is_error() || (node.is_missing() && !is_unit_value(node)) {
-            return true;
-        }
+        let before = pending.len();
         let mut cursor = node.walk();
         pending.extend(node.children(&mut cursor).filter(Node::has_error));
+        // An error no child has is in the node itself, or in a missing token that
+        // the grammar hides: `let = 3` has a name without any text.
+        let is_innermost = pending.len() == before && node.has_error();
+        if node.is_error() || (is_innermost && !is_unit_value(node)) {
+            return true;
+        }
     }
     false
 }

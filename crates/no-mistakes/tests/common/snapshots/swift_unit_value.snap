@@ -98,6 +98,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "missing-name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Sources/Api/Shelf.cs",
+          "line": 1,
+          "message": "cannot verify complexity: failed to parse source: syntax error; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "class Shelf",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Sources/Demo/Shelf.swift",
+          "line": 1,
+          "message": "cannot verify complexity: no-mistakes could not parse this Swift file. If it does not compile, repair it so this check can verify the file. If it compiles, its syntax is not supported yet.",
+          "rule": "complexity",
+          "sourceLine": "struct Shelf {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "unit": {
     "exitCode": 1,
     "report": {

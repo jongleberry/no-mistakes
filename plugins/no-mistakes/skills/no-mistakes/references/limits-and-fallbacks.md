@@ -326,10 +326,12 @@ See the [rule reference](rules/no-cross-package-relative-imports.md).
 check the whole file. Run the Swift compiler on it first:
 
 - It does not compile: fix the syntax error.
-- It compiles: the parser does not know a form in it. Known forms with the
-  value `()` are an array that starts with it, `[()]`, and a closure that holds
-  only it, `{ () }`. Write `Void()` there. The usual forms, such as
-  `.success(())` and `return ()`, are read.
+- It compiles: the parser does not know a form in it. The usual forms of the
+  value `()`, such as `.success(())` and `return ()`, are read. Some are not,
+  for example an array that starts with it, `[()]`, a block or closure that
+  holds only it, `{ () }`, the pattern `case ():` and `() == ()`. Write
+  `Void()` for a value, and `case _:` for the pattern. This list is not
+  complete.
 
 ## Fact extraction failures
 

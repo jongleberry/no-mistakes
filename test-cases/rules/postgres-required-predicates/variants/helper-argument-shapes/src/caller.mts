@@ -36,7 +36,7 @@ export async function objectAndArray(id: string) {
   return read(query);
 }
 
-// Arguments the walk cannot reason about leave the call unanalyzable.
+// Arguments the walk cannot reason about leave the call unanalyzable, except the known fragments of `builderInObject` and `builderInArray`.
 
 export async function spreadInArray(id: string) {
   const query = start(id);

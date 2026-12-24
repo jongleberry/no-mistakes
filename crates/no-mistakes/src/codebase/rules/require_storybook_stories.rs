@@ -18,7 +18,7 @@ pub use effort::configure_effort_plan;
 pub(crate) use effort::prepare_low_config;
 mod findings;
 mod prepared;
-mod runner;
+pub(in crate::codebase::rules) mod runner;
 mod selection;
 mod source_failures;
 mod suppression;

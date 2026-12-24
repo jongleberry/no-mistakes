@@ -20,6 +20,7 @@ pub(super) fn download_hits(script: &str, helpers: &[String]) -> Vec<Hit> {
         false,
         None,
         Some(SkipAnnotationScope::Step),
+        false,
     )
 }
 
@@ -31,6 +32,7 @@ pub(super) fn download_hits_low(script: &str, helpers: &[String]) -> Vec<Hit> {
         false,
         None,
         Some(SkipAnnotationScope::Step),
+        false,
     )
 }
 

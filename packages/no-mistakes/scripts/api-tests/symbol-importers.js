@@ -1,0 +1,67 @@
+const assert = require("node:assert/strict");
+const test = globalThis.test || require("node:test").test;
+const { resolve } = require("node:path");
+const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
+const folder = resolve(__dirname, "../../../../test-cases/codebase-analysis/symbol-importers");
+const root = resolve(folder, "fixture");
+// The CLI test reads the same expectations.
+const expected = require(resolve(folder, "importers.json"));
+
+const paths = (rows, key) => rows.map((row) => row[key].replaceAll("\\", "/")).sort();
+const dependents = (symbol) => ({ type: "dependents", id: symbol, files: [symbol], depth: 1 });
+
+test(
+  "compiled dependents lists every importer that may use a symbol",
+  { skip: !compiled },
+  async () => {
+    const api = require("../../index.js");
+    const pending = api.analyzeProject({ root, reports: Object.keys(expected).map(dependents) });
+    assert.ok(pending instanceof Promise);
+    for (const { id, result } of (await pending).reports) {
+      assert.deepEqual(paths(result.files, "path"), [...expected[id]].sort(), id);
+      const single = await api.dependents({ root, files: [id], depth: 1 });
+      assert.deepEqual(single.files, result.files, id);
+    }
+  },
+);
+
+test(
+  "compiled flow leaves out may-read edges in a graph shared with symbol dependents",
+  { skip: !compiled },
+  async () => {
+    const api = require("../../index.js");
+    const saved = require(resolve(folder, "flow.json"));
+    const symbols = { type: "dependents", files: ["src/price.ts#price"], includeSymbols: true };
+    const flows = saved.map(({ target }) => {
+      return { type: "flow", id: target, target, direction: "both", depth: 1 };
+    });
+    const { reports } = await api.analyzeProject({ root, reports: [symbols, ...flows] });
+    const flow = reports.filter((report) => report.type === "flow");
+    assert.deepEqual(
+      flow.map(({ id, result }) => [id, result.edges]),
+      saved.map(({ target, edges }) => [target, edges]),
+    );
+  },
+);
+
+test(
+  "compiled signature impact and test plans reach the same importers",
+  { skip: !compiled },
+  async () => {
+    const api = require("../../index.js");
+    const [report, plan] = await Promise.all([
+      api.symbols({ root, files: ["src/price.ts"], symbol: "price", mode: "signature-impact" }),
+      api.testsPlan({ root, entrypoints: ["src/price.ts#price"], includeSymbols: true }),
+    ]);
+    const callers = paths(report.productionCallers, "file");
+    for (const file of ["src/dynamic/then.ts", "src/dynamic/whole.ts", "src/require/direct.cjs"]) {
+      assert.ok(callers.includes(file), file);
+    }
+    assert.ok(!callers.includes("src/dynamic/then-other.ts"));
+    const tests = paths(plan.selectedTests, "testFile");
+    for (const file of ["tests/namespace.test.ts", "tests/then.test.ts", "tests/whole.test.ts"]) {
+      assert.ok(tests.includes(file), file);
+    }
+    assert.ok(!tests.includes("tests/then-other.test.ts"));
+  },
+);

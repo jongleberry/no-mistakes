@@ -1,0 +1,18 @@
+version: 2
+rules:
+  - rule: postgres-idempotent-insert
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      sqlInclude: ["schema/*.sql", "queries/*.sql"]
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    include: ["schema/*.sql", "queries/*.sql"]
+    options:
+      importSpecifier: "@example/db"
+      sqlInclude: ["schema/*.sql"]
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      detectRepeatedDefinitions: true
+      sqlInclude: ["schema/*.sql"]

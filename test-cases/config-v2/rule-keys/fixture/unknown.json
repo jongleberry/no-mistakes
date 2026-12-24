@@ -1,1 +1,1 @@
-{"rules": [{"rule": "unique-exports", "serverity": "advisory"}]}
+{"rules": [{"rule": "unique-exports", "serverity": "advisory", "scope": "repository"}]}

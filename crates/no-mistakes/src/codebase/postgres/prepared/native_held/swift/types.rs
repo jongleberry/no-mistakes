@@ -1,6 +1,7 @@
 //! Swift type and constructor classification for held-client analysis.
 use super::super::model::{BindingKind, StmtIr};
-use super::exprs::{extract_expr, extract_lambda};
+use super::exprs::extract_expr;
+use super::helpers::extract_lambda;
 use super::{find_child, find_descendant, SwiftCtx};
 use tree_sitter::Node;
 
@@ -80,6 +81,10 @@ pub(super) fn classify_type(ty: &str, ctx: &SwiftCtx<'_>) -> BindingKind {
         return BindingKind::NonPool;
     }
     BindingKind::Unknown
+}
+
+pub(super) fn is_release_method(method: &str) -> bool {
+    matches!(method, "close" | "release")
 }
 
 pub(super) fn is_pool_type(ty: &str, ctx: &SwiftCtx<'_>) -> bool {

@@ -288,6 +288,7 @@ Prefer an explicit catalog exception with a reason:
 ```yaml
 rules:
   - rule: postgres-materialized-view-shape
+    scope: repository
     severity: advisory
     options:
       sqlInclude: [migrations/*.sql]

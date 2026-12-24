@@ -44,17 +44,18 @@ test("AST analysis requires an empty fixture baseline without a distinct base", 
   }
 });
 
-test("AST analysis gates raw path strings with BASE_SHA shrink check when available", () => {
+test("AST analysis gates violation counts with BASE_SHA shrink check when available", () => {
   const workflow = readWorkflow(path.join(import.meta.dirname, "../workflows/ci.yml"));
   const scanStep = workflow.jobs["ast-analysis"].steps.find(
     ({ name }) => name === "Run ast-grep scan",
   );
   assert.match(scanStep.run, /--off=no-raw-path-string-outside-platform-crate/);
+  assert.match(scanStep.run, /--off=no-discarded-source-read/);
 
   const step = workflow.jobs["ast-analysis"].steps.find(
-    ({ name }) => name === "Verify raw path string baseline",
+    ({ name }) => name === "Verify violation count baselines",
   );
-  assert.ok(step, "expected Verify raw path string baseline step");
+  assert.ok(step, "expected Verify violation count baselines step");
 
   const base = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
   const script = [
@@ -78,7 +79,7 @@ test("AST analysis gates raw path strings with BASE_SHA shrink check when availa
   }
 });
 
-test("raw path checker rejects a broken scan with no rows and stderr", () => {
+test("count baseline checker rejects a broken scan with no rows and stderr", () => {
   const script = path.join(import.meta.dirname, "../../.ast-grep/check-raw-path-strings.py");
   const harness = `
 import contextlib
@@ -95,15 +96,16 @@ def fake_run(args):
     return subprocess.CompletedProcess(args, 1, "", "error: broken rule\\n")
 
 module.run = fake_run
-stderr = io.StringIO()
-with contextlib.redirect_stderr(stderr):
-    try:
-        module.scan_counts()
-    except SystemExit as error:
-        assert error.code == 1
-    else:
-        raise AssertionError("scan_counts accepted a broken scan")
-assert "error: broken rule" in stderr.getvalue()
+for guard in module.GUARDS:
+    stderr = io.StringIO()
+    with contextlib.redirect_stderr(stderr):
+        try:
+            module.scan_counts(guard)
+        except SystemExit as error:
+            assert error.code == 1
+        else:
+            raise AssertionError("scan_counts accepted a broken scan")
+    assert "error: broken rule" in stderr.getvalue()
 `;
   const child = spawnSync("python3", ["-c", harness, script], { encoding: "utf8" });
   assert.equal(child.status, 0, child.stderr);

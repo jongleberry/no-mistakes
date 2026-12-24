@@ -1,0 +1,10 @@
+projects:
+  web:
+    type: nextjs
+    root: web
+  api:
+    type: server
+    root: api
+effects:
+  fetch:
+    functions: [fetch]

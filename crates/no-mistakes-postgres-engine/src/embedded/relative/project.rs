@@ -11,7 +11,6 @@ use transactions::{clear_unproven_transactions, transaction_calls};
 /// `package_root == None` drops every candidate. Confirmed calls are left in place.
 pub fn project_relative_scoped_facts(
     facts: &mut EmbeddedSqlFileFacts,
-    source: &str,
     package_root: Option<&Path>,
     mut resolve: impl FnMut(&str) -> Option<PathBuf>,
 ) {
@@ -76,11 +75,7 @@ pub fn project_relative_scoped_facts(
         sort_dedup(&mut facts.matched_factory_names);
         sort_dedup(&mut facts.matched_type_names);
     }
-    add_unproven(
-        facts,
-        source,
-        diagnostic::unproven_queries(&mut pending, &kept),
-    );
+    add_unproven(facts, diagnostic::unproven_queries(&mut pending, &kept));
     transactions::retain_helper_invocations(facts, &kept);
     clear_unproven_transactions(
         transaction_calls(facts).chain(pending.calls.iter_mut().map(|pending| &mut pending.call)),
@@ -125,7 +120,6 @@ pub fn project_relative_scoped_facts(
 
 fn add_unproven(
     facts: &mut EmbeddedSqlFileFacts,
-    source: &str,
     sites: Vec<crate::embedded::UnprovenMemberQuery>,
 ) {
     if !facts.record_unproven_spans {
@@ -135,13 +129,7 @@ fn add_unproven(
         if let Some(ratchet) = &mut facts.ratchet_unproven {
             ratchet.push(site.clone());
         }
-        if !site.ratchet_only
-            && super::super::unproven::keep_unproven_span(
-                source,
-                site.span,
-                &facts.postgres_rule_ids,
-            )
-        {
+        if !site.ratchet_only && !site.suppressed {
             facts.unproven_member_queries.push(site);
         }
     }

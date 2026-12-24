@@ -1,0 +1,12 @@
+name: Items
+on: push
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - run: nice -n 10 vitest run --project items
+      - run: nice -10 vitest run --project items
+      - run: env -u CI --chdir apps/web vitest run --project items
+      - run: sudo -u ci vitest run --project items
+      - run: sudo -u vitest pnpm test
+      - run: env -u vitest node build.js

@@ -1,9 +1,9 @@
-use super::launchers::launcher;
 use super::under::{findings, is_shell};
 use super::words::Words;
 use super::{unparsed, Script};
 use super::{Hit, Node};
 use crate::download_integrity::words::basename;
+use crate::launchers::launcher;
 use crate::run_command_policy::matcher::{self, MatchOutcome};
 use std::cell::Cell;
 

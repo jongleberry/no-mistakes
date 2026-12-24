@@ -460,6 +460,12 @@ fn postgres_idempotent_insert_replay_proof_check_json_snapshot() {
         ("constraint", "constraint-subscripts", "sql.yml"), ("constraint_no_arbiter", "constraint-subscripts", "subscripts-no-arbiter.yml"),
         ("volatile", "volatile-subscripts", "sql.yml"), ("volatile_convergence_off", "volatile-subscripts", "subscripts-no-convergence.yml"),
         ("volatile_volatility_off", "volatile-subscripts", "subscripts-no-volatility.yml"),
+        ("lists", "column-lists", "sql.yml"), ("lists_convergence_off", "column-lists", "subscripts-no-convergence.yml"),
+        ("lists_catalog", "column-lists-catalog", "replay-catalog.yml"), ("lists_catalog_convergence_off", "column-lists-catalog", "lists-catalog-no-convergence.yml"),
+        ("values", "volatile-values", "sql.yml"), ("values_convergence_off", "volatile-values", "subscripts-no-convergence.yml"),
+        ("values_volatility_off", "volatile-values", "subscripts-no-volatility.yml"),
+        ("lists_excluded", "column-lists", "subscripts-exclude.yml"), ("values_excluded", "volatile-values", "subscripts-exclude.yml"),
+        ("values_project", "volatile-values", "subscripts-project.yml"),
         ("not_exists", "not-exists-polarity", "sql.yml"), ("not_exists_catalog", "not-exists-polarity", "replay-catalog.yml"),
         ("atomic", "atomic-declarations", "sql.yml"), ("atomic_catalog", "atomic-declarations", "replay-catalog.yml"),
         ("do_lock", "do-lock-table", "sql.yml"), ("do_lock_catalog", "do-lock-table", "replay-catalog.yml"),
@@ -481,20 +487,5 @@ fn postgres_idempotent_insert_replay_proof_check_json_snapshot() {
     assert_saved_fixture("rule_snapshot_postgres_idempotent_insert_replay_proof", &cases);
 }
 
-#[test]
-fn postgres_idempotent_insert_catalog_facts_check_json_snapshot() {
-    let cases = [
-        ("replayed_catalog", "migration-catalog"),
-        ("replayed_history", "migration-history"),
-        ("replayed_partial", "migration-partial"),
-        ("replayed_unmatched", "migration-unmatched"),
-        ("named_constraint_inline", "named-inline"),
-        ("named_constraint_catalog", "named-catalog"),
-    ]
-    .map(|(label, fixture)| {
-        let root = rules_path("postgres-idempotent-insert", "fixture", fixture);
-        let config = root.join(".no-mistakes.yml");
-        (label, root, config)
-    });
-    assert_saved_fixture("postgres_idempotent_insert_catalog_facts", &cases);
-}
+#[path = "cli_postgres_snapshot_idempotent_insert/catalog_facts.rs"]
+mod catalog_facts;

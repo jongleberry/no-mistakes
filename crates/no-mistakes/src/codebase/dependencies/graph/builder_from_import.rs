@@ -28,7 +28,7 @@ impl DepGraph {
             call_sites_by_file: fx_map(),
             vitest_setup_projects: Vec::new(),
             effective_edges: OnceLock::new(),
-            go_interface_gaps: Vec::new(),
+            go: Default::default(),
             native_syntax_gaps: fx_map(),
             parse_errors: HashMap::new(),
             resource_edge_details: fx_map(),

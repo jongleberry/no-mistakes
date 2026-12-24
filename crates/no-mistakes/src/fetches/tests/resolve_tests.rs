@@ -1,4 +1,3 @@
-use crate::codebase::ts_resolver::normalize_path;
 use crate::fetches::analyze::resolve::{
     relative_string, resolve_import, resolve_import_from_visible,
 };
@@ -47,7 +46,9 @@ fn test_resolve_import_skips_existing_non_javascript_file_without_extension() {
 /// Each import is looked up on disk and in a list of visible files.
 #[test]
 fn test_resolve_import_keeps_a_dotted_name() {
-    let root = fixture("resolve-import-dotted-name");
+    let root = fixture("resolve-import-dotted-name")
+        .canonicalize()
+        .unwrap();
     let files = [
         "Button.client.tsx",
         "Button.tsx",
@@ -62,10 +63,7 @@ fn test_resolve_import_keeps_a_dotted_name() {
         "ui.tsx",
         "ui/index.ts",
     ];
-    let visible = files
-        .iter()
-        .map(|file| normalize_path(&root.join(file)))
-        .collect();
+    let visible = files.iter().map(|file| root.join(file)).collect();
     for (importer, specifier, expected) in [
         ("main.ts", "./Button.client", Some("Button.client.tsx")),
         ("main.ts", "./Button", Some("Button.tsx")),
@@ -89,7 +87,7 @@ fn test_resolve_import_keeps_a_dotted_name() {
         ("main.ts", "./Button.css", None),
     ] {
         let importer = root.join(importer);
-        let expected = expected.map(|file| normalize_path(&root.join(file)));
+        let expected = expected.map(|file| root.join(file));
         let on_disk = resolve_import(&importer, specifier);
         assert_eq!(on_disk, expected, "{specifier}");
         let listed = resolve_import_from_visible(&importer, specifier, &visible);

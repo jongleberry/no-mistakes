@@ -20,7 +20,7 @@ pub(super) struct Names {
     pub flows: FxHashSet<String>,
     pub factories: FxHashSet<String>,
     pub imports: FxHashSet<String>,
-    /// Module constants that copy an import.
+    /// Variables that copy an import.
     pub import_aliases: FxHashSet<String>,
 }
 

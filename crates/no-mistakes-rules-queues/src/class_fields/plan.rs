@@ -9,9 +9,10 @@ use no_mistakes_rule_kernel::config::queues::QueueFactoryRoles;
 use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBindings;
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Declaration, Expression, ImportDeclarationSpecifier, Program, Statement};
+use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, Program, Statement};
 use oxc_span::GetSpan;
 
+mod aliases;
 mod kind;
 use kind::{Kind, Names};
 
@@ -168,30 +169,6 @@ fn names(program: &Program<'_>, roles: &QueueFactoryRoles, factory_names: &[Stri
             names.imports.insert(local);
         }
     }
-    note_import_aliases(program, &mut names);
+    names.import_aliases = aliases::import_aliases(program, &names.imports);
     names
-}
-
-fn note_import_aliases(program: &Program<'_>, names: &mut Names) {
-    for statement in &program.body {
-        let declaration = match statement {
-            Statement::VariableDeclaration(declaration) => declaration,
-            Statement::ExportNamedDeclaration(export) => match &export.declaration {
-                Some(Declaration::VariableDeclaration(declaration)) => declaration,
-                _ => continue,
-            },
-            _ => continue,
-        };
-        for declarator in &declaration.declarations {
-            let (Some(id), Some(Expression::Identifier(init))) =
-                (declarator.id.get_binding_identifier(), &declarator.init)
-            else {
-                continue;
-            };
-            let init = init.name.as_str();
-            if names.imports.contains(init) || names.import_aliases.contains(init) {
-                names.import_aliases.insert(id.name.to_string());
-            }
-        }
-    }
 }

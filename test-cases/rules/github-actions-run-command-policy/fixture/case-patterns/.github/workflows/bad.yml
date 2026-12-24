@@ -1,0 +1,53 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: one-line
+        run: |
+          case "$1" in a) tar -xf a.tar ;; esac
+      - name: alternatives
+        run: |
+          case "$1" in b|c) tar -xf a.tar ;; esac
+      - name: parentheses
+        run: |
+          case "$1" in (d) tar -xf a.tar ;; esac
+      - name: star
+        run: |
+          case "$1" in *) tar -xf a.tar ;; esac
+      - name: quoted
+        run: |
+          case "$1" in "a b") tar -xf a.tar ;; esac
+      - name: second-branch
+        run: |
+          case "$1" in a) echo a ;; b) tar -xf a.tar ;; esac
+      - name: same-line-as-pattern
+        run: |
+          case "$1" in
+            a) tar -xf a.tar ;;
+          esac
+      - name: fall-through
+        run: |
+          case "$1" in a) echo a ;& b) tar -xf a.tar ;;& c) tar -xf c.tar ;; esac
+      - name: substitution-in-pattern
+        run: |
+          case "$1" in "$(tar -tf a.tar)") echo found ;; esac
+      - name: expression-subject
+        run: |
+          case "${{ github.ref_name }}" in main) tar -xf a.tar ;; esac
+      - name: non-ascii
+        run: |
+          echo "é — ü"; case "$1" in é|ü) tar -xf a.tar ;; esac
+      - name: backticks
+        run: |
+          echo `case "$1" in a) tar -xf a.tar ;; esac`
+      - name: substitution
+        run: |
+          echo "$(case "$1" in (a) tar -xf a.tar ;; esac)"
+      - name: nested
+        run: |
+          case "$1" in a) case "$2" in b) tar -xf a.tar ;; esac ;; esac
+      - name: function-body
+        run: |
+          unpack() (case "$1" in a) tar -xf a.tar ;; esac)

@@ -1,4 +1,5 @@
 use crate::codebase::lockfile::pnpm_alias::{looks_like_semver_range, valid_package_name};
+use crate::codebase::rules::workspace_version_range::version_satisfies;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::workspaces;
 use serde::Deserialize;
@@ -92,7 +93,7 @@ fn workspace_has_matching_range_with_sources(
     workspace
         .package_by_name(name)
         .and_then(|package| workspace_package_version_with_sources(&package.dir, sources))
-        .is_some_and(|version| range_matches_version(specifier, &version))
+        .is_some_and(|version| version_satisfies(specifier, &version))
 }
 
 #[derive(Deserialize)]
@@ -109,22 +110,6 @@ fn workspace_package_version_with_sources(
     serde_json::from_str::<PackageVersion>(&content)
         .ok()
         .and_then(|package| package.version)
-}
-
-fn range_matches_version(range: &str, version: &str) -> bool {
-    if range == version {
-        return true;
-    }
-    let version_parts: Vec<_> = version.split('.').collect();
-    let range_parts: Vec<_> = range.split('.').collect();
-    !range_parts.is_empty()
-        && range_parts.len() <= version_parts.len()
-        && range_parts.iter().enumerate().all(|(idx, part)| {
-            matches!(part.to_ascii_lowercase().as_str(), "x" | "*")
-                || version_parts
-                    .get(idx)
-                    .is_some_and(|version| version == part)
-        })
 }
 
 fn package_name_from_alias_specifier(specifier: &str) -> Option<String> {

@@ -1,5 +1,5 @@
 use oxc_ast::ast::{
-    AssignmentTarget, CallExpression, Expression, NewExpression, SimpleAssignmentTarget,
+    Argument, AssignmentTarget, CallExpression, Expression, NewExpression, SimpleAssignmentTarget,
     TaggedTemplateExpression, UnaryOperator, UpdateExpression,
 };
 use oxc_ast_visit::{walk, Visit};
@@ -42,6 +42,16 @@ impl<'a> BindingUses<'a> {
         let prev = self.disallowed_member_pos;
         self.disallowed_member_pos = true;
         self.visit_expression(expr);
+        self.disallowed_member_pos = prev;
+    }
+
+    // An argument is its own expression, also when its call is part of another
+    // callee: `expect(loaders.length).toBe(1)` only reads the length.
+    fn visit_call_arguments(&mut self, arguments: &[Argument<'a>]) {
+        let prev = std::mem::replace(&mut self.disallowed_member_pos, false);
+        for argument in arguments {
+            self.visit_argument(argument);
+        }
         self.disallowed_member_pos = prev;
     }
 }
@@ -94,9 +104,7 @@ impl<'a> Visit<'a> for BindingUses<'a> {
         if let Some(type_arguments) = &call.type_arguments {
             self.visit_ts_type_parameter_instantiation(type_arguments);
         }
-        for arg in &call.arguments {
-            self.visit_argument(arg);
-        }
+        self.visit_call_arguments(&call.arguments);
     }
 
     fn visit_new_expression(&mut self, new_expr: &NewExpression<'a>) {
@@ -104,9 +112,7 @@ impl<'a> Visit<'a> for BindingUses<'a> {
         if let Some(type_arguments) = &new_expr.type_arguments {
             self.visit_ts_type_parameter_instantiation(type_arguments);
         }
-        for arg in &new_expr.arguments {
-            self.visit_argument(arg);
-        }
+        self.visit_call_arguments(&new_expr.arguments);
     }
 
     fn visit_tagged_template_expression(&mut self, tagged: &TaggedTemplateExpression<'a>) {

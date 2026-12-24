@@ -19,6 +19,7 @@ pub(crate) struct CollectedCalls {
     pub(crate) exported_helpers: crate::fx::FxHashMap<String, helpers::HelperSummary>,
     pub(crate) exported_programs:
         crate::fx::FxHashMap<String, std::sync::Arc<helpers::program::Program>>,
+    pub(crate) silent_functions: crate::fx::FxHashSet<String>,
     pub(crate) exported_constants: crate::fx::FxHashMap<String, helpers::ExportedConstant>,
     pub(crate) exported_const_records: crate::fx::FxHashMap<String, helpers::ExportedConstRecord>,
     pub(crate) imported_record_escapes: Vec<helpers::ImportedRecordEscape>,

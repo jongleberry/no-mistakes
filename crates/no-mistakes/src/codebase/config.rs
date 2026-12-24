@@ -25,6 +25,7 @@ pub use project::{InferredRoots, ProjectConfig};
 pub use project_inference::{
     infer_nextjs_root, infer_nextjs_root_from_visible, infer_remix_root,
     infer_remix_root_from_visible, infer_vitejs_root, infer_vitejs_root_from_visible,
+    is_remix_vite_config,
 };
 pub use rule_application::RuleApplicationConfig;
 

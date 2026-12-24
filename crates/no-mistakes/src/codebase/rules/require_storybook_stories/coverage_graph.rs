@@ -1,7 +1,9 @@
+use super::coverage::resolve_component_key;
 use super::types::component_key;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
 use crate::codebase::ts_source::relative_slash_path;
+use crate::react_traits::report::types::ComponentFacts;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
@@ -10,7 +12,8 @@ pub(super) fn transitive_covered_components(
     project_root: &Path,
     shared: &CheckFactMap,
     direct: &BTreeSet<String>,
-    component_keys: &HashSet<String>,
+    (component_keys, all_component_keys): (&HashSet<String>, &HashSet<String>),
+    resolver: &dyn ImportResolution,
     demand: Option<&super::source_failures::SourceFailures<'_>>,
 ) -> BTreeSet<String> {
     if let Some(observer) = crate::diagnostics::current() {
@@ -18,19 +21,30 @@ pub(super) fn transitive_covered_components(
     }
     let mut covered = direct.clone();
     let mut queue: VecDeque<String> = direct.iter().cloned().collect();
-    let component_children = component_children(root, project_root, shared);
+    let components = components_by_key(root, project_root, shared);
     while let Some(key) = queue.pop_front() {
         if let Some((file, _)) = key.rsplit_once('#') {
             if let Some(demand) = demand {
                 demand.require(&crate::config::resolve(project_root, Path::new(file)));
             }
         }
-        let Some(children) = component_children.get(&key) else {
+        let Some((file, component)) = components.get(&key) else {
             continue;
         };
-        for child in children {
+        for (target, name) in rendered_children(root, file, component, resolver) {
+            // A barrel re-exports the component from the file that defines it.
+            let child = resolve_component_key(
+                project_root,
+                shared,
+                &target,
+                name,
+                all_component_keys,
+                resolver,
+                (&mut HashSet::new(), demand),
+            )
+            .unwrap_or_else(|| component_key(&relative_slash_path(project_root, &target), name));
             if covered.insert(child.clone()) {
-                queue.push_back(child.clone());
+                queue.push_back(child);
             }
         }
     }
@@ -40,37 +54,39 @@ pub(super) fn transitive_covered_components(
         .collect()
 }
 
-fn component_children(
+fn components_by_key<'a>(
     root: &Path,
     project_root: &Path,
-    shared: &CheckFactMap,
-) -> HashMap<String, Vec<String>> {
-    let mut out = HashMap::new();
-    for facts in shared.ts.values() {
-        let Some(react) = facts.react.as_ref() else {
-            continue;
-        };
-        for component in react.components.iter() {
-            let file = relative_slash_path(
-                project_root,
-                &normalize_path(&crate::config::resolve(root, Path::new(&component.file))),
-            );
-            let key = component_key(&file, &component.name);
-            let children = component
-                .children
-                .iter()
-                .map(|child| {
-                    let file = relative_slash_path(
-                        project_root,
-                        &normalize_path(&crate::config::resolve(root, Path::new(&child.file))),
-                    );
-                    component_key(&file, &child.name)
-                })
-                .collect();
-            out.insert(key, children);
-        }
-    }
-    out
+    shared: &'a CheckFactMap,
+) -> HashMap<String, (PathBuf, &'a ComponentFacts)> {
+    shared
+        .ts
+        .values()
+        .filter_map(|facts| facts.react.as_ref())
+        .flat_map(|react| react.components.iter())
+        .map(|component| {
+            let file = normalize_path(&crate::config::resolve(root, Path::new(&component.file)));
+            let key = component_key(&relative_slash_path(project_root, &file), &component.name);
+            (key, (file, component))
+        })
+        .collect()
+}
+
+fn rendered_children<'a>(
+    root: &'a Path,
+    file: &'a Path,
+    component: &'a ComponentFacts,
+    resolver: &'a dyn ImportResolution,
+) -> impl Iterator<Item = (PathBuf, &'a str)> {
+    let relative = component.children.iter().map(|child| {
+        let target = normalize_path(&crate::config::resolve(root, Path::new(&child.file)));
+        (target, child.name.as_str())
+    });
+    let imported = component.unresolved_children.iter().filter_map(|child| {
+        let target = normalize_path(&resolver.resolve(&child.file, file)?);
+        Some((target, child.name.as_str()))
+    });
+    relative.chain(imported)
 }
 
 pub(super) fn dynamic_or_mock_boundary_files(

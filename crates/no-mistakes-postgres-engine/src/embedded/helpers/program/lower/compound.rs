@@ -110,19 +110,23 @@ pub(super) fn object_literal(
                 entries.push(Entry::Spread(lower(scope, &spread.argument)));
             }
             ObjectPropertyKind::ObjectProperty(property) => {
-                let key = match &property.key {
-                    PropertyKey::StaticIdentifier(ident) if !property.key.is_computed() => {
-                        ident.name.to_string()
-                    }
-                    PropertyKey::StaticStringLiteral(literal)
-                    | PropertyKey::StringLiteral(literal) => {
-                        no_mistakes_ts_facts::ast::js_literal(literal).into_owned()
-                    }
-                    _ => return Expr::Opaque,
+                let Some(key) = static_key(&property.key) else {
+                    return Expr::Opaque;
                 };
                 entries.push(Entry::Prop(key, lower(scope, &property.value)));
             }
         }
     }
     Expr::Object(entries)
+}
+
+/// The property name a non-computed key, or a computed string literal, gives.
+pub(super) fn static_key(key: &PropertyKey<'_>) -> Option<String> {
+    match key {
+        PropertyKey::StaticIdentifier(ident) if !key.is_computed() => Some(ident.name.to_string()),
+        PropertyKey::StaticStringLiteral(literal) | PropertyKey::StringLiteral(literal) => {
+            Some(no_mistakes_ts_facts::ast::js_literal(literal).into_owned())
+        }
+        _ => None,
+    }
 }

@@ -132,6 +132,35 @@ module.exports = {
 }
 
 #[test]
+fn a_replaced_member_of_a_required_module_is_not_forwarded() {
+    let write = |write: &str| -> Vec<String> {
+        let source = format!(
+            "const lib = require(\"./lib\");\n{write};\nexports.a = lib.a;\nexports.b = lib.b;\n"
+        );
+        forms(&source).into_iter().map(|(_, form)| form).collect()
+    };
+    let only_b: Vec<String> = vec!["own".into(), "./lib.b".into()];
+    let none: Vec<String> = vec!["own".into(), "own".into()];
+    let both: Vec<String> = vec!["./lib.a".into(), "./lib.b".into()];
+    for (statement, expected) in [
+        ("lib.a = wrap(lib.a)", &only_b),
+        ("lib[\"a\"] = wrap(lib.a)", &only_b),
+        ("({ a: lib.a } = other)", &only_b),
+        ("function init() { lib.a ??= fallback; }", &only_b),
+        ("Object.assign(lib, { a, c() {} })", &only_b),
+        ("lib[name] = wrap(lib[name])", &none),
+        ("Object.assign(lib, overrides)", &none),
+        ("Object.assign(lib, { ...overrides })", &none),
+        ("lib.c = lib.a", &both),
+        ("other.a = lib.a", &both),
+        ("Object.assign({}, lib)", &both),
+        ("getLib().a = lib.a", &both),
+    ] {
+        assert_eq!(&write(statement), expected, "{statement}");
+    }
+}
+
+#[test]
 fn only_object_keys_with_written_out_values_are_inline_data() {
     assert_forms(
         r#"

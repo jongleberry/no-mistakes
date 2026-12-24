@@ -72,11 +72,17 @@ pub(super) fn module_path(module: &syn::ItemMod) -> Option<PathBuf> {
 /// Whether a build without tests keeps `item` as something other code can use.
 /// A private `use` only brings names in.
 pub(super) fn product_item(item: &syn::Item) -> bool {
+    let private_use =
+        matches!(item, syn::Item::Use(i) if matches!(i.vis, syn::Visibility::Inherited));
+    !private_use && !test_gated(item)
+}
+
+/// Whether only a test build compiles `item`.
+fn test_gated(item: &syn::Item) -> bool {
     use syn::Item;
     let attributes: &[syn::Attribute] = match item {
         Item::Fn(i) => &i.attrs,
         Item::Mod(i) => &i.attrs,
-        Item::Use(i) if matches!(i.vis, syn::Visibility::Inherited) => return false,
         Item::Const(i) => &i.attrs,
         Item::Enum(i) => &i.attrs,
         Item::Impl(i) => &i.attrs,
@@ -84,9 +90,14 @@ pub(super) fn product_item(item: &syn::Item) -> bool {
         Item::Struct(i) => &i.attrs,
         Item::Trait(i) => &i.attrs,
         Item::Type(i) => &i.attrs,
+        Item::Use(i) => &i.attrs,
+        Item::Macro(i) => &i.attrs,
+        Item::Union(i) => &i.attrs,
+        Item::ExternCrate(i) => &i.attrs,
+        Item::ForeignMod(i) => &i.attrs,
         _ => &[],
     };
-    !attributes.iter().any(|attribute| {
+    attributes.iter().any(|attribute| {
         cfg_test(attribute)
             || attribute
                 .path()
@@ -94,4 +105,14 @@ pub(super) fn product_item(item: &syn::Item) -> bool {
                 .last()
                 .is_some_and(|name| name.ident == "test")
     })
+}
+
+impl super::Parsed {
+    /// Visits `item`, and marks what is inside it when only tests compile it.
+    pub(super) fn visit_gated(&mut self, item: &syn::Item) {
+        let gated = usize::from(test_gated(item));
+        self.gated_depth += gated;
+        syn::visit::visit_item(self, item);
+        self.gated_depth -= gated;
+    }
 }

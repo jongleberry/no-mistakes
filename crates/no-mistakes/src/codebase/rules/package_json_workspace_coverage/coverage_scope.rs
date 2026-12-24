@@ -93,7 +93,7 @@ fn record_packages_conflict(
             .iter()
             .filter(|issue| issue.affects("packages"))
         {
-            findings.push(config_finding(owner, &issue.message));
+            findings.push(config_finding(owner, "packages", &issue.message));
         }
     }
     if resolved
@@ -104,6 +104,7 @@ fn record_packages_conflict(
         if owner_in_scope {
             findings.push(config_finding(
                 owner,
+                "packages",
                 "setting \"packages\" is claimed by more than one pnpm source",
             ));
         }
@@ -141,12 +142,14 @@ fn push_unmatched(
     for pattern in unmatched_patterns(workspace_globs, &package_dirs)? {
         findings.push(config_finding(
             owner,
+            &pattern,
             &format!("workspace pattern \"{pattern}\" does not correspond to a package directory"),
         ));
     }
     for package_root in missing_package_roots(root, package_roots) {
         findings.push(config_finding(
             owner,
+            &package_root,
             &format!("configured packageRoot \"{package_root}\" directory does not exist"),
         ));
     }

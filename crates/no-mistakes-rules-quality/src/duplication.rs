@@ -3,8 +3,7 @@
 mod options;
 
 use no_mistakes_metrics::duplication::{detect_selected, CloneMatch, CloneSpan, DuplicationSource};
-use no_mistakes_rule_kernel::allow_usage::AllowUsage;
-use no_mistakes_rule_kernel::baseline::{BaselineEntry, BaselineIndex, BaselineSource};
+use no_mistakes_rule_kernel::baseline::{BaselineIndex, IndexedBaselineEntry};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub use options::{CompiledDuplicationOptions, DuplicationRuleOptions};
 use std::collections::BTreeMap;
@@ -15,6 +14,9 @@ pub struct DuplicationFindings {
     pub active: Vec<(RuleFinding, [CloneSpan; 2])>,
     pub before_suppression: Vec<(RuleFinding, [CloneSpan; 2])>,
 }
+
+/// Called with each committed row or inline exception that names a clone, also one over its `max`.
+pub type Used<'a> = &'a dyn Fn(&IndexedBaselineEntry);
 
 pub fn evaluate(
     sources: &[DuplicationSource<'_>],
@@ -30,7 +32,7 @@ pub fn evaluate_audited(
     options: &CompiledDuplicationOptions,
     baseline: &BaselineIndex,
     message: Option<&str>,
-    audit: Option<(&[BaselineEntry], &AllowUsage)>,
+    used: Option<Used<'_>>,
 ) -> DuplicationFindings {
     let matches = eligible_matches(sources, options);
     let unfiltered = if sources.iter().any(|source| !source.suppressed.is_empty()) {
@@ -47,7 +49,7 @@ pub fn evaluate_audited(
         Vec::new()
     };
     DuplicationFindings {
-        active: findings_for_matches(&matches, &unfiltered, baseline, message, audit),
+        active: findings_for_matches(&matches, &unfiltered, baseline, message, used),
         before_suppression: findings_for_matches(&unfiltered, &[], baseline, message, None),
     }
 }
@@ -57,7 +59,7 @@ fn findings_for_matches(
     unfiltered: &[CloneMatch],
     baseline: &BaselineIndex,
     message: Option<&str>,
-    audit: Option<(&[BaselineEntry], &AllowUsage)>,
+    used: Option<Used<'_>>,
 ) -> Vec<(RuleFinding, [CloneSpan; 2])> {
     let mut matches: Vec<_> = matches.iter().collect();
     let mut unfiltered: Vec<_> = unfiltered.iter().collect();
@@ -85,14 +87,13 @@ fn findings_for_matches(
         let symbol = &symbols[&location(matched)];
         let first = &matched.first;
         let second = &matched.second;
-        if let Some(saved) = baseline
-            .get(&first.file, symbol)
-            .filter(|saved| first.matched_lines.max(second.matched_lines) <= saved.entry.max)
-        {
-            if let (BaselineSource::Inline, Some((entries, usage))) = (saved.source, audit) {
-                usage.suppress(entries.iter().map(|entry| entry == &saved.entry));
+        if let Some(saved) = baseline.get(&first.file, symbol) {
+            if let Some(used) = used {
+                used(saved);
             }
-            continue;
+            if first.matched_lines.max(second.matched_lines) <= saved.entry.max {
+                continue;
+            }
         }
         let finding = RuleFinding {
             rule: RULE_ID.to_owned(),
@@ -128,6 +129,17 @@ fn key(first: &CloneSpan, second: &CloneSpan) -> String {
         "{}#{}:{}",
         second.file, first.fingerprint, second.fingerprint
     )
+}
+
+/// The other file of a finding's target, `<file>#<hash>:<hash>` with an optional `#<occurrence>`.
+pub fn partner_file(target: &str) -> Option<&str> {
+    let (mut file, mut hashes) = target.rsplit_once('#')?;
+    if hashes.bytes().all(|byte| byte.is_ascii_digit()) {
+        (file, hashes) = file.rsplit_once('#')?;
+    }
+    let (first, second) = hashes.split_once(':')?;
+    let hex = |hash: &str| !hash.is_empty() && hash.bytes().all(|byte| byte.is_ascii_hexdigit());
+    (hex(first) && hex(second)).then_some(file)
 }
 
 fn eligible_matches(

@@ -120,14 +120,17 @@ pub(super) fn warn_unconfigured_scheme_test_plans(
                 if !first_parse && !check_unconfigured {
                     continue;
                 }
-                let Some(src) = SourceStore::read_optional(sources, &scheme_path) else {
-                    if first_parse {
-                        diagnostics.push(SwiftXcodeDiagnostic {
-                            path: scheme_path,
-                            message: format!("Cannot read shared scheme `{scheme}`"),
-                        });
+                let src = match SourceStore::read_prepared_or_open(sources, &scheme_path) {
+                    Ok(src) => src,
+                    Err(error) => {
+                        if first_parse {
+                            diagnostics.push(SwiftXcodeDiagnostic {
+                                path: scheme_path,
+                                message: format!("Cannot read shared scheme `{scheme}`: {error}"),
+                            });
+                        }
+                        continue;
                     }
-                    continue;
                 };
                 let doc = match roxmltree::Document::parse(&src) {
                     Ok(doc) => doc,

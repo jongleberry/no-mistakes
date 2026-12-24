@@ -7,7 +7,8 @@ impl CatalogBuilder<'_> {
             None => return Err(format!("cannot resolve {}", path.display())),
         };
         if let Some(state) = self.states.get(&path) {
-            return state.clone();
+            self.diagnostics.extend(state.diagnostics.iter().cloned());
+            return state.result.clone();
         }
         if !self.loading.insert(identity.clone()) {
             return Err(format!(
@@ -15,9 +16,14 @@ impl CatalogBuilder<'_> {
                 path.display()
             ));
         }
+        // Several configs can extend this one. Each must report its problems, so
+        // the cache keeps what this load added next to its result.
+        let outer = std::mem::take(&mut self.diagnostics);
         let result = self.parse_effective(&path);
+        let diagnostics = std::mem::replace(&mut self.diagnostics, outer);
+        self.diagnostics.extend(diagnostics.iter().cloned());
         self.loading.remove(&identity);
-        self.states.insert(path, result.clone());
+        self.states.insert(path, LoadedConfig { result: result.clone(), diagnostics });
         result
     }
 
@@ -79,13 +85,9 @@ impl CatalogBuilder<'_> {
         Ok(effective)
     }
 
-    fn queue_references(
-        &mut self,
-        path: &Path,
-        references: &[PathBuf],
-        referenced_configs: &mut BTreeSet<PathBuf>,
-        pending: &mut Vec<PathBuf>,
-    ) {
+    /// Return the references that can be loaded and report the others.
+    fn valid_references(&mut self, path: &Path, references: &[PathBuf]) -> Vec<PathBuf> {
+        let mut valid = Vec::new();
         for reference in references {
             let lexical = normalize_path(reference);
             match real_path(&lexical) {
@@ -109,10 +111,7 @@ impl CatalogBuilder<'_> {
                         ),
                     ));
                 }
-                Some(_) => {
-                    referenced_configs.insert(lexical.clone());
-                    pending.push(lexical);
-                }
+                Some(_) => valid.push(lexical),
                 None => {
                     self.diagnostics.insert(TsConfigDiagnostic::config(
                         TsConfigDiagnosticKind::InvalidReference,
@@ -122,6 +121,7 @@ impl CatalogBuilder<'_> {
                 }
             }
         }
+        valid
     }
 }
 

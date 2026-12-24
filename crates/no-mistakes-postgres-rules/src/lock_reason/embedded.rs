@@ -4,6 +4,7 @@ mod variant;
 use super::comments_index::TsComments;
 use super::findings::{push_undeclared_executors, unanalyzable_finding, FileOutcome};
 use super::Policy;
+use no_mistakes_postgres_engine::fx::FxHashSet;
 use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlKind};
 use no_mistakes_postgres_engine::{EmbeddedSqlFileFacts, SqlStatementFileFacts};
 
@@ -14,15 +15,35 @@ pub(super) struct EmbeddedCtx<'a, 'source> {
     pub(super) out: &'a mut FileOutcome,
 }
 
+/// The calls of one file that hand an executor to a helper.
+pub struct HandOffs<'a> {
+    /// Spans of calls with no SQL of their own that get no advisory of their
+    /// own. The app rule decides this from where the helper's SQL is judged.
+    pub silent: &'a FxHashSet<(u32, u32)>,
+    /// Calls that keep an advisory and are not among the file's executor calls.
+    pub unlisted: Vec<EmbeddedSqlCall>,
+}
+
+/// What was read from one TypeScript file.
+pub struct FileFacts<'a> {
+    pub embedded: &'a EmbeddedSqlFileFacts,
+    pub statements: &'a [SqlStatementFileFacts],
+    pub followed: Option<HandOffs<'a>>,
+}
+
 pub fn collect(
     options: &Policy,
     rel: &str,
-    embedded: &EmbeddedSqlFileFacts,
-    mut statements: &[SqlStatementFileFacts],
+    facts: FileFacts<'_>,
     ts_comments: &mut TsComments<'_>,
     out: &mut FileOutcome,
     mut record_gap: impl FnMut((u32, u32), &EmbeddedSqlCall),
 ) {
+    let FileFacts {
+        embedded,
+        mut statements,
+        followed,
+    } = facts;
     push_undeclared_executors(
         rel,
         &embedded.undeclared_executor_types,
@@ -39,7 +60,7 @@ pub fn collect(
     for (call, &span) in embedded.calls.iter().zip(&embedded.call_spans) {
         let (versions, remaining) = statements.split_at(variant_count(call));
         statements = remaining;
-        let unresolved = is_unresolved_call(call, versions.is_empty());
+        let unresolved = is_unresolved_call(call);
         // Register every configured site before the first comment lookup.
         let positions = if unresolved {
             Vec::new()
@@ -55,11 +76,10 @@ pub fn collect(
         let prior_gaps = ctx.out.unanalyzable.len();
         let inherited = transactions.record(call, effect);
         if unresolved {
-            ctx.out.unanalyzable.push(unanalyzable_finding(
-                ctx.rel,
-                call.line as usize,
-                "executor SQL could not be resolved",
-            ));
+            let silent = followed.as_ref().map(|hand_offs| hand_offs.silent);
+            if !silent.is_some_and(|spans| spans.contains(&call.execution_range)) {
+                push_unresolved(ctx.out, ctx.rel, call);
+            }
         } else {
             for (variant_index, (statement, positions)) in
                 versions.iter().zip(positions).enumerate()
@@ -79,6 +99,18 @@ pub fn collect(
         }
     }
     debug_assert!(statements.is_empty());
+    for call in followed.iter().flat_map(|hand_offs| &hand_offs.unlisted) {
+        push_unresolved(ctx.out, ctx.rel, call);
+        record_gap(call.execution_range, call);
+    }
+}
+
+fn push_unresolved(out: &mut FileOutcome, rel: &str, call: &EmbeddedSqlCall) {
+    out.unanalyzable.push(unanalyzable_finding(
+        rel,
+        call.line as usize,
+        "executor SQL could not be resolved",
+    ));
 }
 
 fn variant_count(call: &EmbeddedSqlCall) -> usize {
@@ -89,6 +121,7 @@ fn variant_count(call: &EmbeddedSqlCall) -> usize {
     }
 }
 
-fn is_unresolved_call(call: &EmbeddedSqlCall, versions_empty: bool) -> bool {
-    call.variants.is_empty() && (versions_empty || call.kind == EmbeddedSqlKind::Dynamic)
+/// Whether the rule has no SQL to read for this call.
+pub fn is_unresolved_call(call: &EmbeddedSqlCall) -> bool {
+    call.variants.is_empty() && (call.sql_text.is_none() || call.kind == EmbeddedSqlKind::Dynamic)
 }

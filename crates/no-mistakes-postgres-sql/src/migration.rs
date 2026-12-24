@@ -11,7 +11,7 @@ mod indexes;
 mod locating;
 pub(super) use locating::qualified_relation;
 pub(crate) use locating::statement_keyword_position;
-mod predicate;
+pub mod predicate;
 mod recovery;
 pub(crate) mod statements;
 mod table_events;

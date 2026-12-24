@@ -4,6 +4,7 @@ use crate::statement_facts::{SqlAssignmentFact, SqlSubscriptRead, SqlValueForm};
 use crate::statements::row_values::row_items;
 use sqlparser::ast::{Assignment, AssignmentTarget, Expr, ObjectName, ObjectNamePart};
 use sqlparser::tokenizer::TokenWithSpan;
+mod computed;
 mod target_part;
 mod volatile_calls;
 use target_part::target_part;
@@ -100,7 +101,8 @@ fn from_assignment_at(
                 .then(|| row_item(&assignment.value, index, names.len()))
                 .flatten();
             let value = item.unwrap_or(&assignment.value);
-            let mut form = from_expr_at(value, positions);
+            let form = from_expr_at(value, positions);
+            let mut form = computed::with_computed(form, value, positions, target);
             // Otherwise only a sub-SELECT can fill a column list.
             if names.len() > 1 && item.is_none() && form != SqlValueForm::Subquery {
                 form = SqlValueForm::Other;

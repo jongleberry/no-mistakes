@@ -13,7 +13,8 @@ the default error severity enforces failures. Exceptions need an exact
 Require a validated CHECK proof for configured integer columns. This keeps values
 that represent non-negative quantities from becoming negative through another
 writer or a migration. The rule reads validated constraints replayed from migrations;
-it does not connect to a database or infer column conventions. Stored function
+a saved catalog or a live connection only fills facts that replay leaves
+unknown. It does not infer column conventions. Stored function
 bodies are not inputs to this schema rule and cannot produce schema SQL
 parse advisories.
 
@@ -124,7 +125,9 @@ Its catalog records nullable disjunctions and a stronger bound:
 
 The proof can be `column >= 0`, `0 <= column`, or `column > -1`.
 Stronger literal integer bounds, reversed comparisons, and equality to a
-non-negative integer also prove the requirement.
+non-negative integer also prove the requirement. So does `BETWEEN` with a
+non-negative integer as its lower bound, such as `column BETWEEN 0 AND 100`;
+`NOT BETWEEN` does not.
 Parentheses, integer casts on constant bounds (such as the catalog spelling
 `'-1'::integer`), and conjunctions containing a proof are accepted. Only validated
 constraints count; `NOT VALID` does not establish the invariant for existing rows.

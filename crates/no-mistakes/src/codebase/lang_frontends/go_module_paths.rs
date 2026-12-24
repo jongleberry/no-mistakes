@@ -2,40 +2,43 @@
 use super::super::facts::LangFactMap;
 use crate::codebase::ts_source::SourceStore;
 use std::collections::{BTreeSet, HashMap};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-fn read_go_module(folder: &Path, sources: &SourceStore) -> Option<String> {
-    sources
-        .read_path(&crate::config::resolve(folder, Path::new("go.mod")))
-        .ok()
-        .and_then(|source| {
-            source.lines().find_map(|line| {
-                line.strip_prefix("module ")
-                    .map(|value| value.split("//").next().unwrap_or(value).trim())
-                    .map(|value| value.trim_matches('"').to_string())
-            })
-        })
+/// The module that the `go.mod` in `folder` names: `None` without that file,
+/// and `Some(None)` when it cannot be read or names no module.
+fn read_go_module(folder: &Path, sources: &SourceStore) -> Option<Option<String>> {
+    let manifest = crate::config::resolve(folder, Path::new("go.mod"));
+    match sources.read_path(&manifest) {
+        Ok(source) => Some(source.lines().find_map(|line| {
+            line.strip_prefix("module ")
+                .map(|value| value.split("//").next().unwrap_or(value).trim())
+                .map(|value| value.trim_matches('"').to_string())
+        })),
+        Err(error) if error.kind() == ErrorKind::NotFound => None,
+        Err(_) => Some(None),
+    }
 }
 
 /// The import path of a listed folder: the module line of the nearest `go.mod`
-/// at or above it, within `repository`, and the folder below that file.
+/// at or above it, within `repository`, and the folder below that file. Unknown
+/// when that file gives no module: one further up does not name the folder.
 pub(super) fn folder_import_path(
     folder: &Path,
     repository: &Path,
     sources: &SourceStore,
 ) -> Option<String> {
-    folder
+    let (above, module) = folder
         .ancestors()
         .take_while(|above| above.starts_with(repository))
-        .find_map(|above| {
-            let module = read_go_module(above, sources)?;
-            let below = folder.strip_prefix(above).ok()?;
-            let below = no_mistakes_invocation::RepoPath::slash_os_display(below);
-            Some(match below.as_str() {
-                "" => module,
-                below => format!("{module}/{below}"),
-            })
-        })
+        .find_map(|above| Some((above, read_go_module(above, sources)?)))?;
+    let module = module?;
+    let below = folder.strip_prefix(above).ok()?;
+    let below = no_mistakes_invocation::RepoPath::slash_os_display(below);
+    Some(match below.as_str() {
+        "" => module,
+        below => format!("{module}/{below}"),
+    })
 }
 
 /// A file below `vendor/` is imported by the path after it.

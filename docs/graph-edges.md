@@ -1026,9 +1026,10 @@ the nearest `go.mod` at or above it, plus the folder below that file. A folder
 below `vendor/` is imported by the path after it. An import reaches exactly the
 package with its path, for `go-ref` and `go-import` alike.
 
-A folder with no `go.mod` at or above it is known only by its folder. An import
-reaches every such folder that ends the import path, so it can also reach one
-that only shares that end, even from a standard library import.
+A folder with no `go.mod` at or above it, or whose nearest one names no module,
+is known only by its folder. An import reaches every such folder that ends the
+import path, so it can also reach one that only shares that end, even from a
+standard library import.
 
 A `rust-use` edge follows a written path into any declared dependency. A name
 with no path to follow, such as a method whose `impl` is in another file, links

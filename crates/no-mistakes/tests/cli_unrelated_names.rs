@@ -278,6 +278,12 @@ fn go_folders_are_imported_by_the_path_from_their_go_mod() {
         &["app/main.go"],
         &["services/api/repo/repo.go", "tools/api/repo/repo.go"],
     );
+    // A `go.mod` without a module line: the one above does not name the folder.
+    assert_direct(
+        "go-module-paths-unnamed",
+        &["app/main.go"],
+        &["lib/store/store.go"],
+    );
 }
 
 #[test]

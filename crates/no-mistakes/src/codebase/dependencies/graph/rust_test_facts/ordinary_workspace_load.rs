@@ -85,6 +85,8 @@ pub(super) fn other_manifests(
         .filter_map(|path| Some((path, path.parent()?)))
         .filter(|(_, dir)| !loaded.contains_key(*dir))
         .map(|(path, dir)| {
+            // A failed read is kept with the manifests that do not parse.
+            // ast-grep-ignore: no-discarded-source-read
             let source = sources.read_path(path).ok();
             let value = source.and_then(|text| toml::from_str::<toml::Value>(&text).ok());
             (path, dir, value)

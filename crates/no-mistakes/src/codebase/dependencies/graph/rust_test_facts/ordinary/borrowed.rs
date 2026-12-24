@@ -47,11 +47,11 @@ pub(crate) fn borrowed_files(
             }
         }
     }
-    let named = graph.inventory.iter().filter(|path| {
+    let included = graph.inventory.iter().filter(|path| {
         let name = path.file_name().and_then(|name| name.to_str());
         name.is_some_and(|name| names.contains(name))
     });
-    pending.extend(named.map(|path| (path.clone(), true)));
+    pending.extend(included.map(|path| (path.clone(), true)));
     let mut borrowed = PathSet::default();
     while let Some((file, directory_owned)) = pending.pop() {
         if borrowed.insert(file.clone()) {

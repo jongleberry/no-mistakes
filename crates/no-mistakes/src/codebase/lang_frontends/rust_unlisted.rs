@@ -21,6 +21,9 @@ pub(super) fn unlisted_links(
         .par_iter()
         .filter(|path| path.extension().is_some_and(|ext| ext == "rs") && !listed.contains(*path))
         .filter_map(|path| {
+            // `rustc` cannot compile a file that cannot be read as UTF-8, so such a
+            // file takes no other one.
+            // ast-grep-ignore: no-discarded-source-read
             let source = sources.read_path(path).ok()?;
             // Without either word, a file cannot name another one.
             if !source.contains("path") && !source.contains("include!") {

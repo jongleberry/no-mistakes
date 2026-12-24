@@ -12,6 +12,10 @@ pub(crate) enum SiteKind {
     Concurrent {
         modules: Vec<String>,
     },
+    /// I/O after a call that may have given the connection back.
+    MaybeReleased {
+        modules: Vec<String>,
+    },
     UnresolvedHelper,
     UncertainPool,
     /// An acquisition from an unknown pool while no connection is held.

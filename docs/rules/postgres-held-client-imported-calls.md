@@ -408,7 +408,8 @@ condition, such as `if !committed { tx.Rollback(ctx) }`, counts as run for the d
 calls after it. So does a call that receives the connection, such as `defer
 rollback(ctx, tx)`, because it may release it, and a test of the checkout's error that
 is not a plain `err != nil` right after it. A call outside `defer` is still reported
-there. The exception is a Go `if err != nil` on a return that leaves that `err` nil:
+there, except for a
+[Go request after a call that receives the connection](#a-request-after-a-call-that-receives-the-connection). The exception is a Go `if err != nil` on a return that leaves that `err` nil:
 `return nil` with a named result, or an inner `err :=` that hides it. A returned field
 that is often nil, such as `return res.Err`, is not told apart from an error, so a
 transaction left open there is missed.
@@ -543,6 +544,23 @@ such a goroutine, also through a helper in the same file, is therefore
 `unanalyzable`. If the goroutine checked out a connection itself, the request is
 reported like any other.
 
+#### A request after a call that receives the connection
+
+A Go helper may give the connection back, as `commit(ctx, tx)` does. For the
+requests that follow, the rule reads a function of the same package, also one in
+another file:
+
+| The function                                                           | A request after the call |
+| ---------------------------------------------------------------------- | ------------------------ |
+| Releases, commits or rolls back on every path, also with `defer`       | quiet                    |
+| Only uses the connection, as `insert(ctx, tx)` does                    | reported                 |
+| Does so under a condition or after an early `return`, or stores it     | `unanalyzable`           |
+| Cannot be read: another package, a method, or a function in a variable | `unanalyzable`           |
+
+A request inside a function that gives the connection back first is
+`unanalyzable` too, because the order is not followed. Queries, second checkouts
+and calls of other external modules are not affected.
+
 Some requests are still missed: one through a client, such as
-`http.DefaultClient.Do(req)`, and an assigned call of `os`, `io`, `fmt` or `log`
-when that package is an external module.
+`http.DefaultClient.Do(req)`, one inside a method, and an assigned call of `os`,
+`io`, `fmt` or `log` when that package is an external module.

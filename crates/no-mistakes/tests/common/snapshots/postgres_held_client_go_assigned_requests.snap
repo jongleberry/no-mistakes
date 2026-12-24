@@ -175,6 +175,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "if _, err := http.PostForm(\"https://example.com/form\", nil); err != nil { // reported",
           "target": "external-call"
+        },
+        {
+          "file": "released.go",
+          "import": "commitThenTell",
+          "line": 123,
+          "message": "Could not prove whether the pgxpool connection is still held at `commitThenTell`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "commitThenTell(ctx, tx) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "released.go",
+          "import": "http.Get",
+          "line": 102,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(shipped) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "released.go",
+          "import": "http.Get",
+          "line": 112,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "http.Get(shipped) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "released.go",
+          "import": "http.Get",
+          "line": 67,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(shipped) // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "released.go",
+          "import": "http.Get",
+          "line": 76,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(shipped) // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "released.go",
+          "import": "http.Get",
+          "line": 84,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(shipped) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "released.go",
+          "import": "http.Get",
+          "line": 90,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(shipped) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "released.go",
+          "import": "http.Get",
+          "line": 96,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(shipped) // unproven",
+          "target": "unanalyzable"
         }
       ],
       "skills": [

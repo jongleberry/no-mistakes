@@ -461,7 +461,10 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   without an assignment was reported. In a goroutine that starts while the
   connection is held, such a request is `unanalyzable`. This needs `net/http` in
   `externalModules`; without it nothing changes. Release the connection before
-  the request. The
+  the request. A Go request after a call that receives the connection is now
+  quiet when a function of the package releases it on every path, and
+  `unanalyzable` when that cannot be read, also for a bare request that was
+  reported before. The
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/go-assigned-requests/notify.go)
   marks each reported line.
 - [Workflow script paths](rules/github-actions-workflow-script-paths.md) can

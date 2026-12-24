@@ -8,6 +8,7 @@ mod control;
 mod declare;
 mod deferrals;
 mod exits;
+mod handoff;
 mod outcome;
 mod package_io;
 mod pool_target;
@@ -17,9 +18,10 @@ mod state;
 mod summary;
 mod summary_state;
 mod try_stmt;
-use calls::{dedup_sites, eval_call, record_pool_conflict};
+use calls::{dedup_sites, record_pool_conflict};
 use control::{eval_block, Engine, FlowOut, Mode, Throws};
 use exits::merge_opt_state;
+use handoff::{eval_handoff, judge};
 use package_io::PackageIo;
 use scoped::{
     eval_copy, eval_create_closed, eval_open_closed, eval_pool_query, eval_scoped_acquire,
@@ -42,6 +44,7 @@ pub(super) fn analyze(lang: NativeLang, module: &ModuleIr) -> Vec<Site> {
     for func in &module.funcs {
         let mut st = base.clone();
         st.helpers = summaries.clone();
+        st.handoffs = module.handoffs.clone();
         for name in &func.shadowed_params {
             st.clear_binding(name);
         }
@@ -150,8 +153,12 @@ impl Engine for Direct<'_> {
                 awaited,
             } => st.release(handle, pool.as_deref(), *awaited),
             StmtIr::ScopedAcquire { .. } => return eval_scoped_acquire(self, stmt, st, throws),
-            StmtIr::Call(call) => eval_call(lang, call, st, sites),
-            StmtIr::PackageIo(call) => PackageIo::of_call(call).record(lang, call, st, sites),
+            StmtIr::Call(call) => eval_handoff(lang, call, st, sites),
+            StmtIr::PackageIo(call) => {
+                let from = sites.len();
+                PackageIo::of_call(call).record(lang, call, st, sites);
+                judge(st, sites, from);
+            }
             StmtIr::Unanalyzable { line, callee } if !st.deferred.running => {
                 sites.push(unproven_acquisition(lang, *line, callee, st));
             }

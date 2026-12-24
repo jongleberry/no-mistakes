@@ -38,6 +38,10 @@ pub(super) struct Deferrals {
     pub(super) released: BTreeSet<usize>,
     /// The checkouts that may have failed or ended already, or that no name in the code stands for.
     pub(super) unsure: BTreeSet<usize>,
+    /// The Go checkouts that a call received and may have given back.
+    pub(super) handed: BTreeSet<usize>,
+    /// The Go checkouts that a helper gave back on every path that still holds them here.
+    pub(super) given_back: BTreeSet<usize>,
     /// The error types that the handlers an error went past would have taken, for each checkout.
     pub(super) passed: BTreeMap<usize, BTreeSet<String>>,
 }
@@ -62,7 +66,19 @@ pub(super) fn join_deferrals<H>(
         };
         Some((id, types))
     });
+    // Only what is true on every path that still holds a checkout counts after the join.
+    let on_both = |noted: fn(&Deferrals) -> BTreeSet<usize>| {
+        let holds = |path: &Deferrals, held: &BTreeMap<usize, H>, id: &usize| {
+            !held.contains_key(id) || noted(path).contains(id)
+        };
+        let either = &noted(&a) | &noted(b);
+        let both = either.into_iter();
+        both.filter(|id| holds(&a, a_held, id) && holds(b, b_held, id))
+            .collect::<BTreeSet<usize>>()
+    };
     Deferrals {
+        handed: on_both(|path| &path.handed | &path.given_back),
+        given_back: on_both(|path| path.given_back.clone()),
         passed: passed.collect(),
         pending: join_deferred((&a.pending, a_held), (&b.pending, b_held)),
         released: &a.released | &b.released,

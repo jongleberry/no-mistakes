@@ -1,4 +1,6 @@
 //! Shared state lattice for native held-client flow.
+use super::super::go::is_request;
+use super::super::model::{CallIr, Handoffs};
 use super::control::FlowState;
 use super::deferrals::{join_deferrals, Deferrals};
 use super::exits::join_handles;
@@ -34,15 +36,23 @@ pub(super) struct HelperSummary {
     pub(super) pool_params: BTreeSet<ParamKey>,
     pub(super) internal_pool_pairs: BTreeSet<(ParamKey, ParamKey)>,
     pub(super) external_modules: Vec<String>,
+    /// Whether some external call of the helper is not a Go request.
+    pub(super) calls_others: bool,
     pub(super) package_io: PackageIo,
     pub(super) has_unresolved: bool,
 }
 
 impl HelperSummary {
+    pub(super) fn note_external(&mut self, call: &CallIr) {
+        extend_unique(&mut self.external_modules, &call.external_modules);
+        self.calls_others |= !call.external_modules.is_empty() && !is_request(call);
+    }
+
     pub(super) fn merge_from(&mut self, other: Self) {
         self.pool_params.extend(other.pool_params);
         self.internal_pool_pairs.extend(other.internal_pool_pairs);
         extend_unique(&mut self.external_modules, &other.external_modules);
+        self.calls_others |= other.calls_others;
         self.package_io.extend(other.package_io);
         self.has_unresolved |= other.has_unresolved;
     }
@@ -59,6 +69,7 @@ pub(super) struct State {
     pub(super) held: BTreeMap<usize, HeldCheckout>,
     pub(super) helpers: BTreeMap<String, HelperSummary>,
     pub(super) deferred: Deferrals,
+    pub(super) handoffs: Handoffs,
     next_pool: Rc<Cell<usize>>,
     next_checkout: Rc<Cell<usize>>,
 }

@@ -1,5 +1,7 @@
 //! Call evaluation for native held-client flow.
+use super::super::go::is_request;
 use super::super::model::{CallIr, NativeLang, Site, SiteKind};
+use super::handoff::judge;
 use super::pool_target::{pools_overlap, PoolTarget};
 use super::state::{HelperSummary, ParamKey, State};
 
@@ -90,6 +92,7 @@ pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut
                 }
             }
             if !summary.external_modules.is_empty() {
+                let from = sites.len();
                 sites.push(Site {
                     lang,
                     line: call.line,
@@ -99,8 +102,14 @@ pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut
                         passes_held_pool: passes_held,
                     },
                 });
+                // A helper whose external calls are all requests is judged like a request.
+                if !summary.calls_others {
+                    judge(st, sites, from);
+                }
             }
+            let from = sites.len();
             summary.package_io.clone().record(lang, call, st, sites);
+            judge(st, sites, from);
             if summary.has_unresolved && passes_held {
                 sites.push(Site {
                     lang,
@@ -113,6 +122,7 @@ pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut
         }
     }
     if !call.external_modules.is_empty() {
+        let from = sites.len();
         sites.push(Site {
             lang,
             line: call.line,
@@ -122,6 +132,10 @@ pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut
                 passes_held_pool: passes_held,
             },
         });
+        // Only a request is judged: other external calls are reported as they were.
+        if is_request(call) {
+            judge(st, sites, from);
+        }
     } else if passes_held {
         sites.push(Site {
             lang,

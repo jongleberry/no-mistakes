@@ -27,6 +27,12 @@ pub(super) fn record_assigned(
     }));
 }
 
+/// Whether `call` is one of these `net/http` requests or servers, assigned or not.
+pub(in super::super) fn is_request(call: &CallIr) -> bool {
+    let func = call.callee.rsplit('.').next().unwrap_or_default();
+    call.external_modules.iter().any(|path| does_io(path, func))
+}
+
 /// The other functions that return something only build a value, such as `http.NewRequest`, or
 /// read from a reader that may be in memory, such as `http.ReadResponse`.
 fn does_io(path: &str, func: &str) -> bool {

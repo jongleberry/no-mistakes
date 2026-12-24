@@ -17,12 +17,13 @@ fn postgres_held_client_go_assigned_requests_json_matches_snapshot() {
         &[],
     );
     let rules = |label: &str| reports[label]["report"]["rules"].as_array().unwrap();
-    // The comments in the fixture mark each reported line.
+    // The comments in the fixture mark each reported line, and each one that cannot be judged.
     for finding in rules("listed") {
         let line = finding["sourceLine"].as_str().unwrap();
-        assert!(line.contains("// reported"), "{finding}");
+        let unproven = line.contains("// unproven") && finding["target"] == "unanalyzable";
+        assert!(line.contains("// reported") || unproven, "{finding}");
     }
-    assert_eq!(rules("listed").len(), 15);
+    assert_eq!(rules("listed").len(), 23);
     for label in ["unlisted", "allowed"] {
         let [finding] = &rules(label)[..] else {
             panic!("{label}: {:?}", rules(label));

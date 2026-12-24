@@ -5,10 +5,12 @@ use std::rc::Rc;
 mod binding;
 mod call;
 mod handler;
+mod handoff;
 mod site;
 pub(super) use binding::{push_binding_fallback, BindingKind};
 pub(crate) use call::CallIr;
 pub(crate) use handler::Handler;
+pub(crate) use handoff::{Effect, Handoffs};
 pub(crate) use site::{Site, SiteKind};
 
 /// Separates the name of a variable from the place that declares it, where a scope hides names.
@@ -48,6 +50,8 @@ pub(crate) struct ModuleIr {
     pub imports_driver: bool,
     pub init: Vec<StmtIr>,
     pub funcs: Vec<FuncIr>,
+    /// Go only: what the functions of the package do with a connection that they receive.
+    pub handoffs: Handoffs,
 }
 
 #[derive(Clone, Debug)]

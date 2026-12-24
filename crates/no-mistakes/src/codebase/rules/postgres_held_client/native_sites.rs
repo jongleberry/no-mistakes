@@ -72,15 +72,22 @@ impl Emitter<'_> {
                 passes_held_pool: false,
                 ..
             } => {}
-            SiteKind::Concurrent { modules } => {
+            SiteKind::Concurrent { modules } | SiteKind::MaybeReleased { modules } => {
                 let is_listed = |m: &String| {
                     self.compiled.is_external_module(m) && !self.options.allow_modules.contains(m)
                 };
                 if modules.iter().any(is_listed) {
-                    let body = format!(
-                        "Could not prove whether the {driver} connection is held until the goroutine with `{}` ends",
-                        site.callee
-                    );
+                    let body = if matches!(site.kind, SiteKind::Concurrent { .. }) {
+                        format!(
+                            "Could not prove whether the {driver} connection is held until the goroutine with `{}` ends",
+                            site.callee
+                        )
+                    } else {
+                        format!(
+                            "Could not prove whether the {driver} connection is still held at `{}`, because an earlier call received it",
+                            site.callee
+                        )
+                    };
                     let item = self.make(file, site.line, &body, callee, "unanalyzable");
                     self.diagnostics.unanalyzable(self.policy, item);
                 }

@@ -28,3 +28,26 @@ fn matcher_patterns_are_normalized_to_repo_relative_paths() {
         ]
     );
 }
+
+#[test]
+fn matcher_patterns_keep_a_bracket_config_folder_literal() {
+    let patterns = [
+        "./*.test.ts",
+        "<rootDir>/src/[ab].spec.ts",
+        "<rootDir>/../lib/*.ts",
+        "<rootDir>",
+    ];
+    assert_eq!(
+        normalize_matcher_patterns(
+            Path::new("/repo"),
+            Path::new("/repo/apps/[tenant]"),
+            patterns.map(str::to_string).to_vec(),
+        ),
+        [
+            "apps/[[]tenant[]]/*.test.ts",
+            "apps/[[]tenant[]]/src/[ab].spec.ts",
+            "apps/lib/*.ts",
+            "apps/[[]tenant[]]",
+        ]
+    );
+}

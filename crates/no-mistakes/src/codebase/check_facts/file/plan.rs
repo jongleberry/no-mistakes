@@ -61,11 +61,11 @@ pub(super) fn ts_extract_plan(
     {
         ts_plan.queue_project = false;
     }
-    if !plan.requires_graph_symbols()
-        && plan.symbols
+    if plan.symbols
         && !crate::codebase::check_facts::family_scope::applies(&plan.symbols_paths, path)
     {
-        ts_plan.symbols = false;
+        ts_plan.symbols = plan.requires_graph_symbols();
+        ts_plan.member_reads = false;
     }
     ts_plan
 }

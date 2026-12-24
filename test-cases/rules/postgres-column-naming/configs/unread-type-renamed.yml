@@ -1,0 +1,11 @@
+version: 2
+postgresCatalog:
+  sqlInclude: ["migrations/*.sql"]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      schemaCatalogPath: ordering.json
+      typeRules:
+        - types: ["feeling", "public.feeling"]
+          namePattern: "_mood$"

@@ -1,2 +1,1 @@
-class Broken:
-    ÿ
+ÿþclass Broken { }

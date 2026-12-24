@@ -86,7 +86,7 @@ fn resolve_name(
             names_dir.join(name)
         };
         let path = normalize_path(&path);
-        return sources.read_source_path(&path).ok().map(|_| path);
+        return sources.read_source_path(&path).is_ok().then_some(path);
     }
     let roots;
     let roots = match type_roots {

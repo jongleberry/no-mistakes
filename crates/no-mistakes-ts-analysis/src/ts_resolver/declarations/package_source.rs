@@ -45,6 +45,8 @@ pub fn resolve_source(
                 return None;
             }
             let path = contained(&root, &target.path, true).ok()?;
+            // An export target that cannot be read does not resolve.
+            // ast-grep-ignore: no-discarded-source-read
             crate::source_access::read_prepared_or_open(Some(sources), &path).ok()?;
             if found.as_ref().is_some_and(|prior| prior != &path) {
                 return None;

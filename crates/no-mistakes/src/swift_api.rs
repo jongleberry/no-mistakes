@@ -19,7 +19,7 @@ mod targets;
 mod types;
 use command::{test_command, xcodebuild_test_command};
 use targets::{build_target_index, record_test_targets, TargetInfo, XcodeCommandMeta};
-use types::collect_warnings;
+pub(crate) use types::collect_warnings;
 pub use types::{
     ImporterRow, SwiftImportersReport, SwiftTestTargetsReport, SwiftWarning, TestTargetRow,
 };

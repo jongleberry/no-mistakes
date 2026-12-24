@@ -31,12 +31,12 @@ pub(crate) struct ReactArgs {
 pub(crate) enum ReactCommand {
     /// Analyze component traits and print results.
     Analyze {
-        #[arg(help = "Glob patterns for component files")]
+        /// Component files or globs: root-relative, starting with `./`, or absolute.
         targets: Vec<String>,
     },
     /// Check for violations (e.g. assert-no-fetch).
     Check {
-        #[arg(help = "Glob patterns for component files")]
+        /// Component files or globs: root-relative, starting with `./`, or absolute.
         targets: Vec<String>,
         #[arg(long)]
         assert_no_fetch: bool,
@@ -45,7 +45,8 @@ pub(crate) enum ReactCommand {
     Usages {
         #[arg(help = "Target component: path/to/component.tsx or path/to/component.tsx#Symbol")]
         target: String,
-        /// Glob patterns limiting which files are scanned for callsites.
+        /// Files or globs that limit which files are scanned for callsites:
+        /// root-relative, starting with `./`, or absolute.
         #[arg(long)]
         scan: Vec<String>,
         /// Sections to include: comma-separated subset of stories,tests,props (default: all).

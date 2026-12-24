@@ -34,6 +34,8 @@ pub(crate) fn collect_file_facts_with_request(
     .unwrap_or_else(|error| {
         let source = (plan.graph.source || should_store_source(plan, path))
             .then(|| {
+                // `panic_facts` reports the file.
+                // ast-grep-ignore: no-discarded-source-read
                 crate::codebase::ts_source::SourceStore::read_prepared_or_open(Some(sources), path)
                     .ok()
             })
@@ -99,9 +101,9 @@ fn duplicate_body_directives(
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
     panicked: bool,
-) -> Option<Arc<str>> {
+) -> Option<Arc<[crate::codebase::ts_source::HostDirective]>> {
     plan.test_body_paths.contains(path).then_some(())?;
-    crate::codebase::ts_source::SourceStore::project_duplicate_body_directives(
+    crate::codebase::ts_source::SourceStore::read_duplicate_body_directives(
         path, source, program, panicked,
     )
 }

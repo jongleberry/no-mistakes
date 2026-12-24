@@ -65,9 +65,7 @@ fn collect_asset_edges(
     parsed_imports
         .par_iter()
         .flat_map_iter(|(path, facts, reachable)| {
-            facts
-                .imports
-                .iter()
+            module_references(facts)
                 .filter(|imp| import_is_reachable(imp, facts, reachable))
                 .filter(|imp| !matches!(imp.kind, ImportKind::Type | ImportKind::RequireResolve))
                 .filter(|imp| {
@@ -108,10 +106,12 @@ fn collect_workspace_edges(
         .par_iter()
         .flat_map_iter(|(path, facts, reachable)| {
             let mut edges = Vec::new();
-            for extracted in &facts.imports {
+            for extracted in module_references(facts) {
                 for_each_import_operation(extracted, |imp| {
-                    if graph_edge_kind_for_extracted_import(imp, facts, reachable).is_none()
-                        || imp.kind == ImportKind::RequireResolve
+                    if matches!(
+                        graph_edge_kind_for_extracted_import(imp, facts, reachable),
+                        None | Some(EdgeKind::ConditionalRequire)
+                    ) || imp.kind == ImportKind::RequireResolve
                     {
                         return;
                     }

@@ -11,7 +11,8 @@ pub(crate) fn check_with_facts(
     config: &NoMistakesConfig,
     facts: &CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
-    Ok(check_with_facts_outcome(root, config_path, config, facts)?.findings)
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    Ok(check_with_facts_outcome(root, config_path, config, facts, &session)?.findings)
 }
 
 pub(crate) fn check_with_prepared_facts(
@@ -21,5 +22,9 @@ pub(crate) fn check_with_prepared_facts(
     facts: &CheckFactMap,
     prepared: &PreparedPlaywrightRules,
 ) -> Result<Vec<RuleFinding>> {
-    Ok(check_with_prepared_facts_outcome(root, config_path, config, facts, prepared)?.findings)
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    Ok(
+        check_with_prepared_facts_outcome(root, config_path, config, facts, (prepared, &session))?
+            .findings,
+    )
 }

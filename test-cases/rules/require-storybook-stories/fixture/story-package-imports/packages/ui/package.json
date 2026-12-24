@@ -1,0 +1,10 @@
+{
+  "name": "@acme/ui",
+  "exports": {
+    ".": "./src/index.ts",
+    "./Direct": "./src/Direct.tsx",
+    "./Meter": "./src/Meter.tsx",
+    "./Chart": "./src/Chart.tsx",
+    "./Graph": "./src/Graph.tsx"
+  }
+}

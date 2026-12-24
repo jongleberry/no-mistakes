@@ -32,8 +32,10 @@ Goal: AI-powered AST-based codebase intelligence for AI Agents.
   hardcoded conventions; repo-wide or full-suite fallback is explicit opt-in.
   See [narrowing](docs/why.md#narrowing).
 - Change the code, not the analyzer: rules ban hard-to-parse code (indirection,
-  dynamism, runtime mutation) and name a static rewrite. Rules judge only what
-  they can soundly judge; see [why](docs/why.md).
+  dynamism, runtime mutation) and name a static rewrite; see [why](docs/why.md).
+- Test plans: recall over precision. Graphs: honest. `check` rules: no false
+  positives; what cannot be judged goes through `unanalyzable`, never as an
+  ordinary finding or silently. [Why](docs/why.md#test-plans-graphs-and-checks).
 - Tolerate input like the language's compiler: decode lossily, keep read and
   parse failures scoped to the file, and analyze the rest. Never abort a whole
   query over a file the compiler accepts; report files that still cannot be
@@ -89,11 +91,8 @@ graph. Details:
   justification in `.ast-grep/inline-fixture-write-allowlist.txt`. Existing
   violations are listed in `.ast-grep/inline-fixture-write-baseline.txt`; that
   list can only shrink. Add no fixture writes to an allowlisted file.
-- Rule output tests commit file snapshots; review those diffs like code. Rust
-  `check --format json` uses `crates/no-mistakes/tests/common/check_json_snapshot.rs`
-  (`--jobs 1` and `2`, one normalized report). CI sets `INSTA_UPDATE=no`.
+- Rule output tests commit file snapshots; review those diffs like code.
   Regenerate only on purpose with `INSTA_UPDATE=1 pnpm run snapshots -- <filter>`
-  (PostgreSQL rules are in `suite_cli_postgres`; fails on 0 tests)
   or `cargo insta review`. ESLint fixtures use Vitest `toMatchFileSnapshot`
   (`pnpm exec vitest run <test> -u`). Details: [Contributing](CONTRIBUTING.md).
 - When replacing an analyzer or graph pipeline, compare old and new behavior

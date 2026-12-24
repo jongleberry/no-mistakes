@@ -112,6 +112,11 @@ fn jest_project_entries_select_the_tests_jest_would_run() {
             None,
             "packages/a/src/login.js",
         ),
+        ("nested-projects-under-root", None, "examples/a/sum.js"),
+        ("nested-projects-under-root-setup", None, "setup.js"),
+        ("missing-root-dir-token", None, "packages/a/sum.js"),
+        ("root-dir-file", None, "packages/b/sum.js"),
+        ("root-dir-folder", None, "packages/b/sum.js"),
     ]
     .map(|(case, config, changed)| plan(case, config, changed))
     .to_vec();
@@ -140,4 +145,47 @@ fn ignored_projects_of_a_listed_config_are_named_in_the_warning() {
         plan["fallback_reason"],
         "Jest projects of a listed config are not planned"
     );
+}
+
+#[test]
+fn a_missing_root_dir_and_an_unrunnable_config_have_their_own_warnings() {
+    for (case, changed, message, reason) in [
+        (
+            "missing-root-dir",
+            "packages/b/sum.js",
+            "Jest project `rootDir` `packages/a` names no folder with a file in this plan, so \
+             that project has no tests. Correct the path; write it as `<rootDir>/...` to read it \
+             from this config's folder.",
+            "A Jest project `rootDir` names no folder",
+        ),
+        (
+            "missing-root-dir-token",
+            "packages/a/sum.js",
+            "Jest project `rootDir` `<rootDir>/pakages/b` names no folder with a file in this \
+             plan, so that project has no tests. Correct the path.",
+            "A Jest project `rootDir` names no folder",
+        ),
+        (
+            "root-dir-file",
+            "packages/a/sum.js",
+            "Jest project `rootDir` `<rootDir>/packages/b/sum.js` names no folder with a file in \
+             this plan, so that project has no tests. Correct the path.",
+            "A Jest project `rootDir` names no folder",
+        ),
+        (
+            "lone-own-folder-in-package-alone",
+            "packages/a/src/login.js",
+            "Jest uses `packages/a/jest.e2e.config.js` for its own `projects` list only when it \
+             is started in that list's folder. Started at the plan root, it looks for the \
+             folder's default config instead of this file, so the printed command does not run \
+             this config's tests. Remove `projects` from it: a list that names only its own \
+             folder adds nothing.",
+            "A Jest config cannot be run from the plan root",
+        ),
+    ] {
+        let plan = run_plan(case, None, changed);
+        assert_eq!(plan["warnings"][0]["message"], message, "{case}");
+        assert_eq!(plan["warnings"].as_array().unwrap().len(), 1, "{case}");
+        assert_eq!(plan["fallback_reason"], reason, "{case}");
+    }
 }

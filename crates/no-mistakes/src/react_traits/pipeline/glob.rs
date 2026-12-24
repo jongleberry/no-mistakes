@@ -1,5 +1,6 @@
 use anyhow::Result;
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 const EXTENSIONS: &[&str] = &["tsx", "ts", "jsx", "js"];
@@ -17,26 +18,56 @@ pub(crate) fn expand_globs_from_files(
     // caller-selected symlink root.
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let mut builder = GlobSetBuilder::new();
+    let mut exact = HashSet::new();
     for pattern in patterns {
-        let glob = GlobBuilder::new(pattern).literal_separator(false).build()?;
-        builder.add(glob);
+        let spellings =
+            crate::cli::with_root_relative_spellings(&root, std::slice::from_ref(pattern));
+        for spelling in &spellings {
+            let glob = GlobBuilder::new(spelling).literal_separator(false).build();
+            match glob {
+                Ok(glob) => {
+                    builder.add(glob);
+                }
+                // The folder `[user-id]` is an invalid glob, but a valid path.
+                Err(_) if names_visible_file(&root, visible_paths, &spellings) => {}
+                Err(error) => return Err(error.into()),
+            }
+        }
+        exact.extend(spellings.into_iter().map(PathBuf::from));
     }
     let globset = builder.build()?;
 
     // Apply React-specific glob, extension, and skip-directory rules to the
     // caller's ignore-aware candidate list.
-    let mut files = visible_matching_files(&root, visible_paths, &globset);
+    let mut files = visible_matching_files(&root, visible_paths, &exact, &globset);
     files.sort();
     Ok(files)
 }
 
-fn visible_matching_files(root: &Path, files: &[PathBuf], globset: &GlobSet) -> Vec<PathBuf> {
+fn names_visible_file(root: &Path, files: &[PathBuf], spellings: &[String]) -> bool {
+    files.iter().any(|path| {
+        let path = crate::codebase::ts_source::normalize_discovery_path(path);
+        path.strip_prefix(root)
+            .is_ok_and(|rel| spellings.iter().any(|spelling| rel == Path::new(spelling)))
+    })
+}
+
+/// The files that `exact` names or `globset` matches. A Next.js folder such as
+/// `[slug]` is a character class in a glob, so its exact path needs `exact`.
+fn visible_matching_files(
+    root: &Path,
+    files: &[PathBuf],
+    exact: &HashSet<PathBuf>,
+    globset: &GlobSet,
+) -> Vec<PathBuf> {
     files
         .iter()
         .filter_map(|path| {
             let path = crate::codebase::ts_source::normalize_discovery_path(path);
             let matches = path.strip_prefix(root).is_ok_and(|rel| {
-                !is_under_skip_dir(rel) && has_matching_extension(rel) && globset.is_match(rel)
+                !is_under_skip_dir(rel)
+                    && has_matching_extension(rel)
+                    && (exact.contains(rel) || globset.is_match(rel))
             });
             matches.then_some(path)
         })

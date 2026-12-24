@@ -10,6 +10,10 @@ a malformed imported MSBuild file such as `Directory.Build.props` is reported
 once under its own path with the configured projects it affects. The warning
 leaves test selection and fallback policy unchanged.
 
+A .NET plan made before `dotnet restore` still selects the tests of projects
+that reference a recognized test package or enable a test runner themselves. A
+project with several target frameworks gets its files from the project file.
+
 Configured Bun and Node projects use the same dependency graph. A shared
 helper can select both runners, while a Bun preload affects the tests owned
 by its configuration. The selected runner determines the command even when
@@ -89,6 +93,13 @@ local package it links, so a change in the package also selects the tests of the
 app. This holds when the project and the package are only side by side in one
 workspace and the project file stores nothing but the product name.
 
+A `Package.swift` is a program, and many packages build their targets with a
+small helper function. The plan reads such calls, so these modules select their
+tests like targets written out. Code that only a Swift run can answer, such as a
+loop or a name from an environment value, gives a warning with its line instead.
+Without the warning, a plan that misses a test target looks the same as a
+complete one.
+
 Swift and .NET plans use the classes declared in each selected file to
 limit the runner command. Swift Testing selects suites by type and top-level
 tests by function name. A parameterized test runs all its cases.
@@ -121,6 +132,14 @@ is declared elsewhere. A method returning `Int` can also run when a SwiftPM
 dependency provides an inherited alias for `Void`. An explicit `Swift.Int`
 return still identifies a value-returning helper.
 
+Playwright plans follow navigation through the page objects, fixtures, helpers and
+route constants a spec uses. A changed page or layout therefore selects the spec
+even when the spec file itself holds no URL. So does a diff that removes a route
+literal, because a spec that still opens the old route is about to fail. A
+navigation whose URL is not readable, or a page object that does not parse, is
+reported when it can be the reason a spec is missing, so an incomplete plan does
+not look complete. See [route-test edges](../graph-edges.md#examples-and-counterexamples).
+
 Playwright planning exits with code 2 when a project depends on a `testDir`
 accessor or a dynamic value that discovery cannot resolve. Even a run-all
 plan needs a directory to assign tests to the right project.
@@ -145,6 +164,16 @@ a file read is not limited by Cargo dependencies. The plan names that file, the
 condition and, where one place is at fault, the line, so the cause of a wide
 selection can be found. A file that several packages compile counts for each of
 them.
+
+A workspace can list only some of its packages in `tests.rust.packages`. A file
+that Cargo cannot judge in an unlisted package, changed or not, counts for the
+listed packages that depend on it, since only those can use its library. With no
+listed dependent it adds nothing, as an ordinary file there does. The configured
+suite is still selected when the dependents do not bound the file: a dependency
+override can hide some of them, a test of any package can read a fixture, and a
+test of any package can start the binary of the package, or of a package that
+depends on it, when either has a binary. That last case needs the file itself to
+be changed.
 
 Cargo’s default test harness matches substrings. A filter for `first::`
 can also run `other::the_first::case`. When module names overlap in one

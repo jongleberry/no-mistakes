@@ -19,6 +19,7 @@ impl CommentIndex {
             .collect();
         index.declarations.clone_from(&syntax.declarations);
         index.statements.clone_from(&syntax.statements);
+        index.index_statement_heads(syntax);
         index.block_opens.clone_from(&syntax.block_opens);
         index.siblings.clone_from(&syntax.siblings);
         index.lock_offsets = locks.offsets();
@@ -147,6 +148,7 @@ impl CommentIndex {
             .get(&offset)
             .copied()
             .or(statement.map(|(start, ..)| start))
+            .or_else(|| self.statement_head(offset))
             .map(|byte| self.position(byte as usize))
             .filter(|&(row, col)| {
                 row < line
@@ -160,11 +162,6 @@ impl CommentIndex {
             comments.collect(),
             [prev_semi.is_none().then_some(line), declaration],
         )
-    }
-
-    pub(super) fn position(&self, offset: usize) -> (usize, usize) {
-        let line = self.line_starts.partition_point(|&start| start <= offset);
-        (line, offset - self.line_starts[line - 1] + 1)
     }
 
     fn mark_ts_code(&mut self, source: &str, start: usize, end: usize) {

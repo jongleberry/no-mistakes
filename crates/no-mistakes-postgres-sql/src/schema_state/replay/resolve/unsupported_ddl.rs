@@ -1,10 +1,13 @@
 use super::SchemaCoverageCategory;
-use crate::types::SqlUnanalyzableStatement;
+use crate::types::{SqlUnanalyzableStatement, SqlUnreadColumnScope};
 
 pub(super) fn unanalyzable_categories(
     stmt: &SqlUnanalyzableStatement,
 ) -> Option<Vec<SchemaCoverageCategory>> {
     use SchemaCoverageCategory as Cat;
+    if stmt.column_scope == SqlUnreadColumnScope::Nothing {
+        return None;
+    }
     if !stmt.valid_unsupported {
         return Some(Cat::ALL.to_vec());
     }

@@ -1,0 +1,19 @@
+{
+  "Properties": {
+    "IsTestProject": "",
+    "RestoreSuccess": "",
+    "EnableMSTestRunner": "",
+    "EnableNUnitRunner": "",
+    "UseMicrosoftTestingPlatformRunner": "",
+    "TestingPlatformDotnetTestSupport": "true",
+    "TargetFramework": "net10.0",
+    "TargetFrameworks": ""
+  },
+  "Items": {
+    "PackageReference": [
+      {
+        "Identity": "NUnit"
+      }
+    ]
+  }
+}

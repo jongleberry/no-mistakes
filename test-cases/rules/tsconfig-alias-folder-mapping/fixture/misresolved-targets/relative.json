@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@web/*": ["./src/api/*"],
+      "@api/a": ["./src/web/a"],
+      "@api/ab": ["./src/web/ab"],
+      "@api/*": ["../src/api/*"]
+    }
+  }
+}

@@ -1,0 +1,3 @@
+queues:
+  unboundedJobRetention: false
+  jobStateAsRecord: false

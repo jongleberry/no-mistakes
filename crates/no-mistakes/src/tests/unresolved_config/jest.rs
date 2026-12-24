@@ -2,6 +2,40 @@ use super::{PlanArgs, PreparedTestPlanRequest, TestFramework, TestPlan, Warning}
 use no_mistakes::integration_tests::types::{ConfigProject, JestGap};
 use std::path::Path;
 
+const UNRESOLVED: &str = "Jest configuration could not be resolved statically";
+const IGNORED: &str = "Jest projects of a listed config are not planned";
+const MISSING_ROOT_DIR: &str = "A Jest project `rootDir` names no folder";
+const UNRUNNABLE: &str = "A Jest config cannot be run from the plan root";
+
+/// The plan's fallback reason and the warning for one gap of `config`.
+fn describe(gap: &JestGap, config: &str) -> (&'static str, String) {
+    match gap {
+        JestGap::Unresolved => (
+            UNRESOLVED,
+            "Cannot resolve all Jest projects or matchers. Use static configuration objects and literal arrays.".into(),
+        ),
+        JestGap::IgnoredProjects => (
+            IGNORED,
+            "Jest ignores the `projects` of this config because another config lists it as a project. Add it to `tests.jest.configs` to plan them.".into(),
+        ),
+        JestGap::MissingRootDir(value) => {
+            let advice = if value.contains("<rootDir>") {
+                ""
+            } else {
+                "; write it as `<rootDir>/...` to read it from this config's folder"
+            };
+            (
+                MISSING_ROOT_DIR,
+                format!("Jest project `rootDir` `{value}` names no folder with a file in this plan, so that project has no tests. Correct the path{advice}."),
+            )
+        }
+        JestGap::UnrunnableFromRoot => (
+            UNRUNNABLE,
+            format!("Jest uses `{config}` for its own `projects` list only when it is started in that list's folder. Started at the plan root, it looks for the folder's default config instead of this file, so the printed command does not run this config's tests. Remove `projects` from it: a list that names only its own folder adds nothing."),
+        ),
+    }
+}
+
 pub(super) fn apply(args: &PlanArgs, prepared: &PreparedTestPlanRequest, plan: &mut TestPlan) {
     if matches!(args.framework, None | Some(TestFramework::Jest)) {
         append(
@@ -21,23 +55,14 @@ pub(in crate::tests) fn append(
     projects: &[ConfigProject],
     plan: &mut TestPlan,
 ) {
-    for (kind, message, reason) in [
-        (
-            JestGap::Unresolved,
-            "Cannot resolve all Jest projects or matchers. Use static configuration objects and literal arrays.",
-            "Jest configuration could not be resolved statically",
-        ),
-        (
-            JestGap::IgnoredProjects,
-            "Jest ignores the `projects` of this config because another config lists it as a project. Add it to `tests.jest.configs` to plan them.",
-            "Jest projects of a listed config are not planned",
-        ),
-    ] {
+    for reason in [UNRESOLVED, IGNORED, MISSING_ROOT_DIR, UNRUNNABLE] {
         super::push_runner_warnings(
             root,
-            gaps.iter()
-                .filter(|((_, gap), _)| *gap == kind)
-                .map(|((path, _), line)| (path.as_path(), *line, message.to_string())),
+            gaps.iter().filter_map(|((path, gap), line)| {
+                let config = super::super::plan::relative_path(root, path);
+                let (found, message) = describe(gap, &config);
+                (found == reason).then_some((path.as_path(), *line, message))
+            }),
             reason,
             plan,
         );

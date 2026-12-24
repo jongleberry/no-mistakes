@@ -28,6 +28,8 @@ pub mod lock_ordering;
 pub mod lock_reason;
 pub mod lock_written_rows_only;
 pub mod materialized_view_shape;
+mod migration_history;
+pub use migration_history::{HistoryCache, HistoryGap};
 pub mod native_sql_advice;
 pub mod no_add_column;
 pub mod no_duplicate_keyed_lookups;

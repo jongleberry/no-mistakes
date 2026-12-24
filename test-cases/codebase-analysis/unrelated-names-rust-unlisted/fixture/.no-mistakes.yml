@@ -1,0 +1,10 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/orders
+      - crates/mailer
+      - crates/pricing
+      - broken/missing
+      - broken/unparsed
+      - broken/lookalike

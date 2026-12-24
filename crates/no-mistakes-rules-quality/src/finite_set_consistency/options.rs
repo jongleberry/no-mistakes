@@ -1,5 +1,24 @@
-use super::{Options, RULE_ID};
+use super::{Comparison, Options, RULE_ID};
 use anyhow::{ensure, Result};
+use no_mistakes_rule_kernel::config::analysis_policy::Effort;
+use no_mistakes_rule_kernel::validate_options::{invalid, option};
+
+const SET_KINDS: &[&str] = &[
+    "ts-literal-union",
+    "ts-const-object-values",
+    "ts-string-union",
+    "ts-const-object-keys",
+    "ts-const-object-property",
+    "ts-array-literal",
+    "ts-const-array-property",
+    super::TS_CALL_FIRST_STRING_ARGUMENT,
+    "yaml-sequence",
+    "yaml-string-selector",
+    "markdown-table-code-cells",
+    "sql-enum",
+    super::extract::PATH_REGEX_CAPTURE,
+];
+const COMPARISON_MODES: &[&str] = &["equal-set", "glob-coverage", "mention"];
 
 impl Options {
     pub fn validate(&self) -> Result<()> {
@@ -29,7 +48,50 @@ impl Options {
                 !comparison.right.trim().is_empty(),
                 "{RULE_ID}: comparisons[{index}].right is required and must not be empty"
             );
+            self.validate_comparison(index, comparison)?;
         }
         Ok(())
     }
+
+    /// Low effort reports an unknown kind as an unavailable extractor instead.
+    pub fn validate_kinds(&self, effort: Effort) -> Result<()> {
+        if effort == Effort::Low {
+            return Ok(());
+        }
+        for (index, spec) in self.sets.iter().enumerate() {
+            if !SET_KINDS.contains(&spec.kind.as_str()) {
+                let path = option("sets").index(index).key("kind");
+                return Err(invalid(RULE_ID, path, unknown(&spec.kind, SET_KINDS)));
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_comparison(&self, index: usize, comparison: &Comparison) -> Result<()> {
+        let at = |key: &str| option("comparisons").index(index).key(key);
+        for (key, name) in [("left", &comparison.left), ("right", &comparison.right)] {
+            if !self.sets.iter().any(|spec| spec.name == *name) {
+                let names: Vec<_> = self.sets.iter().map(|spec| spec.name.as_str()).collect();
+                let detail = format!("no set is named `{name}`; {}", expected(&names));
+                return Err(invalid(RULE_ID, at(key), detail));
+            }
+        }
+        let mode = comparison.mode.as_str();
+        if !mode.is_empty() && !COMPARISON_MODES.contains(&mode) {
+            let detail = unknown(mode, COMPARISON_MODES);
+            return Err(invalid(RULE_ID, at("mode"), detail));
+        }
+        Ok(())
+    }
+}
+
+fn unknown(value: &str, allowed: &[&str]) -> String {
+    format!("unknown value `{value}`; {}", expected(allowed))
+}
+
+fn expected(allowed: &[&str]) -> String {
+    if allowed.is_empty() {
+        return "`options.sets` is empty".to_string();
+    }
+    format!("expected one of `{}`", allowed.join("`, `"))
 }

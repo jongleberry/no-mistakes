@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
 mod control;
+mod do_stmt;
 mod exprs;
 mod helpers;
 mod stmts;
@@ -15,6 +16,8 @@ pub(super) struct SwiftCtx<'a> {
     pub(super) imports: BTreeSet<String>,
     pub(super) var_types: BTreeMap<String, String>,
     pub(super) stored_props: BTreeSet<String>,
+    /// Whether the expression being lowered is covered by `try`.
+    pub(super) in_try: bool,
 }
 
 impl<'a> SwiftCtx<'a> {
@@ -24,6 +27,7 @@ impl<'a> SwiftCtx<'a> {
             imports: imports.clone(),
             var_types: BTreeMap::new(),
             stored_props: BTreeSet::new(),
+            in_try: false,
         }
     }
 

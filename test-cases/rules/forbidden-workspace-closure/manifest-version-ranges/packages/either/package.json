@@ -1,0 +1,1 @@
+{"name": "@acme/either", "version": "1.0.0", "dependencies": {"@acme/domain": "^0.9.0 || ^1.0.0"}}

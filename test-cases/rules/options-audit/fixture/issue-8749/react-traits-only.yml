@@ -1,0 +1,3 @@
+reactTraits:
+  frontendRoot: dashboard
+  assertNoFetch: true

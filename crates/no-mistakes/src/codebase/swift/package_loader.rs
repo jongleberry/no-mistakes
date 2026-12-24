@@ -1,6 +1,6 @@
 use super::manifest::{
-    expand_constants, has_unread_products, parse_local_package_bindings, parse_local_package_paths,
-    parse_manifest_products, parse_manifest_targets,
+    expand_manifest, has_unread_products, parse_local_package_bindings, parse_local_package_paths,
+    parse_manifest_products, parse_manifest_targets, targets_by_name,
 };
 use super::manifest_files::{
     discover_manifest_paths, resolve_package_manifest, SwiftToolchainVersion,
@@ -120,25 +120,34 @@ fn parse_package_at_root(
         }
         return None;
     };
-    let source = expand_constants(&source);
+    let expanded = expand_manifest(&source);
+    let (source, tree, gaps) = (expanded.text, expanded.tree, expanded.gaps);
+    let gaps = gaps
+        .into_iter()
+        .map(|gap| (manifest.clone(), gap))
+        .collect();
     let norm = crate::codebase::ts_resolver::normalize_path;
-    let targets = parse_manifest_targets(&source)
+    let targets = parse_manifest_targets(&tree, &source)
         .into_iter()
         .map(|mut t| {
             t.roots
                 .iter_mut()
                 .for_each(|r| *r = package_root.join(norm(r.as_path())));
-            (t.name.clone(), t)
-        })
-        .collect();
-    let products = parse_manifest_products(&source);
+            t
+        });
+    let has_files = |root: &Path| all_files.iter().any(|file| file.starts_with(root));
+    let targets = targets_by_name(targets, has_files);
+    let mut products = parse_manifest_products(&tree, &source);
+    products.guess_targets(|name| targets.contains_key(name));
     Some(SwiftPackageFacts {
         package_root,
         manifest_paths,
         local_package_paths: parse_local_package_paths(&source),
         local_package_bindings: parse_local_package_bindings(&source),
-        has_unread_products: has_unread_products(&source, products.len()),
-        products,
+        has_unread_products: has_unread_products(&tree, &source, &products),
+        products: products.targets,
+        partial_products: products.partial,
+        manifest_gaps: gaps,
         targets,
         xcode: None,
     })

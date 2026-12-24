@@ -9,7 +9,7 @@ import {
 } from "./diagnostic-snapshot.mjs";
 import { fixture, plugin, require } from "./helpers.mjs";
 
-const { cssSelectorValues } = require("../src/helpers");
+const { exactAttributeValue } = require("../src/helpers");
 
 function lintCase(name, code, rule, option) {
   return {
@@ -58,17 +58,15 @@ describe("playwright-prefer-get-by-test-id", () => {
   it("does not backtrack catastrophically on malformed CSS attribute selectors", () => {
     const source = "[data-pw=save" + " ".repeat(5000);
     const start = performance.now();
-    const values = cssSelectorValues(source, ["data-pw"]);
+    const value = exactAttributeValue(source, ["data-pw"]);
     const elapsed = performance.now() - start;
 
-    assert.deepEqual(values, []);
+    assert.equal(value, null);
     assert.ok(elapsed < 1000, `selector parsing took ${elapsed}ms`);
   }, 5000);
 
   it("parses CSS attribute selector flags without requiring whitespace", () => {
-    assert.deepEqual(cssSelectorValues('[data-pw="Save"i] [data-pw="Cancel" s]', ["data-pw"]), [
-      { attribute: "data-pw", operator: "=", value: "Save" },
-      { attribute: "data-pw", operator: "=", value: "Cancel" },
-    ]);
+    assert.equal(exactAttributeValue('[data-pw="Save"i]', ["data-pw"]), "Save");
+    assert.equal(exactAttributeValue('[data-pw="Cancel" s]', ["data-pw"]), "Cancel");
   });
 });

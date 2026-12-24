@@ -13,6 +13,8 @@ This repository is a huge token sink. Thus, contributions are welcomed.
      `crate::test_support::fixture_root` (available in both `no-mistakes` and
      `no-mistakes-postgres-sql`); use `materialize_saved_fixture` for an
      isolated copy before mutating files or initializing Git.
+   - A fixture lockfile uses made-up package names, unless the case needs the real
+     one, so dependency scanners raise no alerts for fixture versions.
 
    Catalog rules listed in `SCHEMA_CATALOG_RULE_IDS` also update
    `fixtures/postgres/catalog-generation/all-rules/.no-mistakes.yml` and
@@ -89,16 +91,21 @@ For local CRAP analysis, run `check` with the `crap` rule options from
 Conditional framework dispatch needs fixture coverage for every supported branch,
 even when its cyclomatic complexity is below 30.
 
-Inspect changed lines in LCOV and cover error diagnostics with saved invalid
-fixtures before handoff. Wait for the `Enforce patch coverage` step in the
-`Rust tests and coverage` job to pass.
+Cover error diagnostics with saved invalid fixtures. Wait for the
+`Enforce patch coverage` step in the `Rust tests and coverage` job to pass.
+
+### Testing before a push
+
+Run only the tests you add or change, to prove the fix works. The pre-push hook
+runs the format and lint checks. CI does coverage and the rest: a pull request
+runs everything in about 16 minutes, and the merge queue tests the combined
+result, so local runs of the same work only slow the push down.
 
 ### Local patch coverage
 
 CI runs the `Enforce patch coverage` step inside the `Rust tests and coverage`
-job after every test and coverage shard, so an uncovered changed line fails the
-pull request only after the full CI run. Run
-the same gate locally before pushing: it is the repository's own
+job after every test and coverage shard. When it reports a gap, you can run the
+same gate locally to close it: it is the repository's own
 [`coverage-patch`](docs/rules/coverage-patch.md) and [`crap`](docs/rules/crap.md)
 rules, configured in `.github/coverage-patch.yml`, which read the diff from
 `refs/no-mistakes/coverage-base` and LCOV from `.coverage-patch/merged.lcov`.
@@ -128,11 +135,10 @@ expect `invalid-disable-directive` advisories for directives that name other
 rules; CI's gate reports the same ones.
 
 A changed file in the gate's scope with no LCOV record fails as unanalyzable,
-so a focused run that misses a changed file shows up here rather than in CI.
+so a focused run that misses a changed file shows up too.
 CI's gate also merges Windows and macOS native LCOV; platform-only code is
-checked there. If your instructions forbid local coverage runs, run the focused
-tests and read the `Enforce patch coverage` step annotations in the
-`Rust tests and coverage` CI job.
+checked there. The `Enforce patch coverage` step annotations in the
+`Rust tests and coverage` CI job name each uncovered line.
 
 Rust lint levels live in `[workspace.lints]` in the root `Cargo.toml`; every
 workspace member inherits them with `[lints] workspace = true`. CI still rejects
@@ -218,10 +224,11 @@ full raw profile for every CLI invocation. Patch LCOV continues to
 consume all collected counts. Run `node --test .github/scripts/rust-profile-pooling.test.mts`
 with `llvm-tools-preview` installed to compare pooled and per-process reports.
 
-Before pushing Rust analysis changes, also run the AST invariant checks used by
-CI with ast-grep 0.44.1. The repository `check` command does not run these guards;
+The pre-push hook and CI run the AST invariant checks with ast-grep 0.44.1. The
+repository `check` command does not run these guards;
 for example, direct clock calls must go through the optional observer even when
-their caller already checks whether diagnostics are enabled.
+their caller already checks whether diagnostics are enabled. To run them by
+hand:
 
 ```sh
 ast-grep test --skip-snapshot-tests
@@ -234,10 +241,10 @@ For mixed Rust/Node changes, run `pnpm run fmt:js:check` after integrating runti
 declaration and test edits so the aggregate formatter covers every contributor's files.
 
 When moving Rust entrypoint logic, search for `include_str!` source guards and
-run those tests alongside the focused module tests.
+update them with the code.
 
-For shared diagnostics changes, run the full `suite_cli_queries` target to cover
-every command's basic timing catalog alongside verbose instrumentation.
+For shared diagnostics changes, CI's `suite_cli_queries` target covers every
+command's basic timing catalog alongside verbose instrumentation.
 
 Rust integration tests share five explicitly registered suites: `suite_cli_queries`,
 `suite_cli_rules`, `suite_cli_postgres`, `suite_cli_package_config`, and
@@ -514,18 +521,19 @@ machine:
 - Run heavy jobs one at a time, behind a machine-wide lock or a memory- and
   task-capped scope, with a limited `CARGO_BUILD_JOBS`. A lock alone does not
   cap one job's memory.
-- Run only focused coverage locally (one crate, suite or test file, for
-  [local patch coverage](#local-patch-coverage)) and leave full-workspace
-  coverage to CI. Never `eval "$(cargo llvm-cov show-env)"` in a working
-  shell; every later cargo command in that shell is instrumented.
-- Run focused tests (`-p <crate>`, `--test <suite>`, a name filter) before the
-  full suite.
+- Run coverage locally only to close a gap CI reports, and keep it focused (one
+  crate, suite or test file, for [local patch coverage](#local-patch-coverage)).
+  Never `eval "$(cargo llvm-cov show-env)"` in a working shell; every later cargo
+  command in that shell is instrumented.
+- Narrow a test run to the [tests you add or change](#testing-before-a-push)
+  (`-p <crate>`, `--test <suite>`, a name filter).
 - Check available memory before starting a heavy job.
 - Keep worktrees and target directories where a reboot will not delete them,
   and commit and push early so a crash loses no work.
 - Delete throwaway target directories as soon as they are no longer needed.
 
-The pre-push hook compares the pushed branch with the destination's `main`.
+The pre-push hook compares the checkout with where it left the destination's
+`main` (the merge base), so a branch behind `main` can be pushed.
 It runs Clippy on affected Cargo packages and their reverse dependencies
 using the same workspace graph as CI test selection. Any file inside a
 crate counts, including a deleted or renamed asset used by `include_str!`

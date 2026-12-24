@@ -1,3 +1,4 @@
 - rule: rust-max-lines-per-file
   include:
     - true
+  scope: repository

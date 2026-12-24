@@ -838,6 +838,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sql/001_reported.sql",
+          "line": 10,
+          "message": "sql/001_reported.sql:10: ON CONFLICT DO UPDATE assigns a source column of generated arbiter k",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (b) = ROW(EXCLUDED.b);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
           "line": 2,
           "message": "sql/001_reported.sql:2: a = an unresolved bind parameter cannot be proven convergent",
           "rule": "postgres-idempotent-insert",
@@ -891,6 +899,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = (1, 2), arr[g.k] = 1;",
           "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 9,
+          "message": "sql/001_reported.sql:9: ON CONFLICT DO UPDATE assigns a source column of generated arbiter k",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = ROW(EXCLUDED.a, EXCLUDED.b);",
+          "target": "insert"
         }
       ],
       "skills": [
@@ -919,6 +935,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sql/001_reported.sql:1: ON CONFLICT DO UPDATE assigns a source column of generated arbiter k",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = ($1, $2);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 10,
+          "message": "sql/001_reported.sql:10: ON CONFLICT DO UPDATE assigns a source column of generated arbiter k",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (b) = ROW(EXCLUDED.b);",
           "target": "insert"
         },
         {
@@ -975,6 +999,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sql/001_reported.sql:8: ON CONFLICT DO UPDATE assigns a source column of generated arbiter k",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = (1, 2), arr[g.k] = 1;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 9,
+          "message": "sql/001_reported.sql:9: ON CONFLICT DO UPDATE assigns a source column of generated arbiter k",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = ROW(EXCLUDED.a, EXCLUDED.b);",
           "target": "insert"
         }
       ],

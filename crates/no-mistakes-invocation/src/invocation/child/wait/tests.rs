@@ -1,4 +1,4 @@
-use super::{wait_duration, wait_until_deadline_with};
+use super::wait_until_deadline_with;
 use std::collections::VecDeque;
 use std::io::{self, ErrorKind};
 use std::time::Duration;
@@ -85,8 +85,33 @@ fn wait_error_propagates_without_retrying() {
     assert_eq!(wait_calls, 1);
 }
 
+#[cfg(unix)]
+#[test]
+fn a_failed_watch_of_a_running_child_is_an_error_instead_of_a_retry() {
+    let mut child = std::process::Command::new("sleep")
+        .arg("60")
+        .spawn()
+        .unwrap();
+    let error = super::unix::wait_watching(&mut child, Duration::from_secs(5), |_| {
+        Err(io::Error::from(ErrorKind::Unsupported))
+    })
+    .unwrap_err();
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert_eq!(error.kind(), ErrorKind::Unsupported);
+}
+
+#[cfg(unix)]
+#[test]
+fn watching_a_process_that_is_not_a_child_fails() {
+    let error = super::unix::block_until_exit(std::process::id()).unwrap_err();
+    assert_eq!(error.raw_os_error(), Some(nix::libc::ECHILD));
+}
+
+#[cfg(windows)]
 #[test]
 fn wait_duration_pads_sub_millisecond_remainders_without_overflow() {
+    use super::windows::wait_duration;
     assert_eq!(
         wait_duration(Duration::from_micros(500)),
         Duration::from_micros(1500)

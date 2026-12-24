@@ -15,5 +15,6 @@ rules:
     options:
       srcMax: 80
   - rule: rust-max-lines-per-file
+    enabled: false
     options:
       srcMax: 1

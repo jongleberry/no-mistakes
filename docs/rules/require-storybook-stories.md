@@ -16,6 +16,18 @@ The rule keeps expressions it cannot prove are null, such as `return render()`.
 Counterexample: exporting `UserCard` without a reachable story importing it or a
 parent that renders it.
 
+A story's own import and a rendered child are followed to the file that defines
+the component, through a relative import, a tsconfig `paths` alias, a workspace
+package, or a barrel file that re-exports it. A component from an installed
+library is ignored.
+
+`import()` in a story counts like a static import when the code shows which
+name it takes: `const { Badge } = await import('@acme/ui')`,
+`(await import('@acme/ui')).Badge`, `import('@acme/ui').then((ui) => ui.Badge)`,
+or React's `lazy`, which takes the default export. A story that only loads or
+mocks a package shows none of its components, so a bare `import('@acme/ui')`,
+`vi.mock('@acme/ui')`, and a name that the package does not export cover nothing.
+
 ## Why and when
 
 Use this rule for component libraries where exported UI is expected to have an

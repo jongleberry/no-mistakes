@@ -1,5 +1,6 @@
 //! Recursive nested expression lowering for Python held-client analysis.
 use super::super::model::{BindingKind, StmtIr};
+use super::conditional::{extract_operands, extract_ternary};
 use super::exprs::{attr_call, extract_expr, ident_name, unwrap_await};
 use super::PyCtx;
 use ruff_python_ast::Expr;
@@ -7,10 +8,7 @@ use ruff_python_ast::Expr;
 pub(super) fn extract_nested_expr(expr: &Expr, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     let u = BindingKind::Unknown;
     match expr {
-        Expr::BoolOp(b) => b
-            .values
-            .iter()
-            .for_each(|v| extract_expr(v, None, u, ctx, out)),
+        Expr::BoolOp(b) => extract_operands(b.op, &b.values, ctx, out),
         Expr::BinOp(b) => {
             extract_expr(&b.left, None, u, ctx, out);
             extract_expr(&b.right, None, u, ctx, out);
@@ -20,11 +18,7 @@ pub(super) fn extract_nested_expr(expr: &Expr, ctx: &PyCtx, out: &mut Vec<StmtIr
             .operands
             .iter()
             .for_each(|v| extract_expr(v, None, u, ctx, out)),
-        Expr::If(i) => {
-            extract_expr(&i.test, None, u, ctx, out);
-            extract_expr(&i.body, None, u, ctx, out);
-            extract_expr(&i.orelse, None, u, ctx, out);
-        }
+        Expr::If(i) => extract_ternary(i, ctx, out),
         Expr::List(l) => l
             .elts
             .iter()

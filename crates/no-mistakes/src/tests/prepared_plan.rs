@@ -29,6 +29,7 @@ mod closure_server;
 mod graph_inputs;
 mod graph_inputs_finalize;
 mod helpers;
+mod ignored_runners;
 mod inputs;
 mod native_filters;
 mod plan_inputs_guard;
@@ -40,6 +41,8 @@ mod scope_playwright;
 mod scope_projects;
 mod scope_server_routes;
 mod scope_test_inventory;
+mod swift_graph_scope;
+mod swift_graph_scope_dotnet;
 mod xcode_filters;
 pub(super) use helpers::test_runner;
 pub(crate) mod revisions;
@@ -141,6 +144,7 @@ pub(crate) struct PreparedTestPlanRequest {
     prepared_graph_config: PreparedGraphConfig,
     pub(super) prepared_test_projects:
         Arc<no_mistakes::codebase::test_discovery::PreparedTestProjects>,
+    ignored_test_projects: OnceLock<no_mistakes::codebase::test_discovery::PreparedTestProjects>,
     test_filter: no_mistakes::codebase::test_filter::TestFileFilter,
     graph: OnceLock<std::result::Result<closure::PreparedGraph, String>>,
     discovered_tests: Mutex<HashMap<TestFramework, std::result::Result<DiscoveredTests, String>>>,

@@ -1,0 +1,4 @@
+frontendRoot: dashboard
+assertNoFetch: true
+rules:
+  - rule: assert-no-fetch

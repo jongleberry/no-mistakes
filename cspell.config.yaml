@@ -106,6 +106,7 @@ words:
   - FastAPI
   - httpx
   - reqwest
+  - Reqnroll
   - GetMapping
   - PostMapping
   - PutMapping

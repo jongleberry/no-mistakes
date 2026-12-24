@@ -1,6 +1,7 @@
 use super::super::resolve::compose;
 use super::super::ScopeVisitor;
 use super::{partial, BuilderTrace};
+use crate::embedded::helpers::sentinel;
 use crate::embedded::{call_argument, tags, CallSqlFragment, EmbeddedSqlCall};
 use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -73,17 +74,17 @@ impl ScopeVisitor<'_> {
         {
             return Vec::new();
         }
+        // A variant with a helper's hole is dropped unless the hole is filled, so
+        // it does not stand in for the pieces. Filling it drops the pieces.
+        let known = |sql: &str| !sql.contains("sql_placeholder_") && !sentinel::contains(sql);
         let covered_sites: FxHashSet<u32> = recovered
             .variants
             .iter()
-            .filter(|variant| !variant.sql_text.contains("sql_placeholder_"))
+            .filter(|variant| known(&variant.sql_text))
             .flat_map(|variant| variant.append_sites.iter().copied())
             .collect();
-        let variants_cover_init = !recovered.variants.is_empty()
-            && !recovered
-                .variants
-                .iter()
-                .any(|v| v.sql_text.contains("sql_placeholder_"));
+        let variants_cover_init =
+            !recovered.variants.is_empty() && recovered.variants.iter().all(|v| known(&v.sql_text));
         let Some(arg) = call_argument(call, sql_index) else {
             return Vec::new();
         };

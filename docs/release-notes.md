@@ -2,6 +2,44 @@
 
 ## Breaking
 
+### React, fetch and Playwright reports can fail on a file that does not parse
+
+`fetches`, `react analyze`, `react check`, the Playwright route index and the
+React results of `check` now follow imports through tsconfig `paths`, `baseUrl`
+and workspace package names. A file reached that way which does not parse now
+fails the command, where it was ignored before. Fix the file named in the error.
+
+- **Exit 2 where it was 0:** `fetches`, `playwright check`, `playwright edges`,
+  `playwright tests` and `playwright related`. The same applies to `fetches()`,
+  `playwrightCheck()`, `playwrightEdges()`, `playwrightTests()`,
+  `playwrightRelated()` and their `analyzeProject()` reports.
+- **Exit 1 where it was 0:** `check` with the `playwright-coverage`,
+  `playwright-unique-test-ids`, `playwright-unique-html-ids` or
+  `playwright-prefer-test-id-locators` rule. It reports Playwright as
+  incomplete.
+- `react analyze`, `react check`, `reactAnalyze()` and `reactCheck()` also fail
+  on a file that does not parse two or more components below an explicit target.
+- `react usages`, `reactUsages()` and its `analyzeProject()` report now fail on
+  a scanned file, or a barrel that an import reaches, which cannot be read or
+  parsed. They left such a file out before, with its callers.
+
+### Node React calls use `tsconfig` and reject a missing or invalid file
+
+`reactAnalyze()`, `reactCheck()` and `reactUsages()` ignored the `tsconfig`
+option before. Each now resolves imports with it, which can change results. Pass
+an existing, valid tsconfig, or remove the option.
+
+### Imports through aliases and packages can change results
+
+`react usages` lists callsites, stories and tests it missed before.
+`react check --assert-no-fetch` and the `assert-no-fetch` rule follow aliased
+and packaged components, so they can report new violations. `fetches` lists
+more calls. `./Button.client` is no longer read as `Button.tsx`, so
+`require-storybook-stories` can newly report a `Button.tsx` that only that
+import had covered. New
+`react-render` edges can widen `dependents` and test plans. Barrel files are
+still not followed by `fetches`, `react analyze` and `react check`.
+
 ### `resolve-check` can exit 1 for a missing worker script
 
 `resolve-check` now checks each literal `new URL("./file", import.meta.url)`.

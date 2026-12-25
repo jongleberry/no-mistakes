@@ -11,7 +11,6 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
 include!("plan_extra_inputs.rs");
-
 #[path = "plan_vitest_setup.rs"]
 mod plan_vitest_setup;
 

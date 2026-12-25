@@ -126,6 +126,15 @@ fn warned(plan: &Value) -> Vec<&str> {
     sorted_files(plan, "warnings", ["type", "unreadable-source"])
 }
 
+/// `rust/tests/latin1.rs` is not UTF-8. Save it under another name so CodeQL's
+/// Rust analyzer does not panic when indexing Cargo packages in the repo.
+fn rejected_sources_fixture() -> tempfile::TempDir {
+    let copy = crate::saved_fixture::materialize_path(&fixture("rejected-sources"));
+    let latin1 = copy.path().join("rust/tests/latin1.rs");
+    std::fs::rename(latin1.with_extension("rs.fixture"), latin1).unwrap();
+    copy
+}
+
 #[test]
 fn a_latin1_file_keeps_its_edges_where_the_compiler_accepts_it() {
     let root = fixture("latin1-sources");
@@ -148,9 +157,10 @@ fn a_latin1_file_keeps_its_edges_where_the_compiler_accepts_it() {
 
 #[test]
 fn a_file_its_compiler_rejects_is_reported() {
-    let root = fixture("rejected-sources");
+    let copy = rejected_sources_fixture();
+    let root = copy.path();
     for (framework, target, test, rejected) in REJECTED {
-        let plan = plan(framework, &root, target);
+        let plan = plan(framework, root, target);
         assert_eq!(selected_files(&plan), [test], "{plan}");
         if framework == "python" {
             assert!(warned(&plan).is_empty(), "{plan}");
@@ -181,19 +191,24 @@ fn a_file_its_compiler_rejects_is_reported() {
 
 #[test]
 fn dependents_reports_unread_files_of_the_languages_it_follows() {
-    let root = fixture("rejected-sources");
+    let copy = rejected_sources_fixture();
+    let root = copy.path();
     let java = REJECTED[4];
-    let all = dependents(&root, java.1, &[]);
+    let all = dependents(root, java.1, &[]);
     let go = ["kind", "unanalyzable-go-source"];
     assert_eq!(sorted_files(&all, "diagnostics", go), [REJECTED[0].3]);
     let mut others: Vec<_> = REJECTED[1..].iter().map(|case| case.3).collect();
     others.sort_unstable();
     assert_eq!(unread(&all), others, "{all}");
 
-    let only_java = dependents(&root, java.1, &["--relationship", "java"]);
+    let only_java = dependents(root, java.1, &["--relationship", "java"]);
     assert_eq!(unread(&only_java), [java.3], "{only_java}");
-    let only_imports = dependents(&root, java.1, &["--relationship", "import"]);
-    assert_eq!(only_imports["diagnostics"], serde_json::json!([]), "{only_imports}");
+    let only_imports = dependents(root, java.1, &["--relationship", "import"]);
+    assert_eq!(
+        only_imports["diagnostics"],
+        serde_json::json!([]),
+        "{only_imports}"
+    );
 }
 
 #[test]
@@ -235,7 +250,8 @@ fn a_linked_folder_is_not_an_unread_source() {
 
 #[test]
 fn a_cargo_explanation_keeps_its_path_and_names_the_unread_file() {
-    let root = fixture("rejected-sources");
+    let copy = rejected_sources_fixture();
+    let root = copy.path();
     let why = |changed: &str| {
         run(&[
             "tests",
@@ -263,7 +279,10 @@ fn a_cargo_explanation_keeps_its_path_and_names_the_unread_file() {
     let missing = why("rust/Cargo.lock");
     assert!(!missing.status.success(), "{missing:?}");
     let error = String::from_utf8_lossy(&missing.stderr);
-    assert!(error.contains("cannot explain the test") && error.contains(REJECTED[1].3), "{error}");
+    assert!(
+        error.contains("cannot explain the test") && error.contains(REJECTED[1].3),
+        "{error}"
+    );
 }
 
 #[cfg(unix)]
@@ -283,7 +302,11 @@ fn a_file_without_read_permission_is_reported_in_every_language() {
         return;
     }
     for (framework, targets, tests) in ACCEPTED {
-        let relationship = if framework == "rails" { "ruby" } else { framework };
+        let relationship = if framework == "rails" {
+            "ruby"
+        } else {
+            framework
+        };
         let report = dependents(copy.path(), targets[0], &["--relationship", relationship]);
         assert_eq!(unread(&report), [tests[1]], "{report}");
         let plan = plan(framework, copy.path(), targets[0]);

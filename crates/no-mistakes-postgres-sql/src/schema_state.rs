@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod accessors;
 mod auxiliary;
 pub(crate) mod call_arguments;
+mod enum_declarations;
 mod events;
 pub(crate) mod extract;
 mod inventory_index;
@@ -28,6 +29,7 @@ use routine_gaps::OpaqueRoutineScope;
 type CompetingIndexes = BTreeMap<(String, String), Vec<Vec<String>>>;
 type DomainKey = (String, String);
 pub use auxiliary::*;
+pub use enum_declarations::{enum_declarations, SqlEnumDeclaration, SqlEnumDeclarations};
 pub use events::auxiliary::*;
 pub use events::{
     CatalogGuardBinding, ConstraintGuard, OpaqueTablePresence, SqlQualifiedName,

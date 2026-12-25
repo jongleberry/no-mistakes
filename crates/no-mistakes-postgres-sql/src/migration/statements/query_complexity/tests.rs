@@ -88,3 +88,33 @@ fn tokenize(sql: &str) -> Vec<sqlparser::tokenizer::TokenWithSpan> {
         .tokenize_with_location()
         .unwrap()
 }
+
+#[test]
+fn do_block_statements_hash_their_own_text_independently() {
+    let one_sql = "DO $$ BEGIN NULL; SELECT DISTINCT carrier FROM parcels; END $$;";
+    let two_sql = "DO $$ BEGIN NULL; SELECT DISTINCT carrier FROM parcels; SELECT DISTINCT weight FROM parcels; END $$;";
+    let declare_sql =
+        "DO $$ DECLARE x int; BEGIN NULL; SELECT DISTINCT carrier FROM parcels; END $$;";
+    let collect_hashes = |sql: &str| {
+        let parsed = crate::parse::parse_postgres_sql_lenient_with_sources(sql, sql);
+        let (located, _) = crate::parse::partition_function_sources(parsed);
+        let statements: Vec<_> = located.iter().map(|item| item.statement.clone()).collect();
+        let sources: Vec<_> = located
+            .iter()
+            .map(|item| item.source.as_deref().unwrap_or(&[]))
+            .collect();
+        collect(&statements, &sources, None, &[])
+            .into_iter()
+            .map(|query| query.statement_hash)
+            .collect::<Vec<_>>()
+    };
+    let one = collect_hashes(one_sql);
+    let two = collect_hashes(two_sql);
+    let declared = collect_hashes(declare_sql);
+    assert_eq!(one.len(), 1);
+    assert_eq!(two.len(), 2);
+    assert_eq!(declared.len(), 1);
+    assert_ne!(two[0], two[1]);
+    assert_eq!(one[0], two[0]);
+    assert_eq!(one[0], declared[0]);
+}

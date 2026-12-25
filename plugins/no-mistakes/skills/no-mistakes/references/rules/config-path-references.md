@@ -98,6 +98,8 @@ These are not pnpm selectors of a required folder, so nothing is reported:
   ./x`, `pnpm run build --filter ./x`, `pnpm test --filter ./x`), or after
   `pnpm exec <program>` and `pnpm dlx`.
 - A selector guarded by `-f`, `-d`, or `test`, which is optional.
+- An unquoted shell brace expansion such as `pnpm --filter=@acme/{web,api} build`
+  or `{1..3}` (quoted `"{a,b}"` stays a folder selector).
 
 A command can start in another folder, through `cd`, `pushd`, `-C`, `--dir`, or a
 `working-directory` of the step, the job defaults or the workflow defaults. Its

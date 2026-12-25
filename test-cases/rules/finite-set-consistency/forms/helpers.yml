@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - { name: ROUTES, file: src/helpers.ts, kind: ts-const-object-keys, target: ROUTES }
+        - { name: LABELS, file: src/helpers.ts, kind: ts-array-literal, target: LABELS }
+        - { name: DEFINED_ENTRIES, file: src/helpers.ts, kind: ts-const-array-property, target: DEFINED_ENTRIES, property: slug }
+        - { name: PLAIN, file: src/known.ts, kind: ts-array-literal, target: PLAIN }
+      comparisons:
+        - { left: ROUTES, right: PLAIN }
+        - { left: LABELS, right: PLAIN }
+        - { left: DEFINED_ENTRIES, right: PLAIN }

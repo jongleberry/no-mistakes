@@ -23,7 +23,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/run.ts",
           "line": 7,
-          "message": "lateral: count increased from 0 to 1; added objects: src/run.ts:7#1",
+          "message": "lateral: count increased from 0 to 1; added objects: src/run.ts:7#1@9f8b26ff6685",
           "rule": "postgres-catalog-counts",
           "sourceLine": "query(`WITH sample AS MATERIALIZED (SELECT * FROM ${bin.name}) SELECT * FROM sample CROSS JOIN LATERAL (SELECT 1) AS detail`);",
           "target": "lateral"
@@ -31,7 +31,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/run.ts",
           "line": 7,
-          "message": "materialized: count increased from 0 to 1; added objects: src/run.ts:7#1",
+          "message": "materialized: count increased from 0 to 1; added objects: src/run.ts:7#1@9f8b26ff6685",
           "rule": "postgres-catalog-counts",
           "sourceLine": "query(`WITH sample AS MATERIALIZED (SELECT * FROM ${bin.name}) SELECT * FROM sample CROSS JOIN LATERAL (SELECT 1) AS detail`);",
           "target": "materialized"

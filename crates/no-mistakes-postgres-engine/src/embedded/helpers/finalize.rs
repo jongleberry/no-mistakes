@@ -50,6 +50,24 @@ pub(crate) fn finalize(
     pending
 }
 
+/// Every marker in the call's texts is an imported constant hole, never an
+/// imported helper's own SQL.
+fn template_sites_are_constants(call: &EmbeddedSqlCall, sites: &[ImportedSite]) -> bool {
+    let indices: Vec<usize> = call
+        .sql_text
+        .iter()
+        .chain(call.variants.iter().map(|variant| &variant.sql_text))
+        .flat_map(|text| sentinel::find_all(text))
+        .map(|(_, index)| index)
+        .collect();
+    !indices.is_empty()
+        && indices.iter().all(|index| {
+            sites.get(*index).is_some_and(|site| {
+                site.kind == crate::embedded::helpers::SiteKind::ConstantHole
+            })
+        })
+}
+
 pub(crate) fn take_pending(
     call: &mut EmbeddedSqlCall,
     span: (u32, u32),
@@ -71,10 +89,20 @@ pub(crate) fn take_pending(
         && call.variants.len() == 1
         && !call.variants_truncated()
         && call.sql_text.as_deref() == Some(call.variants[0].sql_text.as_str());
+    // A dynamic builder with a choice of complete alternatives is read through
+    // those alternatives when every marker decides an imported constant: the
+    // projection's value-or-fragment answer is uniform, so the splice must not
+    // be withheld. A helper's own SQL stays conservative, because a mutable
+    // builder outcome cannot stand for the whole builder.
+    let dynamic_variants = call.kind == EmbeddedSqlKind::Dynamic
+        && call.variants.len() > 1
+        && !call.variants_truncated()
+        && in_variants
+        && template_sites_are_constants(call, sites);
     let complete = if call.variants.is_empty() {
         in_text && call.kind != EmbeddedSqlKind::Dynamic
     } else {
-        !in_text || singleton
+        !in_text || singleton || dynamic_variants
     };
     let mut template = call.clone();
     if singleton {

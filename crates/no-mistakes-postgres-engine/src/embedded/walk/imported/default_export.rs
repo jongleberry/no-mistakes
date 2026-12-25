@@ -53,7 +53,10 @@ pub(super) fn record<'p, 'a: 'p>(
 /// An expression default that is, holds or may be a fragment: the importer
 /// must not bind it. A call or alias of an imported name cannot be followed
 /// here, so it may be one.
-fn fragment_default(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<ExportedConstant> {
+fn fragment_default(
+    visitor: &ScopeVisitor<'_>,
+    expression: &Expression<'_>,
+) -> Option<ExportedConstant> {
     use crate::embedded::tags::fragments::holds_fragment;
     use crate::embedded::walk::resolve::compose::tag_shadowed;
     holds_fragment(

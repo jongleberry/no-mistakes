@@ -186,8 +186,7 @@ impl Machine<'_> {
                 .first()
                 .map_or_else(String::new, |piece| piece.sql.clone());
             for (index, (value, (_, mark))) in values.iter().zip(holes).enumerate() {
-                let relation =
-                    !crate::embedded::helpers::sentinel::value_position(&prefix);
+                let relation = !crate::embedded::helpers::sentinel::value_position(&prefix);
                 let part = if parameterizes_all {
                     self.bind(*mark, index + 1, true)
                 } else {

@@ -5,7 +5,6 @@ use crate::codebase::postgres::embedded::helpers::{
     inserted::{imported, pinned_in_module},
     split::with_origin_entry,
     ImportedSite, SiteKind,
-
 };
 use crate::codebase::postgres::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::codebase::postgres::EmbeddedSqlOptions;

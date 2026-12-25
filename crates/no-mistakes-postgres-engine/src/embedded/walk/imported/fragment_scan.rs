@@ -67,7 +67,6 @@ pub(super) fn scan_fragment_exports(visitor: &mut ScopeVisitor<'_>, program: &Pr
     }
 }
 
-
 /// An alias or a call of an imported name may stand for a fragment another
 /// module wrote; the per-file scan cannot follow it, so the importer must not
 /// bind the export either.
@@ -75,16 +74,18 @@ fn imported_shape(visitor: &ScopeVisitor<'_>, init: &oxc_ast::ast::Expression<'_
     use oxc_ast::ast::Expression;
     let root = match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(init) {
         Expression::Identifier(ident) => Some(ident.name.as_str()),
-        Expression::CallExpression(call) => match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&call.callee) {
-            Expression::Identifier(ident) => Some(ident.name.as_str()),
-            Expression::StaticMemberExpression(member) => {
-                match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&member.object) {
-                    Expression::Identifier(ident) => Some(ident.name.as_str()),
-                    _ => None,
+        Expression::CallExpression(call) => {
+            match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&call.callee) {
+                Expression::Identifier(ident) => Some(ident.name.as_str()),
+                Expression::StaticMemberExpression(member) => {
+                    match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&member.object) {
+                        Expression::Identifier(ident) => Some(ident.name.as_str()),
+                        _ => None,
+                    }
                 }
+                _ => None,
             }
-            _ => None,
-        },
+        }
         Expression::StaticMemberExpression(member) => {
             match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&member.object) {
                 Expression::Identifier(ident) => Some(ident.name.as_str()),

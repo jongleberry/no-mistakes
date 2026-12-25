@@ -1176,8 +1176,9 @@ Some names can be neither linked nor ruled out:
   written;
 - a `pub` member of an `impl` for a type the file names but does not import
   from that package;
-- a name written after `::` on a path that starts in a dependency and leads to
-  no file, as inside `println!` or through a renamed re-export.
+- a name written after `::` on a path that starts in a dependency, when no
+  path the file writes reaches a file of another package that declares it, as
+  inside `println!` or through a renamed re-export.
 
 Where a match by module name, the file's own or one it writes, would have
 linked one, the graph draws no edge and reports `unplaced-rust-name` with the

@@ -113,6 +113,16 @@ fn rust_name_is_open(
         )
 }
 
+/// A path that `file` writes into another package does lead to a file that
+/// declares `name`, so the name is not one that leads nowhere.
+fn declared_across(facts: &LangFactMap, file: &LangFileFacts, name: &str) -> bool {
+    file.resolved_imports
+        .iter()
+        .chain(&file.named_imports)
+        .filter_map(|path| facts.files.get(path))
+        .any(|other| other.package != file.package && other.declarations.iter().any(|d| d == name))
+}
+
 /// A match by module name alone would have linked these, and nothing rules it out.
 fn undecided(
     facts: &LangFactMap,
@@ -128,7 +138,8 @@ fn undecided(
         return false;
     }
     let source = facts.rust_members.get(&file.path);
-    if source.is_some_and(|members| members.dependency_names.contains(reference)) {
+    let in_path = source.is_some_and(|members| members.dependency_names.contains(reference));
+    if in_path && !declared_across(facts, file, reference) {
         return true;
     }
     // Only a member of an `impl` can be called on a value or through a type.

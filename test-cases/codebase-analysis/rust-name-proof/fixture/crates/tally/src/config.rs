@@ -12,6 +12,11 @@ impl Ledger {
     pub(crate) fn drain(&self) {}
 }
 
+// `ledger.rs` has a `make` too, and `tally::ledger::make()` leads there.
+pub fn make() -> u32 {
+    0
+}
+
 pub fn cap() -> u32 {
     9
 }

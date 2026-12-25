@@ -23,7 +23,8 @@ fn property_guards_retain_the_exact_lexical_subject_and_member_path() {
         .filter(|guard| guard.name == "config")
         .map(|guard| guard.members.join("."))
         .collect();
-    assert_eq!(members, ["schema", "table", "table", "schema", "table"]);
+    // Membership guards are recorded last, after the whole program is visited.
+    assert_eq!(members, ["schema", "table", "table", "table", "schema"]);
     assert!(flow.finite_identifier_guards.iter().any(|guard| guard.name == "table" && matches!(&guard.kind, GuardKind::Assertion { callee, .. } if callee == "validators.validateIdentifier")));
 }
 

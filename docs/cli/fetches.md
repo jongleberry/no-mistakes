@@ -6,4 +6,12 @@ fetch calls. It exposes the network dependencies behind a page.
 One file that does not parse does not cost the whole map. The report names the
 file, so a missing call is not mistaken for a page that makes none.
 
+A route lists each call site once for each side it runs on, however many
+imported modules lead to it. A `"use client"` or `"use server"` file runs on
+one side, so a page and a client component that both import it list that call
+once. A file with no directive runs on the side that imports it. When both a
+page and a client component import that file, the call is listed twice, once
+for each side. Two calls written in source are both listed. The order in which
+routes are analyzed does not change the list.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/fetches.md)

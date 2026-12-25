@@ -1,4 +1,5 @@
 use super::builtins::BUILTINS;
+use super::order::Runs;
 use super::under::{findings, is_shell};
 use super::words::Words;
 use super::{unparsed, Script};
@@ -76,6 +77,8 @@ impl Run<'_, '_> {
             if !self.script.functions.defined_at(text, self.node) {
                 let reason = "the script defines a function of this name, but not certainly before this call";
                 self.unknown(index, reason.into(), hits);
+            } else if !self.under {
+                self.starts(Runs::Call(text.to_string(), word.line));
             }
             return;
         }
@@ -112,8 +115,10 @@ impl Run<'_, '_> {
         }
         let words = self.words.named(index);
         let name = matcher::command_name(&words[index]);
-        // An entry is one word, so it cannot name a file with a space.
-        let mut except = (!name.contains(char::is_whitespace)).then_some(name);
+        // An entry is one word, so it cannot name a file with a space. One for
+        // the wrapper's own name would pass every such call.
+        let own = name == self.script.context.wrapper.command;
+        let mut except = (!own && !name.contains(char::is_whitespace)).then_some(name);
         let mut reason = reason.map(str::to_string);
         for entry in &self.script.context.wrapper.except {
             let dynamic = self.words.dynamic[index];

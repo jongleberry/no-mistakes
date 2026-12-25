@@ -224,10 +224,17 @@ both root values. `devices` must come from a Playwright package.
 A spread only hides a setting when it can hold that setting's key. A
 conditional or static object spread whose keys are all foreign, such as
 `...(process.env.CI ? { launchOptions: { slowMo: 50 } } : {})`, keeps the root
-value, however opaque its values are: a value cannot add a key. A conditional
-branch that holds the key itself, a condition that is a call such as `isCI()`, a
-computed key, a call such as `...getOptions()`, and an imported object spread
-inside `use` leave the setting unknown. Test plans and `playwright check` warn
+value, however opaque its values are: a value cannot add a key. The condition
+of such a spread must be a plain read: `||`, `??` and a computed read such as
+`process.env["CI"]` leave the setting unknown. So do a conditional branch that
+holds the key itself, a condition that is a call such as `isCI()`, a computed
+key, a call such as `...getOptions()`, and an imported object spread inside
+`use`. When such a spread can supply `baseURL`, an absolute URL that the config
+file writes for it stays an origin of the app, so a spec that opens it gets a
+warning when it loses its match. The URL can be in the spread itself, in the
+arguments of its call, or behind a top-level `const`. An imported object and
+the body of a `function` declaration are not read: a spec can lose its match to
+a URL there without a warning. Test plans and `playwright check` warn
 about an unknown setting only when it costs a match; see
 [`playwright check`](../cli/playwright-check.md).
 
@@ -651,8 +658,9 @@ A dependency name or a package path that only starts with a literal
 (`.target(name: "Core" + edition)`, `.package(path: "../Modules/" + name)`) is
 not used: it names something else. It gives the same warning, and so does a
 `package:` of a `.product(...)` or a `name:` of a `.package(path:)` that is not
-one literal or string constant. That product is then looked up by its name in
-all local packages, and that package goes by the name of its folder.
+one literal or string constant. A target of its own package with that name
+comes first; otherwise the product is looked up by its name in all local
+packages, and that package goes by the name of its folder.
 
 When only the `name:` of a `.product(...)` is computed, its `package:` is kept.
 A file of the target that has `import ItemsUI` is then linked to `ItemsUI` in

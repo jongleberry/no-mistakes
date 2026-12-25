@@ -108,9 +108,25 @@ static, because the rule does not read SQL run through `tx.client`. Run it with
 Truth, null, `typeof` and `in` tests, sibling option fields, returning the
 handle or options, and no-argument controls such as `commit()` are quiet. The inventory
 follows a transaction through options objects, object spreads and a fallback
-such as `options.query ?? write` or `tx.query || write`. Passing it to a function imported from
+such as `options.query ?? write` or `tx.query || write`. A value written after a
+spread, as in `{ ...options, query: other }`, takes the place of the transaction only when it is
+known to be another executor: a configured executor import, `null`, `undefined`, another opened
+transaction, or a parameter that existed before the transaction was opened. Any other value may
+be made from the same transaction. The rule then lists the lock behind the call or leaves a gap.
+The same holds for a value that an object brings with it, as `last` does in
+`{ ...options, ...last }`. It counts only while the object is what its `const` declared: no
+property is assigned or deleted anywhere, and the object is not given to a call, such as
+`Object.assign(last, extra)`, or to another name before the spread.
+To close such a gap, write the value after the spread instead of changing the
+object: `{ ...options, query: other }`. A gap in a copy such as `const quiet = { ...options, notify: false }` is reported once, where
+the copy is made. A later spread or computed key that may replace the executor leaves a gap
+too, also in `{ query: tx, ...extra }`. Passing a
+transaction to a function imported from
 `importSpecifier` does not by itself add a gap. The rule trusts that library
-boundary and does not inspect the library's implementation. Declare which
+boundary and does not inspect the library's implementation. A copy of an
+options object, `const next = { ...settings }`, is followed into a transaction callback and a
+declared SQL argument in a helper. In the function that opens the transaction it leaves a gap.
+Declare which
 argument of a library function is SQL, as for
 [`postgres-lock-reason`](postgres-lock-reason.md#helpers-that-take-an-executor):
 

@@ -9,7 +9,7 @@ use oxc_ast::ast::{BindingPattern, Expression, IdentifierReference, VariableDecl
 use std::{cell::RefCell, num::NonZeroU32};
 
 #[derive(Clone)]
-pub(super) struct Captured {
+pub(in crate::embedded::walk) struct Captured {
     name: String,
     callable: bool,
     identity: NonZeroU32,
@@ -125,6 +125,7 @@ impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn note_transaction_options(
         &mut self,
         declaration: &VariableDeclarator<'_>,
+        copied: Option<Captured>,
     ) {
         if !self.executor_options.track_transaction_helpers || !self.declaring_const {
             return;
@@ -140,7 +141,9 @@ impl ScopeVisitor<'_> {
         else {
             return;
         };
-        if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) {
+        if let Some(copied) = copied {
+            self.transaction_options.objects.insert(identity, copied);
+        } else if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) {
             if self.executor_options.preserve_sql_receiver_identity {
                 boundary::note_inventory_object(self, identity, object);
             }

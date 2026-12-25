@@ -18,22 +18,30 @@ impl HelperCallee {
 mod body;
 mod body_alias;
 mod body_calls;
+mod body_copy;
 mod body_dropped;
 mod body_expr;
+mod body_holder;
 mod body_library;
 mod body_options;
+mod body_proof;
 mod body_scan;
+mod body_spread;
 mod body_stmts;
 mod body_unread;
 mod collect;
 mod invocation;
 mod invocation_callee;
 mod library_built;
+mod library_copy;
 mod library_sql;
 mod library_statements;
 mod model;
 mod model_slot;
+mod object_changes;
 mod opened;
+mod opened_calls;
+mod opened_derived;
 mod sql_class;
 mod sql_concat;
 mod sql_scan;
@@ -41,6 +49,7 @@ mod sql_summary;
 mod sql_text;
 mod value_uses;
 
+pub use body_copy::ModuleObjects;
 pub(in crate::embedded::walk) use collect::collect;
 pub use model::{EffectResolution, ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 pub use sql_summary::{NameRef, SqlNames, SqlSummary};
@@ -82,9 +91,11 @@ pub struct InventoryHelpers {
     pub library: FxHashSet<String>,
     pub library_statements: library_statements::LibraryStatements,
     pub sql_names: SqlNames,
+    pub module_objects: ModuleObjects,
+    pub object_changes: object_changes::ObjectChanges,
     /// Spans of the arguments that only hand over a value.
     pub value_uses: FxHashSet<(u32, u32)>,
-    /// Line of each followed call, by span.
+    /// Line of each followed call and of each other place of its gaps, by span.
     pub call_lines: FxHashMap<(u32, u32), u32>,
     pub queries: std::collections::BTreeMap<(u32, u32), EmbeddedSqlCall>,
     pub repeated: FxHashMap<(u32, u32), (u32, u32)>,
@@ -94,6 +105,9 @@ pub struct InventoryHelpers {
     pub result_types: FxHashMap<(u32, u32), (u32, u32)>,
     pub covered_spans: FxHashSet<(u32, u32)>,
     pub deferred_member_calls: Vec<DeferredMemberDowngrade>,
+    /// Slots of a call whose executor a later entry of the object may replace, with
+    /// `true` when it does.
+    pub left_slots: FxHashMap<((u32, u32), ExecutorSlot), bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -103,6 +117,8 @@ pub struct InventoryHelperInvocation {
     pub relative_owners: Vec<u32>,
     pub call: EmbeddedSqlCall,
     pub span: (u32, u32),
+    /// Where a gap is reported when that is not the call, see `TrackedBinding`.
+    pub gap: Option<(u32, u32)>,
     /// What the arguments can hold, apart from executors.
     pub sql: SqlSummary,
 }

@@ -27,6 +27,37 @@ fn dependencies_symbols_type_filters_star_reexported_types() {
 }
 
 #[test]
+fn type_star_reexports_link_a_name_that_is_a_value_and_a_type() {
+    let root = fixture("symbol-export");
+    let links = |command: &str, symbol: &str| {
+        let output = run(&[
+            command,
+            symbol,
+            "--root",
+            root.to_str().unwrap(),
+            "--symbols",
+            "--relationship",
+            "import-type",
+            "--format",
+            "paths",
+        ]);
+        let error = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "stderr: {error}");
+        stdout(&output)
+    };
+    for name in ["Inline", "Merged"] {
+        let source = format!("type-star-merged-source.mts#{name}");
+        let barrel = format!("type-star-merged-barrel.mts#{name}");
+        assert_eq!(links("dependencies", &barrel), format!("{source}\n"));
+        let dependents = links("dependents", &source);
+        assert!(
+            dependents.lines().any(|line| line == barrel),
+            "{name}: {dependents}"
+        );
+    }
+}
+
+#[test]
 fn dependencies_symbols_type_filters_exported_interfaces() {
     let root = fixture("symbol-export");
     let output = run(&[

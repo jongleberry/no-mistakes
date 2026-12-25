@@ -41,15 +41,18 @@ pub(super) fn project_exports(
 ) -> Vec<ExportBinding> {
     let type_only = types
         .iter()
-        .filter(|t| !values.iter().any(|v| v.exported == t.exported));
+        .filter(|t| !values.iter().any(|v| v.exported == t.exported))
+        .map(|e| (e, true));
     values
         .iter()
+        .map(|e| (e, false))
         .chain(type_only)
-        .map(|e| ExportBinding {
+        .map(|(e, is_type_only)| ExportBinding {
             exported: e.exported.clone(),
             local: e.local.clone(),
             reexport_file: e.specifier.as_deref().and_then(resolve_spec),
             reexport_specifier: e.specifier.clone(),
+            is_type_only,
         })
         .collect()
 }

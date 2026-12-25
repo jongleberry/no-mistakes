@@ -72,8 +72,12 @@ options:
 
 ### Unanalyzable inputs
 
-Unreadable files and steps without a statically recognized checkout and
-a `with:` mapping are skipped. The rule does not use `options.unanalyzable`.
+A selected file that cannot be read follows `options.unanalyzable`: `report`
+(default) fails with `cannot read source`, `advise` lists it as an advisory, and
+`ignore` omits it. Under `advise` and `ignore`, the file is still recorded as
+not fully judged, so a disable comment in it is not reported as unused. Files
+not selected by the rule stay quiet. Steps without a statically recognized
+checkout and a `with:` mapping are skipped.
 
 ## Suppression
 
@@ -88,4 +92,4 @@ workflow reliability constraints.
 
 ## Invalid UTF-8
 
-Invalid UTF-8 is decoded lossily and scanned, so a violation next to a stray byte is still reported. A file that cannot be read for any other reason is skipped and produces no finding.
+Invalid UTF-8 is decoded lossily and scanned, so a violation next to a stray byte is still reported and the file is not reported as unreadable. A file that cannot be read for any other reason follows `options.unanalyzable`.

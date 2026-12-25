@@ -1,0 +1,132 @@
+//! What a value rendered into a control, or passed to a component, can contain.
+
+use super::facts::Item;
+use super::props::{self, Ancestor, Kind, UnanalyzableReason};
+use super::Collector;
+use oxc_ast::ast::{Expression, LogicalOperator};
+use oxc_ast_visit::Visit;
+
+impl<'a> Collector<'_, '_, 'a> {
+    /// File a finding where `outer` says the content ends up.
+    pub(super) fn record(&mut self, offset: u32, item: Item, outer: Ancestor) {
+        let offset = offset as usize;
+        let kind = match (item, outer) {
+            (item, Ancestor::Deferred(index)) => {
+                self.facts.uses[index].items.push((offset, item));
+                return;
+            }
+            (Item::Control(inner), Ancestor::Definite(outer)) => Kind::Nested { inner, outer },
+            (Item::Control(_), Ancestor::UncertainLink) => {
+                Kind::Unanalyzable(UnanalyzableReason::UncertainHref)
+            }
+            (Item::Unanalyzable(reason), _) => Kind::Unanalyzable(reason),
+        };
+        self.matches.push((offset as u32, kind));
+    }
+
+    /// Mark own `children` placed through a spread inside an unsupported wrapper.
+    pub(super) fn mark_wrapped_children(&mut self, offset: u32) {
+        if let Some(owner) = self.owner.as_ref() {
+            let component = self.facts.components.entry(owner.name.clone()).or_default();
+            component.uncertain = true;
+            component.unfollowed.push(offset as usize);
+        }
+    }
+
+    /// The component's own `children` are placed under `ancestor`.
+    fn place_own_children(&mut self, offset: u32, ancestor: Option<Ancestor>) {
+        let Some(owner) = self.owner.as_ref() else {
+            return;
+        };
+        let target = match ancestor {
+            Some(Ancestor::Deferred(index)) => Some(self.facts.uses[index].target.clone()),
+            _ => None,
+        };
+        let component = self.facts.components.entry(owner.name.clone()).or_default();
+        match ancestor {
+            Some(Ancestor::Definite(tag)) => {
+                component.control.get_or_insert(tag);
+                component.unfollowed.push(offset as usize);
+            }
+            Some(Ancestor::UncertainLink) => {
+                component.uncertain = true;
+                component.unfollowed.push(offset as usize);
+            }
+            _ if self.wrapped_in_control => {
+                component.uncertain = true;
+                component.unfollowed.push(offset as usize);
+            }
+            None => component.outside = true,
+            Some(Ancestor::Deferred(_)) => component.forwards.extend(target),
+        }
+    }
+
+    /// Whether `expression` is the `children` of the component being read.
+    fn is_own_children(&self, expression: &Expression<'_>) -> bool {
+        self.owner
+            .as_ref()
+            .is_some_and(|owner| owner.own.is_children(expression, self.scoping))
+    }
+
+    /// Follow one rendered value, opening the choices it makes.
+    pub(super) fn value(
+        &mut self,
+        expression: &Expression<'a>,
+        offset: u32,
+        ancestor: Option<Ancestor>,
+    ) {
+        let inner = expression.get_inner_expression();
+        if !self.checking_default && self.is_own_children(inner) {
+            self.place_own_children(offset, ancestor);
+            let default = self.owner.as_ref().and_then(|owner| owner.own.default_children);
+            if let Some((default_expr, default_offset)) = default.filter(|_| ancestor.is_some()) {
+                self.checking_default = true;
+                self.value(default_expr, default_offset, ancestor);
+                self.checking_default = false;
+            }
+            return;
+        }
+        match inner {
+            Expression::JSXElement(element) => {
+                self.ancestor = ancestor;
+                self.visit_jsx_element(element);
+            }
+            Expression::JSXFragment(fragment) => {
+                self.ancestor = ancestor;
+                self.visit_jsx_fragment(fragment);
+            }
+            Expression::ConditionalExpression(choice) => {
+                self.condition(&choice.test);
+                self.value(&choice.consequent, offset, ancestor);
+                self.value(&choice.alternate, offset, ancestor);
+            }
+            // A falsy left side renders nothing or text, never a control.
+            Expression::LogicalExpression(logical) if logical.operator == LogicalOperator::And => {
+                self.condition(&logical.left);
+                self.value(&logical.right, offset, ancestor);
+            }
+            // `a || b` and `a ?? b` render either side.
+            Expression::LogicalExpression(logical) => {
+                self.value(&logical.left, offset, ancestor);
+                self.value(&logical.right, offset, ancestor);
+            }
+            _ if props::is_safe_literal_child(inner) => self.read_only(inner),
+            _ => {
+                if let Some(outer) = ancestor {
+                    let reason = UnanalyzableReason::ChildExpression;
+                    self.record(offset, Item::Unanalyzable(reason), outer);
+                }
+                self.read_only(expression);
+            }
+        }
+    }
+
+    /// Walk an expression whose rendered content is not followed.
+    fn read_only(&mut self, expression: &Expression<'a>) {
+        let prev_wrapped = self.wrapped_in_control;
+        self.ancestor = None;
+        self.wrapped_in_control = false;
+        self.visit_expression(expression);
+        self.wrapped_in_control = prev_wrapped;
+    }
+}

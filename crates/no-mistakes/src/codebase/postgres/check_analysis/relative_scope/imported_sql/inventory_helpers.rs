@@ -153,12 +153,12 @@ fn resolve_chunk(
     }
     let template = &chunk[0].call;
     let mut out = Vec::new();
-    let mut route = vec![(path.to_owned(), chunk[0].span)];
     let mut seen_sql: FxHashSet<(PathBuf, (u32, u32))> = FxHashSet::default();
     for item in chunk {
+        let mut route = vec![(path.to_owned(), item.gap.unwrap_or(item.span))];
         let (Some(callee), Some(slot)) = (&item.callee, &item.slot) else {
             *receiver_escaped = true;
-            gaps.push(route.clone());
+            gaps.push(route);
             continue;
         };
         let mut visited = FxHashSet::default();

@@ -43,6 +43,7 @@ fn native_gaps(
         kind,
         config: None,
         file: Some(path.to_path_buf()),
+        line: None,
         detail,
         candidates: Vec::new(),
     });

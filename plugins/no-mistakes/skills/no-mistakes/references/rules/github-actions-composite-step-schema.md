@@ -59,7 +59,7 @@ Remove the workflow-only key from the composite step, and set it on the
 workflow step that calls the action instead (for example `timeout-minutes` on
 the step with `uses: ./actions/timeout`). If a key is valid for your runner
 and the rule's default list is out of date, set `allowedKeys` to the default
-list plus that key (here `timeout-minutes`):
+list plus that key (here a made-up `runner-stop-grace`):
 
 ```yaml
 # .no-mistakes.yml
@@ -78,7 +78,7 @@ rules:
         - env
         - working-directory
         - continue-on-error
-        - timeout-minutes
+        - runner-stop-grace
 ```
 
 ## Analysis

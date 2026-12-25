@@ -47,9 +47,9 @@ fn portable(pin: &SqlBoundPin) -> bool {
     !pin.unqualified_candidate
         && match pin.source {
             SqlPinSource::Value => true,
-            SqlPinSource::Query(_)
-            | SqlPinSource::ReadQuery(_)
-            | SqlPinSource::ArrayQuery(_) => pin.qualified_reads.is_empty(),
+            SqlPinSource::Query(_) | SqlPinSource::ReadQuery(_) | SqlPinSource::ArrayQuery(_) => {
+                pin.qualified_reads.is_empty()
+            }
             _ => false,
         }
 }

@@ -13,8 +13,7 @@ impl MemoryModules {
         let mut files = BTreeMap::new();
         for (name, source) in entries {
             let path = PathBuf::from(name);
-            let facts = with_program(&path, source, |program, src| lower::collect(program, src))
-                .expect("test source parses");
+            let facts = with_program(&path, source, lower::collect).expect("test source parses");
             files.insert(path, facts);
         }
         Self { files }

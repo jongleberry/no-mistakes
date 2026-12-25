@@ -1,5 +1,5 @@
 use super::project_bound::effective_arguments;
-use super::project_targets::{module_const_target, project_call_target};
+use super::project_targets::project_call_target;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::extract::{
     InvocationKind, ValueCall, ValueExpression, ValueFlowFacts,
@@ -96,11 +96,6 @@ pub(super) fn project_call_sites(
                     call_sites.push(projected.clone());
                     projected.target = CallTarget::Unknown;
                 }
-            }
-            if site.targets().is_empty() {
-                let target =
-                    module_const_target(file, site, &call.callee, &bindings, path_to_id, facts);
-                projected.target = target.unwrap_or(CallTarget::Unknown);
             }
         }
         call_sites.push(projected);

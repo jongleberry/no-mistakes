@@ -1,53 +1,12 @@
 //! The repository callable each resolved call of a held-client projection names.
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
+use crate::codebase::dependencies::extract::CallableId;
 use crate::codebase::dependencies::graph::{
-    KnownCallTargetRef, NodeId, ResolvedCallCandidateRef, ResolvedCallSite, TsFactLookup,
+    KnownCallTargetRef, NodeId, ResolvedCallCandidateRef, TsFactLookup,
 };
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_rules::held_client::model::{CallTarget, CallableKey, FileId};
 use std::path::{Path, PathBuf};
-
-/// The target of a call inside a function to a module-level `const` function,
-/// when the shared resolver left it without one.
-///
-/// The shared walk declares `function` declarations ahead but not a `const`, so
-/// a helper below its caller has no target there. Every module-level binding is
-/// in scope 0 before the walk starts, so a parameter or local that shadows the
-/// name has a deeper scope. A call at module level has no caller: before the
-/// `const` it fails at run time, so it stays without a target.
-pub(super) fn module_const_target(
-    file: &Path,
-    site: &ResolvedCallSite,
-    callee: &ValueExpression,
-    bindings: &FxHashMap<(usize, &str), &ValueExpression>,
-    path_to_id: &FxHashMap<PathBuf, FileId>,
-    facts: &CheckFactMap,
-) -> Option<CallTarget> {
-    let ValueExpression::Named {
-        name,
-        scope: None | Some(0),
-        ..
-    } = callee
-    else {
-        return None;
-    };
-    site.caller_id?;
-    // `bindings` holds only those never reassigned, so a `let` has no entry.
-    let value = bindings.get(&(0, name.as_str()))?;
-    if !matches!(value, ValueExpression::Callable(_)) {
-        return None;
-    }
-    Some(CallTarget::RepoCallable {
-        callee: CallableKey {
-            file: *path_to_id.get(file)?,
-            callable_id: lookup_callable_id(facts, file, name)?.0,
-        },
-        specifier: None,
-        export_path: None,
-        target_export: Some(name.clone()),
-    })
-}
 
 pub(super) fn project_call_target(
     candidate: ResolvedCallCandidateRef<'_>,

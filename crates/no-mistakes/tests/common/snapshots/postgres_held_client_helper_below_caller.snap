@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "arrowAbove",
-          "line": 14,
+          "line": 17,
           "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await arrowAbove(url);",
@@ -50,7 +50,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "arrowAbove",
-          "line": 21,
+          "line": 24,
           "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await arrowAbove(url);",
@@ -59,7 +59,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "arrowBelow",
-          "line": 28,
+          "line": 31,
           "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await arrowBelow(url);",
@@ -68,7 +68,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "arrowBelow",
-          "line": 38,
+          "line": 41,
           "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await arrowBelow(url);",
@@ -77,7 +77,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "declaredBelow",
-          "line": 30,
+          "line": 33,
           "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await declaredBelow(url);",
@@ -86,7 +86,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "declaredBelow",
-          "line": 40,
+          "line": 43,
           "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await declaredBelow(url);",
@@ -95,7 +95,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "exportedBelow",
-          "line": 31,
+          "line": 34,
           "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await exportedBelow(url);",
@@ -104,7 +104,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "exportedBelow",
-          "line": 41,
+          "line": 44,
           "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await exportedBelow(url);",
@@ -113,7 +113,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "expressionAbove",
-          "line": 15,
+          "line": 18,
           "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await expressionAbove(url);",
@@ -122,7 +122,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "expressionAbove",
-          "line": 22,
+          "line": 25,
           "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await expressionAbove(url);",
@@ -131,7 +131,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "expressionBelow",
-          "line": 29,
+          "line": 32,
           "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await expressionBelow(url);",
@@ -140,7 +140,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "expressionBelow",
-          "line": 39,
+          "line": 42,
           "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await expressionBelow(url);",
@@ -148,8 +148,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/reported.ts",
+          "import": "fn",
+          "line": 104,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fn(client);",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "fn",
+          "line": 95,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fn(client);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
           "import": "letBelow",
-          "line": 65,
+          "line": 68,
           "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await letBelow(url);",
@@ -157,8 +175,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/reported.ts",
+          "import": "notifyAs",
+          "line": 113,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await notifyAs(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "notifySatisfies",
+          "line": 112,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await notifySatisfies(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
           "import": "queryBelow",
-          "line": 32,
+          "line": 35,
           "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await queryBelow();",
@@ -167,7 +203,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "queryBelow",
-          "line": 42,
+          "line": 45,
           "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await queryBelow();",

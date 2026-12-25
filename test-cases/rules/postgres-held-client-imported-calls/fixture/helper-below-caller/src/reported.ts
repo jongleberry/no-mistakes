@@ -1,5 +1,8 @@
+import type { PoolClient } from "pg";
 import { pool } from "./db";
 import { withTransaction } from "./tx";
+
+type Send = (url: string) => Promise<void>;
 
 const arrowAbove = async (url: string) => {
   await fetch(url);
@@ -73,3 +76,48 @@ let letBelow = async (url: string) => {
 const queryBelow = async () => {
   await pool.query("select 1");
 };
+
+export async function localTransactionBelow(url: string) {
+  await runInTransactionBelow(async () => {
+    await fetch(url);
+  });
+}
+
+export async function localTransactionQueryBelow() {
+  await runInTransactionQueryBelow(async () => {
+    await pool.query("select 1");
+  });
+}
+
+const runInTransactionBelow = async (fn: (client: PoolClient) => Promise<void>) => {
+  const client = await pool.connect();
+  try {
+    await fn(client);
+  } finally {
+    client.release();
+  }
+};
+
+const runInTransactionQueryBelow = async (fn: (client: PoolClient) => Promise<void>) => {
+  const client = await pool.connect();
+  try {
+    await fn(client);
+  } finally {
+    client.release();
+  }
+};
+
+export async function wrappedBelow(url: string) {
+  const client = await pool.connect();
+  await notifySatisfies(url);
+  await notifyAs(url);
+  client.release();
+}
+
+const notifySatisfies = (async (url) => {
+  await fetch(url);
+}) satisfies Send;
+
+const notifyAs = (async (url) => {
+  await fetch(url);
+}) as Send;

@@ -83,7 +83,9 @@ Promises accumulated inside a loop are diagnosed at their per-item calls.
 A finding identifies the construct, callee, effect kind, and deterministic
 shortest resolved call path to its sink. Transaction sinks are marked separately
 and recommend merging statements rather than parallelizing one client.
-Unresolved dynamic targets cannot prove sink reachability and are not reported.
+A call whose function a key picks at run time, such as `loaders[kind](id)`, is
+reported through [`options.unanalyzable`](#tables-indexed-at-run-time). Other
+unresolved dynamic targets cannot prove sink reachability and are not reported.
 The shared graph follows visible function-valued methods on `const` object
 literals and closed `const` arrays of literal stage objects, including named
 imports of exported arrays. Rows may contain several literal function properties.
@@ -725,9 +727,101 @@ TypeScript-only. No shipped language is declined.
 
 ### Unanalyzable inputs
 
-Nothing is silently treated as clean (how analysis works). TypeScript and JavaScript findings judge parsed call shapes against configured declarations, so `options.unanalyzable` does not change them. A call whose function is chosen at runtime, such as `table[key](id)`, is not followed and not reported. Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
+Nothing is silently treated as clean (how analysis works). TypeScript and JavaScript findings judge parsed call shapes against configured declarations, so `options.unanalyzable` changes them only for a [table indexed at run time](#tables-indexed-at-run-time). Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
 
 A custom rule `message` prefixes proven findings only.
+
+### Tables indexed at run time
+
+`loaders[kind](id)` in a loop can run any function in `loaders`, and the key
+does not prove which one. The rule reads the table and reports the call through
+`options.unanalyzable` when one member reaches a configured sink, or when a
+member or the table cannot be read. It is never an ordinary finding.
+
+- The same holds for `const load = loaders[kind]`, `ids.map(loaders[kind])`,
+  `loaders[kind]?.(id)`, a nested table, an array read by index, and every arm of
+  `(loaders[kind] ?? read)(id)` or a conditional.
+- When a key picks an object, `stores[kind].load(id)` or
+  `const store = stores[kind]`, the rule judges `load` of every store it can read.
+- A table that is a parameter is judged at the calls that pass it, like one
+  callback. See [a table as a parameter](#a-table-as-a-parameter).
+- A table cannot be read when it is a `this` field, built by a function of this
+  repository, or changed after its declaration. The rule does read
+  `ids.map((id) => () => load(id))`, `tasks.push(run)`, a copy such as
+  `[...tasks]` or `tasks.slice()`, and the argument of `Object.freeze`,
+  `Object.seal` and `Object.values`. A function that a CommonJS file of this
+  repository exports, `exports.fetchOne = ..`, cannot be read either.
+- A package's own object is no table: `app[route.method](path, run)` with
+  `const app = express()`, or `logger[level](text)` with `const logger = pino()`.
+  This covers an `import` or a `require(..)`, and what a call or `new` of it
+  returns to a `const`, here or in another file of the repository, but not a
+  `require` that `createRequire` made. The call is still reported
+  when the package received a table with a function that reaches a sink,
+  `wrap({ item: read })`, or when an effect selector names the package's module.
+  It is also reported when code gives the object a member of its own,
+  `app.item = run`, `app[key] = run` or `Object.assign(app, { .. })`. Setup lines
+  do not count: a write below a member, `app.locals.title = title`, and plain data
+  in a member, `logger.level = "debug"` or `= process.env.LOG_LEVEL`.
+- A table is quiet when all its members are known and none reaches a sink.
+  Local functions, exports of a package, globals and plain data are all known.
+- Loops over a finite list, chunk loops and keyset pages are exempt here too.
+  So are `batchFunctions`, `exemptCappedCursorPageReads` and `allow`.
+
+To fix one, call the function by name in each branch, move the choice out of the
+loop into one batch call, or make the table a `const` object of named functions.
+For `allow`, write the callee as the code does: `callee: loaders[kind]`.
+
+#### A table as a parameter
+
+```ts
+async function withConcurrency(tasks: (() => Promise<unknown>)[], limit: number) {
+  let next = 0;
+  async function worker() {
+    while (next < tasks.length) await tasks[next++]();
+  }
+  await Promise.all(Array.from({ length: limit }, worker));
+}
+
+await withConcurrency(ids.map((id) => () => load(id)), 5); // reported when load queries
+```
+
+The helper itself is not reported. Each call that passes the table gets the answer that
+a [callback argument](#what-it-catchesrequires) gets:
+
+- An ordinary finding when a function of the table reaches a sink. It names the
+  path, `withConcurrency → tasks[next] (src/pool.ts:4) → load → read`. As for a
+  callback, `options.unanalyzable` does not change it.
+- An `unresolved-dispatch` advisory when a call made the table or one of its
+  functions, `withConcurrency(makeTasks(ids), 5)`, or a spread hides the argument.
+- Nothing when all functions are clean, or when the argument is a `let`, a `this`
+  field or a changed table. One function that is passed this way is quiet too.
+
+A helper that only passes the table on is not reported either: its callers are. A
+rest parameter, a destructured one, a default, a copy, `{ ...table, own }` and
+`for (const plugin of plugins) plugin[hook]()` are followed in the same way. A
+justified directive at `tasks[next]()` covers the callers. `allow` matches the
+call that passes the table, `callee: withConcurrency`. A call in a file that the
+rule does not check, such as an excluded test, is not judged.
+
+A default that a destructured parameter has, `{ tasks = [load] }`, stands in the
+helper and is judged there. A method named in `functions`, `given[kind].query(id)`,
+is also reported in the helper.
+
+These stay quiet although the function is not known:
+
+- A `Map` lookup, `handlers.get(kind)(id)`.
+- `stores[kind].load(id)` for a store that the rule cannot read, as for
+  `store.load(id)`: an object that a call or `new` made, as in
+  `queues[kind].add(id)`, or a parameter whose callers pass such an object. Also
+  `const { load } = stores[kind]`, and `loaders[kind].call(self, id)`.
+- `users.find(filters[kind])` when `users` has no array type or array literal and
+  the table cannot be read, because `find` can be a repository method that takes
+  data. The same holds for the other array methods, except `forEach` and `flatMap`.
+- A member of a package's own object, `client[method](id)`, when no effect
+  selector names that module. What the package received counts only as a table
+  that the rule can read: a callback alone, `app.get(path, run)`, does not.
+- A function that a table member receives as an argument, `loaders[kind](read)`.
+- A function that another file pushes to an imported array which already lists one.
 
 ## Suppression
 

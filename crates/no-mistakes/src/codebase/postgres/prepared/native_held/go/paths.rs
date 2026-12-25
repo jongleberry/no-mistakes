@@ -1,5 +1,6 @@
 //! Go path, selector, and assignment-statement helpers.
 use super::super::model::{FuncIr, StmtIr};
+use super::captures::mark_stored_expr;
 use super::decls::extract_declaration;
 use super::exprs::{extract_assign, extract_expr_effects};
 use super::names::{hide, hide_all};
@@ -57,10 +58,25 @@ pub(super) fn call_arg_names(call: Node<'_>, ctx: &GoCtx<'_>) -> Vec<Option<Stri
     let Some(args) = call.child_by_field_name("arguments") else {
         return Vec::new();
     };
-    let mut cur = args.walk();
-    args.named_children(&mut cur)
+    call_args(args)
+        .into_iter()
         .map(|arg| selector_path(arg, ctx))
         .collect()
+}
+
+pub(super) fn call_args(args: Node<'_>) -> Vec<Node<'_>> {
+    let mut cur = args.walk();
+    args.named_children(&mut cur)
+        .filter(|arg| arg.kind() != "comment")
+        .collect()
+}
+
+/// Records the named arguments of a Go call that is not emitted as `StmtIr::Call`.
+pub(super) fn push_handoff(arg_names: Vec<Option<String>>, out: &mut Vec<StmtIr>) {
+    let args: Vec<String> = arg_names.into_iter().flatten().collect();
+    if !args.is_empty() {
+        out.push(StmtIr::Handoff { args });
+    }
 }
 
 pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
@@ -80,13 +96,21 @@ pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
             extract_declaration(Some(binding), expr, None, ctx, out);
         } else {
             extract_assign(target.clone(), expr, None, ctx, out);
+            if lhs_nodes
+                .first()
+                .is_some_and(|lhs| lhs.kind() != "identifier")
+            {
+                mark_stored_expr(expr, ctx, out);
+            }
         }
         let others = new.into_iter().filter(|name| target.as_ref() != Some(name));
         hide_all(others, node, out);
     } else {
         // Go evaluates every value before it assigns the first one.
         let mut copies = Vec::new();
-        for (idx, (target, &expr)) in targets.zip(&rhs_nodes).enumerate() {
+        for (idx, ((&lhs_node, target), &expr)) in
+            lhs_nodes.iter().zip(targets).zip(&rhs_nodes).enumerate()
+        {
             let value = target.map(|name| {
                 let source = format!("<value:{idx}>");
                 out.push(StmtIr::Hide {
@@ -110,6 +134,9 @@ pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
                 source
             });
             extract_declaration(value, expr, None, ctx, out);
+            if lhs_node.kind() != "identifier" {
+                mark_stored_expr(expr, ctx, out);
+            }
         }
         out.extend(copies);
     }

@@ -22,7 +22,8 @@ Entry-level `scope` and `extensions` override the corresponding rule-wide
 options. Omitted entry fields inherit the rule-wide values. When neither the
 entry nor the rule sets `extensions`, the entry matches its `name` with any
 single extension or none: `middleware` matches `middleware.ts` and `middleware`,
-not `middleware.config.ts`. An explicit empty
+not `middleware.config.ts`, unless `matchCompoundExtensions: true` is set, in
+which case `middleware.config.ts` also matches. An explicit empty
 extension list matches no simple basenames; `pattern` retains precedence over
 extension filtering. Entry scopes match a directory boundary, so `web` does not
 select `web-other`.
@@ -82,15 +83,17 @@ scope so the banned basename is judged wherever it appears.
 
 When `extensions` is set, a basename matches by default only `<name>.<ext>`
 where `<ext>` is one of them. Without a list it matches the bare `<name>` and
-`<name>` with any single extension. The last dot is the extension boundary, so
-`middleware.ts` matches `middleware` but `middleware.config.ts` does not.
+`<name>` with any single extension. Without `matchCompoundExtensions`, the last
+dot is the extension boundary, so `middleware.ts` matches `middleware` and
+`middleware.config.ts` does not.
 
 ## Multi-part suffixes (`matchCompoundExtensions`)
 
 Set `matchCompoundExtensions: true` on a basename to also match
 `<name>.<anything>.<ext>` — i.e. one or more extra segments before a final
-extension that is still in `extensions`. This catches every compound variant
-without enumerating them:
+extension. When `extensions` is set, the final extension must still be in it;
+without an extension list, any final extension matches, and so does the bare
+`<name>`. This catches every compound variant without enumerating them:
 
 ```yaml
 rules:

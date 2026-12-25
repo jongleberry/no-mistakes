@@ -133,6 +133,7 @@ fn visit_assignment_expression_with_calls(
     collector: &mut ImportCollector,
     assignment: &AssignmentExpression<'_>,
 ) {
+    collector.record_table_data_write(assignment);
     if collector
         .transparent_receiver_writes
         .contains(&assignment.span.start)

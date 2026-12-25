@@ -36,3 +36,9 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" != "merge_group" ]; then
             git diff "$BASE_SHA" HEAD
           fi
+      - name: plain-subshell
+        run: |
+          (echo ready)
+          if [ "$GITHUB_EVENT_NAME" != "merge_group" ]; then
+            git diff "$BASE_SHA" HEAD
+          fi

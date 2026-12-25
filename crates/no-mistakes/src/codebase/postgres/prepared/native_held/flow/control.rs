@@ -112,8 +112,15 @@ fn eval_stmt<E: Engine>(
     match stmt {
         StmtIr::MayThrow | StmtIr::Undecided => FlowOut::normal(),
         StmtIr::MaybeAbsent { handle } => {
-            let ids = targets(st, handle);
-            st.deferred_mut().unsure.extend(ids);
+            for id in targets(st, handle) {
+                st.deferred_mut().mark_uncertain(id);
+            }
+            FlowOut::normal()
+        }
+        StmtIr::Escaped { handle } => {
+            for id in targets(st, handle) {
+                st.deferred_mut().uncertain.insert(id);
+            }
             FlowOut::normal()
         }
         StmtIr::Absent { handle } => {
@@ -124,6 +131,15 @@ fn eval_stmt<E: Engine>(
         }
         StmtIr::ReturnsNil { names } => {
             st.deferred_mut().returns_nil.clone_from(names);
+            FlowOut::normal()
+        }
+        StmtIr::GoroutineStart => {
+            let held = st.held_mut().keys().copied().collect();
+            st.deferred_mut().outside.push(held);
+            FlowOut::normal()
+        }
+        StmtIr::GoroutineEnd => {
+            st.deferred_mut().outside.pop();
             FlowOut::normal()
         }
         StmtIr::Defer { body } => {

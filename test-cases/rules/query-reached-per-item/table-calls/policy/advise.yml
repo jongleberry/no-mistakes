@@ -1,0 +1,10 @@
+effects:
+  store:
+    targets:
+      - { module: "@example/db", export: read, category: query }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [store]
+      unanalyzable: advise

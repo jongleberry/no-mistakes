@@ -16,6 +16,10 @@ Each configured test-ID value must identify at most one component in the rule's
 analyzed surface. App bindings define the surface; duplicate values in two
 independent apps are allowed when each rule application is app-scoped.
 
+Components are read from the selector roots, which default to the Next.js app or
+to `app`. A root without a source file gives an advisory, so a repository with
+its components in `src` does not look clean while no test IDs were compared.
+
 ## Valid example
 
 ```tsx
@@ -75,7 +79,7 @@ A selector counts when its value can be read from the source without running it:
 - one member of an object literal: `IDS.save`, `IDS["save"]`, `STEPS[1]`, also
   with `?.` or backticks, `IDS[KEY]` when `KEY` is a string or number constant
   of the same file, and `const { save } = IDS`
-- every member for any other computed read, such as `IDS[kind]`. They are
+- every non-computed member for any other computed read, such as `IDS[kind]`. They are
   uncertain when the key is imported, a member of an `enum` or a member of
   another object literal, because such a key names one member only
 - a direct call of a function declared in the file, or of an unchanged `const`
@@ -101,7 +105,7 @@ An element may never get an uncertain value, so no rule reports one as an
 ordinary finding. It is reported as unanalyzable instead, and the rule's options
 decide whether that fails:
 
-- `playwright-coverage` says that the value has no locator
+- `playwright-coverage` says that the value has no locator, or names the candidate test files when test selection could not be confirmed
 - the unique-selector rules say that it may repeat the value of another element.
   Two elements that share one evaluation are a definite duplicate, unless the
   function can also return something that cannot be read
@@ -115,7 +119,7 @@ shadows a constant is not read as that constant. No named member is read from an
 object with a written member, and nothing from a member that a later spread may
 replace, from a missing key, from a whole object or function, or from a function
 that returns its argument. In brackets (`IDS["save"]`), a hidden member gives every
-member, uncertain. A member of a member (`IDS.form.save`), an array (`LIST[0]`),
+member, uncertain. A member of a member (`IDS.form.save`), a member with a computed key (`{ [Kind.A]: "a-id" }`; a string-literal computed key such as `["a-b"]` is only read by name, not by `IDS[kind]`), an array (`LIST[0]`),
 an `enum`, `Object.freeze({ … })`, `import * as IDS`, and a destructured name
 that is nested, has a default or comes from an array are not read. A computed
 read still gives the object literal's strings after a member write. The string of a member

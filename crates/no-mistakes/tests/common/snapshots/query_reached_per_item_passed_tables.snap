@@ -1,0 +1,627 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "repeated",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 16,
+              "sourceLine": "await repeated(makeTask(\"a\"), 5); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "repeated",
+          "line": 16,
+          "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await repeated(makeTask(\"a\"), 5); // advisory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "repeated",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 22,
+              "sourceLine": "await repeated(...pair); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "repeated",
+          "line": 22,
+          "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await repeated(...pair); // advisory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "withConcurrency",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 17,
+              "sourceLine": "await withConcurrency(makeTasks(ids), 5); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "withConcurrency",
+          "line": 17,
+          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await withConcurrency(makeTasks(ids), 5); // advisory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "withConcurrency",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 18,
+              "sourceLine": "await withConcurrency(ids.map((id) => makeTask(id)), 5); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "withConcurrency",
+          "line": 18,
+          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await withConcurrency(ids.map((id) => makeTask(id)), 5); // advisory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "withConcurrency",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 23,
+              "sourceLine": "await withConcurrency(...pool); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "withConcurrency",
+          "line": 23,
+          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await withConcurrency(...pool); // advisory"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.byKey",
+          "line": 7,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.byKey` reaches `store` via reaching → helpers.byKey → table[kind] (src/helpers.ts:9) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.byKey(ids, { trim, load }, kind); // finding",
+          "target": "store: reaching → helpers.byKey → table[kind] (src/helpers.ts:9) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.byStore",
+          "line": 22,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.byStore` reaches `store` via reaching → helpers.byStore → stores[kind].load (src/helpers.ts:78) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.byStore(ids, { user: { load } }, kind); // finding",
+          "target": "store: reaching → helpers.byStore → stores[kind].load (src/helpers.ts:78) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.copied",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.copied` reaches `store` via reaching → helpers.copied → queue[at] (src/helpers.ts:26) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.copied([load]); // finding",
+          "target": "store: reaching → helpers.copied → queue[at] (src/helpers.ts:26) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.destructured",
+          "line": 15,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.destructured` reaches `store` via reaching → helpers.destructured → tasks[at] (src/helpers.ts:40) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.destructured({ tasks: [load] }); // finding",
+          "target": "store: reaching → helpers.destructured → tasks[at] (src/helpers.ts:40) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.hooks",
+          "line": 17,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.hooks` reaches `store` via reaching → helpers.hooks → plugin[hook] (src/helpers.ts:53) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.hooks([{ trim }, { load }], kind); // finding",
+          "target": "store: reaching → helpers.hooks → plugin[hook] (src/helpers.ts:53) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.member",
+          "line": 19,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.member` reaches `store` via reaching → helpers.member → table[kind] (src/helpers.ts:74) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.member(ids, load, \"run\"); // finding",
+          "target": "store: reaching → helpers.member → table[kind] (src/helpers.ts:74) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.merged",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.merged` reaches `store` via reaching → helpers.merged → all[kind] (src/helpers.ts:36) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.merged(ids, { load }, kind); // finding",
+          "target": "store: reaching → helpers.merged → all[kind] (src/helpers.ts:36) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.named",
+          "line": 18,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.named` reaches `store` via reaching → helpers.named → plugin[hook] (src/helpers.ts:57) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.named({ first: { load } }, kind); // finding",
+          "target": "store: reaching → helpers.named → plugin[hook] (src/helpers.ts:57) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.options",
+          "line": 16,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.options` reaches `store` via reaching → helpers.options → given.tasks[at] (src/helpers.ts:44) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.options({ tasks: [load] }); // finding",
+          "target": "store: reaching → helpers.options → given.tasks[at] (src/helpers.ts:44) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.orOwn",
+          "line": 8,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.orOwn` reaches `store` via reaching → helpers.orOwn → table ?? <expression>[kind] (src/helpers.ts:13) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.orOwn(ids, kind, { load }); // finding",
+          "target": "store: reaching → helpers.orOwn → table ?? <expression>[kind] (src/helpers.ts:13) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.rest",
+          "line": 10,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.rest` reaches `store` via reaching → helpers.rest → tasks[at] (src/helpers.ts:21) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.rest(trim, load); // finding",
+          "target": "store: reaching → helpers.rest → tasks[at] (src/helpers.ts:21) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.rest",
+          "line": 11,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.rest` reaches `store` via reaching → helpers.rest → tasks[at] (src/helpers.ts:21) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.rest(...[trim, load]); // finding",
+          "target": "store: reaching → helpers.rest → tasks[at] (src/helpers.ts:21) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.values",
+          "line": 13,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.values` reaches `store` via reaching → helpers.values → all[at] (src/helpers.ts:31) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.values({ load }); // finding",
+          "target": "store: reaching → helpers.values → all[at] (src/helpers.ts:31) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.withDefault",
+          "line": 9,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.withDefault` reaches `store` via reaching → helpers.withDefault → table[kind] (src/helpers.ts:17) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.withDefault(ids, kind); // finding",
+          "target": "store: reaching → helpers.withDefault → table[kind] (src/helpers.ts:17) → load → read"
+        },
+        {
+          "file": "src/pages.ts",
+          "import": "keysetOne",
+          "line": 40,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `keysetOne` reaches `store` via callers → keysetOne → run (src/pages.ts:24) → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await keysetOne(read); // finding",
+          "target": "store: callers → keysetOne → run (src/pages.ts:24) → read"
+        },
+        {
+          "file": "src/pages.ts",
+          "import": "keysetTable",
+          "line": 41,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `keysetTable` reaches `store` via callers → keysetTable → table[kind] (src/pages.ts:32) → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await keysetTable({ read }, kind); // finding",
+          "target": "store: callers → keysetTable → table[kind] (src/pages.ts:32) → read"
+        },
+        {
+          "file": "src/pages.ts",
+          "import": "pagesOne",
+          "line": 38,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `pagesOne` reaches `store` via callers → pagesOne → run (src/pages.ts:8) → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await pagesOne(5, read); // finding",
+          "target": "store: callers → pagesOne → run (src/pages.ts:8) → read"
+        },
+        {
+          "file": "src/pages.ts",
+          "import": "pagesTable",
+          "line": 39,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `pagesTable` reaches `store` via callers → pagesTable → table[kind] (src/pages.ts:16) → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await pagesTable(5, { read }, kind); // finding",
+          "target": "store: callers → pagesTable → table[kind] (src/pages.ts:16) → read"
+        },
+        {
+          "file": "src/pool-callers.ts",
+          "import": "inFives",
+          "line": 43,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `inFives` reaches `store` via throughHelper → inFives → withConcurrency → tasks[index] (src/pool.ts:9) → throughHelper/<anonymous:12>/<anonymous:13> → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await inFives(ids.map((id) => () => load(id))); // finding",
+          "target": "store: throughHelper → inFives → withConcurrency → tasks[index] (src/pool.ts:9) → throughHelper/<anonymous:12>/<anonymous:13> → load → read"
+        },
+        {
+          "file": "src/pool-callers.ts",
+          "import": "repeated",
+          "line": 48,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `repeated` reaches `store` via single → repeated → task (src/pool.ts:18) → single/<anonymous:16> → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await repeated(() => load(id), 5); // finding",
+          "target": "store: single → repeated → task (src/pool.ts:18) → single/<anonymous:16> → load → read"
+        },
+        {
+          "file": "src/pool-callers.ts",
+          "import": "withConcurrency",
+          "line": 15,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `withConcurrency` reaches `store` via loadPushed → withConcurrency → tasks[index] (src/pool.ts:9) → loadPushed/<anonymous:5> → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return withConcurrency(tasks.slice(1), 5); // finding",
+          "target": "store: loadPushed → withConcurrency → tasks[index] (src/pool.ts:9) → loadPushed/<anonymous:5> → load → read"
+        },
+        {
+          "file": "src/pool-callers.ts",
+          "import": "withConcurrency",
+          "line": 25,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `withConcurrency` reaches `store` via loadListed → withConcurrency → tasks[index] (src/pool.ts:9) → loadListed/<anonymous:8> → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await withConcurrency([() => trim(id), () => load(id)], 2); // finding",
+          "target": "store: loadListed → withConcurrency → tasks[index] (src/pool.ts:9) → loadListed/<anonymous:8> → load → read"
+        },
+        {
+          "file": "src/pool-callers.ts",
+          "import": "withConcurrency",
+          "line": 5,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `withConcurrency` reaches `store` via loadEach → withConcurrency → tasks[index] (src/pool.ts:9) → loadEach/<anonymous:1>/<anonymous:2> → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return withConcurrency(ids.map((id) => () => load(id)), 5); // finding",
+          "target": "store: loadEach → withConcurrency → tasks[index] (src/pool.ts:9) → loadEach/<anonymous:1>/<anonymous:2> → load → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "repeated",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 16,
+              "sourceLine": "await repeated(makeTask(\"a\"), 5); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "repeated",
+          "line": 16,
+          "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await repeated(makeTask(\"a\"), 5); // advisory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "repeated",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 22,
+              "sourceLine": "await repeated(...pair); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "repeated",
+          "line": 22,
+          "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await repeated(...pair); // advisory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "withConcurrency",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 17,
+              "sourceLine": "await withConcurrency(makeTasks(ids), 5); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "withConcurrency",
+          "line": 17,
+          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await withConcurrency(makeTasks(ids), 5); // advisory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "withConcurrency",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 18,
+              "sourceLine": "await withConcurrency(ids.map((id) => makeTask(id)), 5); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "withConcurrency",
+          "line": 18,
+          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await withConcurrency(ids.map((id) => makeTask(id)), 5); // advisory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "withConcurrency",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 23,
+              "sourceLine": "await withConcurrency(...pool); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "withConcurrency",
+          "line": 23,
+          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await withConcurrency(...pool); // advisory"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.byKey",
+          "line": 7,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.byKey` reaches `store` via reaching → helpers.byKey → table[kind] (src/helpers.ts:9) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.byKey(ids, { trim, load }, kind); // finding",
+          "target": "store: reaching → helpers.byKey → table[kind] (src/helpers.ts:9) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.byStore",
+          "line": 22,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.byStore` reaches `store` via reaching → helpers.byStore → stores[kind].load (src/helpers.ts:78) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.byStore(ids, { user: { load } }, kind); // finding",
+          "target": "store: reaching → helpers.byStore → stores[kind].load (src/helpers.ts:78) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.copied",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.copied` reaches `store` via reaching → helpers.copied → queue[at] (src/helpers.ts:26) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.copied([load]); // finding",
+          "target": "store: reaching → helpers.copied → queue[at] (src/helpers.ts:26) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.destructured",
+          "line": 15,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.destructured` reaches `store` via reaching → helpers.destructured → tasks[at] (src/helpers.ts:40) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.destructured({ tasks: [load] }); // finding",
+          "target": "store: reaching → helpers.destructured → tasks[at] (src/helpers.ts:40) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.hooks",
+          "line": 17,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.hooks` reaches `store` via reaching → helpers.hooks → plugin[hook] (src/helpers.ts:53) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.hooks([{ trim }, { load }], kind); // finding",
+          "target": "store: reaching → helpers.hooks → plugin[hook] (src/helpers.ts:53) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.member",
+          "line": 19,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.member` reaches `store` via reaching → helpers.member → table[kind] (src/helpers.ts:74) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.member(ids, load, \"run\"); // finding",
+          "target": "store: reaching → helpers.member → table[kind] (src/helpers.ts:74) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.merged",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.merged` reaches `store` via reaching → helpers.merged → all[kind] (src/helpers.ts:36) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.merged(ids, { load }, kind); // finding",
+          "target": "store: reaching → helpers.merged → all[kind] (src/helpers.ts:36) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.named",
+          "line": 18,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.named` reaches `store` via reaching → helpers.named → plugin[hook] (src/helpers.ts:57) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.named({ first: { load } }, kind); // finding",
+          "target": "store: reaching → helpers.named → plugin[hook] (src/helpers.ts:57) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.options",
+          "line": 16,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.options` reaches `store` via reaching → helpers.options → given.tasks[at] (src/helpers.ts:44) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.options({ tasks: [load] }); // finding",
+          "target": "store: reaching → helpers.options → given.tasks[at] (src/helpers.ts:44) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.orOwn",
+          "line": 8,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.orOwn` reaches `store` via reaching → helpers.orOwn → table ?? <expression>[kind] (src/helpers.ts:13) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.orOwn(ids, kind, { load }); // finding",
+          "target": "store: reaching → helpers.orOwn → table ?? <expression>[kind] (src/helpers.ts:13) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.rest",
+          "line": 10,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.rest` reaches `store` via reaching → helpers.rest → tasks[at] (src/helpers.ts:21) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.rest(trim, load); // finding",
+          "target": "store: reaching → helpers.rest → tasks[at] (src/helpers.ts:21) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.rest",
+          "line": 11,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.rest` reaches `store` via reaching → helpers.rest → tasks[at] (src/helpers.ts:21) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.rest(...[trim, load]); // finding",
+          "target": "store: reaching → helpers.rest → tasks[at] (src/helpers.ts:21) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.values",
+          "line": 13,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.values` reaches `store` via reaching → helpers.values → all[at] (src/helpers.ts:31) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.values({ load }); // finding",
+          "target": "store: reaching → helpers.values → all[at] (src/helpers.ts:31) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.withDefault",
+          "line": 9,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.withDefault` reaches `store` via reaching → helpers.withDefault → table[kind] (src/helpers.ts:17) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.withDefault(ids, kind); // finding",
+          "target": "store: reaching → helpers.withDefault → table[kind] (src/helpers.ts:17) → load → read"
+        },
+        {
+          "file": "src/pages.ts",
+          "import": "keysetOne",
+          "line": 40,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `keysetOne` reaches `store` via callers → keysetOne → run (src/pages.ts:24) → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await keysetOne(read); // finding",
+          "target": "store: callers → keysetOne → run (src/pages.ts:24) → read"
+        },
+        {
+          "file": "src/pages.ts",
+          "import": "keysetTable",
+          "line": 41,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `keysetTable` reaches `store` via callers → keysetTable → table[kind] (src/pages.ts:32) → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await keysetTable({ read }, kind); // finding",
+          "target": "store: callers → keysetTable → table[kind] (src/pages.ts:32) → read"
+        },
+        {
+          "file": "src/pages.ts",
+          "import": "pagesOne",
+          "line": 38,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `pagesOne` reaches `store` via callers → pagesOne → run (src/pages.ts:8) → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await pagesOne(5, read); // finding",
+          "target": "store: callers → pagesOne → run (src/pages.ts:8) → read"
+        },
+        {
+          "file": "src/pages.ts",
+          "import": "pagesTable",
+          "line": 39,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `pagesTable` reaches `store` via callers → pagesTable → table[kind] (src/pages.ts:16) → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await pagesTable(5, { read }, kind); // finding",
+          "target": "store: callers → pagesTable → table[kind] (src/pages.ts:16) → read"
+        },
+        {
+          "file": "src/pool-callers.ts",
+          "import": "inFives",
+          "line": 43,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `inFives` reaches `store` via throughHelper → inFives → withConcurrency → tasks[index] (src/pool.ts:9) → throughHelper/<anonymous:12>/<anonymous:13> → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await inFives(ids.map((id) => () => load(id))); // finding",
+          "target": "store: throughHelper → inFives → withConcurrency → tasks[index] (src/pool.ts:9) → throughHelper/<anonymous:12>/<anonymous:13> → load → read"
+        },
+        {
+          "file": "src/pool-callers.ts",
+          "import": "repeated",
+          "line": 48,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `repeated` reaches `store` via single → repeated → task (src/pool.ts:18) → single/<anonymous:16> → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await repeated(() => load(id), 5); // finding",
+          "target": "store: single → repeated → task (src/pool.ts:18) → single/<anonymous:16> → load → read"
+        },
+        {
+          "file": "src/pool-callers.ts",
+          "import": "withConcurrency",
+          "line": 15,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `withConcurrency` reaches `store` via loadPushed → withConcurrency → tasks[index] (src/pool.ts:9) → loadPushed/<anonymous:5> → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return withConcurrency(tasks.slice(1), 5); // finding",
+          "target": "store: loadPushed → withConcurrency → tasks[index] (src/pool.ts:9) → loadPushed/<anonymous:5> → load → read"
+        },
+        {
+          "file": "src/pool-callers.ts",
+          "import": "withConcurrency",
+          "line": 25,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `withConcurrency` reaches `store` via loadListed → withConcurrency → tasks[index] (src/pool.ts:9) → loadListed/<anonymous:8> → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await withConcurrency([() => trim(id), () => load(id)], 2); // finding",
+          "target": "store: loadListed → withConcurrency → tasks[index] (src/pool.ts:9) → loadListed/<anonymous:8> → load → read"
+        },
+        {
+          "file": "src/pool-callers.ts",
+          "import": "withConcurrency",
+          "line": 5,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `withConcurrency` reaches `store` via loadEach → withConcurrency → tasks[index] (src/pool.ts:9) → loadEach/<anonymous:1>/<anonymous:2> → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return withConcurrency(ids.map((id) => () => load(id)), 5); // finding",
+          "target": "store: loadEach → withConcurrency → tasks[index] (src/pool.ts:9) → loadEach/<anonymous:1>/<anonymous:2> → load → read"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

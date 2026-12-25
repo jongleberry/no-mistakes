@@ -12,6 +12,10 @@ The null-only exemption applies to inline functions wrapped in `memo` or
 A same-named wrapper from another package still needs a story.
 The rule keeps expressions it cannot prove are null, such as `return render()`.
 
+An export made by a custom wrapper, such as
+`export const Account = withSession(AccountView)`, is a component too when the
+code of `withSession` shows that it returns one. When the wrapper comes from a
+library, the rule cannot know, and says so instead of passing over the export.
 
 Counterexample: exporting `UserCard` without a reachable story importing it or a
 parent that renders it.

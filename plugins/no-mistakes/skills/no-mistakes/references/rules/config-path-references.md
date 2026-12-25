@@ -67,7 +67,7 @@ paths:
 | `sgconfig`               | `sgconfig.yml` or `sgconfig.yaml`                                                              | `ruleDirs`                                                                            |
 | `syncpack`               | `.syncpackrc.json`                                                          | `source` globs                                                                        |
 | `coverage-rules`         | `.coverage-rules.yml` or `.coverage-rules.yaml`                                                       | `rules[].paths`                                                                       |
-| `pnpm-workspace-filters` | any `.yml` or `.yaml` under `.github/workflows/` (including nested paths) and `.github/actions/**/action.{yml,yaml}` | `pnpm --filter ./path...` selectors in shell commands                                 |
+| `pnpm-workspace-filters` | any `.yml` or `.yaml` under `.github/workflows/` (including nested paths) and `.github/actions/**/action.{yml,yaml}` | folders in `pnpm --filter` selectors in shell commands                                 |
 | `no-mistakes`            | root `.no-mistakes.{yaml,yml,json,jsonc}` and `.no-mistakes/` fragments     | schema-known project, test config, TestPlan trigger, and rule-option paths             |
 
 Counterexample: `config/app.yml` contains `paths.requiredFiles:
@@ -79,10 +79,33 @@ Fix: create the referenced file, update the config value, or remove the stale
 reference. JSON configs cannot use `no-mistakes-disable-file`; use rule-level
 `exclude` instead.
 
-The `pnpm-workspace-filters` preset recognizes quoted and braced path selectors,
-ellipsis selectors, wildcard filters, and selectors split across YAML block-scalar
-commands. A selector guarded by `-f`, `-d`, or `test` is treated as optional and
-is ignored when its path is not present.
+The `pnpm-workspace-filters` preset reads the selectors of `--filter`,
+`--filter-prod` and `-F`, followed by a space or `=`, quoted or not, also when a
+YAML block-scalar command spans several lines. It checks the folder that pnpm
+takes from the selector:
+
+| Selector | Folder checked |
+| --- | --- |
+| `./apps/web`, `./apps/*` | as written, with wildcards |
+| `./apps/web...`, `./apps/web^...`, `..../apps/web`, `...^./apps/web` | without the markers |
+| `{./apps/web}`, `{apps/web}`, `@acme/*{./apps/web}`, `{./apps/web}[origin/main]` | the part in braces |
+| `./apps/web[origin/main]` | as written. pnpm reads `[ref]` only after a name or after braces, so this names a folder with brackets. Write `{./apps/web}[origin/main]`. |
+| `web`, `@acme/web...`, `[origin/main]`, `!./apps/web`, `.`, `./`, `../other` | none |
+
+These are not pnpm selectors of a required folder, so nothing is reported:
+
+- A flag that pnpm passes on: after `--`, after a script name (`pnpm build --filter
+  ./x`, `pnpm run build --filter ./x`, `pnpm test --filter ./x`), or after
+  `pnpm exec <program>` and `pnpm dlx`.
+- A selector guarded by `-f`, `-d`, or `test`, which is optional.
+- An unquoted shell brace expansion such as `pnpm --filter=@acme/{web,api} build`
+  or `{1..3}` (quoted `"{a,b}"` stays a folder selector).
+
+A command can start in another folder, through `cd`, `pushd`, `-C`, `--dir`, or a
+`working-directory` of the step, the job defaults or the workflow defaults. Its
+selector is accepted when the folder exists below that folder or below the
+repository root, because pnpm 11 and pnpm 12 differ in which one they use.
+Otherwise it is an [unanalyzable input](#unanalyzable-inputs).
 
 The `no-mistakes` preset validates repository paths that the no-mistakes schema
 defines as required. It includes project roots, test runner configs, Playwright
@@ -139,7 +162,24 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Nothing is silently treated as clean; this rule has no unanalyzable inputs because it checks that configured path references exist in the file inventory, so `options.unanalyzable` has no effect on it.
+The `pnpm-workspace-filters` preset cannot judge three kinds of selector:
+
+- a folder that is only known when the command runs, such as `./$APP` or
+  `./apps/${{ matrix.app }}`. Write the folders out to have them checked. A
+  selector without a written folder, such as `$PACKAGE`, counts as a package name
+  and is not reported;
+- a folder that is missing below the repository root, in a command that starts in
+  another folder. Run the command from the root to have it checked;
+- a missing folder in a written-out selector after a dynamic word before
+  `--filter`, such as `pnpm $FLAGS --filter ./apps/gone build` or
+  `pnpm $(cat .pnpm-flags) --filter ./apps/gone build`, because that word may
+  name a script. Write the dynamic word out or move `--filter` ahead of it.
+  Existing folders (from the root or the starting folder) stay quiet.
+
+`options.unanalyzable` decides what happens: `advise` (default) gives an advisory
+that does not change the exit code, `report` gives a finding, and `ignore` omits
+it. Missing folders that can be judged are findings under every value. The other
+presets and `keys` have no unanalyzable inputs.
 
 ## Suppression
 

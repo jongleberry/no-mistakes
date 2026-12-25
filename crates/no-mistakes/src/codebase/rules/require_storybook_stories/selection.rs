@@ -14,12 +14,21 @@ use std::path::Path;
 
 pub(super) struct SelectionOptions<'a> {
     pub(super) options: &'a Options,
+    pub(super) wrapped: &'a super::wrapped::WrappedComponents,
     pub(super) defer_suppression: bool,
     pub(super) demand: Option<(
         &'a super::source_failures::SourceFailures<'a>,
         &'a crate::codebase::rules::path_filter::RulePathFilter,
         &'a GlobMatcher,
     )>,
+}
+
+/// `requiredProps` narrows what the other options select. Alone, it selects.
+fn selects_by_props(options: &Options) -> bool {
+    !options.required_props.is_empty()
+        && options.include.is_empty()
+        && !options.include_all_react_named_exports
+        && !options.include_all_react_default_exports
 }
 
 pub(super) fn selected_components(
@@ -86,25 +95,33 @@ pub(super) fn selected_components(
         let Some(react) = facts.react.as_ref() else {
             continue;
         };
-        for component in react.components.iter() {
-            let include_by_kind = if component.name == "default" {
+        let declared = react.components.iter();
+        let declared = declared.filter(|component| !component.returns_only_null);
+        let wrapped = selection.wrapped.in_file(path).iter();
+        for name in declared
+            .map(|component| &component.name)
+            .chain(wrapped.map(|(name, _)| name))
+        {
+            let include_by_kind = if selects_by_props(opts) {
+                true
+            } else if name == "default" {
                 opts.include_all_react_default_exports
             } else {
                 opts.include_all_react_named_exports
             };
-            if component.returns_only_null || (!explicit && !include_by_kind) {
+            if !explicit && !include_by_kind {
                 continue;
             }
-            let line = export_line(facts, &component.name).unwrap_or(1) as usize;
+            let line = export_line(facts, name).unwrap_or(1) as usize;
             if !defer_suppression && component_disabled(shared, path, line) {
                 continue;
             }
             components.push(Component {
-                key: component_key(&project_file, &component.name),
+                key: component_key(&project_file, name),
                 file: normalize_path(path),
                 repo_file: relative_slash_path(root, path),
                 project_file: project_file.clone(),
-                export_name: component.name.clone(),
+                export_name: name.clone(),
                 line,
                 explicit,
             });

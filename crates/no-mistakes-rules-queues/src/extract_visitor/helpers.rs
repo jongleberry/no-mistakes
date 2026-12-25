@@ -48,9 +48,11 @@ impl QueueVisitor<'_> {
                     });
                 }
                 ImportDeclarationSpecifier::ImportNamespaceSpecifier(spec) => {
-                    self.namespace_imports
-                        .insert(spec.local.name.as_str().to_string(), source.clone());
-                    self.facts.namespace_import_sources.push(source.clone());
+                    let local = spec.local.name.to_string();
+                    self.facts
+                        .namespace_imports
+                        .insert(local.clone(), source.clone());
+                    self.namespace_imports.insert(local, source.clone());
                 }
             }
         }

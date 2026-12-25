@@ -257,6 +257,10 @@ never treated as clean; they follow `options.unanalyzable`.
   JavaScript escapes in literals, and embedded SQL that does not parse
   completely. Unparseable statements at max are skipped while recoverable
   siblings stay checked.
+  At both: a Python query with bind arguments that does not parse once its
+  markers are parameters, such as `name IS %s` or `id IN%s` for `psycopg2`. See
+  [Python executors](../docs/configuration/rules.md#python-psycopg-executors) for
+  the forms to write instead.
   - `report` (default): at max, fails with `executed SQL is not statically
     recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out` (target
     `unanalyzable`). At low, fails with `SQL is unanalyzable at effort low, so an OFFSET cannot be ruled out`.

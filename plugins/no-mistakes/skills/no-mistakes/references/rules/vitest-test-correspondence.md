@@ -34,6 +34,11 @@ Each source selected by the configured Vitest application must have a matching
 test stem under the test policy; duplicate stem handling follows
 `duplicateStemGroup`.
 
+An index file counts as the source of every test beside it, with the extensions
+that fit the test: `index.ts` or `index.tsx` for `invoice.test.ts`, and
+`index.mts` for `invoice.test.mts`. In `source-to-test`, `index.ts` itself still
+needs a test with its own name.
+
 ## Options and defaults
 
 `scopes` limits source/test paths; an empty list uses the rule application.

@@ -22,6 +22,8 @@ jobs:
       - name: subshell-body
         run: |
           run_it() (echo "$USED" "$UNUSED")
+      - name: plain-subshell
+        run: (echo "$USED" "$UNUSED")
   env-unset:
     runs-on: ubuntu-latest
     env:

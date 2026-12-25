@@ -12,6 +12,25 @@ The null-only exemption applies to inline functions wrapped in `memo` or
 A same-named wrapper from another package still needs a story.
 The rule keeps expressions it cannot prove are null, such as `return render()`.
 
+An export made by a custom wrapper counts as a component when the wrapper is in
+the same file or is imported from this repository, and its code returns a
+function or class component: `withSession(AccountView)`, or
+`withTheme('dark')(ProfileView)` for a wrapper that is called twice. When the
+wrapper's code is not in the repository, as with `observer(MenuView)` or
+`observer(views.Menu)`, or does not show what it returns, and an argument is a
+component, the export follows `options.unanalyzable` unless a story covers it.
+
+A compound component, `Object.assign(CardRoot, { Header })`, is a component when
+`CardRoot` is one in the same file. When `CardRoot` is imported, the export
+follows `options.unanalyzable`.
+
+These exports are not selected:
+
+- a call without a component argument, as in `makeTable({ columns: 2 })`
+- a list of elements, such as `fields.map((field) => <th key={field} />)`, or
+  one built with `flatMap` or `Array.from`
+- the result of `createContext` imported from `react`
+- a tagged template, such as ``styled(Card)`...` ``, which is not read
 
 ```yaml
 projects:
@@ -134,7 +153,9 @@ empty lists. `includeAllReactNamedExports` and
 the corresponding React exports as components without an explicit marker.
 `requiredProps` defaults to empty. When configured, it selects components
 whose source contains one of the listed names in single or double quotes,
-or immediately followed by `=`. `allowComponents` and `allowFiles` map
+or immediately followed by `=`. Without `include` and the two export-kind
+options it selects from every React export; with one of them it narrows that
+selection. `allowComponents` and `allowFiles` map
 an exempt component key or file path to its required reason and default empty.
 `allowColocatedTests` defaults to `false`. `ignoreIndexAndPrivateFiles` also
 defaults to `false`; enable it to skip `index` and underscore-private source

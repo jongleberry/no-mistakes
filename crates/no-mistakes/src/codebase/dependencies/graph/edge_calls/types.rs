@@ -46,16 +46,22 @@ pub struct ResolvedCallSite {
     pub target_node: Option<NodeId>,
 }
 
+pub(crate) fn call_is_reachable(
+    facts: &TsFileFacts,
+    caller_id: Option<crate::codebase::dependencies::extract::CallableId>,
+    offset: u32,
+) -> bool {
+    let ranges = &facts.unreachable_call_ranges;
+    let end = ranges.partition_point(|(owner, start, _)| (*owner, *start) <= (caller_id, offset));
+    end == 0 || {
+        let (owner, _, until) = ranges[end - 1];
+        owner != caller_id || offset >= until
+    }
+}
+
 impl ResolvedCallSite {
     pub(crate) fn is_reachable(&self, facts: &TsFileFacts) -> bool {
-        let ranges = &facts.unreachable_call_ranges;
-        let end = ranges.partition_point(|(owner, start, _)| {
-            (*owner, *start) <= (self.caller_id, self.offset)
-        });
-        end == 0 || {
-            let (owner, _, until) = ranges[end - 1];
-            owner != self.caller_id || self.offset >= until
-        }
+        call_is_reachable(facts, self.caller_id, self.offset)
     }
 
     fn source_node(&self, interner: &crate::codebase::analysis_session::PathInterner) -> NodeId {

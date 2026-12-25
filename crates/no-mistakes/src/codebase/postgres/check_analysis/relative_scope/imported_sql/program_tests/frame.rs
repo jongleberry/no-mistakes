@@ -48,7 +48,7 @@ fn frame_call_fails_on_depth_cycles_and_cached_failure() {
                 Vec::new(),
                 true,
             ),
-            (None, Default::default()),
+            (None, Default::default(), false),
         );
         let mut cached = Frame {
             shared: &mut shared,

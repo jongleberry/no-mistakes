@@ -2,7 +2,7 @@
 use super::super::model::StmtIr;
 use super::exprs::extract_expr_effects;
 use super::names::{hide_all, switch_alias};
-use super::nil_checks::mark_failed_checkout;
+use super::nil_checks::switch_case_guards;
 use super::stmts::{extract_block, extract_stmt, scope};
 use super::GoCtx;
 use tree_sitter::Node;
@@ -27,7 +27,8 @@ pub(super) fn extract_switch(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<Stmt
         .collect();
     let mut arms = Vec::new();
     let mut next_body = Vec::new();
-    for case in cases.iter().rev() {
+    let guards = switch_case_guards(node, switched, &cases, ctx);
+    for (case, guard) in cases.iter().zip(guards).rev() {
         let value = case.child_by_field_name("value");
         let mut arm = Vec::new();
         if let Some(val) = value {
@@ -52,7 +53,9 @@ pub(super) fn extract_switch(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<Stmt
         }
         arm.extend(body.iter().cloned());
         next_body = body;
-        mark_failed_checkout(value.or(switched), node, ctx, &mut arm);
+        if let Some(guard) = guard {
+            arm.insert(0, guard);
+        }
         arms.push(arm);
     }
     arms.reverse();

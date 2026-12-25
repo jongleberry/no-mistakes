@@ -44,6 +44,9 @@ impl<'a> Resolver<'a, '_> {
         aliases_left: usize,
     ) -> Option<Module<'a>> {
         let suffix = &segments[1..];
+        if self.includes(&module, name) {
+            self.pass_beside(&module, segments, aliases_left, true);
+        }
         if let Some(binding) = self.modules.binding(&module, name) {
             // Conditional imports leave the name open, and still decide it.
             self.pass_through(module.file);
@@ -68,10 +71,7 @@ impl<'a> Resolver<'a, '_> {
         path: &ScopedPath,
         file: &'a Path,
     ) -> (Option<&'a Path>, Vec<(&'a Path, EdgeKind)>) {
-        self.through.borrow_mut().clear();
-        self.targets.borrow_mut().clear();
-        self.searched.borrow_mut().clear();
-        self.rivals.clear();
+        self.clear();
         let target = self.resolve(path, file).map(|target| target.file);
         let rivals = self.targets.take().into_iter();
         let mut targets: Vec<_> = rivals.map(|rival| rival.file).collect();
@@ -97,6 +97,14 @@ impl<'a> Resolver<'a, '_> {
         (target, uses)
     }
 
+    /// Forgets the path before. What the globs bring in stays.
+    pub(super) fn clear(&self) {
+        self.through.borrow_mut().clear();
+        self.targets.borrow_mut().clear();
+        self.searched.borrow_mut().clear();
+        self.rivals.clear();
+    }
+
     pub(super) fn pass_through(&self, file: &'a Path) {
         self.through.borrow_mut().push(file);
     }
@@ -113,9 +121,7 @@ impl<'a> Resolver<'a, '_> {
         let Some(left) = aliases_left.checked_sub(1).filter(|_| self.plan_mode) else {
             return false;
         };
-        let (Some(name), Some((_, parsed))) =
-            (segments.first(), self.modules.inventory.get(module.file))
-        else {
+        let Some(name) = segments.first() else {
             return false;
         };
         let key = (module.clone(), name.clone());
@@ -123,19 +129,14 @@ impl<'a> Resolver<'a, '_> {
             return false;
         }
         let mut found = false;
-        for glob in parsed
-            .globs
-            .iter()
-            .filter(|g| g.path.scope == module.inline)
-        {
-            let path = &glob.path;
+        for (file, path) in self.modules.globs_of(module) {
             // The glob's own rivals are where it may look, not what is used.
             let known = self.targets.borrow().len();
             let source = self.resolve_path(module.clone(), &path.segments, path, left);
             let mut sources = self.targets.borrow_mut().split_off(known);
             sources.extend(source);
             for source in sources.into_iter().filter(|source| source != module) {
-                let supplied = if self.holds(&source, name) {
+                let supplied = if self.holds(&source, name) || self.includes(&source, name) {
                     let target = self.resolve_in(source, segments, left);
                     self.targets.borrow_mut().extend(target);
                     true
@@ -144,6 +145,7 @@ impl<'a> Resolver<'a, '_> {
                 };
                 if supplied {
                     self.pass_through(module.file);
+                    self.pass_through(file);
                     found = true;
                 }
             }
@@ -155,6 +157,12 @@ impl<'a> Resolver<'a, '_> {
         self.modules.child(module, name).is_some()
             || self.modules.binding(module, name).is_some()
             || self.declares(module, name)
+    }
+
+    /// Whether a file that `module` includes imports `name`. That import can be
+    /// for another build, so it only adds to where a path looks.
+    pub(super) fn includes(&self, module: &Module<'a>, name: &str) -> bool {
+        !self.modules.included_imports(module, name).is_empty()
     }
 
     fn declares(&self, module: &Module<'a>, name: &str) -> bool {

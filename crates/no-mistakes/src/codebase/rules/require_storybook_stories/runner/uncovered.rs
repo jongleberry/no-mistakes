@@ -1,6 +1,7 @@
 //! What to report about each component that no story covers.
 use super::super::skipped::SkippedStories;
 use super::super::types::Component;
+use super::super::wrapped::WrappedComponents;
 use super::super::{component_disabled, file_disabled, GlobMatcher, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
@@ -38,6 +39,7 @@ pub(super) struct Evidence<'a> {
     pub(super) has_direct: bool,
     pub(super) incomplete: bool,
     pub(super) visible_error: bool,
+    pub(super) wrapped: &'a WrappedComponents,
 }
 
 #[derive(Default)]
@@ -77,9 +79,8 @@ impl Evidence<'_> {
                 .unanalyzable
                 .push(super::super::effort::unanalyzable(component));
         } else {
-            report
-                .findings
-                .push(super::super::effort::missing(component));
+            self.wrapped
+                .report(component, &mut report.findings, &mut report.unanalyzable);
         }
     }
 }

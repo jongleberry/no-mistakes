@@ -9,15 +9,14 @@ use tree_sitter::Node;
 /// Command name and arguments of `command`, in source order. Redirects and
 /// their operands are left out.
 pub(crate) fn command_words(command: Node<'_>) -> Vec<Node<'_>> {
-    let mut words: Vec<Node<'_>> = command
-        .named_children(&mut command.walk())
-        .filter(|child| {
-            !matches!(
-                child.kind(),
-                "variable_assignment" | "file_redirect" | "herestring_redirect" | "comment"
-            )
-        })
-        .collect();
+    let mut words = Vec::new();
+    for child in command.named_children(&mut command.walk()) {
+        match child.kind() {
+            "file_redirect" | "heredoc_redirect" => redirect_words(child, &mut words),
+            "variable_assignment" | "herestring_redirect" | "comment" => {}
+            _ => words.push(child),
+        }
+    }
     // A redirect after a list or pipeline belongs to its last command.
     let mut current = command;
     while let Some(parent) = current.parent() {

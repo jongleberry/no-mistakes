@@ -41,6 +41,7 @@ pub(super) fn check_diagnostics_with_resolver(
     let (sources, session) = source_context;
     let root = normalize_path(root);
     let mut diagnostics = AnalysisDiagnostics::default();
+    let wrapper_index = std::cell::OnceCell::new();
     for rule in config.rule_applications(RULE_ID) {
         validate_target(rule)?;
         let Some(project) = config.projects.get(&rule.projects[0]) else {
@@ -60,6 +61,7 @@ pub(super) fn check_diagnostics_with_resolver(
             rule,
             shared,
             resolvers,
+            wrapper_index: &wrapper_index,
             inferred_roots,
             defer_suppression,
             sources,

@@ -1,0 +1,10 @@
+{
+  "name": "@acme/ui",
+  "exports": {
+    ".": "./src/index.ts",
+    "./action-button": {
+      "types": "./dist/action-button.d.ts",
+      "import": "./dist/action-button.js"
+    }
+  }
+}

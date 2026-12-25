@@ -21,6 +21,7 @@ macro_rules! visit_import_collector_tail {
         ) {
             self.note_import_equals_require(declaration);
             self.note_import_equals_member(declaration);
+            self.record_table_import_equals(declaration);
             walk::walk_ts_import_equals_declaration(self, declaration);
         }
 

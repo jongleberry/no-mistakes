@@ -54,6 +54,7 @@ pub(super) fn run(
                 });
             let selected = config.scoped_for_rule_execution(consumer, application_ordinals);
             let inputs = rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+                dependency_graph: prepared.dependency_graph,
                 session: Some(session),
                 next_config_resolver: prepared.next_config_resolver,
                 snapshot: prepared.snapshot,

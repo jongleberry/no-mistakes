@@ -1,4 +1,5 @@
-use crate::embedded::{extract_embedded_sql_from_source, EmbeddedSqlOptions, QueryStart};
+use super::{QueryStart, MAX_STARTS};
+use crate::embedded::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
 use std::path::Path;
 
 /// The starts of every query of a saved case, by position in the file.
@@ -33,7 +34,8 @@ fn over_the_limit_the_query_is_not_read() {
         assert_eq!(read.len(), 1);
         assert!(read[0].sql.starts_with("UPDATE events"));
     }
-    // 256 ways to write the query, and none of them is kept.
+    // Eight choices give 256 ways to write the query, and none of them is kept.
+    const { assert!(1 << 8 > MAX_STARTS) };
     for unread in &found[2..] {
         assert!(unread.len() <= 2, "{unread:?}");
         let known = |start: &QueryStart| !start.open || start.sql.contains("UPDATE");

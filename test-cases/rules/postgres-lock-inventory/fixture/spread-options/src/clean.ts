@@ -1,4 +1,4 @@
-import { beginTransaction, query, strip, note } from "@example/db";
+import { beginTransaction, cursorRows, note, onCommit, query, strip } from "@example/db";
 import { archiveItem, lockItem } from "../lib/items";
 import { lockOutside } from "../lib/replaced";
 
@@ -105,10 +105,37 @@ async function lockApart(id: string, query: any) {
   });
 }
 
+async function lockApartAtTheCall(id: string, query: any) {
+  const settings = { query };
+  await beginTransaction({ ...settings, query: null }, async (inner: any) => {
+    await inner("SELECT id FROM items WHERE id = $1 FOR UPDATE", [id]);
+  });
+}
+
 export async function helpersWithoutLock(id: string) {
   await using tx = await beginTransaction();
   await joinWithoutLock(id, tx);
   await lockApart(id, tx);
+  await lockApartAtTheCall(id, tx);
+}
+
+export async function joinedWithoutLock(id: string) {
+  await using tx = await beginTransaction();
+  const settings = { query: tx };
+  await beginTransaction({ query: tx }, async (inner: any) => {
+    await inner("SELECT id FROM items WHERE id = $1", [id]);
+    await archiveItem(id, { query: inner });
+  });
+  await beginTransaction({ ...settings }, async (inner: any) => {
+    await inner("SELECT id FROM items WHERE id = $1", [id]);
+  });
+  await cursorRows("SELECT id FROM items", { ...settings });
+}
+
+// Registers work for later. The callback runs no SQL and gets no transaction.
+export async function registersCallback(id: string) {
+  await using tx = await beginTransaction();
+  onCommit({ query: tx }, () => note(id));
 }
 
 // Nothing after `query` can replace the transaction with an unread executor.

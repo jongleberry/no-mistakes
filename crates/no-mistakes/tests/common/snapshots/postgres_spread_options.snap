@@ -557,27 +557,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 100,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 101,
+          "message": "new PostgreSQL lock site (for-update, 1e2c91d85fb9f99e4bcb7e2a3689661b#4). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { query: tx, ...defaults };",
-          "target": "unanalyzable"
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
+          "target": "for-update"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 11,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 13,
+          "message": "new PostgreSQL lock site (for-update, 8c0c15b4f2caf48a9813697e6c4f12f9#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { ...settings, notify: false };",
-          "target": "unanalyzable"
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 20,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 21,
+          "message": "new PostgreSQL lock site (for-update, 1e2c91d85fb9f99e4bcb7e2a3689661b#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { ...settings, notify: false };",
-          "target": "unanalyzable"
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
+          "target": "for-update"
         },
         {
           "file": "src/library-gaps.ts",
@@ -613,43 +613,139 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 63,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 65,
+          "message": "new PostgreSQL lock site (for-update, 8c0c15b4f2caf48a9813697e6c4f12f9#2). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { ...settings, query: tx };",
-          "target": "unanalyzable"
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 72,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 73,
+          "message": "new PostgreSQL lock site (for-update, 1e2c91d85fb9f99e4bcb7e2a3689661b#2). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { ...settings, query: tx };",
-          "target": "unanalyzable"
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
+          "target": "for-update"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 78,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 80,
+          "message": "new PostgreSQL lock site (for-update, 8c0c15b4f2caf48a9813697e6c4f12f9#3). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { ...defaults, query: tx };",
-          "target": "unanalyzable"
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 86,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 87,
+          "message": "new PostgreSQL lock site (for-update, 1e2c91d85fb9f99e4bcb7e2a3689661b#3). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { ...defaults, query: tx };",
-          "target": "unanalyzable"
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
+          "target": "for-update"
         },
         {
           "file": "src/library-gaps.ts",
+          "line": 94,
+          "message": "new PostgreSQL lock site (for-update, 8c0c15b4f2caf48a9813697e6c4f12f9#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 16,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 23,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 31,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 39,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 47,
+          "message": "new PostgreSQL lock site (for-update, 4149e31e81693b0a5c058432de6f745d#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", { ...settings });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 57,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#6). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockOn(id, inner);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 64,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#7). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { query: inner });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 71,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await inner(sql, [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 9,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
           "line": 92,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#8). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { query: tx, ...defaults };",
-          "target": "unanalyzable"
+          "sourceLine": "await joinUnread(id, tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 97,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#9). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinUnreadOptions(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-plain.ts",
+          "line": 15,
+          "message": "new PostgreSQL lock site (for-update, 722cf8f30dc9db223ae1b1d89329bb13#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
         },
         {
           "file": "src/library-plain.ts",
@@ -1068,9 +1164,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 56,
           "receiver": "options",
           "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 16,
+          "receiver": "inner",
+          "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         }
       ],
-      "unprovenMemberQuerySql": 4,
+      "unprovenMemberQuerySql": 5,
       "warnings": []
     }
   },
@@ -1629,27 +1731,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 100,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 101,
+          "message": "new PostgreSQL lock site (for-update, 1e2c91d85fb9f99e4bcb7e2a3689661b#4). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { query: tx, ...defaults };",
-          "target": "unanalyzable"
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
+          "target": "for-update"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 11,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 13,
+          "message": "new PostgreSQL lock site (for-update, 8c0c15b4f2caf48a9813697e6c4f12f9#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { ...settings, notify: false };",
-          "target": "unanalyzable"
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 20,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 21,
+          "message": "new PostgreSQL lock site (for-update, 1e2c91d85fb9f99e4bcb7e2a3689661b#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { ...settings, notify: false };",
-          "target": "unanalyzable"
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
+          "target": "for-update"
         },
         {
           "file": "src/library-gaps.ts",
@@ -1685,43 +1787,139 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 63,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 65,
+          "message": "new PostgreSQL lock site (for-update, 8c0c15b4f2caf48a9813697e6c4f12f9#2). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { ...settings, query: tx };",
-          "target": "unanalyzable"
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 72,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 73,
+          "message": "new PostgreSQL lock site (for-update, 1e2c91d85fb9f99e4bcb7e2a3689661b#2). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { ...settings, query: tx };",
-          "target": "unanalyzable"
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
+          "target": "for-update"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 78,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 80,
+          "message": "new PostgreSQL lock site (for-update, 8c0c15b4f2caf48a9813697e6c4f12f9#3). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { ...defaults, query: tx };",
-          "target": "unanalyzable"
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 86,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "line": 87,
+          "message": "new PostgreSQL lock site (for-update, 1e2c91d85fb9f99e4bcb7e2a3689661b#3). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { ...defaults, query: tx };",
-          "target": "unanalyzable"
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
+          "target": "for-update"
         },
         {
           "file": "src/library-gaps.ts",
+          "line": 94,
+          "message": "new PostgreSQL lock site (for-update, 8c0c15b4f2caf48a9813697e6c4f12f9#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 16,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 23,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 31,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 39,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 47,
+          "message": "new PostgreSQL lock site (for-update, 4149e31e81693b0a5c058432de6f745d#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", { ...settings });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 57,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#6). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockOn(id, inner);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 64,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#7). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { query: inner });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 71,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await inner(sql, [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 9,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
           "line": 92,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#8). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "const next = { query: tx, ...defaults };",
-          "target": "unanalyzable"
+          "sourceLine": "await joinUnread(id, tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 97,
+          "message": "new PostgreSQL lock site (for-update, 0fc44eae2785a2552c71767fd18de3b7#9). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinUnreadOptions(id, { query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-plain.ts",
+          "line": 15,
+          "message": "new PostgreSQL lock site (for-update, 722cf8f30dc9db223ae1b1d89329bb13#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "for-update"
         },
         {
           "file": "src/library-plain.ts",
@@ -2140,9 +2338,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 56,
           "receiver": "options",
           "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 16,
+          "receiver": "inner",
+          "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         }
       ],
-      "unprovenMemberQuerySql": 4,
+      "unprovenMemberQuerySql": 5,
       "warnings": []
     }
   },
@@ -2608,26 +2812,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 100,
-          "message": "src/library-gaps.ts:100: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "line": 101,
+          "message": "src/library-gaps.ts:101: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
-          "sourceLine": "const next = { query: tx, ...defaults };",
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
           "target": "unanalyzable"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 11,
-          "message": "src/library-gaps.ts:11: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "line": 13,
+          "message": "src/library-gaps.ts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
-          "sourceLine": "const next = { ...settings, notify: false };",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
           "target": "unanalyzable"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 20,
-          "message": "src/library-gaps.ts:20: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "line": 21,
+          "message": "src/library-gaps.ts:21: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
-          "sourceLine": "const next = { ...settings, notify: false };",
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
           "target": "unanalyzable"
         },
         {
@@ -2664,42 +2868,130 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 63,
-          "message": "src/library-gaps.ts:63: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "line": 65,
+          "message": "src/library-gaps.ts:65: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
-          "sourceLine": "const next = { ...settings, query: tx };",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
           "target": "unanalyzable"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 72,
-          "message": "src/library-gaps.ts:72: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "line": 73,
+          "message": "src/library-gaps.ts:73: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
-          "sourceLine": "const next = { ...settings, query: tx };",
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
           "target": "unanalyzable"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 78,
-          "message": "src/library-gaps.ts:78: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "line": 80,
+          "message": "src/library-gaps.ts:80: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
-          "sourceLine": "const next = { ...defaults, query: tx };",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
           "target": "unanalyzable"
         },
         {
           "file": "src/library-gaps.ts",
-          "line": 86,
-          "message": "src/library-gaps.ts:86: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "line": 87,
+          "message": "src/library-gaps.ts:87: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
-          "sourceLine": "const next = { ...defaults, query: tx };",
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", next);",
           "target": "unanalyzable"
         },
         {
           "file": "src/library-gaps.ts",
+          "line": 94,
+          "message": "src/library-gaps.ts:94: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 16,
+          "message": "src/library-opened.ts:16: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 23,
+          "message": "src/library-opened.ts:23: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 31,
+          "message": "src/library-opened.ts:31: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 39,
+          "message": "src/library-opened.ts:39: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 47,
+          "message": "src/library-opened.ts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await cursorRows(\"SELECT id FROM items FOR UPDATE\", { ...settings });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 57,
+          "message": "src/library-opened.ts:57: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockOn(id, inner);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 71,
+          "message": "src/library-opened.ts:71: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await inner(sql, [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 9,
+          "message": "src/library-opened.ts:9: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-opened.ts",
           "line": 92,
-          "message": "src/library-gaps.ts:92: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/library-opened.ts:92: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
-          "sourceLine": "const next = { query: tx, ...defaults };",
+          "sourceLine": "await joinUnread(id, tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 97,
+          "message": "src/library-opened.ts:97: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinUnreadOptions(id, { query: tx });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-plain.ts",
+          "line": 15,
+          "message": "src/library-plain.ts:15: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await inner(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
           "target": "unanalyzable"
         },
         {
@@ -2860,9 +3152,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 56,
           "receiver": "options",
           "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
+        },
+        {
+          "file": "src/library-opened.ts",
+          "line": 16,
+          "receiver": "inner",
+          "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         }
       ],
-      "unprovenMemberQuerySql": 4,
+      "unprovenMemberQuerySql": 5,
       "warnings": []
     }
   },

@@ -74,9 +74,14 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
     fn imports_a_queue(&self, path: &Path, source: &str) -> bool {
         quoted_specifiers(source)
             .filter_map(|specifier| self.facts.get(&self.resolve(specifier, path)?))
-            .flat_map(|file| file.queue_exports.keys())
-            // An importer picks its own name for a default export.
-            .any(|name| name == "default" || contains_word(source, name))
+            .any(|file| {
+                // An importer picks its own name for a default export.
+                references::exports_a_default_queue(file)
+                    || file
+                        .queue_exports
+                        .keys()
+                        .any(|name| contains_word(source, name))
+            })
     }
 
     fn resolve(&self, specifier: &str, importer: &Path) -> Option<PathBuf> {

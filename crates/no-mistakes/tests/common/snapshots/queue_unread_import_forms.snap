@@ -20,6 +20,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "queues",
+          "file": "src/legacy/held-default.ts",
+          "message": "failed to parse src/legacy/held-default.ts: parsing src/legacy/held-default.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "queues",
           "file": "src/legacy/listed.ts",
           "message": "failed to parse src/legacy/listed.ts: parsing src/legacy/listed.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
         },

@@ -1,7 +1,7 @@
 //! The names that the queue code of one file takes from other files.
 use crate::queue::extract::FileFacts;
 use crate::queue::extract_model::wrapper::{Name, Queue};
-use crate::queue::extract_model::{LocalQueue, ProducerBinding};
+use crate::queue::extract_model::{LocalQueue, ProducerBinding, BOUND_DEFAULT};
 use std::collections::BTreeSet;
 
 /// Local names used as a queue, a queue name or a single-flight function.
@@ -21,12 +21,29 @@ pub(super) fn queue_references(file: &FileFacts) -> BTreeSet<&str> {
                 .iter()
                 .flat_map(|site| [Some(&site.binding), site.action_binding.as_ref()])
                 .flatten(),
-        );
-    names.extend(bindings.filter_map(binding_name));
+        )
+        .chain(
+            file.enqueue_wrappers
+                .iter()
+                .filter_map(|site| match &site.target.queue {
+                    Queue::Binding(binding) => Some(binding),
+                    Queue::Name(_) | Queue::Unknown => None,
+                }),
+        )
+        .collect::<Vec<_>>();
+    names.extend(bindings.iter().copied().filter_map(binding_name));
+    // `this.db = db` holds an import too. It is a queue only if it is used as one.
+    let unused_field = |id: &u32| {
+        file.class_fields.imported.contains(id)
+            && !bindings
+                .iter()
+                .any(|binding| matches!(binding, ProducerBinding::Local(at) if at == id))
+    };
     names.extend(
         file.queue_declarations
-            .values()
-            .filter_map(|queue| match queue {
+            .iter()
+            .filter(|(id, _)| !unused_field(id))
+            .filter_map(|(_, queue)| match queue {
                 LocalQueue::ImportedName(name) | LocalQueue::ImportedQueue(name) => {
                     Some(name.as_str())
                 }
@@ -44,8 +61,7 @@ pub(super) fn queue_references(file: &FileFacts) -> BTreeSet<&str> {
             .iter()
             .filter_map(|site| match &site.target.queue {
                 Queue::Name(Name::Import { local, .. }) => Some(local.as_str()),
-                Queue::Binding(binding) => binding_name(binding),
-                Queue::Name(Name::Literal(_)) | Queue::Unknown => None,
+                Queue::Name(Name::Literal(_)) | Queue::Binding(_) | Queue::Unknown => None,
             }),
     );
     let configured = file
@@ -98,7 +114,21 @@ fn named_import(file: &FileFacts, name: &str) -> Option<(String, String)> {
     })
 }
 
+/// A default import that a field or `const` holds follows `export default <name>`.
+fn default_name(file: &FileFacts) -> &str {
+    file.default_export_alias.as_deref().unwrap_or("default")
+}
+
+pub(super) fn exports_a_default_queue(file: &FileFacts) -> bool {
+    [BOUND_DEFAULT, "default", default_name(file)]
+        .iter()
+        .any(|&name| file.queue_exports.contains_key(name))
+}
+
 pub(super) fn declares(file: &FileFacts, name: &str) -> bool {
+    if name == BOUND_DEFAULT {
+        return file.queue_exports.contains_key(name) || declares(file, default_name(file));
+    }
     file.queue_exports.contains_key(name)
         || file.exported_strings.contains_key(name)
         || file.stable_exported_strings.contains_key(name)
@@ -107,6 +137,15 @@ pub(super) fn declares(file: &FileFacts, name: &str) -> bool {
 
 /// Where a barrel takes an export from.
 pub(super) fn forwarded(file: &FileFacts, name: &str) -> Vec<(String, String)> {
+    if name == BOUND_DEFAULT {
+        let name = default_name(file);
+        let imported = import_sources(file, name);
+        return if imported.is_empty() {
+            forwarded(file, name)
+        } else {
+            imported
+        };
+    }
     if let Some(source) = file.export_from.get(name) {
         return vec![source.clone()];
     }

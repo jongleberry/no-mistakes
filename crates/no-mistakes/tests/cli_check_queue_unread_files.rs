@@ -108,6 +108,7 @@ fn queue_policies_stay_incomplete_for_related_unread_files_check_json_snapshot()
     let cases = [
         ("names-library", "src/refunds.ts"),
         ("imports-queue", "src/refunds.ts"),
+        ("imports-default", "src/refunds.ts"),
         ("read-from", "src/legacy.ts"),
         ("names-queue", "src/invoices.ts"),
         ("wrapper-name", "src/queue-names.ts"),
@@ -219,7 +220,7 @@ fn queue_findings_that_an_unread_file_can_disprove_are_warnings_check_json_snaps
             broken,
             "unbounded-job-retention was not judged because src/"
         ),
-        1,
+        2,
         "{broken}"
     );
     // These hold whatever the unread file contains.
@@ -249,6 +250,7 @@ fn queue_policies_follow_imports_to_unread_files_check_json_snapshot() {
         [
             "src/legacy/copied.ts",
             "src/legacy/default.ts",
+            "src/legacy/held-default.ts",
             "src/legacy/listed.ts",
             "src/legacy/namespace.ts",
             "src/legacy/queue-name.ts",

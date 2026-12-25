@@ -11,7 +11,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "queues",
           "file": "src/legacy.ts",
-          "message": "failed to parse src/legacy.ts: parsing src/legacy.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 656, end: 657 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 651, end: 652 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "failed to parse src/legacy.ts: parsing src/legacy.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 767, end: 768 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 762, end: 763 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
         }
       ],
       "integration": [],
@@ -59,6 +59,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "queues-check: src/parcels.ts:3 unmatched-producer was not judged because src/legacy.ts could not be read",
         "queues-check: src/parcels.ts:4 mixed-priority was not judged because src/legacy.ts could not be read",
         "queues-check: src/parcels.ts:4 unmatched-producer was not judged because src/legacy.ts could not be read",
+        "queues-check: src/recount.ts:7 unbounded-job-retention was not judged because src/legacy.ts could not be read",
+        "queues-check: src/recount.ts:7 unmatched-producer was not judged because src/legacy.ts could not be read",
         "queues-check: src/refunds.ts:3 unmatched-worker was not judged because src/legacy.ts could not be read"
       ]
     }
@@ -105,7 +107,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": [
         "queues-check: src/orders.ts:6 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
-        "queues-check: src/orders.ts:8 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"
+        "queues-check: src/orders.ts:8 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
+        "queues-check: src/recount.ts:7 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"
       ]
     }
   }

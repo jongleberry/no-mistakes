@@ -287,6 +287,7 @@ fn queue_policies_keep_findings_beside_unread_files() {
         ("unrelated", 7, 0, 2),
         ("names-library", 1, 1, 0),
         ("imports-queue", 1, 1, 0),
+        ("imports-default", 1, 1, 0),
         ("read-from", 1, 1, 0),
         ("names-queue", 1, 1, 0),
         ("wrapper-name", 1, 1, 0),

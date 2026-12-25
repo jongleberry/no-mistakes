@@ -1,6 +1,8 @@
 //! The findings that rest on what no other file contains.
 use super::super::extract::FileFacts;
-use super::super::extract_model::{JobOptionSite, ProducerBinding, RetentionValue};
+use super::super::extract_model::{
+    JobOptionSite, LocalQueue, ProducerBinding, RetentionValue, BOUND_DEFAULT,
+};
 use super::super::graph_model::CheckFinding;
 use super::super::relative_string;
 use std::collections::{BTreeSet, HashMap};
@@ -24,7 +26,11 @@ impl Disprovable {
     pub(super) fn new(root: &Path, facts: &HashMap<PathBuf, FileFacts>) -> Self {
         let mut found = Self::default();
         for (path, file) in facts {
-            for site in file.job_option_sites.iter().filter(|site| by_name(site)) {
+            for site in file
+                .job_option_sites
+                .iter()
+                .filter(|site| by_name(file, site))
+            {
                 let at = (relative_string(root, path), site.line);
                 if !keeps_jobs(file, site) {
                     found.retention.insert(at.clone());
@@ -50,12 +56,18 @@ impl Disprovable {
 }
 
 /// The enqueue only names its queue, so the `defaultJobOptions` can be in any
-/// file. A second definition leaves them ambiguous.
-fn by_name(site: &JobOptionSite) -> bool {
-    !matches!(
-        site.binding,
-        Some(ProducerBinding::Named(_) | ProducerBinding::Local(_))
-    )
+/// file. A second definition leaves them ambiguous. `export default new Queue()`
+/// has no name that leads back to it, so it only gives its queue name too.
+fn by_name(file: &FileFacts, site: &JobOptionSite) -> bool {
+    match &site.binding {
+        Some(ProducerBinding::Named(_)) => false,
+        Some(ProducerBinding::Local(id)) => matches!(
+            file.queue_declarations.get(id),
+            Some(LocalQueue::ImportedQueue(name))
+                if file.string_imports.get(name).is_some_and(|(_, export)| export == BOUND_DEFAULT)
+        ),
+        _ => true,
+    }
 }
 
 /// The enqueue itself keeps jobs without a bound, whatever the defaults are.

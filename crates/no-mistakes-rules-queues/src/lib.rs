@@ -7,6 +7,7 @@ use no_mistakes_ts_analysis::ts_queues::object_bindings;
 
 mod cycles;
 mod enqueue_wrapper;
+mod export_origin;
 pub mod extract;
 mod extract_debounce;
 mod extract_factory;
@@ -20,6 +21,7 @@ mod extract_record;
 mod extract_visitor;
 mod extract_worker_rate_limit;
 mod factory_resolve;
+pub use export_origin::{follow_export, ExportEnd, ExportOrigin, FollowKind, FollowedExport};
 pub mod facts;
 pub mod graph_build;
 mod graph_entities;

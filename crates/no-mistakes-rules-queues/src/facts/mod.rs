@@ -126,7 +126,6 @@ pub struct FileFacts {
     pub stable_exported_strings: HashMap<String, String>,
     pub explicit_enqueue_exports: HashSet<String>,
     pub blocked_enqueue_exports: HashSet<String>,
-    pub enqueue_export_aliases: HashMap<String, String>,
     pub exported_enqueue_properties: HashMap<String, HashMap<String, String>>,
     pub queue_bindings: HashMap<String, String>,
     /// Module queue binding name to the declaration id used for provenance.
@@ -158,8 +157,9 @@ pub struct FileFacts {
     pub rate_limit_exports: HashMap<String, RateLimitExport>,
     /// Local queue binding whose name argument is an imported identifier.
     pub pending_queue_bindings: HashMap<String, String>,
-    /// `(exported name, local binding)` aliases of a queue object.
+    /// `(exported name, local binding)` aliases. Private imported-queue aliases are in `imported_queue_aliases`.
     pub reexports: Vec<(String, String)>,
+    pub imported_queue_aliases: HashMap<String, String>,
     /// `export * from` specifiers. Lookup copies queue exports through these.
     pub star_exports: Vec<String>,
     /// Static `job.name` / `case` names in this file, used when it is an imported processor.

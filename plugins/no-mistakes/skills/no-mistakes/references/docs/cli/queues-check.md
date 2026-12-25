@@ -308,7 +308,12 @@ reached.
 A spread before the options argument makes the check abstain on that call.
 
 Direct calls to `.add`, `.addBulk`, and `.upsertJobScheduler` require a resolved
-queue receiver. When multiple constructions share a queue name, the check uses
+queue receiver. A default import follows `export default <name>` and
+`export { <name> as default }` to the queue, including through another file that
+re-exports that default. An inline `export default new Queue(...)` has no
+binding, so a direct call on that import stays unresolved. An explicit export
+of a name is that name, not an `export *` of the same name. A queue that is not
+exported is not the export that reuses its name. When multiple constructions share a queue name, the check uses
 a resolved definition's defaults if that file has one construction of the
 queue. Calls that identify a queue only by name, such as flow nodes, abstain
 if multiple constructions could supply the defaults. Explicit options can

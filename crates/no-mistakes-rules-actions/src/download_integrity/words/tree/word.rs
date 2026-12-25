@@ -7,6 +7,7 @@ use tree_sitter::Node;
 mod assign;
 mod quotes;
 use quotes::{decode_double_string, mark_kept, split_leading_trivia};
+pub(super) use quotes::{substitution_body, substitution_body_quoted};
 
 pub(super) fn decode(walker: &mut Walker<'_>, node: Node<'_>, cmd_dynamic: &mut bool) -> Word {
     let mut word = Word {
@@ -102,7 +103,7 @@ pub(super) fn decode_into(
         "command_substitution" => {
             let raw = split_leading_trivia(raw, quoting, word, &['$', '`']);
             push_dynamic_expansion(word, raw, quoting, cmd_dynamic);
-            walker.record_substitution(node, false);
+            walker.record_substitution_quoted(node, false, quoting == Some('"'));
         }
         "process_substitution" => {
             let raw = split_leading_trivia(raw, quoting, word, &['<', '>']);

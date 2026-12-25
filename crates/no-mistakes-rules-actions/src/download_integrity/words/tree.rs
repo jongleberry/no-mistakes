@@ -119,7 +119,17 @@ impl<'a> Walker<'a> {
     }
 
     pub(super) fn record_substitution(&mut self, node: Node<'_>, process: bool) {
-        if let Some(body) = substitution_body(&self.script[node.byte_range()]) {
+        self.record_substitution_quoted(node, process, false);
+    }
+
+    pub(super) fn record_substitution_quoted(
+        &mut self,
+        node: Node<'_>,
+        process: bool,
+        dquote: bool,
+    ) {
+        let raw = &self.script[node.byte_range()];
+        if let Some(body) = word::substitution_body_quoted(raw, dquote) {
             let line = node.start_position().row + 1;
             let offset = self.char_offset(node.start_byte());
             if process {
@@ -182,16 +192,4 @@ pub(super) fn plain_word_text(text: &str, line: usize) -> Word {
     }
 }
 
-pub(super) fn substitution_body(raw: &str) -> Option<String> {
-    if raw.starts_with('`') {
-        let chars: Vec<char> = raw.chars().collect();
-        return super::next_substitution(&chars, 0)
-            .filter(|sub| sub.closed)
-            .map(|sub| sub.body);
-    }
-    raw.strip_prefix("$(")
-        .or_else(|| raw.strip_prefix("<("))
-        .or_else(|| raw.strip_prefix(">("))
-        .and_then(|rest| rest.strip_suffix(')'))
-        .map(str::to_owned)
-}
+use word::substitution_body;

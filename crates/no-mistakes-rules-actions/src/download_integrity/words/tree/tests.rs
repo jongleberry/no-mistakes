@@ -337,3 +337,29 @@ fn echo_backtick_expands_only_on_bourne_step_path() {
         vec![(1, "echo https://downloads.example.test/a".to_owned())]
     );
 }
+
+#[test]
+fn array_append_is_assignment_and_double_quoted_backticks_unescape() {
+    let append = super::parse_variadics("acme_args+=(--item-number $ITEM_NUMBER)");
+    assert_eq!(append.commands.len(), 1);
+    assert!(crate::download_integrity::words::command_at(&append.commands[0].words).is_none());
+    assert_eq!(append.commands[0].words[0].parameter_expansions.len(), 1);
+
+    let nested_append = super::parse_variadics("acme_args+=(--item-number $(git commit -m hi))");
+    assert!(
+        crate::download_integrity::words::command_at(&nested_append.commands[0].words).is_none()
+    );
+    assert_eq!(
+        substitution_bodies(&nested_append),
+        vec![(1, "git commit -m hi".to_owned())]
+    );
+
+    let bt = super::parse_variadics(r#"echo "`echo \"first; tar -xf a.tar\"`""#);
+    assert_eq!(
+        substitution_bodies(&bt),
+        vec![(1, r#"echo "first; tar -xf a.tar""#.to_owned())]
+    );
+
+    let expr = super::parse_variadics(r#"bash -c "tar -cf \"${{ matrix.name }}.tar\" dist""#);
+    assert!(expr.commands[0].words[2].script_commands_are_written());
+}

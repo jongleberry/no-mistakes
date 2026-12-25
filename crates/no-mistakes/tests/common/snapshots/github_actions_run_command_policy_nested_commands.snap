@@ -41,6 +41,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/nested.yml",
+          "line": 12,
+          "message": ".github/workflows/nested.yml:12: job `check` step 6 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: acme_args+=(--item-number $(git commit -m \"bump\"))",
+          "target": "git commit"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
           "line": 7,
           "message": ".github/workflows/nested.yml:7: job `check` step 1 runs `git commit` without required argument `-c core.hooksPath=/dev/null`. Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute.",
           "rule": "github-actions-run-command-policy",

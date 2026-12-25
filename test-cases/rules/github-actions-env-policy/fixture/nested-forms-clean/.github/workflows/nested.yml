@@ -26,3 +26,6 @@ jobs:
           case "$ACME_KIND" in
             "$ACME_CASE_PAT") echo ok ;;
           esac
+      - env:
+          ACME_ITEM_NUM: "42"
+        run: acme_args+=(--item-number $ACME_ITEM_NUM)

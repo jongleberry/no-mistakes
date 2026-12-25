@@ -10,8 +10,9 @@ impl Walker<'_> {
             "variable_assignments" => self.walk_assignments(node, in_pipeline, pipes_to_next),
             "variable_assignment" => {
                 let mut dynamic = false;
-                let words = vec![word::decode(self, node, &mut dynamic)];
-                self.push_command(node, words, dynamic, in_pipeline, pipes_to_next);
+                let mut word = word::decode(self, node, &mut dynamic);
+                word.header = true;
+                self.push_command(node, vec![word], dynamic, in_pipeline, pipes_to_next);
             }
             "test_command" => self.walk_test_command(node, in_pipeline, pipes_to_next),
             "compound_statement" => self.walk_compound(node),
@@ -30,7 +31,9 @@ impl Walker<'_> {
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
             if child.kind() == "variable_assignment" {
-                words.push(word::decode(self, child, &mut dynamic));
+                let mut word = word::decode(self, child, &mut dynamic);
+                word.header = true;
+                words.push(word);
             } else if child.kind() != "comment" {
                 self.walk_nested(child);
             }

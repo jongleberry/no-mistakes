@@ -9,3 +9,4 @@ jobs:
       - run: (BUILD_MODE=ci gh api -f x=1 repos/acme/demo/labels)
       - run: time (git commit -m "bump")
       - run: '>log.txt gh api -f x=1 repos/acme/demo/labels'
+      - run: acme_args+=(--item-number $(git commit -m "bump"))

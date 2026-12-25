@@ -13,7 +13,10 @@ reported at the OFFSET keyword, just like a SELECT query.
 Executed, statically recoverable PostgreSQL SQL must not contain `OFFSET`.
 `.sql` files are checked only when `sqlInclude` matches them. Interpolated
 offsets are checked after placeholder normalization; prose is ignored.
-Unparseable statements are skipped while recoverable siblings remain checked. `OFFSET 0` asks for a `MATERIALIZED` CTE. Any other offset
+Unparseable statements are skipped while recoverable siblings remain checked.
+A Python query with bind arguments is the exception: when it does not parse with
+parameters in place of its markers, the driver may still run it, so it counts as
+unanalyzable. Psycopg 2 does run `name IS %s` and `id IN%s`. `OFFSET 0` asks for a `MATERIALIZED` CTE. Any other offset
 asks for cursor pagination, `LIMIT + 1`, `COUNT`, `EXISTS`, or `ROW_NUMBER()`.
 
 ### Unanalyzable SQL

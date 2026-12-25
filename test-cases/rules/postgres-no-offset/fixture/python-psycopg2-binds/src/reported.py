@@ -64,3 +64,8 @@ def unreadable(dsn, order_id, table, args, options, statement):
     cur.execute("SELECT email FROM accounts WHERE id = %s OR name = %(name)s", args)
     cur.executemany(statement, args)
     cur.executemany("SELECT email FROM accounts")
+    # Psycopg 2 runs these, but they do not parse with a parameter.
+    cur.execute("SELECT email FROM accounts WHERE name IS %s LIMIT 5 OFFSET 5", (None,))
+    cur.execute("SELECT email FROM accounts WHERE id IN%s LIMIT 5 OFFSET 5", (args,))
+    cur.executemany("SELECT email FROM accounts WHERE name IS %s LIMIT 5 OFFSET 5", args)
+    cur.executemany("SELECT email FROM accounts WHERE id IN%s LIMIT 5 OFFSET 5", args)

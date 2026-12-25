@@ -231,7 +231,7 @@ fn assert_bind_findings(
     snapshot: &str,
     fixture: &str,
     expected: &[(u64, &str)],
-    unreadable: std::ops::RangeInclusive<u64>,
+    unreadable: impl IntoIterator<Item = u64>,
 ) {
     let root = rules_path("postgres-no-offset", "fixture", fixture);
     let report = assert_saved_fixture_report(
@@ -254,7 +254,11 @@ fn assert_bind_findings(
         .collect();
     findings.sort_unstable();
     let mut expected = expected.to_vec();
-    expected.extend(unreadable.flat_map(|line| BIND_RULES.map(|rule| (line, rule))));
+    expected.extend(
+        unreadable
+            .into_iter()
+            .flat_map(|line| BIND_RULES.map(|rule| (line, rule))),
+    );
     expected.sort_unstable();
     assert_eq!(findings, expected);
 }
@@ -265,17 +269,15 @@ fn postgres_python_psycopg_binds_check_json_snapshot() {
         (7, "postgres-explicit-columns"),
         (8, "postgres-bounded-statements"),
         (9, "postgres-no-transformed-uuid-predicates"),
-        // `IN $1` does not parse. `postgres-no-offset` skips such a statement.
-        (69, "postgres-bounded-statements"),
-        (69, "postgres-explicit-columns"),
-        (69, "postgres-no-transformed-uuid-predicates"),
     ];
+    // `IN $1` does not parse, so no rule may pass its `OFFSET`.
+    expected.extend(BIND_RULES.map(|rule| (70, rule)));
     expected.extend([5, 6, 23, 30, 35, 43].map(|line| (line, "postgres-no-offset")));
     assert_bind_findings(
         "postgres_python_psycopg_binds",
         "python-psycopg-binds",
         &expected,
-        52..=61,
+        52..=62,
     );
 }
 
@@ -292,7 +294,7 @@ fn postgres_python_psycopg2_binds_check_json_snapshot() {
         "postgres_python_psycopg2_binds",
         "python-psycopg2-binds",
         &expected,
-        55..=66,
+        (55..=66).chain(68..=71),
     );
 }
 

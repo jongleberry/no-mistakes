@@ -27,7 +27,7 @@ fn columns(sql: &LiteralSql) -> Vec<u32> {
 fn markers_become_parameters_and_doubled_percent_signs_become_one() {
     for (text, expected) in [
         ("SELECT %s, %b, %t", "SELECT $1, $2, $3"),
-        ("SELECT %(id)s, %(Id)b, %(id)t", "SELECT $1, $2, $1"),
+        ("SELECT %(id)s, %(Id)b, %(id)s", "SELECT $1, $2, $1"),
         ("SELECT '%%s', '100%%'", "SELECT '%s', '100%'"),
         ("SELECT '%s' -- %s", "SELECT '$1' -- $2"),
         ("SELECT 1", "SELECT 1"),
@@ -59,6 +59,7 @@ fn text_the_driver_rejects_stays_unread() {
         "SELECT %()s",
         "SELECT %(i\nd)s",
         "SELECT %s, %(id)s",
+        "SELECT %(id)s, %(id)t",
     ] {
         assert_eq!(translated(Driver::Psycopg, &[text]), None, "{text}");
     }

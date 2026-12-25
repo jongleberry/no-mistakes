@@ -10,6 +10,7 @@ def lookups(dsn, order_id, ids):
     # Psycopg 2 writes a tuple with its parentheses.
     cur.execute("SELECT email FROM accounts WHERE id IN %s", (ids,))
     cur.execute("SELECT email FROM accounts WHERE id in %(ids)s", {"ids": ids})
+    cur.execute("SELECT email FROM accounts WHERE name IS NOT DISTINCT FROM %s LIMIT 5", (None,))
     cur.execute(
         "SELECT email FROM accounts WHERE id = %(id)s OR id = %(id)s LIMIT 2",
         {"id": order_id},

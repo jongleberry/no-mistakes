@@ -19,7 +19,7 @@ static MARKER: LazyLock<Regex> = LazyLock::new(|| {
 /// Turn markers into PostgreSQL parameters and `%%` into `%`.
 /// `None` when the driver would raise instead of sending the query.
 pub(super) fn translate(sql: &mut LiteralSql, driver: Driver) -> Option<()> {
-    let mut names: Vec<&str> = Vec::new();
+    let mut names: Vec<(&str, &str)> = Vec::new();
     let mut positional = 0;
     let mut edits = Vec::new();
     for marker in MARKER.captures_iter(&sql.text) {
@@ -45,16 +45,15 @@ pub(super) fn translate(sql: &mut LiteralSql, driver: Driver) -> Option<()> {
                     }
                     // A name over two lines would move the lines behind it.
                     Some(name) if name.contains('\n') => return None,
-                    Some(name) => {
-                        names
-                            .iter()
-                            .position(|seen| *seen == name)
-                            .unwrap_or_else(|| {
-                                names.push(name);
-                                names.len() - 1
-                            })
-                            + 1
-                    }
+                    Some(name) => match names.iter().position(|(seen, _)| *seen == name) {
+                        // Psycopg 3 refuses one name with two formats.
+                        Some(index) if names[index].1 != format => return None,
+                        Some(index) => index + 1,
+                        None => {
+                            names.push((name, format));
+                            names.len()
+                        }
+                    },
                 };
                 format!("${number}")
             }

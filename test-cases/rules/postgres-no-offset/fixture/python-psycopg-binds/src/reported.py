@@ -59,6 +59,7 @@ def unreadable(dsn, order_id, table, args, options, statement):
     conn.execute("SELECT email FROM accounts WHERE id = %s OR name = %(name)s", args)
     conn.execute("SELECT email FROM accounts WHERE id = %d", (order_id,))
     conn.execute(statement, (order_id,))
+    conn.execute("SELECT email FROM accounts WHERE id = %(id)s OR id = %(id)t", args)
 
 
 def not_postgresql(dsn, ids):
@@ -66,4 +67,4 @@ def not_postgresql(dsn, ids):
 
     conn = connect(dsn)
     # Psycopg 3 sends `IN $1`, which the server rejects.
-    conn.execute("SELECT email FROM accounts WHERE id IN %s LIMIT 5", (ids,))
+    conn.execute("SELECT email FROM accounts WHERE id IN %s LIMIT 5 OFFSET 5", (ids,))

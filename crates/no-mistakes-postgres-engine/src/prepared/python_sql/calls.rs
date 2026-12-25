@@ -2,6 +2,7 @@ use super::super::literal_sql::LiteralSql;
 use super::names::{resolve, Binding, Scope};
 use super::{markers, Driver, PythonSqlCall};
 use crate::{EmbeddedSqlCall, EmbeddedSqlKind};
+use no_mistakes_postgres_sql::parse::parse_postgres_sql;
 use no_mistakes_ts_analysis::text::line_number;
 use ruff_python_ast::{Expr, ExprCall};
 use ruff_text_size::Ranged;
@@ -22,6 +23,9 @@ pub(super) fn executed_call(source: &str, call: &ExprCall, names: &Scope) -> Opt
         let mut sql = literal(source, query)?;
         if binds {
             markers::translate(&mut sql, driver)?;
+            // Rules skip text that does not parse. The driver may still run it, as
+            // Psycopg 2 does with `IS %s`, so it is not read rather than passed.
+            parse_postgres_sql(&sql.text).ok()?;
         }
         Some(sql)
     });

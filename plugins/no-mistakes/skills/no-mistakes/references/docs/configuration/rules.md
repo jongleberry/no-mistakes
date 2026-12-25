@@ -1254,24 +1254,29 @@ When a call passes bind arguments, the SQL is read as the driver sends it:
 `%s` and `%(name)s` (and, for `psycopg`, `%b` and `%t`) become PostgreSQL
 parameters, the same name becomes the same parameter, and `%%` becomes `%`.
 Both drivers read markers inside quotes and comments too. For `psycopg2`,
-`IN %s`, with a space after `IN`, is read as `IN ($1)`; `IN%s` does not parse.
-`psycopg` sends `IN $1`, which PostgreSQL
-rejects, so write `= ANY(%s)` there. Without bind arguments, or with a literal
-`None`, the text is read as written. `executemany` always passes arguments.
-Adjacent string literals and triple-quoted plain strings retain physical line
-reporting.
+`IN %s`, with a space after `IN`, is read as `IN ($1)`. Without bind arguments,
+or with a literal `None`, the text is read as written. `executemany` always
+passes arguments. Adjacent string literals and triple-quoted plain strings
+retain physical line reporting.
 
 These follow the rule's `unanalyzableSql` policy: dynamic SQL (f-strings,
 `.format()`, `%` formatting, `sql.SQL(...)`), multiline escape sequences
 without a direct source map, `*args`, `**kwargs`, any other argument, and text
-with bind arguments that the driver rejects. Both drivers reject positional and
-named markers together and a `%` that they cannot read as a marker, such as
-`%d` or a `%` before a space. `psycopg` sends a `%` before a line break or at
-the end of the text as it is; `psycopg2` rejects it. To fix a rejected `%`,
-write `%%`. To fix the others, pass the SQL as one literal string and values as
-bind arguments. The frontend does not infer driver types across function
-boundaries. Python files rejected by the parser appear under incomplete
-analysis alongside findings from the other files.
+with bind arguments that the driver rejects or that does not parse. Both drivers
+reject positional and named markers together and a `%` that they cannot read as
+a marker, such as `%d` or a `%` before a space. `psycopg` also rejects one name
+with two formats, such as `%(id)s` and `%(id)t`. `psycopg` sends a `%` before a
+line break or at the end of the text as it is; `psycopg2` rejects it.
+
+To fix a rejected `%`, write `%%`. To fix text that does not parse, write
+`IN %s` with the space and `IS NOT DISTINCT FROM %s` instead of `IS %s` for
+`psycopg2`, and `= ANY(%s)` instead of `IN %s`, which PostgreSQL rejects, for
+`psycopg`. To fix the others, pass the SQL as one literal string and values as
+bind arguments.
+
+The frontend does not infer driver types across function boundaries. Python
+files rejected by the parser appear under incomplete analysis alongside
+findings from the other files.
 
 ### C# Npgsql executors
 

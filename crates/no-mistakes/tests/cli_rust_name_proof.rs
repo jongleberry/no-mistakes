@@ -171,6 +171,10 @@ fn a_name_through_a_crate_that_is_not_listed_is_reported_and_keeps_its_test() {
     // declares the name itself.
     assert_eq!(kiosk("relayed.rs").1, ["crates/tally/src/config.rs"]);
     assert!(kiosk("holding.rs").1.is_empty());
+    let (files, unsure) = kiosk("relayed_type.rs");
+    assert!(!files.contains(&"crates/tally/src/config.rs".to_string()));
+    assert_eq!(unsure, ["crates/tally/src/config.rs"]);
+    assert!(kiosk("holding_type.rs").1.is_empty());
     let root = fixture("rust-name-proof");
     let file = "crates/tally/src/config.rs";
     let plan = report(&root, &["tests", "impact", file]);

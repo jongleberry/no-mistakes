@@ -116,7 +116,7 @@ fn declared_across(facts: &LangFactMap, file: &LangFileFacts, name: &str) -> boo
         .any(|other| other.package != file.package && other.declarations.iter().any(|d| d == name))
 }
 
-/// `other` re-exports `name` via `pub use` and does not declare it itself.
+/// `file` re-exports `name` via `pub use` and does not declare it itself.
 fn reexports_only(file: &LangFileFacts, name: &str) -> bool {
     let mut seen = false;
     for (item, kind) in file.declarations.iter().zip(&file.declaration_kinds) {
@@ -178,9 +178,17 @@ fn undecided<'a>(
     }
     // Only a member of an `impl` can be called on a value or through a type.
     let is_member = members.is_some_and(|members| members.has_impl_member(reference));
-    // A type that this package declares is not the one in the other package.
+    // A type that this package declares is not the one in the other package,
+    // unless it only arrives through a re-export from an unlisted dependency.
+    let own_reexport = |owner: &str| {
+        reexports_only(file, owner)
+            && ((source.is_some_and(|m| m.has_dependency_name(owner))
+                && !declared_across(facts, file, owner))
+                || relayed(facts, file, owner))
+    };
     let foreign_owner = |owner: &str| {
-        !declares(facts, file, owner) && !declares_in(facts, file, &file.package, owner)
+        (!declares(facts, file, owner) || own_reexport(owner))
+            && (!declares_in(facts, file, &file.package, owner) || relayed(facts, file, owner))
     };
     is_member
         && (source.is_some_and(|members| members.method_calls.contains(reference))

@@ -107,21 +107,21 @@ fn record<'a>(
     if dependencies.is_empty() {
         return;
     }
+    let first = if import {
+        raw.len().saturating_sub(1)
+    } else {
+        1
+    };
     if expanded
         .first()
         .is_some_and(|first| dependencies.contains(*first))
     {
-        let first = if import {
-            raw.len().saturating_sub(1)
-        } else {
-            1
-        };
         for &name in raw.iter().skip(first.max(1)) {
             members.dependency_names.push(name.to_owned());
         }
     } else if raw.len() > 1 {
-        if let Some(&last) = raw.last() {
-            members.local_names.push(last.to_owned());
+        for &name in raw.iter().skip(first.max(1)) {
+            members.local_names.push(name.to_owned());
         }
     }
 }

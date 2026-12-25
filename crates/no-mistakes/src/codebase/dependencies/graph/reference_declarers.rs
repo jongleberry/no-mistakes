@@ -8,7 +8,7 @@ struct Declarer<'a> {
 }
 
 /// Every file in the order of the facts, and the ones that declare each name.
-/// The emitter and the passes for undecided names all read this index.
+/// The emitter and `links_beyond_modules` read this index.
 struct Declarers<'a> {
     files: Vec<Declarer<'a>>,
     names: crate::fx::FxHashMap<&'a str, Vec<usize>>,

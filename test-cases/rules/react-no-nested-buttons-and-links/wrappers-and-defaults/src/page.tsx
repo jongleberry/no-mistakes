@@ -6,6 +6,7 @@ import {
   MemberWrapperButton,
   ParagraphButton,
   TextWrapperButton,
+  WrappedSpreadButton,
 } from "./components";
 
 export function Page() {
@@ -23,6 +24,8 @@ export function Page() {
       <DestructuredDefaultButton />
       <DefaultControlButton>Ok</DefaultControlButton>
       <DefaultExprButton>Ok</DefaultExprButton>
+      <WrappedSpreadButton><a href="/s">s</a></WrappedSpreadButton>
+      <WrappedSpreadButton>Save</WrappedSpreadButton>
     </div>
   );
 }

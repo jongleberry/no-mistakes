@@ -1,98 +1,99 @@
-//! Tail matching for unresolved loads and indirect alias/namespace routes.
+//! Indirect alias and namespace routes for unresolved imports and escapes.
 
 use super::escaped::Found;
 use super::unresolved::Resolve;
 use super::{Key, Link};
-use crate::codebase::rules::nested_controls::extract::{Export, Loaded};
-use crate::codebase::ts_source::{relative_slash_path, TS_JS_EXTENSIONS};
+use crate::codebase::rules::nested_controls::extract::Export;
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
-/// Characters that only mark an alias, as in `@components`, `~ui` or `#lib`.
-const ALIAS_MARKS: &[char] = &['@', '~', '#', '$', '^'];
-
 impl Link<'_> {
-    pub(super) fn collect_loaded_escape(
-        &self,
-        path: &Path,
-        loaded: &Loaded,
-        found: &mut Found,
-        unresolved_names: &mut FxHashSet<String>,
-    ) {
-        match self.resolve_status(path, &loaded.specifier) {
-            Resolve::File(module) => self.module(&module, found, unresolved_names),
-            Resolve::Unresolved => {
-                for candidate in self.tail_matches(path, &loaded.specifier) {
-                    self.module(&candidate, found, unresolved_names);
-                }
-                if loaded.names.is_empty() {
-                    unresolved_names.insert("default".to_owned());
-                } else {
-                    unresolved_names.extend(loaded.names.iter().cloned());
-                }
-            }
-            Resolve::External => {}
-        }
-    }
 
-    /// Record candidate modules when an escaped barrel re-exports an unresolved target.
-    pub(super) fn escape_unresolved_specifier(
+    /// Follow an imported value or whole namespace, escaping unresolved `*` loads.
+    pub(super) fn import_value(
         &self,
         path: &Path,
         specifier: &str,
+        name: &str,
         found: &mut Found,
         unresolved_names: &mut FxHashSet<String>,
     ) {
-        for candidate in self.tail_matches(path, specifier) {
-            self.module(&candidate, found, unresolved_names);
+        match self.resolve_status(path, specifier) {
+            Resolve::File(module) => {
+                if !found.values.insert((module.clone(), name.to_owned())) {
+                    return;
+                }
+                found.add(self.exported(module.clone(), name));
+                if name == "*" {
+                    self.module(&module, found, unresolved_names);
+                } else if let Some(ns_mod) =
+                    self.namespace(&module, name, &mut FxHashSet::default())
+                {
+                    self.module(&ns_mod, found, unresolved_names);
+                } else if let Some((decl_file, spec)) =
+                    self.unresolved_namespace(&module, name, &mut FxHashSet::default())
+                {
+                    self.escape_unresolved_specifier(&decl_file, &spec, found, unresolved_names);
+                }
+            }
+            Resolve::Unresolved if name == "*" => {
+                if found
+                    .values
+                    .insert((path.to_path_buf(), format!("*{specifier}")))
+                {
+                    self.escape_unresolved_specifier(path, specifier, found, unresolved_names);
+                }
+            }
+            Resolve::Unresolved | Resolve::External => {}
         }
     }
 
-    /// Modules other than `from` sharing the most trailing path segments with `specifier`.
-    fn tail_matches(&self, from: &Path, specifier: &str) -> Vec<PathBuf> {
-        let Some(root) = self.root else {
-            return Vec::new();
-        };
-        let mut segments = specifier.split('/').rev().filter(|part| !part.is_empty());
-        let last = without_source_extension(segments.next().unwrap_or_default());
-        let bare = last.trim_start_matches(ALIAS_MARKS);
-        let parents: Vec<&str> = segments.collect();
-        let mut best = None;
-        let mut matches = Vec::new();
-        for candidate in self.facts.ts.keys() {
-            if candidate == from || self.file(candidate).is_none() {
-                continue;
-            }
-            let rel = relative_slash_path(root, candidate);
-            let mut file_segments = rel.rsplit('/');
-            let stem = without_source_extension(file_segments.next().unwrap_or_default());
-            let file_parents: Vec<&str> = file_segments.collect();
-            let dir = (stem == "index")
-                .then(|| file_parents.split_first())
-                .flatten();
-            let stem_match = stem == last || stem == bare;
-            let dir_match = dir.is_some_and(|(d, _)| *d == last || *d == bare);
-            let score = if dir_match {
-                dir.map(|(_, rest)| shared_parents(rest, &parents))
-            } else if stem_match {
-                Some(shared_parents(&file_parents, &parents))
-            } else {
-                None
-            };
-            let Some(score) = score else {
-                continue;
-            };
-            match best {
-                Some(prev) if score < prev => {}
-                Some(prev) if score == prev => matches.push(candidate.clone()),
-                _ => {
-                    best = Some(score);
-                    matches.clear();
-                    matches.push(candidate.clone());
-                }
-            }
+    /// Find an unresolved `export * as` or `import * as` behind a named namespace export.
+    pub(super) fn unresolved_namespace(
+        &self,
+        file: &Path,
+        name: &str,
+        seen: &mut FxHashSet<Key>,
+    ) -> Option<(PathBuf, String)> {
+        if !seen.insert((file.to_path_buf(), format!("?*{name}"))) {
+            return None;
         }
-        matches
+        let facts = self.file(file)?;
+        match facts.exports.get(name) {
+            Some(Export::Namespace(specifier)) => {
+                matches!(self.resolve_status(file, specifier), Resolve::Unresolved)
+                    .then(|| (file.to_path_buf(), specifier.clone()))
+            }
+            Some(Export::From(specifier, imported)) => {
+                self.follow_unresolved_namespace(file, specifier, imported, seen)
+            }
+            Some(Export::Local(local)) => {
+                let (specifier, imported) = self.local_import(file, local, seen)?;
+                self.follow_unresolved_namespace(file, specifier, imported, seen)
+            }
+            None => facts
+                .stars
+                .iter()
+                .find_map(|specifier| self.follow_unresolved_namespace(file, specifier, name, seen)),
+        }
+    }
+
+    fn follow_unresolved_namespace(
+        &self,
+        file: &Path,
+        specifier: &str,
+        imported: &str,
+        seen: &mut FxHashSet<Key>,
+    ) -> Option<(PathBuf, String)> {
+        match self.resolve_status(file, specifier) {
+            Resolve::Unresolved => {
+                (imported == "*").then(|| (file.to_path_buf(), specifier.to_owned()))
+            }
+            Resolve::File(module) if imported != "*" => {
+                self.unresolved_namespace(&module, imported, seen)
+            }
+            Resolve::File(_) | Resolve::External => None,
+        }
     }
 
     pub(super) fn local_import<'b>(
@@ -166,22 +167,5 @@ impl Link<'_> {
                 self.resolve_member_step(file, specifier, Some(namespace), member, seen)
             }),
         }
-    }
-}
-
-fn shared_parents(file_parents: &[&str], specifier_parents: &[&str]) -> usize {
-    file_parents
-        .iter()
-        .zip(specifier_parents)
-        .take_while(|(directory, part)| {
-            *directory == *part || **directory == part.trim_start_matches(ALIAS_MARKS)
-        })
-        .count()
-}
-
-fn without_source_extension(name: &str) -> &str {
-    match name.rsplit_once('.') {
-        Some((stem, extension)) if TS_JS_EXTENSIONS.contains(&extension) => stem,
-        _ => name,
     }
 }

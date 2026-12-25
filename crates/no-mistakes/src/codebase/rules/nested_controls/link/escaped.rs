@@ -5,7 +5,7 @@ use super::{Key, Link};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::DepGraph;
-use crate::codebase::rules::nested_controls::extract::{Export, FileControls, Target};
+use crate::codebase::rules::nested_controls::extract::{FileControls, Target};
 use crate::fx::FxHashSet;
 use std::cell::{OnceCell, RefCell};
 use std::path::{Path, PathBuf};
@@ -16,7 +16,7 @@ pub(super) struct Found {
     pending: Vec<Key>,
     modules: FxHashSet<PathBuf>,
     /// `(module, name)` already followed: many files hand on the same export.
-    values: FxHashSet<Key>,
+    pub(super) values: FxHashSet<Key>,
 }
 
 impl Found {
@@ -50,6 +50,7 @@ impl<'a> Link<'a> {
             workspace,
             selected,
             escaped: OnceCell::new(),
+            tails: OnceCell::new(),
             exported: RefCell::default(),
         }
     }
@@ -135,22 +136,21 @@ impl<'a> Link<'a> {
         found: &mut Found,
         unresolved_names: &mut FxHashSet<String>,
     ) {
-        let Target::Import(specifier, name) = target else {
-            found.add(self.target(path, target));
-            return;
-        };
-        let Some(module) = self.resolve(path, specifier) else {
-            return;
-        };
-        if !found.values.insert((module.clone(), name.clone())) {
-            return;
-        }
-        found.add(self.target(path, target));
-        // The value may be a whole namespace.
-        if name == "*" {
-            self.module(&module, found, unresolved_names);
-        } else if let Some(module) = self.namespace(&module, name, &mut FxHashSet::default()) {
-            self.module(&module, found, unresolved_names);
+        match target {
+            Target::Import(specifier, name) => {
+                self.import_value(path, specifier, name, found, unresolved_names);
+            }
+            Target::Local(local) => {
+                let resolved = self.target(path, target);
+                if resolved.is_some() {
+                    found.add(resolved);
+                } else if let Some((specifier, imported)) =
+                    self.local_import(path, local, &mut FxHashSet::default())
+                {
+                    self.import_value(path, specifier, imported, found, unresolved_names);
+                }
+            }
+            Target::Member(..) => found.add(self.target(path, target)),
         }
     }
 
@@ -167,7 +167,7 @@ impl<'a> Link<'a> {
         let Some(facts) = self.file(file) else {
             return;
         };
-        for (name, export) in &facts.exports {
+        for name in facts.exports.keys() {
             let resolved = self.export(file, name, &mut FxHashSet::default());
             if resolved.is_some() {
                 found.add(resolved);
@@ -175,10 +175,10 @@ impl<'a> Link<'a> {
                 self.barrel_unresolved(file, name, &mut FxHashSet::default())
             {
                 unresolved_names.insert(unresolved);
-            } else if let Export::Namespace(specifier) = export {
-                if matches!(self.resolve_status(file, specifier), Resolve::Unresolved) {
-                    self.escape_unresolved_specifier(file, specifier, found, unresolved_names);
-                }
+            } else if let Some((decl_file, specifier)) =
+                self.unresolved_namespace(file, name, &mut FxHashSet::default())
+            {
+                self.escape_unresolved_specifier(&decl_file, &specifier, found, unresolved_names);
             }
             if let Some(module) = self.namespace(file, name, &mut FxHashSet::default()) {
                 self.module(&module, found, unresolved_names);

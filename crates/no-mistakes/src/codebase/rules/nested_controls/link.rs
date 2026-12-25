@@ -3,6 +3,7 @@
 mod escaped;
 mod slot;
 mod tail;
+mod tail_index;
 mod unresolved;
 
 pub(super) use slot::Slot;
@@ -30,7 +31,8 @@ pub(super) struct Link<'a> {
     workspace: Option<Arc<IndexedWorkspaceMap>>,
     selected: Option<FxHashSet<PathBuf>>,
     escaped: OnceCell<FxHashSet<Key>>,
-    /// What each `(module, export)` means: barrel files are walked once.
+    tails: OnceCell<tail_index::TailIndex>,
+    /// What each `(module, export)` means, cached for lookups through `exported`.
     exported: RefCell<FxHashMap<Key, Option<Key>>>,
 }
 
@@ -158,11 +160,8 @@ impl<'a> Link<'a> {
         let facts = self.file(file)?;
         let (specifier, imported) = match facts.exports.get(name) {
             Some(Export::Namespace(specifier)) => return self.resolve(file, specifier),
-            Some(Export::From(specifier, imported)) => (specifier, imported),
-            Some(Export::Local(local)) => {
-                let (specifier, imported) = facts.imports.get(local)?;
-                (specifier, imported)
-            }
+            Some(Export::From(specifier, imported)) => (specifier.as_str(), imported.as_str()),
+            Some(Export::Local(local)) => self.local_import(file, local, seen)?,
             None => {
                 return facts.stars.iter().find_map(|specifier| {
                     self.namespace(&self.resolve(file, specifier)?, name, seen)

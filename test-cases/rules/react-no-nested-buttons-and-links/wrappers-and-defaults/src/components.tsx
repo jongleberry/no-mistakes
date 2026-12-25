@@ -42,3 +42,17 @@ export function DefaultControlButton({
 export function DefaultExprButton({ children = fallback }: { children?: ReactNode }) {
   return <button type="button">{children}</button>;
 }
+
+function Label({ children }: { children?: ReactNode }) {
+  return <span>{children}</span>;
+}
+
+export function WrappedSpreadButton(props: { children?: ReactNode }) {
+  return (
+    <button type="button">
+      <Text>
+        <Label {...props} />
+      </Text>
+    </button>
+  );
+}

@@ -36,7 +36,7 @@ struct Collector<'s, 'p, 'a> {
     owner: Option<Owner<'p, 'a>>,
     /// Where a reference is part of a form that is followed.
     followed: FxHashSet<u32>,
-    /// `import()` / `require()` spans already recorded with picked names.
+    /// `import()` / `require()` spans already recorded, with or without picked names.
     loaded_spans: FxHashSet<u32>,
     /// Inside an unsupported wrapper that itself sits inside a button or link.
     wrapped_in_control: bool,

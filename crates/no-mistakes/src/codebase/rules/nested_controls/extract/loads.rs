@@ -1,6 +1,7 @@
 //! Named and bare loads through `import()` and `require()`.
 
 use super::facts::Loaded;
+use super::props::{Kind, UnanalyzableReason};
 use super::Collector;
 use crate::ast::{js_literal, property_key_name};
 use oxc_ast::ast::{
@@ -14,39 +15,38 @@ impl Collector<'_, '_, '_> {
         if !self.loaded_spans.insert(span_start) {
             return;
         }
-        if let Some(specifier) = import_specifier(source) {
-            self.facts.loaded.push(Loaded {
+        match import_specifier(source) {
+            Some(specifier) => self.facts.loaded.push(Loaded {
                 specifier,
                 names: Vec::new(),
-            });
+            }),
+            None => self.matches.push((
+                span_start,
+                Kind::Unanalyzable(UnanalyzableReason::DynamicLoad),
+            )),
         }
     }
 
-    /// `const { A, B: C } = require("spec")`
+    /// `const { A, B: C } = require("spec")` or `await import("spec")`
     pub(super) fn record_require_declarator(&mut self, declarator: &VariableDeclarator<'_>) {
         let Some(init) = declarator.init.as_ref().map(Expression::get_inner_expression) else {
             return;
         };
-        let Expression::CallExpression(call) = init else {
+        let Some((span_start, specifier)) = load_call_specifier(init) else {
             return;
         };
-        let Some(specifier) = require_specifier(call) else {
-            return;
-        };
-        self.loaded_spans.insert(call.span.start);
+        self.loaded_spans.insert(span_start);
         let names = pattern_keys(&declarator.id);
         self.facts.loaded.push(Loaded { specifier, names });
     }
 
-    /// `require("spec").Button`
+    /// `require("spec").Button` or `(await import("spec")).Button`
     pub(super) fn record_require_member(&mut self, member: &StaticMemberExpression<'_>) -> bool {
-        let Expression::CallExpression(call) = member.object.get_inner_expression() else {
+        let Some((span_start, specifier)) = load_call_specifier(member.object.get_inner_expression())
+        else {
             return false;
         };
-        let Some(specifier) = require_specifier(call) else {
-            return false;
-        };
-        self.loaded_spans.insert(call.span.start);
+        self.loaded_spans.insert(span_start);
         self.facts.loaded.push(Loaded {
             specifier,
             names: vec![member.property.name.to_string()],
@@ -86,9 +86,30 @@ pub(super) fn require_specifier(call: &CallExpression<'_>) -> Option<String> {
     import_specifier(call.arguments.first()?.as_expression()?)
 }
 
+fn load_call_specifier(expr: &Expression<'_>) -> Option<(u32, String)> {
+    match expr.get_inner_expression() {
+        Expression::CallExpression(call) => {
+            require_specifier(call).map(|spec| (call.span.start, spec))
+        }
+        Expression::AwaitExpression(awaited) => {
+            let Expression::ImportExpression(import) = awaited.argument.get_inner_expression()
+            else {
+                return None;
+            };
+            import_specifier(&import.source).map(|spec| (import.span.start, spec))
+        }
+        _ => None,
+    }
+}
+
 fn import_specifier(source: &Expression<'_>) -> Option<String> {
     match source.get_inner_expression() {
         Expression::StringLiteral(source) => Some(js_literal(source).into_owned()),
+        Expression::TemplateLiteral(template) if template.expressions.is_empty() => template
+            .quasis
+            .first()
+            .and_then(|quasi| quasi.value.cooked)
+            .map(|cooked| cooked.display().to_string()),
         _ => None,
     }
 }

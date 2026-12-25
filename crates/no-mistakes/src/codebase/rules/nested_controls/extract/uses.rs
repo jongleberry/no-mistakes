@@ -89,6 +89,10 @@ impl Collector<'_, '_, '_> {
             .as_ref()
             .is_some_and(|owner| owner.own.carries_children(&spread.argument, self.scoping));
         if let (true, Ancestor::Deferred(index)) = (forwarded, outer) {
+            if self.wrapped_in_control {
+                self.mark_wrapped_children(offset);
+                return;
+            }
             let target = self.facts.uses[index].target.clone();
             if let Some(owner) = &self.owner {
                 let component = self.facts.components.entry(owner.name.clone()).or_default();

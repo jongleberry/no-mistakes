@@ -8,17 +8,46 @@ import { UnresolvedStaticButton } from "@unresolved/static-button";
 import { UnresolvedAliasButton } from "@unresolved/alias-button";
 import { WrappedAlias } from "./unresolved/alias-barrel";
 import { UnresolvedUI } from "./unresolved/ns-barrel";
+import { ReexportedUI } from "./unresolved/reexported-ns-barrel";
+import * as WholePropButtons from "@unresolved/whole-prop-button";
+import * as WholeIndexButtons from "@unresolved/whole-index-button";
+import * as NestedUI from "@unresolved/nested-ns-button";
 import { ExternalTwin } from "some-external-pkg";
+
+function Mdx(_props: { components: unknown }) {
+  return null;
+}
 
 const ResolvedDynamic = dynamic(() => import("@resolved/dynamic-button"));
 const UnresolvedDynamic = dynamic(() => import("@unresolved/dynamic-button"));
+const UnresolvedTemplateDynamic = dynamic(() => import(`@unresolved/template-button`));
+const IndexedDirDynamic = dynamic(() => import("@unresolved/indexed-dir"));
 const UnresolvedLazyNamed = lazy(() =>
   import("@unresolved/dynamic-named").then((m) => ({ default: m.UnresolvedDynamicNamed })),
 );
 const { ResolvedRequireButton } = require("@resolved/require-button");
 const { UnresolvedRequireButton } = require("@unresolved/require-button");
+const { UnresolvedTemplateRequireButton } = require(`@unresolved/template-require-button`);
 const LocalResolvedAlias = memo(ResolvedAliasButton);
 const LocalUnresolvedAlias = memo(UnresolvedAliasButton);
+
+export async function loadAwait() {
+  const { ResolvedAwaitButton } = await import("@resolved/await-button");
+  const { UnresolvedAwaitButton } = await import("@ui-kit");
+  return { ResolvedAwaitButton, UnresolvedAwaitButton };
+}
+
+export async function loadDynamicTemplate(kind: string) {
+  return import(`./buttons/${kind}`);
+}
+
+export function loadDynamicRequire(spec: string) {
+  return require(spec);
+}
+
+export function pickWholeIndex(kind: keyof typeof WholeIndexButtons) {
+  return WholeIndexButtons[kind];
+}
 
 export function Page() {
   return (
@@ -37,6 +66,12 @@ export function Page() {
       <LocalUnresolvedAlias><a href="/e">e</a></LocalUnresolvedAlias>
       <WrappedAlias><a href="/f">f</a></WrappedAlias>
       <UnresolvedUI.UnresolvedNsButton><a href="/g">g</a></UnresolvedUI.UnresolvedNsButton>
+      <Mdx components={WholePropButtons} />
+      <Mdx components={ReexportedUI} />
+      <NestedUI.Forms.NestedNsButton><a href="/nested-ns">nested</a></NestedUI.Forms.NestedNsButton>
+      <UnresolvedTemplateDynamic>Save</UnresolvedTemplateDynamic>
+      <UnresolvedTemplateRequireButton>Save</UnresolvedTemplateRequireButton>
+      <IndexedDirDynamic>Save</IndexedDirDynamic>
       <ExternalTwin><a href="/ext">ext</a></ExternalTwin>
     </div>
   );

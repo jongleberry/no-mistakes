@@ -44,6 +44,10 @@ passed silently:
 - Any component, member tag, or native wrapper element outside `a`, `button`,
   `div`, `em`, `span`, and `strong` (other than `svg` and `math`) inside a
   tracked button or link (such as `<a href="/items"><Icon /></a>`).
+- A dynamic `import()` or `require()` call with a non-literal specifier (such as
+  a variable or a template literal with substitutions), which cannot be followed
+  to check shared components. A template literal without substitutions is read
+  as its literal specifier.
 
 ## Shared components
 

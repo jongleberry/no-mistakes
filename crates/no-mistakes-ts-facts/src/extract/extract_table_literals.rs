@@ -44,8 +44,8 @@ impl ImportCollector {
     }
 }
 
-/// Write the literal members of `object` into `value`, nested tables included.
-/// False when there is none.
+/// Write the literal and `new` members of `object` into `value`, nested tables
+/// included. False when there is none.
 fn mark_literals(object: &ObjectExpression<'_>, value: &mut ValueExpression) -> bool {
     let mut marked = false;
     for property in &object.properties {
@@ -83,6 +83,8 @@ fn mark_field(
         return false;
     };
     let literal = match member {
+        // `new X()` is recorded among the calls of the file.
+        Expression::NewExpression(new) => ValueExpression::Call(new.span.start, new.span.end),
         Expression::ObjectExpression(nested) => {
             let mut value = value.clone();
             if !mark_literals(nested, &mut value) {

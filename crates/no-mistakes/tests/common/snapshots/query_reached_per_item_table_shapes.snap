@@ -12,6 +12,110 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/made.ts",
+          "import": "appRoutes[kind]",
+          "line": 68,
+          "message": "per-item call is unanalyzable: for-of `appRoutes[kind]` picks its function at run time, and one of its choices reaches `store` via appRoutes/item → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "appRoutes[kind](id); // reported"
+        },
+        {
+          "file": "src/made.ts",
+          "import": "givenName[kind]",
+          "line": 62,
+          "message": "per-item call is unanalyzable: for-of `givenName[kind]` picks its function at run time, and one of its choices reaches `store` via read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "givenName[kind](id); // reported"
+        },
+        {
+          "file": "src/made.ts",
+          "import": "givenNested[kind]",
+          "line": 63,
+          "message": "per-item call is unanalyzable: for-of `givenNested[kind]` picks its function at run time, and one of its choices reaches `store` via read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "givenNested[kind](id); // reported"
+        },
+        {
+          "file": "src/made.ts",
+          "import": "given[kind]",
+          "line": 61,
+          "message": "per-item call is unanalyzable: for-of `given[kind]` picks its function at run time, and one of its choices reaches `store` via given/item → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "given[kind](id); // reported"
+        },
+        {
+          "file": "src/made.ts",
+          "import": "missing[kind]",
+          "line": 70,
+          "message": "per-item call is unanalyzable: for-of `missing[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "missing[kind](id); // reported"
+        },
+        {
+          "file": "src/made.ts",
+          "import": "mixed[kind][kind]",
+          "line": 66,
+          "message": "per-item call is unanalyzable: for-of `mixed[kind][kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "mixed[kind][kind](id); // reported"
+        },
+        {
+          "file": "src/made.ts",
+          "import": "named[kind]",
+          "line": 60,
+          "message": "per-item call is unanalyzable: for-of `named[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "named[kind](id); // reported"
+        },
+        {
+          "file": "src/made.ts",
+          "import": "ownClass[kind]",
+          "line": 59,
+          "message": "per-item call is unanalyzable: for-of `ownClass[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "ownClass[kind](id); // reported"
+        },
+        {
+          "file": "src/made.ts",
+          "import": "own[kind]",
+          "line": 58,
+          "message": "per-item call is unanalyzable: for-of `own[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "own[kind](id); // reported"
+        },
+        {
+          "file": "src/made.ts",
+          "import": "parameter[kind]",
+          "line": 69,
+          "message": "per-item call is unanalyzable: for-of `parameter[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "parameter[kind](id); // reported"
+        },
+        {
+          "file": "src/made.ts",
+          "import": "patchedApp[kind]",
+          "line": 64,
+          "message": "per-item call is unanalyzable: for-of `patchedApp[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "patchedApp[kind](id); // reported"
+        },
+        {
+          "file": "src/made.ts",
+          "import": "replaced[kind]",
+          "line": 65,
+          "message": "per-item call is unanalyzable: for-of `replaced[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "replaced[kind](id); // reported"
+        },
+        {
+          "file": "src/made.ts",
+          "import": "sharedApp[kind]",
+          "line": 67,
+          "message": "per-item call is unanalyzable: for-of `sharedApp[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "sharedApp[kind](id); // reported"
+        },
+        {
           "file": "src/shapes.ts",
           "import": "all[kind]",
           "line": 123,

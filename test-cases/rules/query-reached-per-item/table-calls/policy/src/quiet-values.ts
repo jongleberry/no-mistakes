@@ -1,8 +1,11 @@
 import { format } from "@example/text";
 import * as text from "@example/text";
+import createApp from "@example/server";
 import formats, { logger } from "./tables";
+import { requestLog } from "./request-log";
 
 type Row = { kind: "price" | "label"; value: string };
+type Route = { method: "get" | "post"; path: string; run: () => void };
 type Finder = { find(where: unknown): unknown; filter(where: unknown): unknown };
 
 const formatters = {
@@ -12,6 +15,7 @@ const formatters = {
   },
 };
 const named = { date: format, count: parseInt, log: console.log, pad: text.pad, none: null };
+const app = createApp();
 const filters = { active: { active: true }, closed: { active: false } };
 
 export function dataArgument(users: Finder, where: Record<string, object>, kind: string) {
@@ -65,4 +69,12 @@ export function namedMethod(rows: string[], level: "log" | "warn", tasks: (() =>
     tasks[0]();
     rows[Symbol.iterator]();
   }
+}
+
+export function packageRoutes(routes: Route[]) {
+  for (const route of routes) app[route.method](route.path, route.run);
+}
+
+export function packageLogger(rows: Row[], level: "info" | "warn") {
+  for (const row of rows) requestLog[level](row.value);
 }

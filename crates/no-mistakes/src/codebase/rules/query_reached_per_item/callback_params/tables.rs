@@ -13,7 +13,9 @@ use std::path::Path;
 
 mod bound;
 mod emit;
+mod foreign;
 mod judge;
+mod module;
 mod named;
 mod read;
 

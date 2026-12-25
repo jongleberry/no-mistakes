@@ -16,9 +16,10 @@ pub struct PerItemTableCalls {
     pub calls: Vec<PerItemTableCall>,
     /// Getters of `const` object literals: reading the key runs them.
     pub getters: Vec<CallableId>,
-    /// `const` tables that hold literals. The value flow reads a literal as
-    /// unknown; here it is a `Scalar`, so it is no possible function.
-    pub literal_tables: FxHashMap<(usize, String), ValueExpression>,
+    /// `const` values that the value flow reads as unknown. A literal member of
+    /// a table is a `Scalar` here, so it is no possible function, and `new X()`
+    /// is a `Call`.
+    pub known_values: FxHashMap<(usize, String), ValueExpression>,
 }
 
 #[derive(Default)]
@@ -60,14 +61,18 @@ impl ImportCollector {
                 continue;
             };
             let binding = (scope, name.to_string());
-            if let Some((expression, object)) = self.table_object(init) {
+            if let Expression::NewExpression(new) = crate::syntax_helpers::unwrap_ts_wrappers(init)
+            {
+                let made = ValueExpression::Call(new.span.start, new.span.end);
+                self.table_calls.facts.known_values.insert(binding, made);
+            } else if let Some((expression, object)) = self.table_object(init) {
                 self.table_calls
                     .facts
                     .getters
                     .extend(object_getters(object));
                 let mut value = self.callback_escape_value(expression);
                 if mark_literals(object, &mut value) {
-                    self.table_calls.facts.literal_tables.insert(binding, value);
+                    self.table_calls.facts.known_values.insert(binding, value);
                 }
             } else if let Some(keys) = self.literal_keys(init) {
                 self.table_calls.keys.insert(binding, keys);

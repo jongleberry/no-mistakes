@@ -88,7 +88,7 @@ fn query_reached_per_item_table_calls_exemptions_check_json_snapshot() {
     assert_eq!(places(&result["exempt"]["report"], "rules"), [(run, 31)]);
 }
 
-/// Each line that ends in `// reported` in the fixture, and no other line.
+/// Each line that ends in `// reported` in the fixtures, and no other line.
 #[test]
 fn query_reached_per_item_table_shapes_check_json_snapshot() {
     let dir = "query-reached-per-item/table-calls/shapes";
@@ -98,14 +98,29 @@ fn query_reached_per_item_table_shapes_check_json_snapshot() {
         &[],
         &[],
     );
-    let source = include_str!(
-        "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/shapes.ts"
-    );
-    let expected: Vec<_> = source
-        .lines()
-        .zip(1..)
-        .filter(|(line, _)| line.ends_with("// reported"))
-        .map(|(_, line)| ("src/shapes.ts".to_owned(), line))
+    let sources = [
+        (
+            "src/made.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/made.ts"
+            ),
+        ),
+        (
+            "src/shapes.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/shapes.ts"
+            ),
+        ),
+    ];
+    let expected: Vec<_> = sources
+        .iter()
+        .flat_map(|(file, source)| {
+            source
+                .lines()
+                .zip(1..)
+                .filter(|(line, _)| line.ends_with("// reported"))
+                .map(|(_, line)| ((*file).to_owned(), line))
+        })
         .collect();
     assert_eq!(places(&result["shapes"]["report"], "rules"), expected);
 }

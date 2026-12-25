@@ -1,11 +1,11 @@
 //! What a chosen value is when the call runs it.
 //!
-//! A choice that the code names is judged as a call by that name would be. Only
-//! a value with no name to follow is unread.
+//! A function that the code names is judged as a call by that name would be. A
+//! value that a call returns is unread, because it can run what the call received.
 use super::super::super::config::{exempt, sink};
 use super::super::super::NodeId;
 use super::super::{local_callable_node, usable_ts};
-use super::{named, read, Choices, TableScope};
+use super::{foreign, named, read, Choices, TableScope};
 use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use std::path::Path;
@@ -67,7 +67,7 @@ pub(super) fn judge_value(
                     judge_field(scope, member.origin, &member.key, &member.value, out);
                 }
             }
-            None => out.unread |= !named::is_foreign(scope, origin, table),
+            None => out.unread |= !foreign::judge_foreign(scope, origin, table, out),
         },
         ValueExpression::Default(left, right)
         | ValueExpression::Either(left, right)

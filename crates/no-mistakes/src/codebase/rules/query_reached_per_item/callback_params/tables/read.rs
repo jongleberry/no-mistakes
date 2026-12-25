@@ -1,12 +1,12 @@
 //! The members of a table, or `None` when some of them cannot be listed.
-use super::super::resolve_member::{has_receiver_mutation, resolve_exported_value};
-use super::super::{is_reassigned_local, usable_ts};
+use super::super::is_reassigned_local;
+use super::super::resolve_member::has_receiver_mutation;
 use super::bound::{bound_value, frozen_object, grows};
 use super::judge::Origin;
-use super::named::{import_of, imported_file};
+use super::module::imported;
+use super::named::import_of;
 use super::TableScope;
-use crate::codebase::dependencies::extract::{ImportedBindingKind, ValueExpression};
-use std::path::PathBuf;
+use crate::codebase::dependencies::extract::ValueExpression;
 
 /// The key of a member whose own key is computed.
 pub(super) const ANY_KEY: &str = "*";
@@ -34,9 +34,7 @@ pub(super) fn members<'a>(
                 return None;
             }
             let mut found = listed(origin, fields.iter());
-            for spread in spreads.iter() {
-                found.extend(members(scope, origin, spread)?);
-            }
+            found.extend(spread(scope, origin, spreads)?);
             found.extend(computed.iter().map(|value| Member {
                 origin,
                 key: ANY_KEY.to_string(),
@@ -79,21 +77,25 @@ pub(super) fn members<'a>(
             scope: binding,
             ..
         } => match import_of(origin, name, *binding) {
-            Some(import) => {
-                if has_receiver_mutation(origin.ts, name, Some(0)) {
-                    return None;
-                }
-                let file = imported_file(scope, origin.file, &import.specifier)?;
-                match import.kind {
-                    ImportedBindingKind::Named => exported(scope, origin, file, &import.imported),
-                    ImportedBindingKind::Default => exported(scope, origin, file, "default"),
-                    ImportedBindingKind::Namespace => namespace(scope, origin, file),
-                }
-            }
+            Some(_) if has_receiver_mutation(origin.ts, name, Some(0)) => None,
+            Some(import) => imported(scope, origin, import),
             None => local(scope, origin, name, (*binding)?),
         },
         _ => None,
     }
+}
+
+/// `{ ...first, ...second }`
+fn spread<'a>(
+    scope: &TableScope<'a>,
+    origin: Origin<'a>,
+    spreads: &[ValueExpression],
+) -> Option<Vec<Member<'a>>> {
+    let mut found = Vec::new();
+    for table in spreads {
+        found.extend(members(scope, origin, table)?);
+    }
+    Some(found)
 }
 
 fn listed<'a, 'v>(
@@ -109,82 +111,27 @@ fn listed<'a, 'v>(
         .collect()
 }
 
-fn local<'a>(
+pub(super) fn local<'a>(
     scope: &TableScope<'a>,
     origin: Origin<'a>,
     name: &str,
     binding: usize,
 ) -> Option<Vec<Member<'a>>> {
-    let changed_elsewhere = binding == 0
-        && scope
-            .index
-            .mutated_exported_objects
-            .contains(&(origin.file.to_path_buf(), name.to_string()));
-    if changed_elsewhere
-        || is_reassigned_local(origin.ts, name, binding)
-        || has_receiver_mutation(origin.ts, name, Some(binding))
-        || grows(origin, name, binding)
-    {
+    if is_changed(scope, origin, name, binding) || grows(origin, name, binding) {
         return None;
     }
     members(scope, origin, bound_value(origin, name, binding)?)
 }
 
-fn exported<'a>(
-    scope: &TableScope<'a>,
-    origin: Origin<'a>,
-    file: &'a std::path::Path,
-    export: &str,
-) -> Option<Vec<Member<'a>>> {
-    let (file, name) = resolve_exported_value(scope.graph, scope.facts, file, export, 0)?;
-    let origin = known_file(scope, origin, file)?;
-    local(scope, origin, &name, 0)
-}
-
-/// Every value export of a module of this repository.
-fn namespace<'a>(
-    scope: &TableScope<'a>,
-    origin: Origin<'a>,
-    file: &'a std::path::Path,
-) -> Option<Vec<Member<'a>>> {
-    let ts = usable_ts(scope.facts, file)?;
-    if !ts.star_reexport_specifiers.is_empty()
-        || ts
-            .exported_bindings
-            .iter()
-            .any(|export| export.specifier.is_some())
-    {
-        return None;
-    }
-    let origin = origin.in_file(scope, file)?;
-    Some(
-        ts.exported_bindings
-            .iter()
-            .filter(|export| {
-                // Types and classes are exports too, and neither is a call here.
-                import_of(origin, &export.local, Some(0)).is_some()
-                    || bound_value(origin, &export.local, 0).is_some()
-                    || ts
-                        .callable_bindings
-                        .iter()
-                        .any(|(scope, name, _)| *scope == 0 && *name == export.local)
-            })
-            .map(|export| Member {
-                origin,
-                key: export.exported.clone(),
-                value: ValueExpression::Named {
-                    name: export.local.clone(),
-                    scope: Some(0),
-                    offset: 0,
-                    context: None,
-                },
-            })
-            .collect(),
-    )
-}
-
-/// The index's own path for `file`, which outlives this lookup.
-fn known_file<'a>(scope: &TableScope<'a>, origin: Origin<'a>, file: PathBuf) -> Option<Origin<'a>> {
-    let (file, _) = scope.index.file_call_indices.get_key_value(&file)?;
-    origin.in_file(scope, file)
+/// Some code writes to the binding or to a member of its value.
+pub(super) fn is_changed(
+    scope: &TableScope<'_>,
+    origin: Origin<'_>,
+    name: &str,
+    binding: usize,
+) -> bool {
+    let exported = &scope.index.mutated_exported_objects;
+    (binding == 0 && exported.contains(&(origin.file.to_path_buf(), name.to_string())))
+        || is_reassigned_local(origin.ts, name, binding)
+        || has_receiver_mutation(origin.ts, name, Some(binding))
 }

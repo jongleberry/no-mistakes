@@ -741,8 +741,17 @@ member or the table cannot be read. It is never an ordinary finding.
 - The same holds for `const load = loaders[kind]`, `ids.map(loaders[kind])`,
   `loaders[kind]?.(id)`, a nested table, an array read by index, and every arm of
   `(loaders[kind] ?? read)(id)` or a conditional.
-- A table cannot be read when it is a parameter, a `this` field, built by a call
-  other than `Object.freeze` or `Object.seal`, or changed after its declaration.
+- A table cannot be read when it is a parameter, a `this` field, built by a
+  function of this repository, or changed after its declaration. The rule reads
+  the argument of `Object.freeze` and `Object.seal`.
+- A package's own object is no table: `app[route.method](path, run)` with
+  `const app = express()`, or `logger[level](text)` with `const logger = pino()`.
+  This covers an import, and what a call or `new` of an import returns to a
+  `const`, here or in another file of the repository. The call is still reported
+  when the package received a table with a function that reaches a sink,
+  `wrap({ item: read })`, or when an effect selector names the package's module.
+  It is also reported when code writes to a member of the object, even
+  `app.locals.title = "x"`, because the rule does not see what was written.
 - A table is quiet when all its members are known and none reaches a sink.
   Local functions, exports of a package, globals and plain data are all known.
 - Loops over a finite list, chunk loops and keyset pages are exempt here too.
@@ -758,8 +767,9 @@ These stay quiet although the function is not known:
 - `users.find(filters[kind])` when `users` has no array type or array literal and
   the table cannot be read, because `find` can be a repository method that takes
   data. The same holds for the other array methods, except `forEach` and `flatMap`.
-- A member of an imported package object, `client[method](id)`, when no effect
-  selector names that module.
+- A member of a package's own object, `client[method](id)`, when no effect
+  selector names that module. What the package received counts only as a table
+  that the rule can read: a callback alone, `app.get(path, run)`, does not.
 - A function that a table member receives as an argument, `loaders[kind](read)`.
 - A function that another file pushes to an imported array which already lists one.
 

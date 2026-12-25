@@ -120,52 +120,6 @@ pub(super) fn judge_import(
     }
 }
 
-/// A package's own object, from a module that no effect names. Its members are
-/// functions of the package, so they cannot be a configured sink.
-pub(super) fn is_foreign(
-    scope: &TableScope<'_>,
-    origin: Origin<'_>,
-    table: &ValueExpression,
-) -> bool {
-    match table {
-        ValueExpression::Named {
-            name,
-            scope: binding,
-            ..
-        } => match import_of(origin, name, *binding) {
-            Some(import) => {
-                imported_file(scope, origin.file, &import.specifier).is_none()
-                    && !names_module(scope, &import.specifier)
-            }
-            None => {
-                binding.is_none()
-                    && !matches!(
-                        name.as_str(),
-                        "this" | "globalThis" | "window" | "self" | "global"
-                    )
-            }
-        },
-        ValueExpression::Member(base, _) | ValueExpression::OpaqueMember(base) => {
-            is_foreign(scope, origin, base)
-        }
-        _ => false,
-    }
-}
-
-fn names_module(scope: &TableScope<'_>, specifier: &str) -> bool {
-    let effect = scope.effect;
-    effect
-        .targets
-        .iter()
-        .chain(&effect.returned_executors)
-        .chain(&effect.typed_executors)
-        .any(|target| target.module == specifier)
-        || effect
-            .returned_members
-            .iter()
-            .any(|member| member.module == specifier)
-}
-
 pub(super) fn import_of<'a>(
     origin: Origin<'a>,
     name: &str,
@@ -176,7 +130,7 @@ pub(super) fn import_of<'a>(
         .flatten()
 }
 
-fn exported_name(import: &ImportedBinding) -> Option<&str> {
+pub(super) fn exported_name(import: &ImportedBinding) -> Option<&str> {
     match import.kind {
         ImportedBindingKind::Named => Some(&import.imported),
         ImportedBindingKind::Default => Some("default"),

@@ -1,6 +1,6 @@
 //! What a name or a call stands for when a table is read.
 use super::judge::Origin;
-use crate::codebase::dependencies::extract::ValueExpression;
+use crate::codebase::dependencies::extract::{ValueCall, ValueExpression};
 
 /// The value of an unchanged `const`, with its callbacks when it holds any.
 pub(super) fn bound_value<'a>(
@@ -15,9 +15,9 @@ pub(super) fn bound_value<'a>(
             && bound.immutable
             && bound.invalidated_at.is_none()
     })?;
-    let literal = (binding, name.to_string());
-    if let Some(table) = origin.ts.table_calls.literal_tables.get(&literal) {
-        return Some(table);
+    let known = (binding, name.to_string());
+    if let Some(value) = origin.ts.table_calls.known_values.get(&known) {
+        return Some(value);
     }
     [
         &flow.callbacks.invocation_bindings,
@@ -28,13 +28,17 @@ pub(super) fn bound_value<'a>(
     .or(Some(&bound.value))
 }
 
+/// The call or `new` at one place of the file.
+pub(super) fn call_at(origin: Origin<'_>, start: u32, end: u32) -> Option<&ValueCall> {
+    let mut calls = origin.ts.value_flow.calls.iter();
+    calls
+        .find(|call| call.offset == start && call.end == end)
+        .map(AsRef::as_ref)
+}
+
 /// The argument of `Object.freeze` or `Object.seal`, which return it.
 pub(super) fn frozen_object(origin: Origin<'_>, start: u32, end: u32) -> Option<&ValueExpression> {
-    let flow = &origin.ts.value_flow;
-    let call = flow
-        .calls
-        .iter()
-        .find(|call| call.offset == start && call.end == end)?;
+    let call = call_at(origin, start, end)?;
     let ValueExpression::Member(object, method) = &call.callee else {
         return None;
     };
@@ -42,7 +46,8 @@ pub(super) fn frozen_object(origin: Origin<'_>, start: u32, end: u32) -> Option<
     if !global || !matches!(method.as_str(), "freeze" | "seal") {
         return None;
     }
-    flow.callbacks
+    let callbacks = &origin.ts.value_flow.callbacks;
+    callbacks
         .arguments
         .get(&(start, end, 0))
         .or_else(|| call.arguments.first())

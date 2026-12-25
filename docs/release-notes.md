@@ -1624,8 +1624,9 @@ stay as they were, so only a script that compares message text needs an update.
   YAML messages keep the location in front.
 
 Disable comments match by rule and line, and baseline rows with a current
-fingerprint do not depend on the message, so both keep working. `check` does not
-write a baseline while a file it needs does not parse.
+fingerprint do not depend on the message, so both keep working. A row from before
+fingerprints left out the message becomes stale when its advisory quotes a syntax
+error; `no-mistakes check --write-baseline` updates it.
 
 The saved examples show [config errors](../test-cases/check-output/option-errors),
 [a syntax error](../test-cases/check-output/syntax-errors) and

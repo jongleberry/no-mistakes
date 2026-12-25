@@ -204,7 +204,10 @@ fn collect_file_facts_retains_prepared_runner_config_parse_errors() {
     let facts = collect_file_facts(&root, &file, &plan, None)
         .expect("prepared runner config parse error is retained as facts");
 
-    assert!(facts.integration_runner_config.is_some());
+    let runner = facts.integration_runner_config.as_ref().unwrap();
+    let failure = runner.results[0].projects.as_ref().err().unwrap();
+    assert!(failure.message.contains("vitest.syntax-error.mts:"));
+    assert!(failure.message.contains(": syntax error: "));
     assert!(facts
         .parse_error
         .as_deref()

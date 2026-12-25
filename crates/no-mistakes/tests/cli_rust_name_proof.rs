@@ -94,6 +94,24 @@ fn an_unknown_name_is_reported_under_the_rust_relationship_filter() {
 }
 
 #[test]
+fn a_filter_that_drops_the_file_with_the_unknown_name_keeps_the_note() {
+    let root = fixture("rust-name-proof");
+    let test = "crates/kiosk/tests/factory.rs";
+    let source = "crates/kiosk/src/factory.rs";
+    let target = "crates/tally/src/config.rs";
+    for filter in [["--filter", target], ["--test", "cargo"]] {
+        let found = report(&root, &["dependencies", test, filter[0], filter[1]]);
+        assert!(!strings(&found["files"], "path").contains(&source.to_string()));
+        let noted = found["diagnostics"].as_array().unwrap().iter().any(|item| {
+            item["kind"] == "unplaced-rust-name"
+                && item["file"] == source
+                && item["candidates"][0] == target
+        });
+        assert!(noted, "{filter:?}: {found}");
+    }
+}
+
+#[test]
 fn a_child_module_is_reached_for_its_own_types_only() {
     let (files, unsure) = kiosk("wire.rs");
     assert_eq!(
@@ -149,6 +167,10 @@ fn a_name_through_a_crate_that_is_not_listed_is_reported_and_keeps_its_test() {
     for file in ["fetch.rs", "typed.rs", "full.rs"] {
         assert_eq!(kiosk(file).1, ["crates/tally/src/config.rs"], "{file}");
     }
+    // Re-exported by a module of this crate, and the same from one that
+    // declares the name itself.
+    assert_eq!(kiosk("relayed.rs").1, ["crates/tally/src/config.rs"]);
+    assert!(kiosk("holding.rs").1.is_empty());
     let root = fixture("rust-name-proof");
     let file = "crates/tally/src/config.rs";
     let plan = report(&root, &["tests", "impact", file]);
@@ -256,6 +278,22 @@ fn test_impact_and_symbol_queries_follow_an_unknown_name() {
     // Without the guessed link, the only route is through the crate root.
     let path = factory["reasons"][0]["path"].to_string();
     assert!(path.contains("crates/kiosk/src/factory.rs"), "{path}");
+    // The warning names both files from the root, not by this machine's path.
+    let test_plan = report(&root, &["tests", "plan", "vitest", "--changed-file", file]);
+    let root_text = root.to_str().unwrap();
+    let warnings = test_plan["warnings"].as_array().unwrap().iter();
+    for warning in test_plan["warnings"].as_array().unwrap() {
+        let text = warning["message"].as_str().unwrap();
+        assert!(!text.contains(root_text), "{warning}");
+    }
+    let warned = warnings
+        .filter(|warning| warning["file"] == "crates/kiosk/src/factory.rs")
+        .map(|warning| warning["message"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    let message = "`limit` may be the one that crates/tally/src/config.rs declares. What it is \
+                   written on does not lead to a file, so no dependency edge is drawn. This test \
+                   plan follows the link";
+    assert_eq!(warned, [message]);
     let used = report(&root, &["dead-exports", file]);
     let results = used["results"].as_array().unwrap();
     let limit = results.iter().find(|item| item["name"] == "limit").unwrap();

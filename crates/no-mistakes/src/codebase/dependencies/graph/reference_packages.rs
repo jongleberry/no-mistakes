@@ -1,6 +1,6 @@
 // Which packages a referenced name is judged by.
 /// How a referenced name can lead from one file to another.
-#[derive(PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum NameMatch {
     /// By module, and by a name found anywhere in the imports.
     Open,

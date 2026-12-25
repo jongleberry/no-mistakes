@@ -3,7 +3,7 @@ use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use syn::parse::{ParseStream, Parser};
 
 /// The names and paths inside a macro or an attribute.
-impl RefVisitor<'_> {
+impl RefVisitor<'_, '_> {
     pub(super) fn record_token_idents(&mut self, tokens: TokenStream, mut template: Option<usize>) {
         let trees: Vec<TokenTree> = tokens.into_iter().collect();
         let mut idx = 0;
@@ -11,12 +11,13 @@ impl RefVisitor<'_> {
             match &trees[idx] {
                 TokenTree::Ident(ident) => {
                     let after_dot = idx.checked_sub(1).and_then(|i| trees.get(i));
+                    self.record_ident(ident);
                     if matches!(after_dot, Some(TokenTree::Punct(dot)) if dot.as_char() == '.')
                         && is_called(&trees[idx + 1..])
+                        && !self.method_calls.contains(&self.path)
                     {
-                        self.method_calls.insert(ident.to_string());
+                        self.method_calls.insert(self.path.clone());
                     }
-                    self.record_ident(ident);
                     while idx + 3 < trees.len()
                         && is_colon(&trees[idx + 1])
                         && is_colon(&trees[idx + 2])
@@ -62,7 +63,12 @@ impl RefVisitor<'_> {
 fn is_called(rest: &[TokenTree]) -> bool {
     match rest.first() {
         Some(TokenTree::Group(group)) => group.delimiter() == Delimiter::Parenthesis,
-        Some(colon) if is_colon(colon) => {
+        Some(_)
+            if rest.len() >= 3
+                && is_colon(&rest[0])
+                && is_colon(&rest[1])
+                && matches!(&rest[2], TokenTree::Punct(p) if p.as_char() == '<') =>
+        {
             let rest: TokenStream = rest.iter().cloned().collect();
             turbofish_call.parse2(rest).unwrap_or(false)
         }

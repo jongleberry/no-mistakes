@@ -161,17 +161,20 @@ impl ExternalPaths {
         self.projection.is_some()
     }
 
-    /// `segments` once the file's `use` names are read.
-    pub(crate) fn expand(&self, segments: &[String]) -> Option<Vec<String>> {
-        let path = syntax::ScopedPath {
-            segments: segments.to_vec(),
-            absolute: false,
-            scope: Vec::new(),
-            block: None,
-            import: None,
-            macro_call: false,
-        };
-        Some(expand_external_binding(&path, &self.parsed()?.bindings).0)
+    /// Top-level `use` bindings, keeping the first binding for each name.
+    pub(crate) fn top_bindings(&self) -> Option<crate::fx::FxHashMap<&str, &[String]>> {
+        let mut map = crate::fx::fx_map();
+        for binding in &self.parsed()?.bindings {
+            if binding.path.block.is_none()
+                && binding.path.scope.is_empty()
+                && !binding.path.segments.is_empty()
+                && binding.path.segments[0] != binding.name
+            {
+                map.entry(binding.name.as_str())
+                    .or_insert(binding.path.segments.as_slice());
+            }
+        }
+        Some(map)
     }
 
     fn parsed(&self) -> Option<&syntax::Parsed> {

@@ -4,8 +4,7 @@ struct Written<'a> {
     facts: &'a LangFactMap,
     file: &'a LangFileFacts,
     reached: std::cell::OnceCell<Vec<(&'a str, &'a str)>>,
-    pins: std::cell::OnceCell<Vec<(&'a str, &'a str)>>,
-    names: std::cell::OnceCell<crate::fx::FxHashSet<&'a str>>,
+    pins: std::cell::OnceCell<Vec<(&'a str, &'a str, Option<&'a str>)>>,
     renamed: std::cell::OnceCell<Renamed<'a>>,
     source: std::cell::OnceCell<Option<&'a RustMembers>>,
 }
@@ -14,14 +13,6 @@ struct Written<'a> {
 /// writes it, and the file that renames it.
 type Renamed<'a> = crate::fx::FxHashMap<&'a str, Vec<(&'a str, &'a LangFileFacts)>>;
 
-/// A type with an `impl` of the name asked about, as this file may write it.
-struct Owner<'a> {
-    name: &'a str,
-    word: &'a str,
-    /// The file whose imports say which type the word is.
-    through: &'a LangFileFacts,
-}
-
 impl<'a> Written<'a> {
     fn new(facts: &'a LangFactMap, file: &'a LangFileFacts) -> Self {
         Self {
@@ -29,7 +20,6 @@ impl<'a> Written<'a> {
             file,
             reached: Default::default(),
             pins: Default::default(),
-            names: Default::default(),
             renamed: Default::default(),
             source: Default::default(),
         }
@@ -38,6 +28,17 @@ impl<'a> Written<'a> {
     fn source(&self) -> Option<&'a RustMembers> {
         let read = || self.facts.rust_members.get(&self.file.path);
         *self.source.get_or_init(read)
+    }
+
+    fn has_name(&self, name: &str) -> bool {
+        self.file
+            .references
+            .binary_search_by(|item| item.as_str().cmp(name))
+            .is_ok()
+    }
+
+    fn pins(&self) -> &[(&'a str, &'a str, Option<&'a str>)] {
+        self.pins.get_or_init(|| module_pins(self.facts, self.file))
     }
 
     /// A name in another package links only along what the file writes. Its own
@@ -53,17 +54,11 @@ impl<'a> Written<'a> {
             self.reached
                 .get_or_init(|| reached_modules(self.facts, self.file))
         };
-        let pins = || self.pins.get_or_init(|| module_pins(self.facts, self.file));
         let module = target.module.as_deref();
         module_reached(reached(), target)
             || (module.is_some_and(|module| imports.reaches(module, reference, false))
-                && !module_pinned_elsewhere(pins(), target))
+                && !module_pinned_elsewhere(self.pins(), target, module.and_then(reference_stem)))
             || self.impl_proven(target, members, reference)
-    }
-
-    fn names(&self) -> &crate::fx::FxHashSet<&'a str> {
-        self.names
-            .get_or_init(|| self.file.references.iter().map(String::as_str).collect())
     }
 
     fn renamed(&self) -> &Renamed<'a> {
@@ -72,15 +67,20 @@ impl<'a> Written<'a> {
             let imports = self.file.resolved_imports.iter();
             let imports = imports.chain(&self.file.named_imports);
             let read = imports.filter_map(|path| {
-                let through = self.facts.files.get(path)?;
-                Some((through, self.facts.rust_members.get(path)?))
+                let members = self.facts.rust_members.get(path)?;
+                if members.renames.is_empty() {
+                    return None;
+                }
+                Some((self.facts.files.get(path)?, members))
             });
             for (through, members) in read {
-                for (name, words) in &members.renames {
-                    let written = words.iter().map(String::as_str);
-                    let written = written.filter(|word| self.names().contains(word));
-                    let found = renamed.entry(name.as_str()).or_default();
-                    found.extend(written.map(|word| (word, through)));
+                for (name, word) in &members.renames {
+                    if self.has_name(word) {
+                        renamed
+                            .entry(name.as_str())
+                            .or_default()
+                            .push((word.as_str(), through));
+                    }
                 }
             }
             renamed
@@ -92,29 +92,14 @@ impl<'a> Written<'a> {
     fn named_owners<'m>(
         &'m self,
         members: Option<&'a RustMembers>,
-        reference: &str,
-    ) -> impl Iterator<Item = Owner<'a>> + 'm
+        reference: &'m str,
+    ) -> impl Iterator<Item = &'a str> + 'm
     where
         'a: 'm,
     {
-        let types = members.and_then(|members| members.impl_members.get(reference));
-        types.into_iter().flatten().flat_map(move |name| {
-            let name = name.as_str();
-            let here = self.names().contains(name).then(|| {
-                let source = self.source();
-                let renames = source.and_then(|members| members.renames.get(name));
-                let words = renames.into_iter().flatten().map(String::as_str);
-                std::iter::once(name)
-                    .chain(words)
-                    .map(move |word| (word, self.file))
-            });
-            let elsewhere = self.renamed().get(name).into_iter().flatten().copied();
-            let written = here.into_iter().flatten().chain(elsewhere);
-            written.map(move |(word, through)| Owner {
-                name,
-                word,
-                through,
-            })
+        let types = members.into_iter().flat_map(move |m| m.impl_owners(reference));
+        types.filter(move |&name| {
+            self.has_name(name) || self.renamed().get(name).is_some_and(|list| !list.is_empty())
         })
     }
 
@@ -128,21 +113,40 @@ impl<'a> Written<'a> {
     ) -> bool {
         let source = self.source();
         let called = source.is_some_and(|source| source.method_calls.contains(reference));
-        let after = source.and_then(|source| source.written_after.get(reference));
+        let has_after = source.is_some_and(|source| source.has_written_after(reference));
+        self.impl_proven_with(target, members, reference, called, has_after)
+    }
+
+    fn impl_proven_with(
+        &self,
+        target: &LangFileFacts,
+        members: Option<&'a RustMembers>,
+        reference: &str,
+        called: bool,
+        has_after: bool,
+    ) -> bool {
         // Most names are neither, and then the target need not be read.
-        if !called && after.is_none() {
+        if !called && !has_after {
             return false;
         }
+        let source = self.source();
         let imported = || {
             self.file.resolved_imports.contains(&target.path)
                 || self.file.named_imports.contains(&target.path)
         };
-        self.named_owners(members, reference).any(|owner| {
-            // A type that `target` declares itself is another one of that name,
-            // unless the file imports `target`.
-            (called || after.is_some_and(|words| words.contains(owner.word)))
-                && (!declares(self.facts, target, owner.name) || imported())
-                && declares_in(self.facts, owner.through, &target.package, owner.name)
+        let mut types = members.into_iter().flat_map(|m| m.impl_owners(reference));
+        types.any(|name| {
+            let here = self.has_name(name).then(|| {
+                let words = source.into_iter().flat_map(|m| m.renamed_to(name));
+                std::iter::once(name).chain(words).map(|word| (word, self.file))
+            });
+            let elsewhere = self.renamed().get(name).into_iter().flatten().copied();
+            let mut written = here.into_iter().flatten().chain(elsewhere);
+            written.any(|(word, through)| {
+                (called || source.is_some_and(|s| s.is_written_after(reference, word)))
+                    && (!declares(self.facts, target, name) || imported())
+                    && declares_in(self.facts, through, &target.package, name)
+            })
         })
     }
 }

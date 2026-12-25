@@ -1,31 +1,44 @@
-use crate::fx::FxHashSet;
-use std::collections::{BTreeMap, BTreeSet};
+use crate::fx::{FxHashMap, FxHashSet};
 use syn::{ExprPath, ItemType, Type};
 
 /// A file can write a type as another word: `Self`, a `type` alias, or `<T>::`.
 /// This reads such a path as `Type.member`, with the type itself.
 #[derive(Default)]
-pub(super) struct TypeWords {
-    /// The type of the `impl` being read.
-    self_type: Option<String>,
-    aliases: BTreeMap<String, String>,
-    written: BTreeSet<String>,
+pub(super) struct TypeWords<'ast> {
+    /// The type of the `impl` being read, formatted lazily when `Self` appears.
+    self_ty: Option<&'ast Type>,
+    self_dotted: Option<String>,
+    aliases: FxHashMap<String, String>,
+    written: FxHashSet<String>,
 }
 
-impl TypeWords {
+impl<'ast> TypeWords<'ast> {
     /// Start an `impl` of `ty`. Returns what `leave` puts back.
-    pub(super) fn enter(&mut self, ty: &Type) -> Option<String> {
-        std::mem::replace(&mut self.self_type, dotted(ty))
+    pub(super) fn enter(&mut self, ty: &'ast Type) -> (Option<&'ast Type>, Option<String>) {
+        (self.self_ty.replace(ty), self.self_dotted.take())
     }
 
-    pub(super) fn leave(&mut self, previous: Option<String>) {
-        self.self_type = previous;
+    pub(super) fn leave(&mut self, previous: (Option<&'ast Type>, Option<String>)) {
+        self.self_ty = previous.0;
+        self.self_dotted = previous.1;
+    }
+
+    fn resolve_self(&mut self) -> Option<&str> {
+        if self.self_dotted.is_none() {
+            self.self_dotted = dotted(self.self_ty?);
+        }
+        self.self_dotted.as_deref()
     }
 
     /// A dotted path as written, which may start with `Self`.
     pub(super) fn read(&mut self, path: &str) {
-        if let (Some(ty), Some(rest)) = (&self.self_type, path.strip_prefix("Self.")) {
-            self.written.insert(format!("{ty}.{rest}"));
+        if let Some(rest) = path.strip_prefix("Self.") {
+            if let Some(ty) = self.resolve_self() {
+                let expanded = format!("{ty}.{rest}");
+                if !self.written.contains(&expanded) {
+                    self.written.insert(expanded);
+                }
+            }
         }
     }
 
@@ -41,16 +54,22 @@ impl TypeWords {
             return;
         };
         let ty = match dotted(&qself.ty) {
-            Some(ty) if ty == "Self" => self.self_type.clone(),
+            Some(ty) if ty == "Self" => self.resolve_self().map(str::to_owned),
             ty => ty,
         };
         if let Some(ty) = ty {
-            self.written.insert(format!("{ty}.{}", member.ident));
+            let expanded = format!("{ty}.{}", member.ident);
+            if !self.written.contains(&expanded) {
+                self.written.insert(expanded);
+            }
         }
     }
 
     /// Every path read this way, with the aliases of the file followed.
-    pub(super) fn finish(mut self, paths: &FxHashSet<String>) -> BTreeSet<String> {
+    pub(super) fn finish(mut self, paths: &FxHashSet<String>) -> FxHashSet<String> {
+        if self.aliases.is_empty() {
+            return self.written;
+        }
         let all = paths.iter().chain(&self.written);
         let through: Vec<_> = all.filter_map(|path| self.unaliased(path)).collect();
         self.written.extend(through);

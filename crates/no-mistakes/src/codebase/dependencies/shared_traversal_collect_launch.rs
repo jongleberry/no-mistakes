@@ -11,13 +11,10 @@ fn report_graph(
     }
 }
 
-/// A report of dependents may leave out the file a launch starts and keep what
-/// it imports, so the launch still matters after the filters.
-fn reached_before_filters(direction: Direction, entries: &[graph::NodeEntry]) -> Vec<NodeId> {
-    match direction {
-        Direction::Deps => Vec::new(),
-        Direction::Dependents => entries.iter().map(|entry| entry.node.clone()).collect(),
-    }
+/// What the traversal reached. A filter can leave out the file a gap is about
+/// and keep the report it changes.
+fn reached_before_filters(entries: &[graph::NodeEntry]) -> Vec<NodeId> {
+    entries.iter().map(|entry| entry.node.clone()).collect()
 }
 
 /// The files of the answer, with the ones asked about.
@@ -41,7 +38,8 @@ fn graph_gap_diagnostics(
     shared: &SharedTraversalContext,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,
     direction: Direction,
-    answered: Vec<&Path>,
+    [roots, before]: [&[NodeId]; 2],
+    entries: &[graph::NodeEntry],
 ) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
     let wants = |kind| allowed.is_none_or(|kinds| kinds.contains(&kind));
     let (launches, names) = (wants(EdgeKind::ProcessSpawn), wants(EdgeKind::RustUse));
@@ -49,9 +47,16 @@ fn graph_gap_diagnostics(
     if launches || names {
         let graph = report_graph(args, shared, allowed)?;
         if launches {
+            // For dependencies, only what the report keeps starts a launch.
+            let reached = match direction {
+                Direction::Deps => &[],
+                Direction::Dependents => before,
+            };
+            let answered = answered_files([roots, reached], entries);
             diagnostics.extend(launch_diagnostics(&graph, direction, &answered));
         }
         if names {
+            let answered = answered_files([roots, before], &[]);
             diagnostics.extend(name_diagnostics(&graph, direction, &answered));
         }
     }
@@ -86,26 +91,33 @@ fn launch_diagnostics<'a>(
 }
 
 /// A Rust name that may join a file of this answer to another one.
-fn name_diagnostics<'a>(
-    graph: &'a graph::DepGraph,
+fn name_diagnostics(
+    graph: &graph::DepGraph,
     direction: Direction,
-    answered: &'a [&Path],
-) -> impl Iterator<Item = crate::codebase::ts_resolver::TsConfigDiagnostic> + 'a {
+    answered: &[&Path],
+) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
     use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
 
-    let names = graph.name_gaps().iter().filter(move |gap| {
+    let gaps = graph.name_gaps();
+    if gaps.is_empty() {
+        return Vec::new();
+    }
+    let answered: crate::fx::FxHashSet<&Path> = answered.iter().copied().collect();
+    let names = gaps.iter().filter(|gap| {
         let asked = match direction {
             Direction::Deps => &gap.source,
             Direction::Dependents => &gap.target,
         };
-        answered.contains(&asked.as_path())
+        answered.contains(asked.as_path())
     });
-    names.map(|gap| TsConfigDiagnostic {
-        kind: TsConfigDiagnosticKind::UnplacedRustName,
-        config: None,
-        file: Some(gap.source.clone()),
-        line: None,
-        detail: gap.detail(),
-        candidates: vec![gap.target.clone()],
-    })
+    names
+        .map(|gap| TsConfigDiagnostic {
+            kind: TsConfigDiagnosticKind::UnplacedRustName,
+            config: None,
+            file: Some(gap.source.clone()),
+            line: None,
+            detail: gap.detail(),
+            candidates: vec![gap.target.clone()],
+        })
+        .collect()
 }

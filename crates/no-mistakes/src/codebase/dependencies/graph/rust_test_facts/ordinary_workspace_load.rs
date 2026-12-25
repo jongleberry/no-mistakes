@@ -172,7 +172,7 @@ pub(super) fn local_dep_names(
     resolution: &super::WorkspaceResolution,
     dir: &std::path::Path,
     manifest: &toml::Value,
-) -> std::collections::BTreeSet<String> {
+) -> crate::fx::FxHashSet<String> {
     let sections = ["dependencies", "dev-dependencies", "build-dependencies"];
     let (aliases, _) = resolution.resolve_section_aliases(dir, manifest, &sections, |_| true);
     aliases.into_keys().collect()
@@ -188,7 +188,7 @@ pub(crate) struct OrdinaryPackage {
     pub(crate) dep_packages: Vec<PathBuf>,
     /// The names of its dependencies that are local packages, listed or not.
     /// A registry crate cannot lead to a file here.
-    pub(crate) local_deps: std::collections::BTreeSet<String>,
+    pub(crate) local_deps: crate::fx::FxHashSet<String>,
     /// The dependency closure, or `None` when it cannot be proven.
     pub(crate) reachable: Option<PathSet>,
 }

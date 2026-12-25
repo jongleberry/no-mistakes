@@ -108,8 +108,7 @@ fn parse_rust_file(
 ) -> Result<(LangFileFacts, ExternalPaths, RustMembers), Arc<std::io::Error>> {
     let source = sources.read_path(path)?;
     let loc = resolve_file_location(root, path, roots, packages, workspace);
-    let (package, package_root, src_root, module) =
-        (loc.package, loc.package_root, loc.src_root, loc.module);
+    let module = loc.module;
     sources.record_rust_parse();
     let syntax = syn::parse_file(&source);
     if let Err(error) = &syntax {
@@ -119,12 +118,13 @@ fn parse_rust_file(
         plan.project(path, syntax.as_ref());
     }
     let parsed_rs = syntax.ok();
-    let mut capture_lines = Default::default();
-    let mut members = RustMembers::default();
+    let (mut capture_lines, mut members, mut syn_paths) = Default::default();
+    let has_deps = loc.local_deps.is_some_and(|d| !d.is_empty());
     let (records, re_exports, references, path_modules) = if let Some(file) = parsed_rs.as_ref() {
-        let parsed = rust_syn::extract_rust_syn(file, module.as_deref());
+        let parsed = rust_syn::extract_rust_syn(file, module.as_deref(), has_deps);
         capture_lines = parsed.capture_lines;
         members = parsed.members;
+        syn_paths = (parsed.paths, parsed.type_paths);
         (
             parsed.declarations,
             parsed.re_exports,
@@ -143,38 +143,38 @@ fn parse_rust_file(
     let (declarations, declaration_lines, declaration_kinds) = unzip_declaration_records(records);
     let routes = parsed_rs
         .as_ref()
-        .map(http::extract_from_file)
-        .unwrap_or_default();
+        .map_or_else(Vec::new, http::extract_from_file);
     let route_handlers = super::http_evidence::route_pairs_from_facts(&routes);
     let http_call_facts = parsed_rs
         .as_ref()
-        .map(super::http_clients::extract_rust_facts_from_file)
-        .unwrap_or_default();
+        .map_or_else(Vec::new, super::http_clients::extract_rust_facts_from_file);
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
+    let src_root = loc.src_root.as_deref();
     let (imports, mods, external_paths) = match parsed_rs {
         Some(file) => {
-            let links = ordinary_links(
-                &file,
-                module.as_deref(),
-                path,
-                package_root.as_deref(),
-                |target| rust_module_from_path(src_root.as_deref()?, target),
-            );
+            let pkg_root = loc.package_root.as_deref();
+            let links = ordinary_links(&file, module.as_deref(), path, pkg_root, |target| {
+                rust_module_from_path(src_root?, target)
+            });
             (links.imports, links.mods, links.external_paths)
         }
         None => {
             let text = strip_comments_keep_strings_rust(&source);
             (
                 rust_imports(&text, module.as_deref()),
-                rust_mod_names(&text, path, src_root.as_deref()),
+                rust_mod_names(&text, path, src_root),
                 ExternalPaths::unparsed(&source),
             )
         }
     };
+    if let Some(d) = loc.local_deps {
+        let (paths, types) = &syn_paths;
+        read_paths::read_paths(&mut members, paths, types, &external_paths, d);
+    }
     Ok((
         LangFileFacts {
             path: path.to_path_buf(),
-            package,
+            package: loc.package,
             module,
             imports,
             path_modules,

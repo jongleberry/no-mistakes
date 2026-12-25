@@ -394,8 +394,7 @@ fn rust_names_stay_in_their_package_and_go_names_follow_import_paths() {
     // A child module is reached by an `impl` for a type the file imports.
     assert!(!allowed(rust, &nested, &user, &child));
     let members = nested.rust_members.entry(child.path.clone()).or_default();
-    let types = members.impl_members.entry("config".into()).or_default();
-    types.insert("Amount".into());
+    members.impl_members.push(("config".into(), "Amount".into()));
     // Cargo lets `a` use it, but this file names only the type: no call, no path.
     assert!(!allowed(rust, &nested, &user, &child));
     let written = nested.rust_members.entry(user.path.clone()).or_default();

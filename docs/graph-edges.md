@@ -1189,7 +1189,8 @@ Some names can be neither linked nor ruled out:
   from that package;
 - a name written after `::`, in a path or a `use`, that starts in a dependency,
   when no path the file writes reaches a file of another package that declares
-  it: inside `println!`, or through a crate that is not listed.
+  it: inside `println!`, or through a crate that is not listed, also through a
+  local re-export.
 
 Where a match by module name, the file's own or one it writes, would have
 linked one, the graph draws no edge and reports `unplaced-rust-name` with the

@@ -7,7 +7,7 @@ mod type_words;
 use super::{is_rust_keyword_or_primitive, path_modules, template_index, RustMembers};
 use crate::fx::FxHashSet;
 use proc_macro2::Ident;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt::Write;
 use syn::visit::{self, Visit};
 use syn::{Attribute, ExprMethodCall, ExprPath, File, ItemImpl, ItemType, Macro, Path, UseTree};
@@ -18,41 +18,58 @@ pub(super) fn collect_references(
     module: Option<&str>,
     capture_lines: &mut BTreeMap<String, u32>,
     members: &mut RustMembers,
-) -> (Vec<String>, Vec<String>) {
+    collect_local_names: bool,
+) -> (
+    Vec<String>,
+    Vec<String>,
+    FxHashSet<String>,
+    FxHashSet<String>,
+) {
     let mut visitor = RefVisitor {
         capture_lines,
         references: crate::fx::fx_set(),
         paths: crate::fx::fx_set(),
         path: String::new(),
-        method_calls: BTreeSet::new(),
+        method_calls: crate::fx::fx_set(),
         words: TypeWords::default(),
-        renames: BTreeMap::new(),
+        renames: Vec::new(),
+        imported: Vec::new(),
+        collect_local_names,
     };
     visitor.visit_file(file);
+    visitor.renames.sort_unstable();
+    visitor.renames.dedup();
     members.renames = visitor.renames;
+    if collect_local_names {
+        visitor.imported.sort_unstable();
+        visitor.imported.dedup();
+        members.local_names = visitor.imported;
+    }
     let mut references: Vec<_> = visitor.references.into_iter().collect();
     references.sort_unstable();
     let modules = path_modules(&visitor.paths, module);
     members.method_calls = visitor.method_calls;
-    members.type_paths = visitor.words.finish(&visitor.paths);
-    members.paths = visitor.paths.into_iter().collect();
-    (references, modules)
+    let type_paths = visitor.words.finish(&visitor.paths);
+    (references, modules, visitor.paths, type_paths)
 }
 
-struct RefVisitor<'a> {
+struct RefVisitor<'a, 'ast> {
     capture_lines: &'a mut BTreeMap<String, u32>,
     references: FxHashSet<String>,
     paths: FxHashSet<String>,
     /// The dotted path being read. Most names repeat, so only a new one is copied.
     path: String,
     /// Names called on a value, whose type the path alone does not say.
-    method_calls: BTreeSet<String>,
-    words: TypeWords,
+    method_calls: FxHashSet<String>,
+    words: TypeWords<'ast>,
     /// What each `use … as` renames a name to.
-    renames: BTreeMap<String, BTreeSet<String>>,
+    renames: Vec<(String, String)>,
+    /// What the `use` lines take, under the name it is declared with.
+    imported: Vec<String>,
+    collect_local_names: bool,
 }
 
-impl RefVisitor<'_> {
+impl RefVisitor<'_, '_> {
     fn record_name(&mut self, name: &str) {
         record_new(&mut self.references, name);
     }
@@ -79,7 +96,7 @@ impl RefVisitor<'_> {
     }
 }
 
-impl<'ast> Visit<'ast> for RefVisitor<'_> {
+impl<'ast> Visit<'ast> for RefVisitor<'_, 'ast> {
     fn visit_path(&mut self, node: &'ast Path) {
         self.path.clear();
         for segment in &node.segments {
@@ -109,11 +126,19 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
 
     fn visit_use_tree(&mut self, node: &'ast UseTree) {
         match node {
-            UseTree::Name(name) => self.record_ident(&name.ident),
+            UseTree::Name(name) => {
+                self.record_ident(&name.ident);
+                if self.collect_local_names {
+                    self.imported.push(self.path.clone());
+                }
+            }
             UseTree::Rename(rename) => {
                 self.record_ident(&rename.ident);
-                let names = self.renames.entry(rename.ident.to_string()).or_default();
-                names.insert(rename.rename.to_string());
+                if self.collect_local_names {
+                    self.imported.push(self.path.clone());
+                }
+                self.renames
+                    .push((self.path.clone(), rename.rename.to_string()));
             }
             UseTree::Path(path) => {
                 self.record_ident(&path.ident);
@@ -130,7 +155,9 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
 
     fn visit_expr_method_call(&mut self, node: &'ast ExprMethodCall) {
         self.record_ident(&node.method);
-        self.method_calls.insert(node.method.to_string());
+        if !self.method_calls.contains(&self.path) {
+            self.method_calls.insert(self.path.clone());
+        }
         visit::visit_expr_method_call(self, node);
     }
 

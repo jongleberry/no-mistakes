@@ -143,7 +143,7 @@ pub fn collect_and_filter_entries_prepared(
     let reached = (roots.as_slice(), entries.as_slice());
     let native_gaps = native_gaps(args, shared, allowed.as_ref(), reached, direction)?;
     crate::invocation::check_timeout()?;
-    let reached = reached_before_filters(direction, &entries);
+    let before = reached_before_filters(&entries);
     let entries = apply_filters(
         entries,
         args,
@@ -172,7 +172,8 @@ pub fn collect_and_filter_entries_prepared(
         shared,
         allowed.as_ref(),
         direction,
-        answered_files([&roots, &reached], &entries),
+        [&roots, &before],
+        &entries,
     )?);
     if graph::GraphBuildPlan::from_allowed(allowed.as_ref()).needs_dotnet_facts() {
         runtime_diagnostics.extend(dotnet_traversal_diagnostics(shared));

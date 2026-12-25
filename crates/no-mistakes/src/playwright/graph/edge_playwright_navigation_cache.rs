@@ -49,6 +49,9 @@ impl NavigationCache {
         if ts.parse_error.is_some() || facts.get_playwright_parse_error(path).is_some() {
             return None;
         }
+        if let Some(navigation) = ts.playwright_navigation.as_ref() {
+            return Some(Arc::clone(navigation));
+        }
         let slot = match self.lowered.get(path) {
             Some(existing) => Arc::clone(existing.value()),
             None => Arc::clone(

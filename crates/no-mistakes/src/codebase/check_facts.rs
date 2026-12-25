@@ -24,7 +24,10 @@ mod runner;
 mod sql_scope;
 mod staged_playwright;
 pub mod workspace_setup;
-pub(crate) use staged_playwright::{collect_precollected_route_facts, PrecollectedRouteFacts};
+pub(crate) use staged_playwright::{
+    collect_precollected_route_and_file_facts, collect_precollected_route_facts,
+    PrecollectedRouteFacts,
+};
 pub mod sql_source_prerequisites;
 mod stats;
 pub(crate) use sql_source_prerequisites::SqlSourcePrerequisites;

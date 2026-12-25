@@ -28,6 +28,7 @@ pub(super) fn collect_server_route_closures(
                 |path| facts.get_ts_facts(path),
                 scope,
                 &mut files,
+                None,
             );
         }
         if complete {

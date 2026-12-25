@@ -24,6 +24,7 @@ mod closure_edges;
 #[path = "../prepared_plan/closure_facts.rs"]
 mod closure_facts;
 mod closure_playwright;
+mod closure_playwright_nav;
 mod closure_repo;
 mod closure_server;
 mod graph_inputs;

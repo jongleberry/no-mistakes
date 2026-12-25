@@ -1,4 +1,4 @@
-use crate::codebase::dependencies::extract::is_indexable;
+use crate::codebase::dependencies::extract::{is_indexable, ExtractedImport, ImportKind};
 use crate::codebase::dependencies::graph::{
     module_references, vitest_import_calls, GraphFiles, TsFactLookup, VitestReceiver,
 };
@@ -6,6 +6,9 @@ use crate::codebase::ts_resolver::{ImportClassification, ScopedImportResolver};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use crate::fx::PathSet;
+use crate::integration_tests::test_config::jest::mapper::{
+    apply_compiled_mapper, resolve_path_with_extensions, CompiledModuleNameMapping,
+};
 use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -22,10 +25,6 @@ pub(super) fn frontier_facts_complete(frontier: &[PathBuf], facts: &dyn TsFactLo
             .is_some_and(|facts| facts.operational_error.is_none())
     })
 }
-
-use crate::integration_tests::test_config::jest::mapper::{
-    apply_compiled_mapper, resolve_path_with_extensions, CompiledModuleNameMapping,
-};
 
 pub(super) struct ClosureScope<'a> {
     pub(super) jest: Vec<Vec<CompiledModuleNameMapping>>,
@@ -48,6 +47,7 @@ pub(super) fn advance_frontier<'a>(
     facts_for: impl Fn(&PathBuf) -> Option<&'a TsFileFacts> + Sync,
     scope: &ClosureScope<'_>,
     files: &mut ClosureFiles,
+    nav_reachable: Option<&mut PathSet>,
 ) -> Vec<PathBuf> {
     let mut next = Vec::new();
     let per_file: Vec<Vec<PathBuf>> = frontier
@@ -65,6 +65,13 @@ pub(super) fn advance_frontier<'a>(
             })
         })
         .collect();
+    if let Some(reachable) = nav_reachable {
+        for (path, targets) in frontier.iter().zip(&per_file) {
+            if reachable.contains(path) {
+                reachable.extend(targets.iter().cloned());
+            }
+        }
+    }
     admit_targets(per_file.into_iter().flatten(), scope, files, &mut next);
     if next.is_empty() {
         injected::admit_injected_frontier(&facts_for, scope, files, &mut next);
@@ -121,7 +128,7 @@ pub(super) fn extract_resolved_targets(
     jest: &[Vec<CompiledModuleNameMapping>],
 ) -> Vec<PathBuf> {
     let mut targets = Vec::new();
-    let mut resolve_import = |imp: &crate::codebase::dependencies::extract::ExtractedImport| {
+    let mut resolve_import = |imp: &ExtractedImport| {
         if imp.computed {
             return;
         }
@@ -160,13 +167,8 @@ pub(super) fn extract_resolved_targets(
         if call.computed || call.receiver != VitestReceiver::Direct {
             continue;
         }
-        let classification = resolver.classify_import(
-            call.specifier,
-            path,
-            workspace,
-            lookup,
-            crate::codebase::dependencies::extract::ImportKind::Dynamic,
-        );
+        let classification =
+            resolver.classify_import(call.specifier, path, workspace, lookup, ImportKind::Dynamic);
         push_classification_targets(&classification, lookup, &mut targets);
     }
     targets.extend(paths::module_url_scripts(

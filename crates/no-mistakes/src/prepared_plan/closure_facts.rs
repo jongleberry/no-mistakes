@@ -48,7 +48,7 @@ pub(super) fn collect_ts_closure_facts(
                 &request.sources,
             ));
         }
-        frontier = advance_frontier(&frontier, |path| ts_facts.get(path), scope, files);
+        frontier = advance_frontier(&frontier, |path| ts_facts.get(path), scope, files, None);
     }
     Box::new(ts_facts)
 }

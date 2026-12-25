@@ -384,6 +384,7 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
             excluded_configs: &prepared.excluded_configs,
         },
         &mut files,
+        None,
     );
 
     assert!(files.paths.contains(&root.join("app/docs.md")));

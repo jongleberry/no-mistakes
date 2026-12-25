@@ -99,6 +99,8 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         parse_error.as_deref(),
     );
     let builtin_calls = builtin_receivers::collect_for_plan(plan, program);
+    let playwright_navigation =
+        domain::collect_playwright_navigation(plan, parse_error.as_deref(), program, source);
     let mut facts = TsFileFacts {
         sql_relations,
         literal_sets: super::super::literal_sets::for_file(context, path, program),
@@ -183,6 +185,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         rsc_environment: domain.rsc_environment,
         trpc_procedures: domain.trpc_procedures,
         trpc_calls: domain.trpc_calls,
+        playwright_navigation,
         call_demand: Default::default(),
     };
     facts.apply_call_demand(plan, context.injected_require);

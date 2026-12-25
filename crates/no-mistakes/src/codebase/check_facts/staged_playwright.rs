@@ -10,12 +10,12 @@ mod module_resolution;
 mod partition_collection;
 mod partitions;
 mod precollect;
-pub(crate) use entrypoints::{collect_precollected_route_facts, PrecollectedRouteFacts};
-use finish::{finish_map, FinishMapInput};
+pub(crate) use entrypoints::{
+    collect_precollected_route_and_file_facts, collect_precollected_route_facts,
+    PrecollectedRouteFacts,
+};
+use finish::finish_map;
 use helpers::{graph_plan, has_indexable_graph_only, with_imports};
-use partition_collection::collect_partitions;
-use partitions::FilePartitions;
-use precollect::cached_config_file_facts;
 pub(super) struct PrecollectedFacts {
     ts: crate::codebase::ts_source::facts::TsFactMap,
     files: FileIdMap<super::CheckFileFacts>,
@@ -36,7 +36,7 @@ pub(super) fn collect_with_sources_and_session(
     } = supplemental;
     module_resolution::initialize_if_missing(root, &mut playwright, &sources);
     (playwright_hooks::hooks().runner_plan)(root, &mut plan, &playwright, &sources);
-    let config_facts = cached_config_file_facts(
+    let config_facts = precollect::cached_config_file_facts(
         session,
         root,
         (&file_scope.0, &file_scope.1),
@@ -90,7 +90,7 @@ pub(super) fn collect_with_precollected_ts_sources_and_session(
         precollected_ts.is_empty() || precollected_ts.plan().covers(plan.graph),
         "precollected graph facts must cover the staged graph plan"
     );
-    let partitions = FilePartitions::new(&files, &graph_files, &playwright);
+    let partitions = partitions::FilePartitions::new(&files, &graph_files, &playwright);
     let graph_only_files = super::graph_only_files(&files, &graph_files);
     let has_indexable_graph_only =
         has_indexable_graph_only(&graph_only_files, &partitions.playwright_only_sources);
@@ -142,7 +142,7 @@ pub(super) fn collect_with_precollected_ts_sources_and_session(
             );
         ts.extend(collected);
         super::collect_helpers::extend_missing_helper_facts(&mut ts, helper_facts);
-        collect_partitions(
+        partition_collection::collect_partitions(
             session,
             root,
             &partitions,
@@ -174,7 +174,7 @@ pub(super) fn collect_with_precollected_ts_sources_and_session(
         &ts,
         integration_runner_configs.clone(),
     );
-    let mut map = finish_map(FinishMapInput {
+    let mut map = finish_map(finish::FinishMapInput {
         integration_route_links,
         root: root.to_path_buf(),
         sources,

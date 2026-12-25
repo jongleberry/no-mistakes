@@ -96,7 +96,7 @@ pub fn diagnostics_prepared(
             }
         }
     }
-    // Two entries can have the same message too.
+    // Two entries with the same message and generated text still collapse into one finding.
     no_mistakes_rule_kernel::finding::join_targets(&mut with_custom_message);
     output.findings.append(&mut with_custom_message);
     if check_reusable {

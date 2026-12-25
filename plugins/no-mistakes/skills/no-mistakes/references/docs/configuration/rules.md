@@ -55,8 +55,11 @@ instead of `: `.
 - When several entries of one rule cover the same file and the rule does not
   record which one reported it, the different messages are all shown, in
   config order. If one of those entries has no message, none is added.
-- Suppressions and baselines match the rule's own text, so changing `message`
-  does not bring back a baselined finding.
+- Suppressions and current-format baselines match the rule's own text, so
+  changing `message` does not bring back a baselined finding. When upgrading
+  from a version where a replacing `message` had collapsed several findings on
+  one line into one row, review the separated findings and run
+  `no-mistakes check --write-baseline --allow-growth`.
 
 ### Targets
 

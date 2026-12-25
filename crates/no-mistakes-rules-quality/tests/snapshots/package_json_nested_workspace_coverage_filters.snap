@@ -1,0 +1,147 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "exclude": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "apps/store/package.json",
+          "line": 4,
+          "message": "apps/store/package.json: missing nested workspace entries: ../../packages/money",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "\"workspaces\": [],",
+          "target": "missing nested workspace entries: ../../packages/money"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "apps/admin/package.json",
+          "line": 4,
+          "message": "apps/admin/package.json: missing nested workspace entries: ../../packages/money",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "\"workspaces\": []",
+          "target": "missing nested workspace entries: ../../packages/money"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "none": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "apps/admin/package.json",
+          "line": 4,
+          "message": "apps/admin/package.json: missing nested workspace entries: ../../packages/money",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "\"workspaces\": []",
+          "target": "missing nested workspace entries: ../../packages/money"
+        },
+        {
+          "file": "apps/store/package.json",
+          "line": 4,
+          "message": "apps/store/package.json: missing nested workspace entries: ../../packages/money",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "\"workspaces\": [],",
+          "target": "missing nested workspace entries: ../../packages/money"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "apps/store/package.json",
+          "line": 4,
+          "message": "apps/store/package.json: missing nested workspace entries: ../../packages/money",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "\"workspaces\": [],",
+          "target": "missing nested workspace entries: ../../packages/money"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project-exclude": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "apps/store/package.json",
+          "line": 4,
+          "message": "apps/store/package.json: missing nested workspace entries: ../../packages/money",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "\"workspaces\": [],",
+          "target": "missing nested workspace entries: ../../packages/money"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "two-entries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "apps/admin/package.json",
+          "line": 4,
+          "message": "apps/admin/package.json: missing nested workspace entries: ../../packages/money",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "\"workspaces\": []",
+          "target": "missing nested workspace entries: ../../packages/money"
+        },
+        {
+          "file": "apps/store/package.json",
+          "line": 4,
+          "message": "apps/store/package.json: missing nested workspace entries: ../../packages/money",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "\"workspaces\": [],",
+          "target": "missing nested workspace entries: ../../packages/money"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

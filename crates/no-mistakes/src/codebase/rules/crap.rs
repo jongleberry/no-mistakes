@@ -158,19 +158,16 @@ fn run_application(
             ));
         }
     }
-    for missing in selection.unmatched_files(root, &paths) {
-        output.unanalyzable(policy, RuleFinding {
-            rule: RULE_ID.to_owned(),
-            file: relative_slash_path(root, &crate::config::resolve(root, &missing)),
-            line: 1,
-            message: rule.message.clone().unwrap_or_else(|| {
-                "configured scope.paths entry matched no eligible source file; correct the path or include filters".to_owned()
-            }),
-            import: None,
-            target: Some("unanalyzable".to_owned()),
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-        });
+    for (missing, index) in selection.unmatched_files(root, &paths) {
+        let missing = relative_slash_path(root, &crate::config::resolve(root, missing));
+        let problem = format!("configured scope.paths entry `{missing}` matched no eligible source file; correct the path or include filters");
+        let message = match rule.message.as_deref() {
+            Some(message) => format!("{message}: {problem}"),
+            None => problem,
+        };
+        let target = "unanalyzable".to_owned();
+        let entry = ("scope.paths", index);
+        output.unanalyzable(policy, options.limits.config.finding(RULE_ID, entry, message, target));
     }
     Ok(output)
 }

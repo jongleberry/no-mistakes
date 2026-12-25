@@ -1,0 +1,6 @@
+{
+  "name": "root",
+  "private": true,
+  "config": { "resolutions": { "lodash": "4.17.21" } },
+  "dependencies": { "resolutions": "1.0.0" }
+}

@@ -68,6 +68,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "compound_extension": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/cart.test.js",
+          "line": 1,
+          "message": "backend/cart.test.js: file uses the .test.js extension, which scope `backend` bans; use an extension other than .test.js, .d.ts, or add the file to `allowlist`",
+          "rule": "file-extension-policy",
+          "sourceLine": "export {};",
+          "target": ".test.js"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "declaration_dts": {
     "exitCode": 0,
     "report": {

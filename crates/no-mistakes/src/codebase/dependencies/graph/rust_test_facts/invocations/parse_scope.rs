@@ -1,6 +1,6 @@
 use super::parse::WalkCtx;
 use super::parse_bindings::extract_type_path;
-use super::parse_path::clean_ident;
+use super::parse_path::{clean_ident, parse_visibility_modifier};
 use crate::fx::FxHashMap;
 use tree_sitter::Node;
 
@@ -20,7 +20,29 @@ impl WalkCtx<'_> {
             .filter(|s| !s.is_empty())
         {
             self.record_container_scope(node.id(), &name);
-            self.out.types.push((self.mod_path.clone(), name));
+            self.out.types.push((
+                self.mod_path.clone(),
+                name.clone(),
+                parse_visibility_modifier(node, self.source),
+            ));
+            if node.kind() == "enum_item" {
+                let variants = node
+                    .child_by_field_name("body")
+                    .map(|body| {
+                        let mut cursor = body.walk();
+                        body.named_children(&mut cursor)
+                            .filter(|child| child.kind() == "enum_variant")
+                            .filter_map(|variant| {
+                                variant
+                                    .child_by_field_name("name")
+                                    .map(|n| clean_ident(&self.source[n.byte_range()]))
+                                    .filter(|s| !s.is_empty())
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                self.out.enums.push((self.mod_path.clone(), name, variants));
+            }
         }
         self.walk_children(node);
     }
@@ -32,14 +54,23 @@ impl WalkCtx<'_> {
             .filter(|s| !s.is_empty());
         if let Some(ref ty) = name {
             self.record_container_scope(node.id(), ty);
-            self.out.types.push((self.mod_path.clone(), ty.clone()));
+            self.out.types.push((
+                self.mod_path.clone(),
+                ty.clone(),
+                parse_visibility_modifier(node, self.source),
+            ));
         }
-        let (prev_ty, prev_inherent) = (
+        let (prev_ty, prev_inherent, prev_is_trait) = (
             std::mem::replace(&mut self.impl_type, name),
             std::mem::replace(&mut self.impl_type_is_concrete, false),
+            std::mem::replace(&mut self.impl_is_trait, true),
         );
         self.walk_children(node);
-        (self.impl_type, self.impl_type_is_concrete) = (prev_ty, prev_inherent);
+        (
+            self.impl_type,
+            self.impl_type_is_concrete,
+            self.impl_is_trait,
+        ) = (prev_ty, prev_inherent, prev_is_trait);
     }
 
     pub(super) fn walk_impl_item(&mut self, node: Node<'_>) {
@@ -50,12 +81,18 @@ impl WalkCtx<'_> {
         if let Some(ref name) = ty {
             self.record_container_scope(node.id(), name);
         }
-        let (prev_ty, prev_inherent) = (
+        let is_trait_impl = node.child_by_field_name("trait").is_some();
+        let (prev_ty, prev_inherent, prev_is_trait) = (
             std::mem::replace(&mut self.impl_type, ty),
             std::mem::replace(&mut self.impl_type_is_concrete, true),
+            std::mem::replace(&mut self.impl_is_trait, is_trait_impl),
         );
         self.walk_children(node);
-        (self.impl_type, self.impl_type_is_concrete) = (prev_ty, prev_inherent);
+        (
+            self.impl_type,
+            self.impl_type_is_concrete,
+            self.impl_is_trait,
+        ) = (prev_ty, prev_inherent, prev_is_trait);
     }
 }
 

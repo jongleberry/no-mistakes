@@ -3,6 +3,7 @@
 //! path to an undeclared name still adds the last module it reaches.
 use super::super::syntax::{Parsed, ScopedPath};
 use super::super::OrdinaryWorkspace;
+use super::borrowed::Borrowed;
 use super::names::Names;
 use super::ExternalPaths;
 use crate::fx::PathSet;
@@ -11,7 +12,9 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod lookup;
+mod lost;
 mod trace;
+pub(crate) use lost::LostNames;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Found<'a> {
@@ -33,24 +36,35 @@ struct Trace<'n, 'a> {
     files: Vec<&'a Path>,
     // Imports being followed. An import never explains its own path.
     open: Vec<&'a ScopedPath>,
+    /// The names that the module before them does not declare.
+    lost: BTreeSet<&'a str>,
+}
+
+/// The files that each file names, and what could not be followed.
+pub(crate) struct Resolved {
+    pub(crate) links: Vec<(PathBuf, Vec<PathBuf>)>,
+    pub(crate) lost: Vec<LostNames>,
 }
 
 pub(crate) fn resolve_names(
     workspace: &OrdinaryWorkspace,
     files: &[(PathBuf, ExternalPaths)],
-) -> Vec<(PathBuf, Vec<PathBuf>)> {
+    borrowed: &Borrowed,
+) -> Resolved {
     let inventory: PathSet = files.iter().map(|(path, _)| path.clone()).collect();
-    let mut names = Names::new(workspace, files, &inventory);
+    let mut names = Names::new(workspace, files, &inventory, &borrowed.taken);
     link_globs(&mut names);
     let mut parsed: Vec<_> = names.parsed.iter().map(|(f, p)| (*f, *p)).collect();
     parsed.sort_by_key(|(file, _)| *file);
-    parsed
+    let links = parsed
         .into_par_iter()
         .map(|(file, parsed)| {
             let targets = file_targets(&names, file, parsed);
             (file.to_owned(), targets)
         })
-        .collect()
+        .collect();
+    let lost = lost::lost_names(&names, &borrowed.by);
+    Resolved { links, lost }
 }
 
 fn file_targets<'a>(names: &Names<'a>, file: &'a Path, parsed: &'a Parsed) -> Vec<PathBuf> {
@@ -107,16 +121,12 @@ impl<'n, 'a> Trace<'n, 'a> {
             names,
             files: Vec::new(),
             open: Vec::new(),
+            lost: BTreeSet::new(),
         }
     }
 
     fn use_path(&mut self, node: usize, file: &'a Path, path: &'a ScopedPath) {
-        // An expression, type or macro path ends in an item, never a module.
-        let kind = match (path.import, path.macro_call) {
-            (Some(false), true) => Kind::Macro,
-            (Some(false), false) => Kind::Other,
-            _ => Kind::Any,
-        };
+        let kind = Kind::of(path);
         let found = self.resolve(node, file, path, kind).unwrap_or_default();
         if kind == Kind::Any {
             let targets = modules(&found).map(|node| self.names.nodes[node].file);

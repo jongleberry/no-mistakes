@@ -140,7 +140,7 @@ pub enum Value {
     PromiseAll(Vec<Value>, bool),
     New(Option<ImportRef>, Vec<Value>),
     Template(ContainerReferences, Vec<TemplatePart>),
-    Container(containers::ContainerFacts),
+    Container(Box<containers::ContainerFacts>),
     OpaqueFixture,
     Other,
 }

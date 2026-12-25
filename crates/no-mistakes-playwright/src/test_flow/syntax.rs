@@ -143,12 +143,12 @@ impl Syntax<'_, '_> {
             Expression::ObjectExpression(object) => {
                 let mut facts = super::containers::collect(self, expression, self.trial(object));
                 facts.record = self.record(object);
-                Value::Container(facts)
+                Value::Container(Box::new(facts))
             }
             Expression::ArrayExpression(array) => {
                 let mut facts = super::containers::collect(self, expression, Trial::Absent);
                 facts.elements = self.array_elements(array);
-                Value::Container(facts)
+                Value::Container(Box::new(facts))
             }
             Expression::TemplateLiteral(template) if template.expressions.is_empty() => {
                 let text = template

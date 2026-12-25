@@ -139,7 +139,7 @@ pub(in super::super) fn static_key(expression: &Expression<'_>) -> Option<String
     }
 }
 
-pub(super) fn property_key(key: &oxc_ast::ast::PropertyKey<'_>) -> Option<String> {
+pub(in super::super) fn property_key(key: &oxc_ast::ast::PropertyKey<'_>) -> Option<String> {
     if let oxc_ast::ast::PropertyKey::StaticNumericLiteral(literal) = key {
         Some(literal.value.to_string())
     } else {

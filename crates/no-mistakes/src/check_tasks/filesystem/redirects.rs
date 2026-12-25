@@ -104,7 +104,7 @@ pub(super) fn run(
         config
     };
     let (config, selected_source_diagnostics) =
-        super::selected_sources::run(root, config, files, &prepared.sources, defer_suppression)?;
+        super::selected_sources::run(root, config, files, &prepared, facts, defer_suppression)?;
     diagnostics.append(selected_source_diagnostics);
     let config = config.as_ref();
     let mut remaining_required_files;
@@ -135,6 +135,10 @@ pub(super) fn run(
     let (config, manifest_diagnostics) =
         super::manifests::run(root, config, files, &prepared.sources, defer_suppression)?;
     diagnostics.append(manifest_diagnostics);
+    let config = config.as_ref();
+    let (config, config_path_diagnostics) =
+        super::config_paths::run(root, config, files, &prepared, defer_suppression)?;
+    diagnostics.append(config_path_diagnostics);
     let config = config.as_ref();
     let (config, nested_control_diagnostics) =
         super::nested_controls::run(root, config, files, &prepared, facts, defer_suppression)?;

@@ -26,6 +26,14 @@ Only the CLI and the N-API package (`packages/no-mistakes`, including its
 crate's structs or functions is not breaking. See
 [change classes](docs/development/change-classes.md).
 
+## Release notes
+
+Every pull request but a bot's has a "## Release note" section in its
+description, "None." when users do not notice the change
+([form](CONTRIBUTING.md#release-notes)). The GitHub release is written from those
+sections. The repository holds no release-note files, so a missing entry in
+`docs/release-notes.md` is not a finding.
+
 ## What blocks a merge
 
 - A wrong answer: a false finding on code the rule should accept, or a silent

@@ -1,0 +1,138 @@
+on: pull_request
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm --filter ./apps/web build
+      - run: pnpm --filter=./apps/web build
+      - run: pnpm --filter="./apps/web" build
+      - run: pnpm "--filter=./apps/web" build
+      - run: pnpm -F ./apps/web build
+      - run: pnpm -F=./apps/web build
+      - run: pnpm --filter-prod ./apps/web build
+      - run: pnpm --filter '{apps/web}' build
+      - run: pnpm --filter ./apps/web^... build
+      - run: pnpm --filter ...^./apps/web build
+      - run: pnpm --filter '...{./apps/web}...' build
+      - run: pnpm --filter '{./apps/web}^...' build
+      - run: pnpm --filter '{./apps/web}[origin/main]' build
+      - run: pnpm --filter '...{./apps/web}[origin/main]...' build
+      - run: pnpm --filter '@acme/*{./apps/web}' build
+      - run: pnpm --filter './apps/[slug]' build
+      - run: pnpm --filter '{./apps/[slug]}' build
+      - run: pnpm --filter . --filter ./ --filter '{.}' build
+      - run: pnpm --filter="./apps/*-service" build
+      - run: pnpm -F "./apps/*-service" build
+      - run: pnpm --filter="./apps/{web,api-service}" build
+      - run: pnpm --filter "{apps/*-service}" build
+      - run: pnpm --reporter append-only --filter ./apps/web build
+      - run: pnpm install --filter ./apps/web
+      - run: pnpm run --filter ./apps/web build
+      - run: pnpm -r exec --filter ./apps/web pwd
+      - run: pnpm recursive run --filter ./apps/web build
+      - run: pnpm --lockfile-dir . --filter ./apps/web build
+      - run: pnpm --filter="...{./apps/web}[origin/${{ github.base_ref }}]" build
+      - run: pnpm --filter="{.}[origin/${{ github.base_ref }}]" build
+      - run: |
+          (cd apps && pnpm install > /dev/null)
+          pnpm install --filter ./apps/web
+      - run: |
+          (cd apps && pnpm install 2>&1)
+          pnpm install --filter ./apps/web
+      - run: |
+          (cd apps && make MODE=ci)
+          pnpm install --filter ./apps/web
+      - run: |
+          BODY="$(cat <<'EOF'
+          Don't merge
+          EOF
+          )"
+          pnpm install --filter './apps/web'
+      - run: |
+          BODY="$(cat <<'EOF'
+          Don't merge
+          EOF
+          )"
+          cat <<'EOF'
+          It's ready
+          EOF
+          pnpm install --filter './apps/web'
+      - run: |
+          printf $'it\'s\n'
+          cat <<'EOF'
+          don't
+          EOF
+          pnpm install --filter './apps/web'
+  not_a_path:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm --filter web --filter=@acme/web... --filter '[origin/main]' build
+      - run: pnpm --filter '!./apps/gone' --filter='!{./apps/gone}' build
+      - run: pnpm --filter "$APP" --filter=${{ matrix.app }} build
+  passed_on:
+    runs-on: ubuntu-latest
+    steps:
+      # pnpm gives these flags to the script or the command.
+      - run: pnpm build --filter ./gone
+      - run: pnpm run build --filter ./gone
+      - run: pnpm test --filter=./gone
+      - run: pnpm exec grep -F ./gone README.md
+      - run: pnpm dlx some-tool --filter ./gone
+      - run: pnpm -- build --filter ./gone
+      - run: pnpm -r build --filter ./gone
+      - run: pnpm --filter ./apps/web --fail-if-no-match test --filter ./gone
+  guarded:
+    runs-on: ubuntu-latest
+    steps:
+      - run: test -d ./optional && pnpm --filter=./optional build
+      - run: if [ -f optional/package.json ]; then pnpm -F ./optional^... build; fi
+  other_folder:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm -C apps --filter ./web build
+      - run: pnpm --filter ./web --dir=apps build
+      - run: pnpm --filter ./web build
+        working-directory: apps
+      - run: cd apps && pnpm --filter ./web build
+      - run: |
+          cd apps
+          pnpm install
+          pnpm --filter ./web build
+      - run: (cd apps && pnpm --filter './*' build)
+      - run: (cd apps && pnpm install --filter "./web")
+      - run: cd "$GITHUB_WORKSPACE/apps" && pnpm --filter ./web build
+      - run: cd apps/web && cd ../.. && pnpm --filter ./apps/web build
+      # The folder is known from the root, and no other one is.
+      - run: cd "$FOLDER" && pnpm --filter ./apps/web build
+      - run: pnpm --filter ./web build
+        working-directory: ${{ github.workspace }}/apps
+      - run: cd apps && pnpm --filter="./*-service" build
+      - run: bash -c "cd apps && pnpm --filter ./web build"
+      - run: bash -c 'cd apps && pnpm --filter ./web build'
+      - run: cd "$(dirname "$f")" && pnpm --filter ./apps/web build
+      - run: cd apps/$(pick) && pnpm --filter ./apps/web build
+      - run: LIST=$(cd apps && pnpm ls -F ./web)
+      - run: LIST="$(cd apps && pnpm ls -F ./web)"
+      - run: echo $(cd apps && pnpm ls -F ./web)
+      - run: echo "$(cd apps && pnpm ls -F ./web)"
+      - run: LIST=`cd apps && pnpm ls -F ./web`
+  other_default_folder:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps
+    steps:
+      - run: pnpm --filter ./web build
+      - run: pnpm --filter ./apps/web build
+        working-directory: .
+  enclosed:
+    runs-on: ubuntu-latest
+    steps:
+      - run: (set -e; pnpm install --filter "./apps/web")
+      - run: LIST=$(git fetch && pnpm ls --json --filter "./apps/web")
+      - run: |
+          docker run --rm node:22 bash -c "corepack enable && pnpm install --filter ./apps/web"
+          echo done
+      - run: (set -e; pnpm install --filter ./apps/web)
+      - run: pnpm -C $(git rev-parse --show-toplevel) --filter ./apps/web build
+      - run: pnpm $(cat .pnpm-flags) --filter ./apps/web build

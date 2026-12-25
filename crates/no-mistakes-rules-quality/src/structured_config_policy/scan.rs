@@ -122,6 +122,7 @@ pub(super) fn scan_with_state(
                         sources,
                         value,
                         assertion,
+                        &key_line,
                         &mut result.uncertainty,
                     )),
                     Some(AssertionKind::AncestorOverrideSubset) => {

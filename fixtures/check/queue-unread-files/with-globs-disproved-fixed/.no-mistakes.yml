@@ -1,0 +1,16 @@
+projects:
+  shop:
+    root: .
+    queues:
+      enqueues: ["src/**"]
+      workers: ["src/**"]
+queues:
+  factories:
+    enqueue:
+      - callee: makeEnqueue
+        queue: 0
+        job: 1
+        optionsOnReturnedCall: 1
+  requiredJobOptionsByQueue:
+    orders: [attempts]
+  unboundedJobRetention: {}

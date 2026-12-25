@@ -61,3 +61,15 @@ fn findings_say_what_to_change_check_json_snapshot() {
         &[("advice", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn findings_name_the_exact_place_check_json_snapshot() {
+    let root = fixture("exact-places");
+    assert_saved_fixture(
+        "finding_advice_exact_places",
+        &[
+            ("places", root.clone(), root.join(".no-mistakes.yml")),
+            ("message", root.clone(), root.join("custom-message.yml")),
+        ],
+    );
+}

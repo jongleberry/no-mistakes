@@ -72,6 +72,8 @@ pub(super) fn unique_export_findings(
 
 /// One occurrence for each definition, and the suppressed ones that it stands for. Each
 /// of those needs its own comment: without it, that occurrence would be the reported one.
+/// A suppressed occurrence behind an unsuppressed kept one is dropped instead: nothing
+/// would be reported without its comment either, so the comment stays unused.
 fn fold_by_origin(
     mut occurrences: Vec<ExportOccurrence>,
 ) -> (Vec<ExportOccurrence>, Vec<ExportOccurrence>) {
@@ -90,14 +92,19 @@ fn fold_by_origin(
             kept.push(occurrence);
             continue;
         };
-        let dropped = if suppressed(&kept[index]) && !suppressed(&occurrence) {
+        let replaced = suppressed(&kept[index]) && !suppressed(&occurrence);
+        let dropped = if replaced {
             std::mem::replace(&mut kept[index], occurrence)
         } else {
             occurrence
         };
         // A comment at the declaration also covers its re-exports.
         let covered = !is_declaration(&dropped) && declared.contains(&dropped.origin);
-        if suppressed(&dropped) && !covered {
+        // The replacement's own comment decided which occurrence is visible. Any
+        // other occurrence's comment matters only when the kept one is suppressed
+        // too: without it the occurrence would replace the kept one.
+        let matters = replaced || suppressed(&kept[index]);
+        if suppressed(&dropped) && !covered && matters {
             folded.push(dropped);
         }
     }

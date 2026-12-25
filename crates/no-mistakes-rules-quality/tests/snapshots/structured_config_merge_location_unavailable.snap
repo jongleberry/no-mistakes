@@ -189,7 +189,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "compared.yml",
           "line": 1,
-          "message": "compared.yml: config value `runtime.legacy` must equal `defaults.missing` from `long-tag.yml`",
+          "message": "compared.yml: config value `runtime.legacy` on line 3 must equal `defaults.missing` from `long-tag.yml`",
           "rule": "structured-config-policy",
           "sourceLine": "extends: ./long-tag.yml",
           "target": "runtime.legacy"
@@ -341,7 +341,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "compared.yml",
           "line": 1,
-          "message": "compared.yml: config value `runtime.legacy` must equal `defaults.legacy` from `long-tag.yml`",
+          "message": "compared.yml: config value `runtime.legacy` on line 3 must equal `defaults.legacy` from `long-tag.yml`",
           "rule": "structured-config-policy",
           "sourceLine": "extends: ./long-tag.yml",
           "target": "runtime.legacy"

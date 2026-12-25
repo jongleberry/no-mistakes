@@ -1,7 +1,7 @@
-use super::resolve_helpers::ParentModMap;
+use super::resolve_helpers::{FileCrateMap, ParentModMap};
 use super::types::RustFileInvocations;
 use crate::codebase::ts_source::SourceStore;
-use crate::fx::{fx_map, FxHashMap, FxHashSet};
+use crate::fx::{fx_map, FxHashMap};
 use std::path::{Path, PathBuf};
 
 pub(super) fn discover_target_roots(
@@ -76,37 +76,30 @@ pub(super) fn map_file_crates(
     files: &FxHashMap<PathBuf, RustFileInvocations>,
     target_roots: &FxHashMap<PathBuf, String>,
     parent_mod_files: &ParentModMap,
-) -> FxHashMap<PathBuf, (String, PathBuf)> {
-    let mut file_crate = fx_map();
+) -> FileCrateMap {
+    let mut file_crates = fx_map();
     for file in files.keys() {
-        if let Some(root_file) = walk_to_target_root(file, target_roots, parent_mod_files) {
-            if let Some(name) = target_roots.get(&root_file) {
-                file_crate.insert(file.clone(), (name.clone(), root_file));
+        let mut above: Vec<&Path> = vec![file];
+        let mut crates: Vec<(String, PathBuf)> = Vec::new();
+        let mut next = 0;
+        while let Some(current) = above.get(next).copied() {
+            next += 1;
+            if let Some(name) = target_roots.get(current) {
+                crates.push((name.clone(), current.to_path_buf()));
+                continue;
+            }
+            for (parent, _) in parent_mod_files.get(current).into_iter().flatten() {
+                if !above.contains(&parent.as_path()) {
+                    above.push(parent);
+                }
             }
         }
-    }
-    file_crate
-}
-
-fn walk_to_target_root(
-    file: &Path,
-    target_roots: &FxHashMap<PathBuf, String>,
-    parent_mod_files: &ParentModMap,
-) -> Option<PathBuf> {
-    let mut cur = file;
-    let mut visited: FxHashSet<&Path> = Default::default();
-    loop {
-        if target_roots.contains_key(cur) {
-            return Some(cur.to_path_buf());
+        if !crates.is_empty() {
+            crates.sort();
+            file_crates.insert(file.clone(), crates);
         }
-        if !visited.insert(cur) {
-            return None;
-        }
-        let Some(Some((parent, _))) = parent_mod_files.get(cur) else {
-            return None;
-        };
-        cur = parent.as_path();
     }
+    file_crates
 }
 
 fn convention_target_name(pkg_root: &Path, file: &Path) -> Option<String> {

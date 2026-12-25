@@ -93,6 +93,11 @@ pub fn check(
                 unique_test_ids: unique_ids.low.then_some(unique_ids.unanalyzable),
                 unique_html_ids: html_ids.low.then_some(html_ids.unanalyzable),
                 coverage: coverage_effort.low.then_some(coverage_effort.unanalyzable),
+                uncertain: crate::playwright::rule_findings::UncertainValues {
+                    unique_test_ids: unique_ids.unanalyzable,
+                    unique_html_ids: html_ids.unanalyzable,
+                    coverage: coverage_effort.unanalyzable,
+                },
             },
         );
         findings.extend(filter_rule_findings(root, config, report.findings)?);

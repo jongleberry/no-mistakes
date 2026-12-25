@@ -70,6 +70,12 @@ impl NavFrame<'_> {
                 .iter()
                 .any(|id| self.bindings.get(id).is_some_and(is_opaque))
     }
+
+    pub(super) fn references_awaited_callback(&self, refs: &ContainerReferences) -> bool {
+        refs.bindings
+            .iter()
+            .any(|id| self.bindings.get(id).is_some_and(has_awaited_callback))
+    }
 }
 
 pub(in crate::test_flow::evaluate::nav_pass) fn is_fixture_container(value: &NavValue<'_>) -> bool {
@@ -95,6 +101,14 @@ pub(in crate::test_flow::evaluate::nav_pass) fn carries_fixture(value: &NavValue
 
 fn tracked_fixture(value: &NavValue<'_>) -> bool {
     carries_fixture(value) || matches!(value, NavValue::Assertion)
+}
+
+pub(in crate::test_flow::evaluate::nav_pass) fn has_awaited_callback(value: &NavValue<'_>) -> bool {
+    match value {
+        NavValue::Callback(true) | NavValue::CallbackContainer => true,
+        NavValue::Sequence(items) => items.iter().any(has_awaited_callback),
+        _ => false,
+    }
 }
 
 fn is_opaque(value: &NavValue<'_>) -> bool {

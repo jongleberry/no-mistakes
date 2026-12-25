@@ -1,4 +1,6 @@
-use super::{expr::carries_fixture, NavCount, NavFrame, NavObject, NavPass, NavValue};
+use super::{
+    args::returned_value, expr::carries_fixture, NavCount, NavFrame, NavObject, NavPass, NavValue,
+};
 use crate::schema::ImportRef;
 use crate::test_flow::evaluate::helpers::{self, MAX_DEPTH};
 use crate::test_flow::evaluate::MAX_OBJECT_EXPANSIONS;
@@ -115,5 +117,31 @@ impl<'a> NavPass<'a, '_, '_> {
             depth: frame.depth + 1,
             helper: frame.helper.clone(),
         })
+    }
+
+    pub(super) fn eval_object_call(
+        &mut self,
+        frame: &NavFrame<'a>,
+        object: Rc<NavObject<'a>>,
+        method: &str,
+        args: &[NavValue<'a>],
+        awaited: bool,
+        line: u32,
+    ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        let body = object
+            .class
+            .methods
+            .get(method)
+            .and_then(Option::as_ref)
+            .ok_or("could not resolve a supported page-object method")?;
+        if !awaited || !args.is_empty() {
+            return Err("the page-object method must be awaited and called without arguments");
+        }
+        let mut child = self.in_object(frame, object, line)?;
+        let outcome = self.run_block(&mut child, body).map_err(|(_, r)| r)?;
+        let returned = returned_value(&outcome).map_err(|_| {
+            "could not resolve a consistent return value from the page-object method"
+        })?;
+        Ok((returned, outcome.counts.max_any()))
     }
 }

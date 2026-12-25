@@ -145,7 +145,7 @@ impl Syntax<'_, '_> {
                 }
                 Value::Call(
                     Box::new(self.value(&call.callee)?),
-                    self.arguments(&call.arguments, awaited)?,
+                    self.arguments(&call.arguments)?,
                     awaited,
                 )
             }
@@ -154,12 +154,12 @@ impl Syntax<'_, '_> {
                     Value::Import(import) => Some(import),
                     _ => None,
                 };
-                Value::New(import, self.arguments(&call.arguments, false)?)
+                Value::New(import, self.arguments(&call.arguments)?)
             }
             Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
                 Value::Callback(
                     super::containers::collect(self, expression, Trial::Absent).references,
-                    callback::uses_own_param(expression, self.semantic, true),
+                    callback::param_use(expression, self.semantic),
                 )
             }
             Expression::ObjectExpression(object) => {

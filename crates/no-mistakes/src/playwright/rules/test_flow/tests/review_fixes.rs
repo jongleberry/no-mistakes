@@ -109,3 +109,32 @@ fn review_fixes_matrix_matches_under_default_and_nav_configs() {
         }
     }
 }
+
+#[test]
+fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-runner/playwright-test-flow/value-callbacks")
+        .canonicalize()
+        .unwrap();
+    for config_name in [".no-mistakes.yml", ".no-mistakes-nav.yml"] {
+        let config =
+            crate::config::v2::load_v2_config(&root, Some(&root.join(config_name))).unwrap();
+        let (findings, incomplete) = run_flow_fixture(&root, &config);
+        assert!(
+            findings.is_empty(),
+            "{config_name}: unexpected findings: {findings:?}"
+        );
+        let lines = parse_incomplete_lines(&incomplete, "value-callbacks.spec.mts");
+        assert_eq!(
+            lines,
+            vec![79, 89, 99, 108, 117, 125, 133, 143, 151, 161, 169, 177, 185, 193],
+            "{config_name}: expected only navigating/acting/awaited/popup callbacks incomplete, got: {incomplete:?}"
+        );
+        assert!(
+            incomplete.iter().all(|(_, msg)| {
+                msg.contains("could not analyze Playwright operations inside an inline callback")
+            }),
+            "{config_name}: expected inline callback reason on all incomplete entries, got: {incomplete:?}"
+        );
+    }
+}

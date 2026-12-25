@@ -51,11 +51,11 @@ impl<'a> Frame<'a> {
             Value::Container(container) => {
                 self.eval_container(container, line, modules, effects)?
             }
-            Value::Callback(references, navigates_param) => {
-                if *navigates_param || self.references_fixture(references) {
+            Value::Callback(references, param_use) => {
+                if param_use.unawaited || self.references_fixture(references) {
                     return Err(super::handles::INLINE_CALLBACK);
                 }
-                Runtime::Callback
+                Runtime::Callback(param_use.awaited)
             }
             Value::OpaqueFixture => Runtime::OpaqueFixture,
             Value::PromiseAll(elements, awaited) => {
@@ -102,7 +102,10 @@ impl<'a> Frame<'a> {
         Ok(if self.references_tracked(&container.references) {
             Runtime::ContainerWithFixture { trial }
         } else {
-            Runtime::Options(trial)
+            Runtime::Options {
+                trial,
+                awaited_callback: self.references_awaited_callback(&container.references),
+            }
         })
     }
 

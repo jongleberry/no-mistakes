@@ -1,0 +1,199 @@
+import type { Browser, Page, Response } from '@playwright/test';
+import { expect, test } from '../fixtures.mts';
+
+declare const labels: string[];
+declare const sessionPage: Page;
+declare function formatBatch(opts: { format: (label: string) => string }): string;
+declare function visitRestricted(p: Page): Promise<void>;
+declare function withSessionPage(browser: Browser, fn: (p: Page) => unknown): Promise<void>;
+declare function queueHook(fn: (p: Page) => unknown): void;
+declare function runCallbacks(fns: Array<(p: Page) => unknown>): Promise<void>;
+declare function withCallbackOptions(opts: { onPage: (p: Page) => unknown }): Promise<void>;
+
+test('waitForResponse status predicate stays clean', async ({ page }) => {
+  await page.waitForResponse(
+    (r) => r.url().includes('/api/catalog') && r.status() === 200,
+  );
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('waitForResponse ok predicate stays clean', async ({ page }) => {
+  await page.waitForResponse((r) => r.url().includes('/api/catalog') && r.ok());
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('waitForRequest method predicate stays clean', async ({ page }) => {
+  await page.waitForRequest(
+    (req) => req.url().includes('/api/catalog') && req.method() === 'POST',
+  );
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('dialog accept and dismiss listeners stay clean', async ({ page }) => {
+  page.on('dialog', async (dialog) => {
+    await dialog.accept();
+  });
+  page.once('dialog', async (dialog) => {
+    await dialog.dismiss();
+  });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound response predicate in waitForResponse stays clean', async ({ page }) => {
+  const isCatalogOk = (r: Response) => r.url().includes('/api/catalog') && r.status() === 200;
+  await page.waitForResponse(isCatalogOk);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound concise formatter in map stays clean', async ({ page }) => {
+  const normalizeLabel = (label: string) => label.trim();
+  console.log(labels.map(normalizeLabel));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound block formatter and unawaited options stay clean', async ({ page }) => {
+  const formatCode = (label: string) => {
+    return label.trim().toLowerCase();
+  };
+  const normalizeLabel = (label: string) => label.trim();
+  console.log(labels.map(formatCode));
+  const opts = { format: normalizeLabel };
+  console.log(formatBatch(opts));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('waitForResponse callback navigating via frame stays incomplete', async ({ page }) => {
+  await page.waitForResponse(async (r) => {
+    await r.frame().goto('/restricted');
+    return true;
+  });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('waitForResponse callback clicking via frame stays incomplete', async ({ page }) => {
+  await page.waitForResponse(async (r) => {
+    await r.frame().getByRole('button').click();
+    return true;
+  });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('dialog listener navigating via page stays incomplete', async ({ page }) => {
+  page.on('dialog', async (dialog) => {
+    await dialog.page().goto('/restricted');
+  });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('dialog listener clicking via page stays incomplete', async ({ page }) => {
+  page.on('dialog', async (dialog) => {
+    await dialog.page().getByRole('button').click();
+  });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound callback returning helper call when awaited stays incomplete', async ({ browser, page }) => {
+  const openRestricted = (p: Page) => visitRestricted(p);
+  await withSessionPage(browser, openRestricted);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound concise click callback when awaited stays incomplete', async ({ browser, page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  await withSessionPage(browser, clickAction);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound block click callback when awaited stays incomplete', async ({ browser, page }) => {
+  const clickBlock = (p: Page) => {
+    p.getByRole('button').click();
+  };
+  await withSessionPage(browser, clickBlock);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound goto callback even unawaited stays incomplete', async ({ page }) => {
+  const goRestricted = (p: Page) => p.goto('/restricted');
+  queueHook(goRestricted);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound async click callback even unawaited stays incomplete', async ({ page }) => {
+  const actAsync = async (p: Page) => {
+    await p.getByRole('button').click();
+  };
+  queueHook(actAsync);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound callback awaited directly stays incomplete', async ({ page }) => {
+  const openRestricted = (p: Page) => visitRestricted(p);
+  await openRestricted(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound callback awaited via call stays incomplete', async ({ page }) => {
+  const openRestricted = (p: Page) => visitRestricted(p);
+  await openRestricted.call(null, sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound callback in awaited array stays incomplete', async ({ page }) => {
+  const openRestricted = (p: Page) => visitRestricted(p);
+  await runCallbacks([openRestricted]);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound callback in awaited options object stays incomplete', async ({ page }) => {
+  const openRestricted = (p: Page) => visitRestricted(p);
+  await withCallbackOptions({ onPage: openRestricted });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound url reader on popup listener stays incomplete', async ({ page }) => {
+  const readUrl = (p: Page) => p.url();
+  page.on('popup', readUrl);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

@@ -1,17 +1,16 @@
 use super::{
-    args::{is_tracked, returned_value},
+    args::is_tracked,
     expr::{
-        carries_fixture, check_unknown_args, is_fixture_container, nav_locator_chain,
-        nav_user_action, page_listener_callback,
+        carries_fixture, check_unknown_args, has_awaited_callback, is_fixture_container,
+        nav_locator_chain, nav_user_action, page_listener_callback,
     },
-    NavCount, NavFrame, NavObject, NavPass, NavValue,
+    NavCount, NavFrame, NavPass, NavValue,
 };
 use crate::test_flow::evaluate::handles::{
     page_event, untracked, PageEvent, INLINE_CALLBACK, UNTRACKED,
 };
 use crate::test_flow::evaluate::helpers::{HelperValue, OPAQUE_SPREAD};
 use crate::test_flow::Value;
-use std::rc::Rc;
 
 impl<'a> NavPass<'a, '_, '_> {
     pub(super) fn eval_call(
@@ -39,6 +38,7 @@ impl<'a> NavPass<'a, '_, '_> {
                 _ if expanded.evaluated.iter().any(carries_fixture) => {
                     self.call_function(frame, callee, expanded, line)?
                 }
+                _ if awaited && has_awaited_callback(&callee_val) => return Err(INLINE_CALLBACK),
                 _ => {
                     check_unknown_args(&expanded.evaluated)?;
                     (NavValue::Other, NavCount::Exact(0))
@@ -68,7 +68,9 @@ impl<'a> NavPass<'a, '_, '_> {
         if frame.helper.is_some() && untracked(receiver.handle(), method) {
             return Err(UNTRACKED);
         }
-        if page_listener_callback(&receiver, method, args) {
+        if page_listener_callback(&receiver, method, args)
+            || (awaited && has_awaited_callback(&receiver))
+        {
             return Err(INLINE_CALLBACK);
         }
         if awaited && nav_user_action(&receiver, method) {
@@ -169,31 +171,5 @@ impl<'a> NavPass<'a, '_, '_> {
                 Ok((NavValue::Other, zero))
             }
         }
-    }
-
-    fn eval_object_call(
-        &mut self,
-        frame: &NavFrame<'a>,
-        object: Rc<NavObject<'a>>,
-        method: &str,
-        args: &[NavValue<'a>],
-        awaited: bool,
-        line: u32,
-    ) -> Result<(NavValue<'a>, NavCount), &'static str> {
-        let body = object
-            .class
-            .methods
-            .get(method)
-            .and_then(Option::as_ref)
-            .ok_or("could not resolve a supported page-object method")?;
-        if !awaited || !args.is_empty() {
-            return Err("the page-object method must be awaited and called without arguments");
-        }
-        let mut child = self.in_object(frame, object, line)?;
-        let outcome = self.run_block(&mut child, body).map_err(|(_, r)| r)?;
-        let returned = returned_value(&outcome).map_err(|_| {
-            "could not resolve a consistent return value from the page-object method"
-        })?;
-        Ok((returned, outcome.counts.max_any()))
     }
 }

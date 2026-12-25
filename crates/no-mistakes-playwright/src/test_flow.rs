@@ -128,6 +128,12 @@ pub enum TemplatePart {
     Substitution(Option<SymbolId>),
 }
 
+#[derive(Clone, Copy, Default)]
+pub struct CallbackParamUse {
+    pub unawaited: bool,
+    pub awaited: bool,
+}
+
 pub enum Value {
     Binding(SymbolId),
     Import(ImportRef),
@@ -138,7 +144,7 @@ pub enum Value {
     Member(Box<Value>, String),
     Call(Box<Value>, Vec<Value>, bool),
     Spread(Box<Value>),
-    Callback(ContainerReferences, bool),
+    Callback(ContainerReferences, CallbackParamUse),
     PromiseAll(Vec<Value>, bool),
     New(Option<ImportRef>, Vec<Value>),
     Template(ContainerReferences, Vec<TemplatePart>),

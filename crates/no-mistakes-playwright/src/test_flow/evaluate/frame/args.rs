@@ -57,6 +57,13 @@ impl<'a> Frame<'a> {
                 sources.push(Some(arg));
             }
         }
+        if awaited
+            && evaluated
+                .iter()
+                .any(super::super::calls::has_awaited_callback)
+        {
+            return Err(super::super::handles::INLINE_CALLBACK);
+        }
         Ok(ExpandedArgs {
             evaluated,
             sources,

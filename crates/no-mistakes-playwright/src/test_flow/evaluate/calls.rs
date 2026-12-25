@@ -8,7 +8,8 @@ use values::{
     web_first,
 };
 pub(super) use values::{
-    carries_fixture, check_thrown, has_opaque, is_opaque, tracked_container_fixture, unknown,
+    carries_fixture, check_thrown, has_awaited_callback, has_opaque, is_opaque,
+    tracked_container_fixture, unknown,
 };
 pub(super) use values::{is_keyboard_action, is_mouse_action};
 
@@ -42,6 +43,7 @@ impl<'a> Frame<'a> {
                 _ if expanded.evaluated.iter().any(carries_fixture) => {
                     self.call_function(callee, expanded, line, modules, effects)
                 }
+                _ if awaited && has_awaited_callback(&target) => Err(INLINE_CALLBACK),
                 _ => {
                     unknown(&expanded.evaluated)?;
                     if awaited && any_opaque(&expanded.evaluated) {
@@ -81,7 +83,9 @@ impl<'a> Frame<'a> {
         if self.helper.is_some() && untracked(receiver.handle(), method) {
             return Err(UNTRACKED);
         }
-        if page_listener_callback(&receiver, method, args) {
+        if page_listener_callback(&receiver, method, args)
+            || (awaited && has_awaited_callback(&receiver))
+        {
             return Err(INLINE_CALLBACK);
         }
         if awaited && user_action(&receiver, method) {

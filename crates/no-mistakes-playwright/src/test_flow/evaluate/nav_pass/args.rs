@@ -33,6 +33,9 @@ impl<'a> NavPass<'a, '_, '_> {
                 sources.push(Some(arg));
             }
         }
+        if awaited && evaluated.iter().any(super::expr::has_awaited_callback) {
+            return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+        }
         Ok((
             ExpandedArgs {
                 evaluated,
@@ -74,7 +77,8 @@ pub(super) fn is_tracked(value: &NavValue<'_>) -> bool {
             | NavValue::Number(_)
             | NavValue::Absent
             | NavValue::Registrar
-            | NavValue::Callback
+            | NavValue::Callback(_)
+            | NavValue::CallbackContainer
             | NavValue::OpaqueFixture
     )
 }

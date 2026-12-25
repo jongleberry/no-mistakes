@@ -4,7 +4,7 @@ use crate::test_flow::evaluate::locator::{chain, impl_locator_value};
 use crate::test_flow::{Value, ACTIONS};
 
 mod refs;
-pub(super) use refs::{carries_fixture, is_fixture_container};
+pub(super) use refs::{carries_fixture, has_awaited_callback, is_fixture_container};
 
 impl<'a> NavPass<'a, '_, '_> {
     pub(super) fn eval_value(
@@ -41,16 +41,18 @@ impl<'a> NavPass<'a, '_, '_> {
                 }
                 let val = if frame.references_tracked(&container.references) {
                     NavValue::ContainerWithFixture
+                } else if frame.references_awaited_callback(&container.references) {
+                    NavValue::CallbackContainer
                 } else {
                     NavValue::Other
                 };
                 Ok((val, NavCount::Exact(0)))
             }
-            Value::Callback(references, navigates_param) => {
-                if *navigates_param || frame.references_fixture(references) {
+            Value::Callback(references, param_use) => {
+                if param_use.unawaited || frame.references_fixture(references) {
                     return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
                 }
-                Ok((NavValue::Callback, NavCount::Exact(0)))
+                Ok((NavValue::Callback(param_use.awaited), NavCount::Exact(0)))
             }
             Value::OpaqueFixture => Ok((NavValue::OpaqueFixture, NavCount::Exact(0))),
             Value::PromiseAll(elements, awaited) => {
@@ -153,6 +155,6 @@ pub(super) fn page_listener_callback(
         Some(NavValue::Text(text)) => Some(text.as_ref()),
         _ => None,
     };
-    matches!(args.get(1), Some(NavValue::Callback))
+    matches!(args.get(1), Some(NavValue::Callback(_)))
         && is_page_listener(receiver.handle(), method, event)
 }

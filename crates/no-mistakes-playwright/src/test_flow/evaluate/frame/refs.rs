@@ -1,4 +1,4 @@
-use super::super::calls::{is_opaque, tracked_container_fixture};
+use super::super::calls::{has_awaited_callback, is_opaque, tracked_container_fixture};
 use super::{Frame, Runtime};
 use crate::test_flow::{ContainerFacts, ContainerReferences};
 
@@ -47,5 +47,11 @@ impl Frame<'_> {
                 .bindings
                 .iter()
                 .any(|id| self.bindings.get(id).is_some_and(is_opaque))
+    }
+
+    pub(super) fn references_awaited_callback(&self, refs: &ContainerReferences) -> bool {
+        refs.bindings
+            .iter()
+            .any(|id| self.bindings.get(id).is_some_and(has_awaited_callback))
     }
 }

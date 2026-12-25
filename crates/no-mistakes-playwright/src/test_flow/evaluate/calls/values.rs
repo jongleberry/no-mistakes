@@ -94,17 +94,29 @@ pub(super) fn record_user_action(
     }
 }
 
+pub(in crate::test_flow::evaluate) fn has_awaited_callback(value: &Runtime<'_>) -> bool {
+    match value {
+        Runtime::Callback(true)
+        | Runtime::Options {
+            awaited_callback: true,
+            ..
+        } => true,
+        Runtime::Sequence(items) => items.iter().any(has_awaited_callback),
+        _ => false,
+    }
+}
+
 pub(super) fn is_tracked(value: &Runtime<'_>) -> bool {
     !matches!(
         value,
         Runtime::Other
-            | Runtime::Options(_)
+            | Runtime::Options { .. }
             | Runtime::Text(_)
             | Runtime::Number(_)
             | Runtime::Boolean(_)
             | Runtime::Absent
             | Runtime::Registrar
-            | Runtime::Callback
+            | Runtime::Callback(_)
             | Runtime::OpaqueFixture
     )
 }
@@ -120,7 +132,7 @@ pub(super) fn page_listener_callback(
         Some(Runtime::Text(text)) => Some(text.as_ref()),
         _ => None,
     };
-    matches!(args.get(1), Some(Runtime::Callback))
+    matches!(args.get(1), Some(Runtime::Callback(_)))
         && is_page_listener(receiver.handle(), method, event)
 }
 

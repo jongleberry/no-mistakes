@@ -38,6 +38,7 @@ impl ReturnValue<'_> {
 /// Whether losing this value could hide something the check reports.
 fn matters(value: &NavValue<'_>) -> bool {
     carries_fixture(value)
+        || super::expr::has_awaited_callback(value)
         || matches!(
             value,
             NavValue::Expect | NavValue::Assertion | NavValue::UnknownEvent

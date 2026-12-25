@@ -31,6 +31,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "base-folder": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/login.check.ts",
+          "import": "other-lib",
+          "line": 3,
+          "message": "dynamic import dependency `other-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"other-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "conditional-spread": {
     "exitCode": 1,
     "report": {
@@ -263,6 +292,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "partly-read-assigned": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/login.check.ts",
+          "import": "other-lib",
+          "line": 3,
+          "message": "dynamic import dependency `other-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"other-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "path-join": {
     "exitCode": 1,
     "report": {
@@ -336,6 +394,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "template.config.js:1: Jest `rootDir` is unanalyzable, so tests that only it names may not be checked; write it as a literal string",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "module.exports = { rootDir: `${__dirname}/.`, setupFilesAfterEnv: [\"<rootDir>/jest.setup.js\"] };",
+          "target": "rootDir"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ts-jest-root-dir": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/login.test.ts",
+          "import": "other-lib",
+          "line": 3,
+          "message": "dynamic import dependency `other-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"other-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unread-root-dir-roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unread-root-dir-roots.config.js",
+          "line": 1,
+          "message": "unread-root-dir-roots.config.js:1: Jest `rootDir` is unanalyzable, so tests that only it names may not be checked; write it as a literal string",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "module.exports = { rootDir: process.env.JEST_ROOT, roots: [\"src\"], testMatch: [\"**/*.check.ts\"] };",
           "target": "rootDir"
         }
       ],

@@ -25,13 +25,16 @@ pub(super) fn judged(
         ..JestMatchers::default()
     };
     let unread_setups = read_setups(ctx, &options, &root_dir, resolver, &mut judged);
-    let mut matchers = [&options.test_match, &options.test_regex]
+    let is_anchored = [&options.test_match, &options.test_regex]
         .into_iter()
         .flatten()
-        .flatten();
-    let mut roots = options.roots.iter().flatten();
-    let is_anchored = matchers.any(|text| text.contains("<rootDir>"))
-        || roots.any(|folder| !Path::new(folder).is_absolute());
+        .flatten()
+        .any(|text| text.contains("<rootDir>"))
+        || options
+            .roots
+            .iter()
+            .flatten()
+            .any(|folder| !Path::new(folder).is_absolute());
     let is_written = |patterns: &Option<Vec<String>>| patterns.iter().flatten().next().is_some();
     judged.names_tests = is_written(&options.test_match) || is_written(&options.test_regex);
     if root_dir_unread && (judged.setups_unread || is_anchored) {

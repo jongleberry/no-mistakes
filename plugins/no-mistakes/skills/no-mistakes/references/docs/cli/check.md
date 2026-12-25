@@ -753,7 +753,8 @@ argument patterns on configured commands inside workflow and composite-action
 `run` scripts and opt-in `shellFiles` standalone shell scripts.
 `options.requireWrapper` requires a wrapper such as `timeout` around every
 external command, and makes each `commands` entry apply to the command under
-it. Unparsable
+it. `requireWrapper.maxPerStep` limits how many a step starts one after another.
+Unparsable
 commands (`eval`, dynamic command names, dynamic required flag values, or
 unterminated shell syntax) abstain with an advisory diagnostic by default.
 

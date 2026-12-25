@@ -160,6 +160,7 @@ fn dotnet_traversal_diagnostics(
         kind: TsConfigDiagnosticKind::DotnetMsbuildFallback,
         config: None,
         file: failure.file,
+        line: None,
         detail: failure.message,
         candidates: Vec::new(),
     })

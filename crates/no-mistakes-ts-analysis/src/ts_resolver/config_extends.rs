@@ -59,13 +59,13 @@ fn load_base(
     }
     if raw.starts_with(CONFIG_DIR) {
         eprintln!(
-            "warning: {} extends '{raw}', which is not followed; its path aliases are not used",
+            "warning: {} extends '{raw}', but TypeScript does not expand ${{configDir}} in extends",
             path.display()
         );
         return Ok(None);
     }
     // A package that cannot be used must not stop the load.
-    let failure = match resolve_package_extends(dir, raw) {
+    let failure = match resolve_package_extends(dir, raw, sources) {
         // A failed load leaves its files in the set, so it gets a copy.
         Ok(base_path) => match load_tsconfig_inner(
             &base_path,

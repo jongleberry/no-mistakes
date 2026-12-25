@@ -68,3 +68,21 @@ export async function classes() {
   await one(query, JobRow.kind) // static word
   await one(query, ClassSql) // imported class passed itself
 }
+
+type Options = { text?: string }
+
+export async function writtenThroughCast() {
+  await using query = await beginTransaction()
+  const asserted: { text?: number } = {}
+  asserted!.text = PAGE
+  const cast = {}
+  ;(cast as Options).text = JOB_EVENT
+  const list = {}
+  ;(list as string[]).push('sp1')
+  const merged = {}
+  Object.assign(merged as Options, { text: JOB_EVENT })
+  await one(query, asserted) // written through `!`
+  await one(query, cast) // written through `as`
+  await one(query, list) // pushed through `as`
+  await one(query, merged) // assigned through `as`
+}

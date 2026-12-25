@@ -11,7 +11,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 mod references;
-use references::{import_sources, queue_references};
+use references::{import_source, queue_references};
 
 pub(super) struct Relevance<'a, R> {
     root: &'a Path,
@@ -116,7 +116,7 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
     ) -> Option<PathBuf> {
         let mut found = None;
         let mut visited = HashSet::new();
-        let mut pending = import_sources(file, name)
+        let mut pending = import_source(file, name)
             .into_iter()
             .map(|(specifier, imported)| (path.to_path_buf(), specifier, imported))
             .collect::<Vec<_>>();

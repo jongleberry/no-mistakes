@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "pins": [
+    { "identity": "core-support", "location": "https://example.invalid/core-support.git", "state": { "version": "1.2.0", "revision": "base", "checksum": "base" } }
+  ]
+}

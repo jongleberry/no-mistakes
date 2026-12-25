@@ -21,6 +21,16 @@ jobs:
       - name: subshell-body
         run: |
           run_it() (./scripts/present.sh)
+      - name: plain-subshell
+        run: (./scripts/present.sh)
+      - name: plain-subshell-cd
+        run: |
+          (cd scripts && echo hi)
+          ./scripts/present.sh
+      - name: plain-subshell-cd-expression
+        run: |
+          (cd scripts && ./present.sh ${{ matrix.app }})
+          ./scripts/present.sh
       - name: here-document
         run: |
           cat <<'EOF'

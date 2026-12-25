@@ -1,0 +1,17 @@
+version: 2
+projects:
+  billing: { root: billing }
+tests:
+  vitest:
+    projects:
+      billing:
+        include: ["billing/**/*.test.ts"]
+rules:
+  - rule: vitest-ci-path-coverage
+    scope: repository
+    options:
+      explicitProjectsOnly: true
+      projectFilters:
+        billing: [billing]
+      workflows:
+        - path: .github/workflows/changes.yml

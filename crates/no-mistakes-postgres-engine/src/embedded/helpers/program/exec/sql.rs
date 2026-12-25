@@ -62,7 +62,7 @@ impl Machine<'_> {
                 let heap = &path.heap[*id];
                 (heap.param.is_none() && !heap.lost).then(|| heap.text.clone())
             }
-            Val::Unknown | Val::Hidden(_) | Val::Free => None,
+            Val::Unknown | Val::Plain | Val::Hidden(_) | Val::Free => None,
             Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => None,
             Val::Obj(_) | Val::Arr(_) => None,
         }
@@ -75,9 +75,9 @@ impl Machine<'_> {
             Val::Sql(_) => return self.fragment(value, path, mark),
             Val::Hidden(_) | Val::Free => return None,
             // The tag also writes the fragments of an array or object.
-            Val::Unknown | Val::Arr(_) | Val::Obj(_) if self.strict => return None,
+            Val::Unknown | Val::Plain | Val::Arr(_) | Val::Obj(_) if self.strict => return None,
             Val::Arr(_) | Val::Obj(_) if may_hold_sql(value) => return None,
-            Val::Unknown | Val::Arr(_) | Val::Obj(_) => {}
+            Val::Unknown | Val::Plain | Val::Arr(_) | Val::Obj(_) => {}
             Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => {}
         }
         Some(self.bind(mark, false))

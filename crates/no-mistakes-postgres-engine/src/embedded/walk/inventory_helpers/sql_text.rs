@@ -4,6 +4,7 @@
 //! passes. A shape not listed here can be SQL.
 
 use super::super::{transaction_flow::scoped_transaction, ScopeVisitor};
+use super::library_statements::sql_arguments;
 use super::sql_class::class_key;
 use super::sql_concat::concatenation;
 use super::sql_summary::SqlSummary;
@@ -14,10 +15,14 @@ use oxc_ast::ast::{
     ObjectPropertyKind, StringLiteral,
 };
 
-/// The joined summary of every argument of a call.
-pub(super) fn summarize_arguments(call: &CallExpression<'_>) -> SqlSummary {
+/// The joined summary of the arguments of a call that can be SQL. `declared`
+/// is what the configuration says about a library function.
+pub(super) fn summarize_arguments(
+    call: &CallExpression<'_>,
+    declared: Option<Option<usize>>,
+) -> SqlSummary {
     let mut out = SqlSummary::default();
-    for argument in &call.arguments {
+    for argument in sql_arguments(call, declared) {
         match argument {
             Argument::SpreadElement(spread) => summarize(&spread.argument, &mut out),
             _ => {
@@ -33,7 +38,15 @@ pub(super) fn summarize_arguments(call: &CallExpression<'_>) -> SqlSummary {
 impl ScopeVisitor<'_> {
     /// What a call passes besides executors.
     pub(super) fn passed_sql(&self, call: &CallExpression<'_>) -> SqlSummary {
-        let passed = summarize_arguments(call);
+        let declared = match unwrap_ts_wrappers(&call.callee) {
+            Expression::Identifier(id) if self.binding(id.name.as_str()).is_none() => self
+                .inventory_helpers
+                .library_statements
+                .get(id.name.as_str())
+                .copied(),
+            _ => None,
+        };
+        let passed = summarize_arguments(call, declared);
         self.inventory_helpers
             .sql_names
             .open(&passed, |name| match self.binding(name) {

@@ -1,0 +1,34 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: heredoc-and
+        run: |
+          cat > notes.txt <<EOF && cargo insta accept
+          hello
+          EOF
+      - name: heredoc-pipe
+        run: |
+          cat <<EOF | cargo insta test --accept
+          hello
+          EOF
+      - name: heredoc-pipe-bash
+        run: |
+          cat <<'EOF' | bash
+          cargo insta accept
+          EOF
+      - name: heredoc-pipe-dynamic
+        run: |
+          cat <<EOF | $TOOL
+          hello
+          EOF
+      - name: time-subshell
+        run: time (cargo insta accept)
+      - name: heredoc-var-and-backtick
+        run: |
+          cat <<EOF
+          $HOME
+          `cargo insta accept`
+          EOF

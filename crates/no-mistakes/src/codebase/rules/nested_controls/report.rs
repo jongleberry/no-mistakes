@@ -1,0 +1,120 @@
+//! The findings of one selected file.
+
+use super::extract::{FileControls, Kind, Location, UnanalyzableReason};
+use super::link::{Link, Slot};
+use super::RULE_ID;
+use crate::codebase::check_outcome::CheckInputFailure;
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::config::v2::Unanalyzable;
+use anyhow::{Context, Result};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::source_access::reread_source;
+use std::path::{Path, PathBuf};
+
+/// What each JSX use in `file` passes into a component's control.
+fn used(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location> {
+    let mut locations = Vec::new();
+    for found in file.uses.iter().filter(|found| !found.items.is_empty()) {
+        match link.slot(path, &found.target) {
+            Slot::Open => {}
+            Slot::Inside(outer) => {
+                locations.extend(found.items.iter().map(|(line, item)| Location {
+                    line: *line,
+                    kind: item.inside(outer),
+                }));
+            }
+            Slot::Possible => {
+                locations.extend(found.items.iter().map(|(line, item)| Location {
+                    line: *line,
+                    kind: item.possible(),
+                }));
+            }
+        }
+    }
+    locations
+}
+
+/// The advisories of components whose uses cannot all be checked: handed on in
+/// a form that is not followed, or exported when there is no graph.
+fn unfollowed(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location> {
+    let placed = file
+        .components
+        .iter()
+        .filter(|(_, component)| !component.unfollowed.is_empty());
+    let lost = placed.filter(|(name, _)| {
+        let exported = !link.has_graph()
+            && file
+                .exports
+                .keys()
+                .any(|export_name| link.export_resolves_to(path, export_name, name));
+        exported
+            || link
+                .escaped()
+                .contains(&(path.to_path_buf(), (*name).clone()))
+    });
+    lost.flat_map(|(_, component)| &component.unfollowed)
+        .map(|line| Location {
+            line: *line,
+            kind: Kind::Unanalyzable(UnanalyzableReason::ChildExpression),
+        })
+        .collect()
+}
+
+pub(super) fn check_file(
+    root: &Path,
+    path: &Path,
+    link: Option<&Link<'_>>,
+    sources: &SourceStore,
+    custom_message: Option<&str>,
+    policy: Unanalyzable,
+) -> Result<AnalysisDiagnostics> {
+    let file = relative_slash_path(root, path);
+    let (link, file_facts) = link
+        .and_then(|link| Some((link, link.facts().ts.get(path)?)))
+        .with_context(|| format!("{RULE_ID}: missing prepared JSX facts for {file}"))?;
+    if let Some(message) = &file_facts.parse_error {
+        if reread_source(sources, path).is_some_and(|source| {
+            crate::codebase::ts_source::has_disable_file_comment(&source, RULE_ID)
+        }) {
+            return Ok(AnalysisDiagnostics::default());
+        }
+        return Err(CheckInputFailure {
+            file: Some(PathBuf::from(file)),
+            property: None,
+            message: format!("{message}. Repair the JSX so {RULE_ID} can verify control nesting."),
+        }
+        .into());
+    }
+    let controls = link
+        .file(path)
+        .with_context(|| format!("{RULE_ID}: missing prepared nesting facts for {file}"))?;
+    let mut extra = used(link, path, controls);
+    extra.extend(unfollowed(link, path, controls));
+    let mut diagnostics = AnalysisDiagnostics::default();
+    for location in controls.locations.iter().chain(&extra) {
+        let (target, default_message) = match &location.kind {
+            Kind::Nested { inner, outer } => (
+                None,
+                format!("<{inner}> is nested inside <{outer}>. Move the inner control outside the outer control and render them as sibling elements."),
+            ),
+            Kind::Unanalyzable(reason) => (Some("unanalyzable".into()), reason.message()),
+        };
+        let finding = RuleFinding {
+            rule: RULE_ID.into(),
+            file: file.clone(),
+            line: location.line,
+            message: custom_message.map(str::to_owned).unwrap_or(default_message),
+            import: None,
+            target,
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+        };
+        if matches!(location.kind, Kind::Unanalyzable(_)) {
+            diagnostics.unanalyzable(policy, finding);
+        } else {
+            diagnostics.findings.push(finding);
+        }
+    }
+    Ok(diagnostics)
+}

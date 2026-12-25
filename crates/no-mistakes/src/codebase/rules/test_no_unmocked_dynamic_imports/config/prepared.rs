@@ -7,10 +7,15 @@ use std::path::{Path, PathBuf};
 pub(in super::super) struct PreparedConfig {
     test_filter: TestFilter,
     setup_data: Vec<ConfigSetupData>,
+    unreadable_matchers: Vec<crate::codebase::rules::RuleFinding>,
     unresolved_vitest: BTreeMap<PathBuf, u32>,
 }
 
 impl PreparedConfig {
+    pub(in super::super) fn unreadable_matchers(&self) -> &[crate::codebase::rules::RuleFinding] {
+        &self.unreadable_matchers
+    }
+
     pub(in super::super) fn test_filter(&self) -> &TestFilter {
         &self.test_filter
     }
@@ -82,9 +87,17 @@ pub(super) fn prepare_inner(
         .collect();
     let test_filter =
         super::filter::rule_filter(root, &config_files, Some(sources), &targets, candidates)?;
+    let unreadable_matchers = super::unreadable_matchers::findings(
+        root,
+        config,
+        &config_files,
+        &visible_files,
+        sources,
+    )?;
     Ok(PreparedConfig {
         test_filter,
         setup_data,
+        unreadable_matchers,
         unresolved_vitest,
     })
 }

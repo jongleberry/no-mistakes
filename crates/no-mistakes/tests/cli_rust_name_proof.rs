@@ -141,6 +141,12 @@ fn an_impl_is_linked_only_where_the_member_is_written_on_its_type() {
     for file in ["open.rs", "alias.rs"] {
         assert_eq!(kiosk(file).0, [config, ledger], "{file}");
     }
+    // The type written as `<Ledger>`, as a `type` alias and as `Self`.
+    for file in ["qualified.rs", "renamed.rs", "own.rs"] {
+        assert_eq!(kiosk(file).0, [config, ledger], "{file}");
+    }
+    // `Self` is `Vec<u8>` here, so `Self::new` is not `Ledger::new`.
+    assert_eq!(kiosk("other.rs").0, [ledger]);
     // `paths.rs` has an `Options` of its own, which `pick.rs` does not import.
     let paths = "crates/tally/src/paths.rs".to_string();
     assert!(!kiosk("pick.rs").0.contains(&paths));

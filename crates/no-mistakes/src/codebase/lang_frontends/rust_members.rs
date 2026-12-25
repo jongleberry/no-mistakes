@@ -10,6 +10,8 @@ pub(crate) struct RustMembers {
     pub impl_members: BTreeSet<(String, String)>,
     /// Every dotted path written, also inside macros.
     pub paths: BTreeSet<String>,
+    /// `Type.member` where the type is written as another word, such as `Self`.
+    pub type_paths: BTreeSet<String>,
     /// Names after the first segment of a path that starts in a dependency.
     pub dependency_names: BTreeSet<String>,
     /// For each name, what it is written after, with `use` names read: the

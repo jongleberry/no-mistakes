@@ -1162,9 +1162,9 @@ something the file writes:
 - the module of a written path;
 - an `impl`, in any file of that package, for a type the file names and imports
   from it, where the member is called as a method or written after that type
-  (`Ledger::new`, also under an alias). Beside a `&Ledger`, `Vec::new()` is
-  neither. A file that declares its own type of that name counts only when it is
-  imported;
+  (`Ledger::new`, also under an alias, as `<Ledger>::new`, or as `Self::new` in
+  an `impl` for it). Beside a `&Ledger`, `Vec::new()` is neither. A file that
+  declares its own type of that name counts only when it is imported;
 - a module name the file writes, at every depth of the closure, unless a written
   import or this package already has a module of that name. The path may run
   through a package whose source is not analyzed.

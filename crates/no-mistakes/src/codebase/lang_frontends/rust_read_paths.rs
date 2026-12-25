@@ -13,7 +13,7 @@ pub(super) fn read_paths(
     // segment is the imported name: the ones before it are modules.
     let imported = external.paths.iter().filter(|(_, import)| *import);
     let imported = imported.map(|(segments, _)| (segments.clone(), true));
-    let dotted = members.paths.iter();
+    let dotted = members.paths.iter().chain(&members.type_paths);
     let dotted = dotted.map(|path| path.split('.').map(str::to_string).collect::<Vec<_>>());
     let dotted = dotted.map(|segments| (segments, false));
     for (segments, import) in dotted.chain(imported) {

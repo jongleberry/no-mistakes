@@ -26,14 +26,12 @@ pub(super) fn extract_rust_syn(file: &syn::File, module: Option<&str>) -> RustSy
         collect_item_declaration(item, module, &mut declarations, &mut re_exports);
     }
     let mut capture_lines = Default::default();
-    let (references, path_modules, method_calls, paths) =
-        refs::collect_references(file, module, &mut capture_lines);
-    let members = RustMembers {
-        method_calls,
+    let mut members = RustMembers {
         impl_members: impls::impl_members(&file.items),
-        paths,
         ..Default::default()
     };
+    let (references, path_modules) =
+        refs::collect_references(file, module, &mut capture_lines, &mut members);
     RustSynFacts {
         members,
         declarations,

@@ -397,7 +397,7 @@ fn rust_names_stay_in_their_package_and_go_names_follow_import_paths() {
     members
         .impl_members
         .insert(("config".into(), "Amount".into()));
-    // The member also has to be called, or written after the type.
+    // Cargo lets `a` use it, but this file names only the type: no call, no path.
     assert!(!allowed(rust, &nested, &user, &child));
     let written = nested.rust_members.entry(user.path.clone()).or_default();
     written.method_calls.insert("config".into());

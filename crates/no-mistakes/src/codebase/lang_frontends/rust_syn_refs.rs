@@ -1,36 +1,40 @@
 #[path = "rust_syn_format.rs"]
 mod format_captures;
-use super::{is_rust_keyword_or_primitive, path_modules, template_index};
+#[path = "rust_syn_tokens.rs"]
+mod tokens;
+#[path = "rust_syn_type_words.rs"]
+mod type_words;
+use super::{is_rust_keyword_or_primitive, path_modules, template_index, RustMembers};
 use crate::fx::FxHashSet;
-use proc_macro2::{Ident, TokenStream, TokenTree};
+use proc_macro2::Ident;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use syn::visit::{self, Visit};
-use syn::{Attribute, ExprMethodCall, File, Macro, Path, UseTree};
+use syn::{Attribute, ExprMethodCall, ExprPath, File, ItemImpl, ItemType, Macro, Path, UseTree};
+use type_words::TypeWords;
 
 pub(super) fn collect_references(
     file: &File,
     module: Option<&str>,
     capture_lines: &mut BTreeMap<String, u32>,
-) -> (Vec<String>, Vec<String>, BTreeSet<String>, BTreeSet<String>) {
+    members: &mut RustMembers,
+) -> (Vec<String>, Vec<String>) {
     let mut visitor = RefVisitor {
         capture_lines,
         references: crate::fx::fx_set(),
         paths: crate::fx::fx_set(),
         path: String::new(),
         method_calls: BTreeSet::new(),
+        words: TypeWords::default(),
     };
     visitor.visit_file(file);
     let mut references: Vec<_> = visitor.references.into_iter().collect();
     references.sort_unstable();
     let modules = path_modules(&visitor.paths, module);
-    let calls = visitor.method_calls;
-    (
-        references,
-        modules,
-        calls,
-        visitor.paths.into_iter().collect(),
-    )
+    members.method_calls = visitor.method_calls;
+    members.type_paths = visitor.words.finish(&visitor.paths);
+    members.paths = visitor.paths.into_iter().collect();
+    (references, modules)
 }
 
 struct RefVisitor<'a> {
@@ -41,6 +45,7 @@ struct RefVisitor<'a> {
     path: String,
     /// Names called on a value, whose type the path alone does not say.
     method_calls: BTreeSet<String>,
+    words: TypeWords,
 }
 
 impl RefVisitor<'_> {
@@ -63,61 +68,9 @@ impl RefVisitor<'_> {
     }
 
     fn finish_path(&mut self) {
+        self.words.read(&self.path);
         if self.path.contains('.') && !self.paths.contains(&self.path) {
             self.paths.insert(self.path.clone());
-        }
-    }
-
-    fn record_token_idents(&mut self, tokens: TokenStream, mut template: Option<usize>) {
-        let trees: Vec<TokenTree> = tokens.into_iter().collect();
-        let mut idx = 0;
-        while idx < trees.len() {
-            match &trees[idx] {
-                TokenTree::Ident(ident) => {
-                    let after_dot = idx.checked_sub(1).and_then(|i| trees.get(i));
-                    if matches!(after_dot, Some(TokenTree::Punct(dot)) if dot.as_char() == '.')
-                        && matches!(trees.get(idx + 1), Some(TokenTree::Group(_)))
-                    {
-                        self.method_calls.insert(ident.to_string());
-                    }
-                    self.record_ident(ident);
-                    while idx + 3 < trees.len()
-                        && is_colon(&trees[idx + 1])
-                        && is_colon(&trees[idx + 2])
-                    {
-                        if let TokenTree::Ident(next) = &trees[idx + 3] {
-                            self.push_segment(next);
-                            idx += 3;
-                        } else {
-                            break;
-                        }
-                    }
-                    self.finish_path();
-                }
-                TokenTree::Group(group) => {
-                    self.record_token_idents(group.stream(), None);
-                }
-                TokenTree::Punct(p) if p.as_char() == ',' => {
-                    template = template.and_then(|i| i.checked_sub(1));
-                }
-                TokenTree::Literal(lit) if template == Some(0) => {
-                    if syn::parse2::<syn::LitStr>(TokenTree::Literal(lit.clone()).into()).is_ok() {
-                        self.record_format_captures(
-                            &lit.to_string(),
-                            lit.span().start().line as u32,
-                        );
-                    }
-                }
-                TokenTree::Punct(_) | TokenTree::Literal(_) => {}
-            }
-            idx += 1;
-        }
-    }
-
-    fn record_format_captures(&mut self, template: &str, line: u32) {
-        for (candidate, capture_line) in format_captures::extract_format_captures(template, line) {
-            self.record_name(&candidate);
-            self.capture_lines.entry(candidate).or_insert(capture_line);
         }
     }
 }
@@ -132,6 +85,22 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
         for segment in &node.segments {
             visit::visit_path_arguments(self, &segment.arguments);
         }
+    }
+
+    fn visit_item_impl(&mut self, node: &'ast ItemImpl) {
+        let previous = self.words.enter(&node.self_ty);
+        visit::visit_item_impl(self, node);
+        self.words.leave(previous);
+    }
+
+    fn visit_item_type(&mut self, node: &'ast ItemType) {
+        self.words.alias(node);
+        visit::visit_item_type(self, node);
+    }
+
+    fn visit_expr_path(&mut self, node: &'ast ExprPath) {
+        self.words.qualified(node);
+        visit::visit_expr_path(self, node);
     }
 
     fn visit_use_tree(&mut self, node: &'ast UseTree) {
@@ -180,10 +149,6 @@ fn record_new(references: &mut FxHashSet<String>, name: &str) {
     if !references.contains(name) && !is_rust_keyword_or_primitive(name) {
         references.insert(name.to_owned());
     }
-}
-
-fn is_colon(tree: &TokenTree) -> bool {
-    matches!(tree, TokenTree::Punct(p) if p.as_char() == ':')
 }
 
 #[cfg(test)]

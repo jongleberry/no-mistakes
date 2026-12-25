@@ -12,6 +12,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "imported-helper.test.ts",
+          "line": 10,
+          "message": "imported-helper.test.ts:10: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "await query(`SELECT id FROM accounts WHERE ${condition()} ${PAGE.tail}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "imported-helper.test.ts",
+          "line": 10,
+          "message": "imported-helper.test.ts:10: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(`SELECT id FROM accounts WHERE ${condition()} ${PAGE.tail}`)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "imported-helper.test.ts",
+          "line": 10,
+          "message": "imported-helper.test.ts:10: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: advise or ignore",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "await query(`SELECT id FROM accounts WHERE ${condition()} ${PAGE.tail}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "imported-helper.test.ts",
+          "line": 10,
+          "message": "imported-helper.test.ts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await query(`SELECT id FROM accounts WHERE ${condition()} ${PAGE.tail}`)",
+          "target": "unanalyzable-sql"
+        },
+        {
           "file": "queries.test.ts",
           "line": 10,
           "message": "queries.test.ts:10: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
@@ -406,6 +438,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "imported-helper.test.ts",
+          "line": 10,
+          "message": "imported-helper.test.ts:10: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "await query(`SELECT id FROM accounts WHERE ${condition()} ${PAGE.tail}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "imported-helper.test.ts",
+          "line": 10,
+          "message": "imported-helper.test.ts:10: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(`SELECT id FROM accounts WHERE ${condition()} ${PAGE.tail}`)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "imported-helper.test.ts",
+          "line": 10,
+          "message": "imported-helper.test.ts:10: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: advise or ignore",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "await query(`SELECT id FROM accounts WHERE ${condition()} ${PAGE.tail}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "imported-helper.test.ts",
+          "line": 10,
+          "message": "imported-helper.test.ts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "await query(`SELECT id FROM accounts WHERE ${condition()} ${PAGE.tail}`)",
+          "target": "unanalyzable-sql"
+        },
         {
           "file": "queries.test.ts",
           "line": 10,

@@ -93,7 +93,9 @@ pub fn splice_grouped(
     if filled.len() > 1 {
         let mut variants = Vec::new();
         for joined in filled {
-            EmbeddedSqlVariant::push_unique(&mut variants, publish_variant(joined, Vec::new()));
+            let mut variant = publish_variant(joined, Vec::new());
+            variant.poisoned_member = template.poisoned_member;
+            EmbeddedSqlVariant::push_unique(&mut variants, variant);
         }
         return Some(EmbeddedSqlCall {
             variants,
@@ -158,6 +160,7 @@ fn splice_variant(
         .map(|(joined, boundary)| {
             let mut filled = publish_variant(joined, variant.append_sites.clone());
             filled.variants_truncated = variant.variants_truncated;
+            filled.poisoned_member = variant.poisoned_member;
             filled.closed_domain = variant.closed_domain;
             filled.type_annotation = variant.type_annotation;
             filled.first_append_offset = boundary;

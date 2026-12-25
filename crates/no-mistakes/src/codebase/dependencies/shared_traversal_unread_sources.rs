@@ -3,12 +3,7 @@ fn frontend_diagnostics(
     shared: &SharedTraversalContext,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,
 ) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
-    let mut diagnostics = Vec::new();
-    if graph::GraphBuildPlan::from_allowed(allowed).needs_dotnet_facts() {
-        diagnostics.extend(dotnet_traversal_diagnostics(shared));
-    }
-    diagnostics.extend(unread_source_diagnostics(&shared.source_store(), allowed));
-    diagnostics
+    unread_source_diagnostics(&shared.source_store(), allowed)
 }
 
 /// Files a language frontend could not read, when the traversal follows edges

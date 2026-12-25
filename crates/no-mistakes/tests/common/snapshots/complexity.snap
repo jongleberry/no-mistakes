@@ -13,18 +13,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "complexity-baseline.json",
-          "line": 1,
+          "line": 6,
           "message": "stale baseline entry for `nowClean` in `src/legacy.ts`: cyclomatic complexity 2 is already within threshold 3; remove it from the complexity baseline",
           "rule": "complexity",
-          "sourceLine": "{",
+          "sourceLine": "{ \"file\": \"src/legacy.ts\", \"symbol\": \"nowClean\", \"max\": 5, \"reason\": \"refactored\" },",
           "target": "stale-baseline"
         },
         {
           "file": "complexity-baseline.json",
-          "line": 1,
+          "line": 7,
           "message": "stale baseline entry for `removedSymbol` in `src/legacy.ts`: function no longer exists; remove it from the complexity baseline",
           "rule": "complexity",
-          "sourceLine": "{",
+          "sourceLine": "{ \"file\": \"src/legacy.ts\", \"symbol\": \"removedSymbol\", \"max\": 6, \"reason\": \"deleted\" }",
           "target": "stale-baseline"
         },
         {
@@ -50,18 +50,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "complexity-baseline.json",
-          "line": 1,
+          "line": 6,
           "message": "Keep complexity baselines current.: stale baseline entry for `nowClean` in `src/legacy.ts`: cyclomatic complexity 2 is already within threshold 3; remove it from the complexity baseline",
           "rule": "complexity",
-          "sourceLine": "{",
+          "sourceLine": "{ \"file\": \"src/legacy.ts\", \"symbol\": \"nowClean\", \"max\": 5, \"reason\": \"refactored\" },",
           "target": "stale-baseline"
         },
         {
           "file": "complexity-baseline.json",
-          "line": 1,
+          "line": 7,
           "message": "Keep complexity baselines current.: stale baseline entry for `removedSymbol` in `src/legacy.ts`: function no longer exists; remove it from the complexity baseline",
           "rule": "complexity",
-          "sourceLine": "{",
+          "sourceLine": "{ \"file\": \"src/legacy.ts\", \"symbol\": \"removedSymbol\", \"max\": 6, \"reason\": \"deleted\" }",
           "target": "stale-baseline"
         },
         {
@@ -129,10 +129,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "baseline.json",
-          "line": 1,
+          "line": 8,
           "message": "stale baseline entry for file `src/raised.ts`: file complexity 3 is within fileMax 3. Remove the entry from the complexity baseline",
           "rule": "complexity",
-          "sourceLine": "{",
+          "sourceLine": "{ \"file\": \"src/raised.ts\", \"max\": 2 }",
           "target": "stale-baseline"
         },
         {
@@ -271,7 +271,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/Broken.swift",
           "line": 1,
-          "message": "cannot verify complexity: failed to parse source: syntax error; repair source syntax so this check can verify the file",
+          "message": "cannot verify complexity: no-mistakes could not parse this Swift file. If it does not compile, repair it so this check can verify the file. If it compiles, its syntax is not supported yet.",
           "rule": "complexity",
           "sourceLine": "func broken( {",
           "target": "unanalyzable"

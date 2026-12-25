@@ -18,6 +18,13 @@ pub fn is_redundant_prefix(shorter: &LiveIndex<'_>, longer: &LiveIndex<'_>) -> b
     covers(shorter.index, longer.index, false)
 }
 
+/// The table identity an index belongs to: the PostgreSQL name of the relation
+/// (quoted parts as written, unquoted parts in lower case) when extraction
+/// recorded it, or the raw relation text when it did not.
+pub fn table_identity(index: &SqlCreateIndexMetadata) -> &str {
+    index.table_identity.as_deref().unwrap_or(&index.table_name)
+}
+
 /// The one redundancy comparison shared by SQL-file and catalog mode. `same_key_covered`
 /// lets a single-key index be covered by an equal-width single-key constraint-backed index.
 pub fn covers(
@@ -26,7 +33,7 @@ pub fn covers(
     same_key_covered: bool,
 ) -> bool {
     !shorter.unique
-        && shorter.table_name == longer.table_name
+        && table_identity(shorter) == table_identity(longer)
         && shorter.access_method == "btree"
         && longer.access_method == "btree"
         && shorter.predicate_key == longer.predicate_key

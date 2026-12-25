@@ -155,19 +155,19 @@ impl FlowIndex {
         let mutations = std::mem::take(&mut self.mutations);
         let conditional_depth = std::mem::take(&mut self.conditional_depth);
         let base = std::mem::replace(&mut self.function_base, self.scopes.len());
-        self.push();
         let patterns = params
             .items
             .iter()
             .map(|p| &p.pattern)
             .chain(params.rest.iter().map(|rest| &rest.rest.argument));
-        for id in patterns.flat_map(|p| p.get_binding_identifiers()) {
-            self.declare(id.name.as_str(), id.span.start as usize);
-            self.bind_value(id.name.to_string(), None);
-        }
-        walk(self);
-        self.record_pending_cursor_loss();
-        self.pop();
+        self.in_callback(|flow| {
+            for id in patterns.flat_map(|p| p.get_binding_identifiers()) {
+                flow.declare(id.name.as_str(), id.span.start as usize);
+                flow.bind_value(id.name.to_string(), None);
+            }
+            walk(flow);
+            flow.record_pending_cursor_loss();
+        });
         self.function_base = base;
         self.mutations = mutations;
         self.conditional_depth = conditional_depth;

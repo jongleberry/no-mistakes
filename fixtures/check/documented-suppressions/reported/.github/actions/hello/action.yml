@@ -1,0 +1,9 @@
+name: Hello
+description: Says hello
+runs:
+  using: composite
+  steps:
+    - name: Say hello
+      timeout-minutes: 5
+      run: echo hello
+      shell: bash

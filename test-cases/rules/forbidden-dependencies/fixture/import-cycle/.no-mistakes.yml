@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["src/domain/**"]
+      forbiddenFiles: ["src/server/**"]
+      forbiddenModules: ["left-pad"]

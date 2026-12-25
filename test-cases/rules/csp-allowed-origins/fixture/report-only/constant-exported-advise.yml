@@ -1,0 +1,7 @@
+rules:
+  - rule: csp-allowed-origins
+    scope: repository
+    include: [src/page.tsx]
+    options:
+      cspFiles: [src/constants/exported.ts]
+      unanalyzable: advise

@@ -2901,7 +2901,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "unstub-computed-key": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -2915,6 +2915,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-live-repository-scan",
+          "file": "vitest.config.ts",
+          "message": "vitest.config.ts:4: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],

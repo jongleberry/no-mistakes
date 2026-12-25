@@ -24,7 +24,8 @@ pub(crate) fn check_with_files_and_sources(
     let mut findings = Vec::new();
     for rule in config.rule_applications(RULE_ID) {
         let opts: Options = rule.try_rule_options()?;
-        let compiled = compile_options(&opts)?;
+        let mut compiled = compile_options(&opts)?;
+        compiled.config = super::config_diagnostic::config_entries(root, config, sources, rule);
         findings.extend(super::allow_audit::missing_file_findings(
             root,
             config,

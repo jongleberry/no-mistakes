@@ -75,7 +75,7 @@ export const w = new Worker('emails', (job) => processors[job.name](job.data));
     assert_eq!(usage.worker_declarations.len(), 1);
     let w = &usage.worker_declarations[0];
     assert_eq!(w.queue_name.as_deref(), Some("emails"));
-    assert_eq!(w.processors_specifier.as_deref(), Some("./processors.mts"));
+    assert_eq!(w.processors_specifiers, ["./processors.mts"]);
 }
 
 #[test]
@@ -87,7 +87,7 @@ export const w = new Worker('emails', (job) => doStuff(job));
     assert_eq!(usage.worker_declarations.len(), 1);
     let w = &usage.worker_declarations[0];
     assert_eq!(w.queue_name.as_deref(), Some("emails"));
-    assert_eq!(w.processors_specifier, None);
+    assert!(w.processors_specifiers.is_empty());
 }
 
 #[test]
@@ -166,7 +166,7 @@ fn fixture_walks_nested_queue_usage_shapes() {
     assert_eq!(usage.worker_declarations.len(), 2);
     assert!(usage.worker_declarations.iter().any(|worker| {
         worker.queue_name.as_deref() == Some("emails")
-            && worker.processors_specifier.as_deref() == Some("./processors.mts")
+            && worker.processors_specifiers == ["./processors.mts"]
     }));
     assert!(usage
         .worker_declarations
@@ -228,12 +228,138 @@ fn fixture_usage(name: &str) -> QueueUsage {
     let scoped =
         extract_queue_usage_from_program(&parsed.program, &source, Some(semantic.scoping()));
     assert_eq!(usage.enqueue_calls, scoped.enqueue_calls);
+    assert_eq!(usage.worker_declarations, scoped.worker_declarations);
     usage
+}
+
+#[test]
+fn a_worker_is_linked_to_the_processors_its_handler_uses() {
+    let usage = fixture_usage("usage-worker-processors.ts");
+    let linked: Vec<_> = usage
+        .worker_declarations
+        .iter()
+        .map(|worker| {
+            let modules = worker.processors_specifiers.iter();
+            let modules: Vec<_> = modules.filter_map(|m| m.split('/').nth(1)).collect();
+            (
+                worker.queue_name.as_deref().unwrap_or("?"),
+                modules.join("+"),
+            )
+        })
+        .collect();
+    let (email, sms, both) = ("email", "sms", "email+sms");
+    let expected = [
+        ("inline", email),
+        ("module", sms),
+        ("both", both),
+        ("function", email),
+        ("function-again", email),
+        ("chain", sms),
+        ("registry", both),
+        ("class", sms),
+        ("locals", email),
+        // The handler does not show which module it uses.
+        ("parameter", both),
+        ("parameter-and-module", sms),
+        ("type-only", email),
+        ("imported", both),
+        ("member", both),
+        ("missing", both),
+        ("spread", both),
+        ("?", both),
+        // A followed variable can hold more than its declaration shows: what
+        // it is assigned, and what a call it is passed to uses.
+        ("passed", both),
+        ("member-written", both),
+        ("nested-written", both),
+        ("reassigned", both),
+        ("declared-empty", both),
+        ("spread-argument", email),
+        ("filled-by-the-callee", both),
+        // What a method is given stays in the binding.
+        ("map-set", both),
+        ("list-push", both),
+        ("nested-set", both),
+        ("method-without-a-module", email),
+        // What handlers share does not join their modules.
+        ("logger", email),
+        ("logger-sms", sms),
+        ("database", email),
+        ("handed-on", email),
+        ("handed-on-sms", sms),
+        ("wrapped", email),
+        ("wrapped-sms", sms),
+        // A call can put one argument into another, but not its own processor.
+        ("filled", both),
+        ("given-to-a-processor", email),
+        ("loop", both),
+        ("destructured", both),
+        ("default", both),
+        // What a call puts into a member stays in the binding of that member.
+        ("member-passed", both),
+        ("deep-member-passed", both),
+        ("optional-member-passed", both),
+        ("shared-member", email),
+        ("shared-member-sms", sms),
+        // Another member does not have it, unless the file does not show that.
+        ("other-member", email),
+        ("both-members", both),
+        ("any-member", both),
+        ("whole-binding", both),
+        ("read-by-a-member", both),
+        ("not-a-literal", both),
+        // A member that is read as a value is only that member.
+        ("passed-member", email),
+        ("guarded-member", email),
+        ("factory-member", email),
+        ("method-of-member", email),
+        ("unknown-method", both),
+        ("shared-logger", email),
+        // The whole path is compared.
+        ("deeper-member", email),
+        ("deeper-passed", email),
+        ("outer-member", both),
+        // The declaration of the whole object is always followed.
+        ("same-deeper-member", both),
+        // A call on what a member's call returns reads that member only.
+        ("chained-catch", email),
+        ("chained-then", email),
+        ("chained-deeper", email),
+        ("chained-new", email),
+        ("chained-whole", both),
+        ("tagged-method", both),
+        // What a call was given as a member only adds.
+        ("unnamed-member", both),
+        ("unnamed-literal-member", both),
+        ("member-to-helper", both),
+        ("member-filled-by-the-callee", both),
+    ];
+    let expected: Vec<_> = expected.map(|(q, m)| (q, m.to_string())).to_vec();
+    assert_eq!(linked, expected);
+}
+
+#[test]
+fn add_bulk_reads_the_jobs_a_map_callback_returns() {
+    let usage = fixture_usage("usage-bulk-map.ts");
+    assert_eq!(
+        enqueued(&usage),
+        vec![
+            (3, "object-body"),
+            (4, "early-return"),
+            (4, "block-return"),
+            (17, "function-return"),
+            (20, "then"),
+            (20, "else"),
+            (21, "wrapped"),
+            (22, "?"),
+        ]
+    );
 }
 
 fn enqueued(usage: &QueueUsage) -> Vec<(u32, &str)> {
     let calls = usage.enqueue_calls.iter();
     calls
+        .filter(|call| !call.receiver_hidden)
         .map(|call| (call.line, call.job.as_deref().unwrap_or("?")))
         .collect()
 }
@@ -290,4 +416,9 @@ fn a_name_that_hides_an_import_gives_no_producer() {
             (75, "after-scopes-named"),
         ]
     );
+    // The hidden calls stay, marked, for test planning.
+    let hidden = usage.enqueue_calls.iter();
+    let hidden = hidden.filter(|call| call.receiver_hidden).count();
+    assert_eq!(hidden, usage.enqueue_calls.len() - 3);
+    assert_eq!(hidden, 15);
 }

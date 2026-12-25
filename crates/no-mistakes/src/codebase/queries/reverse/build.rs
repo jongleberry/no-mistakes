@@ -25,12 +25,29 @@ pub(crate) fn collect_target_import_facts(
     )
 }
 
+impl ReversePrepared {
+    pub(crate) fn glob_inputs<'a>(
+        &'a self,
+        target: &'a Target,
+    ) -> crate::codebase::dependencies::graph::GlobMatchInputs<'a> {
+        crate::codebase::dependencies::graph::GlobMatchInputs::new(
+            &target.root,
+            self.tsconfig_catalog.config_for(&target.abs_file),
+            Some(&self.tsconfig_catalog),
+            &self.graph_files,
+        )
+    }
+}
+
 /// Build the reverse import index for the whole project in one parallel scan.
 /// Cheaper than a full `DepGraph` — it only resolves import/re-export edges.
 pub(crate) fn build_reverse_analysis(target: &Target) -> anyhow::Result<ReverseAnalysis> {
     build_reverse_analysis_with_plan(
         target,
-        crate::codebase::ts_source::facts::TsFactPlan::default(),
+        crate::codebase::ts_source::facts::TsFactPlan {
+            module_reads: true,
+            ..Default::default()
+        },
     )
 }
 
@@ -43,12 +60,14 @@ pub(crate) fn build_reverse_analysis_with_plan(
     let prepared = target.prepare_reverse()?;
     let facts = collect_prepared_reverse_facts(target, &prepared, additional_plan);
     let index = build_reverse_index_from_prepared(target, &prepared, &facts);
-    Ok(ReverseAnalysis::from_prepared(
-        index,
-        facts,
-        prepared.graph_files.indexable(),
-        &target.root,
-    ))
+    let files = prepared.graph_files.indexable();
+    let mut analysis = ReverseAnalysis::from_prepared(index, facts, files, &target.root);
+    analysis.diagnostics.record_computed_loads(
+        &prepared.glob_inputs(target),
+        &analysis.facts,
+        &target.abs_file,
+    );
+    Ok(analysis)
 }
 
 /// Collect the full query demand through the existing prepared reverse owner.
@@ -77,9 +96,7 @@ pub(crate) fn build_reverse_index_from_prepared(
     facts: &crate::codebase::ts_source::facts::TsFactMap,
 ) -> SymbolIndex {
     SymbolIndex::build_from_facts_workspace_resolution_cache_and_session(
-        prepared.tsconfig_catalog.config_for(&target.abs_file),
-        Some(&prepared.tsconfig_catalog),
-        &prepared.graph_files,
+        prepared.glob_inputs(target),
         facts,
         crate::codebase::dependencies::graph::SymbolIndexWorkspaceProjections {
             workspace: &prepared.workspace,

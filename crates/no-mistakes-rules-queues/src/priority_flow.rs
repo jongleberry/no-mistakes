@@ -22,21 +22,13 @@ pub(super) fn flow_queue_definitions<'a>(
     if flow_names.is_empty() {
         return definitions;
     }
-    for (path, file) in facts
+    let production = facts
         .iter()
-        .filter(|(path, _)| !test_scope.is_match(root, path))
-    {
-        for queue in crate::factory_resolve::defined_queue_names(file) {
-            if flow_names.contains(queue) {
-                definitions
-                    .entry(queue)
-                    .and_modify(|existing| {
-                        if *existing != Some(path) {
-                            *existing = None;
-                        }
-                    })
-                    .or_insert(Some(path));
-            }
+        .filter(|(path, _)| !test_scope.is_match(root, path));
+    for (queue, paths) in crate::factory_resolve::declaring_files(production) {
+        if flow_names.contains(queue) {
+            let only = paths.first().copied().filter(|_| paths.len() == 1);
+            definitions.insert(queue, only);
         }
     }
     definitions

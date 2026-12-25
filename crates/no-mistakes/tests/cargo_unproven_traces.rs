@@ -3,7 +3,7 @@ use crate::common::{run, stdout};
 use serde_json::Value;
 use std::path::PathBuf;
 
-fn plan(fixture: &str, changed: &str) -> (Vec<String>, Option<String>) {
+pub(crate) fn plan(fixture: &str, changed: &str) -> (Vec<String>, Option<String>) {
     plan_with(fixture, changed, &[])
 }
 
@@ -205,6 +205,68 @@ fn a_file_that_replaces_a_module_in_tests_widens_to_its_package() {
     assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")));
     let commands = commands("conditional-module-users", changed);
     assert_eq!(commands, ["--test random", "--lib", "--test other"]);
+}
+
+#[test]
+fn a_replacing_file_with_a_test_of_its_own_proves_nothing() {
+    // `report.rs` has a test of the module that the file replaces.
+    let changed = "src/clock_fixed.rs";
+    for (fixture, all) in [
+        ("mounted-stand-in", &["--lib", "--test fixed", "--test other"][..]),
+        ("included-stand-in", &["--lib"]),
+    ] {
+        assert_eq!(commands(fixture, changed), all, "{fixture}");
+        let reason = plan(fixture, changed).1;
+        assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")), "{fixture}");
+    }
+}
+
+#[test]
+fn an_attribute_that_cannot_make_a_test_is_no_test() {
+    for (fixture, changed) in [
+        ("conditional-attributes", "src/linted.rs"),
+        ("conditional-attributes", "src/skipped.rs"),
+        ("compiler-attributes", "src/samples.rs"),
+        ("compiler-attributes", "src/exported.rs"),
+    ] {
+        assert_eq!(commands(fixture, changed), ["--lib"], "{changed}");
+        let reason = plan(fixture, changed).1;
+        assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")));
+    }
+    let (fixture, changed) = ("conditional-attributes", "src/platform.rs");
+    assert_eq!(commands(fixture, changed), ["--lib -- platform::"]);
+    assert_eq!(plan(fixture, changed).1, None);
+}
+
+#[test]
+fn a_module_declared_again_in_an_included_file_keeps_its_users() {
+    let fixture = "included-module-twin";
+    for file in ["clock", "files", "width"] {
+        let (tests, reason) = plan(fixture, &format!("engine/src/{file}.rs"));
+        assert_eq!(tests, [format!("app/tests/{file}.rs")]);
+        assert_eq!(reason, None, "{file}");
+    }
+    // The other source of each module has the same users.
+    for (file, users) in [
+        ("clock_windows", &["clock"][..]),
+        ("windows", &["files", "paths"]),
+        ("wide", &["width"]),
+    ] {
+        let changed = format!("engine/src/{file}.rs");
+        let (mut tests, reason) = plan(fixture, &changed);
+        assert_eq!(tests.pop().unwrap(), "engine/tests/other.rs", "{file}");
+        let users: Vec<_> = users.iter().map(|u| format!("app/tests/{u}.rs")).collect();
+        assert_eq!(tests, users, "{file}");
+        assert_eq!(reason, Some(format!("`{changed}` {UNTRACED}")));
+    }
+    // An import can take the name too, and is still followed.
+    let [files, paths] = ["app/tests/files.rs", "app/tests/paths.rs"];
+    let posix = "engine/src/posix.rs";
+    assert_eq!(plan(fixture, posix).0, [files, paths]);
+    // So are two imports that rival each other.
+    let (users, other) = (|c| plan("included-import-twins", c).0, "engine/tests/other.rs");
+    assert_eq!(users(posix), [files, paths, other]);
+    assert_eq!(users("engine/src/posix/names.rs"), [files, other]);
 }
 
 #[test]

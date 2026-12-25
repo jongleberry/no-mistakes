@@ -20,10 +20,10 @@ pub(in crate::integration_tests) use jest_gaps::{
 };
 pub(in crate::integration_tests) use playwright_projects::record_unresolved_projects;
 pub(crate) use playwright_projects::take_unresolved_projects;
-pub(crate) use vitest_json::take_unresolved_vitest_projects;
 pub(in crate::integration_tests) use vitest_json::{
     record_plain_config, record_unresolved_vitest_projects,
 };
+pub(crate) use vitest_json::{take_unresolved_vitest_projects, with_unresolved_vitest_projects};
 
 struct RequestCache {
     plain_configs: HashSet<PathBuf>,

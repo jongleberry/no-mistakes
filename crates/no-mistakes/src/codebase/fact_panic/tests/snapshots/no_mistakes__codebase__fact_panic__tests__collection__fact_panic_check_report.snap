@@ -25,7 +25,7 @@ expression: "reports[0]"
       "file": "healthy.ts",
       "import": "import",
       "line": 1,
-      "message": "healthy.ts reaches forbidden module 'sharp' via import. Reproduce: no-mistakes dependencies 'healthy.ts' --target-module 'sharp' --relationship all --format json",
+      "message": "healthy.ts reaches forbidden module 'sharp' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'healthy.ts' --target-module 'sharp' --relationship all --format json",
       "rule": "forbidden-dependencies",
       "sourceLine": "import sharp from \"sharp\";",
       "target": "sharp"

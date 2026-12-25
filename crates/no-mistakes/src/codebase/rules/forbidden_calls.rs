@@ -4,12 +4,13 @@ mod arguments;
 pub(in crate::codebase::rules) mod config;
 mod findings;
 mod selection;
+mod text;
 
 pub const RULE_ID: &str = super::call_policy::FORBIDDEN_CALLS_RULE_ID;
 
-pub(crate) use super::call_policy::argument_facts_covered;
 #[doc(hidden)]
 pub use super::call_policy::prepare_root_catalogs;
+pub(crate) use super::call_policy::{argument_facts_covered, report_unresolved_vitest};
 pub use super::call_policy::{
     configure_argument_facts, playwright_roots_configured, vitest_roots_configured,
     ArgumentFactScope,

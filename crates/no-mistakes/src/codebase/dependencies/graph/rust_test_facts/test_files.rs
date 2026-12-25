@@ -3,6 +3,15 @@ use super::{modules::Modules, InlineTest, RustTestFacts};
 use std::path::{Path, PathBuf};
 
 impl RustTestFacts {
+    pub(crate) fn explicit_test(&self, path: &Path) -> bool {
+        self.explicit_tests.contains(path)
+    }
+    pub(crate) fn test_only_module(&self, path: &Path) -> bool {
+        self.test_only_modules.contains(path)
+    }
+    pub(crate) fn explicit_test_helper(&self, path: &Path) -> bool {
+        self.test_helpers.contains(path)
+    }
     pub(crate) fn inline(&self, path: &Path) -> &[InlineTest] {
         self.inline.get(path).map_or(&[], Vec::as_slice)
     }
@@ -34,13 +43,16 @@ impl RustTestFacts {
     }
 
     pub(super) fn record_stand_ins(&mut self, modules: &Modules<'_>) {
-        // The modules of an integration test are no product to replace.
+        // The modules of an integration test are no product to replace. A file
+        // that it only mounts as well still is, in the unit tests.
         let files = modules.stand_ins().filter(|file| {
             let targets = self.test_module_targets.get(*file);
             !self.compiled.product.contains(*file)
-                && !targets.is_some_and(|all| {
-                    all.iter()
-                        .any(|t| !matches!(t.target_flag, "--lib" | "--bin"))
+                && targets.is_none_or(|all| {
+                    all.is_empty()
+                        || all
+                            .iter()
+                            .any(|t| matches!(t.target_flag, "--lib" | "--bin"))
                 })
         });
         self.stand_ins.extend(files.map(Path::to_path_buf));

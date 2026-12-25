@@ -1,4 +1,4 @@
-use crate::ast;
+use crate::codebase::analysis_session::AnalysisSession;
 pub(crate) use crate::codebase::ts_source::facts::react_analysis::component::FileAnalysis;
 use crate::codebase::ts_source::{facts::TsFactContext, SourceStore};
 use crate::fetch::imports::runtime_import_specifiers;
@@ -6,9 +6,10 @@ use crate::imports::{collect_identifier_references, relative_string};
 use crate::react_traits::analyze::components::extract_components;
 use crate::react_traits::analyze::environment::{detect_file_environment, FileEnvironment};
 use crate::react_traits::analyze::import_table::build_import_table;
+use crate::react_traits::analyze::same_file::SameFile;
 use crate::react_traits::report::types::{ComponentFacts, Environment, FetchCall};
 use crate::react_traits::traits;
-use anyhow::Result;
+use no_mistakes_ts_facts::unread::Unread;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -30,11 +31,14 @@ pub(crate) fn analyze_file(
     abs_path: &Path,
     root: &Path,
     sources: Option<&SourceStore>,
-) -> Result<FileAnalysis> {
-    let source: Arc<str> = SourceStore::read_prepared_or_open(sources, abs_path)
-        .map_err(|error| anyhow::anyhow!("{error}"))?;
-    ast::with_program(abs_path, &source, |program, _src| {
-        analyze_program(abs_path, root, &source, program)
+    session: &AnalysisSession,
+) -> Result<FileAnalysis, Unread> {
+    let source: Arc<str> =
+        SourceStore::read_prepared_or_open(sources, abs_path).map_err(|error| {
+            Unread::source(format!("failed to read {}: {error}", abs_path.display()))
+        })?;
+    session.read_program(abs_path, &source, |program, text| {
+        analyze_program(abs_path, root, text, program)
     })
 }
 
@@ -72,19 +76,24 @@ pub(crate) fn analyze_program(
             FileEnvironment::Client => Environment::Client,
             FileEnvironment::Unknown => Environment::Unknown,
         };
-        let spans: Vec<oxc_span::Span> = component_defs.iter().map(|def| def.span).collect();
+        let same_file = SameFile::collect(program, &imports, &component_defs);
+        let exported = component_defs.len();
+        let mut defs = component_defs;
+        defs.extend(same_file.hidden.iter().cloned());
+        let spans: Vec<oxc_span::Span> = defs.iter().map(|def| def.span).collect();
         let dynamic_names = traits::suspense::collect_dynamic_names_for_spans(program, &spans);
         let hits = traits::file_walk::collect_file_trait_hits(
             program,
-            &component_defs,
+            &defs,
             &dynamic_names,
             &imports,
             abs_path,
+            &same_file,
         );
         let fetches = traits::fetch::collect_fetch_calls_in_file(program, source, &rel_path);
 
         let mut components = Vec::new();
-        for (i, def) in component_defs.into_iter().enumerate() {
+        for (i, def) in defs.into_iter().enumerate() {
             let has_state = hits.has_state[i];
             let has_props = hits.has_props[i];
             let passes_props = hits.passes_props[i];
@@ -115,12 +124,18 @@ pub(crate) fn analyze_program(
                 dependencies: Vec::new(),
                 children: Vec::new(),
                 rendered: hits.children[i].clone(),
+                followed: hits.followed[i].clone(),
+                locals: Default::default(),
                 import_specifiers: Arc::clone(&import_specifiers),
                 returns_only_null: hits.null_only.contains(&def.span),
                 inherited_from_children: None,
             });
         }
 
+        let locals = Arc::new(components.split_off(exported));
+        for component in &mut components {
+            component.locals = Arc::clone(&locals);
+        }
         components
     };
 

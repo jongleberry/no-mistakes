@@ -232,15 +232,20 @@ fn rust_files_compiled_from_another_folder_keep_their_names() {
 }
 
 #[test]
-fn rust_computed_includes_borrow_what_they_can_take() {
+fn rust_computed_includes_link_only_the_file_that_can_be_read() {
     let name = "unrelated-names-rust-include";
     let widget = ["app/src/widget/mod.rs", "app/src/widget/render.rs"];
-    assert_direct(name, &["kit/src/joined.rs", "kit/src/named.rs"], &widget);
+    assert_direct(name, &["kit/src/joined.rs"], &widget);
     // A file in `OUT_DIR` is not the repository's `generated.rs`.
     assert_direct(name, &["kit/src/generated.rs", "kit/src/plain.rs"], &[]);
-    // No literal at all: any file may be the one.
+    // Which `named.rs` it is, or which file at all, cannot be read.
+    assert_direct(name, &["kit/src/named.rs"], &[]);
     let opaque = "unrelated-names-rust-include-opaque";
-    assert_direct(opaque, &["kit/src/any.rs"], &widget);
+    assert_direct(opaque, &["kit/src/any.rs"], &[]);
+    for (name, file) in [(name, "kit/src/named.rs"), (opaque, "kit/src/any.rs")] {
+        let report = query(&fixture(name), &["dependencies", file, "--format", "json"]);
+        assert!(report.contains("unread-rust-include"), "{report}");
+    }
 }
 
 #[test]

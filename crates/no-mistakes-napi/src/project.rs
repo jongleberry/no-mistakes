@@ -81,7 +81,10 @@ pub(crate) fn react_analyze_json_impl(options: serde_json::Value) -> napi::Resul
         options.depth,
     )
     .map_err(to_napi_error)?;
-    Ok(no_mistakes::cli::json_string(&report))
+    if options.include_diagnostics {
+        return Ok(no_mistakes::cli::json_string(&report.report()));
+    }
+    Ok(no_mistakes::cli::json_string(report.components()))
 }
 
 pub(crate) fn react_usages_json_impl(options: serde_json::Value) -> napi::Result<String> {
@@ -115,5 +118,9 @@ pub(crate) fn react_check_json_impl(options: serde_json::Value) -> napi::Result<
         options.assert_no_fetch,
     )
     .map_err(to_napi_error)?;
-    Ok(no_mistakes::cli::json_string(&report))
+    if options.include_diagnostics {
+        return Ok(no_mistakes::cli::json_string(&report.report()));
+    }
+    let findings = report.judged().map_err(to_napi_error)?;
+    Ok(no_mistakes::cli::json_string(findings))
 }

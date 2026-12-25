@@ -3,6 +3,8 @@ use super::{
 };
 use std::cell::Cell;
 
+pub(crate) mod unread;
+
 impl AnalysisSession {
     /// Parse strictly through the request OXC gateway and return only callback-
     /// owned data. Failed parses retain the stable `ast::with_program` error.

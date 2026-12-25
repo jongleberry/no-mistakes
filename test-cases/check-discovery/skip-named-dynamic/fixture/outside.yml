@@ -1,0 +1,8 @@
+filesystem:
+  skipDirectories: [gen]
+projects:
+  web:
+    root: web
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [web]

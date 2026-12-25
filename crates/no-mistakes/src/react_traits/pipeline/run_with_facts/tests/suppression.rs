@@ -16,7 +16,7 @@ fn file_disabled_parse_errors_remain_prerequisite_failures() {
         .into(),
     );
 
-    let analysis_error = analyze(
+    let unread = analyze_reported(
         &root,
         &FileConfig {
             frontend_root: Some("app".to_string()),
@@ -25,10 +25,11 @@ fn file_disabled_parse_errors_remain_prerequisite_failures() {
         &["app/components/Child.tsx".to_string()],
         &shared,
     )
-    .unwrap_err();
-    assert!(analysis_error
-        .to_string()
-        .contains("synthetic disabled parse error"));
+    .unwrap();
+    assert_eq!(
+        unread.incomplete_files[0].message,
+        "synthetic disabled parse error"
+    );
 
     let error = with_session(
         &root,
@@ -82,13 +83,17 @@ fn failed_used_child_marks_parent_incomplete_and_keeps_independent_component() {
     assert!(!results[0].facts.fetches.is_empty());
     assert_eq!(results[0].facts.name, "Independent");
     assert_eq!(session.check_failures().len(), 1);
-    assert!(analyze(
+    let parent = analyze_reported(
         &root,
         &file_config,
         &["app/components/Parent.tsx".into()],
-        &shared
+        &shared,
     )
-    .is_err());
+    .unwrap();
+    assert!(parent.unjudged_files.is_empty());
+    let inherited = parent.items[0].inherited_from_children.as_ref().unwrap();
+    assert_eq!(inherited.incomplete_files, parent.incomplete_files);
+    assert_eq!(parent.incomplete_files[0].file, "app/components/Child.tsx");
     let unaffected = analyze(
         &root,
         &file_config,

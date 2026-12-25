@@ -40,6 +40,7 @@ fn graph_plan_needs_config(plan: GraphBuildPlan) -> bool {
         || plan.terraform
         || plan.language_frontends
         || plan.trpc
+        || plan.rust_test_plan
 }
 
 fn effective_ts_fact_plan(

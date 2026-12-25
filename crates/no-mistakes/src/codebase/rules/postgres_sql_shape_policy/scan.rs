@@ -1,8 +1,7 @@
 use super::EvaluatePolicy;
 use super::{catalog_predicates::Checks, statement_shapes, CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::dependencies::extract::is_indexable;
-use crate::codebase::postgres::{postgres_sql_paths, prepared::rust_sql, statements::SqlFactSite};
+use crate::codebase::postgres::{postgres_sql_paths, statements::SqlFactSite};
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Context;
 use no_mistakes_rule_kernel::source_access::read_language_source;
@@ -26,10 +25,9 @@ pub(super) fn scan(
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
     let mut fragment_findings = fragments::Findings::default();
     let mut fallback_findings = Vec::new();
-    let paths = files.iter().filter(|path| {
-        is_indexable(path) || (!facts.is_low_sql() && rust_sql::supports(path, &opts.embedded))
-    });
-    for path in paths.clone() {
+    let paths =
+        crate::codebase::rules::ts_and_rust_sql_files(files.to_vec(), &opts.embedded, facts);
+    for path in &paths {
         let file = prepared
             .embedded_sql(path, &opts.embedded)
             .context(format!("{RULE_ID} failed to collect PostgreSQL facts"))?;
@@ -75,12 +73,7 @@ pub(super) fn scan(
                     fragment,
                     SqlFactSite::Origin,
                     source,
-                    finding(
-                        &rel,
-                        fragment.line.max(1) as usize,
-                        "builder SQL is not statically recoverable for shape policy",
-                        opts.shapes.unanalyzable_target(),
-                    ),
+                    unknown::unparsed_builder(&rel, fragment.line, opts),
                 );
                 continue;
             }
@@ -112,7 +105,7 @@ pub(super) fn scan(
     }
     let sql_paths = postgres_sql_paths(root, files, &opts.schema)?;
     let native = sql_paths.iter().map(|path| (path, None));
-    let projections = native.chain(paths.map(|path| (path, Some(&opts.embedded))));
+    let projections = native.chain(paths.iter().map(|path| (path, Some(&opts.embedded))));
     for (path, profile) in projections {
         for file in prepared.postgres_statements(path, profile)? {
             super::audit::observe_statements(opts, file);

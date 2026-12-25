@@ -13,3 +13,5 @@ pub fn choose(open: bool) -> u32 {
 pub fn one() -> u32 { 1 } /* no-mistakes-disable-next-line duplication: shares its line with code */
 /* no-mistakes-disable-next-line complexty: misspelled */
 pub fn two() -> u32 { 2 }
+// no-mistakes-disable-next-line duplication, complexty: the second name of a list is misspelled
+pub fn three() -> u32 { 3 }

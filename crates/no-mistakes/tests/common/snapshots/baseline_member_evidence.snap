@@ -12,7 +12,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "baselined": [
           {
             "file": "src/use.ts",
-            "fingerprint": "8e743cdedb873b1b1aaace4499ce84db",
+            "fingerprint": "6a5655d2e2a9ba49d55c62a33f2bb94f",
             "kind": "unproven-query",
             "line": 3,
             "sourceLine": "client.query(alias);"

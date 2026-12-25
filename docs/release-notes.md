@@ -229,10 +229,6 @@ with * also change `queues check`.
 - **A factory that does not use what the call passes (*)**: for
   `createQueue("mail", { defaultJobOptions: { attempts: 3 } })`, a body that ignores
   or replaces those defaults now counts, with the same two findings.
-- **A caller that removes the bound (*)**: when a factory merges
-  `options?.defaultJobOptions` into its own, a call that passes
-  `removeOnFail: false` is still reported at that call. A value that the body itself
-  keeps without a bound is reported at the `new Queue(...)` of the body only.
 - **A worker factory on a namespace import (*)**: `ns.createWorker("mail", handle)`
   no longer accepts every job. `unmatched-producer` can appear for a job that
   `handle` does not dispatch, and `unmatched-worker` for one that nothing enqueues.
@@ -243,10 +239,11 @@ with * also change `queues check`.
   `advisory:queues-check` row is missing from the baseline, which fails the check.
   Review the rows and run `check --write-baseline --allow-growth`, or set
   `queues.unanalyzable: ignore`.
-- **A disable comment that is no longer needed**: a comment that hid a false
-  `missing-job-option` on a factory queue now suppresses nothing. It fails the check
-  with `reportUnusedDisableDirectives: report`, and as a new advisory with
-  `baselineRatchet`. Remove the comment.
+
+A finding can also go away without a fix. When the body builds the defaults in a
+way that `check` does not follow, such as a local constant, a conditional or a
+write to the parameter, a call without the option used to be
+`missing-job-option`. It is now one of the calls that could not be judged.
 
 For a finding, set the option in the call, in the queue's `defaultJobOptions` or in
 the factory, or suppress the line with `// no-mistakes-disable-next-line

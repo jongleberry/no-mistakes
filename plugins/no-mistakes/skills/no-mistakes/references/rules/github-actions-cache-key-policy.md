@@ -27,9 +27,9 @@ any entry equals a configured path. A comma is not a path separator.
 When a normalized `with.path` entry equals a `forbiddenPaths` entry, the rule reports that step on
 its `path` line (or the first item line for a `path` sequence) regardless of its `key` or
 `restore-keys`. When one step lists multiple `forbiddenPaths` entries, each matched path produces
-its own finding on that same line, differing only in the path unless a custom message is configured.
-Use `forbiddenPathsMessage` (or a rule-level `message`) to customize the reported
-message.
+its own finding on that same line, differing in the path unless `forbiddenPathsMessage` is configured.
+Use `forbiddenPathsMessage` to replace the reported message. A rule-level `message`
+is shown before the built-in message instead, keeping each matched path as its own finding.
 
 For each `caches` match, the `key` must contain every configured `keyParts` fragment as its own
 `${{ }}` expression token. `matrix.os` does not satisfy `runner.os`. `runner.os_name`,
@@ -163,7 +163,8 @@ repository-wide cache scan when neither `caches` nor `forbiddenPaths` is configu
 match to a decoded argument, such as `'generated/**'`, and exempts that argument from the
 broad-pattern check. `forbiddenPaths` defaults to an empty list; each entry must normalize to a
 non-empty path. Optional `forbiddenPathsMessage` sets a non-empty custom message for
-`forbiddenPaths` findings (falling back to the rule-level `message`, then the built-in message).
+`forbiddenPaths` findings. Without it, they use the built-in message, after the rule-level
+`message` when there is one.
 
 ```yaml
 rules:

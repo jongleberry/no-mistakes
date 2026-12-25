@@ -110,7 +110,7 @@ pub fn extract_symbols_at_path(
     } else {
         SourceType::ts()
     };
-    let ret = no_mistakes_ts_facts::ast::parse(path, &allocator, source, source_type);
+    let ret = no_mistakes_ts_facts::ast::parse_symbols(path, &allocator, source, source_type);
     if ret.fatal_error {
         let error = no_mistakes_ts_facts::syntax_error::describe(source, &ret.diagnostics);
         bail!(no_mistakes_ts_facts::syntax_error::located(

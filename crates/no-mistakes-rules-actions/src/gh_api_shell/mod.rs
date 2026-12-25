@@ -1,5 +1,6 @@
 //! Shell and GitHub Actions workflow checks for `gh api` argument safety.
 
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use regex::Regex;
@@ -88,7 +89,6 @@ pub(super) fn quoting_finding(
     };
     let tail = messages
         .shell_quoting_message
-        .or(messages.rule_message)
         .unwrap_or("Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.");
     RuleFinding {
         causes: Vec::new(),
@@ -96,9 +96,9 @@ pub(super) fn quoting_finding(
         rule: RULE_ID.to_owned(),
         file: file.to_owned(),
         line: line.max(1),
-        message: format!(
+        message: with_message(messages.rule_message.filter(|_| messages.shell_quoting_message.is_none()), format!(
             "{head} passes unquoted `{ch}` in a `gh api` path, which the shell can expand or split. {tail}"
-        ),
+        )),
         import: None,
         target: Some("gh api".to_owned()),
     }
@@ -114,7 +114,7 @@ pub(super) fn method_finding(
         Some(place) => format!("{file}:{line}: {place}"),
         None => format!("{file}:{line}:"),
     };
-    let tail = messages.method_message.or(messages.rule_message).unwrap_or(
+    let tail = messages.method_message.unwrap_or(
         "Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
     );
     RuleFinding {
@@ -123,7 +123,12 @@ pub(super) fn method_finding(
         rule: RULE_ID.to_owned(),
         file: file.to_owned(),
         line: line.max(1),
-        message: format!("{head} {tail}"),
+        message: with_message(
+            messages
+                .rule_message
+                .filter(|_| messages.method_message.is_none()),
+            format!("{head} {tail}"),
+        ),
         import: None,
         target: Some("missingMethod".to_owned()),
     }

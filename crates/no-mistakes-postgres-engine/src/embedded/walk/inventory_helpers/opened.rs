@@ -77,8 +77,16 @@ impl ScopeVisitor<'_> {
         // Spans that already have a call or a helper invocation to report from.
         let mut recorded = listed.clone();
         recorded.extend(self.inventory_helper_invocations.iter().map(|i| i.span));
+        let mut followed = FxHashSet::default();
         for effect in effects {
-            if let Some((span, gap, callee, slot)) = option_call(&effect) {
+            let sql = super::opened_sql::followed(&effect, &scratch.opened_sql);
+            if let Some((span, gap, callee, slot)) = sql {
+                let statement = matches!(callee, super::HelperCallee::Statement(_));
+                let known = if statement { &listed } else { &recorded };
+                if !known.contains(&span) && followed.insert((span, slot.clone())) {
+                    self.push_opened(span, gap, Some(callee), Some(slot));
+                }
+            } else if let Some((span, gap, callee, slot)) = option_call(&effect) {
                 if !listed.contains(&span) && !self.records_slot(span, slot, gap) {
                     recorded.insert(span);
                     self.push_opened(span, gap, callee.clone(), Some(slot.clone()));

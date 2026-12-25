@@ -656,6 +656,11 @@ Windows. Brackets in filenames remain literal.
 Changes to a referenced project’s C# sources reach tests through direct and
 transitive project references, including when there is no symbol reference.
 
+For `unreadable-source` in `warnings`, fix the encoding or permissions of the
+source or manifest in `file`, then plan again. A test connected through that
+file can be missing from the selection. See
+[source encodings](../../limits-and-fallbacks.md#source-encodings).
+
 For `unreadable-markdown` in `warnings`, the Markdown page in `file` could not be
 read, so its links are unknown and could lead to a changed file. Every test that
 depends on the page is selected, with the page as `changed_file` in the reason. Fix

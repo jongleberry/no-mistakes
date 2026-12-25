@@ -65,7 +65,7 @@ fn check_with_files_honors_suppression_and_custom_message_prefix() {
     assert_eq!(findings.len(), 5);
     assert!(findings
         .iter()
-        .all(|finding| finding.message.starts_with("[lock-policy] ")));
+        .all(|finding| finding.message.starts_with("[lock-policy]: ")));
 }
 
 #[test]

@@ -252,6 +252,8 @@ export interface TestPlanWarning {
    * `Directory.Build.props`) is reported once under its own `file` with the
    * configured projects it affects, and an unavailable SDK uses file `.` and
    * lists the valid projects evaluated statically.
+   * `unreadable-source` names a source or manifest that could not be read, so
+   * a test connected through it can be missing.
    * `unreadable-launch-folder` means a changed file could be the one a process
    * launch names under a folder that cannot be read. The plan selects the tests
    * behind that launch by a guessed link, with `unreadable-launch` in `via`.

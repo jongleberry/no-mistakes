@@ -392,7 +392,9 @@ fn forbidden_paths_reports_workflows_and_composite_actions_and_respects_messages
         rule_msg_findings
             .iter()
             .filter(|finding| {
-                finding.message == "Store caching is disabled in this repository; delete this step."
+                finding.message.starts_with(
+                    "Store caching is disabled in this repository; delete this step. Caching `",
+                )
             })
             .count(),
         5,

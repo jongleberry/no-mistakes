@@ -185,6 +185,7 @@ pub fn collect_and_filter_entries_prepared(
         runtime_diagnostics.extend(launch_folder_diagnostics(&graph, direction, [&roots, &reached], &entries));
     }
     runtime_diagnostics.extend(deleted_diagnostics);
+    runtime_diagnostics.extend(frontend_diagnostics(shared, allowed.as_ref()));
     let build_plan = graph::GraphBuildPlan::from_allowed(allowed.as_ref());
     runtime_diagnostics.extend(configuration_diagnostics(shared, build_plan));
     let diagnostics = ordinary_report_diagnostics(shared, runtime_diagnostics, ordinary_excluded.as_ref());

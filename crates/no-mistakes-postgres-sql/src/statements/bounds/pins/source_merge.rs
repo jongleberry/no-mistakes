@@ -7,17 +7,33 @@ pub(super) fn merge(sources: Vec<Sourced>) -> Sourced {
     let mut reads: Vec<SqlBareRead> = Vec::new();
     let mut qualified_reads: Vec<SqlQualifiedRead> = Vec::new();
     let mut items: BTreeSet<usize> = BTreeSet::new();
+    let mut sites = Vec::new();
     for sourced in sources {
         reads.extend(sourced.reads);
         qualified_reads.extend(sourced.qualified_reads);
-        if let SqlPinSource::Items(named) = sourced.source {
-            items.extend(named);
+        match sourced.source {
+            SqlPinSource::Items(named) => items.extend(named),
+            SqlPinSource::BareOuter {
+                items: named,
+                sites: bare,
+            } => {
+                items.extend(named);
+                sites.extend(bare);
+            }
+            _ => {}
         }
     }
     normalize_reads(&mut reads);
     qualified_reads.sort();
     qualified_reads.dedup();
-    let source = if items.is_empty() {
+    sites.sort();
+    sites.dedup();
+    let source = if !sites.is_empty() {
+        SqlPinSource::BareOuter {
+            items: items.into_iter().collect(),
+            sites,
+        }
+    } else if items.is_empty() {
         SqlPinSource::Value
     } else {
         SqlPinSource::Items(items.into_iter().collect())

@@ -82,7 +82,7 @@ fn invalid_utf8_workflow_reports_byte_line_and_honors_file_suppression() {
 }
 
 #[test]
-fn parse_error_uses_real_line_and_custom_message_overrides_output() {
+fn parse_error_uses_real_line_and_custom_message_comes_first() {
     let root = rule_fixture_root(RULE_ID).join("unanalyzable");
     let files = [root.join(".github/workflows/syntax-line.yml")];
     let cfg = config("custom-message.yml");
@@ -91,8 +91,8 @@ fn parse_error_uses_real_line_and_custom_message_overrides_output() {
     assert!(out.findings.is_empty(), "{:?}", out.findings);
     assert_eq!(out.advisories.len(), 1, "{:?}", out.advisories);
     assert_eq!(out.advisories[0].line, 5);
-    assert_eq!(
-        out.advisories[0].message,
-        "Custom snapshot update policy message."
-    );
+    let text = out.advisories[0]
+        .message
+        .strip_prefix("Custom snapshot update policy message. ");
+    assert!(text.is_some_and(|text| !text.is_empty()));
 }

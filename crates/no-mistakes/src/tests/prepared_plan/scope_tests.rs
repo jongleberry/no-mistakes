@@ -451,6 +451,7 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::UnresolvedPlaywrightProjects, "test-config-fallback"),
         (Kind::DotnetMsbuildFallback, "dotnet-msbuild-fallback"),
         (Kind::UnanalyzableGoSource, "unanalyzable-go-source"),
+        (Kind::UnreadableSource, "unreadable-source"),
         (Kind::UnreadRustInclude, "unread-rust-include"),
         (Kind::UnreadableLaunchFolder, "unreadable-launch-folder"),
         (Kind::EmptyQueueGlob, "empty-queue-glob"),

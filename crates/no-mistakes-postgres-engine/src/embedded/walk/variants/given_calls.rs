@@ -12,9 +12,12 @@ use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::{CallExpression, Expression};
 
 mod branches;
+mod break_targets;
 mod lowered;
 mod try_leaving;
 pub(in crate::embedded::walk) use branches::GivenTexts;
+pub(in crate::embedded::walk) use break_targets::BreakTarget;
+pub(in crate::embedded::walk) use try_leaving::TryLeaving;
 
 impl ScopeVisitor<'_> {
     /// Each returned statement that `call` gets, by name, except `composed`,

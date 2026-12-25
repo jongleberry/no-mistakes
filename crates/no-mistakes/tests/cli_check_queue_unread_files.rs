@@ -42,7 +42,7 @@ fn warned(report: &Value, text: &str) -> usize {
 
 const ORDERS: (&str, &str) = ("missing-job-option", "src/orders.ts");
 
-/// The shared facts hold nothing for `.js`, `.mjs` and `.cjs` files with JSX.
+/// JSX in `.js`, `.mjs` and `.cjs` files is read like in a `.jsx` file.
 /// `CancelButton.js` suppresses its finding.
 #[test]
 fn queue_policies_read_jsx_in_javascript_files_check_json_snapshot() {

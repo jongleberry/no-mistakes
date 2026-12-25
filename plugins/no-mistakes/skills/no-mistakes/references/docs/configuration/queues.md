@@ -296,8 +296,7 @@ reports every finding that [File scope](#file-scope) keeps.
 
 `check` keeps the findings of the files that parse when another file does not:
 
-- JSX in `.js`, `.mjs` and `.cjs` files is read. `queues check` does not read
-  such a file yet.
+- JSX in `.js`, `.mjs` and `.cjs` files is read, by `queues check` too.
 - With producer or worker globs, every other file that does not parse is listed
   in `incomplete`, and `check` exits 1. So is a queue file in another language
   that cannot be read from disk.

@@ -20,6 +20,11 @@ An `unknown-changed-file` warning names a changed file that is neither on disk
 nor known to Git. `--format paths` prints it on `stderr`. See
 [paths that do not exist](README.md#paths-that-do-not-exist).
 
+For `unreadable-source` in `warnings`, fix the encoding or permissions of the
+source or manifest in `file`, then run the command again. A test connected
+through that file can be missing from `checks`. See
+[source encodings](../../limits-and-fallbacks.md#source-encodings).
+
 For `unreadable-markdown` in `warnings`, the Markdown page in `file` could not be
 read, so its links are unknown and could lead to a changed file. The test commands
 then include every test that depends on the page. Fix the page (restore it, make it

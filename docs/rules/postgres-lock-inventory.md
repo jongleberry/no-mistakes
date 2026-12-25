@@ -38,7 +38,8 @@ The same holds for a value that an object brings with it, as `last` does in
 property is assigned or deleted anywhere, and the object is not given to a call, such as
 `Object.assign(last, extra)`, or to another name before the spread.
 A gap in a copy such as `const quiet = { ...options, notify: false }` is reported once, where
-the copy is made. A later spread or computed key that may replace the executor also leaves a gap. Passing a
+the copy is made. A later spread or computed key that may replace the executor leaves a gap
+too, also in `{ query: tx, ...extra }`. Passing a
 transaction to a function imported from
 `importSpecifier` does not by itself add a gap. The rule trusts that library
 boundary and does not inspect the library's implementation. A copy of an

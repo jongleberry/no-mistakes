@@ -4,7 +4,11 @@ use super::super::ScopeVisitor;
 use super::opened::property;
 use super::{ExecutorSlot, HelperCallee, InventoryEffect, InventoryHelperInvocation};
 use crate::embedded::EmbeddedSqlCall;
+use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
+
+/// See `InventoryHelpers::left_slots`.
+type LeftSlots = FxHashMap<((u32, u32), ExecutorSlot), bool>;
 
 impl ScopeVisitor<'_> {
     /// Whether the call at `span` already reports what it passes in `slot`. The
@@ -24,6 +28,27 @@ impl ScopeVisitor<'_> {
             }
         }
         recorded
+    }
+
+    /// Apply what the walks found about later entries to the recorded calls: without
+    /// its slot, an invocation is a gap. A helper's own parameter is read by its
+    /// summary, a transaction opened here by the walk that gives `opened`.
+    pub(super) fn leave_slots(&mut self, opened: &LeftSlots) {
+        let summaries = &self.inventory_helpers.left_slots;
+        self.inventory_helper_invocations.retain_mut(|invocation| {
+            let Some(slot) = &invocation.slot else {
+                return true;
+            };
+            let entry = (invocation.span, slot.clone());
+            match opened.get(&entry).or_else(|| summaries.get(&entry)) {
+                Some(true) => false,
+                Some(false) => {
+                    invocation.slot = None;
+                    true
+                }
+                None => true,
+            }
+        });
     }
 
     fn note_gap_line(&mut self, gap: Option<(u32, u32)>) {

@@ -1,6 +1,6 @@
 import { beginTransaction } from "@example/db";
 import { withDefaults } from "options";
-import { archiveItem } from "../lib/items";
+import { archiveItem, archiveNested } from "../lib/items";
 
 export async function unreadAfter(id: string, extra: any) {
   await using tx = await beginTransaction();
@@ -65,4 +65,34 @@ async function optionalCall(id: string, query: any) {
 export async function callsOptional(id: string) {
   await using tx = await beginTransaction();
   await optionalCall(id, tx);
+}
+
+// `extra` or `key` may put another executor in the place of `tx`.
+export async function namedThenSpread(id: string, extra: any) {
+  await using tx = await beginTransaction();
+  await archiveItem(id, { query: tx, ...extra });
+}
+
+export async function namedThenKey(id: string, key: string, other: any) {
+  await using tx = await beginTransaction();
+  await archiveItem(id, { query: tx, [key]: other });
+}
+
+export async function heldThenSpread(id: string, extra: any) {
+  await using tx = await beginTransaction();
+  await archiveNested(id, { queryOptions: { query: tx }, ...extra });
+}
+
+async function spreadInHelper(id: string, query: any, extra: any) {
+  await archiveItem(id, { query, ...extra });
+}
+
+async function keyInHelper(id: string, query: any, key: string) {
+  await archiveItem(id, { query, [key]: null });
+}
+
+export async function callsHelpers(id: string, key: string, extra: any) {
+  await using tx = await beginTransaction();
+  await spreadInHelper(id, tx, extra);
+  await keyInHelper(id, tx, key);
 }

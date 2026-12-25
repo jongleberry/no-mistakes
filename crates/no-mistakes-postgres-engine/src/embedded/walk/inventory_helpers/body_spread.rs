@@ -1,8 +1,10 @@
 //! Options objects whose properties are all known, and spreads of them.
 
 use super::body::BodyWalker;
+use super::body_alias::resolve_tracked_expr;
 use super::body_proof::Held;
 use super::library_built::built;
+use super::model::ExecutorOrigin;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     Expression, LogicalOperator, ObjectExpression, ObjectPropertyKind, PropertyKey,
@@ -47,14 +49,20 @@ impl<'a> BodyWalker<'a, '_> {
         built(self, value).map(|built| &built.fields)
     }
 
+    /// Whether the object that `value` names may have changed before this use.
+    fn changed(&self, value: &Expression<'a>) -> bool {
+        let at = unwrap_ts_wrappers(value).span().start;
+        built(self, value)
+            .is_some_and(|built| !self.ctx.object_changes.settled_at(built.declared, at))
+    }
+
     /// What a spread of `value` sets. A property of an object that may have changed
     /// before the spread no longer proves that another executor is in it.
     pub(super) fn spread_fields(&self, value: &Expression<'a>) -> Option<Fields> {
         let built = built(self, value)?;
-        let at = unwrap_ts_wrappers(value).span().start;
-        let settled = self.ctx.object_changes.settled_at(built.declared, at);
+        let changed = self.changed(value);
         let fields = built.fields.iter().cloned().map(|(key, held)| match held {
-            Held::Another if !settled => (key, Held::Unread),
+            Held::Another if changed => (key, Held::Unread),
             Held::Executor(held) => (key, Held::Executor(held.passed_by(value))),
             Held::Holder(held) => (key, Held::Holder(held.passed_by(value))),
             held => (key, held),
@@ -71,6 +79,11 @@ impl<'a> BodyWalker<'a, '_> {
         settled: bool,
     ) -> Option<Fields> {
         let mut fields = Fields::new();
+        // An object with a spread is a copy, also when it writes the executor itself.
+        let copy = object
+            .properties
+            .iter()
+            .any(|property| matches!(property, ObjectPropertyKind::SpreadProperty(_)));
         for property in &object.properties {
             let added = match property {
                 ObjectPropertyKind::SpreadProperty(spread) => {
@@ -85,17 +98,25 @@ impl<'a> BodyWalker<'a, '_> {
                     }
                 }
                 ObjectPropertyKind::ObjectProperty(p) => {
-                    vec![(static_name(&p.key)?, self.field_value(&p.value)?)]
+                    let held = match self.field_value(&p.value)? {
+                        Held::Executor(own) if copy => Held::Executor(own.passed_by(&p.value)),
+                        held => held,
+                    };
+                    vec![(static_name(&p.key)?, held)]
                 }
                 ObjectPropertyKind::MethodProperty(_) => return None,
             };
             for (key, held) in &added {
                 let executor =
                     |(name, old): &(String, Held)| name == key && old.any_executor().is_some();
-                let unread = match held {
-                    Held::Holder(_) | Held::Unread => true,
-                    Held::Another => !settled,
-                    Held::Executor(_) => false,
+                let unread = match (held, property) {
+                    (Held::Holder(_) | Held::Unread, _) => true,
+                    (Held::Another, _) => !settled,
+                    // Another transaction, in an object that may hold this one by now.
+                    (Held::Executor(_), ObjectPropertyKind::SpreadProperty(spread)) => {
+                        self.changed(&spread.argument)
+                    }
+                    (Held::Executor(_), _) => false,
                 };
                 if unread && fields.iter().any(executor) {
                     return None;
@@ -143,6 +164,14 @@ impl<'a> BodyWalker<'a, '_> {
     }
 
     fn spread_sets(&self, value: &Expression<'a>, key: &str) -> Later {
+        // `const { query, ...rest } = options` leaves no `query` in `rest`.
+        if let Some(ExecutorOrigin::Rest(_, taken)) =
+            resolve_tracked_expr(self, value).map(|rest| rest.origin)
+        {
+            if taken.iter().any(|name| name == key) {
+                return Later::Keeps;
+            }
+        }
         match unwrap_ts_wrappers(value) {
             Expression::ObjectExpression(object) => self.later(&object.properties, key),
             Expression::ConditionalExpression(choice) => self
@@ -151,16 +180,21 @@ impl<'a> BodyWalker<'a, '_> {
             Expression::LogicalExpression(logical) if logical.operator == LogicalOperator::And => {
                 Later::Keeps.either(self.spread_sets(&logical.right, key))
             }
-            value => match self.spread_fields(value) {
-                Some(fields) => fields
-                    .iter()
-                    .find(|(name, _)| name == key)
-                    .map_or(Later::Keeps, |(_, held)| self.replaces(held)),
-                None => match self.module_object(value) {
-                    Some(names) if !names.contains(key) => Later::Keeps,
-                    _ => Later::Unread,
-                },
-            },
+            value => {
+                match self.spread_fields(value) {
+                    Some(fields) => fields.iter().find(|(name, _)| name == key).map_or(
+                        Later::Keeps,
+                        |(_, held)| match held {
+                            Held::Executor(_) if self.changed(value) => Later::Unread,
+                            held => self.replaces(held),
+                        },
+                    ),
+                    None => match self.module_object(value) {
+                        Some(names) if !names.contains(key) => Later::Keeps,
+                        _ => Later::Unread,
+                    },
+                }
+            }
         }
     }
 }

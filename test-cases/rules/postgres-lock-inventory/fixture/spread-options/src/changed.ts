@@ -1,6 +1,6 @@
 // The object that replaces `query` is changed after its declaration, so it may
 // hold the transaction opened here: each function keeps a gap.
-import { beginTransaction, merge, strip } from "@example/db";
+import { beginTransaction, merge, strip, wrap } from "@example/db";
 import { lockItem } from "../lib/items";
 
 export async function assigned(id: string) {
@@ -133,6 +133,26 @@ export async function copyOfChanged(id: string) {
   const inner = await tx.savepoint();
   const last: any = { query: null };
   last.query = inner;
+  const copy = { ...options, ...last };
+  await lockItem(id, copy);
+}
+
+// `last` held another transaction, and may hold `tx` when it is spread.
+export async function changedFromAnother(id: string) {
+  await using tx = await beginTransaction();
+  await using second = await beginTransaction();
+  const options = { query: tx };
+  const last = { query: second };
+  last.query = wrap(id);
+  await lockItem(id, { ...options, ...last });
+}
+
+export async function changedFromAnotherInCopy(id: string) {
+  await using tx = await beginTransaction();
+  await using second = await beginTransaction();
+  const options = { query: tx };
+  const last = { query: second };
+  last.query = wrap(id);
   const copy = { ...options, ...last };
   await lockItem(id, copy);
 }

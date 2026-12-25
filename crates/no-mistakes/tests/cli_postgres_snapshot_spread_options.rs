@@ -6,12 +6,14 @@ fn postgres_spread_options_check_json_snapshot() {
     // `replaced.ts`, `forwarded.ts`, `copied.ts` and `library.ts` lists the lock of
     // the helper it calls, `nested.ts` one for each helper that locks. Each form in
     // `gaps.ts`, `library-gaps.ts`, `derived.ts` and `changed.ts` keeps a gap.
+    // `library-plain.ts` lists one lock and shows one that is not read yet.
     let root =
         check_json_snapshot::rules_path("postgres-lock-inventory", "fixture", "spread-options");
     let config = |name: &str| (root.clone(), root.join(name));
     let (inventory, option_properties) =
         (config(".no-mistakes.yml"), config("option-properties.yml"));
     let (reason, written_rows) = (config("lock-reason.yml"), config("lock-written-rows.yml"));
+    let prelock = config("redundant-prelock.yml");
     check_json_snapshot::assert_saved_fixture(
         "postgres_spread_options",
         &[
@@ -23,6 +25,7 @@ fn postgres_spread_options_check_json_snapshot() {
             ),
             ("lock_reason", reason.0, reason.1),
             ("lock_written_rows", written_rows.0, written_rows.1),
+            ("redundant_prelock", prelock.0, prelock.1),
         ],
     );
 }

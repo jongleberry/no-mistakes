@@ -110,3 +110,21 @@ export async function helpersWithoutLock(id: string) {
   await joinWithoutLock(id, tx);
   await lockApart(id, tx);
 }
+
+// Nothing after `query` can replace the transaction with an unread executor.
+async function passRest(id: string, { query, ...rest }: any) {
+  await archiveItem(id, { query, ...rest });
+}
+
+export async function namedThenKnown(id: string, notify: boolean) {
+  await using tx = await beginTransaction();
+  const defaults = { notify: false };
+  await archiveItem(id, { query: tx, ...defaults });
+  await archiveItem(id, { query: tx, ...(notify ? { notify } : {}) });
+  await passRest(id, { query: tx });
+}
+
+export async function namedThenReplaced(id: string) {
+  await using tx = await beginTransaction();
+  await lockItem(id, { query: tx, ...{ query: null } });
+}

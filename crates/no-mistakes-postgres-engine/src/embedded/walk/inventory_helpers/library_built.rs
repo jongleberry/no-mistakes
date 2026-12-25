@@ -1,5 +1,5 @@
-//! An object literal as the rules judge it: written at the call, or a plain one
-//! built once by an earlier `const`.
+//! An object literal as the rules judge it: written at the call, or built once by
+//! an earlier `const` with known properties.
 
 use super::body::{BodyWalker, ScopeBinding, TrackedBinding};
 use super::body_alias::resolve_tracked_expr;
@@ -14,8 +14,8 @@ use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 #[derive(Clone)]
 pub(super) struct Built {
     pub fields: Fields,
-    /// Nothing but the transaction by name and literals: only then is the object
-    /// followed into the library.
+    /// Nothing but the transaction by name and literals. `copied` leaves such an
+    /// object out: it is not treated as a copy.
     pub plain: bool,
     /// Where its name is declared.
     pub declared: u32,

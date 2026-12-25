@@ -66,6 +66,7 @@ impl ScopeVisitor<'_> {
         };
         walker.walk_statements(&program.body);
         let effects = walker.helper.effects;
+        self.leave_slots(&scratch.left_slots);
         let listed: FxHashSet<(u32, u32)> = self
             .call_spans
             .iter()

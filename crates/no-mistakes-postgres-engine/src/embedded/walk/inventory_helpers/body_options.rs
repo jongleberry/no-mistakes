@@ -55,7 +55,12 @@ pub(super) fn walk_options_object<'a>(
             let key = static_name(&prop.key).filter(|_| positioned);
             if let Some(tracked) = resolve_tracked_expr(walker, &prop.value) {
                 if let Some(key) = key {
+                    let later = walker.later(&obj.properties[index + 1..], &key);
                     let slot = ExecutorSlot::OptionProperty(arg_index, key);
+                    if later != Later::Keeps {
+                        walker.leave_slot(call, slot, tracked, later);
+                        continue;
+                    }
                     walker.helper.effects.push(forward(
                         tracked.origin,
                         tracked.gap,
@@ -71,11 +76,14 @@ pub(super) fn walk_options_object<'a>(
                 continue;
             }
             if let (Some(key), Some(held)) = (key, walker.query_holder(&prop.value)) {
+                let later = walker.later(&obj.properties[index + 1..], &key);
                 let slot = ExecutorSlot::OptionHolder(arg_index, key);
-                walker
-                    .helper
-                    .effects
-                    .push(forward(held.origin, held.gap, slot, false));
+                if later == Later::Keeps {
+                    let effect = forward(held.origin, held.gap, slot, false);
+                    walker.helper.effects.push(effect);
+                } else {
+                    walker.leave_slot(call, slot, held, later);
+                }
                 walker.visit_other_fields(&prop.value);
                 continue;
             }

@@ -70,3 +70,13 @@ export async function changedCopy(id: string, other: any) {
   quiet.query = other;
   await query("UPDATE items SET archived = true WHERE id = $1", [id], quiet);
 }
+
+export async function sharedThenWritten(id: string) {
+  await using tx = await beginTransaction();
+  await tx.query("SELECT id FROM items WHERE id = $1 FOR SHARE", [id]);
+  const options = { query: tx };
+  await query("UPDATE items SET archived = true WHERE id = $1", [id], {
+    ...options,
+    notify: false,
+  });
+}

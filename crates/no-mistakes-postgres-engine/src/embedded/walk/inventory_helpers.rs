@@ -89,6 +89,9 @@ pub struct InventoryHelpers {
     pub unread_paths: Vec<GapPath>,
     pub result_types: FxHashMap<(u32, u32), (u32, u32)>,
     pub covered_spans: FxHashSet<(u32, u32)>,
+    /// Slots of a call whose executor a later entry of the object may replace, with
+    /// `true` when it does.
+    pub left_slots: FxHashMap<((u32, u32), ExecutorSlot), bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

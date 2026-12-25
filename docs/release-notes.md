@@ -274,6 +274,12 @@ real dependency, remove it, or allow it with a reason: an `exceptions` entry of
 the rule, or `no-mistakes-disable-file forbidden-dependencies -- <reason>` in
 the file the finding starts from.
 
+`check` can also exit 0 where it exited 1, because a wrong link between a queue
+and a worker is gone. A queue created in `export default` was not recorded, so
+its producer counted for the other queues of the file and reached their workers.
+It now reaches its own worker only, and none when its name cannot be read, as in
+`createQueue(NAMES.emails)`.
+
 It can also report a module that the producer never runs. An import that does
 not show which queue it is, such as a `let` or a wrapped queue, counts for every
 queue of its file. A worker whose handler does not show its processors module,

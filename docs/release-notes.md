@@ -2,6 +2,49 @@
 
 ## Breaking
 
+### A path in `filesystem.skipDirectories` now applies to `complexity` and `unique-exports`
+
+A repository-relative entry such as `web/gen` already left that folder out of
+filesystem rules, but `complexity` and `unique-exports` reported findings there.
+They now leave it out too, unless the rule names the folder.
+
+A name written with a trailing slash, such as `gen/`, now means the same as
+`gen` to those two rules, so both stop reporting findings in every folder named
+`gen`. Filesystem rules still skip only a top-level `gen` for it.
+
+- Those two rules stop reporting findings in a folder listed by path. A rule
+  still reads it when a project root of the rule reaches into it, or when the
+  rule has an `include`: the `include` alone then decides, so a broad one such as
+  `**/*.ts` keeps the folder. With `baselineRatchet`, dropped entries are stale
+  and the check exits 1 until you run it with `--write-baseline`.
+- A `unique-exports` disable comment whose only duplicate is in a folder that is
+  now left out is unused: remove it.
+- Other checks are unchanged. Those that link files, such as `queues` and
+  `forbidden-dependencies`, still read a folder listed by path.
+- `unique-exports` can finish where it was incomplete. Its own `include` reads a
+  skipped folder, built in or configured, that it writes out (`web/gen/**`) or
+  names after a leading `**/`. A file that only another rule's `include` reopens
+  is left out.
+- In `test-no-unmocked-dynamic-imports`, a plain name such as `gen` now skips a
+  folder of that name at any depth, not only at the repository root.
+- That rule can report more. It now reads a skipped folder that its project root
+  or `include` names, also one listed by path (`web/gen`), a top-level one listed
+  by name and a built-in one such as `fixtures`. It did not follow a dependency
+  into those before, so a `check` that passed can now exit 1: mock the reported
+  import. In the
+  [saved example](../test-cases/check-discovery/skip-named-dynamic/fixture/path.yml),
+  the project root is `web/gen` and `skipDirectories` lists `web/gen`.
+
+The [saved example](../test-cases/check-discovery/skip-path-entries) shows each
+case.
+
+### `react check` and `tests why` print empty results in JSON and YAML
+
+`react check --format json` and `--format yml` now print an empty list when
+there is nothing to report, and `tests why --format json` prints `{}`. A script
+that read empty output or the `No path found` sentence as "nothing" must parse
+the empty value.
+
 ### React, fetch and Playwright reports name a file they cannot read
 
 `fetches`, `react analyze`, `react check` and the fetch rows of the Playwright

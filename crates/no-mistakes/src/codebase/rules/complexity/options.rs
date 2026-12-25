@@ -65,9 +65,18 @@ pub(super) fn applications<'a>(
         let unanalyzable = config.effective_rule_analysis(rule)?.unanalyzable;
         let options = CompiledComplexityOptions::compile(raw_options)?;
         let filter = RulePathFilter::new(root, config, rule)?;
+        let targets = crate::codebase::rules::target_roots(root, config, rule);
+        let skipped = crate::codebase::ts_source::RuleSkipEntries::new(
+            root,
+            &rule.include,
+            &targets,
+            &config.filesystem.skip_directories,
+            &normalized_files,
+        );
         let target_files = normalized_files
             .iter()
             .filter(|path| is_supported_source(path) && filter.is_match(path))
+            .filter(|path| !skipped.skips(path))
             .cloned()
             .collect();
         applications.push(Application {

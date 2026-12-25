@@ -62,6 +62,7 @@ import type { Local } from './types';
 export function Local() {}
 ",
     );
+    assert_eq!(s.exports.len(), 5, "{:?}", s.exports);
     for export in &s.exports {
         assert_eq!(
             runtime_export_origin(&s, export),

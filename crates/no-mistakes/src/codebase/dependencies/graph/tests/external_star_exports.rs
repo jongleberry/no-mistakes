@@ -251,7 +251,7 @@ fn a_specifier_export_of_a_value_and_a_type_keeps_both_links() {
 fn an_import_with_a_local_type_counts_only_its_uses_beside_the_export() {
     let (dir, graph) = graph("merged-import-selectors");
     let shared = NodeId::symbol(dir.path().join("src/source.mts"), "shared");
-    for (file, used) in [("reader", true), ("relay", false)] {
+    for (file, used) in [("reader", true), ("relay", false), ("default", false)] {
         let importer = NodeId::file(dir.path().join(format!("src/{file}.mts")));
         let edges = graph.dependencies_of_node(&importer).unwrap();
         assert_eq!(

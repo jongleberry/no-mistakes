@@ -258,10 +258,30 @@ without `${}` are read through. A module-level declaration comes first; except
 for the two module-level kinds, one inside a namespace or function counts when
 the module has none.
 
+A literal in a helper call is read when the helper proves that it returns the
+argument: a module-level function or `const` arrow in the same file whose only
+statement returns that parameter, as in
+`const defineRoutes = <T,>(routes: T) => routes`. Any other helper is a call
+whose result the file does not state. That includes an imported or library
+helper, such as `z.object({ ... })`, one with more statements, and one that is
+`async`. A declaration inside a function or namespace does not use helpers. Put
+the literal in its own `const`, pass that to the helper, and point `target` at
+it:
+
+```ts
+const routes = { open: 1, closed: 2 };
+export const ROUTES = defineRoutes(routes);
+```
+
+Only TypeScript and JavaScript files are read. A set in another file, such as
+`.vue`, is unanalyzable; move the declaration to a `.ts` file. JSX needs a
+`.jsx` or `.tsx` file: in `.js` it does not parse, and the check is incomplete.
+
 Anything the declaration does not spell out is unanalyzable, at its own line,
 and follows `options.unanalyzable`: an identifier, including an imported one, a
-spread, a computed key, a getter for `property`, a call, `${}` in a template, a
-type reference inside a union, or a declaration that does not exist. The
+spread, a computed key, a getter for `property`, any other call, a conditional,
+`${}` in a template, a type reference inside a union, an open part such as
+`(string & {})`, or a declaration that does not exist. The
 comparisons and `minSize` of that set are then skipped, so half of an inventory
 never looks like a mismatch. To fix it, write the values out in the
 declaration, or point `target` at the declaration that lists them. A spread

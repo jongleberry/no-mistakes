@@ -65,6 +65,16 @@ fn markdown_child_links_json_matches_snapshot() {
                 rules_path(RULE, "fixture", "nested-parents-pass"),
                 rules_path(RULE, "configs", "nested-parents.yml"),
             ),
+            (
+                "folder_links",
+                rules_path(RULE, "fixture", "folder-links-pass"),
+                rules_path(RULE, "configs", "nested-parents.yml"),
+            ),
+            (
+                "folder_link_opens_index_only",
+                rules_path(RULE, "fixture", "folder-links-fail"),
+                rules_path(RULE, "configs", "every-page-parent.yml"),
+            ),
         ],
     );
 }

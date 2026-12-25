@@ -39,10 +39,15 @@ Links are resolved from shared Markdown facts (`link_destinations`). External
 URLs are ignored.
 
 A parent that also matches `children` needs a link too when another configured
-parent sits in a folder above it: with the example above, `docs/README.md` must
-link `docs/api/README.md`. The topmost parent is exempt, because no parent sits
+parent sits in a folder above it: with the example above, `docs/api/README.md`
+needs a link from `docs/README.md` or any other configured parent. The topmost parent is exempt, because no parent sits
 above it, and so are parents that share its folder. A file's links to itself do
 not count. To exempt a nested parent, leave it out of `children`.
+
+A link to a folder, `[API](api/)` or `[API](api)`, counts as a link to the
+configured parent directly in that folder. When the folder has several, it counts
+only for those named `README` or `index`. A folder link never counts for a page
+that is not a configured parent.
 
 `requireWholeFile: true` ignores destinations that include a `#` fragment so a
 section link does not count as covering the child file. A Markdown link in the

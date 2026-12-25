@@ -52,7 +52,8 @@ only projects from `tests.vitest.projects`.
 
 Use a callback root to select the function passed at a zero-based argument
 position. The required `files` glob or list selects scheduling sites. An
-unshadowed global can also be qualified with `window` or `globalThis`.
+unshadowed global can also be qualified with `window`, `globalThis`, `self` or
+`global`.
 
 ```yaml
 # Partial: under the rule's `options`

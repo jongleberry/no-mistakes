@@ -3,7 +3,7 @@ use crate::markdown_facts::MarkdownFactMap;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_ts_analysis::path_remapper::FrozenPathRemapper;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 pub fn scan(
@@ -33,6 +33,7 @@ fn scan_group(
         .iter()
         .filter(|path| matches_group(&group.parents, &relative(root, path)))
         .collect();
+    let indexes = folder_indexes(&parents);
     let mut linked = BTreeSet::new();
     for parent in &parents {
         let facts = facts.get_for_rule(parent, RULE_ID)?;
@@ -42,11 +43,13 @@ fn scan_group(
         }
         for link in super::links::resolve_parent_links(root, parent, &destinations, known, remapper)
         {
-            // A parent does not reach itself by linking to its own sections.
-            if link.path == **parent || (group.require_whole_file && !link.whole_file) {
+            if group.require_whole_file && !link.whole_file {
                 continue;
             }
-            linked.insert(link.path);
+            // A parent does not reach itself by linking to its own sections.
+            let targets = indexes.get(link.path.as_path());
+            let targets = targets.map_or_else(|| vec![link.path.clone()], Clone::clone);
+            linked.extend(targets.into_iter().filter(|target| target != *parent));
         }
     }
     files
@@ -59,6 +62,27 @@ fn scan_group(
             Ok(missing_link(root, child, group.require_whole_file, source))
         })
         .collect::<Result<Vec<_>>>()
+}
+
+/// The page that a link to a folder opens. That is the folder's only configured
+/// parent, or the ones named `README` or `index` when it has several.
+fn folder_indexes<'a>(parents: &[&'a PathBuf]) -> BTreeMap<&'a Path, Vec<PathBuf>> {
+    let mut folders: BTreeMap<&Path, Vec<PathBuf>> = BTreeMap::new();
+    for parent in parents {
+        if let Some(folder) = parent.parent() {
+            folders
+                .entry(folder)
+                .or_default()
+                .push(parent.to_path_buf());
+        }
+    }
+    for pages in folders.values_mut().filter(|pages| pages.len() > 1) {
+        pages.retain(|page| {
+            let name = page.file_stem().unwrap_or_default();
+            name.eq_ignore_ascii_case("readme") || name.eq_ignore_ascii_case("index")
+        });
+    }
+    folders
 }
 
 /// No configured parent sits above the topmost parent, so none can be asked to

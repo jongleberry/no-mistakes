@@ -19,6 +19,9 @@ mentions `docs/api/README.md`, every page below `api/` is out of reach from the
 top, although each one is linked. So a parent that also matches the child glob
 needs a link from another parent. Only the topmost parent is exempt.
 
+A link to a folder, such as `[API](api/)`, counts for the index in it, because
+that is the page a reader gets.
+
 ## Valid example
 
 A parent list linking every matching child exactly once passes.

@@ -336,6 +336,9 @@ fn finite_set_consistency_forms_json_matches_snapshot() {
         &[
             rule("known", dir, "known.yml"),
             rule("known_stale", dir, "known-stale.yml"),
+            rule("helpers", dir, "helpers.yml"),
+            rule("helpers_stale", dir, "helpers-stale.yml"),
+            rule("helpers_unknown", dir, "helpers-unknown.yml"),
             rule("unknown", dir, "unknown.yml"),
             rule("unknown_advise", dir, "unknown-advise.yml"),
         ],

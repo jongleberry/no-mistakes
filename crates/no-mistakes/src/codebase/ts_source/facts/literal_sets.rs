@@ -6,6 +6,7 @@ use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod members;
+mod returned;
 
 pub(crate) use no_mistakes_rules_quality::finite_set_consistency::{LiteralSet, Target};
 
@@ -16,6 +17,7 @@ struct Collector<'t, 's> {
     source: &'s str,
     targets: Vec<&'t Target>,
     sets: Sets,
+    helpers: returned::Helpers,
 }
 
 /// A module-level declaration wins, exported or not. Only a kind that also
@@ -25,6 +27,7 @@ fn collect(program: &Program<'_>, targets: &Targets) -> Sets {
         source: program.source_text,
         targets: targets.iter().collect(),
         sets: Sets::new(),
+        helpers: returned::Helpers::in_module(program),
     };
     for statement in &program.body {
         let declaration = match statement {
@@ -40,6 +43,8 @@ fn collect(program: &Program<'_>, targets: &Targets) -> Sets {
     let Collector { targets, sets, .. } = &mut collector;
     targets.retain(|target| !target.module_level_only() && !sets.contains_key(target));
     if !targets.is_empty() {
+        // A nested scope can have its own function with the name of a helper.
+        collector.helpers = returned::Helpers::default();
         collector.visit_program(program);
     }
     collector.sets
@@ -48,9 +53,14 @@ fn collect(program: &Program<'_>, targets: &Targets) -> Sets {
 impl Collector<'_, '_> {
     fn alias(&mut self, alias: &TSTypeAliasDeclaration<'_>) {
         let line = line_number(self.source, alias.span.start);
-        self.declare(alias.id.name.as_str(), true, line, |source, target, set| {
-            members::from_type(source, target, &alias.type_annotation, set);
-        });
+        self.declare(
+            alias.id.name.as_str(),
+            true,
+            line,
+            |source, target, _, set| {
+                members::from_type(source, target, &alias.type_annotation, set);
+            },
+        );
     }
 
     fn constants(&mut self, vars: &VariableDeclaration<'_>) {
@@ -62,9 +72,14 @@ impl Collector<'_, '_> {
                 continue;
             };
             let line = line_number(self.source, id.span.start);
-            self.declare(id.name.as_str(), false, line, |source, target, set| {
-                members::from_initializer(source, target, var.init.as_ref(), set);
-            });
+            self.declare(
+                id.name.as_str(),
+                false,
+                line,
+                |source, target, helpers, set| {
+                    members::from_initializer(source, target, helpers, var.init.as_ref(), set);
+                },
+            );
         }
     }
 
@@ -73,7 +88,7 @@ impl Collector<'_, '_> {
         name: &str,
         is_type: bool,
         line: usize,
-        read: impl Fn(&str, &Target, &mut LiteralSet),
+        read: impl Fn(&str, &Target, &returned::Helpers, &mut LiteralSet),
     ) {
         for target in &self.targets {
             if target.name() != name
@@ -86,7 +101,7 @@ impl Collector<'_, '_> {
                 line,
                 ..Default::default()
             };
-            read(self.source, target, &mut set);
+            read(self.source, target, &self.helpers, &mut set);
             self.sets.insert((*target).clone(), set);
         }
     }

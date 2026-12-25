@@ -3,7 +3,7 @@ const base = { slug: "base" };
 
 export const PLAIN = ["open", "closed", "archived"] as const;
 export const FROZEN = Object.freeze(["open", "closed", "archived"] as const);
-export const MIXED = ["open", , `closed`, "archived", null, undefined, 3, true, /x/, () => 1];
+export const MIXED = ["open", , `closed`, "archived", null, undefined, 3, -1, true, /x/, () => 1];
 export const SHORTHAND = { open: 1, closed() {}, archived };
 export const LITERAL_KEYS = { "open": 1, ["closed"]: 2, [`archived`]: 3 };
 export const FROZEN_KEYS = Object.freeze({ open: 1, closed: 2, archived: 3 });

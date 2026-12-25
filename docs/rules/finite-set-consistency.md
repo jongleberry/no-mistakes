@@ -49,8 +49,10 @@ The TypeScript extractors read the named declaration from the syntax tree.
 Imported names, computed properties, spreads and other nonliteral members leave
 the inventory uncertain, so the check reports their locations as unanalyzable
 and skips comparisons that depend on either incomplete set. For example, if the
-registry is built by a function call, the check cannot tell which pigments are
-missing. In the array below it cannot tell that `archived` is a member, so it
+registry is built by an imported function, the check cannot tell which pigments
+are missing: `pick({ a: 'ochre' })` can return fewer keys than it is given. It
+reads the literal in the call only when a function in the same file shows that
+the argument comes back unchanged. In the array below it cannot tell that `archived` is a member, so it
 says so instead of reporting `archived` as missing or passing:
 
 ```ts

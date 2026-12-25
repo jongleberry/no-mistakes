@@ -2,7 +2,7 @@
 section: test-plans
 ---
 
-### `tests plan python` covers deleted nested helpers and `@staticmethod` tests
+### `tests plan python` covers deleted nested helpers and static method tests
 
 `tests plan python` can now select more tests. A helper or `conftest.py` that a
 diff deletes from a nested folder such as `shop/tests/` runs the tests of its

@@ -15,10 +15,13 @@ pub fn statement_lines(
     source: &str,
     tokens: &[TokenWithSpan],
     failures: &[SqlUnanalyzableStatement],
-) -> Vec<usize> {
+) -> Vec<(usize, String)> {
     let source_lines: Vec<_> = source.split_inclusive('\n').collect();
     let mut wrappers = BTreeSet::new();
     let mut lines = Vec::new();
+    let hash = |failure: &SqlUnanalyzableStatement| {
+        crate::parse::fingerprint_text::short_hash(failure.ratchet_text.split('\0'))
+    };
     for chunk in located_chunks(tokens) {
         let Some((start, body, procedural)) = routine_body(chunk, source, &source_lines) else {
             continue;
@@ -29,7 +32,12 @@ pub fn statement_lines(
                 .into_iter()
                 .filter_map(|item| item.recovery_failure)
                 .filter(|failure| failure.statement_unanalyzable)
-                .map(|failure| body.source_line(failure.line, failure.column)),
+                .map(|failure| {
+                    (
+                        body.source_line(failure.line, failure.column),
+                        hash(&failure),
+                    )
+                }),
         );
     }
     lines.extend(
@@ -39,7 +47,7 @@ pub fn statement_lines(
                 failure.statement_unanalyzable
                     && !wrappers.contains(&(failure.line, failure.column))
             })
-            .map(|failure| failure.line),
+            .map(|failure| (failure.line, hash(failure))),
     );
     lines.sort_unstable();
     lines

@@ -1,11 +1,19 @@
 use super::{super::ScopeVisitor, Origin};
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
-use oxc_ast::ast::{Expression, ObjectPropertyKind};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use std::rc::Rc;
+
+mod call_objects;
 
 type ReceiverFields = FxHashMap<String, Vec<Origin>>;
 pub(super) type AggregateReceivers = FxHashMap<u32, FxHashMap<String, Rc<ReceiverFields>>>;
+
+pub(super) fn is_plain_object(object: &ObjectExpression<'_>) -> bool {
+    object.properties.iter().all(|property| {
+        matches!(property, ObjectPropertyKind::ObjectProperty(prop) if !prop.key.is_computed())
+    })
+}
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn bind_aggregate_receivers(
@@ -59,36 +67,31 @@ impl ScopeVisitor<'_> {
             .map_or(&[], Vec::as_slice)
     }
 
+    pub(in crate::embedded::walk) fn aggregate_all_origins(
+        &self,
+        receiver: &Expression<'_>,
+    ) -> Vec<Origin> {
+        let Expression::Identifier(binding) = unwrap_ts_wrappers(receiver) else {
+            return Vec::new();
+        };
+        let Some(fields) = self.aggregate_fields(binding.name.as_str()) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for origins in fields.values() {
+            for origin in origins {
+                if !out.contains(origin) {
+                    out.push(origin.clone());
+                }
+            }
+        }
+        out
+    }
+
     fn aggregate_fields(&self, name: &str) -> Option<&Rc<ReceiverFields>> {
         self.member_query_proof
             .aggregate_receivers
             .get(&self.capture_scope(name)?)?
             .get(name)
-    }
-
-    pub(in crate::embedded::walk) fn revoke_aggregate_values(
-        &mut self,
-        expression: &Expression<'_>,
-    ) {
-        match expression {
-            Expression::ObjectExpression(object) => {
-                for property in &object.properties {
-                    let value = match property {
-                        ObjectPropertyKind::ObjectProperty(value) => &value.value,
-                        ObjectPropertyKind::MethodProperty(_) => continue,
-                        ObjectPropertyKind::SpreadProperty(value) => &value.argument,
-                    };
-                    self.revoke_query_receiver(value);
-                }
-            }
-            Expression::ArrayExpression(array) => {
-                for value in &array.elements {
-                    if let Some(value) = value.as_expression() {
-                        self.revoke_query_receiver(value);
-                    }
-                }
-            }
-            _ => {}
-        }
     }
 }

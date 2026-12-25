@@ -3,7 +3,7 @@ use super::{
     ControlTextTarget, HashMap, PendingLabel,
 };
 
-impl AppTextVisitor<'_> {
+impl AppTextVisitor<'_, '_, '_> {
     fn resolve_pending_label(
         &self,
         label: PendingLabel,

@@ -1,0 +1,15 @@
+name: Changes
+on:
+  workflow_call:
+jobs:
+  again:
+    uses: ./.github/workflows/middle.yml
+  detect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            billing:
+              - "billing/**"

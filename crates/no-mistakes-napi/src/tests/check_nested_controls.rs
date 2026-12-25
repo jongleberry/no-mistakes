@@ -81,6 +81,31 @@ fn check_json_reports_native_control_nesting() {
     );
 }
 
+/// Imports are followed in a batch too.
+#[test]
+fn analyze_project_follows_shared_components_like_check() {
+    let fixture = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/react-no-nested-buttons-and-links"),
+    );
+    let mut options = json!({
+        "root": fixture.join("other-renders"),
+        "config": fixture.join("configs/check.yml"),
+    });
+    let output = check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
+    let report: Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(report["rules"].as_array().unwrap().len(), 18, "{report}");
+    options["reports"] = json!([{ "type": "check" }]);
+    let batch: Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+            options.to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(batch["reports"][0]["result"], report);
+}
+
 #[test]
 fn rust_checks_native_control_nesting_from_supplied_files() {
     use no_mistakes::codebase::rules::{nested_controls, run_filesystem_rules_with_config};

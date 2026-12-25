@@ -6,6 +6,8 @@ mod duplicate_body_output;
 mod duplicate_body_review;
 #[path = "cli_rrb_snapshot_tests/integration_test_no_mocks.rs"]
 mod integration_test_no_mocks;
+#[path = "cli_rrb_snapshot_tests/vitest_ci_path_callers.rs"]
+mod vitest_ci_path_callers;
 use super::check_json_case::case;
 use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report};
 
@@ -474,6 +476,11 @@ fn vitest_test_correspondence_json_matches_snapshot() {
             correspondence("stem_suffix", "stem-suffix-diagnostics"),
             correspondence("tsx_missing_test", "tsx-source-missing-test"),
             correspondence("declarations_pass", "declarations-pass"),
+            correspondence("folder_index_pass", "folder-index-pass"),
+            correspondence("scope_trailing_slash", "scope-trailing-slash"),
+            correspondence("scope_dot_slash", "scope-dot-slash"),
+            correspondence("scope_plain", "scope-plain"),
+            correspondence("scope_normalized_clean", "scope-normalized-clean"),
         ],
     );
 }

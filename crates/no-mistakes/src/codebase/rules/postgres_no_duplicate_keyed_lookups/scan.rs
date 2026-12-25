@@ -6,7 +6,7 @@ use crate::codebase::rules::native_sql_advice::{NativeSqlAdvice, NativeSqlAdvice
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::Result;
-use evaluator::{finding, unanalyzable_call, unanalyzable_line, CompiledOptions, ViewEvent};
+use evaluator::{finding, unanalyzable_call, unparsed, CompiledOptions, ViewEvent};
 use std::path::{Path, PathBuf};
 
 pub(super) fn scan(
@@ -124,7 +124,7 @@ pub(super) fn scan(
                         statement,
                         site,
                         source.as_deref(),
-                        unanalyzable_line(&rel, line),
+                        unparsed(&rel, line),
                     );
                 }
             }

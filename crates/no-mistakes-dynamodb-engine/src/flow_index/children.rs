@@ -42,8 +42,8 @@ impl FlowIndex {
             })
             .collect();
         self.current = Some(parent);
-        if let Some(scope) = self.active() {
-            scope.untracked_writes.extend(untracked);
+        for request in untracked {
+            self.record_untracked(request);
         }
         for (name, value) in effects {
             let proven = value.filter(|binding| {

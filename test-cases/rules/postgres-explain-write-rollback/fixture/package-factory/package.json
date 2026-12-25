@@ -1,0 +1,1 @@
+{ "name": "package-factory", "private": true, "workspaces": ["packages/*"] }

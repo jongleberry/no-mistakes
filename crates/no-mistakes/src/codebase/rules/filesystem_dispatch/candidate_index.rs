@@ -10,6 +10,22 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::candidate_helpers::{is_rust_path, markdown_inventory_path_allowed};
+use crate::codebase::ts_source::VisiblePathSnapshot;
+
+/// The files that the dispatcher gives one rule, for a check task that runs the
+/// rule itself.
+#[doc(hidden)]
+pub fn rule_candidates(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    snapshot: &VisiblePathSnapshot,
+    rule_id: &str,
+) -> Result<Vec<PathBuf>> {
+    let config = config.scoped_for_rule_execution(rule_id, None);
+    let index = RuleCandidateIndex::prepare(root, &config, files, snapshot)?;
+    Ok(index.candidates(rule_id).to_vec())
+}
 
 /// Immutable, request-scoped candidates for every enabled filesystem rule.
 ///
@@ -22,6 +38,26 @@ pub(super) struct RuleCandidateIndex {
 }
 
 impl RuleCandidateIndex {
+    pub(super) fn prepare(
+        root: &Path,
+        config: &NoMistakesConfig,
+        files: &[PathBuf],
+        snapshot: &VisiblePathSnapshot,
+    ) -> Result<Self> {
+        Self::prepare_with_inventory(
+            root,
+            config,
+            files,
+            &snapshot.tracked_paths_from(files),
+            &super::metadata::metadata_files(root, config, files, snapshot),
+            Some(
+                super::inventory::tracked_inventory_with_markdown_project_roots(
+                    root, config, snapshot,
+                )?,
+            ),
+        )
+    }
+
     pub(super) fn prepare_with_inventory(
         root: &Path,
         config: &NoMistakesConfig,

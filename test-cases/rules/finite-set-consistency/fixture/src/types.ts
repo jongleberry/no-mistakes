@@ -11,9 +11,7 @@ export const FIRST_PARTY_EXEMPTIONS = [
   { name: "@acme/docs", reason: "workspace package" },
 ] as const;
 
-export const FIRST_PARTY_NAMES = [
-  // dynamic templates are intentionally skipped by the finite-set extractor
-  `@acme/${pkg}`,
+export const PINNED_NAMES = [
   "@acme/api",
   /* documented in docs/dependency-updates.md */
   "@acme/web",

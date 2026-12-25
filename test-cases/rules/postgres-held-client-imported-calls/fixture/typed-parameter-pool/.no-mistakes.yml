@@ -2,6 +2,10 @@ rules:
   - rule: postgres-held-client-imported-calls
     scope: repository
     options:
+      transactionFactories:
+        - module: "@fixture/tx"
+          export: beginTx
+          poolArgument: 0
       transactionHelpers:
         - module: src/tx.ts
           export: withTransaction

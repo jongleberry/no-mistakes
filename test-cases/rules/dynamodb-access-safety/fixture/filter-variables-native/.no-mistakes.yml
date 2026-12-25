@@ -1,0 +1,6 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      languages: [rust, go, csharp, swift]
+      warnings: report

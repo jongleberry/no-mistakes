@@ -7,6 +7,8 @@ projects:
 tests:
   vitest:
     configs: [vitest.config.ts]
+  playwright:
+    configs: [playwright.config.ts]
 rules:
   - rule: test-no-unmocked-dynamic-imports
     projects: [web]

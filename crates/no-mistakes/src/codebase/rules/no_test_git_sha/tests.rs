@@ -30,17 +30,65 @@ fn public_check_handles_a_nested_fixture_root() {
 }
 
 #[test]
-fn unavailable_source_is_ignored() {
-    let root = fixture("fail");
-    let config =
-        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
-    let missing = root.join("tests/missing.test.ts");
-    let sources = super::super::source_store_for_files(std::slice::from_ref(&missing));
-    assert!(
-        check_with_files_and_sources(&root, &config, &[missing], &sources)
-            .unwrap()
-            .is_empty()
+fn unreadable_selected_source_follows_policy_and_records_gap() {
+    let root = crate::test_support::rule_fixture_root("unreadable-selected-files");
+    let missing = root.join("tests/sha/missing.test.ts");
+    let latin1 = root.join("tests/sha/latin1.test.ts");
+    let unselected = root.join("notes/unselected.txt");
+    let files = vec![missing.clone(), latin1, unselected];
+    let sources = super::super::source_store_for_files(&files);
+    let run_policy = |yaml: &str| {
+        let mut config: NoMistakesConfig = serde_yaml::from_str(yaml).unwrap();
+        config.rules[0].include = vec!["tests/sha/*.test.ts".into()];
+        let session = AnalysisSession::disabled();
+        let out =
+            diagnostics_prepared(&root, &config, &files, &sources, Some(&session), false).unwrap();
+        (out, session.check_file_analysis_gaps())
+    };
+    let (report, report_gaps) =
+        run_policy("rules:\n  - rule: no-test-git-sha\n    scope: repository\n");
+    assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
+    assert_eq!(report.findings[0].file, "tests/sha/missing.test.ts");
+    assert_eq!(report.findings[0].target.as_deref(), Some("unanalyzable"));
+    assert!(report.findings[0].message.contains("cannot read source"));
+    assert!(report.advisories.is_empty());
+    assert_eq!(report_gaps, vec![(RULE_ID.to_string(), missing.clone())]);
+
+    let (advise, advise_gaps) = run_policy(
+        "rules:\n  - rule: no-test-git-sha\n    scope: repository\n    options: { unanalyzable: advise }\n",
     );
+    assert!(advise.findings.is_empty());
+    assert_eq!(advise.advisories, report.findings);
+    assert_eq!(advise_gaps, vec![(RULE_ID.to_string(), missing.clone())]);
+
+    let (ignore, ignore_gaps) = run_policy(
+        "rules:\n  - rule: no-test-git-sha\n    scope: repository\n    options: { unanalyzable: ignore }\n",
+    );
+    assert!(ignore.findings.is_empty() && ignore.advisories.is_empty());
+    assert_eq!(ignore_gaps, vec![(RULE_ID.to_string(), missing)]);
+
+    let unselected_only = [root.join("notes/unselected.txt")];
+    let unselected_sources = super::super::source_store_for_files(&unselected_only);
+    let mut config = NoMistakesConfig::default();
+    config.rules.push(RuleDef {
+        rule: RULE_ID.to_string(),
+        scope: Some(RuleScope::Repository),
+        include: vec!["tests/sha/*.test.ts".into()],
+        ..Default::default()
+    });
+    let session = AnalysisSession::disabled();
+    let out = diagnostics_prepared(
+        &root,
+        &config,
+        &unselected_only,
+        &unselected_sources,
+        Some(&session),
+        false,
+    )
+    .unwrap();
+    assert!(out.findings.is_empty() && out.advisories.is_empty());
+    assert!(session.check_file_analysis_gaps().is_empty());
+    assert_eq!(unselected_sources.physical_read_count(), 0);
 }
 
 #[test]
@@ -77,7 +125,7 @@ fn prefilter_preserves_fixture_findings() {
             .expect("fixture enables no-test-git-sha");
         let options = compile_options(rule.try_rule_options().unwrap()).unwrap();
         for path in &files {
-            let filtered = check_file(&root, path, &options, &sources);
+            let filtered = check_file(&root, path, &options, &sources, None);
             let Some(content) = super::super::read_language_source(&sources, path) else {
                 assert!(filtered.is_empty(), "{}", path.display());
                 continue;
@@ -102,7 +150,7 @@ fn prefilter_skips_files_without_hex_runs() {
         .next()
         .expect("fixture enables no-test-git-sha");
     let options = compile_options(rule.try_rule_options().unwrap()).unwrap();
-    let findings = check_file(&root, &path, &options, &sources);
+    let findings = check_file(&root, &path, &options, &sources, None);
     assert!(findings.is_empty(), "{findings:?}");
     assert!(
         super::PREFILTER_SKIPS.with(|skips| skips.get()) >= 1,

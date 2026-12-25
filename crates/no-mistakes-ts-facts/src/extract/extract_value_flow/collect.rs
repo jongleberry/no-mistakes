@@ -28,6 +28,8 @@ mod callback_alternatives;
 mod contextual_callbacks;
 #[path = "for_of_value_binding.rs"]
 mod for_of_value_binding;
+#[path = "identifier_locals.rs"]
+mod identifier_locals;
 #[path = "literal_arguments.rs"]
 mod literal_arguments;
 impl ImportCollector {
@@ -94,6 +96,7 @@ impl ImportCollector {
         let Some(owner) = self.current_function_id() else {
             return;
         };
+        let followed = self.value_flow.parameters.len();
         for (index, param) in params.items.iter().enumerate() {
             let first = self.value_flow.parameters.len();
             let (pattern, default, has_default) = match &param.pattern {
@@ -127,6 +130,7 @@ impl ImportCollector {
                 }
             }
             self.note_text_parameter_default(first, param, &default);
+            self.note_pattern_type(first, param);
             if matches!(pattern, BindingPattern::BindingIdentifier(_)) {
                 let reference = self.parameter_type_reference(param).or_else(|| {
                     self.contextual_parameter_type(params, index)
@@ -137,6 +141,7 @@ impl ImportCollector {
                 }
             }
         }
+        self.record_table_parameters(params, owner, followed);
     }
     pub(in super::super) fn record_value_call(&mut self, call: &CallExpression<'_>) {
         if !self.collect_value_flow {

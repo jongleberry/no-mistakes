@@ -82,10 +82,24 @@ pub fn unknown_for_reason(file: &str, line: usize, reason: &str) -> RuleFinding 
     }
     unknown(file, line)
 }
+/// SQL whose text or columns are unknown.
 pub fn unknown(file: &str, line: usize) -> RuleFinding {
-    RuleFinding { causes: Vec::new(), rule: RULE_ID.into(), file: file.into(), line,
-        message: format!("{file}:{line}: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore"),
-        import: None, target: Some("unanalyzable".into()), uncovered_lines: Vec::new()
+    unanalyzable(file, line, "cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference")
+}
+/// SQL whose text is known but does not parse.
+pub fn unparsed(file: &str, line: usize) -> RuleFinding {
+    unanalyzable(file, line, "SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL")
+}
+fn unanalyzable(file: &str, line: usize, problem: &str) -> RuleFinding {
+    RuleFinding {
+        causes: Vec::new(),
+        rule: RULE_ID.into(),
+        file: file.into(),
+        line,
+        message: format!("{file}:{line}: {problem}, or set unanalyzableSql: ignore"),
+        import: None,
+        target: Some("unanalyzable".into()),
+        uncovered_lines: Vec::new(),
     }
 }
 

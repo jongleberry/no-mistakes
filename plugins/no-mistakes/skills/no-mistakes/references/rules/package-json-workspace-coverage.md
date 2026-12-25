@@ -20,6 +20,10 @@ not match across `/`, so `packages/*` covers `packages/api` and leaves
 own: a pattern that matches a package directory is not "unmatched" when a
 later `!` exclusion removes that directory from the workspace. Negated
 patterns are not reported. An omitted package directory is reported on that package's own `package.json`.
+With `requireNamedPackage: true`, a `package.json` under `packageRoots` that
+cannot be read or parsed is reported as `unanalyzable` (controlled by
+`options.unanalyzable`) because its `name` field is not checked; workspace
+coverage is still checked from the directory path.
 An entry that leaves the root (`../shared`) is not judged: only packages inside
 the root are listed.
 Unmatched workspace patterns, missing `packageRoots` entries, and a `packages`
@@ -90,7 +94,25 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because it compares parsed package manifests with workspace globs, so `options.unanalyzable` has no effect on it.
+A single leading UTF-8 byte order mark in `package.json` is accepted.
+
+With `requireNamedPackage: true`, a selected, non-allowlisted `package.json`
+under `packageRoots` that cannot be read or parsed produces one
+`unanalyzable` diagnostic (`target: "unanalyzable"`) stating that its `name`
+field is not checked. Workspace coverage is still checked from the directory
+path, so an uncovered broken manifest also gets the ordinary coverage finding
+(which still fails under `advise` and `ignore`).
+
+`options.unanalyzable` uses the shared analysis policy: `report` (default)
+emits a failing finding, `advise` emits a non-failing advisory, and `ignore`
+omits the diagnostic. File suppression runs before policy routing: a
+malformed manifest can carry a leading
+`// no-mistakes-disable-file package-json-workspace-coverage` directive to
+suppress its diagnostic.
+
+Without `requireNamedPackage`, manifests under `packageRoots` are not parsed
+and no `unanalyzable` diagnostic is emitted. Broken manifests named in
+`allowlist` are not reported as `unused-allow-entry`.
 
 ## Suppression
 
@@ -123,6 +145,8 @@ Add the package directory to the workspace patterns, move the package
 outside the configured package roots, remove `packageRoots` entries whose
 directory does not exist, or add a deliberate `allowlist` entry.
 For unnamed manifests, set a non-empty `name`.
+For a manifest that cannot be parsed, fix the file (JSON allows no comments),
+or leave out a template with the rule entry's `exclude` or `allowlist`.
 
 ## Limitations
 

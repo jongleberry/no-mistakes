@@ -2,6 +2,7 @@ use super::batch_expr::{extract_request_items, extract_transact_items};
 use super::literals::{
     capture_static_expr, extract_attr_s, ConstBindings, ObjectEntry, StaticExpr,
 };
+use super::scalar_fields::apply_scalar_field;
 use crate::facts::{DynamoOperationFact, StaticValue};
 use oxc_ast::ast::Expression;
 use std::collections::BTreeSet;
@@ -63,6 +64,7 @@ fn reset_fact_fields(fact: &mut DynamoOperationFact, written_attrs: &mut BTreeSe
     fact.consistent_read_uncertain = true;
     fact.key_condition_expression = StaticValue::Unknown;
     fact.filter_expression = StaticValue::Unknown;
+    fact.filter_expression_present = false;
     fact.expression_attribute_names.clear();
     fact.expression_attribute_names_uncertain = true;
     fact.limit = StaticValue::Unknown;
@@ -75,62 +77,6 @@ fn reset_fact_fields(fact: &mut DynamoOperationFact, written_attrs: &mut BTreeSe
     written_attrs.clear();
 }
 
-fn apply_scalar_field(key: &str, val: &StaticExpr, fact: &mut DynamoOperationFact) -> bool {
-    match key {
-        "TableName" => {
-            fact.possible_tables.clear();
-            set_known_str(val, &mut fact.table, &mut fact.unresolved_builder);
-        }
-        "IndexName" => {
-            fact.index_name_uncertain = false;
-            if matches!(val, StaticExpr::Undefined) {
-                fact.index_name_specified = false;
-                fact.index_name = StaticValue::Unknown;
-            } else {
-                fact.index_name_specified = true;
-                set_known_str(val, &mut fact.index_name, &mut fact.unresolved_builder);
-            }
-        }
-        "ConsistentRead" => {
-            fact.consistent_read_uncertain =
-                !matches!(val, StaticExpr::Bool(_) | StaticExpr::Undefined);
-            fact.consistent_read = match val {
-                StaticExpr::Bool(b) => StaticValue::Known(*b),
-                _ => StaticValue::Unknown,
-            };
-        }
-        "KeyConditionExpression" => set_known_str(
-            val,
-            &mut fact.key_condition_expression,
-            &mut fact.unresolved_builder,
-        ),
-        "FilterExpression" => {
-            fact.filter_expression = match val {
-                StaticExpr::Str(s) => StaticValue::Known(s.clone()),
-                _ => StaticValue::Unknown,
-            };
-        }
-        "Limit" => {
-            fact.limit = match val {
-                StaticExpr::Num(n) => StaticValue::Known(*n),
-                _ => StaticValue::Unknown,
-            };
-        }
-        _ => return false,
-    }
-    true
-}
-
-fn set_known_str(val: &StaticExpr, dst: &mut StaticValue<String>, unresolved: &mut bool) {
-    match val {
-        StaticExpr::Str(s) => *dst = StaticValue::Known(s.clone()),
-        _ => {
-            *dst = StaticValue::Unknown;
-            *unresolved = true;
-        }
-    }
-}
-
 fn apply_structured_field(
     key: &str,
     val: StaticExpr,
@@ -141,7 +87,10 @@ fn apply_structured_field(
     match key {
         "ExpressionAttributeNames" => {
             fact.expression_attribute_names.clear();
-            let mut uncertain = !matches!(val, StaticExpr::Undefined | StaticExpr::Object { .. });
+            let mut uncertain = !matches!(
+                val,
+                StaticExpr::Undefined | StaticExpr::WrittenElsewhere | StaticExpr::Object { .. }
+            );
             if let StaticExpr::Object { entries: map, .. } = val {
                 for entry in map {
                     match entry {

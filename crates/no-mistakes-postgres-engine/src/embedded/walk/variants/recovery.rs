@@ -9,10 +9,17 @@ impl ScopeVisitor<'_> {
     ) {
         let enclosing_loop = self.execution_loop;
         self.execution_loop = enclosing_loop.or(start);
+        let outer = self.innermost_loop;
+        self.innermost_loop = start.or(outer);
+        let outer_break = std::mem::replace(&mut self.break_ends_loop, start.is_some());
         self.loop_depth += 1;
+        self.blocks.enter();
         walk(self);
+        self.blocks.leave();
         self.loop_depth -= 1;
         self.execution_loop = enclosing_loop;
+        self.innermost_loop = outer;
+        self.break_ends_loop = outer_break;
     }
 
     pub(in crate::embedded::walk) fn with_append_loop(

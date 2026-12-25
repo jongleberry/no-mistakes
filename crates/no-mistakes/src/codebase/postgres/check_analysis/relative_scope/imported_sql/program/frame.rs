@@ -2,8 +2,8 @@
 
 use super::Shared;
 use crate::codebase::postgres::{
-    run_helper_program, Callee, Callees, EmbeddedSqlFileFacts, EmbeddedSqlOptions, HelperProgram,
-    SiteArg, MAX_CALL_DEPTH,
+    run_helper_program, CallArg, Callee, Callees, EmbeddedSqlFileFacts, EmbeddedSqlOptions,
+    HelperProgram, SiteArg, MAX_CALL_DEPTH,
 };
 use std::path::{Path, PathBuf};
 
@@ -62,8 +62,11 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             strict,
         );
         let program = helper_program(self.shared, self.options, &origin, &local);
-        if let Some((outcomes, failures)) = self.shared.cache.get(&key) {
+        if let Some((outcomes, failures, limited)) = self.shared.cache.get(&key) {
             self.shared.failures.extend(failures.iter().cloned());
+            if *limited {
+                no_mistakes_postgres_engine::embedded::forms_limit::set();
+            }
             return match (outcomes, program) {
                 (Some(outcomes), _) => Callee::Done(outcomes.clone()),
                 (None, Some(program)) => program.failure(),
@@ -88,12 +91,34 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             stack,
         };
         let stamp = (origin != self.root).then_some(origin.as_path());
+        // The cached `limited` must be this helper execution's own: an earlier
+        // over-limit multiplication in the same completion leaves the note set,
+        // and a replay would then blame a helper that never hit the limit. The
+        // prior state is restored afterwards so the completion-level read still
+        // sees every hit.
+        let prior = no_mistakes_postgres_engine::embedded::forms_limit::hit();
+        no_mistakes_postgres_engine::embedded::forms_limit::clear();
         let outcomes = run_helper_program(&program, args, stamp, &mut child, strict);
-        self.shared
-            .cache
-            .insert(key, (outcomes.clone(), self.shared.failures.clone()));
+        let limited = no_mistakes_postgres_engine::embedded::forms_limit::hit();
+        if prior {
+            no_mistakes_postgres_engine::embedded::forms_limit::set();
+        }
+        self.shared.cache.insert(
+            key,
+            (outcomes.clone(), self.shared.failures.clone(), limited),
+        );
         self.shared.failures.extend(previous);
         outcomes.map_or_else(|| program.failure(), Callee::Done)
+    }
+    fn keeps_builders(&mut self, name: &str, args: &[CallArg]) -> bool {
+        let Some((origin, local)) = self.shared.find(&self.file, name, None) else {
+            return false;
+        };
+        embedded(self.shared, self.options, &origin).is_some_and(|facts| {
+            let program = facts.exported_programs.get(&local);
+            facts.silent_functions.contains(&local)
+                || program.is_some_and(|program| program.keeps_builders_with(args))
+        })
     }
 }
 
@@ -104,10 +129,14 @@ pub(super) fn helper_program<R>(
     local: &str,
 ) -> Option<std::sync::Arc<HelperProgram>> {
     let facts = embedded(shared, options, origin)?;
-    facts.exported_programs.get(local).cloned()
+    facts
+        .exported_programs
+        .get(local)
+        .filter(|program| !program.read_only)
+        .cloned()
 }
 
-fn embedded<'a, R>(
+pub(super) fn embedded<'a, R>(
     shared: &Shared<'a, R>,
     options: &EmbeddedSqlOptions,
     origin: &Path,

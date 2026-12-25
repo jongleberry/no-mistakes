@@ -1,5 +1,7 @@
 use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 use no_mistakes::config::v2::{load_v2_config, Effort};
+#[path = "cli_postgres_lock_inventory_after_helper.rs"]
+mod after_helper;
 #[path = "cli_postgres_lock_inventory_catalog.rs"]
 mod catalog;
 #[path = "cli_postgres_lock_inventory_fragments.rs"]
@@ -57,6 +59,7 @@ fn postgres_lock_inventory_check_json_snapshot() {
         "imported-alternatives",
         "callbacks",
         "registration",
+        "constant-text-choices",
     ]
     .map(|name| {
         let root = rules_path("postgres-lock-inventory", "fixture", name);

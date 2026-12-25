@@ -1,0 +1,42 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - { name: PLAIN, file: src/known.ts, kind: ts-array-literal, target: PLAIN }
+        - { name: FROZEN, file: src/known.ts, kind: ts-array-literal, target: FROZEN }
+        - { name: MIXED, file: src/known.ts, kind: ts-array-literal, target: MIXED }
+        - { name: LOCAL, file: src/known.ts, kind: ts-array-literal, target: LOCAL }
+        - { name: SHORTHAND, file: src/known.ts, kind: ts-const-object-keys, target: SHORTHAND }
+        - { name: LITERAL_KEYS, file: src/known.ts, kind: ts-const-object-keys, target: LITERAL_KEYS }
+        - { name: FROZEN_KEYS, file: src/known.ts, kind: ts-const-object-keys, target: FROZEN_KEYS }
+        - { name: ENTRIES, file: src/known.ts, kind: ts-const-array-property, target: ENTRIES, property: slug }
+        - { name: META, file: src/known.ts, kind: ts-const-object-property, target: META, property: slug }
+        - { name: Union, file: src/known.ts, kind: ts-string-union, target: Union }
+        - { name: Nested, file: src/known.ts, kind: ts-string-union, target: Nested }
+        - { name: sql_quoted, file: db/enums.sql, kind: sql-enum, target: quoted }
+        - { name: sql_qualified, file: db/enums.sql, kind: sql-enum, target: qualified }
+        - { name: sql_Both, file: db/enums.sql, kind: sql-enum, target: Both }
+        - { name: sql_billing_shared, file: db/enums.sql, kind: sql-enum, target: billing.shared }
+        - { name: sql_preferred, file: db/enums.sql, kind: sql-enum, target: preferred }
+        - { name: sql_guarded, file: db/enums.sql, kind: sql-enum, target: guarded }
+        - { name: ui, file: src/ui.ts, kind: ts-array-literal, target: STATUS }
+      comparisons:
+        - { left: PLAIN, right: ui }
+        - { left: FROZEN, right: ui }
+        - { left: MIXED, right: ui }
+        - { left: LOCAL, right: ui }
+        - { left: SHORTHAND, right: ui }
+        - { left: LITERAL_KEYS, right: ui }
+        - { left: FROZEN_KEYS, right: ui }
+        - { left: ENTRIES, right: ui }
+        - { left: META, right: ui }
+        - { left: Union, right: ui }
+        - { left: Nested, right: ui }
+        - { left: sql_quoted, right: ui }
+        - { left: sql_qualified, right: ui }
+        - { left: sql_Both, right: ui }
+        - { left: sql_billing_shared, right: ui }
+        - { left: sql_preferred, right: ui }
+        - { left: sql_guarded, right: ui }

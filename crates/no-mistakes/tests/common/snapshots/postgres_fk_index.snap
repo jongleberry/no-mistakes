@@ -24,10 +24,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "reports.post_id",
-          "line": 1,
-          "message": "stale postgres-fk-index allowedColumns entry: reports.post_id",
+          "file": "<repo>/test-cases/rules/postgres-fk-index/configs/allowed-dropped-key.yml",
+          "line": 7,
+          "message": "stale postgres-fk-index allowedColumns entry: reports.post_id; nothing needs it, so remove the entry",
           "rule": "postgres-fk-index",
+          "sourceLine": "allowedColumns: [reports.post_id]",
           "target": "reports.post_id"
         }
       ],
@@ -52,17 +53,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "comments.post_id",
-          "line": 1,
-          "message": "stale postgres-fk-index allowedColumns entry: comments.post_id",
+          "file": "<repo>/test-cases/rules/postgres-fk-index/configs/allowed-found-index.yml",
+          "line": 8,
+          "message": "stale postgres-fk-index allowedColumns entry: comments.post_id; nothing needs it, so remove the entry",
           "rule": "postgres-fk-index",
+          "sourceLine": "- comments.post_id",
           "target": "comments.post_id"
         },
         {
-          "file": "events_0.owner_id",
-          "line": 1,
-          "message": "stale postgres-fk-index allowedColumns entry: events_0.owner_id",
+          "file": "<repo>/test-cases/rules/postgres-fk-index/configs/allowed-found-index.yml",
+          "line": 9,
+          "message": "stale postgres-fk-index allowedColumns entry: events_0.owner_id; nothing needs it, so remove the entry",
           "rule": "postgres-fk-index",
+          "sourceLine": "- events_0.owner_id",
           "target": "events_0.owner_id"
         }
       ],
@@ -843,7 +846,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/002_change.sql",
           "line": 15,
-          "message": "replies.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_create.sql:17",
+          "message": "replies.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_create.sql:22",
           "rule": "postgres-fk-index",
           "sourceLine": "DROP INDEX replies_post_id_idx;",
           "target": "replies.post_id"
@@ -1008,10 +1011,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "drafts",
-          "line": 1,
-          "message": "stale postgres-fk-index allowedTables entry: drafts",
+          "file": "<repo>/test-cases/rules/postgres-fk-index/configs/history-stale.yml",
+          "line": 7,
+          "message": "stale postgres-fk-index allowedTables entry: drafts; nothing needs it, so remove the entry",
           "rule": "postgres-fk-index",
+          "sourceLine": "allowedTables: [drafts]",
           "target": "drafts"
         }
       ],
@@ -1706,10 +1710,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "comments.missing_id",
-          "line": 1,
-          "message": "stale postgres-fk-index allowedColumns entry: comments.missing_id",
+          "file": "<repo>/test-cases/rules/postgres-fk-index/configs/stale-column.yml",
+          "line": 7,
+          "message": "stale postgres-fk-index allowedColumns entry: comments.missing_id; nothing needs it, so remove the entry",
           "rule": "postgres-fk-index",
+          "sourceLine": "allowedColumns: [comments.missing_id]",
           "target": "comments.missing_id"
         }
       ],
@@ -1734,10 +1739,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "missing",
-          "line": 1,
-          "message": "stale postgres-fk-index allowedTables entry: missing",
+          "file": "<repo>/test-cases/rules/postgres-fk-index/configs/stale-tables.yml",
+          "line": 7,
+          "message": "stale postgres-fk-index allowedTables entry: missing; nothing needs it, so remove the entry",
           "rule": "postgres-fk-index",
+          "sourceLine": "allowedTables: [missing]",
           "target": "missing"
         }
       ],

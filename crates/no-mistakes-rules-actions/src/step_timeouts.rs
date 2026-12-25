@@ -11,7 +11,7 @@ pub mod yaml;
 pub use options::{
     compile_options, family_of, ActionCapEntry, AllowEntry, CompiledOptions, Options, UsesMatch,
 };
-pub use scan::{append_duplicate_allows, check_parsed};
+pub use scan::{append_duplicate_allows, check_parsed, duplicate_allow};
 
 pub const RULE_ID: &str = "github-actions-step-timeouts";
 

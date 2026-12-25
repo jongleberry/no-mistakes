@@ -13,6 +13,7 @@ pub(super) fn bound(
             let items = items::from_select(select, scope, positions);
             let outputs = super::outputs::select(select, &items, scope, positions);
             scope.expression_bodies(select, &items, positions);
+            let item_columns = super::outputs::item_columns(select, &items);
             let group = super::group_by::prove(select, &items, scope, positions);
             SqlBoundQuery {
                 input_mode: if super::super::predicate::rejects_all(select.selection.as_ref()) {
@@ -25,6 +26,7 @@ pub(super) fn bound(
                     || super::super::predicate::rejects_all(select.selection.as_ref()),
                 items,
                 outputs,
+                item_columns,
                 group_constant: group.constant,
                 group_keys: group.keys,
                 catalog_limit: None,
@@ -52,6 +54,7 @@ pub(super) fn bound(
                 capped: false,
                 items,
                 outputs,
+                item_columns: false,
                 group_constant: false,
                 group_keys: Vec::new(),
                 catalog_limit: None,

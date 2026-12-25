@@ -98,6 +98,8 @@ pub(super) struct Scope {
     /// A relation that is not a base table: a derived table, a function, a CTE.
     pub(super) foreign: bool,
     pub(super) unresolved_function_layout: bool,
+    /// A source whose name is not among `relations`, so a qualifier can be its name.
+    pub(super) unnamed: bool,
     /// Known projected columns of derived/CTE/function sources in this level.
     pub(super) columns: Names,
 }
@@ -142,7 +144,7 @@ impl Scope {
     pub(super) fn qualified_candidates(&self) -> SqlQualifiedScope {
         SqlQualifiedScope {
             tables: self.qualified_tables.visible(),
-            unknown: self.foreign,
+            unknown: self.unnamed,
         }
     }
 

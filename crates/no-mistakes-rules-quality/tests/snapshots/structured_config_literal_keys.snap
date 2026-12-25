@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "dotted/literal-matches-path-does-not.json",
           "line": 1,
-          "message": "dotted/literal-matches-path-does-not.json: config value `settings` must contain `a.b` with the configured value",
+          "message": "dotted/literal-matches-path-does-not.json: config value `settings` on line 1 must contain `a.b` with the value 1, found 2",
           "rule": "structured-config-policy",
           "sourceLine": "{\"settings\":{\"a\":{\"b\":2},\"a.b\":1}}",
           "target": "settings"
@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "dotted/literal-only.json",
           "line": 1,
-          "message": "dotted/literal-only.json: config value `settings` must contain object key `a.b`",
+          "message": "dotted/literal-only.json: config value `settings` on line 1 must contain object key `a.b`",
           "rule": "structured-config-policy",
           "sourceLine": "{\"settings\":{\"a.b\":1}}",
           "target": "settings"
@@ -30,7 +30,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "dotted/literal-only.yml",
           "line": 1,
-          "message": "dotted/literal-only.yml: config value `settings` must contain object key `a.b`",
+          "message": "dotted/literal-only.yml: config value `settings` on line 1 must contain object key `a.b`",
           "rule": "structured-config-policy",
           "sourceLine": "settings:",
           "target": "settings"
@@ -51,7 +51,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "empty-segment/absent.yaml",
           "line": 1,
-          "message": "empty-segment/absent.yaml: config value `exports` must contain object key `./x`",
+          "message": "empty-segment/absent.yaml: config value `exports` on line 1 must contain object key `./x`",
           "rule": "structured-config-policy",
           "sourceLine": "exports:",
           "target": "exports"
@@ -59,7 +59,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "empty-segment/literal-wrong.json",
           "line": 1,
-          "message": "empty-segment/literal-wrong.json: config value `exports` must contain `./x` with the configured value",
+          "message": "empty-segment/literal-wrong.json: config value `exports` on line 1 must contain `./x` with the value 1, found 2",
           "rule": "structured-config-policy",
           "sourceLine": "{\"exports\":{\"./x\":2}}",
           "target": "exports"
@@ -67,7 +67,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "empty-segment/path-wrong.json",
           "line": 1,
-          "message": "empty-segment/path-wrong.json: config value `exports` must contain `./x` with the configured value",
+          "message": "empty-segment/path-wrong.json: config value `exports` on line 1 must contain `./x` with the value 1, found 2",
           "rule": "structured-config-policy",
           "sourceLine": "{\"exports\":{\"\":{\"/x\":2},\"./x\":1}}",
           "target": "exports"
@@ -157,7 +157,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "backend/missing/package.json",
           "line": 1,
-          "message": "backend/missing/package.json: config value `exports` must contain object key `./a`",
+          "message": "backend/missing/package.json: config value `exports` on line 1 must contain object key `./a`",
           "rule": "structured-config-policy",
           "sourceLine": "{\"exports\":{\"./b\":null}}",
           "target": "exports"
@@ -165,7 +165,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "backend/wrong-value/package.json",
           "line": 1,
-          "message": "backend/wrong-value/package.json: config value `exports` must contain `./a` with the configured value",
+          "message": "backend/wrong-value/package.json: config value `exports` on line 1 must contain `./a` with the value null, found \"./a.js\"",
           "rule": "structured-config-policy",
           "sourceLine": "{\"exports\":{\"./a\":\"./a.js\"}}",
           "target": "exports"
@@ -186,7 +186,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "key-lists/failing.json",
           "line": 1,
-          "message": "key-lists/failing.json: config value `exports` must contain object key `./a`",
+          "message": "key-lists/failing.json: config value `exports` on line 1 must contain object key `./a`",
           "rule": "structured-config-policy",
           "sourceLine": "{\"exports\":{\"./b\":1,\"chalk\":{\"js\":1},\"old.js\":1,\"./internal\":1}}",
           "target": "exports"
@@ -194,7 +194,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "key-lists/failing.json",
           "line": 1,
-          "message": "key-lists/failing.json: config value `exports` must contain object key `[\"chalk.js\"]`",
+          "message": "key-lists/failing.json: config value `exports` on line 1 must contain object key `[\"chalk.js\"]`",
           "rule": "structured-config-policy",
           "sourceLine": "{\"exports\":{\"./b\":1,\"chalk\":{\"js\":1},\"old.js\":1,\"./internal\":1}}",
           "target": "exports"
@@ -202,7 +202,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "key-lists/failing.json",
           "line": 1,
-          "message": "key-lists/failing.json: config value `exports` must not contain object key `./internal`",
+          "message": "key-lists/failing.json: config value `exports` on line 1 must not contain object key `./internal`",
           "rule": "structured-config-policy",
           "sourceLine": "{\"exports\":{\"./b\":1,\"chalk\":{\"js\":1},\"old.js\":1,\"./internal\":1}}",
           "target": "exports"
@@ -210,7 +210,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "key-lists/failing.json",
           "line": 1,
-          "message": "key-lists/failing.json: config value `exports` must not contain object key `[\"old.js\"]`",
+          "message": "key-lists/failing.json: config value `exports` on line 1 must not contain object key `[\"old.js\"]`",
           "rule": "structured-config-policy",
           "sourceLine": "{\"exports\":{\"./b\":1,\"chalk\":{\"js\":1},\"old.js\":1,\"./internal\":1}}",
           "target": "exports"
@@ -218,7 +218,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "key-lists/failing.yml",
           "line": 1,
-          "message": "key-lists/failing.yml: config value `exports` must contain object key `./a`",
+          "message": "key-lists/failing.yml: config value `exports` on line 1 must contain object key `./a`",
           "rule": "structured-config-policy",
           "sourceLine": "exports:",
           "target": "exports"
@@ -226,7 +226,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "key-lists/failing.yml",
           "line": 1,
-          "message": "key-lists/failing.yml: config value `exports` must contain object key `[\"chalk.js\"]`",
+          "message": "key-lists/failing.yml: config value `exports` on line 1 must contain object key `[\"chalk.js\"]`",
           "rule": "structured-config-policy",
           "sourceLine": "exports:",
           "target": "exports"
@@ -234,7 +234,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "key-lists/failing.yml",
           "line": 1,
-          "message": "key-lists/failing.yml: config value `exports` must not contain object key `./internal`",
+          "message": "key-lists/failing.yml: config value `exports` on line 1 must not contain object key `./internal`",
           "rule": "structured-config-policy",
           "sourceLine": "exports:",
           "target": "exports"
@@ -242,7 +242,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "key-lists/failing.yml",
           "line": 1,
-          "message": "key-lists/failing.yml: config value `exports` must not contain object key `[\"old.js\"]`",
+          "message": "key-lists/failing.yml: config value `exports` on line 1 must not contain object key `[\"old.js\"]`",
           "rule": "structured-config-policy",
           "sourceLine": "exports:",
           "target": "exports"
@@ -303,7 +303,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "key-path/failing.yml",
           "line": 1,
-          "message": "key-path/failing.yml: config value `[\"deps\", \"lodash.get\"]` must be a string starting with `^`",
+          "message": "key-path/failing.yml: config value `[\"deps\", \"lodash.get\"]` on line 4 must be a string starting with `^`",
           "rule": "structured-config-policy",
           "sourceLine": "exports:",
           "target": "[\"deps\", \"lodash.get\"]"
@@ -311,7 +311,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "key-path/failing.yml",
           "line": 1,
-          "message": "key-path/failing.yml: config value `[\"exports\", \"./a\"]` must equal the configured value",
+          "message": "key-path/failing.yml: config value `[\"exports\", \"./a\"]` on line 2 must equal \"./a.js\", found \"./b.js\"",
           "rule": "structured-config-policy",
           "sourceLine": "exports:",
           "target": "[\"exports\", \"./a\"]"
@@ -319,7 +319,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "key-path/failing.yml",
           "line": 1,
-          "message": "key-path/failing.yml: config value `[\"items\", \"[]\"]` must be a strict boolean",
+          "message": "key-path/failing.yml: config value `[\"items\", \"[]\"]` on line 6 must be a strict boolean",
           "rule": "structured-config-policy",
           "sourceLine": "exports:",
           "target": "[\"items\", \"[]\"]"
@@ -327,7 +327,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "key-path/failing.yml",
           "line": 1,
-          "message": "key-path/failing.yml: config value `[\"list\", \"0\"]` must be a strict boolean",
+          "message": "key-path/failing.yml: config value `[\"list\", \"0\"]` on line 8 must be a strict boolean",
           "rule": "structured-config-policy",
           "sourceLine": "exports:",
           "target": "[\"list\", \"0\"]"
@@ -360,7 +360,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "partial/known.yml",
           "line": 1,
-          "message": "partial/known.yml: banned config key `./present` is present",
+          "message": "partial/known.yml: banned config key `./present` is present on line 1",
           "rule": "structured-config-policy",
           "sourceLine": "./present: 1",
           "target": "./present"
@@ -368,7 +368,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "partial/known.yml",
           "line": 1,
-          "message": "partial/known.yml: banned config key `[\"exports\", \"c.d\"]` is present",
+          "message": "partial/known.yml: banned config key `[\"exports\", \"c.d\"]` is present on line 3",
           "rule": "structured-config-policy",
           "sourceLine": "./present: 1",
           "target": "[\"exports\", \"c.d\"]"
@@ -445,7 +445,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "policy-lists/failing.json",
           "line": 1,
-          "message": "policy-lists/failing.json: banned config key `.legacy` is present",
+          "message": "policy-lists/failing.json: banned config key `.legacy` is present on line 1",
           "rule": "structured-config-policy",
           "sourceLine": "{\".legacy\":1,\"exports\":{\"a.b\":1}}",
           "target": ".legacy"
@@ -453,7 +453,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "policy-lists/failing.json",
           "line": 1,
-          "message": "policy-lists/failing.json: banned config key `[\"exports\", \"a.b\"]` is present",
+          "message": "policy-lists/failing.json: banned config key `[\"exports\", \"a.b\"]` is present on line 1",
           "rule": "structured-config-policy",
           "sourceLine": "{\".legacy\":1,\"exports\":{\"a.b\":1}}",
           "target": "[\"exports\", \"a.b\"]"
@@ -477,7 +477,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "policy-lists/failing.yml",
           "line": 1,
-          "message": "policy-lists/failing.yml: banned config key `.legacy` is present",
+          "message": "policy-lists/failing.yml: banned config key `.legacy` is present on line 1",
           "rule": "structured-config-policy",
           "sourceLine": ".legacy: 1",
           "target": ".legacy"
@@ -485,7 +485,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "policy-lists/failing.yml",
           "line": 1,
-          "message": "policy-lists/failing.yml: banned config key `[\"exports\", \"a.b\"]` is present",
+          "message": "policy-lists/failing.yml: banned config key `[\"exports\", \"a.b\"]` is present on line 3",
           "rule": "structured-config-policy",
           "sourceLine": ".legacy: 1",
           "target": "[\"exports\", \"a.b\"]"
@@ -530,7 +530,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tagged/plain.yml",
           "line": 1,
-          "message": "tagged/plain.yml: config value `items.0` must be a strict boolean",
+          "message": "tagged/plain.yml: config value `items.0` must match at least one array entry",
           "rule": "structured-config-policy",
           "sourceLine": "items: [\"no\"]",
           "target": "items.0"
@@ -538,7 +538,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tagged/plain.yml",
           "line": 1,
-          "message": "tagged/plain.yml: config value `items.0` must match at least one array entry",
+          "message": "tagged/plain.yml: config value `items.0` on line 1 must be a strict boolean",
           "rule": "structured-config-policy",
           "sourceLine": "items: [\"no\"]",
           "target": "items.0"
@@ -559,7 +559,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "value-paths/both-literal-differs.json",
           "line": 1,
-          "message": "value-paths/both-literal-differs.json: config value `settings` must contain `[\"a.b\"]` with the configured value",
+          "message": "value-paths/both-literal-differs.json: config value `settings` on line 1 must contain `[\"a.b\"]` with the value 1, found 2",
           "rule": "structured-config-policy",
           "sourceLine": "{\"settings\":{\"a\":{\"b\":1},\"a.b\":2}}",
           "target": "settings"
@@ -567,7 +567,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "value-paths/path-only.json",
           "line": 1,
-          "message": "value-paths/path-only.json: config value `settings` must contain object key `[\"a.b\"]`",
+          "message": "value-paths/path-only.json: config value `settings` on line 1 must contain object key `[\"a.b\"]`",
           "rule": "structured-config-policy",
           "sourceLine": "{\"settings\":{\"a\":{\"b\":1}}}",
           "target": "settings"
@@ -575,7 +575,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "value-paths/path-only.yml",
           "line": 1,
-          "message": "value-paths/path-only.yml: config value `settings` must contain object key `[\"a.b\"]`",
+          "message": "value-paths/path-only.yml: config value `settings` on line 1 must contain object key `[\"a.b\"]`",
           "rule": "structured-config-policy",
           "sourceLine": "settings:",
           "target": "settings"

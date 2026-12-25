@@ -81,7 +81,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "long-tag.yml",
           "line": 1,
-          "message": "long-tag.yml: config value `defaults.legacy` must equal the configured value",
+          "message": "long-tag.yml: config value `defaults.legacy` must equal false, found true",
           "rule": "structured-config-policy",
           "sourceLine": "%TAG !widget! tag:example.invalid,2026:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "target": "defaults.legacy"
@@ -118,7 +118,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "long-tag.yml",
           "line": 1,
-          "message": "long-tag.yml: config value `defaults.legacy` must equal the configured value",
+          "message": "long-tag.yml: config value `defaults.legacy` must equal false, found true",
           "rule": "structured-config-policy",
           "sourceLine": "%TAG !widget! tag:example.invalid,2026:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "target": "defaults.legacy"
@@ -235,7 +235,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mixed.yml",
           "line": 1,
-          "message": "mixed.yml: banned config key `misread.retained` is present",
+          "message": "mixed.yml: banned config key `misread.retained` is present on line 4",
           "rule": "structured-config-policy",
           "sourceLine": "quoted: {\"<<\": literal}",
           "target": "misread.retained"
@@ -243,7 +243,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mixed.yml",
           "line": 1,
-          "message": "mixed.yml: banned config key `quoted.<<` is present",
+          "message": "mixed.yml: banned config key `quoted.<<` is present on line 1",
           "rule": "structured-config-policy",
           "sourceLine": "quoted: {\"<<\": literal}",
           "target": "quoted.<<"
@@ -251,7 +251,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mixed.yml",
           "line": 1,
-          "message": "mixed.yml: banned config key `receiver.explicit` is present",
+          "message": "mixed.yml: banned config key `receiver.explicit` is present on line 8",
           "rule": "structured-config-policy",
           "sourceLine": "quoted: {\"<<\": literal}",
           "target": "receiver.explicit"
@@ -267,7 +267,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mixed.yml",
           "line": 1,
-          "message": "mixed.yml: config value `merged.owner` must equal the configured value",
+          "message": "mixed.yml: config value `merged.owner` must equal \"another-owner\", found \"widgets\"",
           "rule": "structured-config-policy",
           "sourceLine": "quoted: {\"<<\": literal}",
           "target": "merged.owner"
@@ -275,7 +275,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mixed.yml",
           "line": 1,
-          "message": "mixed.yml: config value `quoted` must equal the configured value",
+          "message": "mixed.yml: config value `quoted` on line 1 must equal {\"<<\":\"another-literal\"}, found {\"<<\":\"literal\"}",
           "rule": "structured-config-policy",
           "sourceLine": "quoted: {\"<<\": literal}",
           "target": "quoted"

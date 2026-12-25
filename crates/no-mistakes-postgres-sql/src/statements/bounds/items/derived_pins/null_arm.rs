@@ -11,6 +11,10 @@ pub(super) fn note(
     path: &[usize],
     rejections: &mut Vec<(Vec<usize>, Option<usize>)>,
 ) -> bool {
+    // `COALESCE(id, $1)` and `id IS NOT DISTINCT FROM $1` can match a constant NULL.
+    if pin.expression.is_some() || pin.null_safe {
+        return false;
+    }
     if query
         .outputs
         .get(output)

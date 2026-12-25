@@ -149,6 +149,7 @@
             resource_edge_details,
             selector_import_sites,
             unresolved_playwright_projects: Vec::new(),
+            browser_setting_warnings: Vec::new(),
             resource_diagnostics,
             playwright_navigations,
             import_targets,
@@ -163,35 +164,7 @@
             let edges = (crate::codebase::testing_analysis::hooks().assertion_ownership_edges)(root, applications, &graph, facts.expect("ownership plan requires TS facts"))?;
             graph.append_canonical_edges(edges);
         }
-        if plan.playwright_selectors {
-            let snapshot = playwright_snapshot
-                .as_ref()
-                .expect("Playwright selector plan prepares a visible-path snapshot");
-            let selector_edges = crate::perf_trace::trace("graph.playwright_selectors", || {
-                (crate::codebase::playwright_hooks::hooks().selector_edges)(
-                    root,
-                    config_path,
-                    crate::codebase::playwright_hooks::PlaywrightSelectorEdgeInputs {
-                        all_files: graph_files.all(),
-                        facts,
-                        partial_graph: plan.route_imports.then_some(&graph),
-                        catalog: edge_inputs.tsconfig_catalog,
-                        graph_tsconfig: Some(tsconfig),
-                        snapshot,
-                        prepared_settings: edge_inputs.playwright_settings,
-                        interner: &edge_inputs.interner,
-                    },
-                )
-            })?;
-            // Route-import selector analysis reads the partial graph, so keep
-            // its historical reconstruction path. Direct selectors can append
-            // to the finished index without renumbering the base graph.
-            if !selector_edges.is_empty() {
-                crate::perf_trace::trace("graph.playwright_selector_merge", || {
-                    graph.append_canonical_edges(selector_edges);
-                });
-            }
-        }
+        append_playwright_selector_edges(&mut graph, &edge_inputs, facts, playwright_snapshot)?;
         if let Some(issues) = edge_inputs.playwright_settings.unresolved {
             graph.unresolved_playwright_projects = issues.lock().unwrap().iter().cloned().collect();
         }

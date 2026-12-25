@@ -1,0 +1,49 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["lib/**/*.test.ts"]
+rules:
+  - rule: require-test-per-subdir
+    scope: repository
+    options:
+      roots: [src]
+  - rule: require-files-in-subdirs
+    scope: repository
+    options:
+      packages:
+        - root: packages
+          requiredFiles: [README.md]
+  - rule: vitest-ci-path-coverage
+    scope: repository
+    options:
+      projectFilters:
+        unit: [unit]
+  - rule: test-correspondence
+    scope: repository
+    include: ["lib/**"]
+    options:
+      direction: test-to-source
+  - rule: csharp-no-async-void-delegate
+    scope: repository
+  - rule: postgres-fk-index
+    scope: repository
+    options:
+      sqlInclude: ["db/*.sql"]
+  - rule: postgres-require-fk-on-delete
+    scope: repository
+    options:
+      sqlInclude: ["db/*.sql"]
+  - rule: github-actions-job-timeouts
+    scope: repository
+    options:
+      rejectStepExceedingJob: true
+  - rule: package-json-nested-workspace-coverage
+    scope: repository
+    options:
+      roots: ["apps/*"]
+      dependencyNamePrefixes: ["@shared/"]
+  - rule: github-actions-composite-step-schema
+    scope: repository
+    options:
+      allowedKeys: [timeout-minutes]

@@ -19,7 +19,18 @@ enum Shape {
     Wide,
 }
 
+/// The base relation, its primary key, and the view's names for these columns, in one order.
+pub(super) struct ViewKey {
+    pub(super) base: String,
+    pub(super) physical: Vec<String>,
+    pub(super) visible: Vec<String>,
+}
+
 pub fn visible_key(catalog: &SchemaCatalog, name: &str) -> Option<Vec<String>> {
+    view_key(catalog, name).map(|key| key.visible)
+}
+
+pub(super) fn view_key(catalog: &SchemaCatalog, name: &str) -> Option<ViewKey> {
     key_in(catalog, name, Shape::Strict).or_else(|| key_in(catalog, name, Shape::Wide))
 }
 
@@ -29,7 +40,7 @@ pub fn has_reportable_shape(catalog: &SchemaCatalog, name: &str) -> bool {
     key_in(catalog, name, Shape::Reportable).is_some()
 }
 
-fn key_in(catalog: &SchemaCatalog, name: &str, shape: Shape) -> Option<Vec<String>> {
+fn key_in(catalog: &SchemaCatalog, name: &str, shape: Shape) -> Option<ViewKey> {
     let query = catalog.view_query(name)?;
     if query.with.is_some()
         || query.limit_clause.is_some()
@@ -72,13 +83,18 @@ fn key_in(catalog: &SchemaCatalog, name: &str, shape: Shape) -> Option<Vec<Strin
         return None;
     }
     let bare_columns = from.joins.is_empty();
-    projected(
+    let visible = projected(
         select,
         &base_quals,
         &primary_key,
         bare_columns,
         others.as_ref(),
-    )
+    )?;
+    Some(ViewKey {
+        base: base_name,
+        physical: primary_key,
+        visible,
+    })
 }
 
 fn one_relation(select: &Select) -> bool {

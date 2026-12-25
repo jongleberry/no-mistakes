@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/src/queue/tests/job_retention.rs
+source: crates/no-mistakes-rules-queues/tests/queue_suite/job_retention.rs
 expression: snapshot
 ---
 [
@@ -10,7 +10,7 @@ expression: snapshot
     "queueFile": "queues.ts",
     "queueName": "bounded",
     "job": "override-false",
-    "message": "unbounded job retention: removeOnFail kept without a bound",
+    "message": "unbounded job retention: removeOnFail kept without a bound; set a count or an age on this call",
     "sourceLine": "bounded.add(\"override-false\", {}, { removeOnFail: false });"
   },
   {
@@ -20,7 +20,7 @@ expression: snapshot
     "queueFile": "queues.ts",
     "queueName": "bounded",
     "job": "const-false",
-    "message": "unbounded job retention: removeOnComplete kept without a bound",
+    "message": "unbounded job retention: removeOnComplete kept without a bound; set a count or an age on this call",
     "sourceLine": "bounded.add(\"const-false\", {}, { removeOnComplete: keepForever });"
   },
   {
@@ -30,7 +30,7 @@ expression: snapshot
     "queueFile": "queues.ts",
     "queueName": "bare",
     "job": "missing-fail",
-    "message": "unbounded job retention: removeOnFail unset",
+    "message": "unbounded job retention: removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
     "sourceLine": "bare.add(\"missing-fail\", {}, { removeOnComplete: { count: 100 } });"
   },
   {
@@ -40,7 +40,7 @@ expression: snapshot
     "queueFile": "queues.ts",
     "queueName": "bare",
     "job": "missing-both",
-    "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+    "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
     "sourceLine": "bare.add(\"missing-both\", {});"
   },
   {
@@ -50,7 +50,7 @@ expression: snapshot
     "queueFile": "queues.ts",
     "queueName": "bare",
     "job": "bulk-false",
-    "message": "unbounded job retention: removeOnFail kept without a bound",
+    "message": "unbounded job retention: removeOnFail kept without a bound; set a count or an age on this call",
     "sourceLine": "{ name: \"bulk-false\", data: {}, opts: { removeOnComplete: true, removeOnFail: false } },"
   },
   {
@@ -60,7 +60,7 @@ expression: snapshot
     "queueFile": "queues.ts",
     "queueName": "bare",
     "job": "sweep",
-    "message": "unbounded job retention: removeOnFail kept without a bound",
+    "message": "unbounded job retention: removeOnFail kept without a bound; set a count or an age on this call",
     "sourceLine": "bare.upsertJobScheduler("
   },
   {
@@ -70,7 +70,7 @@ expression: snapshot
     "queueFile": "queues.ts",
     "queueName": "bare",
     "job": "flow-child",
-    "message": "unbounded job retention: removeOnFail unset",
+    "message": "unbounded job retention: removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
     "sourceLine": "children: [{ name: \"flow-child\", queueName: \"bare\", data: {}, opts: { removeOnComplete: true } }],"
   },
   {
@@ -80,7 +80,7 @@ expression: snapshot
     "queueFile": "queues.ts",
     "queueName": "bare",
     "job": "suppressed-job",
-    "message": "unbounded job retention: removeOnFail unset",
+    "message": "unbounded job retention: removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
     "sourceLine": "bare.add(\"suppressed-job\", {}, { removeOnComplete: true });"
   },
   {

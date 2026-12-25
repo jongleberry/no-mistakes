@@ -1,7 +1,7 @@
 use super::package_glob::PackageGlob;
 use super::registry::{invalid_glob, Registry};
 use super::{push, CooldownEntry, ExcludeEntry, FileKind, Issue, Options};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
 struct Exemptions<'a> {
@@ -27,8 +27,8 @@ impl<'a> Exemptions<'a> {
         } else {
             self.exact.insert(value);
             if matches!(file, FileKind::Workspace)
-                && !registry.permanent.contains(value)
-                && !registry.temporary.contains(value)
+                && !registry.permanent.contains_key(value)
+                && !registry.temporary.contains_key(value)
             {
                 push(
                     issues,
@@ -70,13 +70,13 @@ pub(super) fn exclude(
     }
     for name in registry
         .permanent
-        .iter()
+        .keys()
         .copied()
         .filter(|name| !exemptions.covers(name))
         .chain(
             registry
                 .temporary
-                .iter()
+                .keys()
                 .map(String::as_str)
                 .filter(|selector| !exemptions.exact.contains(selector)),
         )
@@ -105,7 +105,7 @@ pub(super) fn dependabot(issues: &mut Vec<Issue>, cooldown: &[CooldownEntry], re
             ),
         }
     }
-    for name in &registry.permanent {
+    for name in registry.permanent.keys() {
         if !exemptions.covers(name) {
             push(
                 issues,
@@ -121,7 +121,7 @@ pub(super) fn graph(
     issues: &mut Vec<Issue>,
     opts: &Options,
     active_names: &HashSet<&str>,
-    permanent: &HashSet<&str>,
+    permanent: &HashMap<&str, usize>,
     complete: bool,
 ) {
     if !opts.scoped_prefixes.is_empty() {
@@ -130,7 +130,7 @@ pub(super) fn graph(
                 .scoped_prefixes
                 .iter()
                 .any(|prefix| name.starts_with(prefix))
-                && !permanent.contains(name)
+                && !permanent.contains_key(name)
             {
                 push(
                     issues,
@@ -141,13 +141,13 @@ pub(super) fn graph(
             }
         }
     }
-    for name in permanent {
+    for (name, index) in permanent {
         if complete && !active_names.contains(name) {
             push(
                 issues,
-                FileKind::Lockfile,
+                FileKind::Config("permanentPackages", *index),
                 name,
-                "is registered but absent from package manifests and the lockfile",
+                "is registered but absent from package manifests and the lockfile; remove the entry",
             );
         }
     }
@@ -156,16 +156,16 @@ pub(super) fn graph(
 pub(super) fn temporary_lockfile(
     issues: &mut Vec<Issue>,
     keys: &[String],
-    temporary: &HashSet<String>,
+    temporary: &HashMap<String, FileKind>,
     matches_selector: fn(&str, &str) -> bool,
 ) {
-    for selector in temporary {
+    for (selector, at) in temporary {
         if !keys.iter().any(|key| matches_selector(key, selector)) {
             push(
                 issues,
-                FileKind::Lockfile,
+                *at,
                 selector,
-                "is absent from lockfile packages",
+                "is absent from lockfile packages; remove the entry",
             );
         }
     }

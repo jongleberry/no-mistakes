@@ -17,6 +17,24 @@ function statement(key: string) {
 
 type Verdict = { file: string; span: [number, number]; rule: string; subcheck: string; status: string; advisory: boolean; residualReasons: string[] };
 
+// A growth message joins the objects of new files with one segment for each
+// file that rose. The explanation holds a ";", so match whole segments.
+const segments = [
+  /^added objects: ([^;]+)(?:; |$)/,
+  /^.+? rose from \d+ to \d+ \(not in the baseline: ([^;]+); a new statement can also be at another line, usually just above\)(?:; |$)/,
+];
+
+function listed(text: string) {
+  const keys: string[] = [];
+  for (let rest = text; rest; ) {
+    const match = segments.map(pattern => pattern.exec(rest)).find(found => found !== null);
+    if (!match) return [];
+    keys.push(...match[1].split(", "));
+    rest = rest.slice(match[0].length);
+  }
+  return keys;
+}
+
 // Both binaries inspect the same checkout. Verdict spans are byte offsets
 // covering the executor call, whose SQL may start several lines later.
 function unresolved(report: { sqlVerdicts?: Verdict[] }, file: string, line: number) {
@@ -38,8 +56,9 @@ for (const finding of main.rules) {
   if (finding.rule !== rule) continue;
   const { target, message } = finding;
   const prefix = `${target}: count increased from `;
-  const growth = /^(\d+) to (\d+); added objects: (.+)$/.exec(message.slice(prefix.length));
-  if (!message.startsWith(prefix) || !growth || !Object.hasOwn(counts, target))
+  const growth = /^(\d+) to (\d+); (.+)$/.exec(message.slice(prefix.length));
+  const additions = growth ? listed(growth[3]) : [];
+  if (!message.startsWith(prefix) || !growth || !additions.length || !Object.hasOwn(counts, target))
     throw new Error(`Unrecognized catalog growth for ${target}`);
   const previous: string[] = counts[target];
   if (previous.length !== Number(growth[1]) || new Set(previous).size !== previous.length)
@@ -53,7 +72,6 @@ for (const finding of main.rules) {
     const { file } = statement(key);
     available.set(file, (available.get(file) ?? 0) + 1);
   }
-  const additions = growth[3].split(", ");
   if (new Set(additions).size !== additions.length) throw new Error(`Duplicate SQL object for ${target}`);
   const recovered = new Set<string>();
   for (const key of additions) {

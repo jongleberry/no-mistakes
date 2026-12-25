@@ -137,3 +137,45 @@ fn merging_fact_plans_keeps_both_runner_demands_for_a_shared_test() {
     assert!(paths[&shared_test].playwright_tests);
     assert!(paths[&config].playwright_config);
 }
+
+#[test]
+fn advisories_prefix_configured_message_before_unread_text() {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-retries")
+        .canonicalize()
+        .unwrap();
+    let root = fixture.join("fixture/unread");
+    let config_path = fixture.join("configs/unread-advise.yml");
+    let mut config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let custom = "Custom retry guidance.";
+    config.rules[0].message = Some(custom.to_owned());
+    let file = root.join("playwright/function.config.ts");
+    let files = vec![file.clone()];
+    let sources = super::super::source_store_for_files(&files);
+    let plan = CheckFactPlan {
+        test_reliability_paths: Arc::new(BTreeMap::from([(
+            file,
+            SourceDemand {
+                playwright_config: true,
+                ..Default::default()
+            },
+        )])),
+        ..Default::default()
+    };
+    let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+        &root,
+        files.clone(),
+        Vec::new(),
+        plan,
+        None,
+        sources.clone(),
+    );
+    let advisories = super::advisories(&root, &config, &files, &sources, &facts).unwrap();
+    assert!(!advisories.is_empty(), "expected unread advisory");
+    assert!(
+        advisories.iter().all(|advice| {
+            advice.message.starts_with(custom) && advice.message.len() > custom.len()
+        }),
+        "{advisories:?}"
+    );
+}

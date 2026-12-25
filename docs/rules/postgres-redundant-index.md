@@ -9,7 +9,10 @@ cost from indexes that add no lookup power.
 
 A live btree index is redundant when its keys are a strict prefix of another
 btree index on the same table with the same predicate and compatible includes.
-Unique shorter indexes remain meaningful and are not flagged.
+Unique shorter indexes remain meaningful and are not flagged. The implicit
+index behind a `UNIQUE` or `PRIMARY KEY` constraint counts at the position of
+its own statement, so a `DROP TABLE` written before that statement does not
+remove it, while one written after does.
 
 ## Valid example
 

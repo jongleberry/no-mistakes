@@ -1,5 +1,5 @@
 use super::written_disable_directive;
-use crate::disable_comments::DisableDirective;
+use crate::disable_comments::{listed_rules, DisableDirective};
 
 const QUOTE: &str = "const Note = () => <p>Don't</p>;\n";
 
@@ -61,6 +61,9 @@ fn a_block_comment_that_cannot_cover_the_next_line_is_not_a_directive() {
         "/* no-mistakes-disable-next-line example: left open",
         "/* see no-mistakes-disable-next-line example */",
         "run(); /* no-mistakes-disable-next-line example */",
+        "/* no-mistakes-disable-next-line example */ run();",
+        "/* no-mistakes-disable-next-line example */ }",
+        "{/* no-mistakes-disable-next-line example */} <b />",
     ] {
         let source = format!("{above}\nquery(\n");
         assert_eq!(
@@ -68,5 +71,24 @@ fn a_block_comment_that_cannot_cover_the_next_line_is_not_a_directive() {
             None,
             "{above}"
         );
+    }
+}
+
+#[test]
+fn a_list_ends_at_its_reason() {
+    for (part, listed) in [
+        ("a-rule", &[][..]),
+        ("a-rule, b-rule", &["b-rule"]),
+        (
+            "a-rule,b-rule , c-rule, -- d-rule, e-rule",
+            &["b-rule", "c-rule"],
+        ),
+        ("a-rule, b-rule: slow, flaky", &["b-rule"]),
+        ("a-rule: slow, flaky", &[]),
+        ("a-rule slow, flaky", &[]),
+        ("a-rule, because it is slow, flaky", &[]),
+        ("a-rule, b-rule, because it is slow", &["b-rule"]),
+    ] {
+        assert_eq!(listed_rules(part).collect::<Vec<_>>(), listed, "{part}");
     }
 }

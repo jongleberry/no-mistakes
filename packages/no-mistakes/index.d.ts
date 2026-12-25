@@ -42,9 +42,6 @@ import type {
   PlaywrightTestsReport,
   PlaywrightRelatedOptions,
   ProjectOptions,
-  ReactComponentFacts,
-  ReactUsagesReport,
-  ReactViolation,
   ServerRoute,
   ServerRoutesReport,
   ServerContractsReport,
@@ -80,6 +77,7 @@ export * from "./index-complexity";
 export * from "./index-dynamodb";
 export * from "./index-postgres-lock-inventory";
 export * from "./index-queues";
+export * from "./index-react";
 
 export function dependencies(
   options: WithInvocationOptions<TraversePathsOptions>,
@@ -203,14 +201,5 @@ export function serverRouteRelated(
 export function serverContracts(
   options?: WithInvocationOptions<ProjectOptions>,
 ): Promise<WithInvocationResult<ServerContractsReport>>;
-export function reactAnalyze(
-  options?: WithInvocationOptions<ProjectOptions>,
-): Promise<ReactComponentFacts[]>;
-export function reactCheck(
-  options?: WithInvocationOptions<ProjectOptions>,
-): Promise<ReactViolation[]>;
-export function reactUsages(
-  options: WithInvocationOptions<ProjectOptions & { target: string }>,
-): Promise<WithInvocationResult<ReactUsagesReport>>;
 
 export { changesDiff } from "./changes-types";

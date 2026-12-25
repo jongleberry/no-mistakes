@@ -24,12 +24,23 @@ pub fn written_disable_directive(
     })
 }
 
-/// A one-line `/* ... */` or `{/* ... */}` that starts its line.
+/// Whether a one-line block comment has its line to itself, given the trimmed text
+/// around it. `{` and `}` are the braces that a JSX comment needs.
+#[doc(hidden)]
+pub fn block_is_alone(before: &str, after: &str) -> bool {
+    matches!((before, after), ("" | "{", "") | ("{", "}"))
+}
+
+/// A `/* ... */` or `{/* ... */}` that is alone on its line.
 fn block_names_rule(text: &str, rule: &str) -> bool {
-    let text = text.trim_start_matches('\u{FEFF}').trim_start();
-    let text = text.strip_prefix('{').unwrap_or(text).trim_start();
+    let text = text.trim_start_matches('\u{FEFF}').trim();
+    let (before, text) = match text.strip_prefix('{') {
+        Some(text) => ("{", text.trim_start()),
+        None => ("", text),
+    };
     text.strip_prefix("/*")
         .and_then(|text| text.split_once("*/"))
+        .filter(|(_, after)| block_is_alone(before, after.trim_start()))
         .and_then(|(body, _)| body.trim().strip_prefix(DISABLE_NEXT_LINE))
         .is_some_and(|part| named_rule(part.trim_start()) == rule)
 }

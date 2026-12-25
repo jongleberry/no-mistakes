@@ -51,8 +51,8 @@ function partitionBounds(index, total) {
     throw new Error("Expected a shard index and total with 1 <= index <= total");
 }
 
-function command(args, env) {
-  const result = spawnSync("cargo", args, { env, stdio: "inherit" });
+function command(args, env, stdout = "inherit") {
+  const result = spawnSync("cargo", args, { env, stdio: ["inherit", stdout, "inherit"] });
   if (result.error) throw result.error;
   return result.status ?? 1;
 }
@@ -69,8 +69,8 @@ function captureCargo(args, env) {
   return result.stdout;
 }
 
-function checked(args, env, run) {
-  const status = run(args, env);
+function checked(args, env, run, stdout) {
+  const status = run(args, env, stdout);
   if (status !== 0) throw new Error(`cargo ${args.join(" ")} exited ${status}`);
 }
 
@@ -122,6 +122,8 @@ function archive(directory, env = process.env, run = command, runStdout = captur
   );
   mkdirSync(directory, { recursive: true });
   if (env.MERGE_QUEUE_WARM_ONLY === "true") {
+    // Both invocations share one file, so the cache prune keeps the units of either group.
+    const messages = openSync(join(directory, "cargo-messages.jsonl"), "w");
     for (const warmTargets of [groupTargets.get("lib"), groupTargets.get("integration")]) {
       checked(
         [
@@ -134,12 +136,16 @@ function archive(directory, env = process.env, run = command, runStdout = captur
           "--all-features",
           ...warmTargets,
           "--no-run",
+          "--cargo-message-format",
+          "json-render-diagnostics",
           ...codegenOverrides(),
         ],
         env,
         run,
+        messages,
       );
     }
+    closeSync(messages);
     writeJson(join(directory, "build.json"), { ...identity, group, empty: true, warmOnly: true });
     return;
   }

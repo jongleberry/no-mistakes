@@ -25,6 +25,8 @@ pub(crate) fn check_with_files_sources_and_facts(
         let options: RuleOptions = rule.try_rule_options()?;
         options.validate()?;
         let mut compiled = compile_options(&options);
+        compiled.eval.config =
+            super::config_diagnostic::config_entries(root, config, sources, rule);
         if let Some(schema) = &config.postgres_catalog.schema {
             compiled.eval.default_schema.clone_from(schema);
         }

@@ -8,7 +8,7 @@ impl PreparedTestProjects {
             .into_iter()
             .flat_map(|runner| self.prepared_projects(runner).into_iter().flatten().map(move |project| (runner, project)))
             .filter_map(|(runner, project)| {
-                let filter = compile_project_filter(project).ok()?;
+                let filter = compile_candidate_filter(project).ok()?;
                 let mut setups = project
                     .vitest_setup
                     .iter()

@@ -36,12 +36,7 @@ pub fn check_dynamic_only(
     let global_cap = ctx.opts.max_minutes.min(GITHUB_MAX_MINUTES);
     if let Some(entry) = ctx.opts.allow.get(info.key) {
         if entry.reason.trim().is_empty() {
-            diag.findings.push(finding(
-                ctx.rel,
-                info.line,
-                format!("{}: allow entry `{}` needs a reason", ctx.rel, info.key),
-                Some(info.key),
-            ));
+            diag.findings.push(ctx.opts.reasonless_allow(info.key));
         }
         let cap = entry
             .max_minutes

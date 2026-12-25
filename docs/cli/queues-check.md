@@ -9,6 +9,16 @@ complete list; structured output keeps one entry per finding.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md)
 
+## Queues held in a class
+
+Services often keep a queue in a class field. The checks follow a field that
+gets its queue in one place, so the same code is judged the same way with or
+without the class. A field that is a queue of unknown origin, such as an
+injected one, gives a warning instead of a silent pass. Other fields stay
+quiet. A worker whose queue only a class field declares is not judged as
+unused, because such a queue can be reached in ways the checks do not read.
+Workers declared as classes count, so a job they handle is not reported.
+
 ## Overlapping ordering keys
 
 The `single-flight-ordering` finding names two enqueue locations and their
@@ -24,9 +34,9 @@ outside this check.
 
 A glob that matches no file is usually a typo, and it silently changes what the
 queue analysis reads. `queues check` and `check` report it as `empty-glob`, also
-when another glob of its side matches. A side whose globs match no TypeScript or
-JavaScript file is not narrowed for these languages, so the typo hides no other
-finding. Other languages have no sites on that side.
+when another glob of its side matches. Its side is then not narrowed for TypeScript
+and JavaScript, so the typo hides no other finding. A file of another language takes
+part only where a glob matches it.
 The finding means that the glob matches no visible
 file. Files of any language count, and `--filter`
 has no effect on this finding. A glob that matches only built-in skipped

@@ -39,16 +39,26 @@ function runsWithParent(parent, child) {
   return isTransparentExpression(parent) || ALWAYS_RUN_CHILDREN.has(parent.type);
 }
 
+// Where the first `return` of each function or file ends, so that each is walked once.
+function createFirstReturn(context) {
+  const ends = new WeakMap();
+  return (root) => {
+    if (ends.has(root)) return ends.get(root);
+    let end = Infinity;
+    traverse(context, root, (item) => {
+      if (item.type === "ReturnStatement") end = Math.min(end, item.range[1]);
+    });
+    ends.set(root, end);
+    return end;
+  };
+}
+
 // Does every run of `root`, a function or the file, reach the node: no branch, loop, catch or
 // earlier return?
-function alwaysRuns(node, root, context) {
+function alwaysRuns(node, root, firstReturn) {
   for (let child = node; child.parent !== root; child = child.parent)
     if (!runsWithParent(child.parent, child)) return false;
-  let returnsEarlier = false;
-  traverse(context, root, (item) => {
-    if (item.type === "ReturnStatement" && item.range[1] <= node.range[0]) returnsEarlier = true;
-  });
-  return !returnsEarlier;
+  return firstReturn(root) > node.range[0];
 }
 
 // Does `node` read the variable, directly or through a local such as `const prior = count`?
@@ -79,6 +89,9 @@ function plainAssignment(identifier) {
 
 function createResets(context, roles) {
   const isNew = createFreshness(context);
+  const firstReturn = createFirstReturn(context);
+  // What a variable's references say is the same for every statement that changes it.
+  const facts = new Map();
 
   // Does this hook run for every test that uses the variable? It stands at the top of the file,
   // or of a suite that holds every use.
@@ -87,7 +100,7 @@ function createResets(context, roles) {
     if (isFunction(root) && !roles.registrations(root).some(({ role }) => role === "suite"))
       return false;
     return (
-      alwaysRuns(call, root, context) &&
+      alwaysRuns(call, root, firstReturn) &&
       variable.references.every(
         ({ identifier, init }) => init || contains(root, identifier) || contains(hook, identifier),
       )
@@ -98,12 +111,15 @@ function createResets(context, roles) {
   function resetTimes({ identifier }, variable) {
     const assignment = plainAssignment(identifier);
     const hook = assignment && findContainingFunction(assignment);
-    if (!hook || !alwaysRuns(assignment, hook, context)) return [];
+    if (!hook) return [];
+    // Asked first: a test also writes the variable, and needs none of the work below.
+    const hooks = roles
+      .registrations(hook)
+      .filter(({ role }) => role === "before" || role === "after");
+    if (hooks.length === 0 || !alwaysRuns(assignment, hook, firstReturn)) return [];
     // `list = list.concat(x)` keeps the old state.
     if (readsVariable(assignment, variable, hook, context)) return [];
-    return roles
-      .registrations(hook)
-      .filter(({ role }) => role === "before" || role === "after")
+    return hooks
       .filter(({ call }) => runsForEveryUse(call, hook, variable))
       .map(({ role }) => role);
   }
@@ -130,49 +146,84 @@ function createResets(context, roles) {
     return READS.has(parent.type);
   }
 
-  // Is every value that the variable can hold in this test new, and used only by the test?
-  function holdsNewValues(variable, segments, change, times) {
-    const { init } = variable.defs[0].node;
-    // With `afterEach` alone, the first test gets the value from the declaration.
-    if (!times.includes("before") && init && !isNew(init)) return false;
-    const test = roles.testAround(change);
-    return variable.references.every((reference) => {
+  function factsOf(variable) {
+    const known = facts.get(variable);
+    if (known) return known;
+    // A scope manager without `scope.set.get` can give a variable without references.
+    const writes = (variable.references ?? []).filter((ref) => ref.isWrite() && !ref.init);
+    const times = writes.flatMap((write) => resetTimes(write, variable));
+    const found = { variable, writes, times, held: new Map() };
+    facts.set(variable, found);
+    return found;
+  }
+
+  // The uses of the variable, by the test that holds them, or null outside every test.
+  function usesByTest({ variable }) {
+    const uses = new Map();
+    for (const reference of variable.references) {
+      if (reference.init) continue;
+      const owner = roles.testAround(reference.identifier);
+      if (!uses.has(owner)) uses.set(owner, []);
+      uses.get(owner).push(reference);
+    }
+    return uses;
+  }
+
+  // Do the uses that `owner` holds keep the values of the variable new and to themselves?
+  function keepsAll(found, owner, shallow) {
+    const key = shallow ? "shallow" : "deep";
+    if (!found.held.has(owner)) found.held.set(owner, {});
+    const held = found.held.get(owner);
+    held[key] ??= (found.uses.get(owner) ?? []).every((reference) => {
       const { identifier } = reference;
-      const owner = roles.testAround(identifier);
-      if (reference.init || (owner && owner !== test)) return true;
       if (reference.isWrite()) {
         const assignment = plainAssignment(identifier);
         return Boolean(assignment) && isNew(assignment.right);
       }
-      return Boolean(owner) && (segments.length === 0 || keepsNew(identifier));
+      return Boolean(owner) && (shallow || keepsNew(identifier));
     });
+    return held[key];
+  }
+
+  // Is every value that the variable can hold in this test new, and used only by the test?
+  function holdsNewValues(found, segments, test) {
+    const { init } = found.variable.defs[0].node;
+    // With `afterEach` alone, the first test gets the value from the declaration.
+    if (!found.times.includes("before") && init && !isNew(init)) return false;
+    found.uses ??= usesByTest(found);
+    const shallow = segments.length === 0;
+    return keepsAll(found, null, shallow) && keepsAll(found, test, shallow);
+  }
+
+  // The tests that assign the variable a value that may be shared.
+  function sharingTests({ writes }) {
+    const shared = writes.filter(({ identifier }) => {
+      const value = plainAssignment(identifier)?.right;
+      return !(value && isNew(value));
+    });
+    return new Set(shared.map(({ identifier }) => roles.testAround(identifier)));
   }
 
   function findReset(name, change) {
     const variable = findVariable(context.sourceCode.getScope(change), name);
-    const writes = (variable?.references ?? []).filter((ref) => ref.isWrite() && !ref.init);
-    const times = writes.flatMap((write) => resetTimes(write, variable));
-    return { test: times.length > 0 && roles.testAround(change), times, variable, writes };
+    const found = variable && factsOf(variable);
+    return { test: found?.times.length > 0 && roles.testAround(change), found };
   }
 
   return {
     // Is this write in a test undone before another test can see it? `segments` holds the keys
     // from the variable to the changed object, or is null when the variable itself is assigned.
     covers(name, segments, change) {
-      const { test, times, variable } = findReset(name, change);
+      const { test, found } = findReset(name, change);
       if (!test) return false;
-      return segments === null || holdsNewValues(variable, segments, change, times);
+      return segments === null || holdsNewValues(found, segments, test);
     },
     // Does a reset hide that the test puts an object into the variable that may be shared?
     hidesSharedValue(name, change) {
-      const { test, writes } = findReset(name, change);
-      return (
-        Boolean(test) &&
-        writes.some(({ identifier }) => {
-          const value = plainAssignment(identifier)?.right;
-          return roles.testAround(identifier) === test && !(value && isNew(value));
-        })
-      );
+      const { test, found } = findReset(name, change);
+      if (!test) return false;
+      found.sharing ??= sharingTests(found);
+      return found.sharing.has(test);
     },
   };
 }

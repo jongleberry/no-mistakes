@@ -15,6 +15,8 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::UnresolvedPlaywrightProjects => WARNING_TYPE,
         TsConfigDiagnosticKind::DotnetMsbuildFallback => "dotnet-msbuild-fallback",
         TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
+        TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
+        TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
         TsConfigDiagnosticKind::EmptyQueueGlob => super::queue_globs::WARNING_TYPE,
     }
 }
@@ -117,7 +119,7 @@ pub(super) fn apply_vitest_project_warnings(
     configs: &[(std::path::PathBuf, u32)],
     plan: &mut TestPlan,
 ) {
-    let message = "Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.";
+    let message = no_mistakes::codebase::rules::UNRESOLVED_VITEST_PROJECTS;
     let entries = configs
         .iter()
         .map(|(path, line)| (path.as_path(), *line, message.to_string()));

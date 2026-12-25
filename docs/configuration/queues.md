@@ -15,8 +15,10 @@ counts as the worker of a producer inside them, so narrowing never claims that
 a job has no handler when one exists.
 
 A mistyped glob must not hide a finding, an edge or an affected test either. So a
-side whose globs match no TypeScript or JavaScript file is not narrowed, and the
-commands that read queue edges name each glob that matches no file.
+side is not narrowed when one of its globs matches no file, also next to correct
+ones: the files that it was written for are unknown. Globs that match only another
+language's files narrow no TypeScript or JavaScript either. The commands that read
+queue edges name each glob that matches no file.
 
 A worker file that also enqueues jobs belongs to both sides. With the
 configuration below, `"workers/**"` in `enqueues` keeps the job chains that

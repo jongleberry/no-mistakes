@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 /// The compiled scope of one side, the union over all projects.
 #[derive(Debug, Clone, Default)]
 enum SideScope {
-    /// Nothing is narrowed: no project sets the key, or no glob selects a
-    /// TypeScript or JavaScript file.
+    /// Nothing is narrowed: no project sets the key, a glob selects no file, or
+    /// no glob selects a TypeScript or JavaScript file.
     #[default]
     All,
     /// The key is set and every list is empty.
@@ -42,15 +42,12 @@ impl SideScope {
         match (configured, globs.is_empty()) {
             (false, _) => Self::All,
             (true, true) => Self::Off,
-            // A typo must never hide findings, edges or tests. So globs that do
-            // not compile, or that select no such file, narrow nothing. The
-            // latter also covers globs written for another language's queues.
+            // A typo must never hide findings, edges or tests. The files that a
+            // misspelled glob meant are unknown, so one such glob is enough to
+            // narrow nothing, also next to correct ones. Globs written for another
+            // language's queues select files, but say nothing about this side.
             (true, false) => compile(&globs)
-                .filter(|globs| {
-                    files.iter().any(|file| {
-                        is_indexable(file) && globs.is_match(relative_slash_path(root, file))
-                    })
-                })
+                .filter(|globs| all_select(globs, root, files))
                 .map_or(Self::All, Self::Globs),
         }
     }
@@ -62,6 +59,19 @@ impl SideScope {
             Self::Globs(globs) => globs.is_match(file),
         }
     }
+}
+
+/// Whether every glob selects a file, and one of them a TypeScript or JavaScript file.
+fn all_select(globs: &GlobSet, root: &Path, files: &[PathBuf]) -> bool {
+    let mut selects = vec![false; globs.len()];
+    let mut indexable = false;
+    for file in files {
+        for index in globs.matches(relative_slash_path(root, file)) {
+            selects[index] = true;
+            indexable |= is_indexable(file);
+        }
+    }
+    indexable && selects.into_iter().all(|selected| selected)
 }
 
 fn compile(globs: &[String]) -> Option<GlobSet> {

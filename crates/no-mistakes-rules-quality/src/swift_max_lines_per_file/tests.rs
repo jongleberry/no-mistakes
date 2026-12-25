@@ -134,7 +134,7 @@ fn syntax_errors_report_unanalyzable_finding() {
         assert_eq!(finding.line, 1);
         assert_eq!(finding.target.as_deref(), Some("unanalyzable"));
         assert!(
-            finding.message.contains("repair source syntax"),
+            finding.message.contains("could not parse this Swift file"),
             "{}",
             finding.message
         );

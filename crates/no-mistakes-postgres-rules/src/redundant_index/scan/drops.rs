@@ -1,4 +1,4 @@
-use super::super::redundancy::LiveIndex;
+use super::super::redundancy::{table_identity, LiveIndex};
 use no_mistakes_postgres_sql::idents::{relation_part_key, relation_suffix_key};
 use no_mistakes_postgres_sql::migration_order::cmp_sql_rel;
 use no_mistakes_postgres_sql::{SqlCreateIndexMetadata, SqlDropIndexMetadata, SqlSchemaFileFacts};
@@ -29,13 +29,13 @@ pub(super) fn live_indexes<'a>(
             let dropped = dropped_later(index_drops, &rel, index, |drop| {
                 drops_index(drop, index, default_schema)
             }) || dropped_later(table_drops, &rel, index, |drop| {
-                qualified(drop, default_schema) == qualified(&index.table_name, default_schema)
+                qualified(drop, default_schema) == qualified(table_identity(index), default_schema)
             });
             if dropped {
                 continue;
             }
             indexes
-                .entry(index.table_name.clone())
+                .entry(table_identity(index).to_string())
                 .or_default()
                 .push(LiveIndex {
                     rel: rel.clone(),
@@ -87,9 +87,8 @@ fn drops_index(drop: &str, index: &SqlCreateIndexMetadata, default_schema: &str)
     let Some(schema) = schema_key(drop) else {
         return drop == name;
     };
-    let table = index.table_identity.as_deref().unwrap_or_default();
     relation_suffix_key(drop) == name
-        && schema == schema_key(table).unwrap_or(&relation_part_key(default_schema))
+        && schema == schema_key(table_identity(index)).unwrap_or(&relation_part_key(default_schema))
 }
 
 fn schema_key(identity: &str) -> Option<&str> {
@@ -100,10 +99,10 @@ fn schema_key(identity: &str) -> Option<&str> {
 }
 
 fn qualified<'a>(table: &'a str, default_schema: &str) -> Cow<'a, str> {
-    if table.contains('.') {
+    if schema_key(table).is_some() {
         Cow::Borrowed(table)
     } else {
-        Cow::Owned(format!("{default_schema}.{table}"))
+        Cow::Owned(format!("{}.{table}", relation_part_key(default_schema)))
     }
 }
 

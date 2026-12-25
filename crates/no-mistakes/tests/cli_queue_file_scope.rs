@@ -194,8 +194,8 @@ fn planned_tests(plan: &Value) -> Vec<&str> {
         .collect()
 }
 
-/// A typo must not cost a test or an edge: a side whose globs select no file
-/// narrows nothing, and every command that reads the edges names the globs.
+/// A typo must not cost a test or an edge: a side with a glob that selects no
+/// file narrows nothing, and every command that reads the edges names the glob.
 #[test]
 fn queue_globs_without_a_file_narrow_nothing_and_warn() {
     const EFFECT: &str = "Queue edges can be missing or too many until the glob is corrected.";
@@ -207,7 +207,7 @@ fn queue_globs_without_a_file_narrow_nothing_and_warn() {
     };
     assert_eq!(edges("unmatched.yml"), edges("unset.yml"));
     assert_eq!(edges("other-language.yml"), edges("unset.yml"));
-    assert_eq!(edges("partly-unmatched.yml"), edges(".no-mistakes.yml"));
+    assert_eq!(edges("partly-unmatched.yml"), edges("workers-only.yml"));
 
     let all = ["api/scripts/backfill.test.ts", "api/src/send.test.ts"];
     let scoped = ["api/src/send.test.ts"];
@@ -216,7 +216,7 @@ fn queue_globs_without_a_file_narrow_nothing_and_warn() {
         ("other-language.yml", &[], &all),
         (".no-mistakes.yml", &[], &scoped),
         ("unmatched.yml", &["api/scr/**", "jobs/wrokers/**"], &all),
-        ("partly-unmatched.yml", &["jobs/wrokers/**"], &scoped),
+        ("partly-unmatched.yml", &["api/scr/**"], &all),
     ] {
         let copy = selected(config);
         let root = copy.path();

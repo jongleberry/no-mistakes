@@ -1,0 +1,87 @@
+name: Buildx
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: image=moby/buildkit:latest
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: |
+            network=host,image=docker.io/moby/buildkit:v0.20.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: kubernetes
+          driver-opts: replicas=2
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: kubernetes
+          driver-opts: rootless=true
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: ${{ inputs.driver }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: ${{ matrix.driver_opts }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: image=${{ env.BUILDKIT_IMAGE }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: docker
+          driver-opts: image=alpine:3.20
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          append: |
+            - endpoint: ssh://builder@arm.example.com
+              platforms: linux/arm64
+            - endpoint: ssh://builder@ppc.example.com
+              driver-opts:
+                - image=redis:7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: remote
+          endpoint: tcp://buildkitd:1234
+          append: ${{ env.BUILDER_NODES }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          append: ${{ env.BUILDER_NODES }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: &shared |
+            image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+            image=postgres:18
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: *shared
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: network=${{ env.NET }},image=redis:7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: network=host,${{ env.EXTRA_OPTS }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: image=${{ format('{0},}}', env.BUILDKIT_IMAGE) }},network=host
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver: ${{ inputs.driver }}
+          driver-opts: image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          append: |
+            - name: arm
+            - name: named
+              driver-opts:
+                - image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+            - name: ppc
+              driver-opts:
+                - network=host
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          append: |
+            - ${{ needs.plan.outputs.node }}

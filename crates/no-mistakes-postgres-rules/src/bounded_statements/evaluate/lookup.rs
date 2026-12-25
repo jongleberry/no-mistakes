@@ -12,7 +12,6 @@ pub(in crate::bounded_statements) fn bound(
             (matches!(pin.source, SqlPinSource::Value)
                 || matches!(&pin.source, SqlPinSource::Items(sources) if !sources.is_empty()))
                 && pin.column != "ctid"
-                && pin.expression.is_none()
                 && pin.reads.is_empty()
                 && pin.qualified_reads.is_empty()
         });

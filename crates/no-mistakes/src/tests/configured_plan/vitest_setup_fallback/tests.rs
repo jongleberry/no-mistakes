@@ -18,6 +18,7 @@ fn project(scope: Option<&str>, setup: VitestSetupDependency) -> ConfigProject {
         exclude: Vec::new(),
         directory_fallback: None,
         declared_deadlines: Default::default(),
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: vec![setup],

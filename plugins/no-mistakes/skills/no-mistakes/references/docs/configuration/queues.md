@@ -135,7 +135,8 @@ JavaScript, the globs of all projects form one set per side:
 | --- | --- |
 | No project sets the key | Every file. Nothing is narrowed. |
 | At least one project sets the key | Files that match a glob of any project. A project without the key adds no files. |
-| No glob matches a TypeScript or JavaScript file | Every file. Nothing is narrowed, so a typo hides no finding, edge or test. |
+| A glob of any project matches no file | Every file. Nothing is narrowed, so a typo hides no finding, edge or test, also next to correct globs. |
+| No glob matches a TypeScript or JavaScript file | Every file. Nothing is narrowed. |
 | Every list that is set is `[]` | None. The side is off. Only the [policies that need no globs](#policies-that-need-no-globs) still judge every file. |
 
 - A finding is reported only at a file in scope of its side, that is, the file

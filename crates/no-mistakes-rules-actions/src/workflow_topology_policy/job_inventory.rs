@@ -1,6 +1,6 @@
 use super::evaluate::Index;
 use super::merge_availability::MergeAvailability;
-use super::{job_finding, workflow_finding as finding, LocatedFinding, Options};
+use super::{entry_finding, job_finding, workflow_finding as finding, LocatedFinding, Options};
 use no_mistakes_workflow_topology::workflow_topology::model::WorkflowTopology;
 use std::collections::BTreeMap;
 
@@ -31,13 +31,16 @@ pub(super) fn inventory(
                     && (availability.inventory_known(path)
                         || got.iter().any(|key| expected.binary_search(key).is_err()))
                 {
-                    findings.push(finding(
+                    let mismatch = finding(
                         path,
                         format!(
                             "job inventory mismatch: {path}: expected {}, got {}",
                             expected.join(", "),
                             got.join(", ")
                         ),
+                    );
+                    findings.push(mismatch.with_advice(
+                        "; if the workflow is right, update its `jobInventory` entry, otherwise restore its jobs",
                     ));
                 }
             }
@@ -45,7 +48,12 @@ pub(super) fn inventory(
     }
     for path in opts.job_inventory.keys() {
         if !actual.contains_key(path) {
-            findings.push(finding(path, format!("workflow inventory stale: {path}")));
+            findings.push(entry_finding(
+                "jobInventory",
+                path,
+                format!("workflow inventory stale: {path}"),
+                "; no such workflow, so remove its jobInventory entry",
+            ));
         }
     }
     findings

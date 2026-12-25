@@ -1,11 +1,18 @@
 use crate::finding::RuleFinding;
 use crate::paths::relative_slash_path;
+use crate::syntax::{unparsed_file_message, SWIFT_PARSE_FAILURE};
+use crate::validate_options::ConfigPath;
 use std::path::Path;
 use std::sync::Arc;
 
 pub trait RuleSources {
     fn read_path(&self, path: &Path) -> Result<Arc<str>, Arc<std::io::Error>>;
     fn read_source_path(&self, path: &Path) -> Result<Arc<str>, Arc<std::io::Error>>;
+
+    /// The 1-based line of a key or item in a YAML or JSON file, when it is known.
+    fn key_line(&self, _path: &Path, _key: &ConfigPath) -> Option<usize> {
+        None
+    }
 }
 
 impl<S: RuleSources> RuleSources for Arc<S> {
@@ -15,6 +22,10 @@ impl<S: RuleSources> RuleSources for Arc<S> {
 
     fn read_source_path(&self, path: &Path) -> Result<Arc<str>, Arc<std::io::Error>> {
         self.as_ref().read_source_path(path)
+    }
+
+    fn key_line(&self, path: &Path, key: &ConfigPath) -> Option<usize> {
+        self.as_ref().key_line(path, key)
     }
 }
 
@@ -53,10 +64,17 @@ pub fn unanalyzable_source(
     rule: &str,
     reason: impl std::fmt::Display,
 ) -> RuleFinding {
-    input_failure(root, path, rule, reason, "repair source syntax")
+    let reason = reason.to_string();
+    let mut finding = input_failure(root, path, rule, &reason, "repair source syntax");
+    if reason == SWIFT_PARSE_FAILURE {
+        let message = unparsed_file_message(&reason, "this check can verify the file");
+        finding.message = format!("cannot verify {rule}: {message}");
+    }
+    finding
 }
 
-fn input_failure(
+/// Like [`unanalyzable_source`] for a file whose syntax is fine. `action` clears the finding.
+pub fn input_failure(
     root: &Path,
     path: &Path,
     rule: &str,

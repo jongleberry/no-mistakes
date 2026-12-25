@@ -1,12 +1,8 @@
 use super::QueueVisitor;
-use crate::extract_helpers::{export_name, is_queue_package, processor_specifier};
-use crate::extract_model::{ImportBinding, WorkerSite};
-use crate::source::line_number;
+use crate::extract_helpers::{export_name, is_queue_package};
+use crate::extract_model::ImportBinding;
 use no_mistakes_ts_facts::ast::js_literal;
-use oxc_ast::ast::{
-    Argument, Expression, ImportDeclaration, ImportDeclarationSpecifier, NewExpression,
-};
-use oxc_span::GetSpan;
+use oxc_ast::ast::{Expression, ImportDeclaration, ImportDeclarationSpecifier};
 
 impl QueueVisitor<'_> {
     pub(super) fn register_import(&mut self, import: &ImportDeclaration<'_>) {
@@ -72,61 +68,9 @@ impl QueueVisitor<'_> {
         matches!(expr, Expression::Identifier(id) if self.flow_classes.contains(id.name.as_str()))
     }
 
-    pub(super) fn note_constructed_worker(&mut self, new_expr: &NewExpression<'_>) {
-        if !self.is_worker_constructor(&new_expr.callee) {
-            return;
-        }
-        let (queue_name, queue_name_import) = new_expr
-            .arguments
-            .first()
-            .map(|arg| self.resolve_queue_name_arg(arg))
-            .unwrap_or((None, None));
-        let processor_specifier = new_expr
-            .arguments
-            .get(1)
-            .and_then(Argument::as_expression)
-            .map(Expression::get_inner_expression)
-            .and_then(|expr| {
-                if let Expression::Identifier(id) = expr {
-                    if let Some(import) = self
-                        .facts
-                        .imports
-                        .iter()
-                        .find(|i| i.local == id.name.as_str())
-                    {
-                        return Some(import.source.clone());
-                    }
-                }
-                processor_specifier(expr, &self.namespace_imports)
-            });
-        self.facts.workers.push(WorkerSite {
-            file: self.path.to_path_buf(),
-            line: line_number(self.source, new_expr.span.start),
-            queue_name,
-            queue_name_import,
-            sweep_calls: Vec::new(),
-            wildcard: true,
-            jobs: Vec::new(),
-            processor_specifier,
-            processor_file: None,
-        });
-        let index = self.facts.workers.len() - 1;
-        self.worker_rate_limit
-            .note_worker_span(new_expr.span.start, index);
-        if let Some(arg) = new_expr.arguments.get(1) {
-            self.note_constructor_rate_limit_processor(&new_expr.callee, arg, index);
-            let span = arg.span();
-            self.processor_spans.push((span.start, span.end, index));
-        }
-    }
-
     pub(super) fn stamp_worker(&mut self, recorded: usize) {
-        let Some(index) = self.worker_stack.last().copied() else {
-            return;
-        };
-        for producer in &mut self.facts.producers[recorded..] {
-            producer.worker_index = Some(index);
-        }
+        let end = self.facts.producers.len();
+        self.workers.own_producers(recorded..end);
     }
 
     /// `ns.q.add`: the root is an import, so the member call is a producer even
@@ -173,7 +117,7 @@ impl QueueVisitor<'_> {
 
 impl QueueVisitor<'_> {
     pub(crate) fn enter_worker(&mut self, span: oxc_span::Span) -> bool {
-        let Some(index) = self
+        let Some(worker) = self
             .processor_spans
             .iter()
             .filter(|record| span.start >= record.0 && span.end <= record.1)
@@ -182,7 +126,7 @@ impl QueueVisitor<'_> {
         else {
             return false;
         };
-        self.worker_stack.push(index);
+        self.workers.enter(worker);
         true
     }
 }

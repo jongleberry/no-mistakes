@@ -35,7 +35,7 @@ pub mod why;
 mod plan_finish;
 mod plan_incompleteness;
 mod plan_inventory;
-mod queue_globs;
+pub(crate) mod queue_globs;
 mod unresolved_config;
 pub use plan_incompleteness::{PlanIncompleteness, PlanIncompletenessKind};
 pub use plan_inventory::{

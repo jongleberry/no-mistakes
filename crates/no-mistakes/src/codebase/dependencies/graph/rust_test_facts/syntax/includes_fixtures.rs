@@ -2,14 +2,12 @@ use super::macros::standard_name;
 use super::Parsed;
 use crate::codebase::ts_resolver::normalize_path;
 use std::path::Path;
+use syn::ext::IdentExt;
 use syn::parse::Parser;
 use syn::{Expr, ItemMacro, Macro, Token};
 
-#[path = "includes_borrowed.rs"]
-mod borrowed;
 #[path = "includes_fixtures_refs.rs"]
 mod refs;
-pub(in super::super) use borrowed::Borrowed;
 pub(in super::super) use refs::IncludeDecl;
 pub(super) use refs::{record_helper_call, record_literal, record_method_chain};
 
@@ -39,7 +37,6 @@ pub(super) fn check_item_include(parsed: &mut Parsed) {
 // expansion reads relative to the invocation, not necessarily this file.
 fn contains_include(tokens: proc_macro2::TokenStream) -> bool {
     use proc_macro2::TokenTree;
-    use syn::ext::IdentExt;
     tokens.into_iter().any(|token| match token {
         TokenTree::Group(group) => contains_include(group.stream()),
         TokenTree::Ident(name) => matches!(
@@ -51,8 +48,12 @@ fn contains_include(tokens: proc_macro2::TokenStream) -> bool {
 }
 
 pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
+    let name = item.ident.as_ref().map(|name| name.unraw().to_string());
+    parsed.macro_defs.extend(name.clone());
     if item.ident.is_some() && item.mac.path.is_ident("macro_rules") {
         parsed.macro_definition(item);
+        let name = name.unwrap_or_default();
+        parsed.unexpanded.macro_rules(name, item);
         if contains_include(item.mac.tokens.clone()) {
             parsed.unresolved_read(item);
         }
@@ -67,6 +68,8 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
         if !could_shadow_include(parsed, &item.mac) {
             return;
         }
+    } else {
+        parsed.unexpanded.macro_call(&item.mac, parsed.spot());
     }
     // Item tokens can declare the only test in an otherwise ordinary module.
     // Recognizing a macro name does not establish what its expansion reads.
@@ -126,9 +129,7 @@ fn record_include(parsed: &mut Parsed, mac: &Macro) {
         });
     } else {
         parsed.opaque_include(mac);
-        parsed
-            .borrowed_includes
-            .extend(borrowed::judge(&mac.tokens));
+        parsed.unexpanded.macro_call(mac, parsed.spot());
     }
 }
 

@@ -16,9 +16,9 @@ projects:
     type: server
     root: api
     queues:
-      enqueues: ["src/**"]
+      enqueues: ["src/**", "scr/**"]
   jobs:
     type: server
     root: jobs
     queues:
-      workers: ["src/**", "wrokers/**"]
+      workers: ["src/**"]

@@ -12,6 +12,10 @@ impl NextJsProjectLookup {
     pub(crate) fn new(root: &Path, files: &[PathBuf], visible_files: &[PathBuf]) -> Self {
         Self::with_sources(root, files, visible_files, None)
     }
+
+    pub(crate) fn contains_file(&self, path: &Path) -> bool {
+        self.app_rel(path).is_some()
+    }
 }
 
 pub(crate) fn collect_source_files_from_facts(
@@ -66,7 +70,7 @@ pub(crate) fn collect_source_files(root: &Path, files: &[PathBuf]) -> Result<Vec
                 ),
                 disabled,
                 defer_suppression: false,
-                is_nextjs_project: nextjs_projects.contains_file(path),
+                nextjs_rel: nextjs_projects.app_rel(path),
                 is_remix_route_module: false,
                 symbols: symbols.into(),
                 uncounted: Default::default(),

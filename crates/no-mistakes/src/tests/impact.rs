@@ -17,6 +17,7 @@ use std::process::ExitCode;
 
 mod finish;
 mod generate;
+mod launch_links;
 mod registry;
 pub(crate) use generate::generate_impact_plan_with_prepared;
 use registry::{compile_registry_globset, push_registry_hints};

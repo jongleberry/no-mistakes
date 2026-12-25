@@ -37,6 +37,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
             .iter()
             .filter(|worker| file_scope::worker_in_scope(root, worker, test_scope)),
     );
+    let field_only = crate::factory_resolve::field_only_queue_names(facts);
     let mut relationships = Vec::new();
     let (mut check, single_flight_diagnostics) =
         crate::single_flight::findings(root, &producer_index, &workers, test_scope);
@@ -47,9 +48,8 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
         if workers_for_job.is_empty() && !wildcards.contains(&checks::queue_key(job)) {
             checks::record_unmatched_producers(
                 root,
-                job,
                 producers_for_job,
-                &workers,
+                &checks::UnreadableWorkers::new(root, job, &workers, &field_only),
                 test_scope,
                 &mut check,
                 &mut report_diagnostics,
@@ -79,7 +79,9 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
         &workers,
         &producer_index,
         &producers,
+        &field_only,
         test_scope,
+        &mut report_diagnostics,
     ));
     let (job_state_checks, job_state_diagnostics) =
         crate::job_state::findings_and_diagnostics(root, facts, test_scope);

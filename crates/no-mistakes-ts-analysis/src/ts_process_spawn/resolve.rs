@@ -44,7 +44,9 @@ fn path_is_visible_file(
     )
 }
 
-pub(super) fn looks_like_file_path(token: &str) -> bool {
+/// Whether a command word has the shape of a path: a dot or a slash, and no
+/// flag or URL.
+pub fn looks_like_file_path(token: &str) -> bool {
     let has_file_shape = token.contains('.') || token.contains('/');
     let is_flag = token.starts_with('-');
     let is_url = token.starts_with("http");

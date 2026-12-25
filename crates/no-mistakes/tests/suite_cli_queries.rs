@@ -3,6 +3,12 @@
 // Share stateless fixture helpers across the modules in this harness.
 #[path = "common/mod.rs"]
 mod common;
+#[expect(
+    dead_code,
+    reason = "only `materialize_tracked` and `git` are used here"
+)]
+#[path = "common/git_tracked_rule.rs"]
+mod git_tracked_rule;
 #[path = "common/gitignore_fixture.rs"]
 mod gitignore_fixture;
 #[path = "common/saved_fixture.rs"]
@@ -20,6 +26,8 @@ mod cli_ci;
 mod cli_codebase_acceptance;
 #[path = "cli_computed_created_require.rs"]
 mod cli_computed_created_require;
+#[path = "cli_computed_import.rs"]
+mod cli_computed_import;
 #[path = "cli_config_resolve.rs"]
 mod cli_config_resolve;
 #[path = "cli_deleted_import_priority.rs"]
@@ -54,6 +62,12 @@ mod cli_integration_route_coverage;
 mod cli_invocation;
 #[path = "cli_invocation_lock.rs"]
 mod cli_invocation_lock;
+#[path = "cli_js_jsx_reports.rs"]
+mod cli_js_jsx_reports;
+#[path = "cli_json_empty.rs"]
+mod cli_json_empty;
+#[path = "cli_json_empty_commands.rs"]
+mod cli_json_empty_commands;
 #[path = "cli_lockfile.rs"]
 mod cli_lockfile;
 #[path = "cli_lockfile2.rs"]
@@ -70,6 +84,8 @@ mod cli_path_spellings;
 mod cli_proxy;
 #[path = "cli_queries.rs"]
 mod cli_queries;
+#[path = "cli_queue_queries.rs"]
+mod cli_queue_queries;
 #[path = "cli_react_alias_imports.rs"]
 mod cli_react_alias_imports;
 #[path = "cli_react_usages.rs"]
@@ -125,6 +141,8 @@ mod cli_test_plan_playwright_page_objects;
 mod cli_test_plan_playwright_route_scope;
 #[path = "cli_workspace_tsconfig.rs"]
 mod cli_workspace_tsconfig;
+#[path = "cli_workspace_tsconfig_config_use.rs"]
+mod cli_workspace_tsconfig_config_use;
 #[path = "cli_workspace_tsconfig_covering.rs"]
 mod cli_workspace_tsconfig_covering;
 #[path = "cli_workspace_tsconfig_nested.rs"]
@@ -138,7 +156,13 @@ include!("cli_queries_test_plans.rs");
 #[path = "cli_lock_fallback.rs"]
 mod cli_lock_fallback;
 
+#[path = "cli_borrowed_rust_files.rs"]
+mod cli_borrowed_rust_files;
+#[path = "cli_borrowed_rust_unread.rs"]
+mod cli_borrowed_rust_unread;
 #[path = "cli_go_context.rs"]
 mod cli_go_context;
+#[path = "cli_go_program_plans.rs"]
+mod cli_go_program_plans;
 #[path = "cli_unrelated_names.rs"]
 mod cli_unrelated_names;

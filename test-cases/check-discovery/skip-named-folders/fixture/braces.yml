@@ -1,0 +1,7 @@
+filesystem:
+  skipDirectories: [web/gen]
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["{src,web/gen}/**"]
+    options: {max: 1}

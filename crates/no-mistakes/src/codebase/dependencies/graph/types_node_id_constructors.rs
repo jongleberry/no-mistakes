@@ -84,6 +84,7 @@ impl NodeId {
         Self::QueueJob {
             queue_file: FileNode::new(intern_node_path(path)),
             job: job.into(),
+            queue: None,
         }
     }
 
@@ -96,6 +97,7 @@ impl NodeId {
         Self::QueueJob {
             queue_file: FileNode::new(interner.intern_path(path)),
             job: InternedStr::new(interner.intern_str(job)),
+            queue: None,
         }
     }
 

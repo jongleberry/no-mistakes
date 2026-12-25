@@ -29,9 +29,9 @@ pub(super) fn warnings(
 
 /// Whether `--format commands` and `paths`, which have no warning field, print
 /// this warning on stderr.
-pub(super) fn printed_on_stderr(warning: &Warning) -> bool {
+pub(crate) fn printed_on_stderr(warning: &Warning) -> bool {
     matches!(
         warning.r#type.as_str(),
-        "dotnet-msbuild-fallback" | WARNING_TYPE
+        "dotnet-msbuild-fallback" | "unreadable-launch-folder" | WARNING_TYPE
     )
 }

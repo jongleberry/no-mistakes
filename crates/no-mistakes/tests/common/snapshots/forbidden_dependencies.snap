@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "entrypoints/api.mts",
           "import": "import",
           "line": 1,
-          "message": "entrypoints/api.mts reaches forbidden module 'sharp' via import. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module 'sharp' --relationship all --format json",
+          "message": "entrypoints/api.mts reaches forbidden module 'sharp' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module 'sharp' --relationship all --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import { processImage } from \"../lib/image.mts\";",
           "target": "sharp"
@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "backend/services/service.mts",
           "import": "import",
           "line": 1,
-          "message": "backend/[as]*/**/*.mts reaches forbidden file 'shared/testing/helper.mts' via import. Reproduce: no-mistakes dependencies 'backend/services/service.mts' --filter 'shared/testing/helper.mts' --relationship import --format json",
+          "message": "backend/[as]*/**/*.mts reaches forbidden file 'shared/testing/helper.mts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'backend/services/service.mts' --filter 'shared/testing/helper.mts' --relationship import --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import '../../shared/runtime.mjs';",
           "target": "shared/testing/helper.mts"
@@ -90,7 +90,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "entrypoints/api.mts",
           "import": "import",
           "line": 1,
-          "message": "entrypoints reaches forbidden module 'sharp' via import. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module 'sharp' --relationship all --format json",
+          "message": "entrypoints reaches forbidden module 'sharp' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module 'sharp' --relationship all --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import { processImage } from \"../lib/image.mts\";",
           "target": "sharp"
@@ -112,7 +112,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "web/app/nested/page.ts",
           "import": "import",
           "line": 1,
-          "message": "web/app reaches forbidden module 'fs' via import. Reproduce: no-mistakes dependencies 'web/app/nested/page.ts' --target-module 'fs' --relationship import --format json",
+          "message": "web/app reaches forbidden module 'fs' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'web/app/nested/page.ts' --target-module 'fs' --relationship import --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import '../../shared/server';",
           "target": "fs"
@@ -121,7 +121,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "web/app/page.ts",
           "import": "import",
           "line": 1,
-          "message": "web/app reaches forbidden module 'fs' via import. Reproduce: no-mistakes dependencies 'web/app/page.ts' --target-module 'fs' --relationship import --format json",
+          "message": "web/app reaches forbidden module 'fs' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'web/app/page.ts' --target-module 'fs' --relationship import --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import 'fs';",
           "target": "fs"
@@ -287,7 +287,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "ci/check-coverage.mts",
           "import": "import",
           "line": 1,
-          "message": "ci/check-coverage.mts reaches forbidden file 'tests/other.mts' via import. Reproduce: no-mistakes dependencies 'ci/check-coverage.mts' --filter 'tests/other.mts' --relationship import --format json",
+          "message": "ci/check-coverage.mts reaches forbidden file 'tests/other.mts' via import, from the import on line 2. Reproduce: no-mistakes dependencies 'ci/check-coverage.mts' --filter 'tests/other.mts' --relationship import --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "// Allowing this helper must not hide the forbidden target it imports.",
           "target": "tests/other.mts"
@@ -296,7 +296,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "ci/check-health.mts",
           "import": "import",
           "line": 1,
-          "message": "ci/check-health.mts reaches forbidden file 'shared/testing/coverage.mts' via import. Reproduce: no-mistakes dependencies 'ci/check-health.mts' --filter 'shared/testing/coverage.mts' --relationship import --format json",
+          "message": "ci/check-health.mts reaches forbidden file 'shared/testing/coverage.mts' via import, from the import on line 2. Reproduce: no-mistakes dependencies 'ci/check-health.mts' --filter 'shared/testing/coverage.mts' --relationship import --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import '../shared/testing/helper.mjs';",
           "target": "shared/testing/coverage.mts"
@@ -305,7 +305,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "ci/check-health.mts",
           "import": "import",
           "line": 1,
-          "message": "ci/check-health.mts reaches forbidden file 'tests/other.mts' via import. Reproduce: no-mistakes dependencies 'ci/check-health.mts' --filter 'tests/other.mts' --relationship import --format json",
+          "message": "ci/check-health.mts reaches forbidden file 'tests/other.mts' via import, from the import on line 2. Reproduce: no-mistakes dependencies 'ci/check-health.mts' --filter 'tests/other.mts' --relationship import --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import '../shared/testing/helper.mjs';",
           "target": "tests/other.mts"
@@ -339,7 +339,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "entrypoints/api.mts",
           "import": "import",
           "line": 1,
-          "message": "entrypoints/api.mts reaches forbidden module 'sharp' via import. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module 'sharp' --relationship import --format json",
+          "message": "entrypoints/api.mts reaches forbidden module 'sharp' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module 'sharp' --relationship import --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import { processImage } from \"../lib/image.mts\";",
           "target": "sharp"
@@ -361,7 +361,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "entrypoints/api.mts",
           "import": "import",
           "line": 1,
-          "message": "entrypoints/api.mts reaches forbidden file 'entrypoints/worker.mts' via import. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --filter 'entrypoints/worker.mts' --relationship all --format json",
+          "message": "entrypoints/api.mts reaches forbidden file 'entrypoints/worker.mts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --filter 'entrypoints/worker.mts' --relationship all --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import { run } from \"./worker.mts\";",
           "target": "entrypoints/worker.mts"
@@ -383,10 +383,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "entrypoints/api.mts",
           "import": "import",
           "line": 1,
-          "message": "entrypoints/api.mts reaches forbidden module '@scope/heavy' via import. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module '@scope/heavy' --relationship all --format json",
+          "message": "entrypoints/api.mts reaches forbidden module '@scope/heavy' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module '@scope/heavy' --relationship all --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import { heavy } from \"@scope/heavy\";",
           "target": "@scope/heavy"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_cycle": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/domain/a.ts",
+          "import": "import",
+          "line": 1,
+          "message": "src/domain/** reaches forbidden file 'src/server/db.ts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'src/domain/a.ts' --filter 'src/server/db.ts' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { price } from \"./price\";",
+          "target": "src/server/db.ts"
+        },
+        {
+          "file": "src/domain/a.ts",
+          "import": "import",
+          "line": 1,
+          "message": "src/domain/** reaches forbidden module 'left-pad' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'src/domain/a.ts' --target-module 'left-pad' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { price } from \"./price\";",
+          "target": "left-pad"
+        },
+        {
+          "file": "src/domain/price.ts",
+          "import": "import",
+          "line": 1,
+          "message": "src/domain/** reaches forbidden file 'src/server/db.ts' via import, from the import on line 3. Reproduce: no-mistakes dependencies 'src/domain/price.ts' --filter 'src/server/db.ts' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { a } from \"./a\";",
+          "target": "src/server/db.ts"
+        },
+        {
+          "file": "src/domain/price.ts",
+          "import": "import",
+          "line": 1,
+          "message": "src/domain/** reaches forbidden module 'left-pad' via import, from the import on line 4. Reproduce: no-mistakes dependencies 'src/domain/price.ts' --target-module 'left-pad' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { a } from \"./a\";",
+          "target": "left-pad"
         }
       ],
       "warnings": []
@@ -405,7 +454,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/direct.mts",
           "import": "dynamic-import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden module 'timers/promises' via dynamic-import. Reproduce: no-mistakes dependencies 'src/violators/direct.mts' --target-module 'timers/promises' --relationship import --relationship workspace --format json",
+          "message": "src/violators/*.mts reaches forbidden module 'timers/promises' via dynamic-import, from the import on line 7. Reproduce: no-mistakes dependencies 'src/violators/direct.mts' --target-module 'timers/promises' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import { spawn, type ChildProcess } from \"node:child_process\";",
           "target": "timers/promises"
@@ -414,7 +463,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/direct.mts",
           "import": "import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden file 'src/missing/blocked-dir/direct' via import.",
+          "message": "src/violators/*.mts reaches forbidden file 'src/missing/blocked-dir/direct' via import, from the import on line 3.",
           "rule": "forbidden-dependencies",
           "sourceLine": "import { spawn, type ChildProcess } from \"node:child_process\";",
           "target": "src/missing/blocked-dir/direct"
@@ -423,7 +472,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/direct.mts",
           "import": "import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden module 'worker_threads' via import. Reproduce: no-mistakes dependencies 'src/violators/direct.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
+          "message": "src/violators/*.mts reaches forbidden module 'worker_threads' via import, from the import on line 2. Reproduce: no-mistakes dependencies 'src/violators/direct.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import { spawn, type ChildProcess } from \"node:child_process\";",
           "target": "worker_threads"
@@ -432,7 +481,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/direct.mts",
           "import": "import,type-import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden module 'node:child_process' via import,type-import.",
+          "message": "src/violators/*.mts reaches forbidden module 'node:child_process' via import,type-import, from the import on line 1.",
           "rule": "forbidden-dependencies",
           "sourceLine": "import { spawn, type ChildProcess } from \"node:child_process\";",
           "target": "node:child_process"
@@ -441,7 +490,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/direct.mts",
           "import": "require",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden module 'node:fs/promises' via require.",
+          "message": "src/violators/*.mts reaches forbidden module 'node:fs/promises' via require, from the import on line 6.",
           "rule": "forbidden-dependencies",
           "sourceLine": "import { spawn, type ChildProcess } from \"node:child_process\";",
           "target": "node:fs/promises"
@@ -450,7 +499,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/reexports.mts",
           "import": "import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden file 'src/missing/blocked-dir/reexport' via import.",
+          "message": "src/violators/*.mts reaches forbidden file 'src/missing/blocked-dir/reexport' via import, from the import on line 4.",
           "rule": "forbidden-dependencies",
           "sourceLine": "export { readFile } from \"node:fs/promises\";",
           "target": "src/missing/blocked-dir/reexport"
@@ -459,7 +508,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/reexports.mts",
           "import": "import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden file 'src/missing/listener' via import.",
+          "message": "src/violators/*.mts reaches forbidden file 'src/missing/listener' via import, from the import on line 3.",
           "rule": "forbidden-dependencies",
           "sourceLine": "export { readFile } from \"node:fs/promises\";",
           "target": "src/missing/listener"
@@ -468,7 +517,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/reexports.mts",
           "import": "import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden module 'node:fs/promises' via import.",
+          "message": "src/violators/*.mts reaches forbidden module 'node:fs/promises' via import, from the import on line 1.",
           "rule": "forbidden-dependencies",
           "sourceLine": "export { readFile } from \"node:fs/promises\";",
           "target": "node:fs/promises"
@@ -477,7 +526,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/reexports.mts",
           "import": "import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden module 'worker_threads' via import. Reproduce: no-mistakes dependencies 'src/violators/reexports.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
+          "message": "src/violators/*.mts reaches forbidden module 'worker_threads' via import, from the import on line 2. Reproduce: no-mistakes dependencies 'src/violators/reexports.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "export { readFile } from \"node:fs/promises\";",
           "target": "worker_threads"
@@ -486,7 +535,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/runtime-loads.mts",
           "import": "dynamic-import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden file 'src/missing/blocked-dir/dynamic' via dynamic-import.",
+          "message": "src/violators/*.mts reaches forbidden file 'src/missing/blocked-dir/dynamic' via dynamic-import, from the import on line 7.",
           "rule": "forbidden-dependencies",
           "sourceLine": "export async function loadRuntimeForms() {",
           "target": "src/missing/blocked-dir/dynamic"
@@ -495,7 +544,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/runtime-loads.mts",
           "import": "dynamic-import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden module 'node:fs/promises' via dynamic-import.",
+          "message": "src/violators/*.mts reaches forbidden module 'node:fs/promises' via dynamic-import, from the import on line 5.",
           "rule": "forbidden-dependencies",
           "sourceLine": "export async function loadRuntimeForms() {",
           "target": "node:fs/promises"
@@ -504,7 +553,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/runtime-loads.mts",
           "import": "dynamic-import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden module 'timers/promises' via dynamic-import. Reproduce: no-mistakes dependencies 'src/violators/runtime-loads.mts' --target-module 'timers/promises' --relationship import --relationship workspace --format json",
+          "message": "src/violators/*.mts reaches forbidden module 'timers/promises' via dynamic-import, from the import on line 6. Reproduce: no-mistakes dependencies 'src/violators/runtime-loads.mts' --target-module 'timers/promises' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "export async function loadRuntimeForms() {",
           "target": "timers/promises"
@@ -513,7 +562,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/runtime-loads.mts",
           "import": "require",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden module 'node:child_process' via require.",
+          "message": "src/violators/*.mts reaches forbidden module 'node:child_process' via require, from the import on line 2.",
           "rule": "forbidden-dependencies",
           "sourceLine": "export async function loadRuntimeForms() {",
           "target": "node:child_process"
@@ -522,7 +571,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/runtime-loads.mts",
           "import": "require",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden module 'worker_threads' via require. Reproduce: no-mistakes dependencies 'src/violators/runtime-loads.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
+          "message": "src/violators/*.mts reaches forbidden module 'worker_threads' via require, from the import on line 3. Reproduce: no-mistakes dependencies 'src/violators/runtime-loads.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "export async function loadRuntimeForms() {",
           "target": "worker_threads"
@@ -531,7 +580,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/runtime-loads.mts",
           "import": "require-resolve",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden file 'src/missing/listener' via require-resolve.",
+          "message": "src/violators/*.mts reaches forbidden file 'src/missing/listener' via require-resolve, from the import on line 4.",
           "rule": "forbidden-dependencies",
           "sourceLine": "export async function loadRuntimeForms() {",
           "target": "src/missing/listener"
@@ -540,7 +589,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/transitive.mts",
           "import": "import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden file 'missing/listener' via import.",
+          "message": "src/violators/*.mts reaches forbidden file 'missing/listener' via import, from the import on line 1.",
           "rule": "forbidden-dependencies",
           "sourceLine": "import { runRelay } from \"../helpers/relay.mts\";",
           "target": "missing/listener"
@@ -549,7 +598,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/transitive.mts",
           "import": "import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden module 'node:child_process' via import.",
+          "message": "src/violators/*.mts reaches forbidden module 'node:child_process' via import, from the import on line 1.",
           "rule": "forbidden-dependencies",
           "sourceLine": "import { runRelay } from \"../helpers/relay.mts\";",
           "target": "node:child_process"
@@ -558,7 +607,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/types.mts",
           "import": "type-import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden file 'src/missing/listener' via type-import.",
+          "message": "src/violators/*.mts reaches forbidden file 'src/missing/listener' via type-import, from the import on line 7.",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "src/missing/listener"
@@ -567,7 +616,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/types.mts",
           "import": "type-import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden file 'src/secret/blocked.mts' via type-import. Reproduce: no-mistakes dependencies 'src/violators/types.mts' --filter 'src/secret/blocked.mts' --relationship import --relationship workspace --format json",
+          "message": "src/violators/*.mts reaches forbidden file 'src/secret/blocked.mts' via type-import, from the import on line 3. Reproduce: no-mistakes dependencies 'src/violators/types.mts' --filter 'src/secret/blocked.mts' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "src/secret/blocked.mts"
@@ -576,7 +625,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/types.mts",
           "import": "type-import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden module 'node:child_process' via type-import.",
+          "message": "src/violators/*.mts reaches forbidden module 'node:child_process' via type-import, from the import on line 1.",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "node:child_process"
@@ -585,7 +634,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/types.mts",
           "import": "type-import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden module 'timers/promises' via type-import. Reproduce: no-mistakes dependencies 'src/violators/types.mts' --target-module 'timers/promises' --relationship import --relationship workspace --format json",
+          "message": "src/violators/*.mts reaches forbidden module 'timers/promises' via type-import, from the import on line 8. Reproduce: no-mistakes dependencies 'src/violators/types.mts' --target-module 'timers/promises' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "timers/promises"
@@ -594,7 +643,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/types.mts",
           "import": "type-import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden module 'worker_threads' via type-import. Reproduce: no-mistakes dependencies 'src/violators/types.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
+          "message": "src/violators/*.mts reaches forbidden module 'worker_threads' via type-import, from the import on line 2. Reproduce: no-mistakes dependencies 'src/violators/types.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "worker_threads"
@@ -603,7 +652,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/violators/types.mts",
           "import": "workspace-type-import",
           "line": 1,
-          "message": "src/violators/*.mts reaches forbidden file 'packages/forbidden-ws/src/index.mts' via workspace-type-import. Reproduce: no-mistakes dependencies 'src/violators/types.mts' --filter 'packages/forbidden-ws/src/index.mts' --relationship import --relationship workspace --format json",
+          "message": "src/violators/*.mts reaches forbidden file 'packages/forbidden-ws/src/index.mts' via workspace-type-import, from the import on line 4. Reproduce: no-mistakes dependencies 'src/violators/types.mts' --filter 'packages/forbidden-ws/src/index.mts' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "packages/forbidden-ws/src/index.mts"
@@ -612,7 +661,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/workspace-type/violator.mts",
           "import": "type-import",
           "line": 1,
-          "message": "src/workspace-type/*.mts reaches forbidden file 'src/missing/listener' via type-import.",
+          "message": "src/workspace-type/*.mts reaches forbidden file 'src/missing/listener' via type-import, from the import on line 3.",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { WsShape } from \"@acme/forbidden-ws\";",
           "target": "src/missing/listener"
@@ -621,7 +670,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/workspace-type/violator.mts",
           "import": "type-import",
           "line": 1,
-          "message": "src/workspace-type/*.mts reaches forbidden module 'worker_threads' via type-import. Reproduce: no-mistakes dependencies 'src/workspace-type/violator.mts' --target-module 'worker_threads' --relationship workspace --relationship import-type --format json",
+          "message": "src/workspace-type/*.mts reaches forbidden module 'worker_threads' via type-import, from the import on line 2. Reproduce: no-mistakes dependencies 'src/workspace-type/violator.mts' --target-module 'worker_threads' --relationship workspace --relationship import-type --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { WsShape } from \"@acme/forbidden-ws\";",
           "target": "worker_threads"
@@ -630,7 +679,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/workspace-type/violator.mts",
           "import": "workspace-type-import",
           "line": 1,
-          "message": "src/workspace-type/*.mts reaches forbidden file 'packages/forbidden-ws/src/index.mts' via workspace-type-import. Reproduce: no-mistakes dependencies 'src/workspace-type/violator.mts' --filter 'packages/forbidden-ws/src/index.mts' --relationship workspace --relationship import-type --format json",
+          "message": "src/workspace-type/*.mts reaches forbidden file 'packages/forbidden-ws/src/index.mts' via workspace-type-import, from the import on line 1. Reproduce: no-mistakes dependencies 'src/workspace-type/violator.mts' --filter 'packages/forbidden-ws/src/index.mts' --relationship workspace --relationship import-type --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { WsShape } from \"@acme/forbidden-ws\";",
           "target": "packages/forbidden-ws/src/index.mts"
@@ -652,7 +701,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/origins/type-violator.mts",
           "import": "import",
           "line": 1,
-          "message": "src/origins/*.mts reaches forbidden module 'worker_threads' via import. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
+          "message": "src/origins/*.mts reaches forbidden module 'worker_threads' via import, from the import on line 2. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "worker_threads"
@@ -674,7 +723,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/origins/type-violator.mts",
           "import": "import,type-import",
           "line": 1,
-          "message": "src/origins/*.mts reaches forbidden module 'worker_threads' via import,type-import. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
+          "message": "src/origins/*.mts reaches forbidden module 'worker_threads' via import,type-import, from the import on line 2. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "worker_threads"
@@ -683,7 +732,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/origins/type-violator.mts",
           "import": "type-import",
           "line": 1,
-          "message": "src/origins/*.mts reaches forbidden file 'src/missing/blocked-dir/types' via type-import.",
+          "message": "src/origins/*.mts reaches forbidden file 'src/missing/blocked-dir/types' via type-import, from the import on line 7.",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "src/missing/blocked-dir/types"
@@ -692,7 +741,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/origins/type-violator.mts",
           "import": "type-import",
           "line": 1,
-          "message": "src/origins/*.mts reaches forbidden file 'src/missing/listener' via type-import.",
+          "message": "src/origins/*.mts reaches forbidden file 'src/missing/listener' via type-import, from the import on line 6.",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "src/missing/listener"
@@ -701,7 +750,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/origins/type-violator.mts",
           "import": "type-import",
           "line": 1,
-          "message": "src/origins/*.mts reaches forbidden file 'src/secret/blocked.mts' via type-import. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --filter 'src/secret/blocked.mts' --relationship import --relationship workspace --format json",
+          "message": "src/origins/*.mts reaches forbidden file 'src/secret/blocked.mts' via type-import, from the import on line 3. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --filter 'src/secret/blocked.mts' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "src/secret/blocked.mts"
@@ -710,7 +759,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/origins/type-violator.mts",
           "import": "type-import",
           "line": 1,
-          "message": "src/origins/*.mts reaches forbidden module 'node:child_process' via type-import.",
+          "message": "src/origins/*.mts reaches forbidden module 'node:child_process' via type-import, from the import on line 1.",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "node:child_process"
@@ -719,7 +768,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/origins/type-violator.mts",
           "import": "type-import",
           "line": 1,
-          "message": "src/origins/*.mts reaches forbidden module 'timers/promises' via type-import. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --target-module 'timers/promises' --relationship import --relationship workspace --format json",
+          "message": "src/origins/*.mts reaches forbidden module 'timers/promises' via type-import, from the import on line 8. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --target-module 'timers/promises' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "timers/promises"
@@ -728,7 +777,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/origins/type-violator.mts",
           "import": "type-import",
           "line": 1,
-          "message": "src/origins/type-violator.mts reaches forbidden file 'src/missing/listener' via type-import.",
+          "message": "src/origins/type-violator.mts reaches forbidden file 'src/missing/listener' via type-import, from the import on line 6.",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "src/missing/listener"
@@ -737,7 +786,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/origins/type-violator.mts",
           "import": "type-import",
           "line": 1,
-          "message": "src/origins/type-violator.mts reaches forbidden module 'node:child_process' via type-import.",
+          "message": "src/origins/type-violator.mts reaches forbidden module 'node:child_process' via type-import, from the import on line 1.",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "node:child_process"
@@ -755,7 +804,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/origins/type-violator.mts",
           "import": "workspace-type-import",
           "line": 1,
-          "message": "src/origins/*.mts reaches forbidden file 'packages/forbidden-ws/src/index.mts' via workspace-type-import. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --filter 'packages/forbidden-ws/src/index.mts' --relationship import --relationship workspace --format json",
+          "message": "src/origins/*.mts reaches forbidden file 'packages/forbidden-ws/src/index.mts' via workspace-type-import, from the import on line 4. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --filter 'packages/forbidden-ws/src/index.mts' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "packages/forbidden-ws/src/index.mts"
@@ -764,7 +813,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/origins/type-violator.mts",
           "import": "workspace-type-import",
           "line": 1,
-          "message": "src/origins/type-violator.mts reaches forbidden file 'packages/forbidden-ws/src/index.mts' via workspace-type-import. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --filter 'packages/forbidden-ws/src/index.mts' --relationship workspace --relationship import-type --format json",
+          "message": "src/origins/type-violator.mts reaches forbidden file 'packages/forbidden-ws/src/index.mts' via workspace-type-import, from the import on line 4. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --filter 'packages/forbidden-ws/src/index.mts' --relationship workspace --relationship import-type --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
           "target": "packages/forbidden-ws/src/index.mts"
@@ -786,7 +835,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "entrypoints/api.mts",
           "import": "type-import",
           "line": 1,
-          "message": "entrypoints/api.mts reaches forbidden module 'sharp' via type-import. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module 'sharp' --relationship import-type --format json",
+          "message": "entrypoints/api.mts reaches forbidden module 'sharp' via type-import, from the import on line 1. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module 'sharp' --relationship import-type --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import type { Sharp } from \"sharp\";",
           "target": "sharp"
@@ -808,7 +857,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "entrypoints/api.mts",
           "import": "import",
           "line": 1,
-          "message": "entrypoints/api.mts reaches forbidden file 'packages/local/src/worker.mts' via import. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --filter 'packages/local/src/worker.mts' --relationship import --relationship workspace --format json",
+          "message": "entrypoints/api.mts reaches forbidden file 'packages/local/src/worker.mts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --filter 'packages/local/src/worker.mts' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import '@local/pkg'",
           "target": "packages/local/src/worker.mts"
@@ -817,7 +866,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "entrypoints/api.mts",
           "import": "import",
           "line": 1,
-          "message": "entrypoints/api.mts reaches forbidden module 'sharp' via import. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module 'sharp' --relationship import --relationship workspace --format json",
+          "message": "entrypoints/api.mts reaches forbidden module 'sharp' via import, from the import on line 2. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module 'sharp' --relationship import --relationship workspace --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import '@local/pkg'",
           "target": "sharp"
@@ -843,7 +892,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "import",
           "line": 1,
-          "message": "src/**/*.mts reaches forbidden file 'tests/helper.mts' via import. Reproduce: no-mistakes dependencies 'src/entry.mts' --filter 'tests/helper.mts' --relationship import --format json",
+          "message": "src/**/*.mts reaches forbidden file 'tests/helper.mts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'src/entry.mts' --filter 'tests/helper.mts' --relationship import --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import '../tests/helper.mjs';",
           "target": "tests/helper.mts"
@@ -865,7 +914,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "entrypoints/api.mts",
           "import": "import",
           "line": 1,
-          "message": "entrypoints/api.mts reaches forbidden module 'sharp' via import. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module 'sharp' --relationship all --format json",
+          "message": "entrypoints/api.mts reaches forbidden module 'sharp' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module 'sharp' --relationship all --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import sharp from \"sharp\";",
           "target": "sharp"
@@ -874,7 +923,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "entrypoints/worker.mts",
           "import": "import",
           "line": 1,
-          "message": "entrypoints/worker.mts reaches forbidden module 'canvas' via import. Reproduce: no-mistakes dependencies 'entrypoints/worker.mts' --target-module 'canvas' --relationship all --format json",
+          "message": "entrypoints/worker.mts reaches forbidden module 'canvas' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'entrypoints/worker.mts' --target-module 'canvas' --relationship all --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import { createCanvas } from \"canvas\";",
           "target": "canvas"
@@ -908,7 +957,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "entrypoints/api.mts",
           "import": "import",
           "line": 1,
-          "message": "entrypoints/api.mts reaches forbidden module 'sharp' via import. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module 'sharp' --relationship all --format json",
+          "message": "entrypoints/api.mts reaches forbidden module 'sharp' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'entrypoints/api.mts' --target-module 'sharp' --relationship all --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import { processImage } from \"../lib/image.mts\";",
           "target": "sharp"
@@ -939,7 +988,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "next-line-before-import.mts",
           "import": "import",
           "line": 1,
-          "message": "*.mts reaches forbidden file 'lib/forbidden.mts' via import. Reproduce: no-mistakes dependencies 'next-line-before-import.mts' --filter 'lib/forbidden.mts' --relationship all --format json",
+          "message": "*.mts reaches forbidden file 'lib/forbidden.mts' via import, from the import on line 2. Reproduce: no-mistakes dependencies 'next-line-before-import.mts' --filter 'lib/forbidden.mts' --relationship all --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "// no-mistakes-disable-next-line forbidden-dependencies",
           "target": "lib/forbidden.mts"
@@ -948,7 +997,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "unsuppressed.mts",
           "import": "import",
           "line": 1,
-          "message": "*.mts reaches forbidden file 'lib/forbidden.mts' via import. Reproduce: no-mistakes dependencies 'unsuppressed.mts' --filter 'lib/forbidden.mts' --relationship all --format json",
+          "message": "*.mts reaches forbidden file 'lib/forbidden.mts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'unsuppressed.mts' --filter 'lib/forbidden.mts' --relationship all --format json",
           "rule": "forbidden-dependencies",
           "sourceLine": "import \"./lib/forbidden.mts\";",
           "target": "lib/forbidden.mts"

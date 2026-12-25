@@ -36,9 +36,11 @@ pub fn collect<'a>(
             .chain(source.match_indices('\n').map(|(offset, _)| offset + 1))
             .collect(),
         locations: Vec::new(),
+        read_constants: configs::ReadConstants::default(),
     };
     if demand.vitest_config || demand.playwright_config {
         collector.collect_config(program, demand);
+        drop_repeated_unverified(&mut collector.locations);
     }
     if demand.playwright_factory {
         collector.collect_playwright_factory(program);
@@ -49,11 +51,34 @@ pub fn collect<'a>(
     collector.locations
 }
 
+/// A setting that some configuration proves needs no second, unverified result
+/// from another one.
+fn drop_repeated_unverified(locations: &mut Vec<Location>) {
+    let proven: Vec<_> = locations
+        .iter()
+        .filter(|known| matches!(known.shape, Shape::Retry(..) | Shape::Serial(_)))
+        .map(|known| (known.shape, known.line, known.project.clone()))
+        .collect();
+    locations.retain(|location| {
+        !proven.iter().any(|(shape, line, project)| {
+            let same = match (location.shape, *shape) {
+                (Shape::ReplaceableRetry(target, count), Shape::Retry(known, proven)) => {
+                    target == known && count == proven
+                }
+                (Shape::ReplaceableSerial(target), Shape::Serial(known)) => target == known,
+                _ => false,
+            };
+            same && *line == location.line && *project == location.project
+        })
+    });
+}
+
 struct Collector<'scope, 'ast> {
     bindings: Bindings<'scope, 'ast>,
     demand: SourceDemand,
     line_starts: Vec<usize>,
     locations: Vec<Location>,
+    read_constants: configs::ReadConstants<'ast>,
 }
 
 impl Collector<'_, '_> {

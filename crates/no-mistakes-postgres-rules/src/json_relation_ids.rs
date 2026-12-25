@@ -14,7 +14,7 @@ mod unread;
 pub use compile::compile_options;
 pub use fingerprint::scan as scan_fingerprints;
 pub use scan::{bind_allow_list, json_finding, suppress_allowed};
-pub use unread::{unread_findings, written_statements};
+pub use unread::{unread_findings, written_statements, JsonColumns};
 
 pub const RULE_ID: &str = "postgres-json-relation-ids";
 

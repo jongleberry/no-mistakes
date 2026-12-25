@@ -2578,9 +2578,11 @@ shared-kinds shared/broken.rs
   --manifest-path d/Cargo.toml -p d --test t
   reason: `shared/broken.rs` could not be parsed statically at line 3; several Cargo packages compile it
 shared-kinds shared/clean.rs
+  --manifest-path a/Cargo.toml -p a --test t
+  --manifest-path b/Cargo.toml -p b --test t
   --manifest-path c/Cargo.toml -p c --test t
   --manifest-path d/Cargo.toml -p d --test t
-  reason: `shared/broken.rs` could not be parsed statically at line 3; several Cargo packages compile it
+  reason: `shared/broken.rs` could not be parsed statically at line 3; several Cargo packages compile it; `shared/clean.rs` is also compiled by the package in `a`; `shared/clean.rs` is also compiled by the package in `b`
 stand-in-cfg-attr Cargo.toml
   --manifest-path Cargo.toml -p demo --lib
   reason: `Cargo.toml` manifest changed

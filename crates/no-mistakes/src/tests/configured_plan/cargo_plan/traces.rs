@@ -16,6 +16,8 @@ pub(super) struct Traced {
     /// Changed files that had a unit test of their package, or an integration
     /// test that mounts the file, turned down.
     pub(super) unit_only: PathSet,
+    /// The tests of each changed file that only links that add tests lead to.
+    pub(super) guessed: BTreeMap<PathBuf, PathSet>,
     /// Changed files that a binary of another package uses, with the packages.
     pub(super) other_binaries: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
 }
@@ -112,16 +114,19 @@ pub(super) fn collect_traced_changed_files<'a>(
     }
     let mut binary = HashSet::new();
     let mut other_binaries: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
+    let mut guessed = BTreeMap::new();
     for file in changed {
         let rel = relative_path(root, file);
+        let selected = selected_map
+            .iter()
+            .filter(|(_, test)| test.reasons.iter().any(|r| r.changed_file == rel));
+        let (guesses, reached): (Vec<_>, Vec<_>) = selected
+            .map(|(path, _)| path.clone())
+            .partition(|test| proof.guesses(test, file));
+        guessed.insert(file.clone(), guesses.into_iter().collect());
         if !facts.is_source_file(file) || view.disabled_changes.contains(&rel) {
             continue;
         }
-        let reached: Vec<_> = selected_map
-            .iter()
-            .filter(|(_, test)| test.reasons.iter().any(|r| r.changed_file == rel))
-            .map(|(path, _)| path.clone())
-            .collect();
         for package in proof::untested_binaries(facts, proof.users(file), file, &reached) {
             if facts.owner(file) != Some(package.as_path()) {
                 other_binaries
@@ -137,6 +142,7 @@ pub(super) fn collect_traced_changed_files<'a>(
         files: traced,
         binary,
         unit_only: proof.unit_only,
+        guessed,
         other_binaries,
     }
 }

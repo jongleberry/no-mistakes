@@ -1,6 +1,7 @@
 //! What glob imports bring in under the name of a module that a build can lack.
-//! Every glob is resolved once for the run and every name is searched once, so
-//! the work grows with the number of globs and not with the ways through them.
+//! Every glob is resolved once for the run and every name is searched once. The
+//! search finds each module that can supply the name, so following one of them
+//! does not search again from there.
 use super::beside::{Expansion, Kind};
 use super::{Module, Resolver};
 use crate::fx::{fx_map, FxHashMap, FxHashSet};
@@ -71,6 +72,11 @@ impl<'a> Resolver<'a, '_> {
         found
     }
 
+    fn supplies(&self, module: &Module<'a>, name: &str) -> bool {
+        let names = self.modules.glob_names.get(module);
+        names.is_some_and(|names| names.contains(name))
+    }
+
     /// What the globs of `module` bring in as `name`, when that is a module
     /// that a build can lack.
     pub(super) fn supplied(&self, module: &Module<'a>, name: &str) -> Option<Rc<Supplied<'a>>> {
@@ -98,10 +104,15 @@ impl<'a> Resolver<'a, '_> {
         let mut pending = Vec::new();
         let mut next = 0;
         while let Some(current) = reached.get(next).cloned() {
-            if next > 0 && self.holds(&current, name) {
+            let holds = next > 0 && self.holds(&current, name);
+            // A build can lack what this module holds, and take the name from
+            // a glob in it.
+            let open = !holds || self.supplies(&current, name);
+            if holds {
                 pending.push(next);
-                found.holders.push(current);
-            } else {
+                found.holders.push(current.clone());
+            }
+            if open {
                 for source in sources.get(&current).into_iter().flatten() {
                     for target in &source.modules {
                         let place = *places.entry(target.clone()).or_insert(reached.len());
@@ -147,7 +158,7 @@ impl<'a> Resolver<'a, '_> {
             let known = self.targets.borrow().len();
             for holder in &supplied.holders {
                 self.searched.borrow_mut().clear();
-                let target = self.resolve_in(holder.clone(), segments, left);
+                let target = self.resolve_from(holder.clone(), segments, left, true);
                 self.targets.borrow_mut().extend(target);
             }
             if self.targets.borrow().len() > known {

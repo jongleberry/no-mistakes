@@ -8,6 +8,7 @@ use std::path::Path;
 /// An import, and the file it is written in.
 type Import<'a> = (&'a Path, &'a ScopedPath);
 pub(super) type IncludedImports<'a> = FxHashMap<Module<'a>, FxHashMap<&'a str, Vec<Import<'a>>>>;
+pub(super) type IncludedGlobs<'a> = FxHashMap<Module<'a>, Vec<Import<'a>>>;
 /// A module, and a glob import that stands in it.
 pub(in super::super) type PlacedGlob<'a> = (Module<'a>, Import<'a>);
 
@@ -38,6 +39,14 @@ impl<'a> Modules<'a> {
                 found.push((Module { file, inline }, (file, &glob.path)));
             }
         }
+        for (module, globs) in &self.included_globs {
+            found.extend(globs.iter().map(|glob| (module.clone(), *glob)));
+        }
+        found
+    }
+
+    pub(super) fn list_included_globs(&self) -> IncludedGlobs<'a> {
+        let mut found: IncludedGlobs<'a> = fx_map();
         for module in self.includes_by_module.keys() {
             for part in self.parts(module).skip(1) {
                 let Some((_, parsed)) = self.inventory.get(part.file).copied() else {
@@ -45,11 +54,25 @@ impl<'a> Modules<'a> {
                 };
                 let globs = parsed.globs.iter().map(|glob| &glob.path);
                 for path in globs.filter(|path| path.scope.is_empty()) {
-                    found.push((module.clone(), (part.file, path)));
+                    let globs = found.entry(module.clone()).or_default();
+                    globs.push((part.file, path));
                 }
             }
         }
         found
+    }
+
+    /// The glob imports that stand in `module`, with the file of each.
+    pub(in super::super) fn globs_of<'s>(
+        &'s self,
+        module: &'s Module<'a>,
+    ) -> impl Iterator<Item = Import<'a>> + 's {
+        let own = self.inventory.get(module.file).into_iter();
+        let own = own.flat_map(|(_, parsed)| &parsed.globs);
+        let own = own.filter(|glob| glob.path.scope == module.inline);
+        let included = self.included_globs.get(module).into_iter().flatten();
+        own.map(|glob| (module.file, &glob.path))
+            .chain(included.copied())
     }
 
     /// The imports of `name` in the files that `module` includes.

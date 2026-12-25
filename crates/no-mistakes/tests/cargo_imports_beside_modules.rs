@@ -132,4 +132,43 @@ fn many_glob_imports_of_each_other_are_searched_once() {
     for source in ["touchpad/limits", "limits_windows"] {
         assert_eq!(glob_users(source), ["app/tests/limits.rs"], "{source}");
     }
+    // Here each of the twelve also has a module of the name.
+    for source in ["audio/limits", "touchpad/limits"] {
+        let tests = users_in("globs-of-each-other", source);
+        assert_eq!(tests, ["app/tests/limits.rs"], "{source}");
+    }
+}
+
+#[test]
+fn an_included_glob_needs_no_module_beside_it() {
+    let tests = users_in("included-import-beside-module", "posix/volume");
+    assert_eq!(tests, ["app/tests/volume.rs"]);
+}
+
+#[test]
+fn a_test_that_only_a_glob_reaches_leaves_no_other_test_out() {
+    const CLI: &str = "app/tests/cli.rs";
+    const COLORS: &str = "app/tests/colors.rs";
+    const ROWS: &str = "app/tests/rows.rs";
+    for (changed, expected) in [
+        // `cli.rs` runs the binary of `app`, which uses the engine.
+        ("engine/src/unix/paths.rs", vec![CLI, COLORS, PATHS, ROWS, OTHER]),
+        ("engine/src/lib.rs", vec![CLI, COLORS, PATHS, ROWS, OTHER]),
+        // The same for a glob with no module beside it.
+        ("engine/src/palette/colors.rs", vec![CLI, COLORS, PATHS, ROWS, OTHER]),
+        // `app/tests/rows.rs` names the file. That proves nothing about the
+        // binary of `tool`, or about `kit`, which compiles the file too.
+        (
+            "tool/src/unix/rows.rs",
+            vec![
+                ROWS,
+                "kit/tests/other.rs",
+                "kit/tests/rows.rs",
+                "tool/tests/cli.rs",
+                "tool/tests/rows.rs",
+            ],
+        ),
+    ] {
+        assert_eq!(plan("glob-link-binary", changed).0, expected, "{changed}");
+    }
 }

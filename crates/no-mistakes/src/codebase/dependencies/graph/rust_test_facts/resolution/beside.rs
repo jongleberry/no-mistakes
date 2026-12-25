@@ -99,11 +99,12 @@ impl<'a> Resolver<'a, '_> {
         module: &Module<'a>,
         segments: &[String],
         aliases_left: usize,
+        globs: bool,
     ) {
         let Some((name, suffix)) = segments.split_first().filter(|_| self.plan_mode) else {
             return;
         };
-        let supplied = self.supplied(module, name);
+        let supplied = globs.then(|| self.supplied(module, name)).flatten();
         let imported = self.modules.binding(module, name).is_some()
             || !self.modules.included_imports(module, name).is_empty();
         if !imported && supplied.is_none() {

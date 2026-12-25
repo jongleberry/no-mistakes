@@ -45,7 +45,7 @@ impl<'a> Resolver<'a, '_> {
     ) -> Option<Module<'a>> {
         let suffix = &segments[1..];
         if !self.modules.included_imports(&module, name).is_empty() {
-            self.pass_beside(&module, segments, aliases_left);
+            self.pass_beside(&module, segments, aliases_left, true);
         }
         if let Some(binding) = self.modules.binding(&module, name) {
             // Conditional imports leave the name open, and still decide it.
@@ -121,9 +121,7 @@ impl<'a> Resolver<'a, '_> {
         let Some(left) = aliases_left.checked_sub(1).filter(|_| self.plan_mode) else {
             return false;
         };
-        let (Some(name), Some((_, parsed))) =
-            (segments.first(), self.modules.inventory.get(module.file))
-        else {
+        let Some(name) = segments.first() else {
             return false;
         };
         let key = (module.clone(), name.clone());
@@ -131,12 +129,7 @@ impl<'a> Resolver<'a, '_> {
             return false;
         }
         let mut found = false;
-        for glob in parsed
-            .globs
-            .iter()
-            .filter(|g| g.path.scope == module.inline)
-        {
-            let path = &glob.path;
+        for (file, path) in self.modules.globs_of(module) {
             // The glob's own rivals are where it may look, not what is used.
             let known = self.targets.borrow().len();
             let source = self.resolve_path(module.clone(), &path.segments, path, left);
@@ -152,6 +145,7 @@ impl<'a> Resolver<'a, '_> {
                 };
                 if supplied {
                     self.pass_through(module.file);
+                    self.pass_through(file);
                     found = true;
                 }
             }

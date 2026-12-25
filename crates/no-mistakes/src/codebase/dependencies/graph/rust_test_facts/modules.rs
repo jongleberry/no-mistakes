@@ -40,6 +40,7 @@ pub(super) struct Modules<'a> {
     /// Every glob import, once for each module it stands in.
     pub(super) globs: Vec<included::PlacedGlob<'a>>,
     included_imports: included::IncludedImports<'a>,
+    included_globs: included::IncludedGlobs<'a>,
     pub(super) unresolved_includes: PathSet,
     include_links: Vec<(Module<'a>, &'a Path)>,
     includes_by_module: FxHashMap<Module<'a>, Vec<&'a Path>>,
@@ -73,6 +74,7 @@ impl<'a> Modules<'a> {
             glob_names: fx_map(),
             globs: Vec::new(),
             included_imports: fx_map(),
+            included_globs: fx_map(),
             unresolved_includes: PathSet::default(),
             include_links: Vec::new(),
             includes_by_module: fx_map(),
@@ -88,6 +90,7 @@ impl<'a> Modules<'a> {
         if plan_mode {
             index.sources = index.child_sources();
             index.included_imports = index.list_included_imports();
+            index.included_globs = index.list_included_globs();
             index.globs = index.list_globs();
             index.glob_names = index.conditional_beside_globs();
         }

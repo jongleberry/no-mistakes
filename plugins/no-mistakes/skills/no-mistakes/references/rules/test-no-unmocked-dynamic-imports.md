@@ -294,6 +294,7 @@ below controls low-effort setup diagnostics and unreadable Jest matchers.
   that folder without one.
 - Without a written `testMatch` or `testRegex` in any config, tests with default names
   are checked everywhere.
+  With one, a Jest config without a matcher keeps the default names in its own folder.
 - An entry with `projects` reads a config when its `rootDir`, or without one its
   folder, is inside a project root or contains one. It also reads a config whose
   `rootDir` cannot be read, since that can name any folder. An entry with

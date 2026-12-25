@@ -236,3 +236,14 @@ fn jest_partly_read_configs_keep_their_tests() {
         assert_eq!(selected(&plan), vec![expected], "{fixture}");
     }
 }
+
+/// `__dirname` in a base config is the folder of that file, and the options of the whole
+/// file, which only rules use, give a plan no warning.
+#[test]
+fn jest_base_folder_and_merged_config_select_without_a_fallback() {
+    for fixture in ["base-folder", "merge-assigned"] {
+        let plan = run_plan(&format!("jest-partly-read/{fixture}"), "src/login.js");
+        assert_eq!(selected(&plan), vec!["src/login.check.js"], "{fixture}");
+        assert_eq!(plan["fallback_triggered"], false, "{fixture}");
+    }
+}

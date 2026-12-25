@@ -1,28 +1,36 @@
 //! Reading the `rootDir` value expression: literals, the folder of the config file in
 //! both module systems, and the `path.join`/`path.resolve` forms configs use.
 
+use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared;
 use oxc_ast::ast::{CallExpression, Expression};
 use std::collections::BTreeMap;
+use std::path::Path;
 
 type Bindings<'n, 'a> = &'n BTreeMap<String, &'a Expression<'a>>;
 
 /// The literal of one `rootDir` value after `const` aliases are resolved, as the test
-/// planner reads it. `path.join` and `path.resolve` over the folder of the config with
-/// literal segments read as the joined relative path.
+/// planner reads it. The folder of the config, also in `path.join` and `path.resolve` with
+/// literal segments, is that of `path`, the file that writes it: a base config can be in
+/// another folder than the config that spreads it.
 pub(super) fn evaluate<'a>(
     value: &'a Expression<'a>,
     bindings: Bindings<'_, 'a>,
     source: &str,
+    path: &Path,
 ) -> Option<String> {
     let value = resolved(value, bindings);
+    let from_folder = |relative: String| {
+        let folder = path.parent().unwrap_or(path);
+        super::super::mapper::slash_path(&normalize_path(&folder.join(relative)))
+    };
     if is_config_folder(value, bindings) {
-        return Some(".".to_string());
+        return Some(from_folder(".".to_string()));
     }
     if let Expression::CallExpression(call) = value {
         if matches!(callee_name(&call.callee)?, "join" | "resolve") {
-            return evaluate_join(call, bindings);
+            return evaluate_join(call, bindings).map(from_folder);
         }
     }
     shared::optional_string(value, source)

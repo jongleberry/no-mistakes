@@ -288,7 +288,7 @@ and trigger conservative project-bounded fallback. Jest does not copy Vitest
 
 `rootDir` is read as a string, `__dirname`, `import.meta.dirname`, the usual ESM
 definitions of `__dirname`, and `path.join` or `path.resolve` of that folder and
-strings. A matcher or setup file that is assigned to the exported config
+strings. In a spread base config that folder is the base file's own. A matcher or setup file that is assigned to the exported config
 (`config.testMatch = [...]`) is added to those in its object. One that may not run,
 such as in an `if`, selects every file in `roots` and warns. An assigned `rootDir`,
 `roots`, `projects` or `testPathIgnorePatterns` is not read: write it in the object.

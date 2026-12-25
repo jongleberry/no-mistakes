@@ -52,6 +52,7 @@ pub(super) fn merges_objects(
 /// the folder of the config. Two different ones do not show which applies.
 pub(super) fn options(
     program: &Program<'_>,
+    names: &BTreeSet<String>,
     bindings: &BTreeMap<String, &Expression<'_>>,
     source: &str,
     scope: &Scope<'_>,
@@ -66,14 +67,7 @@ pub(super) fn options(
     written.visit_program(program);
     written.result?;
     let mut options = written.options;
-    assignments::apply(
-        program,
-        &BTreeSet::new(),
-        bindings,
-        source,
-        scope,
-        &mut options,
-    )?;
+    assignments::apply(program, names, bindings, source, scope, &mut options)?;
     Ok(options)
 }
 
@@ -88,6 +82,10 @@ struct Written<'n, 'b> {
 impl<'a> Visit<'a> for Written<'_, '_> {
     fn visit_object_property(&mut self, property: &ObjectProperty<'a>) {
         let key = shared::property_key_name(&property.key);
+        // Settings of other tools, such as the `tsconfig` of ts-jest with its own `rootDir`.
+        if matches!(key.as_deref(), Some("transform" | "globals")) {
+            return;
+        }
         if let Some(key) = key.filter(|key| KEYS.contains(&key.as_str())) {
             let mut one = JestRawOptions::default();
             let value = shared::expression_value(&property.value, self.bindings);

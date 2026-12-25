@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod assignments;
 mod display;
 mod setup;
-use crate::integration_tests::runner_config::record_unresolved_jest_config;
+use crate::integration_tests::runner_config::{record_unresolved_jest_config, without_jest_gaps};
 mod factory;
 mod patterns;
 pub(super) mod root_dir;
@@ -42,7 +42,8 @@ pub(super) fn parse_program_options(
     let names = assignments::exported_names(program, &bindings);
     assignments::apply(program, &names, &bindings, source, &scope, &mut options)?;
     if found.is_none() || options.partly_read || written::merges_objects(program, &bindings) {
-        let written = written::options(program, &bindings, source, &scope)?;
+        let written =
+            without_jest_gaps(|| written::options(program, &names, &bindings, source, &scope))?;
         options.written = Some(Box::new(written));
     }
     Ok(options)
@@ -126,7 +127,7 @@ fn apply_property(
     match key {
         "displayName" => options.display_name = extract_display_name(value, bindings, source),
         "rootDir" => {
-            options.root_dir = root_dir::evaluate(value, bindings, source);
+            options.root_dir = root_dir::evaluate(value, bindings, source, path);
             let line = line_number(source, value.span().start) as u32;
             let unread = options.root_dir.is_none().then_some((path, line));
             options.set_unread("rootDir", unread);

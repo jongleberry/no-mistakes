@@ -27,7 +27,8 @@ const KEYS: [&str; 7] = [
 ];
 
 /// Adds the plain top-level assignments to the config called `names` to what was read.
-/// Any other assignment to an option, such as one in an `if`, is a gap of the config.
+/// Any other assignment to one of `KEYS`, such as one in an `if`, is a gap of the config,
+/// except for `rootDir`, which is only marked as unread.
 pub(super) fn apply(
     program: &Program<'_>,
     names: &BTreeSet<String>,

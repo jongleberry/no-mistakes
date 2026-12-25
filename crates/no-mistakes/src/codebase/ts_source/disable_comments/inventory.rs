@@ -17,13 +17,14 @@ pub fn disable_directives(source: &str, track_quotes: bool) -> Vec<NamedDisableD
     }
     let start = source.len() - source.trim_start_matches('\u{FEFF}').len();
     text_directives(source, start..source.len(), 1, track_quotes)
+        .filter(|item| item.misplaced.is_none())
         .map(|item| item.named())
         .collect()
 }
 
 /// Scans `range`, whose first line is `first_line` of `source`. Strings and block
-/// comments create nothing, and neither does a directive that cannot take effect:
-/// without a grammar it may not be a comment at all.
+/// comments create nothing, and neither does a directive that cannot take effect where
+/// it stands: without a grammar it may not be a comment at all.
 pub(super) fn text_directives(
     source: &str,
     range: Range<usize>,
@@ -71,12 +72,7 @@ pub(super) fn text_directives(
                 }
                 _ => return None,
             };
-            Some(HostDirective {
-                rule: rule.into(),
-                reason: super::rule_reason(part, rule).map(Into::into),
-                directive,
-                misplaced: None,
-                audited: true,
-            })
+            Some(HostDirective::read(part, directive, None))
         })
+        .flatten()
 }

@@ -76,8 +76,11 @@ impl PreparedScope {
                 &resolution,
             )
         })?;
+        if report_type == "reactAnalyze" && options.include_diagnostics {
+            return Ok(json_raw_report(&analysis.report()));
+        }
         if report_type == "reactAnalyze" {
-            return Ok(json_raw_report(&analysis));
+            return Ok(json_raw_report(analysis.components()));
         }
         let prepared = no_mistakes::react_traits::prepare_check_from_loaded_config(
             self.traversal.config(),
@@ -90,7 +93,11 @@ impl PreparedScope {
             &prepared,
             &resolution,
         );
-        Ok(json_raw_report(&findings?))
+        let findings = findings?;
+        if options.include_diagnostics {
+            return Ok(json_raw_report(&findings.report()));
+        }
+        Ok(json_raw_report(findings.judged()?))
     }
 }
 

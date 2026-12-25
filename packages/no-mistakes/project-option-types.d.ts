@@ -67,6 +67,11 @@ export interface ReactAnalyzeOptions extends ProjectScopeOptions {
   /** Paths relative to `root` or absolute. `targets` and `files` name the same input. */
   targets?: string[];
   files?: string[];
+  /**
+   * Return an object with `incompleteFiles` instead of a bare array:
+   * `{ components }` from `reactAnalyze`, `{ findings }` from `reactCheck`.
+   */
+  includeDiagnostics?: boolean;
 }
 
 /** Options for `reactCheck()`. */
@@ -75,7 +80,12 @@ export interface ReactCheckOptions extends ReactAnalyzeOptions {
 }
 
 /** Options for `reactUsages()`. */
-export interface ReactUsagesOptions extends ReactAnalyzeOptions {
+export interface ReactUsagesOptions extends ProjectScopeOptions {
+  /** Forces one tsconfig for every import. If omitted, the nearest one of each importing file applies. A missing or invalid file rejects the call. */
+  tsconfig?: string;
+  /** Paths relative to `root` or absolute. `targets` and `files` name the same input. */
+  targets?: string[];
+  files?: string[];
   /** Target component (`path` or `path#Symbol`). */
   target: string;
   /** `--include` spec: comma-separated `stories,tests,props`. */

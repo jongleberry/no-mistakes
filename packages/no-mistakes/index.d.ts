@@ -42,12 +42,6 @@ import type {
   PlaywrightRelatedReport,
   PlaywrightTestsReport,
   PlaywrightRelatedOptions,
-  ReactAnalyzeOptions,
-  ReactCheckOptions,
-  ReactComponentFacts,
-  ReactUsagesOptions,
-  ReactUsagesReport,
-  ReactViolation,
   SignatureImpactResult,
   SymbolsListOptions,
   SymbolsOptions,
@@ -81,6 +75,7 @@ export * from "./index-dynamodb";
 export * from "./index-postgres-lock-inventory";
 export * from "./index-queues";
 export * from "./index-server";
+export * from "./index-react";
 
 export function dependencies(
   options: WithInvocationOptions<TraversePathsOptions>,
@@ -189,14 +184,5 @@ export function playwrightRelated(
 export function playwrightTests(
   options?: WithInvocationOptions<PlaywrightTestsOptions>,
 ): Promise<PlaywrightTestsReport>;
-export function reactAnalyze(
-  options?: WithInvocationOptions<ReactAnalyzeOptions>,
-): Promise<ReactComponentFacts[]>;
-export function reactCheck(
-  options?: WithInvocationOptions<ReactCheckOptions>,
-): Promise<ReactViolation[]>;
-export function reactUsages(
-  options: WithInvocationOptions<ReactUsagesOptions>,
-): Promise<WithInvocationResult<ReactUsagesReport>>;
 
 export { changesDiff } from "./changes-types";

@@ -49,6 +49,8 @@ For configured Go modules, `dependencies()` and `dependents()` report
 `go-implements` in `via` when a concrete type satisfies an interface.
 An unreadable or malformed Go file appears in `diagnostics` with kind
 `unanalyzable-go-source`. Results from other files remain available.
+A process launch from a folder that cannot be read appears there with kind
+`unreadable-launch-folder` when it can change the answer.
 
 A shared project analysis can answer several questions about the same source
 snapshot. For example, an editor can show the consumers of a changed file

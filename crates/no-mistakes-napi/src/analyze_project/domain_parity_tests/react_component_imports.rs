@@ -43,55 +43,6 @@ fn prepared_react_reports_resolve_imports_like_standalone() {
 }
 
 #[test]
-fn parse_errors_are_reported_the_same_standalone_and_prepared() {
-    for (fixture_name, target, broken) in [
-        ("broken-grandchild", "app/page.tsx", "Broken.tsx"),
-        ("layout-analysis-parse-error", "app/**/*.tsx", "layout.tsx"),
-        ("layout-target-matcher-parse-error", "app/**/*.tsx", "layout.tsx"),
-        ("route-analysis-parse-error", "app/**/*.tsx", "page.tsx"),
-        ("route-target-matcher-parse-error", "app/**/*.tsx", "page.tsx"),
-    ] {
-        let root = category_fixture("nextjs-fetches", fixture_name);
-        for (report, call) in [
-            (
-                "reactAnalyze",
-                crate::react_analyze_json_impl as fn(_) -> napi::Result<String>,
-            ),
-            ("reactCheck", crate::react_check_json_impl),
-        ] {
-            let mut options = json!({ "root": root, "targets": [target] });
-            let mut request = json!({
-                "root": root,
-                "reports": [{ "type": report, "targets": [target] }]
-            });
-            // `reactAnalyze` rejects an option that it does not read.
-            if report == "reactCheck" {
-                options["assertNoFetch"] = json!(true);
-                request["reports"][0]["assertNoFetch"] = json!(true);
-            }
-            let standalone = call(crate::options::test_json_arg(options.to_string()))
-                .expect_err(report)
-                .reason
-                .clone();
-            let prepared =
-                analyze_project_json_impl(crate::options::test_json_arg(request.to_string()))
-                    .expect_err(report)
-                    .reason
-                    .clone();
-            assert!(standalone.contains(broken), "{fixture_name}: {standalone}");
-            // The prepared message names the file a second time, as `parsing <path>:`.
-            let path = standalone
-                .strip_prefix("failed to parse ")
-                .and_then(|rest| rest.split_once(": "))
-                .map(|(path, _)| path)
-                .unwrap();
-            let prepared = prepared.replace(&format!("parsing {path}: "), "");
-            assert_eq!(prepared, standalone, "{fixture_name} {report}");
-        }
-    }
-}
-
-#[test]
 fn react_reports_resolve_with_a_forced_tsconfig_like_prepared() {
     let root = category_fixture("nextjs-fetches", "forced-tsconfig");
     let targets = json!(["app/**/*.tsx"]);

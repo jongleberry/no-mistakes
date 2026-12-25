@@ -33,6 +33,7 @@ require("./api-tests/queue-single-flight");
 require("./api-tests/rust-workspace-aliases");
 require("./api-tests/declarations-executor-diagnostics");
 require("./api-tests/declarations-analysis");
+require("./api-tests/declarations-react");
 require("./api-tests/declarations-export-kind");
 require("./api-tests/declarations-sql");
 require("./api-tests/declarations-audit");
@@ -898,6 +899,7 @@ test("relational storage options export named type and column exception contract
   assert.match(declarations, /checkSharedPrimaryKeys\?: boolean;/);
   assert.match(declarations, /sharedPrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/);
   assert.match(declarations, /checkCompositePrimaryKeys\?: boolean;/);
+  assert.match(declarations, /checkGeneratedCompositePrimaryKeys\?: boolean;/);
   assert.match(
     declarations,
     /compositePrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/,

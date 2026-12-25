@@ -109,6 +109,35 @@ export function collectDiagnostics(
   DiagnosticsResult<Api.QueueCheckFinding[] | Api.WithInvocationResult<Api.QueueCheckReport>>
 >;
 
+export function collectDiagnostics(
+  operation: "reactAnalyze",
+  options: Api.WithInvocationOptions<Api.ReactAnalyzeOptions & { includeDiagnostics: true }>,
+): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.ReactAnalyzeReport>>>;
+export function collectDiagnostics(
+  operation: "reactAnalyze",
+  options?: Api.WithInvocationOptions<Api.ReactAnalyzeOptions & { includeDiagnostics?: false }>,
+): Promise<DiagnosticsResult<Api.ReactComponentFacts[]>>;
+export function collectDiagnostics(
+  operation: "reactAnalyze",
+  options?: Api.WithInvocationOptions<Api.ReactAnalyzeOptions>,
+): Promise<
+  DiagnosticsResult<Api.ReactComponentFacts[] | Api.WithInvocationResult<Api.ReactAnalyzeReport>>
+>;
+export function collectDiagnostics(
+  operation: "reactCheck",
+  options: Api.WithInvocationOptions<Api.ReactCheckOptions & { includeDiagnostics: true }>,
+): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.ReactCheckReport>>>;
+export function collectDiagnostics(
+  operation: "reactCheck",
+  options?: Api.WithInvocationOptions<Api.ReactCheckOptions & { includeDiagnostics?: false }>,
+): Promise<DiagnosticsResult<Api.ReactViolation[]>>;
+export function collectDiagnostics(
+  operation: "reactCheck",
+  options?: Api.WithInvocationOptions<Api.ReactCheckOptions>,
+): Promise<
+  DiagnosticsResult<Api.ReactViolation[] | Api.WithInvocationResult<Api.ReactCheckReport>>
+>;
+
 /** Arguments must satisfy every operation in a selector union. */
 export type DiagnosticArguments<K extends keyof DiagnosticOperations> = (
   K extends unknown ? (...args: Parameters<DiagnosticOperations[K]>) => void : never

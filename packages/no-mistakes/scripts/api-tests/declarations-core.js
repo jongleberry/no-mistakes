@@ -96,6 +96,10 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
   );
   assert.match(
     analyzeProjectDeclarations,
+    /type: "reactCheck"; id\?: string \} & BatchedRootTsConfigOptions<ReactCheckOptions>/,
+  );
+  assert.match(
+    analyzeProjectDeclarations,
     /type: "reactUsages"; id\?: string } & BatchedReactUsagesOptions/,
   );
   assert.match(

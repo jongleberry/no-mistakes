@@ -17,6 +17,7 @@ pub(super) struct SpawnVisitor<'s> {
 impl<'a> Visit<'a> for SpawnVisitor<'_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         let semantic = self.ctx.semantic;
+        self.ctx.at.set(call.span.start);
         if let Some((tagged, cwd)) = extract_bun_shell_chain(call, semantic) {
             // The outer call of a chain comes first and sees every `.cwd()`.
             if !self.chained.contains(&tagged.span.start) {
@@ -41,6 +42,7 @@ impl<'a> Visit<'a> for SpawnVisitor<'_> {
         if !self.chained.contains(&tagged.span.start)
             && resolve_bun_callee(self.ctx.semantic, &tagged.tag, 0) == Some(BunCallee::Shell)
         {
+            self.ctx.at.set(tagged.span.start);
             bun_template(
                 &tagged.quasi,
                 None,
@@ -55,6 +57,7 @@ impl<'a> Visit<'a> for SpawnVisitor<'_> {
     fn visit_object_property(&mut self, property: &ObjectProperty<'a>) {
         if matches!(&property.key, PropertyKey::StaticIdentifier(id) if id.name.as_str() == "webServer")
         {
+            self.ctx.at.set(property.span.start);
             extract_web_server(&property.value, &self.ctx, &mut self.edges);
         }
         walk::walk_object_property(self, property);

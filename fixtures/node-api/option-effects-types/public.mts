@@ -46,7 +46,9 @@ export function accepted(options: SymbolsOptions) {
     serverRouteRelated({ config, roots, direction: "deps" }),
     serverContracts({ config, files }),
     reactAnalyze({ config, files, targets: files }),
+    reactAnalyze({ config, files, includeDiagnostics: true }),
     reactCheck({ config, files, assertNoFetch: true }),
+    reactCheck({ config, files, includeDiagnostics: true }),
     reactUsages({ config, files, target: "web/button.tsx", include: "stories" }),
     playwrightCheck({ config, assertUniqueTestIds: true }),
     playwrightTests({ config, files }),
@@ -61,6 +63,8 @@ export function accepted(options: SymbolsOptions) {
         { type: "queueEdges", files, depth: 1 },
         { type: "serverRouteRelated", files: roots },
         { type: "reactAnalyze", files },
+        { type: "reactAnalyze", files, includeDiagnostics: true },
+        { type: "reactCheck", files, includeDiagnostics: true },
         { type: "infraOutputs", moduleDir: "infra" },
         { type: "check", effort: "low" },
       ],
@@ -88,12 +92,18 @@ export function rejected(plan: SavedPlanInput) {
     serverRouteRelated({ config }),
     // @ts-expect-error A contract has no edges to follow.
     serverContracts({ depth: 1 }),
+    // @ts-expect-error Only `reactCheck` takes `assertNoFetch`.
+    reactAnalyze({ assertNoFetch: true }),
     // @ts-expect-error React reports have no depth.
     reactAnalyze({ files, depth: 1 }),
     // @ts-expect-error React reports take paths, not globs.
     reactCheck({ filters: ["web/**"] }),
+    // @ts-expect-error `reactUsages` has no `includeDiagnostics`.
+    reactUsages({ target: "web/button.tsx", includeDiagnostics: true }),
     // @ts-expect-error Only `check` has an effort.
     reactUsages({ target: "web/button.tsx", effort: "low" }),
+    // @ts-expect-error `queueEdges` has no `includeDiagnostics`.
+    queueEdges({ includeDiagnostics: true }),
     // @ts-expect-error `check` runs on the whole project.
     check({ files }),
     // @ts-expect-error The configuration does not depend on an effort.

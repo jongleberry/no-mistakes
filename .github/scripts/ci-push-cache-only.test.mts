@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { family, plan } from "./cache-retention.mts";
+import { family } from "./cache-retention.mts";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
@@ -103,6 +103,7 @@ const ALLOWED_STEPS = {
     "Discard incomplete Linux workspace cache restore",
     "Restore verified Linux compiler input timestamps",
     "Build Linux CLI and N-API addon",
+    "Prune stale Linux build units",
     "Record verified Linux compiler inputs",
     "Save verified workspace artifacts",
     "Upload Linux CLI",
@@ -160,6 +161,7 @@ const ALLOWED_STEPS = {
     "Discard unusable merge-queue cache restore",
     "Install nextest",
     "Build and archive merge-queue Rust tests",
+    "Prune stale merge-queue build units",
     "Record verified merge-queue compiler inputs",
     "Trim merge-queue cache after building",
     "Save verified workspace artifacts",
@@ -398,7 +400,7 @@ test("consumer-check shares one non-cancelling concurrency group on push to main
   assert.deepEqual(consumer.on.push.branches, ["main"]);
 });
 
-test("consumer-check keeps thin-LTO profile parity across rust-cache, workspace cache, build, and retention", () => {
+test("consumer-check keeps thin-LTO profile parity and caches dependencies only", () => {
   const consumer = YAML.parse(
     readFileSync(path.resolve(import.meta.dirname, "../workflows/consumer-check.yml"), "utf8"),
   );
@@ -409,118 +411,19 @@ test("consumer-check keeps thin-LTO profile parity across rust-cache, workspace 
     CARGO_PROFILE_CONSUMER_CHECK_CODEGEN_UNITS: "16",
   });
   const rustCache = build.steps.find((step) => step.uses?.startsWith("Swatinem/rust-cache@"));
-  const restore = build.steps.find((step) => step.uses?.startsWith("actions/cache/restore@"));
-  const save = build.steps.find((step) => step.uses?.startsWith("actions/cache/save@"));
   const buildCli = build.steps.find((step) => step.name === "Build CLI");
-  const restoreInputs = build.steps.find(
-    (step) => step.name === "Restore verified consumer-check compiler input timestamps",
-  );
-  const captureInputs = build.steps.find((step) =>
-    step.run?.includes("cargo-cache-inputs.mts capture"),
-  );
-  assert.ok(rustCache && restore && save && buildCli && restoreInputs && captureInputs);
+  assert.ok(rustCache && buildCli);
   assert.equal(buildCli.env, undefined, "profile env must live on jobs.build.env, not Build CLI");
   assert.match(buildCli.run, /--profile consumer-check/);
   assert.equal(rustCache.with["shared-key"], "consumer-check-v1");
   assert.equal(rustCache.with["cache-workspace-crates"], false);
   assert.equal(rustCache.with["save-if"], `\${{ ${MAIN_PUSH} }}`);
-  assert.equal(
-    restore.uses.match(/^actions\/cache\/restore@([a-f0-9]{40})$/)[1],
-    save.uses.match(/^actions\/cache\/save@([a-f0-9]{40})$/)[1],
-  );
-  assert.equal(
-    restore.if?.includes("github.event_name"),
-    false,
-    "manual dispatches may also restore workspace cache",
-  );
-  for (const token of [
-    "consumer-check-workspace-v1-",
-    "steps.rust-toolchain.outputs.cachekey",
-    "env.RUSTFLAGS",
-    "env.CARGO_PROFILE_CONSUMER_CHECK_INHERITS",
-    "env.CARGO_PROFILE_CONSUMER_CHECK_LTO",
-    "env.CARGO_PROFILE_CONSUMER_CHECK_CODEGEN_UNITS",
-    "hashFiles('crates/**/*.rs', 'crates/*/src/**/*.sql', 'crates/*/src/**/*.txt', 'crates/*/src/**/*.inc')",
-  ]) {
-    assert.ok(restore.with.key.includes(token), token);
-  }
-  const restoreKeys = restore.with["restore-keys"]
-    .trim()
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  assert.equal(
-    restoreKeys.length,
-    1,
-    "consumer-check workspace fallback must require matching Cargo manifests and lockfile",
-  );
-  assert.ok(
-    restoreKeys[0].includes(
-      "hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml')",
-    ),
-  );
-  assert.equal(restore.with.path, save.with.path);
-  for (const expectedPath of [
-    "target/consumer-check",
-    "target/.rustc_info.json",
-    "${{ runner.temp }}/consumer-check-cargo-inputs",
-  ]) {
-    assert.ok(restore.with.path.includes(expectedPath), expectedPath);
-  }
-  assert.ok(build.steps.indexOf(rustCache) < build.steps.indexOf(restore));
-  assert.ok(build.steps.indexOf(restore) < build.steps.indexOf(restoreInputs));
-  assert.ok(build.steps.indexOf(restoreInputs) < build.steps.indexOf(buildCli));
-  assert.ok(build.steps.indexOf(buildCli) < build.steps.indexOf(captureInputs));
-  assert.ok(build.steps.indexOf(captureInputs) < build.steps.indexOf(save));
-  assert.match(restoreInputs.run, /-f \.github\/scripts\/cargo-cache-inputs\.mts/);
-  assert.match(
-    restoreInputs.run,
-    /rm -rf target\/consumer-check target\/\.rustc_info\.json "\$RUNNER_TEMP\/consumer-check-cargo-inputs"/,
-  );
-  assert.equal(captureInputs["continue-on-error"], true);
-  assert.ok(captureInputs.if.includes(MAIN_PUSH));
-  assert.ok(captureInputs.if.includes(`steps.${restore.id}.outputs.cache-hit != 'true'`));
-  assert.ok(save.if.includes(MAIN_PUSH));
-  assert.ok(save.if.includes(`steps.${restore.id}.outputs.cache-hit != 'true'`));
-  assert.ok(save.if.includes(`steps.${captureInputs.id}.outcome == 'success'`));
-  assert.equal(save["continue-on-error"], true);
-  assert.equal(save.with.key, `\${{ steps.${restore.id}.outputs.cache-primary-key }}`);
-
-  const depKey = "v0-rust-consumer-check-v1-Linux-x64-abcdef01-4b0261ab";
-  const wsKey =
-    "consumer-check-workspace-v1-2026112520dd--D warnings-release-thin-16-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-  assert.deepEqual(family(depKey), {
+  assert.ok(build.steps.indexOf(rustCache) < build.steps.indexOf(buildCli));
+  assert.ok(!build.steps.some((step) => step.uses?.startsWith("actions/cache")));
+  assert.deepEqual(family("v0-rust-consumer-check-v1-Linux-x64-abcdef01-4b0261ab"), {
     name: "dependencies:consumer-check-v1:Linux-x64:abcdef01",
     preferred: 1,
   });
-  assert.deepEqual(family(wsKey), {
-    name: "consumer-check-workspace-v1",
-    preferred: 1,
-  });
-  assert.deepEqual(
-    plan(
-      [
-        {
-          id: 1,
-          key: depKey,
-          ref: "refs/heads/main",
-          size_in_bytes: 100,
-          created_at: "2026-12-06T00:00:00Z",
-          last_accessed_at: "2026-12-06T00:00:00Z",
-        },
-        {
-          id: 2,
-          key: wsKey,
-          ref: "refs/heads/main",
-          size_in_bytes: 100,
-          created_at: "2026-12-06T00:00:00Z",
-          last_accessed_at: "2026-12-06T00:00:00Z",
-        },
-      ],
-      {},
-    ).remove,
-    [],
-  );
 });
 
 test("tests-gate accepts merge_group skips and requires uninstrumented Rust and JS shards", () => {

@@ -2,6 +2,7 @@ fn resource_resolution_key(
     root: &Path,
     consumer: &Path,
     call: &ResourceCall,
+    module_urls: &ModuleUrlCandidates<'_>,
 ) -> ResourceResolutionKey {
     match call.kind {
         ResourceCallKind::ReadFile | ResourceCallKind::ReadFileSync => {
@@ -11,7 +12,7 @@ fn resource_resolution_key(
             ResourceResolutionKey::Directory(resolve_resource_path(root, consumer, &call.path))
         }
         ResourceCallKind::ModuleUrl | ResourceCallKind::WorkerUrl => {
-            ResourceResolutionKey::Emitted(resolve_resource_path(root, consumer, &call.path))
+            ResourceResolutionKey::Emitted(module_urls(consumer, call))
         }
         ResourceCallKind::Glob | ResourceCallKind::GlobSync => {
             if let Some(key) = module_glob_key(consumer, &call.path) {
@@ -77,14 +78,8 @@ fn expand_resource_key(
 fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
     match key {
         ResourceResolutionKey::Exact(path) => exact_candidate(path, candidates),
-        ResourceResolutionKey::Emitted(path) => {
-            // The list is in byte order: `x.js`, `x.ts`, `x.tsx`.
-            let paths = crate::codebase::ts_resolver::emitted_module_paths(path);
-            let last = paths.last().unwrap_or(path).as_os_str();
-            let start = candidates.partition_point(|candidate| candidate.as_os_str() < path.as_os_str());
-            let end = candidates.partition_point(|candidate| candidate.as_os_str() <= last);
-            &candidates[start..end]
-        }
+        // Each name is looked up on its own in `matching_targets`.
+        ResourceResolutionKey::Emitted(_) => candidates,
         ResourceResolutionKey::Directory(directory) => paths_with_prefix(candidates, directory),
         ResourceResolutionKey::Glob { cwd, pattern } => {
             let directory = cwd.join(literal_directory(pattern));
@@ -92,6 +87,14 @@ fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) ->
             paths_with_prefix(candidates, &directory)
         }
     }
+}
+
+/// `path` and the TypeScript sources that emit it, where they exist. A build can
+/// leave both on disk, and a change to either counts.
+fn emitted_targets(path: &Path, candidates: &[PathBuf]) -> Vec<PathBuf> {
+    let paths = emitted_module_paths(path);
+    let found = paths.iter().flat_map(|path| exact_candidate(path, candidates));
+    found.cloned().collect()
 }
 
 fn exact_candidate<'a>(path: &Path, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
@@ -108,17 +111,17 @@ fn literal_directory(pattern: &str) -> &str {
     literal.rfind('/').map_or("", |end| &literal[..=end])
 }
 
-fn matching_targets(key: &ResourceResolutionKey, candidates: &[PathBuf]) -> Option<Vec<PathBuf>> {
-    let candidates = candidates.iter();
+fn matching_targets(key: &ResourceResolutionKey, all: &[PathBuf]) -> Option<Vec<PathBuf>> {
+    let candidates = all.iter();
     let mut targets: Vec<_> = match key {
         ResourceResolutionKey::Exact(path) => {
             candidates.filter(|candidate| *candidate == path).cloned().collect()
         }
-        // The file and its source can both exist. A change to either counts.
-        ResourceResolutionKey::Emitted(path) => {
-            let paths = crate::codebase::ts_resolver::emitted_module_paths(path);
-            candidates.filter(|candidate| paths.contains(candidate)).cloned().collect()
-        }
+        ResourceResolutionKey::Emitted(paths) => paths
+            .iter()
+            .map(|path| emitted_targets(path, all))
+            .find(|found| !found.is_empty())
+            .unwrap_or_default(),
         ResourceResolutionKey::Directory(directory) => candidates
             .filter(|candidate| candidate.parent() == Some(directory))
             .cloned()

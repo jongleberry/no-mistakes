@@ -182,7 +182,7 @@ fn pass5a_session_owned_queries_do_not_restart_discovery_or_source_reads() {
     }
     let fetch_facts = include_str!("../../../fetch/file_facts.rs");
     assert!(fetch_facts.contains(".read_source(&abs_path)"));
-    assert!(fetch_facts.contains(".with_program"));
+    assert!(fetch_facts.contains("session.read_program("));
     assert!(!fetch_facts.contains("std::fs::read_to_string"));
 }
 

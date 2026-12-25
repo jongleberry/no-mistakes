@@ -1,7 +1,7 @@
 use super::SourceDisableComments;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_source::{
-    host_directives, host_role, matching_host_directive, named_rule, text_directives,
+    host_directives, host_role, listed_rules, matching_host_directive, named_rule, text_directives,
     DisableDirective, HostDirective, HostRole,
 };
 use no_mistakes_rule_kernel::suppression::{SuppressionDirective, SuppressionDirectiveKind};
@@ -16,14 +16,15 @@ pub(super) struct HostSlots {
     beyond_leading: OnceLock<bool>,
 }
 
-/// Reads the rule after a directive keyword without knowing whether it is a comment.
-fn raw_rule(text: &str) -> Option<&str> {
-    let line = text.lines().next()?;
+const LINE_BREAKS: [char; 4] = ['\n', '\r', '\u{2028}', '\u{2029}'];
+
+/// Reads the text after a directive keyword without knowing whether it is a comment.
+fn raw_part(text: &str) -> Option<&str> {
+    let line = text.split(LINE_BREAKS).next()?;
     let line = line.split("*/").next().unwrap_or(line);
     let line = line.split("-->").next().unwrap_or(line);
     let (_, rest) = line.split_once(' ')?;
-    let rule = named_rule(rest.trim());
-    (!rule.is_empty()).then_some(rule)
+    Some(rest.trim())
 }
 
 impl SourceDisableComments {
@@ -68,14 +69,17 @@ impl SourceDisableComments {
     pub(crate) fn names_rule(&self, rule: &str) -> bool {
         self.source
             .match_indices(PREFIX)
-            .any(|(at, _)| raw_rule(&self.source[at..]) == Some(rule))
+            .filter_map(|(at, _)| raw_part(&self.source[at..]))
+            .any(|part| named_rule(part) == rule)
     }
 
     /// Every rule that a directive in this file could name, comment or not.
     pub(crate) fn possible_rules(&self) -> BTreeSet<&str> {
         self.source
             .match_indices(PREFIX)
-            .filter_map(|(at, _)| raw_rule(&self.source[at..]))
+            .filter_map(|(at, _)| raw_part(&self.source[at..]))
+            .flat_map(|part| std::iter::once(named_rule(part)).chain(listed_rules(part)))
+            .filter(|rule| !rule.is_empty())
             .collect()
     }
 

@@ -63,27 +63,27 @@ fn render_playwright_report(
 ) -> Result<Box<RawValue>> {
     let files = options.files.iter().map(PathBuf::from).collect::<Vec<_>>();
     match report_type {
-        "playwrightCheck" => Ok(json_raw(&analysis.coverage)),
-        "playwrightEdges" => Ok(json_raw(&analysis.edges)),
+        "playwrightCheck" => Ok(json_raw(&analysis.named(&analysis.coverage))),
+        "playwrightEdges" => Ok(json_raw(&analysis.named(&analysis.edges))),
         "playwrightRelated" => {
             if files.is_empty() {
                 bail!("files must contain at least one file");
             }
-            Ok(json_raw(
-                &no_mistakes::playwright::analysis::output::build_related_report(
-                    root,
-                    analysis.edges.candidates(),
-                    &files,
-                ),
-            ))
+            let related = no_mistakes::playwright::analysis::output::build_related_report(
+                root,
+                analysis.edges.candidates(),
+                &files,
+            );
+            Ok(json_raw(&analysis.named(&related)))
         }
-        "playwrightTests" => Ok(json_raw(
-            &no_mistakes::playwright::analysis::tests_report::build_tests_report(
+        "playwrightTests" => {
+            let tests = no_mistakes::playwright::analysis::tests_report::build_tests_report(
                 analysis.edges.candidates(),
                 &files,
                 root,
-            ),
-        )),
+            );
+            Ok(json_raw(&analysis.named(&tests)))
+        }
         _ => bail!("unknown Playwright report type: {report_type}"),
     }
 }

@@ -71,8 +71,8 @@ fn read_fields(function: &str) -> Option<&'static str> {
         "queueRelated" | "serverRouteRelated" => {
             "config direction files filters root roots tsconfig"
         }
-        "reactAnalyze" => "config files root targets tsconfig",
-        "reactCheck" => "assertNoFetch config files root targets tsconfig",
+        "reactAnalyze" => "config files includeDiagnostics root targets tsconfig",
+        "reactCheck" => "assertNoFetch config files includeDiagnostics root targets tsconfig",
         "reactUsages" => "config files include root target targets tsconfig",
         "resolveConfig" => "config root tsconfig view",
         // `allowGrowth` without `writeCheckBaseline` has its own message.

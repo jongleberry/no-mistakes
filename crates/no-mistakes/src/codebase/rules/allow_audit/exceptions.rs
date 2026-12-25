@@ -131,7 +131,7 @@ impl ExceptionAudit {
             |index| {
                 if files(index)
                     .iter()
-                    .any(|file| self.audit.is_deleted(file, &indexed))
+                    .any(|file| self.audit.is_deleted(file, || Arc::clone(&indexed)))
                 {
                     return true;
                 }
@@ -156,12 +156,6 @@ impl ExceptionAudit {
 }
 
 impl AllowAudit {
-    fn is_deleted(&self, file: &str, git_index: &Arc<Vec<PathBuf>>) -> bool {
-        self.missing
-            .as_ref()
-            .is_some_and(|scope| scope.is_deleted(file, || git_index.clone()))
-    }
-
     fn covers_baseline_row(&self, files: &[String]) -> bool {
         !self.in_baseline
             || self

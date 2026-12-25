@@ -443,6 +443,43 @@ fn a_saved_plan_is_a_path_or_a_document() {
 }
 
 #[test]
+fn include_diagnostics_is_accepted_on_react_analyze_and_check_only() {
+    let options = json!({"includeDiagnostics": true});
+    for (name, function, key) in [
+        (
+            "reactAnalyze",
+            crate::react_analyze_json_impl as Api,
+            "components",
+        ),
+        ("reactCheck", crate::react_check_json_impl, "findings"),
+    ] {
+        let single = alone(function, &options).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert!(single[key].is_array(), "{name}: {single}");
+        assert!(single["incompleteFiles"].is_array(), "{name}: {single}");
+        let batch = batched(name, &options, &json!({})).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(batch, single, "{name}");
+    }
+    for (name, function, rejected) in [
+        (
+            "reactUsages",
+            crate::react_usages_json_impl as Api,
+            json!({"target": "web/orders-button.tsx", "includeDiagnostics": true}),
+        ),
+        (
+            "queueEdges",
+            crate::queue_edges_json_impl,
+            json!({"includeDiagnostics": true}),
+        ),
+    ] {
+        let error = alone(function, &rejected).unwrap_err();
+        assert!(
+            error.contains(&format!("unknown field `includeDiagnostics` for `{name}`")),
+            "{name}: {error}"
+        );
+    }
+}
+
+#[test]
 fn a_function_without_a_list_leaves_the_check_to_its_own_options() {
     let options = json!({"depth": 1});
     assert!(reject_unread("flow", &options).is_ok());

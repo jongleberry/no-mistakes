@@ -30,7 +30,6 @@ impl ScopeVisitor<'_> {
         if self.head_calls_only {
             return;
         }
-        self.note_statement_holder(declaration);
         // Stored typed-helper results alias a mutable caller builder. Its
         // current SQL cannot become a snapshot for a later execution.
         let variants = if declaration

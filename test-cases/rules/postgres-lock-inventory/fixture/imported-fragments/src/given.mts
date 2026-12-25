@@ -4,11 +4,13 @@ import { log, logger } from "@example/log";
 import {
   appendTail,
   asyncMutate,
+  buildOptions,
   callContextMethod,
   checkStartsWith,
   countOf,
   debugLocal,
   destructuredLog,
+  Locker,
   lockedOrderWithTry,
   lockRows,
   lockTail,
@@ -34,6 +36,7 @@ import {
   orderWithTryMetrics,
   orderWithTryThrow,
   orderWithTryTrack,
+  passThrough,
   recordMetrics,
   throwAndMutate,
   tryLogQuery,
@@ -267,4 +270,53 @@ export async function contextWrappers(id: string, context: { requestId: string }
   const called = orderById(id);
   callContextMethod(called, writer);
   await query(called); // GAP
+}
+
+// Unmodeled references to a helper's statement make it unresolved, like a literal sql statement.
+export async function escapedHelperStatements(id: string) {
+  const assignedProp = orderById(id);
+  const options: { tail?: SQLStatement } = {};
+  options.tail = assignedProp;
+  lockTail(options as { tail: SQLStatement });
+  await query(assignedProp); // GAP
+
+  const memberArg = orderById(id);
+  const held = { statement: memberArg };
+  lockRows(held.statement);
+  await query(memberArg); // GAP
+
+  const memberAppend = orderById(id);
+  const holder = { tail: memberAppend };
+  holder.tail.append(sql` FOR UPDATE`);
+  await query(memberAppend); // GAP
+
+  const wrapped = orderById(id);
+  const built = buildOptions(wrapped);
+  lockTail(built);
+  await query(wrapped); // GAP
+
+  const relayed = orderById(id);
+  const alias = passThrough(relayed);
+  lockRows(alias);
+  await query(relayed); // GAP
+
+  const looped = orderById(id);
+  const other = orderById(id);
+  for (const each of [looped, other]) lockRows(each);
+  await query(looped); // GAP
+
+  const arrayCb = orderById(id);
+  [arrayCb].forEach(lockRows);
+  await query(arrayCb); // GAP
+
+  const constructed = orderById(id);
+  new Locker(constructed).lock();
+  await query(constructed); // GAP
+
+  // A string-returning helper is copied by value, so storing it in an object stays read.
+  const names = orderColumns();
+  const strOptions: { names?: string } = {};
+  strOptions.names = names;
+  log(strOptions);
+  await query("SELECT " + names + " FROM orders FOR UPDATE"); // LOCK
 }

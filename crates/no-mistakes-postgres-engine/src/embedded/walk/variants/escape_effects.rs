@@ -7,7 +7,9 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::Visit;
 
-pub(super) fn arguments<'c, 'a>(call: &'c CallExpression<'a>) -> Vec<&'c Expression<'a>> {
+pub(in crate::embedded::walk) fn arguments<'c, 'a>(
+    call: &'c CallExpression<'a>,
+) -> Vec<&'c Expression<'a>> {
     call.arguments
         .iter()
         .filter_map(|argument| match argument {
@@ -19,7 +21,7 @@ pub(super) fn arguments<'c, 'a>(call: &'c CallExpression<'a>) -> Vec<&'c Express
 
 /// Every value that `pending` hands over, also inside objects, arrays and
 /// choices. A plain assignment comes before the value it assigns.
-pub(super) fn handed_values<'c, 'a>(
+pub(in crate::embedded::walk) fn handed_values<'c, 'a>(
     mut pending: Vec<&'c Expression<'a>>,
 ) -> Vec<&'c Expression<'a>> {
     let mut found = Vec::new();

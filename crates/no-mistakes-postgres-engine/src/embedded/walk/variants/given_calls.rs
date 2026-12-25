@@ -8,8 +8,8 @@ use super::super::{BindingState, ScopeVisitor};
 use super::escape_effects::{arguments, handed_values};
 use super::Recovered;
 use crate::embedded::helpers::{sentinel, GivenCall, GivenStep};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, CallExpression, Expression, VariableDeclarator};
+use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
+use oxc_ast::ast::{CallExpression, Expression};
 
 mod branches;
 mod lowered;
@@ -54,9 +54,7 @@ impl ScopeVisitor<'_> {
         let mut found = Vec::new();
         for value in handed_values(values) {
             for name in self.builder_result_names(value) {
-                if let Some(held) = self.held_statements(&name) {
-                    found.extend(held.iter().cloned());
-                } else if !self.returned_texts(&name).is_empty() {
+                if !self.returned_texts(&name).is_empty() {
                     found.push(name);
                 }
             }
@@ -66,7 +64,7 @@ impl ScopeVisitor<'_> {
 
     /// Every text of `name` that starts with the hole of a helper's statement.
     /// The rules for tracked builders cover any other text.
-    fn returned_texts(&self, name: &str) -> Vec<String> {
+    pub(in crate::embedded::walk) fn returned_texts(&self, name: &str) -> Vec<String> {
         let Some(binding) = self
             .binding(name)
             .filter(|binding| binding.initialized && binding.builder_identity.is_none())
@@ -92,48 +90,35 @@ impl ScopeVisitor<'_> {
 
     pub(in crate::embedded::walk) fn apply_given_calls(&mut self, given: Vec<(String, GivenCall)>) {
         for (name, call) in given {
-            for text in self.returned_texts(&name) {
-                let changed = {
-                    let mut sites = self.imported_sites.borrow_mut();
-                    let (root, mut steps) = sites.split(&text);
-                    steps.push(GivenStep::Call(call.clone()));
-                    sites.after(&root, steps)
-                };
-                // Every name that holds the statement sees the change.
-                for binding in self.scopes.iter_mut().flat_map(|scope| scope.values_mut()) {
-                    change(binding, &text, &changed, call.span.0);
-                }
+            let position = call.span.0;
+            self.apply_given_step(&name, GivenStep::Call(call), position);
+        }
+    }
+
+    pub(in crate::embedded::walk) fn escape_returned_statement(&mut self, name: &str, at: u32) {
+        let texts = self.returned_texts(name);
+        if texts.is_empty() {
+            return;
+        }
+        let line = byte_offset_to_line(self.source, at as usize);
+        let repeated = self.append_crosses_function(name)
+            || texts.iter().any(|text| self.outlives_the_walked_code(text));
+        self.apply_given_step(name, GivenStep::Escaped { at, line, repeated }, at);
+    }
+
+    fn apply_given_step(&mut self, name: &str, step: GivenStep, position: u32) {
+        for text in self.returned_texts(name) {
+            let changed = {
+                let mut sites = self.imported_sites.borrow_mut();
+                let (root, mut steps) = sites.split(&text);
+                steps.push(step.clone());
+                sites.after(&root, steps)
+            };
+            // Every name that holds the statement sees the change.
+            for binding in self.scopes.iter_mut().flat_map(|scope| scope.values_mut()) {
+                change(binding, &text, &changed, position);
             }
         }
-    }
-
-    /// Remembers a variable that starts as an object or array holding a returned
-    /// statement: a call that gets the variable can reach the statement.
-    pub(super) fn note_statement_holder(&mut self, declaration: &VariableDeclarator<'_>) {
-        let (BindingPattern::BindingIdentifier(id), Some(init)) =
-            (&declaration.id, &declaration.init)
-        else {
-            return;
-        };
-        if !matches!(
-            unwrap_ts_wrappers(init),
-            Expression::ObjectExpression(_) | Expression::ArrayExpression(_)
-        ) {
-            return;
-        }
-        let held = self.returned_statements(vec![init]);
-        if let Some(scope) = self
-            .capture_scope(id.name.as_str())
-            .filter(|_| !held.is_empty())
-        {
-            self.statement_holders
-                .insert((scope, id.name.to_string()), held);
-        }
-    }
-
-    fn held_statements(&self, name: &str) -> Option<&Vec<String>> {
-        let scope = self.capture_scope(name)?;
-        self.statement_holders.get(&(scope, name.to_string()))
     }
 }
 

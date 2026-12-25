@@ -7,10 +7,37 @@ mod chain;
 pub(super) use chain::chain;
 
 impl<'a> ScopeVisitor<'a> {
-    /// Remembers a call that is a whole expression statement, whose value is discarded.
+    /// Remembers a call whose return value is discarded as an expression statement.
     pub(super) fn note_statement_call(&mut self, statement: &ExpressionStatement<'a>) {
-        if let Expression::CallExpression(call) = unwrap_ts_wrappers(&statement.expression) {
-            self.statement_calls.insert(call.span.start);
+        self.note_discarded_call(&statement.expression);
+    }
+
+    fn note_discarded_call(&mut self, expression: &Expression<'a>) {
+        match unwrap_ts_wrappers(expression) {
+            Expression::CallExpression(call) => {
+                self.statement_calls.insert(call.span.start);
+            }
+            Expression::AwaitExpression(awaited) => {
+                self.note_discarded_call(&awaited.argument);
+            }
+            Expression::LogicalExpression(logical) => {
+                self.note_discarded_call(&logical.right);
+            }
+            Expression::ConditionalExpression(branch) => {
+                self.note_discarded_call(&branch.consequent);
+                self.note_discarded_call(&branch.alternate);
+            }
+            Expression::SequenceExpression(sequence) => {
+                for element in &sequence.expressions {
+                    self.note_discarded_call(element);
+                }
+            }
+            Expression::UnaryExpression(unary)
+                if unary.operator == oxc_ast::ast::UnaryOperator::Void =>
+            {
+                self.note_discarded_call(&unary.argument);
+            }
+            _ => {}
         }
     }
 
@@ -104,6 +131,7 @@ impl<'a> ScopeVisitor<'a> {
             call,
             &helper_effect.0,
             statement_append.as_ref().map(|(name, _)| name.as_str()),
+            &given,
         );
         super::transaction::note_method_boundary_read(self, call);
         let ended_before = self.transaction_options.helper_ended_transactions.len();

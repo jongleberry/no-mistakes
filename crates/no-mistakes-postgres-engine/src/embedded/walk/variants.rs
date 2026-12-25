@@ -8,7 +8,7 @@ mod conditional;
 pub(in crate::embedded::walk) mod conditions;
 pub(super) mod control;
 mod effects;
-mod escape_effects;
+pub(super) mod escape_effects;
 mod expression;
 mod given_calls;
 mod guarded;

@@ -225,3 +225,19 @@ export async function logWithContextAsync(statement: SQLStatement, context: Cont
 export function callContextMethod(statement: SQLStatement, writer: { flush(text: string): void }) {
   writer.flush(statement.text);
 }
+
+export function buildOptions(statement: SQLStatement) {
+  return { tail: statement };
+}
+
+export function passThrough(statement: SQLStatement) {
+  return statement;
+}
+
+export class Locker {
+  constructor(private readonly statement: SQLStatement) {}
+
+  lock() {
+    this.statement.append(sql` FOR UPDATE`);
+  }
+}

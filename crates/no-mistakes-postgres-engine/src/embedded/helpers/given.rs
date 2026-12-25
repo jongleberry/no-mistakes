@@ -18,6 +18,8 @@ pub struct GivenCall {
     pub span: (u32, u32),
     /// Line of the call in the caller's file.
     pub line: u32,
+    /// Whether the call's return value is used by the caller.
+    pub value_used: bool,
     /// A loop or a callback runs the call any number of times, so the SQL is
     /// only known when it appends nothing.
     pub repeated: bool,
@@ -27,6 +29,12 @@ pub struct GivenCall {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GivenStep {
     Call(GivenCall),
+    /// An unmodeled reference exposed the statement, like a literal `sql`.
+    Escaped {
+        at: u32,
+        line: u32,
+        repeated: bool,
+    },
     /// The two arms of a branch. One that leaves the statement alone is empty.
     Either(Vec<GivenStep>, Vec<GivenStep>),
 }
@@ -36,15 +44,17 @@ impl GivenStep {
     pub(crate) fn repeats(&self) -> bool {
         match self {
             Self::Call(call) => call.repeated,
+            Self::Escaped { repeated, .. } => *repeated,
             Self::Either(left, right) => left.iter().chain(right).any(Self::repeats),
         }
     }
 
-    /// The first call in source order.
-    pub(crate) fn first(&self) -> Option<&GivenCall> {
+    /// The first call or escape location in source order.
+    pub(crate) fn first_location(&self) -> Option<(u32, u32)> {
         match self {
-            Self::Call(call) => Some(call),
-            Self::Either(left, right) => left.iter().chain(right).find_map(Self::first),
+            Self::Call(call) => Some((call.span.0, call.line)),
+            Self::Escaped { at, line, .. } => Some((*at, *line)),
+            Self::Either(left, right) => left.iter().chain(right).find_map(Self::first_location),
         }
     }
 }
@@ -54,6 +64,7 @@ impl fmt::Debug for GivenCall {
         formatter
             .debug_struct("GivenCall")
             .field("span", &self.span)
+            .field("value_used", &self.value_used)
             .field("repeated", &self.repeated)
             .finish_non_exhaustive()
     }

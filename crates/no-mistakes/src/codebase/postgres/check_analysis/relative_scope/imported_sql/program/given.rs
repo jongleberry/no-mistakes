@@ -51,6 +51,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'_, R> {
         for step in steps {
             let suffixes = match step {
                 GivenStep::Call(call) => self.suffixes(profile, options, from, call)?,
+                GivenStep::Escaped { .. } => return None,
                 GivenStep::Either(left, right) => {
                     let mut either = self.after(profile, options, from, left)?;
                     either.extend(self.after(profile, options, from, right)?);
@@ -84,6 +85,14 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'_, R> {
         let suffixes: Vec<_> = outcomes
             .into_iter()
             .map(|outcome| {
+                if call.value_used
+                    && matches!(
+                        outcome.ret,
+                        Ret::Held(_) | Ret::Param(_) | Ret::TextObj(_, Some(_))
+                    )
+                {
+                    return None;
+                }
                 let mut suffixes = outcome.suffixes.into_iter();
                 suffixes.next().and_then(|(_, suffix)| suffix)
             })

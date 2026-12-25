@@ -125,8 +125,6 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) imported_value_origins: HashMap<String, (String, String)>,
     pub(crate) member_query_proof: MemberQueryProof,
     pub(super) builder_aliases: FxHashMap<String, Vec<String>>,
-    /// Objects and arrays that hold a statement a helper returned.
-    pub(super) statement_holders: FxHashMap<(u32, String), Vec<String>>,
     pub(super) argument_effects: Vec<super::executor_arguments::ArgumentEffect>,
     pub(super) argument_frames: usize,
     pub(super) builder_reference_exemptions: Vec<u32>,

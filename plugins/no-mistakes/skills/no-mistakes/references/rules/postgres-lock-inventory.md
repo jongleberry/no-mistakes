@@ -228,17 +228,25 @@ object, destructured, whole-entry, and defaulted context parameters, across
 all helper shapes including destructured-parameter helpers with branches), and
 statement parameters typed as `SQLStatement | string`
 or `{ text: string }` — or that passes only those plain values to a function or
-logger of its module (`logger.debug(statement.text.trim())`). Any other call
-may append to the statement, so PostgreSQL rules that report unresolved SQL
-report the query, also when it takes no lock. This includes a function from a
-package receiving the statement itself, a method such as
+logger of its module (`logger.debug(statement.text.trim())`). Like a literal
+`sql` statement, any other call or unmodeled reference to a helper's statement —
+including storing the statement in an object or array, assigning it to a
+property, reading a property other than `.text`, iterating over it in a loop or
+array callback, passing it to `new`, or capturing the return value of a helper
+that received it — leaves the query unresolved, so PostgreSQL rules that report
+unresolved SQL report the query, also when it takes no lock. This also includes
+a function from a package receiving the statement itself, a method such as
 `logger.info({ statement })`, `statement.strings`, an object with a property or
 a spread that holds a builder, parameter defaults that reference a builder
 (such as `copy = statement`), mutating module-level state (such as `queries += 1`), calling a
 parameter or a method on a non-scalar parameter (`writer.flush(statement.text)`),
 a `try` block with `throw`, a `JSON.stringify` replacer callback, a
 mutating or builder-returning callback, and a call that appends in a callback or
-in a loop that starts after the statement was made.
+in a loop that starts after the statement was made. Note that
+`postgres-explain-write-rollback`, `postgres-json-relation-ids`, and any rule
+with `unanalyzableSql: ignore` drop findings for queries that become unresolved.
+Helpers that return a string, direct aliases, `.append(...)`, `.text` reads,
+SQL template holes, and executors remain read.
 Make the call beside the query and pass it `statement.text`, or make it after the
 query. A helper itself is only read past such a call when the call gets plain
 values, as in `log(id)`. A statement that is written beside the query itself

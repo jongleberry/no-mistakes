@@ -57,11 +57,6 @@ impl ScopeVisitor<'_> {
             let itself = || Expr::Ident(statement.to_string());
             if self.returned_texts(&name) == texts {
                 body.push(Stmt::Let(name.clone(), itself()));
-            } else if self
-                .held_statements(&name)
-                .is_some_and(|held| held.iter().any(|held| self.returned_texts(held) == texts))
-            {
-                body.push(Stmt::Let(name.clone(), Expr::Array(vec![itself()])));
             } else if let Some(value) = self.given_value(&name, call.span.start) {
                 params.push(param(&name, false));
                 args.push(value);
@@ -70,7 +65,9 @@ impl ScopeVisitor<'_> {
         }
         let rebound =
             |name: &str| self.functions.is_tag_shadowed(name) || self.shadowed_locally(name);
-        body.push(lower_call(
+        let value_used = !self.statement_calls.contains(&call.span.start);
+        let line = byte_offset_to_line(self.source, call.span.start as usize);
+        let lowered = lower_call(
             call,
             &Ctx {
                 source: self.source,
@@ -79,12 +76,24 @@ impl ScopeVisitor<'_> {
                 rebound: &rebound,
                 throws: &Default::default(),
             },
-        ));
+        );
+        let lowered = match lowered {
+            Stmt::Expr(expr) if value_used && !matches!(expr, Expr::Pure(_)) => Stmt::Return(
+                Some(expr),
+                crate::embedded::helpers::program::Mark {
+                    line,
+                    origin: call.span.start,
+                },
+            ),
+            other => other,
+        };
+        body.push(lowered);
         GivenCall {
             program: std::sync::Arc::new(Program::new(params, body)),
             args,
             span: (call.span.start, call.span.end),
-            line: byte_offset_to_line(self.source, call.span.start as usize),
+            line,
+            value_used,
             repeated: self.append_crosses_function(statement)
                 || texts.iter().any(|text| self.outlives_the_walked_code(text)),
         }
@@ -93,7 +102,7 @@ impl ScopeVisitor<'_> {
     /// Whether the statement of `text` was made before the innermost loop or
     /// function that is walked now, which may run any number of times. A second
     /// name for the statement can be declared inside of it.
-    fn outlives_the_walked_code(&self, text: &str) -> bool {
+    pub(super) fn outlives_the_walked_code(&self, text: &str) -> bool {
         let sites = self.imported_sites.borrow();
         let (root, _) = sites.split(text);
         let before_loop = self.innermost_loop.is_some_and(|start| {
@@ -123,7 +132,8 @@ impl ScopeVisitor<'_> {
         {
             return None;
         }
-        (self.returned_texts(name).is_empty() && self.held_statements(name).is_none())
+        self.returned_texts(name)
+            .is_empty()
             .then_some(SiteArg::Plain)
     }
 }

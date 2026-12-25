@@ -9,6 +9,7 @@ impl ScopeVisitor<'_> {
         call: &CallExpression<'_>,
         escaped: &[(String, Option<std::num::NonZeroU32>)],
         modeled_builder: Option<&str>,
+        given: &[(String, crate::embedded::helpers::GivenCall)],
     ) -> usize {
         let start = self.builder_reference_exemptions.len();
         self.allow_copied_factory_arguments(call);
@@ -66,6 +67,22 @@ impl ScopeVisitor<'_> {
                         || escaped.iter().any(|effect| effect.0 == *name)
                 }) {
                     self.allow_builder_value(argument);
+                }
+            }
+        }
+        if !given.is_empty() {
+            for value in super::super::variants::escape_effects::handed_values(
+                super::super::variants::escape_effects::arguments(call),
+            ) {
+                if let Expression::Identifier(id) = unwrap_ts_wrappers(value) {
+                    let texts = self.returned_texts(id.name.as_str());
+                    if !texts.is_empty()
+                        && given
+                            .iter()
+                            .any(|(name, _)| self.returned_texts(name) == texts)
+                    {
+                        self.builder_reference_exemptions.push(id.span.start);
+                    }
                 }
             }
         }

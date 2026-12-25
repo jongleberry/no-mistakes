@@ -45,8 +45,7 @@ impl Sites {
     /// The opposite of [`Self::split`]. The text recorded for an earlier executor
     /// keeps its own site, which does not have the later steps.
     pub(crate) fn after(&mut self, root: &str, steps: Vec<GivenStep>) -> String {
-        let first = steps.iter().find_map(GivenStep::first);
-        let Some((at, line)) = first.map(|call| (call.span.0, call.line)) else {
+        let Some((at, line)) = steps.iter().find_map(GivenStep::first_location) else {
             return root.to_string();
         };
         let Some((_, index)) = sentinel::find_all(root).into_iter().next() else {

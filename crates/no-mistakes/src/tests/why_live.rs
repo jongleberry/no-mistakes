@@ -43,10 +43,14 @@ fn run_live_analysis(
         Ok((plan, prepared))
     })?;
     // An unknown changed file says nothing against the paths of the other files.
+    // An unread page only adds tests, and the path that it adds starts at the page.
     let diagnostics: Vec<_> = plan
         .warnings
         .iter()
-        .filter(|warning| !warning.is_unknown_changed_file())
+        .filter(|warning| {
+            !warning.is_unknown_changed_file()
+                && warning.r#type != super::unread_markdown::WARNING_TYPE
+        })
         .collect();
     if args.framework.is_some() && (!diagnostics.is_empty() || !plan.incomplete.is_empty()) {
         anyhow::bail!(

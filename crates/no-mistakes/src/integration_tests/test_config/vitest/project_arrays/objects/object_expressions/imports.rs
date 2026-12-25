@@ -2,6 +2,7 @@ use super::super::super::{
     import_bindings, root_spreads, top_level_function_bodies, ImportBinding,
 };
 use super::super::exports::{exported_star_options, ProjectBinding};
+use super::super::pattern_arrays::sources::add_export_holders;
 use super::super::{project_options, Ctx, Options};
 use crate::integration_tests::test_config::shared_project_arrays::static_initializer::source::object_expr_has_getter;
 use oxc_ast::ast::{Program, Statement};
@@ -67,11 +68,11 @@ fn exported_options(
         root_spreads::named_export_object(program, exported, &bindings)
     };
     let Some(object) = object else {
-        if let Some(import) = root_spreads::sourced_reexport(program, exported) {
-            return imported_binding(&import, path, parent, from_spread);
-        }
-        if let Some(import) = root_spreads::imported_reexport(program, exported) {
-            return imported_binding(&import, path, parent, from_spread);
+        if let Some(import) = root_spreads::sourced_reexport(program, exported)
+            .or_else(|| root_spreads::imported_reexport(program, exported))
+        {
+            let binding = imported_binding(&import, path, parent, from_spread)?;
+            return Ok(binding.map(|binding| binding.passed_on(program, &import, path)));
         }
         return exported_star_options(program, exported, path, parent, from_spread);
     };
@@ -95,6 +96,7 @@ fn exported_options(
     };
     let mut options = project_options(object, &mut ctx)?;
     options.incomplete_projects |= from_spread && object_expr_has_getter(object, &ctx.bindings);
+    add_export_holders(&mut options, object, None, &ctx);
     Ok(Some(ProjectBinding {
         origin: Some((path.to_path_buf(), local_binding(program, exported))),
         options,

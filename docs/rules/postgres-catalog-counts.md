@@ -16,14 +16,23 @@ use the file and line of the SQL declaration for reporting and exclusions.
 
 Editing a file moves the statements below the edit. A finding is only useful
 when it leads to the statement that changed, so SQL statements are compared file
-by file, and a file whose count did not change is not named. The baseline holds
-positions, not SQL text, so a statement is certain to be new only in a file that
-had none before. In any other file whose count rose, the message lists the
-positions that the baseline lacks and says that the new statement can be at
-another line. Three cases follow from this:
+by file, and a file whose count did not change is not named.
 
-- A statement inserted directly above another one of the same shape often takes
-  its position. It is then not listed; the old one, at its new position, is.
+New findings append a 12-hex-character hash of each statement's normalized text
+to its key (`path:line#ordinal@<short-hash>`). With hashed keys, statements within a
+file are matched by `(position, hash)` first and then by `hash` counting duplicates separately,
+so a statement that only moved is not listed and appended, inserted, shifted,
+and duplicate statements are each named and pointed at on their own line.
+Baselines may mix keys with and without a hash.
+
+A file falls back to the position-only behavior whenever a baseline entry in
+that file lacks a hash or no longer matches a current statement (for example,
+after an earlier edit that kept the file's count equal): a statement is certain
+to be new only in a file that had none before (`added objects`), and in any
+other file whose count rose the message lists the positions that the baseline
+lacks and notes that the new statement can be at another line. Two consequences
+apply whenever a file cannot be matched by hash or moves across files:
+
 - When one statement goes and another comes in the same file, its count stays
   equal, so the new one is not named, also when another file's count rises.
 - A statement moved to another file is listed as new there.

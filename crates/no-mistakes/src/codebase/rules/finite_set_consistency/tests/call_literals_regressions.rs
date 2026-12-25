@@ -59,7 +59,8 @@ fn call_first_string_arguments_reject_incomplete_prepared_facts() {
     let root = call_literal_fixture_root("valid");
     let files = vec![root.join("schedules.mts"), root.join("registry.mts")];
     let sources = crate::codebase::rules::source_store_for_files(&files);
-    // This intentionally supplies a fact entry without call-site coverage.
+    // This intentionally supplies a fact entry without call-site coverage, and
+    // no facts for the registry.
     // An empty call_sites vector is not evidence that the configured target is
     // absent when the shared fact plan is sparse.
     let facts = crate::codebase::check_facts::collect_check_facts(
@@ -76,8 +77,11 @@ fn call_first_string_arguments_reject_incomplete_prepared_facts() {
     )
     .unwrap();
 
-    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings.len(), 2, "{findings:?}");
     assert!(findings[0]
+        .message
+        .contains("missing prepared TypeScript facts"));
+    assert!(findings[1]
         .message
         .contains("prepared TypeScript facts that do not cover call-site facts"));
 }

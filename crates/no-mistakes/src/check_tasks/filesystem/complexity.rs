@@ -108,8 +108,7 @@ pub(super) fn run(
         defer_suppression,
     )?;
     output.append(rest);
-    output.findings.sort();
-    output.findings.dedup();
+    no_mistakes::codebase::rules::analysis_policy::dedup_findings(&mut output.findings);
     output.advisories.sort();
     output.advisories.dedup();
     Ok(output)

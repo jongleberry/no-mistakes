@@ -1,0 +1,8 @@
+{
+  "name": "@acme/cli",
+  "private": true,
+  "dependencies": {
+    "@acme/ui": "catalog:",
+    "@acme/kit": "catalog:"
+  }
+}

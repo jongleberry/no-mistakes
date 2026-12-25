@@ -6,13 +6,12 @@
 
 use super::super::ScopeVisitor;
 use super::body::{BodyWalker, ModuleContext, ScopeBinding, TrackedBinding};
-use super::{
-    ExecutorOrigin, InventoryEffect, InventoryHelper, InventoryHelperInvocation, InventoryHelpers,
-};
-use crate::embedded::EmbeddedSqlCall;
+use super::opened_calls::option_call;
+use super::{ExecutorOrigin, InventoryEffect, InventoryHelper, InventoryHelpers};
 use crate::fx::{FxHashMap, FxHashSet};
-use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
-use oxc_ast::ast::{BindingPattern, Program, StaticMemberExpression};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{BindingPattern, Expression, Program, StaticMemberExpression};
+use oxc_span::Span;
 
 /// Transaction controls, which run no statement of the caller's.
 const CONTROLS: [&str; 3] = ["commit", "rollback", "release"];
@@ -39,11 +38,20 @@ impl ScopeVisitor<'_> {
             .collect();
         // Only `UnreadUse` effects depend on dropped results, and none is a gap.
         let unused_results = FxHashSet::default();
+        let derived = super::opened_derived::derived_names(program, &opened);
+        // The same tables as a helper summary, so what is quiet there is quiet here.
+        let openers = super::library_statements::openers(program, self.executor_options);
         let ctx = ModuleContext {
+            openers: &openers,
+            library_statements: &self.inventory_helpers.library_statements,
+            value_uses: &self.inventory_helpers.value_uses,
             executor_bindings: self.bindings,
             imported_namespaces: &self.constant_namespaces,
             library: &self.inventory_helpers.library,
             opened: &opened,
+            module_objects: &self.inventory_helpers.module_objects,
+            object_changes: &self.inventory_helpers.object_changes,
+            derived: &derived,
             unused_results: &unused_results,
             sql_names: &self.inventory_helpers.sql_names,
         };
@@ -55,55 +63,32 @@ impl ScopeVisitor<'_> {
             scopes: vec![FxHashMap::default()],
             own_scope_index: 0,
             rest_name: None,
+            nested_fn_depth: 0,
         };
         walker.walk_statements(&program.body);
         let effects = walker.helper.effects;
-        // Spans that already have a call or a helper invocation to report from.
-        let mut recorded: FxHashSet<(u32, u32)> = self
-            .inventory_helper_invocations
+        self.leave_slots(&scratch.left_slots);
+        let listed: FxHashSet<(u32, u32)> = self
+            .call_spans
             .iter()
-            .map(|invocation| invocation.span)
-            .chain(self.call_spans.iter().copied())
-            .chain(self.pending_spans.values().copied())
+            .chain(self.pending_spans.values())
+            .copied()
             .collect();
+        // Spans that already have a call or a helper invocation to report from.
+        let mut recorded = listed.clone();
+        recorded.extend(self.inventory_helper_invocations.iter().map(|i| i.span));
         for effect in effects {
-            let Some(span) = gap_span(&effect) else {
-                continue;
-            };
-            if recorded.insert(span) {
-                self.push_opened_gap(span);
+            if let Some((span, gap, callee, slot)) = option_call(&effect) {
+                if !listed.contains(&span) && !self.records_slot(span, slot, gap) {
+                    recorded.insert(span);
+                    self.push_opened(span, gap, callee.clone(), Some(slot.clone()));
+                }
+            } else if let Some(span) = gap_span(&effect) {
+                if recorded.insert(span) {
+                    self.push_opened(span, None, None, None);
+                }
             }
         }
-    }
-
-    // An invocation with no callee and no slot resolves to a gap at its span.
-    fn push_opened_gap(&mut self, span: (u32, u32)) {
-        let owner = self
-            .scoped
-            .transactions
-            .values()
-            .flatten()
-            .filter(|scope| scope.start <= span.0 && span.0 < scope.end)
-            .map(|scope| scope.start)
-            .max();
-        let relative_owners = self
-            .provisional
-            .iter()
-            .find(|pending| Some(pending.start) == owner)
-            .map_or_else(Vec::new, |pending| pending.owners.clone());
-        self.inventory_helper_invocations
-            .push(InventoryHelperInvocation {
-                callee: None,
-                slot: None,
-                relative_owners,
-                call: EmbeddedSqlCall {
-                    transaction_id: owner,
-                    line: byte_offset_to_line(self.source, span.0 as usize),
-                    ..Default::default()
-                },
-                span,
-                sql: Default::default(),
-            });
     }
 }
 
@@ -111,7 +96,8 @@ impl ScopeVisitor<'_> {
 // and `client` members may not be. Other properties, such as `tx.id`, are data.
 fn gap_span(effect: &InventoryEffect) -> Option<(u32, u32)> {
     match effect {
-        InventoryEffect::Unresolved { origin, call_span } => {
+        InventoryEffect::Unresolved { origin, call_span }
+        | InventoryEffect::MemberRead { origin, call_span } => {
             property(origin).is_none_or(runs_sql).then_some(*call_span)
         }
         InventoryEffect::ForwardCall {
@@ -126,7 +112,7 @@ fn gap_span(effect: &InventoryEffect) -> Option<(u32, u32)> {
 }
 
 /// The property of the transaction that `origin` reads, `None` for the whole.
-fn property(origin: &ExecutorOrigin) -> Option<&str> {
+pub(super) fn property(origin: &ExecutorOrigin) -> Option<&str> {
     match origin {
         ExecutorOrigin::ParamProp(_, property)
         | ExecutorOrigin::ParamUnmodeled(_, Some(property)) => Some(property),
@@ -138,7 +124,7 @@ fn runs_sql(property: &str) -> bool {
     matches!(property, "query" | "client")
 }
 
-impl BodyWalker<'_, '_> {
+impl<'a> BodyWalker<'a, '_> {
     /// Track `pattern` when it declares a transaction opened in this file.
     pub(super) fn bind_opened(&mut self, pattern: &BindingPattern<'_>) -> bool {
         let BindingPattern::BindingIdentifier(id) = pattern else {
@@ -152,6 +138,7 @@ impl BodyWalker<'_, '_> {
             ScopeBinding::Tracked(TrackedBinding {
                 origin: ExecutorOrigin::Param(0),
                 callable_only: false,
+                gap: None,
             }),
         );
         true
@@ -166,15 +153,37 @@ impl BodyWalker<'_, '_> {
         if self.ctx.opened.is_empty() {
             return None;
         }
-        let oxc_ast::ast::Expression::Identifier(object) = &member.object else {
+        let Expression::Identifier(object) = &member.object else {
             return None;
         };
-        let Some(ScopeBinding::Options(fields)) = self.lookup_binding(object.name.as_str()) else {
+        let Some(ScopeBinding::Options(built)) = self.lookup_binding(object.name.as_str()) else {
             return None;
         };
-        fields
+        built
+            .fields
             .iter()
             .find(|(key, _)| key == member.property.name.as_str())
-            .map(|(_, binding)| binding.clone())
+            .and_then(|(_, held)| held.executor().cloned())
+    }
+    /// SQL that `callee` runs itself. No rule reads SQL run through a field of a
+    /// local object, `options.query(sql)`, so that is a gap.
+    pub(super) fn record_direct(
+        &mut self,
+        callee: &Expression<'a>,
+        held: TrackedBinding,
+        span: Span,
+    ) {
+        let mut root = unwrap_ts_wrappers(callee);
+        while let Expression::StaticMemberExpression(member) = root {
+            root = unwrap_ts_wrappers(&member.object);
+        }
+        if self.known_fields(root).is_some() {
+            self.mark_unresolved(held, span);
+        } else {
+            self.helper.effects.push(InventoryEffect::DirectSql {
+                origin: held.origin,
+                call_span: (span.start, span.end),
+            });
+        }
     }
 }

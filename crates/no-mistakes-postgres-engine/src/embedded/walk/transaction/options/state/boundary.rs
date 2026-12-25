@@ -25,6 +25,55 @@ pub(in crate::embedded::walk::transaction) fn end_alias(
     Some(identity)
 }
 
+pub(super) fn note_inventory_object(
+    visitor: &mut ScopeVisitor<'_>,
+    identity: std::num::NonZeroU32,
+    object: &oxc_ast::ast::ObjectExpression<'_>,
+) {
+    use oxc_ast::ast::ObjectPropertyKind;
+    let mut entries: Vec<(super::Captured, String)> = Vec::new();
+    for prop in &object.properties {
+        match prop {
+            ObjectPropertyKind::SpreadProperty(_) => return,
+            ObjectPropertyKind::ObjectProperty(prop) => {
+                let Some(key) = prop
+                    .key
+                    .static_name()
+                    .filter(|_| !prop.key.is_computed())
+                    .and_then(|name| name.as_str().map(str::to_owned))
+                else {
+                    entries.clear();
+                    continue;
+                };
+                entries.retain(|(_, existing)| existing != &key);
+                if let Some(captured) = super::value_receiver(visitor, &prop.value)
+                    .and_then(|value| super::captured(visitor, value))
+                {
+                    entries.push((captured.0, key));
+                }
+            }
+            ObjectPropertyKind::MethodProperty(method) => {
+                let Some(key) = method
+                    .key
+                    .static_name()
+                    .filter(|_| !method.key.is_computed())
+                    .and_then(|name| name.as_str().map(str::to_owned))
+                else {
+                    entries.clear();
+                    continue;
+                };
+                entries.retain(|(_, existing)| existing != &key);
+            }
+        }
+    }
+    if !entries.is_empty() {
+        visitor
+            .transaction_options
+            .inventory_objects
+            .insert(identity, entries);
+    }
+}
+
 pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>) {
     escape::mutate(visitor, expression);
 }

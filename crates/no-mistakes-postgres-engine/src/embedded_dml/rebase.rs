@@ -41,6 +41,7 @@ pub fn rebase_embedded_lines(
                     .map(|identity| (site.clone(), identity)),
             );
             position.source_line = source_line(position.sql_line, position.sql_column);
+            position.inserted_row = call.inserted_row(position.sql_line, position.sql_column);
             position.source_offset = (variant
                 || matches!(
                     site,

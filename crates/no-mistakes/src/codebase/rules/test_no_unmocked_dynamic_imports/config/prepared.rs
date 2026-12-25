@@ -7,10 +7,15 @@ use std::path::{Path, PathBuf};
 pub(in super::super) struct PreparedConfig {
     test_filter: TestFilter,
     setup_data: Vec<ConfigSetupData>,
+    unreadable_matchers: Vec<crate::codebase::rules::RuleFinding>,
     unresolved_vitest: BTreeMap<PathBuf, u32>,
 }
 
 impl PreparedConfig {
+    pub(in super::super) fn unreadable_matchers(&self) -> &[crate::codebase::rules::RuleFinding] {
+        &self.unreadable_matchers
+    }
+
     pub(in super::super) fn test_filter(&self) -> &TestFilter {
         &self.test_filter
     }
@@ -69,11 +74,13 @@ pub(super) fn prepare_inner(
         &visible_files,
     )?);
     setup_data.extend(targets.playwright_setup_data()?);
+    // A test that a config only can own is not judged, so its patterns add none.
     let adds_candidates = |data: &&ConfigSetupData| {
-        data.workspace
-            || data.explicit_project
-            || data.runner == super::discovery::Runner::Vitest
-            || data.runner == super::discovery::Runner::Playwright
+        !data.unproven
+            && (data.workspace
+                || data.explicit_project
+                || data.runner == super::discovery::Runner::Vitest
+                || data.runner == super::discovery::Runner::Playwright)
     };
     let candidates = setup_data
         .iter()
@@ -82,9 +89,17 @@ pub(super) fn prepare_inner(
         .collect();
     let test_filter =
         super::filter::rule_filter(root, &config_files, Some(sources), &targets, candidates)?;
+    let unreadable_matchers = super::unreadable_matchers::findings(
+        root,
+        config,
+        &config_files,
+        &visible_files,
+        sources,
+    )?;
     Ok(PreparedConfig {
         test_filter,
         setup_data,
+        unreadable_matchers,
         unresolved_vitest,
     })
 }

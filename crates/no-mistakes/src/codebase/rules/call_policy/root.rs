@@ -4,6 +4,8 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::validate_options::{invalid, option};
 use serde::Deserialize;
 
+mod fields;
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct FunctionSelector {
@@ -12,7 +14,7 @@ pub(crate) struct FunctionSelector {
 }
 
 #[derive(Debug, Deserialize)]
-#[serde(untagged)]
+#[serde(try_from = "fields::RootFields")]
 pub(crate) enum Root {
     File(FileRoot),
     Module(ModuleRoot),
@@ -23,8 +25,7 @@ pub(crate) enum Root {
     Callback(CallbackRoot),
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[derive(Debug)]
 pub(crate) struct CallbackRoot {
     pub(crate) files: StringOrList,
     pub(crate) callback_of: CallbackSelector,
@@ -37,48 +38,43 @@ pub(crate) struct CallbackSelector {
     pub(crate) argument: usize,
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug)]
 pub(crate) struct FileRoot {
     pub(crate) file: String,
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug)]
 pub(crate) struct ModuleRoot {
     pub(crate) module: String,
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug)]
 pub(crate) struct FunctionRoot {
     pub(crate) function: FunctionSelector,
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug)]
 pub(crate) struct CatalogRoot {
     pub(crate) vitest: CatalogSelector,
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug)]
 pub(crate) struct PlaywrightRoot {
     pub(crate) playwright: CatalogSelector,
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug)]
 pub(crate) struct GlobRoot {
     pub(crate) glob: StringOrList,
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(untagged)]
+#[derive(Debug)]
 pub(crate) enum CatalogSelector {
     All(bool),
     Projects(Vec<String>),
 }
+
+no_mistakes_rule_kernel::option_shapes!(CatalogSelector, "true or a list of project names", boolean => All, list => Projects);
 
 pub(crate) fn catalog_names(selector: &CatalogSelector) -> Vec<String> {
     match selector {

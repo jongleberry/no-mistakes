@@ -27,6 +27,14 @@ impl ScopeVisitor<'_> {
                 saw_spread = true;
                 continue;
             };
+            let span = expression.span();
+            if self
+                .inventory_helpers
+                .value_uses
+                .contains(&(span.start, span.end))
+            {
+                continue;
+            }
             if let Some(fact) = self.transaction_argument_fact(call, expression, callee_name, index)
             {
                 let slot =
@@ -35,13 +43,14 @@ impl ScopeVisitor<'_> {
                 continue;
             }
             if let Expression::Identifier(id) = unwrap_ts_wrappers(expression) {
-                if let Some((mut fact, prop)) =
-                    super::super::transaction::options::option_var(self, id)
-                {
-                    self.finish_inventory_fact(call, callee_name, &mut fact);
-                    let slot = (!saw_spread && !call.optional)
-                        .then_some(ExecutorSlot::OptionProperty(index, prop));
-                    self.push_inventory_invocation(call, callee.clone(), slot, fact);
+                let vars = super::super::transaction::options::option_vars(self, id);
+                if !vars.is_empty() {
+                    for (mut fact, prop) in vars {
+                        self.finish_inventory_fact(call, callee_name, &mut fact);
+                        let slot = (!saw_spread && !call.optional)
+                            .then_some(ExecutorSlot::OptionProperty(index, prop));
+                        self.push_inventory_invocation(call, callee.clone(), slot, fact);
+                    }
                     continue;
                 }
             }
@@ -143,52 +152,8 @@ impl ScopeVisitor<'_> {
                 relative_owners,
                 call: fact,
                 span: (call.span.start, call.span.end),
+                gap: None,
                 sql: self.passed_sql(call),
             });
-    }
-
-    fn resolve_inventory_callee(&self, callee: &Expression<'_>) -> Option<HelperCallee> {
-        match unwrap_ts_wrappers(callee) {
-            Expression::Identifier(id) => {
-                let name = id.name.as_str();
-                if let Some((scope_index, binding)) = self
-                    .scopes
-                    .iter()
-                    .enumerate()
-                    .rev()
-                    .find_map(|(index, scope)| scope.get(name).map(|binding| (index, binding)))
-                {
-                    let scoped_start = self
-                        .inventory_fn_starts
-                        .get(&(scope_index, name.to_owned()))
-                        .copied()
-                        .or_else(|| binding.value_identity.map(|id| id.get() - 1));
-                    if let Some(start) = scoped_start {
-                        if self.inventory_helpers.scoped.contains_key(&start) {
-                            return Some(HelperCallee::LocalFn(start));
-                        }
-                    }
-                    if scope_index != 0 {
-                        return None;
-                    }
-                }
-                Some(HelperCallee::Name(name.to_owned()))
-            }
-            Expression::StaticMemberExpression(member) if !member.optional => {
-                let Expression::Identifier(ns) = unwrap_ts_wrappers(&member.object) else {
-                    return None;
-                };
-                if self.binding(ns.name.as_str()).is_some()
-                    || !self.constant_namespaces.contains(ns.name.as_str())
-                {
-                    return None;
-                }
-                Some(HelperCallee::Member(
-                    ns.name.to_string(),
-                    member.property.name.to_string(),
-                ))
-            }
-            _ => None,
-        }
     }
 }

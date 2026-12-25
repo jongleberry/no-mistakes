@@ -309,10 +309,7 @@ fn global_check_reports_incomplete_for_enabled_react_parse_failure() {
                         .ends_with("app/components/Broken.tsx")
                 })
                 && failure["message"].as_str().is_some_and(|message| {
-                    message.starts_with("failed to parse ")
-                        && message
-                            .replace('\\', "/")
-                            .contains("app/components/Broken.tsx:")
+                    message.contains(": syntax error: ") && !message.contains("Broken.tsx")
                 })
         }));
 }

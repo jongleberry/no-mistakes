@@ -39,6 +39,8 @@ pub(crate) mod storybook_mdx;
 pub(crate) mod structured_value;
 pub mod swift;
 pub mod symbols;
+#[doc(hidden)]
+pub mod syntax_errors;
 pub mod terraform;
 pub mod test_discovery;
 pub mod test_filter;

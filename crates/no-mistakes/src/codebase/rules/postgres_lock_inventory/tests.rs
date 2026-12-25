@@ -331,8 +331,8 @@ fn baseline_unanalyzed_ratchets_counts_and_default_mode_prunes_stale_entries() {
     assert_eq!(default_clean.unanalyzed_removed.len(), 1);
     let stale_findings = findings::report_findings(default_clean);
     assert_eq!(stale_findings.len(), 1);
-    assert_eq!(stale_findings[0].target.as_deref(), Some("stale-baseline"));
-    assert!(stale_findings[0].message.contains("2 fewer unanalyzed"));
+    assert_eq!(stale_findings[0].1.target.as_deref(), Some("stale-baseline"));
+    assert!(stale_findings[0].1.message.contains("2 fewer unanalyzed"));
 }
 
 #[test]
@@ -379,5 +379,119 @@ fn routine_reasons_stay_local_and_configured_helpers_keep_a_gap() {
                 .contains("stored routine body could not be resolved"))
             .count(),
         1
+    );
+}
+
+// Regression coverage for #8945: SQL picking between constant texts through
+// helper calls resolves into one form per combination, a lock present in only
+// one form is still found, and a statement whose forms exceed the analysis
+// bound stays unresolved with a gap reason naming the limit.
+#[test]
+fn constant_text_choices_resolve_through_helper_calls() {
+    let report = report(
+        "constant-choices",
+        &["queries.ts", "cross.ts", "filters.ts"],
+    );
+    assert!(
+        report
+            .unanalyzed
+            .iter()
+            .all(|site| site.line != 41 && site.line != 49 && site.line != 57),
+        "the issue's literal-option shapes resolve: {:?}",
+        report.unanalyzed
+    );
+    for line in [41, 49, 57, 80, 88, 135, 152] {
+        assert!(
+            report
+                .sites
+                .iter()
+                .any(|site| site.line == line && site.category == "for-update"),
+            "for-update site at line {line}: {:?}",
+            report.sites
+        );
+    }
+    // The literal option at the call site picks one arm: fewer forms than the
+    // opaque parameter, which keeps every combination.
+    let opaque = report.sites.iter().filter(|site| site.line == 49).count();
+    assert_eq!(opaque, 4, "four forms of the undecidable option");
+    // `FOR SHARE` exists in only one arm of the conditional tail; the lock
+    // must be found even though the other arm has none.
+    assert!(
+        report
+            .sites
+            .iter()
+            .any(|site| site.line == 120 && site.category == "for-share"),
+        "lock in only one form: {:?}",
+        report.sites
+    );
+    // The same shapes resolve when the helpers live in another module; the
+    // lock position is the line of the `FOR UPDATE` text in the template.
+    for line in [9, 17, 25] {
+        assert!(
+            report.sites.iter().any(|site| site.file == "cross.ts"
+                && site.line == line
+                && site.category == "for-update"),
+            "cross-module for-update at line {line}: {:?}",
+            report.sites
+        );
+    }
+}
+
+#[test]
+fn constant_text_choices_over_bound_names_the_limit() {
+    let report = report("constant-choices", &["queries.ts"]);
+    // Five independent boolean-ish options multiply into 32 forms, over the
+    // bound; four options stay at the bound and still resolve (line 152).
+    // Line 115 multiplies inline at the call; line 158 composes the same 32
+    // forms in a variable first — the limit must be named for both, because
+    // the variable's declaration remembers the hit.
+    for line in [115, 158] {
+        let over: Vec<_> = report
+            .unanalyzed
+            .iter()
+            .filter(|site| site.line == line)
+            .collect();
+        assert_eq!(
+            over.len(),
+            1,
+            "the over-bound statement at line {line} stays unresolved: {:?}",
+            report.unanalyzed
+        );
+        assert_eq!(
+            over[0].reason, "executor SQL alternatives exceed the analysis limit",
+            "the gap at line {line} names the limit so it can be told apart from dynamic SQL"
+        );
+    }
+    // Four options in a variable resolve; `FOR UPDATE` is reported at its template line.
+    assert!(
+        report
+            .sites
+            .iter()
+            .any(|site| site.line == 162 && site.category == "for-update"),
+        "the at-bound variable form resolves: {:?}",
+        report.unanalyzed
+    );
+    // Only the over-bound lines and the dynamic call stay unresolved.
+    assert_eq!(
+        report.unanalyzed.len(),
+        3,
+        "every other shape resolves: {:?}",
+        report.unanalyzed
+    );
+    // `runAnything` composes no alternatives, so it keeps the generic reason.
+    let dynamic: Vec<_> = report
+        .unanalyzed
+        .iter()
+        .filter(|site| site.line == 167)
+        .collect();
+    assert_eq!(
+        dynamic.len(),
+        1,
+        "the dynamic call beside the over-limit statement is reported: {:?}",
+        report.unanalyzed
+    );
+    assert_eq!(
+        dynamic[0].reason, "executor SQL could not be resolved",
+        "unrelated dynamic SQL keeps the generic reason"
     );
 }

@@ -255,6 +255,9 @@ export interface TestPlanWarning {
    * `unreadable-launch-folder` means a changed file could be the one a process
    * launch names under a folder that cannot be read. The plan selects the tests
    * behind that launch by a guessed link, with `unreadable-launch` in `via`.
+   * `unreadable-markdown` names a Markdown page whose links are unknown. The
+   * tests that depend on the page are selected, because it could link to a
+   * changed file.
    * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
    * `unknown-changed-file` names a changed file that is neither on disk nor
    * known to Git: an earlier commit deleted it, or the path is misspelled.

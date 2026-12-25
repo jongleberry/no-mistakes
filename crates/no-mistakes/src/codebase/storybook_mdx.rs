@@ -17,12 +17,11 @@ pub(crate) fn extract_mdx_source(source: &str) -> StorybookFileFacts {
             }
             continue;
         }
-        if trimmed.starts_with("```") {
-            active_code_fence = Some("```");
-            continue;
-        }
-        if trimmed.starts_with("~~~") {
-            active_code_fence = Some("~~~");
+        let opened = ["```", "~~~"]
+            .into_iter()
+            .find(|it| trimmed.starts_with(it));
+        if opened.is_some() {
+            active_code_fence = opened;
             continue;
         }
         if is_indented_code_block(line) {
@@ -70,6 +69,7 @@ pub(crate) fn extract_mdx_source(source: &str) -> StorybookFileFacts {
     StorybookFileFacts {
         used_runtime_imports,
         side_effect_imports,
+        ..Default::default()
     }
 }
 

@@ -59,6 +59,7 @@ impl<'a> ScopeVisitor<'a> {
         };
         if let Some(ast::Expression::Identifier(id)) = object.map(unwrap_ts_wrappers) {
             self.invalidate_record_object(id.name.as_str());
+            self.invalidate_inventory_object(id.name.as_str());
         }
         if let Some(path) = path {
             self.revoke_parameter_property(path, member);
@@ -121,9 +122,8 @@ impl<'a> ScopeVisitor<'a> {
     ) {
         super::stable_binds::remember_const(self, declaration);
         let tracked_closed = matches!(&declaration.id,ast::BindingPattern::BindingIdentifier(name) if self.literal_objects.closed.has(&self.scopes,name.name.as_str()));
-        let forwarded = declaration
-            .init
-            .as_ref()
+        let init = declaration.init.as_ref();
+        let forwarded = init
             .filter(|_| {
                 self.declaring_plain_const
                     && matches!(declaration.id, ast::BindingPattern::BindingIdentifier(_))
@@ -131,20 +131,12 @@ impl<'a> ScopeVisitor<'a> {
             .and_then(|init| self.forwarded_executor_wrapper(init));
         // Earlier declarators in this same statement are now initialized.
         self.remember_executor_choice(declaration);
-        let executor = forwarded.is_some()
-            || declaration
-                .init
-                .as_ref()
-                .is_some_and(|init| self.proven_executor(init));
-        let namespace = declaration
-            .init
-            .as_ref()
-            .is_some_and(|init| self.namespace_expression(init));
+        let executor = forwarded.is_some() || init.is_some_and(|init| self.proven_executor(init));
+        let namespace = init.is_some_and(|init| self.namespace_expression(init));
         self.refresh_builder_identity(declaration);
-        let variants = declaration
-            .init
-            .as_ref()
-            .and_then(|init| self.recover_variants(init));
+        let (variants, variants_limit) = crate::embedded::forms_limit::capture(|| {
+            init.and_then(|init| self.recover_variants(init))
+        });
         let exemptions = self.builder_reference_exemptions.len();
         if matches!(declaration.id, ast::BindingPattern::BindingIdentifier(_)) {
             if let Some(init) = &declaration.init {
@@ -161,35 +153,33 @@ impl<'a> ScopeVisitor<'a> {
         let outer = self.enter_iife(declaration);
         let saved_plain = self.arm_plain_binding(declaration);
         self.record_forwarded_body(declaration, forwarded);
-        walk::walk_variable_declarator(self, declaration);
+        let obj_guard = self.begin_const_object_exemption(declaration);
+        let copied = self.walk_copied_options(declaration);
+        self.end_const_object_exemption(obj_guard);
         self.restore_plain_binding(saved_plain);
         self.literal_objects.read_spans.truncate(literal_reads);
         self.literal_objects.member_uses.truncate(member_reads);
         self.builder_reference_exemptions.truncate(exemptions);
-        self.initialize_variants(declaration, variants);
+        self.initialize_variants(declaration, variants, variants_limit);
         self.initialize_executor_alias(declaration, executor, namespace);
         resolve::bind_query_property(declaration, self.declaring_const, self);
         self.initialize_detached_query(declaration, self.declaring_const);
         if self.executor_options.track_transaction_helpers {
-            self.note_transaction_options(declaration);
+            self.note_transaction_options(declaration, copied);
             self.note_transaction_candidates(declaration);
         }
         if let ast::BindingPattern::BindingIdentifier(name) = &declaration.id {
-            self.bind_undeclared_declaration(
-                name.name.as_str(),
-                oxc_span::GetSpan::span(&declaration.id).start,
-            );
-        }
-        if let (ast::BindingPattern::BindingIdentifier(name), Some(init)) =
-            (&declaration.id, &declaration.init)
-        {
-            self.refresh_builder_alias(name.name.as_str(), init);
-            if declaration.type_annotation.is_none() {
-                self.bind_undeclared_alias(name.name.as_str(), init);
-            }
-            self.bind_receiver_alias(name.name.as_str(), init);
-            if self.declaring_plain_const {
-                self.bind_aggregate_receivers(name.name.as_str(), init);
+            let start = oxc_span::GetSpan::span(&declaration.id).start;
+            self.bind_undeclared_declaration(name.name.as_str(), start);
+            if let Some(init) = &declaration.init {
+                self.refresh_builder_alias(name.name.as_str(), init);
+                if declaration.type_annotation.is_none() {
+                    self.bind_undeclared_alias(name.name.as_str(), init);
+                }
+                self.bind_receiver_alias(name.name.as_str(), init);
+                if self.declaring_plain_const {
+                    self.bind_aggregate_receivers(name.name.as_str(), init);
+                }
             }
         }
         self.leave_iife(&declaration.id, outer);

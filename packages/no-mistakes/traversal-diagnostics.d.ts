@@ -8,12 +8,16 @@ export type TsConfigDiagnosticKind =
   | "unread-rust-include"
   | "unreadable-launch-folder"
   | "dotnet-msbuild-fallback"
-  | "deleted-entrypoint";
+  | "deleted-entrypoint"
+  | "swift-manifest-incomplete"
+  | "swift-xcode-incomplete"
+  | "unreadable-markdown";
 
 export interface TsConfigDiagnostic {
   kind: TsConfigDiagnosticKind;
   config: string | null;
   file: string | null;
+  line?: number;
   detail: string;
   candidates: string[];
 }

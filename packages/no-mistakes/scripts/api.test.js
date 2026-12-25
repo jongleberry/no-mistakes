@@ -432,6 +432,11 @@ test("test-no-retries exposes optional config factory path globs and fixture exp
     declaration,
     /export interface TestNoRetriesOptions \{[^}]*fixtures\?: PlaywrightFixtureExport\[\];/,
   );
+  assert.match(declaration, /import type \{ Unanalyzable \} from ".\/traversal-types";/);
+  assert.match(
+    declaration,
+    /export interface TestNoRetriesOptions \{[^}]*unanalyzable\?: Unanalyzable;/,
+  );
   assert.match(
     declaration,
     /export interface PlaywrightNoSerialOptions \{[^}]*fixtures\?: PlaywrightFixtureExport\[\];/,
@@ -842,6 +847,8 @@ test("catalog count options expose the baseline and named selectors", () => {
   const types = readFileSync(join(packageRoot, "postgres-catalog-counts-types.d.ts"), "utf8");
   assert.match(types, /export interface PostgresCatalogCountsOptions/);
   assert.match(types, /export type PostgresCatalogCountSqlShape/);
+  assert.match(types, /export type PostgresCatalogCountSqlKey/);
+  assert.match(types, /export type PostgresCatalogCountsBaseline/);
   assert.match(types, /schemaCatalogPath\?: string;/);
   assert.match(types, /sqlInclude\?: string\[\];/);
   assert.match(types, /baselineFile: string;/);
@@ -1136,6 +1143,7 @@ test("GitHub Actions run command policy exports named option types", () => {
     "unanalyzable?: Unanalyzable;",
     "command: string;",
     "except?: string[][];",
+    "maxPerStep?: number;",
     "requireWrapper?: GithubActionsRunCommandRequireWrapper;",
   ]) {
     assert.ok(declarations.includes(field), `missing ${field}`);

@@ -12,7 +12,9 @@ Run configured repository checks from `.no-mistakes.yml`.
 JSON and YAML check reports escape GitHub Actions and Azure Pipelines (`##vso[`)
 CI command delimiters and preserve the original values when parsed. YAML uses
 flow syntax when delimiters require escaping. Human and Markdown rule findings
-and advisories display the delimiters as visible escapes. See the
+and advisories display `##[` and `##vso[` as visible escapes. They keep `::`
+inside a line as written, because CI reads it as a command only at the start of
+a line; a line that starts with `::` is escaped. See the
 [shared output formats](README.md#shared-output-formats) for Markdown rendering.
 
 Set [`baselineRatchet`](../configuration/baseline-ratchet.md) to gate new
@@ -241,7 +243,10 @@ the same check invocation rerun with `--format json` as the complete listing of
 the same findings. When exactly one `postgres-lock-inventory` application is
 enabled, PostgreSQL lock remainders also name `no-mistakes postgres
 lock-inventory` for lock sites in its configured scope, including baselined
-entries. Every blocking finding remains an individual line. A final
+entries. Every blocking finding remains an individual line. Each line shows the
+location once: a message that starts with its own `file:line:` or `file:` is
+printed without it, and a column is kept. JSON and YAML messages keep the
+prefix. A final
 `check passed` or `check failed` line summarizes the blocking and advisory
 counts. Structured output keeps one entry per finding or advisory.
 
@@ -748,7 +753,8 @@ argument patterns on configured commands inside workflow and composite-action
 `run` scripts and opt-in `shellFiles` standalone shell scripts.
 `options.requireWrapper` requires a wrapper such as `timeout` around every
 external command, and makes each `commands` entry apply to the command under
-it. Unparsable
+it. `requireWrapper.maxPerStep` limits how many a step starts one after another.
+Unparsable
 commands (`eval`, dynamic command names, dynamic required flag values, or
 unterminated shell syntax) abstain with an advisory diagnostic by default.
 

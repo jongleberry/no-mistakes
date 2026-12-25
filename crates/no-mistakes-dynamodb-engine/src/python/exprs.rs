@@ -80,6 +80,11 @@ impl ExprWalker<'_, '_> {
 impl ExprWalker<'_, '_> {
     fn walk_lambda(&mut self, lam: &ruff_python_ast::ExprLambda) {
         let mut inner = self.scope.clone();
+        super::rebound::forget_nones_written_later(
+            &mut inner,
+            &self.walker.last_writes,
+            lam.start(),
+        );
         if let Some(params) = &lam.parameters {
             for default in params
                 .iter_non_variadic_params()

@@ -75,6 +75,7 @@ impl SharedTraversalContext {
                         kind: TsConfigDiagnosticKind::DeletedEntrypoint,
                         config: None,
                         file: Some(path.clone()),
+                        line: None,
                         detail: detail.into(),
                         candidates: Vec::new(),
                     });

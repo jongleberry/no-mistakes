@@ -91,7 +91,7 @@ fn call_site_facts_render_one_level_this_member_calls() {
         .iter()
         .find(|site| site.callee == "this.register")
         .expect("this member call site");
-    assert_eq!(call_site.static_arg_source.as_deref(), Some("\"job\""));
+    assert_eq!(call_site.static_string_arg.as_deref(), Some("job"));
 }
 
 #[test]
@@ -110,7 +110,7 @@ fn call_site_facts_keep_static_nested_callees_and_non_string_arg_shapes() {
         .iter()
         .find(|site| site.callee == "log")
         .expect("identifier call with a non-string arg");
-    assert!(call_site.static_arg_source.is_none());
+    assert!(call_site.static_string_arg.is_none());
     // Nested namespace paths must retain their syntax for the resolved-call
     // projection; extraction alone does not decide callable ownership.
     let nested = facts[&file]
@@ -121,7 +121,7 @@ fn call_site_facts_keep_static_nested_callees_and_non_string_arg_shapes() {
     assert_eq!(nested.line, 5);
     assert_eq!(nested.caller.as_deref(), Some("run"));
     assert_eq!(nested.args, ["number"]);
-    assert!(nested.static_arg_source.is_none());
+    assert!(nested.static_string_arg.is_none());
     assert_eq!(nested.arg_count, 1);
     assert!(nested.offset > call_site.offset);
 }

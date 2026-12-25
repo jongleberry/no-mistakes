@@ -1,0 +1,122 @@
+use super::Walker;
+use tree_sitter::Node;
+
+impl Walker<'_> {
+    pub(super) fn walk(&mut self, node: Node<'_>, in_pipeline: bool, pipes_to_next: bool) {
+        match node.kind() {
+            "comment" => {}
+            "program"
+            | "list"
+            | "subshell"
+            | "if_statement"
+            | "elif_clause"
+            | "else_clause"
+            | "while_statement"
+            | "do_group"
+            | "variable_assignments" => self.walk_children(node, false, false),
+            "compound_statement" => self.walk_compound(node),
+            "pipeline" => self.walk_pipeline(node),
+            "redirected_statement" => self.walk_redirected(node, in_pipeline, pipes_to_next),
+            "negated_command" => self.walk_children(node, in_pipeline, pipes_to_next),
+            "function_definition" => self.walk_function(node),
+            "variable_assignment" | "test_command" => self.walk_nested(node),
+            _ if self.walk_statement(node, in_pipeline, pipes_to_next) => {}
+            _ => self.unsupported = true,
+        }
+    }
+
+    fn walk_compound(&mut self, node: Node<'_>) {
+        if self.script[node.byte_range()].starts_with("((") {
+            self.walk_nested(node);
+        } else {
+            self.walk_children(node, false, false);
+        }
+    }
+
+    fn walk_statement(&mut self, node: Node<'_>, in_pipeline: bool, pipes_to_next: bool) -> bool {
+        match node.kind() {
+            "command" => self.walk_command(node, in_pipeline, pipes_to_next),
+            "declaration_command" | "unset_command" => {
+                self.walk_declaration(node, in_pipeline, pipes_to_next);
+            }
+            "case_statement" => self.walk_case(node, in_pipeline, pipes_to_next),
+            "for_statement" => self.walk_for(node, in_pipeline, pipes_to_next),
+            "c_style_for_statement" => self.walk_c_for(node, in_pipeline, pipes_to_next),
+            _ => return false,
+        }
+        true
+    }
+
+    fn walk_function(&mut self, node: Node<'_>) {
+        if let Some(body) = node.child_by_field_name("body") {
+            self.walk(body, false, false);
+        }
+        let mut cursor = node.walk();
+        for child in node.named_children(&mut cursor) {
+            if matches!(
+                child.kind(),
+                "file_redirect" | "herestring_redirect" | "heredoc_redirect"
+            ) {
+                self.walk_nested(child);
+            }
+        }
+    }
+
+    fn walk_redirected(&mut self, node: Node<'_>, in_pipeline: bool, pipes_to_next: bool) {
+        let body = node.child_by_field_name("body");
+        let mut cursor = node.walk();
+        let redirects: Vec<_> = node
+            .named_children(&mut cursor)
+            .filter(|child| Some(*child) != body && child.kind() != "comment")
+            .collect();
+        let heredoc_pipes = redirects.iter().any(|redirect| {
+            redirect.kind() == "heredoc_redirect"
+                && redirect
+                    .named_children(&mut redirect.walk())
+                    .any(|child| child.kind() == "pipeline")
+        });
+        if let Some(body) = body {
+            self.walk(
+                body,
+                in_pipeline || heredoc_pipes,
+                pipes_to_next || heredoc_pipes,
+            );
+        }
+        for redirect in redirects {
+            self.walk_nested(redirect);
+        }
+    }
+
+    fn walk_children(&mut self, node: Node<'_>, in_pipeline: bool, pipes_to_next: bool) {
+        let mut cursor = node.walk();
+        for child in node.named_children(&mut cursor) {
+            self.walk(child, in_pipeline, pipes_to_next);
+        }
+    }
+
+    fn walk_pipeline(&mut self, node: Node<'_>) {
+        let mut cursor = node.walk();
+        let children: Vec<_> = node
+            .named_children(&mut cursor)
+            .filter(|child| child.kind() != "comment")
+            .collect();
+        let len = children.len();
+        for (index, child) in children.into_iter().enumerate() {
+            self.walk(child, true, index + 1 < len);
+        }
+    }
+
+    pub(super) fn walk_nested(&mut self, node: Node<'_>) {
+        match node.kind() {
+            "command_substitution" => self.record_substitution(node, false),
+            "process_substitution" => self.record_substitution(node, true),
+            "heredoc_redirect" => self.walk_heredoc(node),
+            _ => {
+                let mut cursor = node.walk();
+                for child in node.named_children(&mut cursor) {
+                    self.walk_nested(child);
+                }
+            }
+        }
+    }
+}

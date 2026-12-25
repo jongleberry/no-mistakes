@@ -10,7 +10,9 @@ impl Warning {
     pub(crate) fn belongs_on_stderr(&self) -> bool {
         matches!(
             self.r#type.as_str(),
-            "dotnet-msbuild-fallback" | "unreadable-launch-folder"
+            "dotnet-msbuild-fallback"
+                | "unreadable-launch-folder"
+                | crate::tests::unread_markdown::WARNING_TYPE
         ) || self.is_unknown_changed_file()
     }
 

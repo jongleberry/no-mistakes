@@ -69,12 +69,12 @@ where
     .serialize(serializer)
 }
 
-#[derive(Deserialize)]
-#[serde(untagged)]
 enum FactoriesInput {
     Names(Vec<String>),
     Roles(RolesBody),
 }
+
+crate::option_shapes!(FactoriesInput, "a list of function names or a mapping with `queue`, `enqueue`, `worker`, `jobScheduler` and `enqueueAndWait`", list => Names, mapping => Roles);
 
 #[derive(Deserialize, Serialize, Default)]
 #[serde(rename_all = "camelCase", deny_unknown_fields, default)]
@@ -92,12 +92,14 @@ struct RolesBody {
     forbid_enqueue_and_wait_declarations: bool,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Serialize)]
 #[serde(untagged)]
 enum QueueEntry {
     Name(String),
     Spec(QueueNameInput),
 }
+
+crate::option_shapes!(QueueEntry, "a function name or a mapping with `callee` and `name`", string => Name, mapping => Spec);
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

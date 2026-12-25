@@ -174,7 +174,7 @@ fn lazy_import_facts_memoize_parse_errors() {
     assert!(
         collected
             .and_then(|facts| facts.parse_error)
-            .is_some_and(|error| error.contains("failed to parse"))
+            .is_some_and(|error| error.contains("syntax error: "))
     );
 }
 

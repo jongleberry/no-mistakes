@@ -1,4 +1,5 @@
 use super::*;
+use crate::codebase::dependencies::RelationshipArg;
 
 #[test]
 fn overlapping_exceptions_are_used_and_stale_targets_require_full_source_scope() {
@@ -238,5 +239,43 @@ fn dotnet_diagnostics_include_projects_reached_via_non_project_edges() {
     assert!(
         diags[0].path.ends_with("src/BrokenApp/BrokenApp.csproj"),
         "{diags:?}"
+    );
+}
+
+#[test]
+fn an_unread_page_cannot_prove_an_allow_entry_unused() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/rules/unused-allow-unread-markdown"),
+    );
+    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let plan = GraphBuildPlan {
+        resources: true,
+        markdown: true,
+        ..GraphBuildPlan::imports_and_workspace()
+    };
+    let graph =
+        DepGraph::build_with_plan(&root, &resolve_tsconfig(&root, None).unwrap(), plan).unwrap();
+    let files = crate::codebase::ts_source::discover_files(&root, &[]);
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let unused_entries = |rule: usize, relationships: &[RelationshipArg]| {
+        let rule = &config.rules[rule];
+        let mut opts: Options = rule.try_rule_options().unwrap();
+        opts.relationships = relationships.to_vec();
+        let scope = application_scope(None, None, Some(&sources));
+        let (findings, _) =
+            check_rule_application(&root, &config, rule, &opts, &graph, scope).unwrap();
+        findings
+            .into_iter()
+            .filter_map(|finding| finding.target)
+            .collect::<Vec<_>>()
+    };
+    let with_pages = [RelationshipArg::Resource, RelationshipArg::Md];
+    assert!(unused_entries(0, &with_pages).is_empty());
+    assert_eq!(unused_entries(1, &with_pages), ["src/clean.ts"]);
+    // A rule that does not follow page links loses nothing.
+    assert_eq!(
+        unused_entries(0, &[RelationshipArg::Resource]),
+        ["src/clean.ts"]
     );
 }

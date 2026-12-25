@@ -57,6 +57,11 @@ recorded collection gaps and does not promise exhaustive runtime references.
 `exports-of --no-importers` omits both fields; `--format paths` omits diagnostics.
 Repair incomplete files and rerun before deleting code based on `anyDead`.
 
+For a TypeScript or JavaScript file that does not parse, `message` starts with the
+line and column, such as `2:14: syntax error: Unexpected token`, and `file` names
+the file. Other places the parser names, and its advice, follow in parentheses. A
+script should decide on `reason`, because the text can change.
+
 ## `importers <file>`
 
 Direct importers of one file plus a `dependentsCount`. One reverse import scan,

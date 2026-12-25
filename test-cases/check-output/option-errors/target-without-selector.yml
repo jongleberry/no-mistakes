@@ -1,0 +1,10 @@
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots: [{ glob: "src/**" }]
+      targets:
+        - whenArguments:
+            all:
+              - position: 0
+                equals: "/api"

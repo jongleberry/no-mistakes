@@ -28,6 +28,7 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
                 directory_fallback: None,
                 declared_deadlines: Default::default(),
                 unproven_include: Vec::new(),
+                any_folder: Default::default(),
                 matcher_warnings: Vec::new(),
                 vitest_concurrent: false,
                 vitest_setup: Vec::new(),
@@ -36,6 +37,7 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
         )
         .unwrap(),
         tests: Vec::new(),
+        any_folder_tests: Default::default(),
         setups: vec![(setup.clone(), VitestSetupField::SetupFiles)],
         module_name_mapper: Vec::new(),
     }]);
@@ -248,6 +250,7 @@ fn runner_project(
         directory_fallback: None,
         declared_deadlines: Default::default(),
         unproven_include: Vec::new(),
+        any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),
@@ -260,6 +263,7 @@ fn runner_project(
         filter: crate::codebase::test_discovery::compile_project_filter(&project)
             .unwrap(),
         tests: Vec::new(),
+        any_folder_tests: Default::default(),
         setups: vec![(setup.to_path_buf(), VitestSetupField::SetupFiles)],
         module_name_mapper: Vec::new(),
     }

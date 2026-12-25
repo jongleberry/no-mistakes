@@ -122,6 +122,7 @@ fn disabled_filesystem_check_returns_no_findings_without_dispatching_rules() {
         false,
         &[],
         no_mistakes::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+            dependency_graph: None,
             session: None,
             snapshot: &snapshot,
             next_config_resolver: None,

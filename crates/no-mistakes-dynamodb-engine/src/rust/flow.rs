@@ -75,7 +75,7 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_expr_for_loop(&mut self, node: &'a syn::ExprForLoop) {
-        self.visit_expr(&node.expr);
+        self.visit_expr(super::patterns::iterated(&node.expr));
         self.push();
         super::control_flow::pattern(self, &node.pat);
         self.visit_block(&node.body);
@@ -144,20 +144,12 @@ impl<'a> Visit<'a> for FlowIndex {
                     self.observe(&id, &field.to_string());
                 }
             }
-            Expr::Binary(b)
-                if matches!(
-                    b.op,
-                    syn::BinOp::AddAssign(_)
-                        | syn::BinOp::SubAssign(_)
-                        | syn::BinOp::MulAssign(_)
-                        | syn::BinOp::DivAssign(_)
-                        | syn::BinOp::RemAssign(_)
-                ) =>
-            {
+            Expr::Binary(b) if super::patterns::assigns(&b.op) => {
                 if let Some(id) = name(&b.left) {
                     self.write(&id);
                 }
             }
+            Expr::Reference(r) => super::patterns::reference(self, r),
             Expr::Assign(a) => {
                 visit::visit_expr_assign(self, a);
                 if let Some(target) = name(&a.left) {
@@ -181,7 +173,7 @@ impl<'a> Visit<'a> for FlowIndex {
             Expr::Return(r) => {
                 if let Some(value) = &r.expr {
                     self.returned(value);
-                    self.visit_expr(value);
+                    self.with_exit(true, |flow| flow.visit_expr(value));
                 }
                 if let Some(paths) = self.batch_paths() {
                     paths.break_to(None);

@@ -14,6 +14,7 @@ use crate::integration_tests::test_config::shared_project_arrays::declarations::
 use crate::integration_tests::test_config::shared_project_arrays::export_scan::{
     self, ExportScanOps,
 };
+pub(super) mod changed;
 mod workspace;
 use commonjs::commonjs_exported_expression;
 pub(super) use workspace::workspace_default_options;

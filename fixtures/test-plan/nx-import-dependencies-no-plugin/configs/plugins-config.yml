@@ -1,0 +1,7 @@
+checks:
+  commands:
+    - name: plugins-config
+      command: ["echo", "plugins-config"]
+      fileArgs: none
+      taskInputs:
+        - nx: { config: configs/nx-plugins-config.json, project: apps/web/project.json, target: build }

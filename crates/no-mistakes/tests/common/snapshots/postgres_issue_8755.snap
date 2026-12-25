@@ -55,7 +55,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/added-open.mts",
           "line": 13,
-          "message": "src/added-open.mts:13: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets sql_placeholder_1\"",
+          "message": "src/added-open.mts:13: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets ${where}`)",
           "target": "offset"
@@ -71,9 +71,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/added-open.mts",
           "line": 17,
-          "message": "src/added-open.mts:17: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets LIMIT sql_placeholder_1\"",
+          "message": "src/added-open.mts:17: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets LIMIT ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets LIMIT ${mine ? SIZE * EXTRA : SIZE}`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/added-open.mts",
+          "line": 25,
+          "message": "src/added-open.mts:25: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets ${…}\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return await read(`SELECT id FROM widgets ${where}`, [name])",
           "target": "offset"
         },
         {
@@ -86,14 +94,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/added-open.mts",
-          "line": 25,
-          "message": "src/added-open.mts:25: postgres-no-offset application #0 has unresolved SQL for offset: sql-variants-truncated; known SQL prefix \"SELECT id FROM widgets sql_placeholder_1\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets ${where}`, [name])",
-          "target": "offset"
-        },
-        {
-          "file": "src/added-open.mts",
           "line": 8,
           "message": "src/added-open.mts:8: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
@@ -103,7 +103,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/added-open.mts",
           "line": 8,
-          "message": "src/added-open.mts:8: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets LIMIT sql_placeholder_1\"",
+          "message": "src/added-open.mts:8: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets LIMIT ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets LIMIT ${all ? SIZE + EXTRA : SIZE}`)",
           "target": "offset"
@@ -119,7 +119,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/exits-open.mts",
           "line": 12,
-          "message": "src/exits-open.mts:12: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/exits-open.mts:12: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(text)",
           "target": "offset"
@@ -135,7 +135,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/exits-open.mts",
           "line": 28,
-          "message": "src/exits-open.mts:28: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/exits-open.mts:28: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(text)",
           "target": "offset"
@@ -151,7 +151,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/exits-open.mts",
           "line": 40,
-          "message": "src/exits-open.mts:40: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/exits-open.mts:40: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(text)",
           "target": "offset"
@@ -167,9 +167,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/exits-open.mts",
           "line": 52,
-          "message": "src/exits-open.mts:52: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/exits-open.mts:52: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(text, [name])",
+          "target": "offset"
+        },
+        {
+          "file": "src/exits-open.mts",
+          "line": 63,
+          "message": "src/exits-open.mts:63: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [name])",
           "target": "offset"
         },
         {
@@ -182,8 +190,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/exits-open.mts",
-          "line": 63,
-          "message": "src/exits-open.mts:63: postgres-no-offset application #0 has unresolved SQL for offset: sql-variants-truncated; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "line": 70,
+          "message": "src/exits-open.mts:70: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [name])",
           "target": "offset"
@@ -198,8 +206,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/exits-open.mts",
-          "line": 70,
-          "message": "src/exits-open.mts:70: postgres-no-offset application #0 has unresolved SQL for offset: sql-variants-truncated; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "line": 79,
+          "message": "src/exits-open.mts:79: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [name])",
           "target": "offset"
@@ -213,14 +221,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
-          "file": "src/exits-open.mts",
-          "line": 79,
-          "message": "src/exits-open.mts:79: postgres-no-offset application #0 has unresolved SQL for offset: sql-variants-truncated; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [name])",
-          "target": "offset"
-        },
-        {
           "file": "src/findings.mts",
           "line": 13,
           "message": "src/findings.mts:13: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
@@ -231,18 +231,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/findings.mts",
           "line": 19,
-          "message": "src/findings.mts:19: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
+          "message": "src/findings.mts:19: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…} FOR UPDATE\"",
+          "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')} FOR UPDATE`, [name])",
-          "target": "unanalyzable"
+          "target": "offset"
         },
         {
           "file": "src/findings.mts",
           "line": 19,
-          "message": "src/findings.mts:19: postgres-no-offset application #0 has unresolved SQL for offset: sql-variants-truncated; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1 FOR UPDATE\"",
-          "rule": "postgres-no-offset",
+          "message": "src/findings.mts:19: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')} FOR UPDATE`, [name])",
-          "target": "offset"
+          "target": "unanalyzable"
         },
         {
           "file": "src/findings.mts",
@@ -271,6 +271,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-incomplete.mts",
           "line": 18,
+          "message": "src/lists-incomplete.mts:18: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [search])",
+          "target": "offset"
+        },
+        {
+          "file": "src/lists-incomplete.mts",
+          "line": 18,
           "message": "src/lists-incomplete.mts:18: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [search])",
@@ -278,10 +286,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/lists-incomplete.mts",
-          "line": 18,
-          "message": "src/lists-incomplete.mts:18: postgres-no-offset application #0 has unresolved SQL for offset: sql-variants-truncated; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "line": 8,
+          "message": "src/lists-incomplete.mts:8: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [search])",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' OR ')}`, values)",
           "target": "offset"
         },
         {
@@ -291,14 +299,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' OR ')}`, values)",
           "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-incomplete.mts",
-          "line": 8,
-          "message": "src/lists-incomplete.mts:8: postgres-no-offset application #0 has unresolved SQL for offset: sql-variants-truncated; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' OR ')}`, values)",
-          "target": "offset"
         },
         {
           "file": "src/lists-open.mts",
@@ -311,7 +311,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 100,
-          "message": "src/lists-open.mts:100: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:100: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(separator)}`)",
           "target": "offset"
@@ -327,7 +327,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 105,
-          "message": "src/lists-open.mts:105: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT sql_placeholder_1 FROM widgets\"",
+          "message": "src/lists-open.mts:105: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…} FROM widgets\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT ${columns.join()} FROM widgets`)",
           "target": "offset"
@@ -343,7 +343,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 109,
-          "message": "src/lists-open.mts:109: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:109: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${sharedFilters.join(' AND ')}`)",
           "target": "offset"
@@ -359,7 +359,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 120,
-          "message": "src/lists-open.mts:120: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:120: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [mine])",
           "target": "offset"
@@ -375,7 +375,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 126,
-          "message": "src/lists-open.mts:126: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:126: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "offset"
@@ -391,7 +391,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 13,
-          "message": "src/lists-open.mts:13: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:13: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "offset"
@@ -407,7 +407,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 23,
-          "message": "src/lists-open.mts:23: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:23: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "offset"
@@ -423,7 +423,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 30,
-          "message": "src/lists-open.mts:30: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:30: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "offset"
@@ -439,7 +439,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 35,
-          "message": "src/lists-open.mts:35: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:35: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "run(() => read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`))",
           "target": "offset"
@@ -455,7 +455,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 41,
-          "message": "src/lists-open.mts:41: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:41: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "offset"
@@ -471,7 +471,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 47,
-          "message": "src/lists-open.mts:47: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:47: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "offset"
@@ -487,7 +487,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 53,
-          "message": "src/lists-open.mts:53: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:53: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "offset"
@@ -503,7 +503,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 58,
-          "message": "src/lists-open.mts:58: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:58: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "offset"
@@ -519,7 +519,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 64,
-          "message": "src/lists-open.mts:64: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:64: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' ')}`, [mine])",
           "target": "offset"
@@ -535,7 +535,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 7,
-          "message": "src/lists-open.mts:7: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:7: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, names)",
           "target": "offset"
@@ -551,7 +551,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 70,
-          "message": "src/lists-open.mts:70: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:70: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "offset"
@@ -567,7 +567,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 76,
-          "message": "src/lists-open.mts:76: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:76: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "offset"
@@ -583,7 +583,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 82,
-          "message": "src/lists-open.mts:82: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:82: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [mine])",
           "target": "offset"
@@ -599,7 +599,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 87,
-          "message": "src/lists-open.mts:87: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT sql_placeholder_1 FROM widgets WHERE sql_placeholder_2\"",
+          "message": "src/lists-open.mts:87: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…} FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(",
           "target": "offset"
@@ -615,7 +615,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 94,
-          "message": "src/lists-open.mts:94: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:94: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "if (any) return await read(`SELECT id FROM widgets WHERE ${filters.join(' OR ')}`)",
           "target": "offset"
@@ -631,7 +631,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 95,
-          "message": "src/lists-open.mts:95: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE sql_placeholder_1\"",
+          "message": "src/lists-open.mts:95: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "offset"
@@ -647,7 +647,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 13,
-          "message": "src/numbers-open.mts:13: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
+          "message": "src/numbers-open.mts:13: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${position}`, [name])",
           "target": "offset"
@@ -663,7 +663,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 18,
-          "message": "src/numbers-open.mts:18: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
+          "message": "src/numbers-open.mts:18: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${++position}`, [name])",
           "target": "offset"
@@ -679,7 +679,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 22,
-          "message": "src/numbers-open.mts:22: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
+          "message": "src/numbers-open.mts:22: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${queue.push(name)}`, [name])",
           "target": "offset"
@@ -695,7 +695,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 26,
-          "message": "src/numbers-open.mts:26: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
+          "message": "src/numbers-open.mts:26: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${queue.length}`, [name])",
           "target": "offset"
@@ -711,7 +711,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 30,
-          "message": "src/numbers-open.mts:30: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
+          "message": "src/numbers-open.mts:30: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.push(name)}`, values)",
           "target": "offset"
@@ -727,7 +727,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 34,
-          "message": "src/numbers-open.mts:34: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
+          "message": "src/numbers-open.mts:34: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${cursor.values.length}`, cursor.values)",
           "target": "offset"
@@ -743,7 +743,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 38,
-          "message": "src/numbers-open.mts:38: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
+          "message": "src/numbers-open.mts:38: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values?.length}`, [name])",
           "target": "offset"
@@ -759,7 +759,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 42,
-          "message": "src/numbers-open.mts:42: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
+          "message": "src/numbers-open.mts:42: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length * 2}`, values)",
           "target": "offset"
@@ -775,7 +775,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 46,
-          "message": "src/numbers-open.mts:46: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
+          "message": "src/numbers-open.mts:46: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length + 0.5}`, values)",
           "target": "offset"
@@ -791,7 +791,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 50,
-          "message": "src/numbers-open.mts:50: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE name = $1sql_placeholder_2\"",
+          "message": "src/numbers-open.mts:50: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1${…}\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length}${suffix}`, values)",
           "target": "offset"
@@ -807,7 +807,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 54,
-          "message": "src/numbers-open.mts:54: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE name = $10\"",
+          "message": "src/numbers-open.mts:54: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $10\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length}0`, values)",
           "target": "offset"
@@ -823,7 +823,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 58,
-          "message": "src/numbers-open.mts:58: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets_$1\"",
+          "message": "src/numbers-open.mts:58: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets_$1\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets_$${shards.length}`)",
           "target": "offset"
@@ -839,7 +839,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 62,
-          "message": "src/numbers-open.mts:62: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE name = '$1'\"",
+          "message": "src/numbers-open.mts:62: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = '$1'\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = '$${values.length}'`)",
           "target": "offset"
@@ -855,7 +855,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 9,
-          "message": "src/numbers-open.mts:9: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
+          "message": "src/numbers-open.mts:9: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${name}`)",
           "target": "offset"

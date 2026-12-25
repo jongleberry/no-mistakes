@@ -1,5 +1,6 @@
 use super::shared::rel_str;
 use crate::codebase::ts_source::facts::{TsFactMap, TsFileFacts};
+use no_mistakes_ts_facts::syntax_error::unlocated;
 use serde::Serialize;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -124,13 +125,13 @@ fn incomplete_reason(facts: Option<&TsFileFacts>) -> Option<(Reason, String)> {
         ));
     };
     if let Some(error) = &facts.operational_error {
-        return Some((Reason::OperationalError, error.clone()));
+        return Some((Reason::OperationalError, without_file(error)));
     }
     if let Some(error) = &facts.value_flow.incomplete_reason {
         return Some((Reason::OperationalError, error.clone()));
     }
     if let Some(error) = &facts.parse_error {
-        return Some((Reason::ParseError, error.clone()));
+        return Some((Reason::ParseError, without_file(error)));
     }
     if facts.fatal_parse_error {
         return Some((Reason::ParseError, "Fatal parser failure".into()));
@@ -161,10 +162,16 @@ fn incomplete_reason(facts: Option<&TsFileFacts>) -> Option<(Reason, String)> {
     None
 }
 
+// The entry has the path in `file`.
+fn without_file(error: &str) -> String {
+    unlocated(error).unwrap_or(error).to_owned()
+}
+
 const INCOMPLETE_CJS_EXPORTS_MESSAGE: &str =
     "CommonJS export writes cannot be statically enumerated; export and reverse results may be incomplete";
 
 mod computed;
+pub(crate) use computed::glob_may_load;
 mod reason;
 pub(crate) use reason::Reason;
 

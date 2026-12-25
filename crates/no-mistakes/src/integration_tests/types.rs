@@ -2,9 +2,9 @@ pub(super) mod deadline_evidence;
 pub use deadline_evidence::*;
 
 pub(crate) use crate::codebase::testing_analysis::integration::{
-    CallTarget, ConfigProject, DeadlineDeclaration, DeadlineInheritance, DeadlineUnknownReason,
-    DeadlineValue, DeclaredDeadlines, FileAnalysis, Framework, FunctionInfo, FunctionKey,
-    ImportBinding, ImportedName, ModuleNameMapping, TestCase, VitestSetupDependency,
+    AnyFolder, CallTarget, ConfigProject, DeadlineDeclaration, DeadlineInheritance,
+    DeadlineUnknownReason, DeadlineValue, DeclaredDeadlines, FileAnalysis, Framework, FunctionInfo,
+    FunctionKey, ImportBinding, ImportedName, ModuleNameMapping, TestCase, VitestSetupDependency,
     VitestSetupField,
 };
 

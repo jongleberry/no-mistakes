@@ -162,6 +162,7 @@ impl ImportCollector {
             .unwrap_or(offset)
     }
     pub(in super::super) fn record_descriptor_call(&mut self, offset: u32) {
+        self.note_interruption(offset);
         if self.collect_value_flow {
             self.fresh_receiver_effects
                 .call(offset, self.current_function_id());

@@ -72,10 +72,11 @@ pub use dml::{
 pub(crate) use embedded::helpers::{
     program::{
         exec::{run as run_helper_program, Callee, Callees, Outcome, Ret, MAX_CALL_DEPTH},
-        Program as HelperProgram,
+        CallArg, Program as HelperProgram,
     },
     splice::{assumes_a_value, splice_grouped as splice_imported_sql_grouped},
-    ImportedSite, PendingImportedSql, SiteArg, SiteKind,
+    split::compose as compose_sql,
+    GivenCall, GivenStep, ImportedSite, PendingImportedSql, SiteArg, SiteKind,
 };
 pub(crate) use embedded::recovered_sql_needs_insert_check;
 pub(crate) use embedded::walk::resolve::functions::provenance::RecoveredSql;
@@ -161,7 +162,8 @@ pub use types::{
 pub(crate) use verdict::sql_evidence_for_call;
 pub use verdict::{
     combine_sql_verdicts, record_sql_policy_verdicts, SqlBranchJudgment, SqlEvidenceKind,
-    SqlObligationVerdict, SqlPolicyVerdictContext, SqlRuleApplication, SqlVerdictStatus,
+    SqlObligationVerdict, SqlPolicyVerdictContext, SqlResidualReason, SqlRuleApplication,
+    SqlVerdictStatus,
 };
 
 #[cfg(test)]

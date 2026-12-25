@@ -192,3 +192,23 @@ WHERE q.label = ANY((SELECT status FROM order_view WHERE id = email AND status <
 SELECT q.id
 FROM (SELECT id, email AS outer_key, name AS label FROM accounts WHERE id = $1) q
 WHERE q.label = ANY((SELECT o.status FROM orders o JOIN accounts b ON b.id = o.account_id WHERE o.id = outer_key AND o.status <> q.label)::text[]);
+
+-- 37: Quiet — joined subquery with unqualified bare outer key owned by the second table.
+SELECT q.id
+FROM (SELECT id, email AS outer_key, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT o.status FROM orders o JOIN accounts b ON b.id = o.account_id WHERE email = outer_key AND o.status <> q.label)::text[]);
+
+-- 38: Reported (orders) — bare outer read against a non-key expression on a table column.
+SELECT q.id
+FROM (SELECT id, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id AND lower(o.status) = label)::text[]);
+
+-- 39: Reported (order_view) — bare outer read against a non-key expression on an unaliased view.
+SELECT q.id
+FROM (SELECT id, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT status FROM order_view WHERE id <> q.id AND lower(status) = label)::text[]);
+
+-- 40: Quiet — nested IN subquery keyed by a bare outer read.
+SELECT q.id
+FROM (SELECT id, email AS outer_key, name AS label FROM accounts WHERE id = $1) q
+WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.account_id IN (SELECT a2.id FROM accounts a2 WHERE a2.email = outer_key) AND o.status <> q.label)::text[]);

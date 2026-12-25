@@ -109,6 +109,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries.sql",
+          "line": 204,
+          "message": "queries.sql:204: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT o.status FROM orders o WHERE o.id <> q.id AND lower(o.status) = label)::text[]);",
+          "target": "table:orders"
+        },
+        {
+          "file": "queries.sql",
+          "line": 209,
+          "message": "queries.sql:209: Select can read unbounded rows from view order_view; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WHERE q.label = ANY((SELECT status FROM order_view WHERE id <> q.id AND lower(status) = label)::text[]);",
+          "target": "view:order_view"
+        },
+        {
+          "file": "queries.sql",
           "line": 44,
           "message": "queries.sql:44: Select can read unbounded rows from view order_view; add a row cap or configure viewBounds as bounded only when its result is finite",
           "rule": "postgres-bounded-statements",

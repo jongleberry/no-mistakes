@@ -8,5 +8,9 @@ if (( $(wc -l < "$NEXTEST_STARTS") <= NEXTEST_STALLS )); then
   # shellcheck disable=SC2216
   "$(dirname "$0")/no_mistakes" --list --format terse | sleep 300
 fi
+if [[ $2 == list ]]; then
+  echo '{"rust-suites":{}}'
+  exit
+fi
 echo "    Starting 1 test across 1 binary" >&2
 echo "        PASS [   0.001s] suite case" >&2

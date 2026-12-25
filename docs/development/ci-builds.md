@@ -1686,8 +1686,10 @@ it after three minutes. nextest can also hang before its first test, while it
 lists the tests
 ([nextest-rs/nextest#3444](https://github.com/nextest-rs/nextest/issues/3444)).
 Normal shards start a test within a second, so a run without one after 60 seconds
-is diagnosed, stopped and started once more. After the first test nothing is
-repeated, so a failing or hanging test still fails the shard. The diagnosis reads
+is diagnosed, stopped and started once more. The listing before the run can hang in
+the same way. It takes 4 to 16 seconds, so it is also stopped after 60 seconds and
+started once more. Each repeat adds a warning to the run page. After the first test
+nothing is repeated, so a failing or hanging test still fails the shard. The diagnosis reads
 `/proc`, because the runner image has no debugger. Cargo rejects `--test '*'` when no
 selected package has an integration test target, so the integration producer drops
 packages with neither a bin nor an integration test, archives `--bins` alone

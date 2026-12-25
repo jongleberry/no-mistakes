@@ -394,25 +394,51 @@ test("listing separates inventory and diagnostics and reports nonzero exit", asy
 });
 
 test("stalled discovery streams stderr before timing out and reports the process", async () => {
-  const env = {
-    PATH: `${import.meta.dirname}/fixtures/nextest-list:${process.env.PATH}`,
-    STALL: "yes",
-  };
-  const diagnostics = [];
-  const log = { write: (chunk) => diagnostics.push(chunk) };
+  const env = { PATH: `${import.meta.dirname}/fixtures/nextest-list:${process.env.PATH}` };
   // Linux ps selects the detached session. macOS lacks that selector.
   const active = process.platform === "darwin" ? "unavailable" : ".*no_mistakes --list.*";
-  await assert.rejects(
-    listCargo(["nextest", "list"], env, 1000, log),
+  const list = async (stall) => {
+    const log = [];
+    const write = (chunk) => log.push(chunk);
+    const failure = await listCargo(["nextest", "list"], { ...env, STALL: stall }, 1000, {
+      write,
+    }).catch((error) => error);
+    return { message: failure.message, log: log.join("") };
+  };
+  const [discovery, extraction] = await Promise.all([list("yes"), list("extract")]);
+  assert.match(
+    discovery.message,
     new RegExp(
-      String.raw`timed out after \d+ ms \(test discovery; processes: ${active}\)\nstderr: extracting archive`,
+      String.raw`timed out after \d+ ms \(test discovery; processes: ${active}\), for the second time\nstderr: extracting archive`,
     ),
   );
-  assert.match(diagnostics.join(""), /Extracted 2 files\ndiscovery stalled/);
-  await assert.rejects(
-    listCargo(["nextest", "list"], { ...env, STALL: "extract" }, 1000, log),
-    /timed out after \d+ ms \(archive extraction; processes:/,
+  assert.match(discovery.log, /Extracted 2 files\ndiscovery stalled/);
+  assert.equal(discovery.log.match(/^::warning::cargo nextest list timed out/gm)?.length, 1);
+  assert.match(
+    extraction.message,
+    /timed out after \d+ ms \(archive extraction; processes:.*for the second time/,
   );
+});
+
+test("a listing that hangs is stopped with its children and started once more", async () => {
+  const stalled = stalledStarts(1);
+  const log = [];
+  try {
+    const env = { ...process.env, ...stalled.env };
+    const listed = await listCargo(["nextest", "list"], env, 2000, {
+      write: (chunk) => log.push(chunk),
+    });
+    assert.deepEqual(JSON.parse(listed), { "rust-suites": {} });
+    assert.equal(stalled.count(), 2);
+    assert.match(
+      log.join(""),
+      /^::warning::cargo nextest list timed out .*; starting it once more$/m,
+    );
+    const [listing] = stalled.listings();
+    await waitFor(() => !isRunning(listing), "the hung listing process is gone");
+  } finally {
+    stalled.remove();
+  }
 });
 
 test("listing timeout identifies active binaries without dumping arbitrary arguments", () => {
@@ -494,12 +520,17 @@ test("a run that hangs before its first test is stopped with its children and st
     assert.equal(result.status, 0, result.stderr);
     assert.equal(stalled.count(), 2);
     assert.match(result.stderr, /started no test within 2000 ms/);
-    assert.match(result.stderr, /starting it once more\n[^]*Starting 1 test/);
+    assert.match(
+      result.stderr,
+      /^::warning::Stopped cargo nextest run .* starting it once more\n[^]*Starting 1 test/m,
+    );
     const [listing] = stalled.listings();
     await waitFor(() => !isRunning(listing), "the hung listing process is gone");
     // The diagnosis reads the real /proc, which only Linux has.
-    if (process.platform === "linux") {
+    if (process.platform === "linux")
       assert.match(result.stdout, /Threads of PID \d+: .*no_mistakes --list --format terse/);
+    // The system call and the stack need root there.
+    if (process.platform === "linux" && spawnSync("sudo", ["-n", "true"]).status === 0) {
       assert.match(result.stdout, new RegExp(`/proc/${listing}/task/\\d+/wchan:\\w*pipe_write`));
       assert.match(result.stdout, new RegExp(`/proc/${listing}/task/\\d+/syscall:\\d+ 0x1 `));
       assert.match(result.stdout, new RegExp(`/proc/${listing}/task/\\d+/stack:.*pipe_write`));

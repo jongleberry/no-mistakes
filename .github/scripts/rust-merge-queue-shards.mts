@@ -244,7 +244,13 @@ function listingStatus(stderr, snapshot) {
   return phase + "; processes: " + (names.join(", ") || "unavailable");
 }
 
-async function listCargo(args, env, timeoutMs = 120_000, log = process.stderr) {
+// The run page shows an annotation, so a hang stays visible when the second start succeeds. The
+// line break ends a line that a stopped nextest left open.
+function annotate(message, log = process.stderr) {
+  log.write(`\n::warning::${message}\n`);
+}
+
+async function attemptListing(args, env, timeoutMs, log) {
   const start = performance.now();
   const child = spawn("cargo", args, { env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
   let stdout = "";
@@ -269,15 +275,25 @@ async function listCargo(args, env, timeoutMs = 120_000, log = process.stderr) {
     const [code, signal] = await once(child, "close");
     const elapsed = Math.round(performance.now() - start);
     if (stuck)
-      throw new Error(
-        `cargo nextest list timed out after ${elapsed} ms (${stuck})\nstderr: ${stderr.trim()}`,
-      );
+      return { hang: `cargo nextest list timed out after ${elapsed} ms (${stuck})`, stderr };
     if (code !== 0)
       throw new Error(`cargo nextest list exited ${code ?? signal}: ${stderr.trim()}`);
-    return stdout;
+    return { stdout };
   } finally {
     clearTimeout(timer);
   }
+}
+
+// nextest can hang here in the same way as before its first test (nextest-rs/nextest#3444).
+// Listing runs no test, so one more start hides no failure. A real shard needs 4 to 16 seconds.
+async function listCargo(args, env, timeoutMs = 60_000, log = process.stderr) {
+  const first = await attemptListing(args, env, timeoutMs, log);
+  if (!first.hang) return first.stdout;
+  annotate(`${first.hang}; starting it once more`, log);
+  const second = await attemptListing(args, env, timeoutMs, log);
+  if (second.hang)
+    throw new Error(`${second.hang}, for the second time\nstderr: ${second.stderr.trim()}`);
+  return second.stdout;
 }
 
 // The lines that nextest prints before its first test. Any other line counts as a started test,
@@ -348,7 +364,7 @@ async function attemptNextest(args, env, startMs, delayMs) {
 
 // A normal run starts its first test within a second. nextest can hang before that, while it lists
 // the tests (nextest-rs/nextest#3444). No test ran then, so one more start hides no failure.
-// The limits leave room for discovery, both starts and both diagnoses within the 15-minute step.
+// The limits leave room for two listings, both starts and both diagnoses within the 15-minute step.
 export async function runNextest(
   args,
   env,
@@ -356,7 +372,7 @@ export async function runNextest(
 ) {
   const first = await attemptNextest(args, env, startMs, delayMs);
   if (!first.repeat) return first.code;
-  console.error("Stopped cargo nextest run before its first test; starting it once more");
+  annotate("Stopped cargo nextest run before its first test; starting it once more");
   const second = await attemptNextest(args, env, startMs, delayMs);
   if (second.repeat) console.error("cargo nextest run hung twice before its first test");
   return second.code;

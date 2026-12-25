@@ -141,13 +141,15 @@ pub(in crate::embedded::walk) fn resolve_chain_recovered(
     let mut idents = |name: &str| builder_binding_recovered(name, visitor);
     chain::resolve_expr(
         expr,
-        visitor.source,
         functions::MAX_RESOLVE_DEPTH,
         &mut lookup,
         &mut is_shadowed,
         &mut |hole| hole_piece(visitor, hole),
         &mut idents,
-        visitor.functions.imported_sql_tags(),
+        chain::ChainContext {
+            source: visitor.source,
+            imported_sql_tags: visitor.functions.imported_sql_tags(),
+        },
     )
 }
 
@@ -166,13 +168,15 @@ fn resolve_dynamic_chain_prefix(
     let mut idents = |name: &str| builder_binding_recovered(name, visitor);
     chain::resolve_dynamic_prefix(
         expr,
-        visitor.source,
         functions::MAX_RESOLVE_DEPTH,
         &mut lookup,
         &mut is_shadowed,
         &mut |hole| hole_piece(visitor, hole),
         &mut idents,
-        visitor.functions.imported_sql_tags(),
+        chain::ChainContext {
+            source: visitor.source,
+            imported_sql_tags: visitor.functions.imported_sql_tags(),
+        },
     )
     .map(|value| value.sql)
 }

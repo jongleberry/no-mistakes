@@ -56,13 +56,15 @@ pub(super) fn append(
     // rejects builder aliases and calls that could mutate the builder.
     let sql = chain::resolve_expr(
         arg,
-        source,
         super::super::MAX_RESOLVE_DEPTH,
         &mut |_, _, _| None,
         &mut |tag| names.contains(tag) || aliases.contains(tag) || shadows.contains(tag),
         &mut |_| None,
         &mut |_| None,
-        shadows.imported_tags(),
+        chain::ChainContext {
+            source,
+            imported_sql_tags: shadows.imported_tags(),
+        },
     )?
     .sql;
     let line = byte_offset_to_line(source, call.span.start as usize);

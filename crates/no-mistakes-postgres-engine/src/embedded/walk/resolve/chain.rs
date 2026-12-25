@@ -8,6 +8,13 @@ mod helpers;
 pub(super) use helpers::tagged_sql;
 use helpers::{append_argument, is_identifier};
 
+/// Source and tag facts shared by one chain resolution.
+#[derive(Clone, Copy)]
+pub(super) struct ChainContext<'a> {
+    pub(super) source: &'a str,
+    pub(super) imported_sql_tags: &'a SqlTagNames,
+}
+
 /// Resolves a fluent `.append()` chain (or `+` composition, or a call into
 /// a same-file statically-composed function) into its SQL text.
 ///
@@ -17,61 +24,57 @@ use helpers::{append_argument, is_identifier};
 /// instead of overflowing the stack.
 pub(super) fn resolve_expr(
     expr: &Expression<'_>,
-    source: &str,
     depth: u8,
     lookup: &mut impl FnMut(&CallExpression<'_>, &str, u8) -> Option<RecoveredSql>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
     constant_hole: &mut impl FnMut(&Expression<'_>) -> Option<String>,
     idents: &mut impl FnMut(&str) -> Option<RecoveredSql>,
-    imported_sql_tags: &SqlTagNames,
+    context: ChainContext<'_>,
 ) -> Option<RecoveredSql> {
     let depth = depth.checked_sub(1)?;
     match unwrap_ts_wrappers(expr) {
         Expression::StringLiteral(literal) => Some(RecoveredSql::literal(
             expr,
-            source,
+            context.source,
             no_mistakes_ts_facts::ast::js_literal(literal).into_owned(),
         )),
         Expression::TemplateLiteral(template) if template.expressions.is_empty() => Some(
-            RecoveredSql::literal(expr, source, unpublished_sql_text(expr)?),
+            RecoveredSql::literal(expr, context.source, unpublished_sql_text(expr)?),
         ),
         Expression::TaggedTemplateExpression(_) => Some(RecoveredSql::literal(
             expr,
-            source,
-            tagged_sql(expr, is_shadowed, constant_hole, imported_sql_tags)?,
+            context.source,
+            tagged_sql(expr, is_shadowed, constant_hole, context.imported_sql_tags)?,
         )),
         Expression::BinaryExpression(binary) if binary.operator == BinaryOperator::Addition => {
             let mut left = resolve_expr(
                 &binary.left,
-                source,
                 depth,
                 lookup,
                 is_shadowed,
                 constant_hole,
                 idents,
-                imported_sql_tags,
+                context,
             )?;
             left.append(resolve_expr(
                 &binary.right,
-                source,
                 depth,
                 lookup,
                 is_shadowed,
                 constant_hole,
                 idents,
-                imported_sql_tags,
+                context,
             )?);
             Some(left)
         }
         Expression::CallExpression(call) => resolve_call(
             call,
-            source,
             depth,
             lookup,
             is_shadowed,
             constant_hole,
             idents,
-            imported_sql_tags,
+            context,
         ),
         Expression::Identifier(ident) => idents(ident.name.as_str()),
         _ => None,
@@ -83,13 +86,12 @@ pub(super) fn resolve_expr(
 /// dynamic rather than treating the returned prefix as complete SQL.
 pub(super) fn resolve_dynamic_prefix(
     expr: &Expression<'_>,
-    source: &str,
     depth: u8,
     lookup: &mut impl FnMut(&CallExpression<'_>, &str, u8) -> Option<RecoveredSql>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
     constant_hole: &mut impl FnMut(&Expression<'_>) -> Option<String>,
     idents: &mut impl FnMut(&str) -> Option<RecoveredSql>,
-    imported_sql_tags: &SqlTagNames,
+    context: ChainContext<'_>,
 ) -> Option<RecoveredSql> {
     let depth = depth.checked_sub(1)?;
     let Expression::CallExpression(call) = unwrap_ts_wrappers(expr) else {
@@ -103,24 +105,22 @@ pub(super) fn resolve_dynamic_prefix(
     }
     let base = resolve_expr(
         &member.object,
-        source,
         depth,
         lookup,
         is_shadowed,
         constant_hole,
         idents,
-        imported_sql_tags,
+        context,
     )
     .or_else(|| {
         resolve_dynamic_prefix(
             &member.object,
-            source,
             depth,
             lookup,
             is_shadowed,
             constant_hole,
             idents,
-            imported_sql_tags,
+            context,
         )
     })?;
     super::super::scope::has_known_leading_statement(&base.sql).then_some(base)
@@ -128,13 +128,12 @@ pub(super) fn resolve_dynamic_prefix(
 
 fn resolve_call(
     call: &CallExpression<'_>,
-    source: &str,
     depth: u8,
     lookup: &mut impl FnMut(&CallExpression<'_>, &str, u8) -> Option<RecoveredSql>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
     constant_hole: &mut impl FnMut(&Expression<'_>) -> Option<String>,
     idents: &mut impl FnMut(&str) -> Option<RecoveredSql>,
-    imported_sql_tags: &SqlTagNames,
+    context: ChainContext<'_>,
 ) -> Option<RecoveredSql> {
     match unwrap_ts_wrappers(&call.callee) {
         Expression::StaticMemberExpression(member)
@@ -158,24 +157,22 @@ fn resolve_call(
             }
             let mut base = resolve_expr(
                 receiver,
-                source,
                 depth,
                 lookup,
                 is_shadowed,
                 constant_hole,
                 idents,
-                imported_sql_tags,
+                context,
             )?;
             for argument in arguments.into_iter().rev() {
                 let appended = resolve_expr(
                     argument,
-                    source,
                     depth,
                     lookup,
                     is_shadowed,
                     constant_hole,
                     idents,
-                    imported_sql_tags,
+                    context,
                 )?;
                 base.append(appended);
             }

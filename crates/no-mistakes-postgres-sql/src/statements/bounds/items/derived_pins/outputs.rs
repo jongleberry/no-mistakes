@@ -10,7 +10,7 @@ pub(super) fn name(output: &SqlBoundOutput) -> Option<&str> {
         .map(|(_, column)| column.as_str()))
 }
 
-/// `SELECT *` over one base table keeps the names of its columns.
+/// `SELECT *` over one base table, and nothing else, keeps the names of its columns.
 pub(super) fn wildcard(
     query: &SqlBoundQuery,
     aliases: &[String],
@@ -21,11 +21,7 @@ pub(super) fn wildcard(
     let [item] = query.items.as_slice() else {
         return;
     };
-    // Only a wildcard leaves the outputs of a query over one table empty.
-    if aliases.is_empty()
-        && query.outputs.is_empty()
-        && matches!(item.kind, SqlBoundItemKind::Table(_))
-    {
+    if aliases.is_empty() && query.item_columns && matches!(item.kind, SqlBoundItemKind::Table(_)) {
         planned
             .entry(vec![0])
             .or_default()

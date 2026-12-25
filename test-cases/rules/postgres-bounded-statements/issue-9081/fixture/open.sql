@@ -66,3 +66,22 @@ SELECT q.name FROM (SELECT note AS name FROM hosts) AS q WHERE LOWER(q.name) = $
 SELECT q.name FROM (SELECT NULL::text AS name FROM hosts) AS q WHERE COALESCE(q.name, $1) = $2;
 -- The list after an expression on a derived table reads each row.
 SELECT q.id FROM (SELECT name, id FROM hosts) AS q WHERE q.id = $1 AND LOWER(q.name) IN (SELECT name FROM raw_names);
+-- The derived table returns the fields of a composite value, not the columns of hosts.
+SELECT q.id FROM (SELECT (h.payload).* FROM hosts AS h) AS q WHERE q.id = $1;
+SELECT q.id FROM (SELECT (h.payload).*, h.note FROM hosts AS h) AS q WHERE q.id = $1;
+-- The CTE gives other names to the columns of hosts: its id is the name, and its name the note.
+WITH q (key, id, name) AS (SELECT * FROM hosts) SELECT q.key FROM q WHERE q.name = $1;
+-- m.* returns the columns of the outer row once for each host.
+SELECT q.id FROM members AS m CROSS JOIN LATERAL (SELECT m.* FROM hosts AS h) AS q WHERE m.id = $1 AND q.id = $2;
+-- RETURNING names columns of the target, and not the source of each value.
+WITH q AS (INSERT INTO late_names SELECT * FROM raw_names RETURNING *) SELECT q.id FROM q WHERE q.id = $1;
+WITH q AS (INSERT INTO slugs (slug, note) SELECT h.name, h.note FROM hosts AS h UNION ALL SELECT l.name, NULL FROM late_names AS l RETURNING note, slug) SELECT q.slug FROM q WHERE q.note = $1;
+WITH q AS (INSERT INTO members (handle, id, city) SELECT NULL, h.id, h.note FROM hosts AS h RETURNING city, id, handle) SELECT q.id FROM q WHERE q.city = $1;
+-- The value is computed from two derived tables, and no key bounds either.
+SELECT q.label FROM (SELECT a.name || b.name AS label FROM (SELECT name FROM hosts) AS a, (SELECT name FROM raw_names) AS b) AS q WHERE q.label = $1;
+-- With a null $1, each row matches.
+SELECT q.name FROM (SELECT NULL::text AS name FROM hosts) AS q WHERE q.name IS NOT DISTINCT FROM $1;
+-- The expression has no single base column, or its table has an OR; the list still reads each row.
+SELECT q.id FROM (SELECT name, note, id FROM hosts) AS q WHERE q.id = $1 AND COALESCE(q.name, q.note) IN (SELECT name FROM raw_names);
+SELECT q.id FROM (SELECT note || '' AS label, id FROM hosts) AS q WHERE q.id = $1 AND LOWER(q.label) IN (SELECT name FROM raw_names);
+SELECT q.id FROM (SELECT name, id FROM hosts WHERE id = $1 OR id = $2) AS q WHERE LOWER(q.name) IN (SELECT name FROM raw_names);

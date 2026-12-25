@@ -652,7 +652,10 @@ findings are held back. See the
   table is a new finding, also when a key bounds the outer query, as in
   `id = $1 AND id::text IN (SELECT note FROM hosts)`. So is a correlated inner query
   that uses no key. One that compares a key of its table with the outer row stays
-  accepted. Give the inner query a `LIMIT` or a key.
+  accepted. Give the inner query a `LIMIT` or a key. Three conditions on a derived
+  table no longer count as a key: one on a value computed from two derived tables,
+  one on a `RETURNING` column of an `INSERT … SELECT` that the source gives another
+  position, and `IS NOT DISTINCT FROM` on a constant `NULL`.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its

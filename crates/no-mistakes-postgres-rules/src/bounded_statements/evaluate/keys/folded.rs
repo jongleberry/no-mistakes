@@ -8,7 +8,7 @@ use no_mistakes_postgres_sql::bound_expr::{canonical_bound_expr, conjuncts_of};
 use no_mistakes_postgres_sql::idents::unwrap_expr;
 use sqlparser::ast::{BinaryOperator, CastKind, DataType, Expr};
 
-/// The physical column that each pin of `item` fixes.
+/// The column that each pin of `item` fixes, by the name the statement uses for it.
 pub(super) fn pinned_columns(item: &SqlBoundItem, table: &CatalogTable) -> Vec<Option<String>> {
     item.pins
         .iter()

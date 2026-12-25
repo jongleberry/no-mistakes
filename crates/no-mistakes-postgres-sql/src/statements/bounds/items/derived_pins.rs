@@ -41,8 +41,7 @@ pub(super) fn push(items: &mut [SqlBoundItem]) {
                 null_arm::apply(query, alternatives, &rejections);
             }
         }
-        // Copied onto the base column. A pin left here is not a separate bound.
-        item.pins.clear();
+        unmapped::keep_queries(item);
     }
 }
 
@@ -82,8 +81,7 @@ fn plan(
     planned: &mut BTreeMap<Vec<usize>, Vec<(String, SqlBoundPin)>>,
     rejections: &mut Vec<(Vec<usize>, Option<usize>)>,
 ) {
-    // An expression over a constant NULL can still match, as `COALESCE(id, $1)` does.
-    if pin.expression.is_none() && null_arm::note(query, output, pin, path, rejections) {
+    if null_arm::note(query, output, pin, path, rejections) {
         return;
     }
     if let Some((index, column)) = query
@@ -138,11 +136,9 @@ fn projected_query<'a>(
 }
 
 fn set_operation(query: &SqlBoundQuery) -> bool {
+    // Two derived tables in one FROM are not arms, even when no output has a source.
     query.items.len() >= 2
-        && query
-            .items
-            .iter()
-            .all(|item| matches!(item.kind, SqlBoundItemKind::Query(_)))
+        && query.items.iter().all(|item| item.set_operation_arm)
         && query
             .outputs
             .iter()
@@ -190,6 +186,7 @@ fn item_at<'a>(query: &'a mut SqlBoundQuery, path: &[usize]) -> Option<&'a mut S
 mod expression;
 mod null_arm;
 mod outputs;
+mod unmapped;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

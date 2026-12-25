@@ -58,3 +58,10 @@ SELECT q.id FROM (SELECT name AS label, id FROM hosts) AS q WHERE LOWER(q.label)
 SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT q.name FROM (SELECT * FROM hosts) AS q WHERE LOWER(q.name) = m.city);
 -- A row comparison with an expression key.
 SELECT id FROM teams WHERE (org_id, UPPER(name)) IN (($1, $2), ($3, $4));
+-- The derived table returns the columns of hosts under their own names.
+SELECT q.id FROM (SELECT h.* FROM hosts AS h) AS q WHERE q.id = $1;
+SELECT q.id FROM (SELECT hosts.* FROM hosts) AS q WHERE q.id = $1;
+WITH q AS (TABLE hosts) SELECT q.id FROM q WHERE q.id = $1;
+-- The expression has no single base column, but a key bounds the list.
+SELECT q.id FROM (SELECT name, note, id FROM hosts) AS q WHERE q.id = $1 AND COALESCE(q.name, q.note) IN (SELECT r.name FROM raw_names AS r WHERE r.id = q.id);
+SELECT q.id FROM (SELECT note || '' AS label, id FROM hosts) AS q WHERE q.id = $1 AND LOWER(q.label) IN (SELECT name FROM raw_names WHERE id = $2);

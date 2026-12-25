@@ -263,6 +263,11 @@
           "dataType": "text",
           "nullable": true,
           "ordinalPosition": 3
+        },
+        "payload": {
+          "dataType": "host_payload",
+          "nullable": true,
+          "ordinalPosition": 4
         }
       },
       "primaryKey": {

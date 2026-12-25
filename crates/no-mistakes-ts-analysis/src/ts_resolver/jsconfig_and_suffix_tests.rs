@@ -188,6 +188,8 @@ fn a_jsx_specifier_reaches_its_source_only_when_the_literal_file_is_missing() {
         "/fixture/render.ts",
         "/fixture/kept.jsx",
         "/fixture/kept.tsx",
+        "/fixture/render.d.ts",
+        "/fixture/badge.d.ts",
     ]
     .into_iter()
     .map(PathBuf::from)
@@ -198,6 +200,7 @@ fn a_jsx_specifier_reaches_its_source_only_when_the_literal_file_is_missing() {
         ("./view.jsx", Some("/fixture/view.tsx")),
         ("./render.jsx", Some("/fixture/render.ts")),
         ("./kept.jsx", Some("/fixture/kept.jsx")),
+        ("./badge.jsx", Some("/fixture/badge.d.ts")),
         ("./missing.jsx", None),
     ] {
         assert_eq!(

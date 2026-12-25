@@ -67,6 +67,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": ".no-mistakes.yml",
+          "line": 11,
+          "message": "forbidden-workspace-closure: remove stale normal permission for helper -> web-api",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "helper: { normal: [web-api] }",
+          "target": "stale normal permission: helper -> web-api"
+        },
+        {
           "file": "helper/Cargo.toml",
           "import": "worker -> helper -> web-api",
           "line": 1,
@@ -74,14 +82,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "forbidden-workspace-closure",
           "sourceLine": "[package]",
           "target": "web-api"
-        },
-        {
-          "file": "helper/Cargo.toml",
-          "line": 1,
-          "message": "Remove stale normal permission for helper -> web-api.",
-          "rule": "forbidden-workspace-closure",
-          "sourceLine": "[package]",
-          "target": "stale normal permission: web-api"
         },
         {
           "file": "helper/Cargo.toml",
@@ -465,10 +465,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".no-mistakes.yml",
-          "line": 7,
+          "line": 12,
           "message": "forbidden-workspace-closure: remove stale Cargo permissions for obsolete",
           "rule": "forbidden-workspace-closure",
-          "sourceLine": "cargo:",
+          "sourceLine": "obsolete: {}",
           "target": "stale permissions: obsolete"
         },
         {

@@ -137,7 +137,7 @@ fn messages_name_the_folder_as_the_author_wrote_it() {
     assert_eq!(
         texts(&report(fixture, &["check"], 1)["rules"], "message"),
         [
-            format!(".no-mistakes.yml: config path `apps/[tenant]/config/*.json` from `{field}` does not exist"),
+            format!(".no-mistakes.yml: config path `apps/[tenant]/config/*.json` from `{field}` does not exist; correct the path, or remove the entry if the file is gone for good"),
             format!("{field}: missing path `apps/[tenant]/config/*.json`"),
         ]
     );

@@ -1479,7 +1479,9 @@ and reasoned `allowedTypes`, `encodedIdTypes`, `aliases`, `opaqueIds`,
 and `opaqueJson` entries. The opt-in `checkSharedPrimaryKeys` and
 `checkCompositePrimaryKeys` booleans (default `false`) also report unbacked sole
 UUID primary keys and unbacked composite primary key members, with reasoned
-`sharedPrimaryKeys` and `compositePrimaryKeys` exceptions. It reports resolved types outside the storage policy,
+`sharedPrimaryKeys` and `compositePrimaryKeys` exceptions.
+`checkGeneratedCompositePrimaryKeys` (default `false`) also reports composite
+members that have only a `uuidv7()` or `gen_random_uuid()` default. The rule reports resolved types outside the storage policy,
 `uuid[]` columns, identifiers without a foreign key, `json` / `jsonb` columns
 that have not been reviewed, and stale exceptions. An unresolved migration type
 produces a warning and defers storage and alias checks for that column. A proven primary key

@@ -31,10 +31,20 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
             _ => root.concurrent,
         });
     Options {
+        hidden_fields: root.hidden_fields || project.hidden_fields,
+        replaced_fields: root.replaced_fields || project.replaced_fields,
+        unread_include: project.unread_include
+            || (root.unread_include && project.include.is_none()),
+        proven_only: project.proven_only || (root.proven_only && !project.standalone_config),
+        unread_root: project.unread_root || (root.unread_root && project.root.is_none()),
         concurrent,
         deadlines,
         name: project.name.or_else(|| root.name.clone()),
-        root: project.root.or_else(|| root.root.clone()),
+        root: if project.unread_root {
+            None
+        } else {
+            project.root.or_else(|| root.root.clone())
+        },
         include: project.include.or_else(|| root.include.clone()),
         exclude: combine(root.exclude.clone(), project.exclude),
         setup_files: if project.setup_files_cleared {

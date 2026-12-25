@@ -130,11 +130,15 @@ fn expand_selector(
                 "{} Vitest roots require a prepared Vitest project catalog",
                 input.rule
             ))?;
-            let files = catalog.matching_files(
+            let (files, unknown) = catalog.matching_files(
                 input.root,
                 &catalog_names(&selector.vitest),
                 input.graph_files,
             )?;
+            if files.is_empty() && unknown {
+                *skipped_unknown = true;
+                return Ok(None);
+            }
             collection_root(input, files, "Vitest root matched no files", exclude_roots)
         }
         Root::Playwright(PlaywrightRoot { playwright }) => {

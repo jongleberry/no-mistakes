@@ -5,10 +5,12 @@ use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+mod field_imports;
 mod job_option_sites;
 mod producer_library;
 mod value_exports;
 
+pub(super) use field_imports::drop_unresolved_field_imports;
 pub(super) use job_option_sites::resolve_job_option_sites;
 
 pub(super) fn queue_definitions(

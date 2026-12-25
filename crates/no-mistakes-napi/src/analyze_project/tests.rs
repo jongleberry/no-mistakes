@@ -167,19 +167,16 @@ fn analyze_project_check_applies_shared_suppression_accounting() {
 }
 
 #[test]
-fn analyze_project_react_analysis_reports_a_parse_error_despite_check_only_directive() {
+fn analyze_project_react_analysis_names_an_unread_file_despite_check_only_directive() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/check/react-analyze-suppressed-parse-error");
-    let error = analyze_project_json_impl(crate::options::test_json_arg(
-        json!({
-            "root": root,
-            "reports": [{ "type": "reactAnalyze" }]
-        })
-        .to_string(),
-    ))
-    .unwrap_err();
-
-    assert!(error.to_string().contains("failed to parse"), "{error:#}");
+    let reports = json!([{ "type": "reactAnalyze", "includeDiagnostics": true }]);
+    let request = json!({ "root": root, "reports": reports }).to_string();
+    let output = analyze_project_json_impl(crate::options::test_json_arg(request)).unwrap();
+    let result: Value = serde_json::from_str(&output).unwrap();
+    let unread = &result["reports"][0]["result"]["incompleteFiles"];
+    assert_eq!(unread.as_array().map(Vec::len), Some(1), "{output}");
+    assert_eq!(unread[0]["reason"], "parse-error");
 }
 
 #[test]

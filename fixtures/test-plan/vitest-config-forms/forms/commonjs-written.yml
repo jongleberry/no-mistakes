@@ -1,0 +1,8 @@
+tests:
+  vitest:
+    configs: vitest.commonjs-written.config.cjs
+rules:
+  - rule: vitest-project-mapping
+    scope: repository
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

@@ -1,0 +1,5 @@
+{
+  // JSON with a comment is read as data too.
+  "Content-Security-Policy-Report-Only": "img-src https://next.example.com",
+  "Content-Security-Policy": "img-src https://cdn.example.com"
+}

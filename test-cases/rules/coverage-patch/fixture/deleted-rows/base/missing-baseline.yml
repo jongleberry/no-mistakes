@@ -1,0 +1,12 @@
+reportUnusedAllowEntries: report
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ["src/**"]
+    options:
+      base: HEAD
+      lcovFiles: [coverage.lcov]
+      min: 100
+      baselineFile: renamed-baseline.json
+      exceptions:
+        - { file: src/invoice.ts, symbol: uncovered-lines, max: 1 }

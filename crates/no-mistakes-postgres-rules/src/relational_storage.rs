@@ -15,6 +15,7 @@ mod types;
 
 pub use compile::{compile, Compiled};
 pub use scan::evaluate;
+pub(crate) use types::{enum_keys, may_hold_json};
 
 pub const RULE_ID: &str = "postgres-relational-storage";
 
@@ -37,6 +38,7 @@ pub struct Options {
     pub check_shared_primary_keys: bool,
     pub shared_primary_keys: Vec<ObjectEntry>,
     pub check_composite_primary_keys: bool,
+    pub check_generated_composite_primary_keys: bool,
     pub composite_primary_keys: Vec<ObjectEntry>,
 }
 
@@ -54,6 +56,7 @@ impl Default for Options {
             check_shared_primary_keys: false,
             shared_primary_keys: Vec::new(),
             check_composite_primary_keys: false,
+            check_generated_composite_primary_keys: false,
             composite_primary_keys: Vec::new(),
         }
     }

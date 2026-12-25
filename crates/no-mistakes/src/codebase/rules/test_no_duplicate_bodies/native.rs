@@ -1,8 +1,9 @@
-use super::{baseline, project_paths, RULE_ID};
+use super::{baseline, project_paths, swift, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
-use crate::codebase::ts_source::SourceStore;
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_testing::test_no_duplicate_bodies::{native, TestBody};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -43,30 +44,56 @@ pub(super) fn record_failure(
     }
 }
 
-pub(super) fn collect_native_file(
-    path: &Path,
-    file: &str,
+#[derive(Default)]
+pub(super) struct NativeFiles {
+    pub(super) entries: Vec<NativeEntry>,
+    /// Swift types that could not be judged, without the suppressed ones
+    /// unless suppression is deferred.
+    pub(super) unknown: Vec<RuleFinding>,
+    pub(super) incomplete: bool,
+}
+
+pub(super) fn collect_files(
+    root: &Path,
+    files: &[PathBuf],
     sources: &SourceStore,
     project_paths: &project_paths::ProjectPaths,
-    disabled: impl Fn(Option<u32>) -> bool,
     session: Option<&AnalysisSession>,
-    incomplete: &mut bool,
-) -> Result<Option<NativeEntry>> {
-    let parsed = sources
-        .read_path(path)
-        .map_err(|err| err.to_string())
-        .and_then(|src| native::collect(path, &src));
-    match parsed {
-        Ok(bodies) => Ok(Some((
-            Arc::from(file),
-            project_location(project_paths, path),
-            bodies,
-        ))),
-        Err(reason) => {
-            if !disabled(None) {
-                record_failure(file, &reason, session, incomplete)?;
-            }
-            Ok(None)
+    defer_suppression: bool,
+) -> Result<NativeFiles> {
+    let mut swift = swift::judge(root, files, sources);
+    let mut collected = NativeFiles::default();
+    for path in files.iter().filter(|path| native::is_native_test_source(path)) {
+        let file = relative_slash_path(root, path);
+        let suppression = sources.suppressions_for_path(path);
+        let disabled = |line| {
+            suppression
+                .as_ref()
+                .is_some_and(|index| index.matching(RULE_ID, line, true).is_some())
+        };
+        let parsed = match swift.remove(path) {
+            Some(judged) => judged.map(|judged| {
+                collected
+                    .unknown
+                    .extend(judged.unknown.into_iter().filter(|finding| {
+                        defer_suppression || !disabled(finding.line.try_into().ok())
+                    }));
+                judged.bodies
+            }),
+            None => sources
+                .read_path(path)
+                .map_err(|err| err.to_string())
+                .and_then(|source| native::collect(path, &source)),
+        };
+        match parsed {
+            Ok(bodies) => collected.entries.push((
+                Arc::from(file),
+                project_location(project_paths, path),
+                bodies,
+            )),
+            Err(_) if disabled(None) => {}
+            Err(reason) => record_failure(&file, &reason, session, &mut collected.incomplete)?,
         }
     }
+    Ok(collected)
 }

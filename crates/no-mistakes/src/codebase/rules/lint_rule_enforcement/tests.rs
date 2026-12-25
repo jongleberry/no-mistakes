@@ -91,21 +91,34 @@ fn proof_obeys_native_severity_aliases_and_exclusions() {
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
     let options = options(Linter::Oxlint, "positive-severities.json");
     let config = config::load(&root, &options, &sources).unwrap();
+    let proven = |file: &str, id: &str| config.level(file, id).shortfall().is_none();
     for id in ["eslint/no-var", "no-proto", "prefer-const", "no-redeclare"] {
-        assert!(config.enforces("configs/validation/clean.js", id), "{id}");
+        assert!(proven("configs/validation/clean.js", id), "{id}");
     }
     for id in ["no-eval", "no-with", "missing", "custom/unsupported"] {
-        assert!(!config.enforces("configs/validation/clean.js", id), "{id}");
+        assert!(!proven("configs/validation/clean.js", id), "{id}");
     }
-    assert!(!config.enforces("node_modules/lib.js", "no-var"));
+    assert!(!proven("node_modules/lib.js", "no-var"));
     for file in [
         "configs/validation/off.js",
         "configs/validation/line.js",
         "configs/validation/dashed.js",
         "configs/validation/underscored.js",
     ] {
-        assert!(!config.enforces(file, "no-redeclare"), "{file}");
+        assert!(!proven(file, "no-redeclare"), "{file}");
     }
+}
+
+#[test]
+fn options_leave_only_their_own_rule_unproven() {
+    let root = root();
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let own = options(Linter::Oxlint, "unsupported-options.json");
+    let config = config::load(&root, &own, &sources).unwrap();
+    let detail = config
+        .level("configs/validation/clean.js", "no-var")
+        .shortfall();
+    assert!(detail.unwrap().contains("set with options"), "{detail:?}");
 }
 
 #[test]
@@ -134,7 +147,6 @@ fn unsupported_oxlint_configs_leave_enforcement_unknown() {
         ("bad-rules.json", "rule map"),
         ("bad-severity.json", "unsupported lint severity"),
         ("empty-severity.json", "empty rule configuration"),
-        ("unsupported-options.json", "default lint rule options"),
         ("duplicate-alias.json", "ambiguous lint rule aliases"),
         ("package-alias.json", "unsupported qualified Oxlint rule ID"),
         (

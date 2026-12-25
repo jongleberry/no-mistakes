@@ -39,7 +39,11 @@ fn cargo_live_why_matches_saved_selection_and_fallback() {
         let steps: serde_json::Value = serde_json::from_str(&live).unwrap();
         assert_eq!(steps[changed][0]["via"], edge);
         if edge == "rust" {
-            assert!(explain("tests/other.rs", "--framework", "cargo").contains("No path found"));
+            let empty = explain("tests/other.rs", "--framework", "cargo");
+            assert_eq!(
+                serde_json::from_str::<serde_json::Value>(&empty).unwrap(),
+                serde_json::json!({})
+            );
         }
     }
 }

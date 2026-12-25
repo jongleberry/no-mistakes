@@ -1,3 +1,4 @@
+use super::super::{Owner, Processor};
 use super::{ImportedMember, Member, QueueVisitor};
 use crate::extract_job_id::referenced_symbol;
 use oxc_ast::ast::{Argument, BindingPattern, Expression, FormalParameters, TSType, TSTypeName};
@@ -15,6 +16,19 @@ impl QueueVisitor<'_> {
                 .is_some_and(|import| self.shared_rate_limit.matches_value(&import))
         {
             self.note_rate_limit_processor(argument, worker, false);
+        }
+    }
+
+    /// The `process` method of a class worker, by the start of its function.
+    pub(in crate::extract_visitor) fn note_rate_limit_method(&mut self, start: u32, worker: usize) {
+        if self.shared_rate_limit.enabled {
+            let owner = Owner {
+                worker,
+                configured_factory: false,
+            };
+            self.shared_rate_limit
+                .processors
+                .push((Processor::Inline(start), owner));
         }
     }
 

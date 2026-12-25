@@ -47,6 +47,7 @@ impl<'a> Trace<'_, 'a> {
                             // The path names this module, whatever declares the rest.
                             None => {
                                 self.files.push(nodes[node].file);
+                                self.lost.insert(name);
                             }
                         }
                     }

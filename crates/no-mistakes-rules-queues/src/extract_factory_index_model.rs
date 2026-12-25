@@ -1,7 +1,11 @@
 use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_ast::ast::{Argument, BindingIdentifier, Expression, VariableDeclaration};
+use oxc_ast::ast::{BindingIdentifier, VariableDeclaration};
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
+
+#[path = "extract_factory_index_candidates.rs"]
+mod candidates;
+use candidates::Candidate;
 
 #[derive(Clone, Copy)]
 pub(super) enum Binding {
@@ -20,15 +24,21 @@ pub(super) struct Index {
     pub scope: usize,
     pub immutable: bool,
     pub writes: Vec<(usize, String)>,
-    pub workers: Vec<(usize, String, bool, Vec<Option<String>>)>,
+    workers: Vec<Candidate>,
 }
 
 impl Index {
-    pub(super) fn processor_spans(mut self) -> Vec<(u32, u32, usize)> {
+    pub(super) fn processor_spans(mut self) -> Vec<(u32, u32, u32)> {
         self.invalidate_writes();
-        let mut spans: FxHashMap<(u32, u32), Vec<usize>> = FxHashMap::default();
-        let mut worker_index = 0;
-        for (scope, callee, constructed, args) in &self.workers {
+        let mut spans: FxHashMap<(u32, u32), Vec<u32>> = FxHashMap::default();
+        for Candidate {
+            scope,
+            callee,
+            constructed,
+            args,
+            start,
+        } in &self.workers
+        {
             let processor = match (
                 self.factories
                     .get(callee)
@@ -38,6 +48,7 @@ impl Index {
             ) {
                 (Binding::Factory(processor), false) => processor,
                 (Binding::Constructor, true) => 1,
+                _ if callee.is_empty() => 1,
                 _ => continue,
             };
             if let Some(Some(name)) = args.get(processor) {
@@ -45,10 +56,9 @@ impl Index {
                     spans
                         .entry((span.start, span.end))
                         .or_default()
-                        .push(worker_index);
+                        .push(*start);
                 }
             }
-            worker_index += 1;
         }
         // A shared callable cannot be assigned one enclosing worker soundly.
         let mut spans: Vec<_> = spans
@@ -80,23 +90,6 @@ impl Index {
                 return Binding::Other;
             }
             scope = self.parents[scope];
-        }
-    }
-
-    pub fn worker(&mut self, callee: &Expression<'_>, args: &[Argument<'_>], constructed: bool) {
-        if let Expression::Identifier(id) = callee {
-            if !self.factories.contains_key(id.name.as_str()) {
-                return;
-            }
-            let args = args
-                .iter()
-                .map(|arg| match arg.as_expression()?.get_inner_expression() {
-                    Expression::Identifier(id) => Some(id.name.to_string()),
-                    _ => None,
-                })
-                .collect();
-            self.workers
-                .push((self.scope, id.name.to_string(), constructed, args));
         }
     }
 

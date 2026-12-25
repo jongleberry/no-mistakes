@@ -1,5 +1,5 @@
 pub use extract_value_flow::closed_identifiers::{
-    unique_closed_collection, FiniteIdentifierGuard, GuardKind, GuardSubject, IdentifierAssignment,
+    unique_closed_collection, FiniteIdentifierGuard, GuardKind, GuardSubject, IdentifierAssignment, IdentifierWrite,
     RegistryKind, SetMethod,
 };
 pub use extract_value_flow::literal_catalogs::{

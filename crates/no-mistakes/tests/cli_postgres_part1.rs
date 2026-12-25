@@ -199,3 +199,6 @@ mod cli_postgres_snapshot_required_comments;
 
 #[path = "cli_check_rules_postgres_variants/correlated_member_guards.rs"]
 mod correlated_member_guards;
+
+#[path = "cli_postgres_snapshot_expanded_line_positions.rs"]
+mod cli_postgres_snapshot_expanded_line_positions;

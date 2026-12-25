@@ -219,6 +219,57 @@ fn external_star_projection_keeps_cycles_conditions_and_collisions_unknown() {
 }
 
 #[test]
+fn a_specifier_export_of_a_value_and_a_type_keeps_both_links() {
+    let (dir, graph) = graph("external-star-exports-controls");
+    let edges = |node: &NodeId| graph.dependencies_of_node(node).unwrap().to_vec();
+    let consumer = edges(&NodeId::file(
+        dir.path().join("src/merged-named-consumer.mts"),
+    ));
+    for name in ["Inline", "Merged"] {
+        let symbol = NodeId::symbol(dir.path().join("src/merged-named.mts"), name);
+        assert!(
+            consumer.contains(&(symbol.clone(), EdgeKind::SymbolTypeImport)),
+            "{name}: {consumer:#?}"
+        );
+        let origin = format!("merged-named/entry.d.ts#{name}");
+        assert!(
+            edges(&symbol).iter().any(|(target, kind)| *kind == EdgeKind::SymbolTypeReexport
+                && matches!(target, NodeId::Module(module) if module.replace('\\', "/").ends_with(&origin))),
+            "{name}: {:#?}",
+            edges(&symbol)
+        );
+    }
+    assert!(
+        !consumer
+            .iter()
+            .any(|(_, kind)| *kind == EdgeKind::SymbolImportUnknown),
+        "{consumer:#?}"
+    );
+}
+
+#[test]
+fn an_import_with_a_local_type_counts_only_its_uses_beside_the_export() {
+    let (dir, graph) = graph("merged-import-selectors");
+    let shared = NodeId::symbol(dir.path().join("src/source.mts"), "shared");
+    for (file, used) in [("reader", true), ("relay", false), ("default", false)] {
+        let importer = NodeId::file(dir.path().join(format!("src/{file}.mts")));
+        let edges = graph.dependencies_of_node(&importer).unwrap();
+        assert_eq!(
+            edges.contains(&(shared.clone(), EdgeKind::SymbolImport)),
+            used,
+            "{file}: {edges:#?}"
+        );
+        let export = NodeId::symbol(dir.path().join(format!("src/{file}.mts")), "shared");
+        let relays = graph.dependencies_of_node(&export).unwrap();
+        assert!(
+            relays.contains(&(shared.clone(), EdgeKind::SymbolReexport))
+                && !relays.contains(&(shared.clone(), EdgeKind::SymbolTypeReexport)),
+            "{file} passes on the value: {relays:#?}"
+        );
+    }
+}
+
+#[test]
 fn hidden_existing_baseurl_source_keeps_ownership_over_an_installed_package() {
     let (dir, graph) = graph("external-star-exports-hidden-local");
     assert!(dir.path().join("local-owned.mts").is_file());

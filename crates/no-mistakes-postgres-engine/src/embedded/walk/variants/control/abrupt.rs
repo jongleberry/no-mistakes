@@ -15,6 +15,26 @@ pub(super) fn throws(statement: &Statement<'_>) -> bool {
     }
 }
 
+/// Whether the code after `statement` never runs for a `given` text. A `break`
+/// counts when `ends_loop`: one in a `switch` only leaves that.
+pub(in crate::embedded::walk::variants) fn leaves_given(
+    statement: &Statement<'_>,
+    ends_loop: bool,
+) -> bool {
+    let leaves = |statement: &Statement<'_>| leaves_given(statement, ends_loop);
+    match statement {
+        Statement::ReturnStatement(_)
+        | Statement::ThrowStatement(_)
+        | Statement::ContinueStatement(_) => true,
+        Statement::BreakStatement(statement) => ends_loop && statement.label.is_none(),
+        Statement::BlockStatement(block) => block.body.last().is_some_and(leaves),
+        Statement::IfStatement(statement) => {
+            leaves(&statement.consequent) && statement.alternate.as_ref().is_some_and(leaves)
+        }
+        _ => false,
+    }
+}
+
 /// A branch that always leaves the function. A `break` or `continue` inside
 /// it reaches other code of the function with what the branch did.
 pub(super) fn leaves(statement: &Statement<'_>) -> bool {

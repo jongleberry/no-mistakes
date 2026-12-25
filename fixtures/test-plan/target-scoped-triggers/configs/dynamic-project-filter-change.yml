@@ -1,4 +1,4 @@
-# The targeted dynamic-import rule consumes this project's root/include/exclude.
+# Only the dynamic-import rule reads this project's root/include/exclude, so no plan changes.
 projects:
   dynamic-resources:
     root: resources-b

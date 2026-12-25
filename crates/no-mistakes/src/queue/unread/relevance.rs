@@ -11,7 +11,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 mod references;
-use references::{import_sources, queue_references};
+use references::{import_source, queue_references};
 
 pub(super) struct Relevance<'a, R> {
     root: &'a Path,
@@ -114,30 +114,25 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
         name: &str,
         unread: &BTreeSet<PathBuf>,
     ) -> Option<PathBuf> {
-        let mut found = None;
-        for (specifier, imported) in import_sources(file, name) {
-            let Some(target) = self.resolve(&specifier, path) else {
-                continue;
-            };
-            let followed = no_mistakes_rules_queues::follow_export(
-                self.facts,
-                self.resolver,
-                &ExportRemap(&self.remapper),
-                &target,
-                &imported,
-                no_mistakes_rules_queues::FollowKind::Value,
-            );
-            match followed.end {
-                Some(no_mistakes_rules_queues::ExportEnd::NoFacts { file })
-                    if unread.contains(&file) =>
-                {
-                    found.get_or_insert(file);
-                }
-                Some(no_mistakes_rules_queues::ExportEnd::Origin(_)) => return None,
-                _ => {}
+        let (specifier, imported) = import_source(file, name)?;
+        let target = self.resolve(&specifier, path)?;
+        let followed = no_mistakes_rules_queues::follow_export(
+            self.facts,
+            self.resolver,
+            &ExportRemap(&self.remapper),
+            &target,
+            &imported,
+            no_mistakes_rules_queues::FollowKind::Value,
+        );
+        match followed.end {
+            Some(no_mistakes_rules_queues::ExportEnd::NoFacts { file })
+                if unread.contains(&file) =>
+            {
+                Some(file)
             }
+            Some(no_mistakes_rules_queues::ExportEnd::Origin(_)) => None,
+            _ => None,
         }
-        found
     }
 }
 

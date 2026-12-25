@@ -7,7 +7,7 @@ use super::extract::FileFacts;
 use super::graph_model::ProjectReport;
 use super::test_scope::ConfiguredTestScope;
 use super::types::{Diagnostic, DiagnosticKind, Severity};
-use super::{globs, outcomes, relative_string};
+use super::{outcomes, relative_string};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_resolver::ImportResolverFacade;
 use crate::config::v2::NoMistakesConfig;
@@ -49,7 +49,7 @@ impl UnreadOutcome {
         if unread.is_empty() {
             return Self::default();
         }
-        if globs::topology_configured(config) {
+        if config.queue_topology_configured() {
             return Self {
                 root: root.to_path_buf(),
                 blocking: unread,

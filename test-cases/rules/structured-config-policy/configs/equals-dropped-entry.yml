@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: [app.yml]
+          valueAssertions:
+            - { key: "services.[].image", kind: equals-file, file: base.yml }
+            - { key: "ports.[]", kind: equals-file, file: base.yml }

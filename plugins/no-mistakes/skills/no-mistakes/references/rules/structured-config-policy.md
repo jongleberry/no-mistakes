@@ -185,7 +185,8 @@ file is valid JSONC or YAML.
 
 Suppression: use `no-mistakes` suppression directives. Findings report
 line 1 and name the line of the value in the message, so prefer file-level suppression
-for generated config files.
+for generated config files. An `equals-file` finding names no line when either
+file lacks a selected value or a list entry before the end.
 
 ## Why and when
 

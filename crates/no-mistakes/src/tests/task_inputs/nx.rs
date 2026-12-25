@@ -76,7 +76,8 @@ pub(super) fn compile_nx(
         explicit_root: spec.project_root.is_some(),
         file: owner_file,
     };
-    sets.extend(compile_cross(cache, &from, &cross, warnings));
+    let other_projects = compile_cross(cache, &from, &cross, &sets, warnings);
+    sets.extend(other_projects);
     sets
 }
 

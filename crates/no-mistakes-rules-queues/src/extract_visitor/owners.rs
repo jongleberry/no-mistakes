@@ -3,7 +3,8 @@
 //! A processor can be declared before its worker, and the pre-pass also sees
 //! declarations that the walk rejects. A worker is therefore named by where its
 //! declaration starts, and becomes an index into `facts.workers` only in
-//! [`WorkerOwners::settle`], after the walk has recorded every worker.
+//! [`WorkerOwners::settle`], after the walk has recorded every worker. Its
+//! caller supplies the one declaration-start-to-index map.
 use crate::extract_model::{FileFacts, SweepCall};
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use std::ops::Range;
@@ -11,8 +12,6 @@ use std::ops::Range;
 #[derive(Default)]
 pub(crate) struct WorkerOwners {
     stack: Vec<u32>,
-    /// Declaration start to index, for the workers the walk recorded.
-    recorded: FxHashMap<u32, usize>,
     jobs: FxHashMap<u32, Vec<String>>,
     dynamic: FxHashSet<u32>,
     handed_on: FxHashSet<u32>,
@@ -22,10 +21,6 @@ pub(crate) struct WorkerOwners {
 }
 
 impl WorkerOwners {
-    pub(crate) fn record(&mut self, start: u32, index: usize) {
-        self.recorded.insert(start, index);
-    }
-
     pub(crate) fn enter(&mut self, start: u32) {
         self.stack.push(start);
     }
@@ -71,19 +66,19 @@ impl WorkerOwners {
     }
 
     /// A declaration that recorded no worker owns nothing.
-    pub(crate) fn settle(&mut self, facts: &mut FileFacts) {
+    pub(crate) fn settle(&mut self, facts: &mut FileFacts, recorded: &FxHashMap<u32, usize>) {
         for (at, worker) in self.producers.drain(..) {
-            facts.producers[at].worker_index = self.recorded.get(&worker).copied();
+            facts.producers[at].worker_index = recorded.get(&worker).copied();
         }
         for (at, worker) in self.wrappers.drain(..) {
-            facts.enqueue_wrappers[at].worker_index = self.recorded.get(&worker).copied();
+            facts.enqueue_wrappers[at].worker_index = recorded.get(&worker).copied();
         }
         for (worker, call) in self.sweeps.drain(..) {
-            if let Some(&index) = self.recorded.get(&worker) {
+            if let Some(&index) = recorded.get(&worker) {
                 facts.workers[index].sweep_calls.push(call);
             }
         }
-        for (start, &index) in &self.recorded {
+        for (start, &index) in recorded {
             let worker = &mut facts.workers[index];
             worker.jobs = self.jobs.remove(start).unwrap_or_default();
             worker.jobs.sort();

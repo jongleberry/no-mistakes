@@ -142,7 +142,10 @@ fn extract_queue_facts<'a>(
     };
     super::number_scope::seed_program(&mut visitor, program);
     visitor.visit_program(program);
-    visitor.workers.settle(&mut visitor.facts);
+    visitor.workers.settle(
+        &mut visitor.facts,
+        visitor.worker_rate_limit.worker_indices(),
+    );
     visitor.bind_class_fields();
     super::extract_factory::publish_reexported_queues(&mut visitor.facts);
     super::single_flight::finish(&mut visitor);

@@ -130,7 +130,8 @@ impl<'a> Visit<'a> for WrittenUrls {
 /// `key` through a whole `use` value: object properties named `use`, reached
 /// through transparent positions (spreads, conditional and logical branches,
 /// local aliases). A spread that supplies the whole `use` keeps the origin of
-/// the app visible, so a spec with that absolute URL still matches.
+/// the app visible, so a spec with that absolute URL does not lose its match
+/// without a warning.
 pub fn project_use_urls<'a>(
     expression: &'a Expression<'a>,
     key: &str,

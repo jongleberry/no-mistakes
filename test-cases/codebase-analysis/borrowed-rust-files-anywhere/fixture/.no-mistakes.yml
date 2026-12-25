@@ -1,0 +1,11 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/host
+      - crates/kit
+      - crates/maker
+      - crates/near
+      - crates/odd
+      - crates/one
+      - crates/two

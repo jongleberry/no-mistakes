@@ -108,6 +108,35 @@ fn a_known_alias_is_judged_by_the_extension_of_its_target() {
 }
 
 #[test]
+fn a_workspace_with_both_gaps_is_partial_for_each_language() {
+    // The glob can only hide a use of the TypeScript file, and the Rust include only
+    // one of the Rust file, so each report names its own gap.
+    for (file, name, gap, reason) in [
+        (
+            "src/money.ts",
+            "toCents",
+            "src/modules.ts",
+            "unresolved-glob",
+        ),
+        (
+            "crates/host/src/helper.rs",
+            "assist",
+            "crates/host/src/lib.rs",
+            "unread-include",
+        ),
+    ] {
+        for args in [&["dead-exports", file][..], &["call-sites", file, name]] {
+            let report = query("glob-and-include", args);
+            assert_eq!(report["partial"], true, "{args:?}: {report}");
+            let incomplete = report["incompleteFiles"].as_array().unwrap();
+            assert_eq!(incomplete.len(), 1, "{args:?}: {report}");
+            assert_eq!(incomplete[0]["file"], gap, "{args:?}");
+            assert_eq!(incomplete[0]["reason"], reason, "{args:?}");
+        }
+    }
+}
+
+#[test]
 fn a_template_under_another_folder_leaves_the_file_certain() {
     let report = dead_exports("template", "src/money.ts");
     assert_eq!(report["partial"], false, "{report}");

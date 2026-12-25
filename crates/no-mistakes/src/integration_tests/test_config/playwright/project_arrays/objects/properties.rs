@@ -117,8 +117,9 @@ fn obscure_browser_settings<'a>(
 ) {
     let offset = span.start as usize;
     // A spread that supplies the whole `use` keeps the origins it spells out
-    // recorded, so a spec with that absolute URL still matches. The same
-    // holds for a direct `baseURL` key inside the spread.
+    // recorded, so a spec with that absolute URL does not lose its match
+    // without a warning. The same holds for a direct `baseURL` key inside the
+    // spread.
     if !omits("use") {
         let urls = |key: &'static str| {
             spread.map_or_else(Vec::new, |argument| {

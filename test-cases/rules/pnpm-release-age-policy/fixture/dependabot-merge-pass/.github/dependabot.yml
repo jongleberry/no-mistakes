@@ -1,0 +1,10 @@
+shared:
+  npm-cooldown: &npm-cooldown
+    exclude:
+      - acme-lib
+      - '@acme/core'
+updates:
+  - package-ecosystem: npm
+    directory: /
+    cooldown:
+      <<: *npm-cooldown

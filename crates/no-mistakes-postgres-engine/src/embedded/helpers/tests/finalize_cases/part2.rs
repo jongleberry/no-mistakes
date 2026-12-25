@@ -21,6 +21,7 @@ fn variant_only_value_hole_keeps_a_placeholder() {
             call_spans: &[pending.span],
             pending_calls: &mut relative,
             pending_spans: &BTreeMap::new(),
+            query_starts: &mut Default::default(),
             fragments: &mut fragments,
             fragment_variants: &mut variants,
         },

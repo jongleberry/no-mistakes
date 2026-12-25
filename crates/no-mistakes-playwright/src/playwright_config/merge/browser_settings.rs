@@ -62,8 +62,8 @@ fn read_use_settings<'a>(
         Property::Absent => (BrowserSetting::Missing, BrowserSetting::Missing),
         Property::Unknown(span) | Property::Accessor(span) => {
             // A project spread can supply the whole `use`: the origins it
-            // spells out stay recorded, so a spec with that absolute URL
-            // still matches.
+            // spells out stay recorded, so a spec with that absolute URL does
+            // not lose its match without a warning.
             let use_urls = |key: &'static str| {
                 scan_spreads(object, |spread| project_use_urls(spread, key, bindings))
             };

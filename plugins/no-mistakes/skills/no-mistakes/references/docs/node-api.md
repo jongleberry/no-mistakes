@@ -1106,9 +1106,9 @@ place for it, so they write a warning to stderr. Pass
 of `analyzeProject()`, to get `ReactAnalyzeReport`
 (`{ components, incompleteFiles }`) or `ReactCheckReport`
 (`{ findings, incompleteFiles }`). Without it, `reactCheck()` rejects when a
-target itself cannot be read, because an empty array would look like a pass. It
-does not reject for an unread component that a target renders: the array can be
-empty, and only the warning says that the component was not checked. The
+target cannot be judged, because an empty array would look like a pass: the
+target itself cannot be read, or it has no violation and a component below it
+cannot be read. The
 Playwright calls still reject for a file that does not parse when it is under the
 selector roots, or when a route reaches it and a test uses a text locator that
 matches app text.

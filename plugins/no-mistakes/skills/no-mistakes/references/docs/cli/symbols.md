@@ -27,6 +27,9 @@ that owns each file among the discovered configs; otherwise the root tsconfig.
 Pass `--tsconfig <FILE>` only to force that one config.
 Omitted `--format` is human when stdout is a terminal and JSON otherwise.
 
+`.tsx`, `.jsx`, `.js`, `.mjs` and `.cjs` files may contain JSX. `.ts`, `.mts` and
+`.cts` files may not.
+
 | Option | Default | Description |
 | --- | --- | --- |
 | `--config <FILE>` | auto-detected | Path to `.no-mistakes.yml` config. |

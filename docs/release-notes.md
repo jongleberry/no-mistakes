@@ -78,9 +78,9 @@ command when it was a target.
   file has a violation. 0.117.0 passed without a message, and `reactCheck()`
   returned an empty array. The call now rejects, as it already did in
   `analyzeProject()`, unless `includeDiagnostics` is set. Fix the file that the
-  message names. Only exported components that are rendered by their imported
-  name are followed, so a broken file behind a lazy import is not named, and the
-  check can still pass.
+  message names. A broken file behind a child that is
+  [not followed](rules/assert-no-fetch.md#what-it-catches), such as a component
+  passed as a value, is not named, and the check can still pass.
 - **Exit 2 where it was 0:** `react check --assert-no-fetch` without a target, or
   with a glob such as `src/**` that matches it, when a `.mjs` or `.cjs` file does
   not parse. These files are now read, as they are by `react analyze`. Use a
@@ -1397,6 +1397,19 @@ Review each new finding: fix it, or suppress it with a reason.
   is now an advisory, and fails the check with
   `reportUnusedAllowEntries: report`. A queue call whose options cannot be read
   gives a "was not judged" warning.
+- In `no-mistakes check`, a file that does not parse no longer hides the queue
+  findings of other files, so new findings can appear beside it. Fix the
+  file that the message names:
+  - With producer or worker globs, the file is still an `incomplete` entry with
+    exit 1.
+  - Without globs, it is a warning, and nothing in that file is checked. It is an
+    `incomplete` entry with exit 1 when it can change the answer, such as a file
+    that names `bullmq`. A configured test file is only a warning, unless
+    `queues.includeTests` selects it.
+  - A finding that the file could disprove, such as a producer without a worker,
+    is a warning.
+  - JSX in `.js`, `.mjs` and `.cjs` files is read. `queues check` does not read
+    such a file yet.
 - [Queue checks](cli/queues-check.md) now see a BullMQ queue that a class
   holds in a field, as in `this.queue.add("send", {})`. They also read a worker
   declared as a class: `extends Worker` and a NestJS `@Processor`. A `const` or
@@ -1477,6 +1490,16 @@ Review each new finding: fix it, or suppress it with a reason.
 
 ### Other rules
 
+- [`assert-no-fetch`](rules/assert-no-fetch.md) now follows a component of the
+  same file that is not exported. It also follows `createElement`,
+  `const Body = Loader`, `memo(Loader)`, `forwardRef(Loader)`, and `lazy` or
+  `dynamic` around an `import()` with a fixed path. A page with a `fetch` behind
+  one of these passed before. Now `check` and `react check --assert-no-fetch`
+  exit 1: move the `fetch` out of the component tree. When a file behind one of
+  these does not parse, `react check` exits 2, and `check` lists the component in
+  `incomplete` in place of its own finding: fix the file. `react analyze` lists
+  these children in `children` and in `inheritedFromChildren`. A child that is
+  not exported has no entry of its own.
 - [`require-storybook-stories`](rules/require-storybook-stories.md) now follows
   a component through a tsconfig alias, a workspace package or a barrel file,
   also from `import()` where the code shows which name it takes. Findings go

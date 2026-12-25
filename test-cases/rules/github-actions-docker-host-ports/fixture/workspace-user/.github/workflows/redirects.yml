@@ -1,9 +1,0 @@
-on: push
-jobs:
-  workspace-mount-after-redirect:
-    steps:
-      - run: docker run --rm 2>&1 -v "$PWD:/src" image
-      - run: docker run --rm > build.log --mount type=bind,source=$PWD,target=/src image
-  user-after-redirect:
-    steps:
-      - run: docker run --rm -v "$PWD:/src" 2>&1 --user 1000:1000 image

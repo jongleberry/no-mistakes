@@ -30,9 +30,10 @@ parsed is named on stderr, and violations in all other files are still listed:
 An exit code of 2 with a warning means that a component was not judged: the
 unread file can hold the `fetch`. Fix the named file and run the check again.
 
-Only exported components that are rendered by their imported name are followed.
-An unread file behind any other form, such as a helper that is not exported or a
-lazy import, is not named, and the check can exit 0.
+Some children are not followed, such as a component passed as a value. An unread
+file behind one of them is not named, and the check can exit 0. The
+[`assert-no-fetch` rule page](../../rules/assert-no-fetch.md) says what is
+followed.
 
 Barrel files (`export ... from`) are not followed by this command: a component
 imported through one is reported as the barrel file, with none of its traits or

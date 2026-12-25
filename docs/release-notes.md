@@ -1370,6 +1370,15 @@ findings are held back. See the
     has a test. A change to `store` now runs that test, and no longer the
     end-to-end test that starts the program. Run end-to-end tests that every
     change needs in a job of their own.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) now
+  match a `transactionHelpers` or `transactionFactories` entry that names a
+  package when a caller reaches the same function by a relative path, another
+  specifier, a re-export, or from the same file. A `fetch` or a pool query while
+  that caller holds the client used to pass. Move the call outside the
+  transaction, or query on the client that the helper or factory gives you.
+  [`postgres-explain-write-rollback`](rules/postgres-explain-write-rollback.md)
+  matches its factories the same way, so it no longer reports an
+  `EXPLAIN ANALYZE` write that such a handle rolls back.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
   now report an external call that a transaction callback returns, or one that
   is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,

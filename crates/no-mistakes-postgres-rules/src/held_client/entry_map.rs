@@ -57,7 +57,9 @@ impl<V: Clone> EntryMap<V> {
                 export_path,
                 ..
             } => {
-                if let Some(value) = self.repo.get(callee) {
+                // The function itself may be configured, whatever path reached it. A call
+                // in its own file has no specifier.
+                if let Some(value) = self.definition_value(*callee) {
                     return Some(value);
                 }
                 let (spec, exp) = (specifier.as_deref()?, export_path.as_deref()?);
@@ -82,7 +84,7 @@ impl<V: Clone> EntryMap<V> {
                     .target_file?;
                 let mut seen = FxHashSet::default();
                 match resolve_repo_export(project, target_file, export_path, &mut seen)? {
-                    ResolvedExportTarget::Callable(key) => self.repo.get(&key),
+                    ResolvedExportTarget::Callable(key) => self.definition_value(key),
                     ResolvedExportTarget::Package(spec, exp) => self.package.get(&(spec, exp)),
                 }
             }

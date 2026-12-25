@@ -229,3 +229,28 @@ fn postgres_held_client_class_field_pools_json_matches_snapshot() {
         "{reports}"
     );
 }
+
+/// An entry that names a package also covers its function reached by another path.
+#[test]
+fn postgres_held_client_package_entry_paths_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "package-entry-paths");
+    let cases = [(
+        "package-entry-paths",
+        root.clone(),
+        root.join(".no-mistakes.yml"),
+    )];
+    let reports =
+        assert_saved_fixture_report("postgres_held_client_package_entry_paths", &cases, &[], &[]);
+    let findings = reports["package-entry-paths"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    // One for each marked line, and none for a clean twin or a helper's own callback.
+    assert_eq!(findings.len(), 14, "{reports}");
+    assert!(
+        findings.iter().all(|finding| finding["sourceLine"]
+            .as_str()
+            .unwrap()
+            .ends_with("// reported")),
+        "{reports}"
+    );
+}

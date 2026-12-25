@@ -11,6 +11,12 @@ branches, loops, and `try`/`finally`. Declare transaction callbacks under
 `export`, optional `poolArgument`, optional `endMethods` defaulting to
 `["commit", "rollback"]`), and optional `extraModules`.
 
+An entry whose `module` is a package name covers that function however a caller
+reaches it: by the name, by a relative path or another specifier, through a
+re-export, or from the same file. The rule finds the function's source through a
+checked file that imports the package by name, so when every caller uses a
+relative path, set `module` to the file.
+
 This rule is off by default.
 
 ## Why and when

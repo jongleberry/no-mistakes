@@ -63,7 +63,10 @@ pub struct HeldFieldCall {
 
 /// A place that may put another value in a field: an assignment, or a call of a method
 /// that assigns it. It counts from `offset`, its end, to `until`, the end of the method.
-/// In a constructor, only a `new X()` or a value that a caller chooses is such a place.
+/// In a constructor, a plain assignment of a fixed value, such as a module pool, is not
+/// such a place: it is what the field starts with. A `new X()`, a value that a caller
+/// chooses, a value that reads a local of the constructor, a destructuring assignment
+/// and a call of a method that assigns the field are.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeldFieldWrite {
     pub class: u32,

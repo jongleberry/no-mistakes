@@ -97,7 +97,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/mapping.yml",
           "line": 6,
-          "message": "Declare concurrency on the caller or on individual jobs.",
+          "message": "Declare concurrency on the caller or on individual jobs. forbidden workflow-level concurrency on a reusable workflow. Declare concurrency on the caller or on individual jobs.",
           "rule": "workflow-topology-policy",
           "sourceLine": "concurrency:",
           "target": "forbidden workflow-level concurrency on a reusable workflow"
@@ -105,7 +105,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/merged-triggers.yml",
           "line": 9,
-          "message": "Declare concurrency on the caller or on individual jobs.",
+          "message": "Declare concurrency on the caller or on individual jobs. forbidden workflow-level concurrency on a reusable workflow. Declare concurrency on the caller or on individual jobs.",
           "rule": "workflow-topology-policy",
           "sourceLine": "concurrency:",
           "target": "forbidden workflow-level concurrency on a reusable workflow"
@@ -113,7 +113,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/merged-workflow.yml",
           "line": 5,
-          "message": "Declare concurrency on the caller or on individual jobs.",
+          "message": "Declare concurrency on the caller or on individual jobs. forbidden workflow-level concurrency on a reusable workflow. Declare concurrency on the caller or on individual jobs.",
           "rule": "workflow-topology-policy",
           "sourceLine": "concurrency: inherited-build",
           "target": "forbidden workflow-level concurrency on a reusable workflow"
@@ -121,7 +121,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/null-trigger.yml",
           "line": 3,
-          "message": "Declare concurrency on the caller or on individual jobs.",
+          "message": "Declare concurrency on the caller or on individual jobs. forbidden workflow-level concurrency on a reusable workflow. Declare concurrency on the caller or on individual jobs.",
           "rule": "workflow-topology-policy",
           "sourceLine": "concurrency: null-trigger-build",
           "target": "forbidden workflow-level concurrency on a reusable workflow"
@@ -129,7 +129,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/scalar.yml",
           "line": 3,
-          "message": "Declare concurrency on the caller or on individual jobs.",
+          "message": "Declare concurrency on the caller or on individual jobs. forbidden workflow-level concurrency on a reusable workflow. Declare concurrency on the caller or on individual jobs.",
           "rule": "workflow-topology-policy",
           "sourceLine": "concurrency: scalar-build",
           "target": "forbidden workflow-level concurrency on a reusable workflow"
@@ -137,7 +137,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/sequence.yml",
           "line": 3,
-          "message": "Declare concurrency on the caller or on individual jobs.",
+          "message": "Declare concurrency on the caller or on individual jobs. forbidden workflow-level concurrency on a reusable workflow. Declare concurrency on the caller or on individual jobs.",
           "rule": "workflow-topology-policy",
           "sourceLine": "concurrency:",
           "target": "forbidden workflow-level concurrency on a reusable workflow"

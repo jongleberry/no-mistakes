@@ -2,6 +2,7 @@ use super::options::{label_identity, CompiledOptions, WorkflowJob};
 use super::scan::WorkflowScan;
 use super::summary::{check_exact_label_jobs, check_missing_required, UnresolvedContext};
 use super::suppression_accounting::COMPACT_REASON;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -76,14 +77,12 @@ fn apply_rule_message(message: Option<&str>, app: &mut AnalysisDiagnostics) {
     let Some(message) = message else { return };
     for item in app.findings.iter_mut().chain(&mut app.advisories) {
         if item.line != 0 {
-            item.message.clear();
-            item.message.push_str(message);
+            item.message = with_message(Some(message), std::mem::take(&mut item.message));
         }
     }
     for item in &mut app.suppressed {
         if item.line != Some(0) && item.reason != COMPACT_REASON {
-            item.reason.clear();
-            item.reason.push_str(message);
+            item.reason = with_message(Some(message), std::mem::take(&mut item.reason));
         }
     }
 }

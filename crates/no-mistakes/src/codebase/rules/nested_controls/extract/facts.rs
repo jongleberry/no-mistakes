@@ -19,8 +19,13 @@ pub(crate) struct FileControls {
     pub(crate) values: FxHashSet<Target>,
     /// Modules loaded by `import()` or `require()`.
     pub(crate) loaded: Vec<Loaded>,
-    /// Non-literal `import()` or `require()` calls (literal template prefix, if any).
-    pub(crate) dynamic_loads: Vec<Option<String>>,
+    /// Non-literal `import()` or `require()` calls (line and literal template prefix).
+    pub(crate) dynamic_loads: Vec<DynamicLoad>,
+}
+
+pub(crate) struct DynamicLoad {
+    pub(crate) line: usize,
+    pub(crate) prefix: Option<String>,
 }
 
 pub(crate) struct Loaded {

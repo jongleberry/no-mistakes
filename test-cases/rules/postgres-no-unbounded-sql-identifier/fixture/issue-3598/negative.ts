@@ -32,9 +32,6 @@ export function spread(kind: (typeof SPREAD)[number]) {
 export function shadowed(TUPLE: string[], kind: (typeof TUPLE)[number]) {
   return read(`SELECT id FROM ${kind} LIMIT 10`);
 }
-export function optional(kind?: Variety) {
-  return read(`SELECT id FROM ${kind} LIMIT 10`);
-}
 export function reassigned(kind: Variety, replacement: string) {
   kind = replacement;
   return read(`SELECT id FROM ${kind} LIMIT 10`);

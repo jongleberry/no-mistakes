@@ -1,0 +1,5 @@
+{
+  "name": "narrower-paths-alias-fixture",
+  "private": true,
+  "workspaces": ["packages/*"]
+}

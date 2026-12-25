@@ -232,7 +232,7 @@ rules:
 
 It works alone or beside `commands`, on the same files (`include`,
 `shellFiles`). A finding names the command and the wrapper. The rule's
-`message` replaces the default advice. The advice names `except` only when an
+`message` is shown before the default advice. The advice names `except` only when an
 entry can excuse the command, and gives the file name to list for a path.
 
 The wrapper covers the one command it starts, with everything that command

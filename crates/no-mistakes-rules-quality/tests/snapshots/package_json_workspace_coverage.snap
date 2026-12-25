@@ -600,7 +600,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/bad/package.json",
           "line": 1,
-          "message": "packages/bad/package.json: package directory is not covered by the workspace config",
+          "message": "Custom workspace coverage guidance. packages/bad/package.json: package directory is not covered by the workspace config",
           "rule": "package-json-workspace-coverage",
           "sourceLine": "{",
           "target": "packages/bad"
@@ -608,7 +608,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/bad/package.json",
           "line": 2,
-          "message": "packages/bad/package.json: cannot be parsed as JSON, so its `name` field is not checked: EOF while parsing an object at line 2 column 0. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
+          "message": "Custom workspace coverage guidance. packages/bad/package.json: cannot be parsed as JSON, so its `name` field is not checked: EOF while parsing an object at line 2 column 0. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
           "rule": "package-json-workspace-coverage",
           "sourceLine": "",
           "target": "unanalyzable"

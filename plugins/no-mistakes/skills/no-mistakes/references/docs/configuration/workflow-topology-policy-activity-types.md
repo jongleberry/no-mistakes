@@ -41,7 +41,7 @@ on:
 ```
 
 Findings point to the `types` key, including when a matched member is on a
-later line. The standard rule-level `message` overrides the diagnostic text.
+later line. The standard rule-level `message` is shown before the diagnostic text.
 Use a line or next-line directive at that key for a deliberate exception:
 
 ```yaml

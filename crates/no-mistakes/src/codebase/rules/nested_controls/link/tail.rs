@@ -1,6 +1,6 @@
 //! Indirect alias and namespace routes for unresolved imports and escapes.
 
-use super::escaped::Found;
+use super::found::Found;
 use super::unresolved::Resolve;
 use super::{Key, Link};
 use crate::codebase::rules::nested_controls::extract::Export;

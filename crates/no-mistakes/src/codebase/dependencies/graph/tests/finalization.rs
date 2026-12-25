@@ -162,6 +162,7 @@ fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
                 scope: Some(".".to_string()),
                 include: Vec::new(),
                 exclude: Vec::new(),
+                jest: None,
                 directory_fallback: None,
                 declared_deadlines: Default::default(),
                 unproven_include: Vec::new(),

@@ -5,12 +5,16 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 fn closure_packages(scenario: &str) -> BTreeSet<(String, String)> {
+    closure_packages_in(scenario, "packages/widgets")
+}
+
+fn closure_packages_in(scenario: &str, package_dir: &str) -> BTreeSet<(String, String)> {
     let root = ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/vite-optimize-deps-nested-imports/fixture")
             .join(scenario),
     );
-    let dir = root.join("packages/widgets");
+    let dir = root.join(package_dir);
     let manifest: serde_json::Value = serde_json::from_str(
         &std::fs::read_to_string(dir.join("package.json")).expect("package.json"),
     )
@@ -59,6 +63,71 @@ fn closure_uses_a_nested_export_condition_instead_of_an_unbuilt_main() {
             "packages/widgets/src/index.ts".to_string()
         )])
     );
+}
+
+#[test]
+fn closure_resolves_extensionless_main_entries() {
+    for scenario in ["extensionless-main", "extensionless-main-clean"] {
+        assert_eq!(
+            closure_packages(scenario),
+            BTreeSet::from([
+                ("items".to_string(), "packages/widgets/index.ts".to_string()),
+                ("orders".to_string(), "packages/widgets/index.ts".to_string()),
+            ])
+        );
+    }
+}
+
+#[test]
+fn closure_resolves_an_extensionless_main_directory() {
+    assert_eq!(
+        closure_packages_in("extensionless-main", "packages/directory-entry"),
+        BTreeSet::from([(
+            "orders".to_string(),
+            "packages/directory-entry/src/index.ts".to_string()
+        )])
+    );
+}
+
+#[test]
+fn closure_leaves_non_script_targets_outside_the_closure() {
+    for package in [
+        "packages/json-entry",
+        "packages/json-directory-entry",
+        "packages/plain-entry",
+        "packages/style-entry",
+    ] {
+        assert_eq!(
+            closure_packages_in("extensionless-main", package),
+            BTreeSet::new()
+        );
+    }
+}
+
+#[test]
+fn closure_reports_a_missing_extensionless_entry_as_unanalyzable() {
+    let root = ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/vite-optimize-deps-nested-imports/fixture/extensionless-main"),
+    );
+    let dir = root.join("packages/missing-entry");
+    let manifest: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(dir.join("package.json")).expect("package.json"),
+    )
+    .expect("package.json");
+    let sources = source_store_for_files(&[]);
+    let Err(finding) = runtime_imports(
+        &root,
+        &dir,
+        &manifest,
+        "missing-entry",
+        &sources,
+        &[],
+        &BTreeSet::new(),
+    ) else {
+        panic!("a missing extensionless entry is unanalyzable");
+    };
+    assert_eq!(finding.target.as_deref(), Some("unanalyzable"));
 }
 
 #[test]

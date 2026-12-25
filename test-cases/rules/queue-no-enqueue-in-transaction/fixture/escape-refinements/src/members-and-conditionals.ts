@@ -305,3 +305,19 @@ export async function reassignedMutableCallbackAliasInTransaction(items: Job[]) 
     items.forEach(send)
   })
 }
+
+function optionalChainUnresolvedMemberHelper(
+  items: Job[],
+  options?: { send?: (job: Job) => unknown },
+) {
+  items.forEach(options?.send)
+}
+
+export async function optionalChainHelperInTransaction(
+  items: Job[],
+  options?: { send?: (job: Job) => unknown },
+) {
+  const tx = await beginTransaction()
+  optionalChainUnresolvedMemberHelper(items, options)
+  await tx.commit()
+}

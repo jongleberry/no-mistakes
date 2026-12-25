@@ -245,7 +245,7 @@ fn native_control_nesting_propagates_parse_errors_invalid_options_and_custom_mes
     cfg.rules[0].message = Some("custom nesting hint".into());
     let custom = check_with_files(&root, &cfg, &files).unwrap();
     assert_eq!(custom.len(), 1);
-    assert_eq!(custom[0].message, "custom nesting hint");
+    assert!(custom[0].message.starts_with("custom nesting hint: "));
 
     cfg.rules[0].options = serde_yaml::from_str("unanalyzable: bogus").unwrap();
     assert!(diagnostics_prepared(&root, &cfg, &files, (None, None), &sources, None, false).is_err());

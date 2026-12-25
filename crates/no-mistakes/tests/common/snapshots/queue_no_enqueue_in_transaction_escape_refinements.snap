@@ -420,6 +420,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/members-and-conditionals.ts",
+          "import": "optionalChainUnresolvedMemberHelper",
+          "line": 321,
+          "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "optionalChainUnresolvedMemberHelper(items, options)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/members-and-conditionals.ts",
           "import": "selectPublishingConditionalMember",
           "line": 249,
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",

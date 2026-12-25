@@ -1,0 +1,7 @@
+version: 2
+tests:
+  jest:
+    configs: [config/roots-partly-read.config.js]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

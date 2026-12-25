@@ -318,13 +318,13 @@ fn unanalyzable_missing_malformed_and_pnpm_error_follow_policy() {
 }
 
 #[test]
-fn custom_message_overrides_findings() {
+fn custom_message_prefixes_findings() {
     let root = fixture_dir("main");
     let mut config = load_v2_config(&root, Some(&config_file("missing.yml"))).unwrap();
     config.rules[0].message = Some("Custom license policy message".to_owned());
     let findings = check(&root, &config).unwrap();
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].message, "Custom license policy message");
+    assert!(findings[0].message.starts_with("Custom license policy message: "));
 }
 
 #[test]

@@ -48,10 +48,7 @@ pub(super) fn check(
         );
         let policy = config.effective_rule_analysis(rule)?.unanalyzable;
         let files = super::selected_rule_files(root, config, rule, shared.graph_file_universe())?;
-        let message = rule
-            .message
-            .as_deref()
-            .map_or_else(|| FIX.to_owned(), |prefix| format!("{prefix}: {FIX}"));
+        let message = rule.with_message(FIX.to_owned());
         let results: Vec<_> = files
             .par_iter()
             .filter(|file| is_indexable(file))

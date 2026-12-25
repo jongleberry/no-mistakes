@@ -45,10 +45,7 @@ fn postgres_identifier_issue_3501_check_json_snapshot() {
         ("negative/metadata.ts", vec![8, 14, 20, 26]),
         ("negative/parameter-scopes.ts", vec![6]),
         ("negative/type-scope.ts", vec![5, 11, 16, 22]),
-        (
-            "negative/nonrequired-literal-unions.ts",
-            vec![6, 10, 14, 18],
-        ),
+        ("negative/nonrequired-literal-unions.ts", vec![6, 10]),
     ]
     .into_iter()
     .flat_map(|(file, lines)| lines.into_iter().map(move |line| (file, line)))

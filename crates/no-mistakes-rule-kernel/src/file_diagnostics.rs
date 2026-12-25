@@ -1,3 +1,4 @@
+use crate::config::rules::entry_message::with_message;
 use crate::finding::{sort_findings, RuleFinding};
 use crate::rule_ids::UNUSED_ALLOW_ENTRY;
 use crate::suppression::SuppressedFinding;
@@ -73,9 +74,7 @@ pub fn route_application(
             diagnostics.findings.push(finding);
             continue;
         }
-        if let Some(message) = message {
-            finding.message = message.to_owned();
-        }
+        finding.message = with_message(message, finding.message);
         if finding.target.as_deref() == Some("unanalyzable") && uncertain(&finding) {
             diagnostics.unanalyzable(policy, finding);
         } else {

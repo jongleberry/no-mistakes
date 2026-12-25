@@ -120,11 +120,13 @@ fn github_actions_run_command_policy_wrapper_except_json_matches_snapshot() {
     };
     let (gaps, gaps_config) = own("require-wrapper-gaps");
     let (paths, paths_config) = own("require-wrapper-variable-path");
+    let (workspace, workspace_config) = own("require-wrapper-workspace-script");
     assert_saved_fixture(
         "github_actions_run_command_policy_wrapper_except",
         &[
             ("issue", gaps, gaps_config),
             ("variable-path", paths, paths_config),
+            ("workspace-script", workspace, workspace_config),
         ],
     );
 }

@@ -1,4 +1,4 @@
-use super::{compare, document::Documents, references, schema, DeclaredPayloadContract};
+use super::{document::Documents, judge, read_both, DeclaredPayloadContract};
 use crate::codebase::ts_source::SourceStore;
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -17,25 +17,11 @@ pub(super) fn check(
     sources: &SourceStore,
     documents: &Documents,
 ) -> Result<Outcome, (String, String)> {
-    if contract.name.trim().is_empty() {
-        return Err((
-            contract.producer.file.clone(),
-            "unproven: name must be nonempty".into(),
-        ));
-    }
-    let error = |file: &str, side: &str, reason: String| {
-        (file.to_owned(), format!("unproven {side}: {reason}"))
-    };
-    // Load both physical declarations before policy may ignore nested shapes.
+    // Both physical declarations load before policy may ignore nested shapes.
     // Invalid consumer JSON or an unavailable pointer remains a hard finding.
-    let producer = references::read_document(root, &contract.producer, allowed, sources, documents)
-        .map_err(|reason| error(&contract.producer.file, "producer", reason))?;
-    let consumer = references::read_document(root, &contract.consumer, allowed, sources, documents)
-        .map_err(|reason| error(&contract.consumer.file, "consumer", reason))?;
-    let producer = references::selected(&producer, &contract.producer)
-        .map_err(|reason| error(&contract.producer.file, "producer", reason))?;
-    let consumer = references::selected(&consumer, &contract.consumer)
-        .map_err(|reason| error(&contract.consumer.file, "consumer", reason))?;
+    let [producer, consumer] = read_both(root, contract, allowed, sources, documents)?;
+    let producer = producer.get();
+    let consumer = consumer.get();
     // Inspect immediate schema children only, before recursive normalization or
     // compatibility proof. This is a grammar boundary, not a validity claim.
     for (side, reference, value) in [
@@ -52,20 +38,7 @@ pub(super) fn check(
             });
         }
     }
-    let producer = schema::parse(producer, "$", 0)
-        .map_err(|reason| error(&contract.producer.file, "producer", reason))?;
-    let consumer = schema::parse(consumer, "$", 0)
-        .map_err(|reason| error(&contract.consumer.file, "consumer", reason))?;
-    compare::subset(&producer, &consumer, "$").map_err(|reason| {
-        (
-            contract.producer.file.clone(),
-            format!(
-                "incompatible with {}{}: {reason}",
-                contract.consumer.file, contract.consumer.pointer
-            ),
-        )
-    })?;
-    Ok(Outcome::Proven)
+    judge(contract, producer, consumer)
 }
 
 fn nested_child(value: &Value) -> Option<String> {

@@ -1,5 +1,5 @@
-// A string enum and `keyof typeof` are not read as closed types: the copy is
-// reported, as the direct use is.
+// A string enum and `keyof typeof` are read as closed types: both the copy
+// and the direct use stay quiet.
 import { query } from '@example/db';
 
 enum SortColumn {

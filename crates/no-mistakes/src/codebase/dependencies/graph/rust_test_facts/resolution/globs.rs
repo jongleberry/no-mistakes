@@ -1,7 +1,9 @@
 //! What glob imports bring in under the name of a module that a build can lack.
-//! Every glob is resolved once for the run and every name is searched once. The
-//! search finds each module that can supply the name, so following one of them
-//! does not search again from there.
+//! `index_globs` resolves every glob in rounds until nothing changes (at most
+//! `ROUNDS` rounds), clearing cached name searches each time. Once indexed,
+//! every `(module, name)` pair is searched once: the search finds each module
+//! that can supply the name, so following one of them does not search again
+//! from there.
 use super::beside::{Expansion, Kind};
 use super::{Module, Resolver};
 use crate::fx::{fx_map, FxHashMap, FxHashSet};

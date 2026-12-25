@@ -17,7 +17,10 @@ pub(super) fn dependencies(
             .lateral_reads
             .iter()
             .flat_map(|read| &read.tables)
-            .any(|table| catalog.relation(&table.name).is_none())
+            .any(|table| {
+                catalog.relation(&table.name).is_none()
+                    && catalog.view_column_names(&table.name).is_none()
+            })
     {
         return None;
     }

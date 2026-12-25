@@ -9,7 +9,8 @@ use crate::codebase::postgres::{
 use std::path::{Path, PathBuf};
 
 impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'_, R> {
-    /// [`Self::fill`], followed by what each later call added to the statement.
+    /// [`Self::fill`] followed by what each later call added to the statement; a
+    /// `SiteKind::Given` site starts from empty text without calling `fill`.
     /// `sites` are all sites of the same executor call.
     pub(in super::super) fn fill_given(
         &mut self,

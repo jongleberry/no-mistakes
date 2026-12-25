@@ -127,7 +127,11 @@ pub(super) fn collect<'a>(
                 &semantic.semantic,
             )
         })
-        .filter(|lists| !lists.lists.is_empty() || !lists.aliases.is_empty());
+        .filter(|lists| {
+            !lists.lists.is_empty()
+                || !lists.aliases.is_empty()
+                || !lists.changed_imports.is_empty()
+        });
     let vitest_default_excludes = if collect_vitest {
         semantic
             .as_ref()

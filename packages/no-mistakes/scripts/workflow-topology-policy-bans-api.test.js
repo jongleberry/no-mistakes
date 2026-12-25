@@ -52,10 +52,10 @@ test(
       root: eventsRoot,
       config: join(configs, "forbidden-events-custom.yml"),
     });
-    assert.deepEqual(
-      custom.rules.map(({ message }) => message),
-      Array(14).fill("Use pull_request for these widget workflows."),
-    );
+    assert.equal(custom.rules.length, 14);
+    const prefix =
+      "Use pull_request for these widget workflows. forbidden workflow event: pull_request_target;";
+    assert.ok(custom.rules.every(({ message }) => message.startsWith(prefix)));
     const empty = await cjs.check({
       root: eventsRoot,
       config: join(configs, "forbidden-events-empty.yml"),

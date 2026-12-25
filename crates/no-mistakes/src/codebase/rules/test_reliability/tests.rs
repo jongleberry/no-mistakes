@@ -42,14 +42,14 @@ fn filesystem_library_entrypoints_keep_rule_findings_messages_and_suppressions()
             ("reliability.spec.ts", 4, TEST_NO_RETRIES),
         ]
     );
-    assert_eq!(
-        discovered
-            .iter()
-            .find(|finding| finding.rule == TEST_NO_RETRIES)
-            .unwrap()
-            .message,
-        "Preserve the first test failure."
-    );
+    let retries = discovered
+        .iter()
+        .find(|finding| finding.rule == TEST_NO_RETRIES)
+        .unwrap();
+    let text = retries
+        .message
+        .strip_prefix("Preserve the first test failure. ");
+    assert!(text.is_some_and(|text| !text.is_empty()));
 }
 
 #[test]
@@ -207,4 +207,107 @@ fn imported_project_lists_parse_each_module_once() {
         assert_eq!(counts.get(path), Some(&1), "{path:?}: {counts:#?}");
     }
     assert!(counts.values().all(|&n| n <= 1), "{counts:#?}");
+
+    // 3. Unrelated exporting modules must not trigger semantic builds.
+    assert_unrelated_exports_skip_semantic_builds(&root, &config);
+}
+
+fn assert_unrelated_exports_skip_semantic_builds(
+    root: &std::path::Path,
+    config: &crate::config::v2::NoMistakesConfig,
+) {
+    use crate::diagnostics::{with_observer, InvocationObserver};
+
+    crate::diagnostics::ts_facts_hooks::ensure_registered();
+    let base = ["vitest/named.config.ts", "src/billing-projects.ts"]
+        .map(|rel| crate::codebase::ts_resolver::normalize_path(&root.join(rel)));
+    let mut expanded = base.to_vec();
+    for rel in [
+        "unrelated/component.tsx",
+        "unrelated/arrow-component.tsx",
+        "unrelated/object-default.ts",
+        "unrelated/named-helpers.ts",
+        "unrelated/commonjs-object.cjs",
+        "unrelated/barrel-with-helper.ts",
+    ] {
+        expanded.push(crate::codebase::ts_resolver::normalize_path(&root.join(rel)));
+    }
+    let count_builds = |tracked: &[PathBuf]| {
+        let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, tracked);
+        let sources = snapshot.source_store_for(root);
+        let demanded = required_files(root, config, tracked, &sources).unwrap();
+        let plan = CheckFactPlan {
+            imports: true,
+            test_reliability_project_lists: demanded.values().any(|d| d.retry_config),
+            test_reliability_paths: demanded,
+            graph: crate::codebase::ts_source::facts::TsFactPlan::imports(),
+            ..CheckFactPlan::default()
+        };
+        let observer = InvocationObserver::new(true);
+        let facts = with_observer(Some(observer.clone()), || {
+            crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+                root,
+                tracked.to_vec(),
+                tracked.to_vec(),
+                plan,
+                None,
+                sources,
+            )
+        });
+        for path in tracked {
+            assert!(facts.ts.contains_key(path), "missing facts for {path:?}");
+        }
+        observer
+            .snapshot()
+            .work
+            .get("ts_facts.prepared_semantic_builds")
+            .copied()
+            .unwrap_or(0)
+    };
+    let baseline = count_builds(&base);
+    let with_unrelated = count_builds(&expanded);
+    assert_eq!(baseline, 2);
+    assert_eq!(with_unrelated, baseline);
+}
+
+#[test]
+fn advisories_prefix_configured_message_before_unread_text() {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-retries")
+        .canonicalize()
+        .unwrap();
+    let root = fixture.join("fixture/unread");
+    let config_path = fixture.join("configs/unread-advise.yml");
+    let mut config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let custom = "Custom retry guidance.";
+    config.rules[0].message = Some(custom.to_owned());
+    let file = root.join("playwright/function.config.ts");
+    let files = vec![file.clone()];
+    let sources = super::super::source_store_for_files(&files);
+    let plan = CheckFactPlan {
+        test_reliability_paths: Arc::new(BTreeMap::from([(
+            file,
+            SourceDemand {
+                playwright_config: true,
+                ..Default::default()
+            },
+        )])),
+        ..Default::default()
+    };
+    let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+        &root,
+        files.clone(),
+        Vec::new(),
+        plan,
+        None,
+        sources.clone(),
+    );
+    let advisories = super::advisories(&root, &config, &files, &sources, &facts).unwrap();
+    assert!(!advisories.is_empty(), "expected unread advisory");
+    assert!(
+        advisories.iter().all(|advice| {
+            advice.message.starts_with(custom) && advice.message.len() > custom.len()
+        }),
+        "{advisories:?}"
+    );
 }

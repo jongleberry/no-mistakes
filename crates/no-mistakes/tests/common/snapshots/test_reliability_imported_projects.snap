@@ -76,6 +76,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "vitest/barrel-pushed-from.config.ts",
+          "line": 4,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: { projects: [...unmodifiedProjects] } });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/barrel-star-pushed.config.ts",
+          "line": 4,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: { projects: [...unmodifiedProjects] } });",
+          "target": "unanalyzable"
+        },
+        {
           "file": "vitest/call.config.ts",
           "line": 4,
           "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
@@ -161,6 +177,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ test: { projects: [...assignedProjects] } });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/barrel-pushed-from.config.ts",
+          "line": 4,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: { projects: [...unmodifiedProjects] } });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/barrel-star-pushed.config.ts",
+          "line": 4,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: { projects: [...unmodifiedProjects] } });",
           "target": "unanalyzable"
         },
         {
@@ -255,6 +287,81 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "export const rawShipping = [{ test: { name: \"shipping\", retry: 2 } }];",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "imported-projects-allowlist": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/by-project.ts",
+          "line": 5,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unexcused-suite\", retry: 2 } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "src/unread-unexcused.ts",
+          "line": 2,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export const unreadUnexcusedProjects = [buildEntry(\"delta-dynamic\")];",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "imported-projects-allowlist-advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/unread-unexcused.ts",
+          "line": 2,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export const unreadUnexcusedProjects = [buildEntry(\"delta-dynamic\")];",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/by-project.ts",
+          "line": 5,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unexcused-suite\", retry: 2 } },",
           "target": "Vitest test.retry"
         }
       ],

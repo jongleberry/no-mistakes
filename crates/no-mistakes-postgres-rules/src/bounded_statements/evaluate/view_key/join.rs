@@ -54,7 +54,8 @@ fn qualifiers(name: &ObjectName, alias: Option<&TableAlias>) -> Vec<String> {
     names
 }
 
-/// The qualifiers of the joined tables, when no join can give a base row twice.
+/// The qualifiers of the joined tables for `Shape::Wide` (empty for other
+/// shapes), when no join can give a base row twice.
 pub(super) fn joined_tables(
     joins: &[Join],
     base_quals: &[String],

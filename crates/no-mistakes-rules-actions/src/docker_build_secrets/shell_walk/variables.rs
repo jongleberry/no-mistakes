@@ -18,6 +18,8 @@ pub(in super::super) struct ShellVariables<'a, 't> {
     pub(in super::super) command: Node<'t>,
     pub(in super::super) env: &'a EnvBindings,
     pub(in super::super) options: &'a CompiledOptions,
+    pub(in super::super) env_effects: &'a [crate::launchers::wrappers::EnvEffect],
+    pub(in super::super) command_nodes: &'a [Node<'t>],
 }
 
 /// Every `name=value` of a script, in source order. A prefix such as
@@ -83,6 +85,21 @@ impl ShellVariables<'_, '_> {
             .unwrap_or_else(|| self.env.holds_secret(name, self.options))
     }
 
+    pub(super) fn value_holds_secret(
+        &self,
+        name: &str,
+        value: Node<'_>,
+        assigned: &BTreeMap<&str, bool>,
+    ) -> bool {
+        let text = &self.script[value.byte_range()];
+        // A variable listed in `secretNames` stays one when the shell computes
+        // its value.
+        self.carries_secret(value, assigned)
+            || (self.options.matches_secret_name(name)
+                && !is_literal(value, text)
+                && !is_test_value(text))
+    }
+
     fn assign<'s>(&'s self, node: Node<'_>, assigned: &mut BTreeMap<&'s str, bool>) {
         let (Some(name), Some(value)) = (
             node.child_by_field_name("name"),
@@ -91,14 +108,7 @@ impl ShellVariables<'_, '_> {
             return;
         };
         let name = &self.script[name.byte_range()];
-        let text = &self.script[value.byte_range()];
-        // A variable listed in `secretNames` stays one when the shell computes
-        // its value.
-        if self.carries_secret(value, assigned)
-            || (self.options.matches_secret_name(name)
-                && !is_literal(value, text)
-                && !is_test_value(text))
-        {
+        if self.value_holds_secret(name, value, assigned) {
             assigned.insert(name, true);
         } else if runs_before(node, self.command) {
             assigned.insert(name, false);
@@ -106,10 +116,14 @@ impl ShellVariables<'_, '_> {
     }
 }
 
-fn is_literal(value: Node<'_>, text: &str) -> bool {
+pub(super) fn is_literal(value: Node<'_>, text: &str) -> bool {
     let computed = matches!(
         value.kind(),
-        "simple_expansion" | "expansion" | "command_substitution" | "arithmetic_expansion"
+        "simple_expansion"
+            | "expansion"
+            | "command_substitution"
+            | "process_substitution"
+            | "arithmetic_expansion"
     );
     !computed
         && !text.contains("${{")

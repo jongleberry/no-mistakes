@@ -1075,7 +1075,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/errors.ts",
           "line": 3,
-          "message": "constructor policy: `DeadError`",
+          "message": "constructor policy: exported error class `DeadError` is never constructed or subclassed in non-test source",
           "rule": "unconstructed-error-class",
           "sourceLine": "export class DeadError extends Error {}",
           "target": "DeadError"
@@ -1083,7 +1083,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/errors.ts",
           "line": 5,
-          "message": "constructor policy: `IntlUnusedError`",
+          "message": "constructor policy: exported error class `IntlUnusedError` is never constructed or subclassed in non-test source",
           "rule": "unconstructed-error-class",
           "sourceLine": "export class IntlUnusedError extends Error {",
           "target": "IntlUnusedError"
@@ -1091,7 +1091,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/errors.ts",
           "line": 9,
-          "message": "constructor policy: `KnownCtorUnusedError`",
+          "message": "constructor policy: exported error class `KnownCtorUnusedError` is never constructed or subclassed in non-test source",
           "rule": "unconstructed-error-class",
           "sourceLine": "export class KnownCtorUnusedError extends Error {",
           "target": "KnownCtorUnusedError"
@@ -1193,7 +1193,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/errors.ts",
           "line": 3,
-          "message": "constructor policy: `DeadError`",
+          "message": "constructor policy: exported error class `DeadError` is never constructed or subclassed in non-test source",
           "rule": "unconstructed-error-class",
           "sourceLine": "export class DeadError extends Error {}",
           "target": "DeadError"
@@ -1201,7 +1201,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/errors.ts",
           "line": 5,
-          "message": "constructor policy: `IntlUnusedError`",
+          "message": "constructor policy: exported error class `IntlUnusedError` is never constructed or subclassed in non-test source",
           "rule": "unconstructed-error-class",
           "sourceLine": "export class IntlUnusedError extends Error {",
           "target": "IntlUnusedError"
@@ -1209,7 +1209,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/errors.ts",
           "line": 9,
-          "message": "constructor policy: `KnownCtorUnusedError`",
+          "message": "constructor policy: exported error class `KnownCtorUnusedError` is never constructed or subclassed in non-test source",
           "rule": "unconstructed-error-class",
           "sourceLine": "export class KnownCtorUnusedError extends Error {",
           "target": "KnownCtorUnusedError"
@@ -1313,7 +1313,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/errors.ts",
           "line": 3,
-          "message": "constructor policy: `DeadError`",
+          "message": "constructor policy: exported error class `DeadError` is never constructed or subclassed in non-test source",
           "rule": "unconstructed-error-class",
           "sourceLine": "export class DeadError extends Error {}",
           "target": "DeadError"
@@ -1321,7 +1321,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/errors.ts",
           "line": 5,
-          "message": "constructor policy: `IntlUnusedError`",
+          "message": "constructor policy: exported error class `IntlUnusedError` is never constructed or subclassed in non-test source",
           "rule": "unconstructed-error-class",
           "sourceLine": "export class IntlUnusedError extends Error {",
           "target": "IntlUnusedError"
@@ -1329,7 +1329,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/errors.ts",
           "line": 9,
-          "message": "constructor policy: `KnownCtorUnusedError`",
+          "message": "constructor policy: exported error class `KnownCtorUnusedError` is never constructed or subclassed in non-test source",
           "rule": "unconstructed-error-class",
           "sourceLine": "export class KnownCtorUnusedError extends Error {",
           "target": "KnownCtorUnusedError"
@@ -4977,7 +4977,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/known.ts",
           "line": 10,
-          "message": "Inspect error construction: `DefinitelyDead`",
+          "message": "Inspect error construction: exported error class `DefinitelyDead` is never constructed or subclassed in non-test source",
           "rule": "unconstructed-error-class",
           "sourceLine": "export class DefinitelyDead extends Error {}",
           "target": "DefinitelyDead"

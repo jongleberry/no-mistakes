@@ -101,7 +101,8 @@ fn scoped_arguments_reduce_actual_collection_and_preserve_findings() {
                 &files,
                 Some(&facts),
             )
-            .unwrap(),
+            .unwrap()
+            .findings,
         );
         if !facts.graph_plan().call_arguments {
             assert!(

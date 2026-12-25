@@ -25,7 +25,7 @@ fn fixture_and_workflow_checks_cover_advise_custom_message_and_channels() {
         !custom.is_empty()
             && custom
                 .iter()
-                .all(|f| f.message == "custom image policy error")
+                .all(|f| f.message.starts_with("custom image policy error: "))
     );
 
     let advise_cfg: NoMistakesConfig =

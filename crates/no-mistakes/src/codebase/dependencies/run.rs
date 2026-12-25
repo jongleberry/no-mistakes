@@ -10,10 +10,20 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
     )]
     std::mem::forget(shared);
     for diagnostic in &result.diagnostics {
-        if diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
+        let kind = diagnostic.kind;
+        if kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
         }
-        if diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableMarkdown {
+        if let (crate::codebase::ts_resolver::TsConfigDiagnosticKind::EmptyQueueGlob, Some(config)) =
+            (kind, &diagnostic.config)
+        {
+            crate::diagnostics::print_stderr(format_args!(
+                "warning: {}: {}",
+                config.display(),
+                diagnostic.detail
+            ));
+        }
+        if kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableMarkdown {
             if let Some(file) = &diagnostic.file {
                 crate::diagnostics::print_stderr(format_args!(
                     "warning: {}: {}",
@@ -22,24 +32,16 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
                 ));
             }
         }
-        if diagnostic.kind
-            == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder
-        {
-            if let Some(file) = &diagnostic.file {
-                crate::diagnostics::print_stderr(format_args!(
-                    "warning: {}: {}.",
-                    file.display(),
-                    diagnostic.detail
-                ));
-            }
-        }
         if matches!(
-            diagnostic.kind,
+            kind,
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftManifestIncomplete
                 | crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftXcodeIncomplete
         ) {
             if let Some(file) = &diagnostic.file {
-                let line = diagnostic.line.map(|line| format!(":{line}")).unwrap_or_default();
+                let line = diagnostic
+                    .line
+                    .map(|line| format!(":{line}"))
+                    .unwrap_or_default();
                 crate::diagnostics::print_stderr(format_args!(
                     "warning: {}{}: {}",
                     file.display(),
@@ -47,19 +49,24 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
                     diagnostic.detail
                 ));
             }
+            continue;
         }
-        let incomplete = match diagnostic.kind {
+        let suffix = match kind {
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder => "",
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource => {
-                "Go interface dependencies"
+                " Go interface dependencies may be incomplete."
             }
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadRustInclude => {
-                "Rust dependencies"
+                " Rust dependencies may be incomplete."
+            }
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableSource => {
+                " Its dependencies are missing from this result."
             }
             _ => continue,
         };
         if let Some(file) = &diagnostic.file {
             crate::diagnostics::print_stderr(format_args!(
-                "warning: {}: {}. {incomplete} may be incomplete.",
+                "warning: {}: {}.{suffix}",
                 file.display(),
                 diagnostic.detail
             ));

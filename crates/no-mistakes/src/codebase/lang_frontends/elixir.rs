@@ -1,4 +1,5 @@
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
+use super::source_text::{collect_files_parallel, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
 #[path = "elixir_declarations.rs"]
 mod declarations;
@@ -23,8 +24,8 @@ pub(crate) fn collect_elixir_facts(
             .and_then(|name| name.to_str())
             .is_none_or(|name| name != "mix.exs")
     });
-    super::facts::collect_files_parallel(files, |path| {
-        parse_elixir_file(path, &roots, apps, sources)
+    collect_files_parallel(files, SourceLanguage::Elixir, sources, |path, source| {
+        parse_elixir_file(path, &roots, apps, source)
     })
 }
 
@@ -32,19 +33,18 @@ fn parse_elixir_file(
     path: &Path,
     roots: &[PathBuf],
     apps: &[String],
-    sources: &SourceStore,
-) -> Option<LangFileFacts> {
-    let source = sources.read_path(path).ok()?;
-    let text = strip_comments_keep_strings(&source);
+    source: &str,
+) -> LangFileFacts {
+    let text = strip_comments_keep_strings(source);
     let symbols = super::strip::mask_strings(&text);
     let mut declaration_lines = declarations::module_lines(&symbols);
     let names: Vec<_> = declaration_lines.keys().cloned().collect();
     let type_name = primary_module(&names, path.file_stem().and_then(|stem| stem.to_str()));
     declarations::add_short_names(&mut declaration_lines, names);
     let (route_handlers, http_calls) =
-        http::routes_and_clients(&source, &text, elixir_test_tree(path, roots));
+        http::routes_and_clients(source, &text, elixir_test_tree(path, roots));
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
-    Some(LangFileFacts {
+    LangFileFacts {
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
         module: type_name,
@@ -60,7 +60,7 @@ fn parse_elixir_file(
         queue_workers: Vec::new(),
         mods: Vec::new(),
         ..Default::default()
-    })
+    }
 }
 
 pub(super) fn primary_module(declarations: &[String], file_stem: Option<&str>) -> Option<String> {

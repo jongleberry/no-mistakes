@@ -222,7 +222,7 @@ position; traversal limits and generators after calls) and ends with `+N more`
 when others exist. JSON `rules[]` / `advisories[]` findings also carry
 `causes`: up to 25 entries of `{ kind, file, line?, callee?, detail }`, where
 `kind` is `unresolved-dispatch`, `traversal-limit`, or `unmodeled-generator`.
-Ordinary no-owner findings omit `causes`. A custom `message` is followed by the
+Ordinary no-owner findings omit `causes`. A custom `message` is shown before the
 same text. Only sites which block the proof are listed.
 
 A direct assertion-bearing helper also settles a producer whose result chains
@@ -535,7 +535,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 Rule `include`/`exclude` and project targeting select producers. Dependency
 traversal may cross those producer locations to reach actual owners. `message`
-customizes diagnostics; uncertainty causes are appended to that custom message. Suppress with `no-mistakes-disable-file
+is shown before the diagnostic text and its uncertainty causes. Suppress with `no-mistakes-disable-file
 coverage-producer-assertion-owner`, or `no-mistakes-disable-line` /
 `no-mistakes-disable-next-line` on the reported producer declaration line.
 

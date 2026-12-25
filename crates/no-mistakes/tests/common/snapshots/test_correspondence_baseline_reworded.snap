@@ -60,7 +60,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "existing.test.ts",
           "line": 1,
-          "message": "reworded test correspondence message",
+          "message": "reworded test correspondence message: existing.test.ts: test has no corresponding source in its expected location",
           "rule": "test-correspondence",
           "sourceLine": "export {};"
         }
@@ -131,7 +131,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "new.spec.ts",
           "line": 1,
-          "message": "reworded test correspondence message",
+          "message": "reworded test correspondence message: new.spec.ts: test has no corresponding source in its expected location",
           "rule": "test-correspondence",
           "sourceLine": "export {};"
         }

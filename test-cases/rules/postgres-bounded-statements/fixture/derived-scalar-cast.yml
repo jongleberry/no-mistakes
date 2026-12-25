@@ -1,0 +1,10 @@
+# Scalar casts over unnamed derived columns; negative cases stay reported.
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      schemaCatalogPath: schema.json
+      executorNames: [query, read, write]
+      exclude: ['src/**']
+      sqlInclude: ['sql/derived-scalar-cast.sql']

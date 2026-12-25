@@ -1,0 +1,3 @@
+# no-mistakes-disable-file workflow-topology-policy
+on: push
+jobs: [

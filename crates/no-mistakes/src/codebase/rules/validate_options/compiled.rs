@@ -1,7 +1,13 @@
 use super::{decode, RuleValidator};
 use crate::codebase::rules;
+use crate::playwright::rules as playwright;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
+    (playwright::PLAYWRIGHT_TEST_FLOW, |rule, _| {
+        rule.strict_rule_options::<playwright::test_flow::Options>()?
+            .compile_policy()
+            .map(drop)
+    }),
     (
         rules::github_actions_docker_host_ports::RULE_ID,
         decode::<rules::github_actions_docker_host_ports::Options>,

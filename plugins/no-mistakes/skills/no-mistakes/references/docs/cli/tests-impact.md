@@ -12,6 +12,11 @@ Pass `--symbols` to enable symbol traversal, then use `file#symbol` to start
 from that export and narrow the result. A `file#symbol` entrypoint without
 `--symbols` is an error.
 
+For `unreadable-source` in `warnings`, fix the encoding or permissions of the
+source or manifest in `file`, then plan again. A test connected through that
+file can be missing from the selection. See
+[source encodings](../../limits-and-fallbacks.md#source-encodings).
+
 For `unreadable-markdown` in `warnings`, the Markdown page in `file` could not be
 read, so its links are unknown and could lead to a changed file. Every test that
 depends on the page is selected, with the page as `changed_file` in the reason. Fix
@@ -31,6 +36,14 @@ statically, and missing, unreadable or invalid project files carry their own
 on `stderr`. Install the SDK and put `dotnet` on PATH. Tests from readable
 projects remain selected, and the warning does not trigger a full-suite run or
 change the exit code.
+
+For `empty-queue-glob` in `warnings`, correct the `projects.<name>.queues` glob at
+`file` and `line`. It matches no file, so queue edges of Kafka topics and of
+languages other than TypeScript and JavaScript, and the tests behind them, can be
+missing. Queue edges between TypeScript and JavaScript files do not depend on the
+globs here, so tests of a producer outside `enqueues` are selected too.
+`--format commands` and `--format paths` print this warning on `stderr`. The exit
+code is unchanged.
 
 A Swift or .NET test project can include helper sources. An entrypoint
 matching such a source also reaches dependent tests, including a runnable

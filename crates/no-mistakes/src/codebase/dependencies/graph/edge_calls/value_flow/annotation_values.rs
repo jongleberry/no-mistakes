@@ -35,6 +35,10 @@ impl ValueFlowResolution<'_, '_> {
             | ValueType::Number
             | ValueType::Nullable(_)
             | ValueType::Element(_)
+            | ValueType::Keyof(_)
+            | ValueType::ObjectValues(_)
+            | ValueType::Wrapper(_)
+            | ValueType::Pick(_, _)
             | ValueType::FiniteStringLiterals
             | ValueType::Signature(_) => FlowValue::Unknown,
             ValueType::Param(callback, index) => {

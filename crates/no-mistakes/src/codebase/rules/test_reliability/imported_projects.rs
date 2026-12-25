@@ -1,5 +1,6 @@
 use super::{findings::RuleContext, options, unread::Unread, Allowlist, Shape};
 use crate::codebase::ts_source::relative_slash_path;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_testing::test_reliability::{finding_details, ImportedLocation};
 use std::path::Path;
@@ -65,7 +66,7 @@ pub(super) fn advisories(
         }
         let mut finding = unread.finding(&entry_relative, &entry.location, max_retries);
         if let Some((finding, message)) = finding.as_mut().zip(custom_message) {
-            message.clone_into(&mut finding.message);
+            finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
         }
         found.extend(finding);
     }

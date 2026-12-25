@@ -20,6 +20,7 @@ mod findings;
 mod prepared;
 pub(in crate::codebase::rules) mod runner;
 mod selection;
+mod skipped;
 mod source_failures;
 mod suppression;
 pub(in crate::codebase::rules) mod types;

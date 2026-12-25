@@ -116,10 +116,7 @@ fn finding(
         "single enqueue `{}` (`{target}`) inside {construct}; call the configured bulk API once with the collection",
         site.source_callee
     );
-    let message = match application.message.as_deref() {
-        Some(prefix) => format!("{prefix}: {body}"),
-        None => body,
-    };
+    let message = application.with_message(body);
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),

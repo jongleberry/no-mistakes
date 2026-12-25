@@ -252,6 +252,8 @@ export interface TestPlanWarning {
    * `Directory.Build.props`) is reported once under its own `file` with the
    * configured projects it affects, and an unavailable SDK uses file `.` and
    * lists the valid projects evaluated statically.
+   * `unreadable-source` names a source or manifest that could not be read, so
+   * a test connected through it can be missing.
    * `unreadable-launch-folder` means a changed file could be the one a process
    * launch names under a folder that cannot be read. The plan selects the tests
    * behind that launch by a guessed link, with `unreadable-launch` in `via`.
@@ -259,6 +261,7 @@ export interface TestPlanWarning {
    * tests that depend on the page are selected, because it could link to a
    * changed file.
    * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
+   * `empty-queue-glob` names a `projects.<name>.queues` glob that selects no file.
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same
    * whole-file selection as the policy-disabled plan, including ambiguous

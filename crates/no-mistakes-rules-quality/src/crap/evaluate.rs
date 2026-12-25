@@ -1,9 +1,10 @@
 use super::coverage::LineHits;
-use super::finding::{finding, prefix_message};
+use super::finding::finding;
 use super::{CompiledCrapOptions, CrapScope, LineCoverage, UnknownCoverage, RULE_ID};
 use crate::complexity::FileComplexityInput;
 use no_mistakes_metrics::FunctionComplexity;
 use no_mistakes_rule_kernel::baseline::BaselineIndex;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::{sorted, AnalysisDiagnostics, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
@@ -44,7 +45,7 @@ pub fn evaluate_with_diagnostic_filter(
             .cloned()
         {
             failure.rule = RULE_ID.to_owned();
-            failure.message = prefix_message(request.message, failure.message);
+            failure.message = with_message(request.message, failure.message);
             output.unanalyzable(request.unanalyzable, failure);
         }
         for function in &input.functions {
@@ -109,7 +110,7 @@ fn append_missing(
             rule: RULE_ID.to_owned(),
             file: stale.file,
             line: stale.line,
-            message: prefix_message(request.message, message),
+            message: with_message(request.message, message),
             import: None,
             target: Some("stale-baseline".to_owned()),
             causes: Vec::new(),
@@ -140,7 +141,7 @@ fn score_function(
         );
         output.unanalyzable(
             request.unanalyzable,
-            finding(function, request.message.unwrap_or(&message)),
+            finding(function, with_message(request.message, message)),
         );
         return None;
     };
@@ -161,7 +162,7 @@ fn score_function(
         );
         output
             .findings
-            .push(finding(function, request.message.unwrap_or(&message)));
+            .push(finding(function, with_message(request.message, message)));
         None
     } else {
         // An assumed score is no evidence that a saved exception is stale.
@@ -187,7 +188,7 @@ fn append_stale(
         "stale {} entry for `{}` in `{}`: CRAP score {score:.2} is within threshold {threshold}; remove the entry",
         stale.kind, function.name, function.file,
     );
-    let mut result = finding(function, prefix_message(request.message, message));
+    let mut result = finding(function, with_message(request.message, message));
     result.target = Some("stale-baseline".to_owned());
     (result.file, result.line) = (stale.file, stale.line);
     output.findings.push(result);

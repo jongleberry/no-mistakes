@@ -12,6 +12,7 @@ pub(super) fn resolve_all(
     data: CollectedCandidates,
     _imports: &TsDynamoImports,
     bindings: Arc<FxHashMap<u32, u32>>,
+    value_writes: crate::ts::value_writes::ValueWrites,
 ) -> LocalClientIndex {
     let mut resolver = Resolver {
         data,
@@ -89,6 +90,7 @@ pub(super) fn resolve_all(
         typed_client_arrays,
         cast_client_spans,
         has_eval_or_with: resolver.data.has_eval_or_with,
+        value_writes,
     }
 }
 

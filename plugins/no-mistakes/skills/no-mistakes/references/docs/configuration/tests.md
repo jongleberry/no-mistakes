@@ -293,6 +293,14 @@ project's `roots`. Dynamic or unresolved Jest setup declarations emit warnings
 and trigger conservative project-bounded fallback. Jest does not copy Vitest
 `setupFiles` / `globalSetup` edges.
 
+`rootDir` is read as a string, `__dirname`, `import.meta.dirname`, the usual ESM
+definitions of `__dirname`, and `path.join` or `path.resolve` of that folder and
+strings. In a spread base config that folder is the base file's own. A matcher or setup file that is assigned to the exported config
+(`config.testMatch = [...]`) is added to those in its object. One that may not run,
+such as in an `if`, selects every file in `roots` and warns. An assigned `rootDir`,
+`roots`, `projects` or `testPathIgnorePatterns` is not read: write it in the object.
+When a call merges several objects, only the first one is read.
+
 `projects` entries are read as Jest reads them:
 
 - In an inline project's `rootDir`, a leading `<rootDir>` is the folder of the
@@ -760,7 +768,7 @@ references, the `http-call` edge starts at that export (`client.ts#getUser`).
 The function may be the initializer. It may also be the first argument of a
 call that defers it: React's `cache`, `unstable_cache` from `next/cache`, or
 a function in the same file that returns its argument or returns a function
-which calls it, as in
+which calls or returns it, as in
 `export const getUser = cache(async () => client.get("/user"))`.
 For a named function expression such as
 `export const getUser = function loadUser() { ... }`, the export is `getUser`.
@@ -785,6 +793,7 @@ selecting it. A repository with no pure barrel still keeps every importer of
 a changed client file. An unread `goto` that can open the page still warns
 `playwright-navigation-unresolved`. A type-only `import("./client").Name` names that
 type, so a page that only uses it drops out of a plan for a different export.
+Through a pure barrel, a type-only `import("...").Name` keeps the whole file.
 A runtime `import()` of the same module keeps the page, and a type reference
 with no proved name keeps the whole module. Calls at module top level, inside a class or
 object member, or inside a function that another declaration references (an

@@ -412,7 +412,9 @@ fn preserves_same_line_opaque_macro_findings_with_custom_message() {
     assert!(output.findings.iter().all(|finding| finding.rule == RULE_ID
         && finding.line == 2
         && finding.target.as_deref() == Some("unanalyzable")
-        && finding.message.starts_with("Review opaque Rust macros.: ")));
+        && finding
+            .message
+            .starts_with("Review opaque Rust macros. cannot verify ")));
     assert_ne!(output.findings[0].message, output.findings[1].message);
 }
 
@@ -452,7 +454,7 @@ fn preserves_distinct_stale_baseline_findings_with_custom_message() {
             && finding.target.as_deref() == Some("stale-baseline")
             && finding
                 .message
-                .starts_with("Keep CRAP baselines current.: stale baseline entry for ")
+                .starts_with("Keep CRAP baselines current. stale baseline entry for ")
     }));
     assert!(output
         .findings

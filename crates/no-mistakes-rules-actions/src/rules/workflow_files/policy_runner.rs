@@ -3,6 +3,7 @@ use super::super::host::{ActionsRuleHost, FileSelection};
 use super::unreadable_finding;
 use anyhow::Result;
 use no_mistakes_rule_kernel::config::analysis_policy::Unanalyzable;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
@@ -53,7 +54,8 @@ where
                     .iter_mut()
                     .chain(result.advisories.iter_mut())
                 {
-                    finding.message.clone_from(message);
+                    finding.message =
+                        with_message(Some(message), std::mem::take(&mut finding.message));
                 }
             }
             diagnostics.append(result);

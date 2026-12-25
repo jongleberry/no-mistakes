@@ -3,6 +3,7 @@ use super::*;
 fn empty_options() -> GraphConfigOptions {
     GraphConfigOptions {
         assertion_owners: Vec::new(),
+        queue_file_scope: Default::default(),
         route: Default::default(),
         queue: Default::default(),
         http_route: Default::default(),

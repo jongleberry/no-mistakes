@@ -5,11 +5,14 @@ export type TsConfigDiagnosticKind =
   | "invalid-reference"
   | "unresolved-playwright-projects"
   | "unanalyzable-go-source"
+  | "unreadable-source"
   | "unread-rust-include"
   | "unreadable-launch-folder"
   | "dotnet-msbuild-fallback"
   | "swift-manifest-incomplete"
   | "swift-xcode-incomplete"
+  /** A `projects.<name>.queues` glob selects no file. `config` names its file. */
+  | "empty-queue-glob"
   | "unreadable-markdown";
 
 export interface TsConfigDiagnostic {

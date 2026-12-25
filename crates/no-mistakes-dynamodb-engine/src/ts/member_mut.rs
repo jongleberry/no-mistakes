@@ -46,11 +46,8 @@ impl<'a> TsCollector<'a> {
                         }),
                     ) = (inner_prop, self.consts.get_mut(root))
                     {
-                        let replacement = if depth == 1 {
-                            value
-                        } else {
-                            StaticExpr::Dynamic
-                        };
+                        let kept = depth == 1 && !self.local_clients.member_set_elsewhere(id, &key);
+                        let replacement = if kept { value } else { StaticExpr::Dynamic };
                         entries.push(ObjectEntry::Prop(key, replacement));
                         *has_spread = true;
                         *pk_literal = None;
@@ -122,7 +119,12 @@ impl<'a> TsCollector<'a> {
         self.scope_stack.pop();
     }
 
-    pub(super) fn with_fn_scope_inner(&mut self, propagate: bool, walk_fn: impl FnOnce(&mut Self)) {
+    pub(super) fn with_fn_scope_inner(
+        &mut self,
+        start: u32,
+        propagate: bool,
+        walk_fn: impl FnOnce(&mut Self),
+    ) {
         let prev_reachable = self.reachable;
         let prev_breaks = std::mem::take(&mut self.break_exit_frames);
         let prev_jump_gates = std::mem::take(&mut self.finalizer_jump_gates);
@@ -143,7 +145,7 @@ impl<'a> TsCollector<'a> {
             self.push_const_scope();
         }
         if !propagate {
-            self.forget_absent_consts_written_later();
+            self.forget_absent_values_set_after(start);
         }
         self.push_command_scope();
         self.push_client_scope();

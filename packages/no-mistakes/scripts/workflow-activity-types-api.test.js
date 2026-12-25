@@ -35,10 +35,10 @@ test(
       root,
       config: join(root, "../../configs/activity-types-custom.yml"),
     });
-    assert.deepEqual(
-      custom.rules.map(({ message }) => message),
-      Array(3).fill("Remove draft transitions; these workflows do not read draft state."),
-    );
+    assert.equal(custom.rules.length, 3);
+    const prefix =
+      "Remove draft transitions; these workflows do not read draft state. forbidden workflow activity type: ";
+    assert.ok(custom.rules.every(({ message }) => message.startsWith(prefix)));
     const filtered = await cjs.check({
       root,
       config: join(root, "../../configs/activity-types-filter.yml"),

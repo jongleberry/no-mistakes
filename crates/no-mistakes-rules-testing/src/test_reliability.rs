@@ -49,6 +49,7 @@ pub struct ImportedLocation {
 pub struct ExportedProjectLists {
     pub lists: rustc_hash::FxHashMap<String, ExportedProjectList>,
     pub aliases: rustc_hash::FxHashMap<String, playwright_provenance::ImportRef>,
+    pub changed_imports: Vec<playwright_provenance::ImportRef>,
 }
 
 pub struct ExportedProjectList {

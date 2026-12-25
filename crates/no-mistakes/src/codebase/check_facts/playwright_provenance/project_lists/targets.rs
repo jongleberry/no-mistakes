@@ -1,4 +1,5 @@
 use super::ExportKey;
+use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::testing_analysis::reliability::Location;
 use crate::codebase::ts_resolver::ImportResolution;
@@ -61,4 +62,18 @@ fn is_repo_module(visible: &PathSet, path: &Path) -> bool {
     let declaration =
         name.ends_with(".d.ts") || name.ends_with(".d.mts") || name.ends_with(".d.cts");
     visible.contains(path) && is_indexable(path) && !declaration
+}
+
+pub(super) fn changes_target(
+    resolver: &dyn ImportResolution,
+    file: &Path,
+    facts: &CheckFileFacts,
+    (target_file, target_name): &ExportKey,
+) -> bool {
+    facts.exported_project_lists.as_ref().is_some_and(|lists| {
+        lists.changed_imports.iter().any(|changed| {
+            resolver.resolve(&changed.specifier, file).as_ref() == Some(target_file)
+                && (changed.name.as_ref() == "*" || changed.name.as_ref() == target_name.as_ref())
+        })
+    })
 }

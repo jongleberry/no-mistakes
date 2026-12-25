@@ -3,6 +3,7 @@ use crate::codebase::testing_analysis::test_filter::TestFileFilter;
 use crate::config::v2::NoMistakesConfig;
 use crate::integration_tests::project_config::discovered_config_paths;
 use crate::integration_tests::types::Framework;
+use crate::queue::file_scope::{QueueFileScope, QueueSide};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use no_mistakes_rule_kernel::paths::without_dot_slash;
 use std::path::{Path, PathBuf};
@@ -15,6 +16,7 @@ pub(in crate::queue) struct ConfiguredTestScope {
     playwright_include: Option<GlobSet>,
     playwright_exclude: Option<GlobSet>,
     include_tests: Option<GlobSet>,
+    files: QueueFileScope,
 }
 
 impl no_mistakes_rules_queues::TestScopeMatcher for ConfiguredTestScope {
@@ -25,6 +27,14 @@ impl no_mistakes_rules_queues::TestScopeMatcher for ConfiguredTestScope {
     fn is_match(&self, root: &Path, path: &Path) -> bool {
         ConfiguredTestScope::is_match(self, root, path)
     }
+
+    fn in_queue_scope(&self, side: QueueSide, file: &str) -> bool {
+        self.files.contains(side, file)
+    }
+
+    fn queue_side_off(&self, side: QueueSide) -> bool {
+        self.files.is_off(side)
+    }
 }
 
 impl ConfiguredTestScope {
@@ -33,6 +43,18 @@ impl ConfiguredTestScope {
     }
 
     pub(in crate::queue) fn from_session(
+        root: &Path,
+        config: &NoMistakesConfig,
+        visible_paths: &[PathBuf],
+        session: &AnalysisSession,
+    ) -> Self {
+        Self {
+            files: QueueFileScope::from_session(root, config, session),
+            ..Self::test_sources(root, config, visible_paths, session)
+        }
+    }
+
+    fn test_sources(
         root: &Path,
         config: &NoMistakesConfig,
         visible_paths: &[PathBuf],
@@ -61,6 +83,7 @@ impl ConfiguredTestScope {
             playwright_include,
             playwright_exclude,
             include_tests,
+            files: QueueFileScope::default(),
         }
     }
 
@@ -148,7 +171,7 @@ pub(crate) fn job_state_baseline_paths(
     else {
         return Default::default();
     };
-    let test_scope = ConfiguredTestScope::from_session(root, config, files, session);
+    let test_scope = ConfiguredTestScope::test_sources(root, config, files, session);
     let allow = policy.allow_globset();
     files
         .iter()

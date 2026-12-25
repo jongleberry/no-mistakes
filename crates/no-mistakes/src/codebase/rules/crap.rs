@@ -161,10 +161,7 @@ fn run_application(
     for (missing, index) in selection.unmatched_files(root, &paths) {
         let missing = relative_slash_path(root, &crate::config::resolve(root, missing));
         let problem = format!("configured scope.paths entry `{missing}` matched no eligible source file; correct the path or include filters");
-        let message = match rule.message.as_deref() {
-            Some(message) => format!("{message}: {problem}"),
-            None => problem,
-        };
+        let message = rule.with_message(problem);
         let target = "unanalyzable".to_owned();
         let entry = ("scope.paths", index);
         output.unanalyzable(policy, options.limits.config.finding(RULE_ID, entry, message, target));

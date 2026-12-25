@@ -1,6 +1,6 @@
 use super::declaration_lines::named_declarations;
-use super::facts::{collect_files_parallel, configured_roots, files_under, owning_package};
-use super::facts::{LangFactMap, LangFileFacts};
+use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
+use super::source_text::{collect_files_parallel, SourceLanguage};
 use super::strip::{mask_strings, strip_comments_keep_strings};
 use crate::codebase::ts_source::SourceStore;
 use regex::Regex;
@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 pub(super) struct Syntax {
+    pub(super) language: SourceLanguage,
     pub(super) extension: &'static str,
     pub(super) package_pattern: &'static Regex,
     pub(super) declaration_pattern: &'static Regex,
@@ -24,10 +25,9 @@ pub(super) fn collect(
 ) -> LangFactMap {
     let roots = configured_roots(root, packages);
     let files = files_under(all_files, &roots, syntax.extension);
-    collect_files_parallel(files, |path| {
-        let source = sources.read_path(path).ok()?;
+    collect_files_parallel(files, syntax.language, sources, |path, source| {
         let package = owning_package(path, &roots, packages);
-        Some(file_facts(path, package, &source, &syntax))
+        file_facts(path, package, source, &syntax)
     })
 }
 

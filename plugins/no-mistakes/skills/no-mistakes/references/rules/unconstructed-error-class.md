@@ -195,9 +195,9 @@ and the suffixes above apply. Unknown options are rejected.
 The common rule fields select class declarations and unresolved construction
 sites. `include`, `exclude`, and `projects` choose where diagnostics are reported;
 a known construction in a file outside them still counts, because the rule must
-see every use to know a class is dead. On a definite finding, `message` is prefixed to the class name: `message: Dead error` reports
-"Dead error: `ClassName`". Without it the message is "exported error class `ClassName` is never constructed or subclassed in non-test source".
-An unresolved-constructor diagnostic prefixes the full detail sentence ("{message}: Cannot resolve ..."), not the class name alone.
+see every use to know a class is dead. `message` is shown before the full text: `message: Dead error` reports
+"Dead error: exported error class `ClassName` is never constructed or subclassed in non-test source".
+An unresolved-constructor diagnostic reads "Dead error: Cannot resolve ...".
 
 The rule builds the repository call graph, so give it `scope: repository`.
 

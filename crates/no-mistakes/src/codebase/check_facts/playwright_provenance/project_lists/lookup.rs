@@ -1,3 +1,4 @@
+use super::targets::changes_target;
 use super::{nested_target, resolve_repo_key, ExportKey};
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::testing_analysis::reliability::{ImportedLocation, Location};
@@ -93,17 +94,20 @@ pub(super) fn enqueue_next(
                 }
             }
         }
-        Step::Redirect(Some((target, dep_name))) => next.push((target, dep_name, vitest)),
+        Step::Redirect(Some(target)) if !changes_target(resolver, file, facts, &target) => {
+            next.push((target.0, target.1, vitest));
+        }
         Step::Stars(specs) => {
             for spec in specs {
                 let import = ImportRef::new(spec, name);
-                if let Some((target, dep_name)) = resolve_repo_key(resolver, visible, file, &import)
-                {
-                    next.push((target, dep_name, vitest));
+                if let Some(target) = resolve_repo_key(resolver, visible, file, &import) {
+                    if !changes_target(resolver, file, facts, &target) {
+                        next.push((target.0, target.1, vitest));
+                    }
                 }
             }
         }
-        Step::Redirect(None) | Step::Unreadable | Step::Missing => {}
+        Step::Redirect(_) | Step::Unreadable | Step::Missing => {}
     }
 }
 
@@ -160,7 +164,11 @@ fn resolve_inner(
             Lookup::Found(entries)
         }
         Step::Redirect(Some(target)) => {
-            resolve_export(resolver, visible, facts, support, &target, vitest, visiting)
+            if changes_target(resolver, file, file_facts, &target) {
+                Lookup::Unreadable
+            } else {
+                resolve_export(resolver, visible, facts, support, &target, vitest, visiting)
+            }
         }
         Step::Redirect(None) | Step::Unreadable => Lookup::Unreadable,
         Step::Missing => Lookup::Missing,
@@ -169,10 +177,10 @@ fn resolve_inner(
             for spec in specs {
                 let import = ImportRef::new(spec, name);
                 let next = match resolve_repo_key(resolver, visible, file, &import) {
-                    Some(target) => {
+                    Some(target) if !changes_target(resolver, file, file_facts, &target) => {
                         resolve_export(resolver, visible, facts, support, &target, vitest, visiting)
                     }
-                    None => Lookup::Unreadable,
+                    _ => Lookup::Unreadable,
                 };
                 found = found.combine(next);
                 if matches!(found, Lookup::Unreadable) {

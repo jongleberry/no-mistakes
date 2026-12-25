@@ -8,6 +8,7 @@ use no_mistakes_ts_facts::{ast::module_export_name, syntax_helpers::unwrap_ts_wr
 use oxc_ast::ast::{Declaration, Expression, ModuleExportName, Program, Statement};
 use oxc_semantic::{Semantic, SymbolId};
 
+mod changed;
 mod detect;
 pub use detect::has_local_project_list_exports;
 
@@ -52,6 +53,7 @@ pub fn collect_exported_project_lists<'a>(
             _ => {}
         }
     }
+    changed::collect_changed_imports(&collector, program, &mut result);
     result
 }
 

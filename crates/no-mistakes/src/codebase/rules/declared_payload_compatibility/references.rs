@@ -1,4 +1,4 @@
-use super::{document::Documents, schema, DeclaredPayloadSchema};
+use super::{document::Documents, DeclaredPayloadSchema};
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::source_access::reread_source;
 use serde_json::Value;
@@ -6,19 +6,36 @@ use std::collections::BTreeSet;
 use std::path::{Component, Path};
 use std::sync::Arc;
 
+/// A readable document whose pointer selects a value.
+pub(super) struct Selected {
+    document: Arc<Value>,
+    pointer: String,
+}
+
+impl Selected {
+    pub(super) fn get(&self) -> &Value {
+        // `load` proved the pointer resolves in this immutable document.
+        self.document.pointer(&self.pointer).unwrap_or(&Value::Null)
+    }
+}
+
 pub(super) fn load(
     root: &Path,
     reference: &DeclaredPayloadSchema,
     allowed: &BTreeSet<String>,
     sources: &SourceStore,
     documents: &Documents,
-) -> Result<schema::Schema, String> {
+) -> Result<Selected, String> {
     let document = read_document(root, reference, allowed, sources, documents)?;
-    schema::parse(selected(&document, reference)?, "$", 0)
+    selected(&document, reference)?;
+    Ok(Selected {
+        document,
+        pointer: reference.pointer.clone(),
+    })
 }
 
-/// Validate document identity and integrity before low may skip schema proof.
-pub(super) fn read_document(
+/// Validate document identity and integrity before anything may skip schema proof.
+fn read_document(
     root: &Path,
     reference: &DeclaredPayloadSchema,
     allowed: &BTreeSet<String>,
@@ -45,7 +62,7 @@ pub(super) fn read_document(
     Ok(document)
 }
 
-pub(super) fn selected<'a>(
+fn selected<'a>(
     document: &'a Value,
     reference: &DeclaredPayloadSchema,
 ) -> Result<&'a Value, String> {

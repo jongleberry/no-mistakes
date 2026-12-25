@@ -12,14 +12,7 @@ use patterns::{covered_workspace_dirs, normalize_relative_path};
 pub(crate) use no_mistakes_rules_quality::package_json_workspace_coverage::Options;
 pub use no_mistakes_rules_quality::package_json_workspace_coverage::RULE_ID;
 
-pub(crate) fn check_with_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    all_files: &[PathBuf],
-) -> Result<Vec<RuleFinding>> {
-    let sources = super::source_store_for_files(all_files);
-    check_with_files_and_sources(root, config, all_files, &sources)
-}
+super::source_rule_entrypoints!();
 
 pub(crate) fn check_with_files_and_sources(
     root: &Path,
@@ -27,61 +20,60 @@ pub(crate) fn check_with_files_and_sources(
     all_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Result<Vec<RuleFinding>> {
-    super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
-        let opts: Options = rule.try_rule_options()?;
-        let files =
-            super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
-        let audit = super::allow_audit::AllowAudit::new_files(
-            root,
-            config,
-            rule,
-            Some(sources),
-            "allowlist",
-            opts.allowlist.len(),
-        );
-        let scope = super::allow_audit::CheckedScope::new(root, Some(sources), &files);
-        let Scan { workspace, packages } = scan(root, &opts, &files, all_files, sources)?;
-        let mut findings = packages;
-        // An entry names a package, so it never hides a problem of the workspace configuration.
-        findings.retain(|finding| {
-            !audit.usage.suppress(
-                opts.allowlist
-                    .iter()
-                    .map(|entry| normalize_relative_path(entry) == finding.file),
-            )
-        });
-        findings.extend(workspace);
-        super::sort_findings::sort_by_file_and_message(&mut findings);
-        findings.extend(audit.finish_files(
-            |index| {
-                let entry = normalize_relative_path(&opts.allowlist[index]);
-                scope.exact(&entry)
-                    && entry.ends_with("/package.json")
-                    && sources
-                        .parse_json_path(&crate::config::resolve(root, Path::new(&entry)))
-                        .is_ok()
-                    && patterns::path_under_package_roots(
-                        entry.trim_end_matches("/package.json"),
-                        &opts.package_roots,
-                    )
-            },
-            |index| {
-                let file = normalize_relative_path(&opts.allowlist[index]);
-                if file.ends_with("/package.json")
-                    && patterns::path_under_package_roots(
-                        file.trim_end_matches("/package.json"),
-                        &opts.package_roots,
-                    )
-                {
-                    file
-                } else {
-                    String::new()
-                }
-            },
-            |index| opts.allowlist[index].clone(),
-        ));
-        Ok(findings)
-    })
+    super::selected_files::run_audited_rule_applications(
+        root,
+        config,
+        all_files,
+        sources,
+        (RULE_ID, "allowlist"),
+        |opts: &Options| opts.allowlist.len(),
+        |opts, ctx| {
+            let Scan {
+                workspace,
+                packages,
+            } = scan(root, opts, &ctx.files, all_files, sources)?;
+            let mut findings = packages;
+            // An entry names a package, so it never hides a problem of the workspace configuration.
+            findings.retain(|finding| {
+                !ctx.audit.usage.suppress(
+                    opts.allowlist
+                        .iter()
+                        .map(|entry| normalize_relative_path(entry) == finding.file),
+                )
+            });
+            findings.extend(workspace);
+            super::sort_findings::sort_by_file_and_message(&mut findings);
+            findings.extend(ctx.audit.finish_files(
+                |index| {
+                    let entry = normalize_relative_path(&opts.allowlist[index]);
+                    ctx.scope.exact(&entry)
+                        && entry.ends_with("/package.json")
+                        && sources
+                            .parse_json_path(&crate::config::resolve(root, Path::new(&entry)))
+                            .is_ok()
+                        && patterns::path_under_package_roots(
+                            entry.trim_end_matches("/package.json"),
+                            &opts.package_roots,
+                        )
+                },
+                |index| {
+                    let file = normalize_relative_path(&opts.allowlist[index]);
+                    if file.ends_with("/package.json")
+                        && patterns::path_under_package_roots(
+                            file.trim_end_matches("/package.json"),
+                            &opts.package_roots,
+                        )
+                    {
+                        file
+                    } else {
+                        String::new()
+                    }
+                },
+                |index| opts.allowlist[index].clone(),
+            ));
+            Ok(findings)
+        },
+    )
 }
 
 #[derive(Default)]

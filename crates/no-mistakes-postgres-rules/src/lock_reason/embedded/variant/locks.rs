@@ -56,6 +56,7 @@ pub(super) fn check_embedded_locks(
             lock.column
         };
         let isolation = lock.isolation_at(&statement.lock_isolation, check.isolation);
+        let in_inserted = positions.inserted_row(lock.line, lock.column) != 0;
         out.push_reason(
             check.rel,
             (
@@ -67,7 +68,7 @@ pub(super) fn check_embedded_locks(
                     offset,
                     check.call_start,
                 )
-                .placed(place),
+                .placed(place, in_inserted),
             ),
             &lock.category,
             status,

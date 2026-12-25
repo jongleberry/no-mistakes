@@ -26,3 +26,22 @@ rules:
       importSpecifier: '@db/client'
       executorTypeNames: [TxQuery]
       maxUnmarked: 1
+  - name: shared
+    rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ['src/shared.mts']
+    options:
+      importSpecifier: '@db/client'
+      executorTypeNames: [TxQuery]
+      maxUnmarked: 1
+  - name: shared-helper
+    rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ['src/shared-helper.mts']
+    options:
+      importSpecifier: '@db/client'
+      executorTypeNames: [TxQuery]
+      helpers: [lock_key]
+      maxUnmarked: 1

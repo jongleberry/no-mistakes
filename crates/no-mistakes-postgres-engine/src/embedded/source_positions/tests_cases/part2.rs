@@ -73,6 +73,7 @@ fn composed_append_rejects_an_operand_before_the_anchor() {
         source,
         expr.span().end as usize,
         1,
+        None,
         &mut out
     ));
     assert!(out.positions.is_empty());

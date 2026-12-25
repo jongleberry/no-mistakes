@@ -183,7 +183,7 @@ pub(super) fn recovered<R: FnMut(&str, &Path) -> Option<PathBuf>>(
         return None;
     }
     let sql = constant.sql.clone();
-    // Preserve legacy named-import locations for profiles without exact origin demand.
+    // Without exact origin demand, a named import's unmapped text reads from the inserting line.
     Some(if site.member.is_some() || options.exact_constant_origins {
         with_origin_entry(sql).with_source_file(&origin)
     } else {

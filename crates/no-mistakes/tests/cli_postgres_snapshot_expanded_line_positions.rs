@@ -42,6 +42,12 @@ fn postgres_expanded_line_positions_check_json_snapshot() {
             ("src/composed-unmapped.mts", 39),
             ("src/composed-unmapped.mts", 55),
             ("src/composed-unmapped.mts", 63),
+            ("src/concat-holed-template.mts", 14),
+            ("src/concat-holed-template.mts", 22),
+            ("src/concat-holed-template.mts", 44),
+            ("src/concat-holed-template.mts", 54),
+            ("src/concat-holed-template.mts", 67),
+            ("src/concat-holed-template.mts", 81),
             // The append, then the call whose SQL is not fully known.
             ("src/conditional-append.mts", 20),
             ("src/conditional-append.mts", 21),
@@ -123,6 +129,7 @@ fn postgres_inserted_two_sites_check_json_snapshot() {
         ("src/window-outside.mts", 2),
         ("src/optbetween.mts", 0),
         ("src/optnewline.mts", 1),
+        ("src/shared.mts", 1),
     ] {
         for rule in ["postgres-lock-reason", "postgres-lock-inventory"] {
             assert_eq!(unmarked(rule, file), expected, "{rule} {file}");

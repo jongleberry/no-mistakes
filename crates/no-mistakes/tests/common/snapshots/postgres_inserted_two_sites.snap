@@ -140,7 +140,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "max-zero.yml",
           "line": 1,
-          "message": "postgres-lock-reason found 23 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (0). Add reasons to the unmarked locks.",
+          "message": "postgres-lock-reason found 24 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (0). Add reasons to the unmarked locks.",
           "rule": "postgres-lock-reason",
           "sourceLine": "rules:",
           "target": "max-unmarked"
@@ -503,6 +503,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/sameline.mts:7: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
           "rule": "postgres-lock-reason",
           "sourceLine": "return query(`SELECT 1; ${ONE}; ${ONE}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared.mts",
+          "line": 11,
+          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "statement.append(sql` FOR UPDATE`)",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/shared.mts",
+          "line": 11,
+          "message": "new PostgreSQL lock site (for-update, 1eb0d3765bed104b4f4c7064e9662614#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "statement.append(sql` FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared.mts",
+          "line": 11,
+          "message": "new PostgreSQL lock site (for-update, df62aca65159bf83855239697d9f3604#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "statement.append(sql` FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/shared.mts",
+          "line": 11,
+          "message": "src/shared.mts:11: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "statement.append(sql` FOR UPDATE`)",
           "target": "for-update"
         },
         {

@@ -132,6 +132,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset#5"
         },
         {
+          "file": "src/concat-holed-template.mts",
+          "line": 14,
+          "message": "src/concat-holed-template.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 5` + ' '",
+          "target": "offset"
+        },
+        {
+          "file": "src/concat-holed-template.mts",
+          "line": 22,
+          "message": "src/concat-holed-template.mts:22: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 5`",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/concat-holed-template.mts",
+          "line": 44,
+          "message": "src/concat-holed-template.mts:44: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 5` + ' ')",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/concat-holed-template.mts",
+          "line": 54,
+          "message": "src/concat-holed-template.mts:54: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 5`)",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/concat-holed-template.mts",
+          "line": 67,
+          "message": "src/concat-holed-template.mts:67: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 5` + ' ')",
+          "target": "offset#5"
+        },
+        {
+          "file": "src/concat-holed-template.mts",
+          "line": 81,
+          "message": "src/concat-holed-template.mts:81: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "FROM rooms ${EXTRA}` + '\\nOFFSET 5')",
+          "target": "offset#6"
+        },
+        {
           "file": "src/conditional-append.mts",
           "line": 20,
           "message": "src/conditional-append.mts:20: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",

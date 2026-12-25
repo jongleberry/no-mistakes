@@ -64,34 +64,26 @@ pub(super) fn try_for_expression_with_offset(
             out.append(raw, decoded.as_ref(), line, false);
         }
         Expression::TemplateLiteral(template) => {
-            let holes = match spliced {
-                Some((expansions, sql)) if !template.expressions.is_empty() => {
-                    if let Some(holes) = template::used_by(template, expansions, sql) {
-                        Some(holes)
-                    } else if super::unpublished_sql_text(expr).as_deref() == Some(sql) {
-                        None
-                    } else {
-                        return None;
-                    }
-                }
-                _ => None,
-            };
+            let holes = template::template_holes(expr, template, spliced)?;
             template_positions(template, source, line, &mut out, false, holes);
         }
         Expression::TaggedTemplateExpression(tagged) => {
-            if spliced.is_some_and(|(_, sql)| {
-                super::unpublished_sql_text(expr).is_some_and(|raw| newlines(&raw) != newlines(sql))
-            }) {
-                return None;
-            }
+            let holes = template::tagged_holes(expr, tagged, spliced)?;
             let quasi = &tagged.quasi;
             let at =
                 line + newlines(&source[tagged.span.start as usize..quasi.span.start as usize]);
             let raw = tags::is_string_raw_tag_spelling(&tagged.tag);
-            template_positions(quasi, source, at, &mut out, raw, None);
+            template_positions(quasi, source, at, &mut out, raw, holes);
         }
-        _ => compose::try_append(expr, source, expr.span().start as usize, line, &mut out)
-            .then_some(())?,
+        _ => compose::try_append(
+            expr,
+            source,
+            expr.span().start as usize,
+            line,
+            spliced,
+            &mut out,
+        )
+        .then_some(())?,
     }
     Some(out.positions)
 }

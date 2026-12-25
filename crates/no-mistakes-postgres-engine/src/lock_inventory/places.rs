@@ -6,9 +6,10 @@ use std::collections::{BTreeMap, BTreeSet};
 /// [`Positions::numbers_places`](super::Positions::numbers_places).
 ///
 /// The key is what would make two findings read alike, with the byte offset of
-/// the text the lock is in. Lines of inserted text share a source line and that
-/// offset, so only their order tells such locks apart. A lock in other text, as
-/// in an optional part, has another offset and so does not renumber them.
+/// the text the lock is in (or, for inventory helper calls, their SQL column).
+/// Lines of inserted text share a source line and that offset, so only their
+/// order tells such locks apart. A lock in other text, as in an optional part,
+/// has another offset and so does not renumber them.
 pub fn places<K: Ord>(locks: &[(K, bool)]) -> Vec<usize> {
     let numbered: BTreeSet<&K> = locks
         .iter()

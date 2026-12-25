@@ -91,9 +91,9 @@ pub struct LockInventoryReport {
     pub baseline_updated: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub failed_scans: Vec<UnanalyzedLockSite>,
-    /// The byte offset and place of each unmarked site in inserted text, by
-    /// file and key. Their findings can read alike, and are still one for each
-    /// site.
+    /// The byte offset (or, for inventory helper calls, the SQL column) and
+    /// place of each unmarked site in inserted text, by file and key. Their
+    /// findings can read alike, and are still one for each site.
     #[serde(skip)]
     pub inserted_rows: BTreeMap<(String, String), (usize, usize)>,
     #[serde(skip)]

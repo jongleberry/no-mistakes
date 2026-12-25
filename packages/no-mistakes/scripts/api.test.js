@@ -14,6 +14,7 @@ require("./api-tests/declarations-sql-relations");
 require("./api-tests/declarations-string-literals");
 require("./api-tests/declarations-static-call-properties");
 require("./api-tests/declarations-unbounded");
+require("./api-tests/declarations-uncertain-selectors");
 require("./api-tests/declarations-export-invariants");
 require("./api-tests/declarations-mutable");
 require("./api-tests/declarations-test-state-mutation");

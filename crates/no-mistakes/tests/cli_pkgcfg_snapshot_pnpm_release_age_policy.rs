@@ -147,6 +147,17 @@ fn pnpm_release_age_policy_json_matches_snapshot() {
         case("fail_lockfile", "fail-lockfile", "registered.yml"),
         case("fail_graph", "fail-graph", "registered.yml"),
         case("empty_options", "fail-exclude", "empty.yml"),
+        case("scoped_prefixes_only", "scoped-only", "scoped-only.yml"),
+        case(
+            "scoped_prefixes_only_pass",
+            "scoped-only-pass",
+            "scoped-only.yml",
+        ),
+        case(
+            "local_dependencies",
+            "local-dependencies",
+            "scoped-registered.yml",
+        ),
         case(
             "malformed_workspace",
             "malformed-workspace",
@@ -253,6 +264,11 @@ fn pnpm_release_age_policy_bunfig_matches_snapshot() {
             "bunfig-registered.yml",
         ),
         case("fail", "bunfig-fail", "bunfig-registered.yml"),
+        case(
+            "local_dependencies",
+            "bunfig-local-dependencies",
+            "bunfig-scoped-only.yml",
+        ),
         case(
             "invalid_toml",
             "bunfig-invalid-toml",

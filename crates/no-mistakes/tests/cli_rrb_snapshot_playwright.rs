@@ -17,6 +17,11 @@ fn playwright_coverage_json_matches_snapshot() {
         "playwright_coverage",
         &[
             c("default_max", dir, ".no-mistakes-default-max.yml"),
+            c(
+                "static_values",
+                "playwright-coverage/fixture/static-values",
+                ".no-mistakes.yml",
+            ),
             c("report", dir, ".no-mistakes-report.yml"),
             c("advise", dir, ".no-mistakes-advise.yml"),
             c("ignore", dir, ".no-mistakes-ignore.yml"),
@@ -69,6 +74,11 @@ fn playwright_unique_html_ids_json_matches_snapshot() {
         "playwright_unique_html_ids",
         &[
             c("default_max", dir, ".no-mistakes-default-max.yml"),
+            c(
+                "static_values",
+                "playwright-unique-html-ids/fixture/static-values",
+                ".no-mistakes.yml",
+            ),
             c("report", dir, ".no-mistakes-report.yml"),
             c("advise", dir, ".no-mistakes-advise.yml"),
             c("ignore", dir, ".no-mistakes-ignore.yml"),
@@ -85,6 +95,11 @@ fn playwright_unique_test_ids_json_matches_snapshot() {
         "playwright_unique_test_ids",
         &[
             c("default_max", low, ".no-mistakes-default-max.yml"),
+            c(
+                "static_values",
+                "playwright-unique-test-ids/fixture/static-values",
+                ".no-mistakes.yml",
+            ),
             c("report", low, ".no-mistakes-report.yml"),
             c("advise", low, ".no-mistakes-advise.yml"),
             c("ignore", low, ".no-mistakes-ignore.yml"),

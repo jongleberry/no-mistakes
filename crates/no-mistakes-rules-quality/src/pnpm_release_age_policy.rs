@@ -1,5 +1,6 @@
 use serde::Deserialize;
 mod lockfile;
+pub use lockfile::{is_local_spec, lock_key_origin};
 pub mod policy;
 pub const RULE_ID: &str = "pnpm-release-age-policy";
 
@@ -37,6 +38,7 @@ impl Options {
         !self.permanent_packages.is_empty()
             || !self.temporary_selectors.is_empty()
             || !self.temporary_groups.is_empty()
+            || !self.scoped_prefixes.is_empty()
     }
 
     pub fn validate(&self) -> anyhow::Result<()> {

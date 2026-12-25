@@ -21,10 +21,10 @@ by file, and a file whose count did not change is not named.
 New findings append a 12-hex-character hash of each statement's normalized text
 to its key (`path:line#ordinal@<short-hash>`). A key emitted in a finding is the
 exact key to paste into `baselineFile`. With hashed keys, statements within a
-file are matched by `(position, hash)` first and then by `hash` as a multiset,
+file are matched by `(position, hash)` first and then by `hash` counting duplicates separately,
 so a statement that only moved is not listed and appended, inserted, shifted,
 and duplicate statements are each named and pointed at on their own line.
-Baselines may mix hashed and unhashed keys.
+Baselines may mix keys with and without a hash.
 
 An older baseline entry without a hash keeps the position-only behavior: a
 statement is certain to be new only in a file that had none before (`added

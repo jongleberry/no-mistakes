@@ -235,11 +235,18 @@ matching Node API calls reject:
   file that is neither on disk nor known to Git. A file deleted in an earlier
   Git commit does not stop `dependents`, `dependencies`, `related` or
   `import-usages`: they answer for the remaining files and emit a warning
-  (`deleted-entrypoint` diagnostic or `warnings`, plus stderr). A path Git never
-  knew stays exit 2. `flow` and `import-usages` take only files and reject
-  package names. Misspelled paths below dotted folders (such as
-  `Acme.Web/Scv.cs`) are rejected, while domain-prefixed Go module paths (such
-  as `github.com/nats-io/nats.go` or `gopkg.in/yaml.v3`) stay accepted.
+  (`deleted-entrypoint` diagnostic or `warnings`, plus stderr). When Git history
+  is shallow (such as a default `--depth=1` CI checkout) or Git cannot read the
+  repository (for example, a container job without `safe.directory`), Git
+  cannot tell earlier deletions from misspelled paths, so those four commands
+  emit the neutral warning (`not on disk and not known to Git: deleted earlier
+  or misspelled`) and answer for the remaining files. A path Git never knew
+  stays exit 2 when full Git history is available. Outside a Git repository,
+  only the disk can answer, so missing paths stay exit 2. `flow` and
+  `import-usages` take only files and reject package names. Misspelled paths
+  below dotted folders (such as `Acme.Web/Scv.cs`) are rejected, while
+  domain-prefixed Go module paths (such as `github.com/nats-io/nats.go` or
+  `gopkg.in/yaml.v3`) stay accepted.
 - `dependents`, `dependencies --symbols`, `related` and `flow` for an export that
   the file does not have (unless another file still imports it, or the file
   uses `module.exports = name`).
@@ -254,8 +261,12 @@ error: invalid --root: root directory does not exist: no-such-dir
 ```
 
 Correct the path or the name. A file that you deleted stays valid while the
-index or `HEAD` has it, and package names stay valid. A script that queries
-files from older commits must leave out those that no longer exist.
+index or `HEAD` has it, and package names stay valid for `dependents`,
+`dependencies` and `related`. On a branch that is behind `origin/main`, a
+two-dot `git diff --name-only origin/main` list can include files added on
+`main` (which `HEAD`'s history does not have, causing exit 2 on a full clone);
+pass `--diff-filter=d` to omit both those and deleted files (and to omit
+deleted files for `flow`).
 
 `ci impact`, `impacted-checks` and `tests plan` still exit 0 for such a file.
 They name it in `warnings`, and on stderr for `--format paths`. If your script

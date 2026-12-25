@@ -70,6 +70,82 @@ fn earlier_deletion_warns_and_answers_for_the_rest_while_typos_reject() {
         }),
     )
     .unwrap();
+    assert!(batch["reports"][0]["result"]["diagnostics"]
+        .as_array()
+        .is_some_and(|items| {
+            items.iter().any(|item| {
+                item["kind"] == "deleted-entrypoint"
+                    && item["file"] == "src/deleted_earlier.ts"
+                    && item["detail"] == expected
+            })
+        }));
+    assert_eq!(
+        batch["reports"][1]["result"]["warnings"],
+        usages["warnings"]
+    );
+}
+
+#[test]
+fn shallow_clone_warns_neutrally_in_single_and_batch_calls() {
+    let fixture = materialize_missing_paths_fixture();
+    let src = fixture.path();
+    std::fs::remove_file(src.join("src/deleted_earlier.ts")).unwrap();
+    no_mistakes::test_support::git_commit_all(src, "delete earlier");
+    let shallow_dir = tempfile::tempdir().unwrap();
+    let root = shallow_dir.path().join("repo");
+    let status = std::process::Command::new("git")
+        .args(["clone", "-q", "--depth=1", "--no-local"])
+        .arg(src)
+        .arg(&root)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let expected = "not on disk and not known to Git: deleted earlier or misspelled";
+    let deps = call(
+        crate::dependents_json_impl,
+        json!({ "root": root, "files": ["src/b.ts", "src/deleted_earlier.ts"] }),
+    )
+    .unwrap();
+    assert!(deps["diagnostics"].as_array().is_some_and(|items| {
+        items.iter().any(|item| {
+            item["kind"] == "deleted-entrypoint"
+                && item["file"] == "src/deleted_earlier.ts"
+                && item["detail"] == expected
+        })
+    }));
+    let usages = call(
+        crate::import_usages_json_impl,
+        json!({ "root": root, "files": ["src/a.ts", "src/deleted_earlier.ts"] }),
+    )
+    .unwrap();
+    assert_eq!(
+        usages["warnings"],
+        json!([{ "path": "src/deleted_earlier.ts", "message": expected }])
+    );
+    let batch = call(
+        crate::analyze_project::analyze_project_value_impl,
+        json!({
+            "root": root,
+            "reports": [
+                { "type": "dependents", "files": ["src/b.ts", "src/deleted_earlier.ts"] },
+                { "type": "importUsages", "files": ["src/a.ts", "src/deleted_earlier.ts"] }
+            ]
+        }),
+    )
+    .unwrap();
+    assert!(batch["reports"][0]["result"]["diagnostics"]
+        .as_array()
+        .is_some_and(|items| {
+            items.iter().any(|item| {
+                item["kind"] == "deleted-entrypoint"
+                    && item["file"] == "src/deleted_earlier.ts"
+                    && item["detail"] == expected
+            })
+        }));
     assert_eq!(
         batch["reports"][1]["result"]["warnings"],
         usages["warnings"]

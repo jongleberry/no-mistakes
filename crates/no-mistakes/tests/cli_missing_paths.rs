@@ -164,7 +164,17 @@ fn a_list_with_an_earlier_deletion_answers_for_the_rest_and_warns() {
     let fixture = repository();
     let root = fixture.path();
     git(root, &["rm", "-q", "src/deleted_earlier.ts"]);
-    git(root, &["commit", "-q", "-m", "delete earlier"]);
+    git(
+        root,
+        &[
+            "commit",
+            "-q",
+            "-m",
+            "delete earlier",
+            "--",
+            "src/deleted_earlier.ts",
+        ],
+    );
     let expected = "not on disk; deleted in an earlier commit";
     for command in ["dependents", "dependencies", "related"] {
         let output = run(
@@ -234,6 +244,109 @@ fn a_list_with_an_earlier_deletion_answers_for_the_rest_and_warns() {
         ),
         "error: not a file: scr/b.ts"
     );
+}
+
+#[test]
+fn a_shallow_or_unreadable_repo_warns_neutrally_and_answers_for_the_rest() {
+    let fixture = repository();
+    let root = fixture.path();
+    git(root, &["rm", "-q", "src/deleted_earlier.ts"]);
+    git(
+        root,
+        &[
+            "commit",
+            "-q",
+            "-m",
+            "delete earlier",
+            "--",
+            "src/deleted_earlier.ts",
+        ],
+    );
+    let shallow_dir = TempDir::new().unwrap();
+    let shallow = shallow_dir.path().join("repo");
+    let status = Command::new("git")
+        .args(["clone", "-q", "--depth=1", "--no-local"])
+        .arg(root)
+        .arg(&shallow)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .status()
+        .unwrap();
+    assert!(status.success());
+
+    for command in ["dependents", "dependencies", "related"] {
+        let output = run(
+            &shallow,
+            &[command, "src/b.ts", "src/deleted_earlier.ts", "--json"],
+        );
+        assert_eq!(output.status.code(), Some(0), "{command}: {output:?}");
+        let body: Value = serde_json::from_slice(&output.stdout).unwrap();
+        if command != "dependencies" {
+            assert!(body["files"]
+                .as_array()
+                .is_some_and(|files| files.iter().any(|f| f["path"] == "src/a.ts")));
+        }
+        assert!(body["diagnostics"].as_array().is_some_and(|items| {
+            items.iter().any(|item| {
+                item["kind"] == "deleted-entrypoint"
+                    && item["file"] == "src/deleted_earlier.ts"
+                    && item["detail"] == UNKNOWN
+            })
+        }));
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(
+            stderr.contains(&format!("warning: src/deleted_earlier.ts: {UNKNOWN}")),
+            "{command}: {stderr}"
+        );
+    }
+    let pkg = report(&shallow, &["dependents", "charts/line.js", "--json"]);
+    assert_eq!(pkg["files"][0]["path"], "src/a.ts");
+    assert_eq!(pkg["diagnostics"], json!([]));
+
+    let usages = run(
+        &shallow,
+        &[
+            "import-usages",
+            "src/a.ts",
+            "src/deleted_earlier.ts",
+            "--json",
+        ],
+    );
+    assert_eq!(usages.status.code(), Some(0), "{usages:?}");
+    let body: Value = serde_json::from_slice(&usages.stdout).unwrap();
+    assert_eq!(
+        body["warnings"],
+        json!([{ "path": "src/deleted_earlier.ts", "message": UNKNOWN }])
+    );
+    assert!(String::from_utf8(usages.stderr)
+        .unwrap()
+        .contains(&format!("warning: src/deleted_earlier.ts: {UNKNOWN}")));
+
+    for target in ["src/deleted_earlier.ts", "src/staged.ts"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .current_dir(root)
+            .env("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1")
+            .args(["dependents", "src/b.ts", target, "--json"])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(0), "{target}: {output:?}");
+        let body: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert!(body["files"]
+            .as_array()
+            .is_some_and(|files| files.iter().any(|f| f["path"] == "src/a.ts")));
+        assert!(body["diagnostics"].as_array().is_some_and(|items| {
+            items.iter().any(|item| {
+                item["kind"] == "deleted-entrypoint"
+                    && item["file"] == target
+                    && item["detail"] == UNKNOWN
+            })
+        }));
+        assert!(String::from_utf8(output.stderr)
+            .unwrap()
+            .contains(&format!("warning: {target}: {UNKNOWN}")));
+    }
 }
 
 #[test]

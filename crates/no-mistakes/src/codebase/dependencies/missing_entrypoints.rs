@@ -41,38 +41,52 @@ impl SharedTraversalContext {
         let candidates = missing.iter().flat_map(|argument| &argument.candidates);
         let classified = classify_missing_paths(&self.root, candidates.cloned(), None)?;
         let mut diagnostics = Vec::new();
-        let mut seen_deleted = HashSet::new();
+        let mut seen_warned = HashSet::new();
         for argument in &missing {
             let known_present = argument.candidates.iter().any(|path| {
-                !classified.unknown.contains(path) && !classified.deleted_earlier.contains(path)
+                !classified.unknown.contains(path) && !classified.warned.contains_key(path)
             });
             if known_present {
                 continue;
             }
-            if let Some(deleted) = argument
+            if self.graph_has_node(&entrypoints[argument.index].node)? {
+                continue;
+            }
+            let warned = argument
                 .candidates
                 .iter()
-                .find(|path| classified.deleted_earlier.contains(*path))
-            {
-                if seen_deleted.insert(deleted.clone()) {
+                .find_map(|path| {
+                    classified
+                        .warned
+                        .get(path)
+                        .filter(|detail| **detail == DELETED_EARLIER_FILE)
+                        .map(|detail| (path, *detail))
+                })
+                .or_else(|| {
+                    let root_candidate = argument.candidates.first()?;
+                    classified
+                        .warned
+                        .get(root_candidate)
+                        .map(|detail| (root_candidate, *detail))
+                });
+            if let Some((path, detail)) = warned {
+                if seen_warned.insert(path.clone()) {
                     diagnostics.push(TsConfigDiagnostic {
                         kind: TsConfigDiagnosticKind::DeletedEntrypoint,
                         config: None,
-                        file: Some(deleted.clone()),
-                        detail: DELETED_EARLIER_FILE.into(),
+                        file: Some(path.clone()),
+                        detail: detail.into(),
                         candidates: Vec::new(),
                     });
                 }
                 continue;
             }
-            if !self.graph_has_node(&entrypoints[argument.index].node)? {
-                return Err(not_a_file(&argument.raw));
-            }
+            return Err(not_a_file(&argument.raw));
         }
         // A callable relationship also starts at functions that are not exported.
         if !has_callable_relationship(allowed) {
             entrypoints.iter().try_for_each(|entrypoint| {
-                if seen_deleted.contains(&entrypoint.file) {
+                if seen_warned.contains(&entrypoint.file) {
                     return Ok(());
                 }
                 entrypoint.symbol.as_ref().map_or(Ok(()), |symbol| {

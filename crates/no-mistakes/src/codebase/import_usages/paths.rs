@@ -52,13 +52,13 @@ fn resolve_named_files(
     }
     let mut kept = Vec::new();
     let mut warnings = Vec::new();
-    let mut seen_deleted = HashSet::new();
+    let mut seen_warned = HashSet::new();
     for file in files {
-        if classified.deleted_earlier.contains(&file) {
-            if seen_deleted.insert(file.clone()) {
+        if let Some(&message) = classified.warned.get(&file) {
+            if seen_warned.insert(file.clone()) {
                 warnings.push(ImportUsageWarning {
                     path: relative_slash_path(root, &file),
-                    message: missing_paths::DELETED_EARLIER_FILE.into(),
+                    message: message.into(),
                 });
             }
         } else {

@@ -66,14 +66,27 @@ an error or a warning instead:
   `dependencies`, `related` and `import-usages`, a file deleted in an earlier
   commit does not stop the list: the command answers for the remaining files and
   emits a warning (`deleted-entrypoint` diagnostic in graph queries, `warnings`
-  in `import-usages`, and stderr). A path Git never knew stays exit 2.
-  `tests plan` and `impacted-checks` also look in `--base` (which also includes
-  the diff from that revision in the plan). Outside a Git repository, a deleted
-  file counts as missing.
-- The warning means that the file was deleted earlier or that its path is
-  misspelled. Correct the path. If an earlier commit deleted the file, ignore the
-  warning, or pass the `--base` that still has it (which also includes the diff
-  from that revision in the plan). `ci impact` has no `--base`.
+  in `import-usages`, and stderr). A path Git never knew stays exit 2 when full
+  Git history is available. When Git history is shallow (such as a default
+  `--depth=1` CI checkout) or Git cannot read the repository (for example,
+  without `safe.directory`), Git cannot tell earlier deletions from misspelled
+  paths, so those four commands emit the neutral warning (`not on disk and not
+  known to Git: deleted earlier or misspelled`) and answer for the remaining
+  files. On a branch behind `origin/main`, `git diff --name-only origin/main`
+  can list files added on `main` (which `HEAD`'s history does not have, causing
+  exit 2 on a full clone); pass `--diff-filter=d` to exclude them and deleted
+  files. `tests plan` and `impacted-checks` also look in `--base` (which also
+  includes the diff from that revision in the plan). Outside a Git repository, a
+  deleted file counts as missing.
+- The certain warning (`not on disk; deleted in an earlier commit`) means that
+  Git history confirmed an earlier deletion; omit the path if you want a clean
+  run. The neutral warning (`not on disk and not known to Git: deleted earlier
+  or misspelled`), emitted by `ci impact`, `impacted-checks`, `tests plan`, and
+  by the four list queries in a shallow or unreadable Git repository, means the
+  file was deleted earlier or its path is misspelled. Correct the path if it is
+  a typo. If an earlier commit deleted the file, ignore the warning, or pass
+  the `--base` that still has it (which also includes the diff from that
+  revision in the plan). `ci impact` has no `--base`.
 - `dependents`, `dependencies` and `related` also take package names. `flow` and
   `import-usages` take only files and reject package names. A missing name is a
   path if it starts with `.` or `/`, contains `/` and an extension (except

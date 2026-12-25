@@ -24,7 +24,10 @@ no-mistakes import-usages [FILE]... [--root <PATH>] [--scan-root <PATH>]...
 
 Omitted `--format` is human when stdout is a terminal and JSON otherwise.
 
-A `FILE` that does not exist is an error with exit code 2. See
+A `FILE` that does not exist is an error with exit code 2, except that a file
+deleted in an earlier Git commit (or a missing file in a shallow or unreadable
+Git repository) emits a warning in `warnings` and on stderr while answering for
+the remaining files. See
 [paths that do not exist](README.md#paths-that-do-not-exist).
 
 JSON output:
@@ -53,6 +56,10 @@ JSON output:
 `packageName` is derived from the raw specifier only. Relative imports,
 absolute imports, package `#imports`, Node built-ins such as `node:fs`, and
 incomplete scoped names report `null`.
+
+When an earlier Git deletion or a shallow/unreadable Git repository triggers a
+warning, JSON output includes optional `"warnings": [{ "path": "...", "message":
+"..." }]` (omitted when empty).
 
 Node API: `importUsages(options)`, or `analyzeProject({ reports: [{ type:
 "importUsages" }] })`.

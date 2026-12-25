@@ -389,6 +389,17 @@ applies a failed .NET project only to a test it could own (a C# test, or a file
 under its folder or in its compile items): the path carries it in
 `fallbackReason`, and the call rejects only when there is no path.
 
+For `dependencies()`, `dependents()`, `related()`, and their batched
+`analyzeProject()` reports, a file deleted in an earlier Git commit (or a
+missing file in a shallow or unreadable Git repository) produces a
+`deleted-entrypoint` entry in `diagnostics` while answering for the remaining
+files. In `importUsages()` and its batched report, the same entries appear in
+optional `warnings`. With full Git history, `detail` / `message` is
+`not on disk; deleted in an earlier commit`; in a shallow or unreadable Git
+repository it is
+`not on disk and not known to Git: deleted earlier or misspelled`. A path Git
+never knew still rejects with full Git history.
+
 `check()` and `{ type: "check" }` reports from `analyzeProject()` include an
 optional `CheckReport.incomplete` array when a requested consumer cannot finish.
 Each exported `CheckFailure` identifies the consumer (a rule identifier,

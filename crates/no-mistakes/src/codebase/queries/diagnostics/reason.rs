@@ -32,6 +32,7 @@ reasons! {
     ComputedCreatedRequire => "computed-created-require",
     IncompleteCjsExports => "incomplete-cjs-exports",
     ComputedImport => "computed-import",
+    UnreadInclude => "unread-include",
     // Only the named-file queries (`stringLiterals`, `staticCallProperties`),
     // which publish their own unions.
     UnsupportedFile => "unsupported-file",

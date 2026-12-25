@@ -4,27 +4,30 @@ use crate::codebase::rules::test_no_duplicate_bodies::project_paths::{ExternalPa
 use crate::codebase::rules::test_no_duplicate_bodies::{baseline::Identity, RULE_ID};
 use crate::codebase::rules::RuleFinding;
 
-fn is_directive_audit(finding: &RuleFinding) -> bool {
+fn is_directive_audit(rule: &str) -> bool {
     matches!(
-        finding.rule.as_str(),
+        rule,
         "invalid-disable-directive" | "unused-disable-directive"
     )
 }
 
 pub(super) fn directive_line_rule(finding: &RuleFinding) -> &str {
-    if is_directive_audit(finding) && finding.target.as_deref() == Some(RULE_ID) {
+    if is_directive_audit(&finding.rule) && finding.target.as_deref() == Some(RULE_ID) {
         RULE_ID
     } else {
         &finding.rule
     }
 }
 
-pub(super) fn external_directive<'a>(
+/// The project file of a finding outside the root, whose absolute path a
+/// baseline cannot store. Repeated bodies carry theirs in their identity.
+pub(super) fn external_file<'a>(
     projects: &'a ProjectPaths,
-    finding: &'a RuleFinding,
+    rule: &str,
+    file: &'a str,
 ) -> Option<ExternalPath<'a>> {
-    is_directive_audit(finding)
-        .then(|| projects.external_displayed(&finding.file))
+    (rule == RULE_ID || is_directive_audit(rule))
+        .then(|| projects.external_displayed(file))
         .flatten()
 }
 

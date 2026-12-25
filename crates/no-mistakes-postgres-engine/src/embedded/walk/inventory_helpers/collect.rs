@@ -22,12 +22,13 @@ pub(in crate::embedded::walk) fn collect<'a>(
     }
     let reassigned =
         super::super::resolve::functions::reassigned::ReassignedNames::collect(program);
+    let opened = crate::fx::FxHashSet::default();
     let scan = super::body_scan::scan(program);
     let ctx = ModuleContext {
         executor_bindings,
-
         imported_namespaces,
         library: &library,
+        opened: &opened,
         unused_results: &scan.unused_results,
         sql_names: &scan.sql,
     };

@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 mod allow_scope;
 mod finalize;
+mod handled;
 mod next_config;
 mod outcomes;
 mod parallel;

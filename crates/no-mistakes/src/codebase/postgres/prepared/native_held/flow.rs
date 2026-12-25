@@ -123,9 +123,7 @@ impl Engine for Direct<'_> {
                     if let Some(name) = binding {
                         st.clear_binding(name);
                         st.handles.insert(name.clone(), HandleTarget::Exact(id));
-                        if *scoped_to_block {
-                            scoped_checkouts.push(id);
-                        }
+                        scoped_checkouts.extend(scoped_to_block.then_some(id));
                     } else {
                         st.deferred.mark_uncertain(id);
                     }

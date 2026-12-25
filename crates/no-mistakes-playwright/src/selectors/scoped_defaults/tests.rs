@@ -1,3 +1,4 @@
+use super::ScopedDefaults;
 use crate::selectors::values::FileValues;
 use crate::selectors::{
     compile_selector_regexes, extract_app_selectors,
@@ -7,6 +8,8 @@ use crate::test_support::fixture_path;
 use no_mistakes_ts_analysis::playwright_selectors::Certainty;
 use no_mistakes_ts_facts::fx::PathSet;
 use no_mistakes_ts_facts::path_norm::normalize_path;
+use oxc_ast::ast::{JSXAttributeItem, JSXExpression, JSXOpeningElement};
+use oxc_ast_visit::{walk, Visit};
 use std::collections::BTreeMap;
 
 #[test]
@@ -18,6 +21,46 @@ fn shadowed_prop_default_is_ignored_while_unshadowed_twin_is_kept() {
     ]));
     let source = std::fs::read_to_string(&path).unwrap();
     let attrs = vec!["data-testid".to_string()];
+
+    let direct = crate::ast::with_program(&path, &source, |program, _| {
+        let values = FileValues::new(&path, program);
+        let defaults = ScopedDefaults::collect(&values);
+        struct IdVisitor<'s, 'p> {
+            defaults: &'s ScopedDefaults<'s, 'p>,
+            resolved: Vec<Option<String>>,
+        }
+        impl<'a> Visit<'a> for IdVisitor<'_, '_> {
+            fn visit_jsx_opening_element(&mut self, opening: &JSXOpeningElement<'a>) {
+                for item in &opening.attributes {
+                    let JSXAttributeItem::Attribute(attr) = item else {
+                        continue;
+                    };
+                    if !matches!(
+                        &attr.name,
+                        oxc_ast::ast::JSXAttributeName::Identifier(n) if n.name == "data-testid"
+                    ) {
+                        continue;
+                    }
+                    if let Some(oxc_ast::ast::JSXAttributeValue::ExpressionContainer(c)) =
+                        &attr.value
+                    {
+                        if let JSXExpression::Identifier(id) = &c.expression {
+                            self.resolved.push(self.defaults.resolve(id));
+                        }
+                    }
+                }
+                walk::walk_jsx_opening_element(self, opening);
+            }
+        }
+        let mut visitor = IdVisitor {
+            defaults: &defaults,
+            resolved: Vec::new(),
+        };
+        visitor.visit_program(program);
+        visitor.resolved
+    })
+    .unwrap();
+    assert_eq!(direct, vec![None, None, None, Some("kept-row".to_string())]);
 
     let max_selectors = extract_app_selectors(&path, &source, &attrs, &BTreeMap::new()).unwrap();
     let mut max_values: Vec<_> = max_selectors

@@ -1,4 +1,9 @@
+use super::string_attr;
 use crate::analysis::app_text::{extract_app_text_targets, AppTextOptions};
+use crate::selectors::scoped_defaults::ScopedDefaults;
+use crate::selectors::FileValues;
+use oxc_ast::ast::JSXOpeningElement;
+use oxc_ast_visit::{walk, Visit};
 use std::collections::BTreeMap;
 
 #[test]
@@ -45,4 +50,32 @@ fn shadowed_prop_default_is_not_attached_to_app_text_target() {
             .iter()
             .any(|selector| selector.attribute == "data-testid" && selector.value == "kept-row")
     }));
+
+    let direct_values = crate::ast::with_program(&path, &source, |program, source| {
+        let values = FileValues::new(&path, program);
+        let defaults = ScopedDefaults::collect(&values);
+        struct AttrVisitor<'a, 's, 'p> {
+            source: &'a str,
+            defaults: &'s ScopedDefaults<'s, 'p>,
+            found: Vec<Option<String>>,
+        }
+        impl<'a> Visit<'a> for AttrVisitor<'a, '_, '_> {
+            fn visit_jsx_opening_element(&mut self, opening: &JSXOpeningElement<'a>) {
+                if let Some(value) = string_attr(opening, "data-testid", self.source, self.defaults)
+                {
+                    self.found.push(Some(value));
+                }
+                walk::walk_jsx_opening_element(self, opening);
+            }
+        }
+        let mut visitor = AttrVisitor {
+            source,
+            defaults: &defaults,
+            found: Vec::new(),
+        };
+        visitor.visit_program(program);
+        visitor.found
+    })
+    .expect("fixture parses");
+    assert_eq!(direct_values, vec![Some("kept-row".to_string())]);
 }

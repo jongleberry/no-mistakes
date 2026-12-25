@@ -1,3 +1,4 @@
+use super::of;
 use crate::selectors::extract_app_selectors;
 use crate::selectors::values::{collect_static_export_values, Access, FileValues};
 use crate::test_support::fixture_path;
@@ -14,6 +15,30 @@ fn snippet(name: &str) -> PathBuf {
 fn member_writes_through_satisfies_are_recorded_with_quiet_twins() {
     let path = snippet("satisfies-write.tsx");
     let source = std::fs::read_to_string(&path).unwrap();
+    let member_flags = crate::ast::with_program(&path, &source, |program, _| {
+        let values = FileValues::new(&path, program);
+        let semantic = values.semantic();
+        let scoping = semantic.scoping();
+        let flag = |name: &str| {
+            let symbol = scoping
+                .find_binding(scoping.root_scope_id(), name.into())
+                .unwrap();
+            let writes = of(semantic, symbol);
+            (writes.member, writes.keys.contains("save"))
+        };
+        (
+            flag("WRITTEN"),
+            flag("READ_ONLY"),
+            flag("ASSIGNED"),
+            flag("ASSIGNED_SOURCE"),
+        )
+    })
+    .unwrap();
+    assert_eq!(
+        member_flags,
+        ((true, true), (false, false), (true, false), (false, false))
+    );
+
     let attrs: Vec<String> = [
         "data-written",
         "data-written-any",

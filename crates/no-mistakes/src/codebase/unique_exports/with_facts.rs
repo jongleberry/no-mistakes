@@ -66,15 +66,14 @@ fn analyze_project_roots_with_facts(
         return Ok(Vec::new());
     }
     let workspace_files = shared.files().to_vec();
-    let mut analysis_files = workspace_files
-        .iter()
-        .filter(|path| {
-            project_roots
-                .iter()
-                .any(|project_root| path.starts_with(project_root))
-        })
-        .cloned()
-        .collect::<Vec<_>>();
+    let mut analysis_files = super::reopened::files_in_scope(
+        root,
+        application_filter.map_or(&[], |(_, application)| application.include.as_slice()),
+        &project_roots,
+        // Not the `.gitignore` names: they ignore negations and tracked files.
+        &config.filesystem.configured_skip_directories(),
+        &workspace_files,
+    );
     if let Some((config, application)) = application_filter {
         analysis_files =
             filter_application_files(root, config, application, analysis_files, inferred_roots)?;

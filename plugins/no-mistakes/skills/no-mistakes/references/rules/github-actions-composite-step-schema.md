@@ -16,8 +16,9 @@ and Node actions are outside the rule.
 Each `include` entry must be a valid glob.
 
 `include` defaults to `.github/actions/**/action.{yml,yaml}`. An empty
-`allowedKeys` uses GitHub's built-in composite-step allowlist; `extraForbiddenKeys`
-adds explicit denials. No other rule-specific options exist.
+`allowedKeys` uses GitHub's built-in composite-step allowlist. Any other value
+replaces that list, so repeat the keys you still use. `extraForbiddenKeys` adds
+explicit denials. No other rule-specific options exist.
 
 ## Valid example
 
@@ -57,7 +58,28 @@ runs:
 Remove the workflow-only key from the composite step, and set it on the
 workflow step that calls the action instead (for example `timeout-minutes` on
 the step with `uses: ./actions/timeout`). If a key is valid for your runner
-and the rule's default list is out of date, add it to `allowedKeys`.
+and the rule's default list is out of date, set `allowedKeys` to the default
+list plus that key (here `timeout-minutes`):
+
+```yaml
+# .no-mistakes.yml
+rules:
+  - rule: github-actions-composite-step-schema
+    scope: repository
+    options:
+      allowedKeys:
+        - name
+        - id
+        - if
+        - uses
+        - run
+        - shell
+        - with
+        - env
+        - working-directory
+        - continue-on-error
+        - timeout-minutes
+```
 
 ## Analysis
 

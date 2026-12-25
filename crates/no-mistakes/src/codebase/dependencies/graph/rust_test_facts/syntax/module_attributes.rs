@@ -1,3 +1,5 @@
+use super::written_path::comma;
+use proc_macro2::TokenStream;
 use std::path::PathBuf;
 use syn::parse::{Parse, Parser};
 use syn::punctuated::Punctuated;
@@ -80,13 +82,16 @@ fn add_conditional_paths(meta: &Meta, test_only: bool, paths: &mut Vec<(PathBuf,
     let Meta::List(list) = meta else {
         return;
     };
-    let Ok(args) = list.parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated) else {
+    // The first argument is the condition. `true` is one, and no attribute.
+    let mut arguments = list.tokens.clone().into_iter();
+    let condition: TokenStream = arguments.by_ref().take_while(|t| !comma(t)).collect();
+    let condition = syn::parse2::<Meta>(condition);
+    let test_only = condition.is_ok_and(|meta| requires_test(&meta)) || test_only;
+    let attributes = Punctuated::<Meta, Token![,]>::parse_terminated;
+    let Ok(emitted) = attributes.parse2(arguments.collect()) else {
         return;
     };
-    let mut args = args.iter();
-    // The first argument is the condition.
-    let test_only = args.next().is_some_and(requires_test) || test_only;
-    for emitted in args {
+    for emitted in &emitted {
         if emitted.path().is_ident("cfg_attr") {
             add_conditional_paths(emitted, test_only, paths);
         } else if let Some(path) = path_value(emitted) {

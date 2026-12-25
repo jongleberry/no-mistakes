@@ -143,15 +143,20 @@ fn ban_findings(
             };
             let rel = relative_slash_path(root, path);
             let mut local = Vec::new();
-            for banned in &opts.banned_substrings {
-                if content.contains(banned.as_str()) {
+            // The file that declares the ban always contains its text.
+            let declares_ban = opts.declared_in.as_deref() == Some(rel.as_str());
+            for banned in opts.banned_substrings.iter().filter(|_| !declares_ban) {
+                if let Some(offset) = content.find(banned.as_str()) {
+                    let line = crate::codebase::ts_source::byte_offset_to_line(&content, offset);
                     local.push(RuleFinding {
                         causes: Vec::new(),
                         uncovered_lines: Vec::new(),
                         rule: RULE_ID.to_string(),
                         file: rel.clone(),
                         line: 1,
-                        message: format!("{rel}: contains banned substring \"{banned}\""),
+                        message: format!(
+                            "{rel}: contains banned substring \"{banned}\" on line {line}"
+                        ),
                         import: None,
                         target: Some(format!("banned-substring:{banned}")),
                     });

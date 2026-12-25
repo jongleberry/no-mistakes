@@ -119,7 +119,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/actions/local/action.yml",
           "line": 9,
-          "message": ".github/actions/local/action.yml:9: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": ".github/actions/local/action.yml:9: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found `old`",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "key: old",
           "target": "cache-key-shape"
@@ -127,7 +127,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/steps.yml",
           "line": 16,
-          "message": ".github/workflows/steps.yml:16: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": ".github/workflows/steps.yml:16: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found `pnpm-${{ runner.arch }}-${{ runner.os }}-${{ hashFiles('widgets.lock') }}`",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "key: pnpm-${{ runner.arch }}-${{ runner.os }}-${{ hashFiles('widgets.lock') }}",
           "target": "cache-key-shape"
@@ -135,7 +135,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/steps.yml",
           "line": 18,
-          "message": ".github/workflows/steps.yml:18: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": ".github/workflows/steps.yml:18: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found no text key",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "with:",
           "target": "cache-key-shape"
@@ -175,7 +175,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/unknown.yml",
           "line": 13,
-          "message": ".github/workflows/unknown.yml:13: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": ".github/workflows/unknown.yml:13: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found `bad`",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "key: bad",
           "target": "cache-key-shape"
@@ -221,7 +221,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/steps.yml",
           "line": 16,
-          "message": ".github/workflows/steps.yml:16: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": ".github/workflows/steps.yml:16: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found `pnpm-${{ runner.arch }}-${{ runner.os }}-${{ hashFiles('widgets.lock') }}`",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "key: pnpm-${{ runner.arch }}-${{ runner.os }}-${{ hashFiles('widgets.lock') }}",
           "target": "cache-key-shape"
@@ -229,7 +229,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/steps.yml",
           "line": 18,
-          "message": ".github/workflows/steps.yml:18: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": ".github/workflows/steps.yml:18: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found no text key",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "with:",
           "target": "cache-key-shape"
@@ -283,7 +283,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tools/actions/example/action.yml",
           "line": 8,
-          "message": "tools/actions/example/action.yml:8: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": "tools/actions/example/action.yml:8: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found `legacy`",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "key: legacy",
           "target": "cache-key-shape"
@@ -312,7 +312,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/actions/local/action.yml",
           "line": 9,
-          "message": ".github/actions/local/action.yml:9: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": ".github/actions/local/action.yml:9: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found `old`",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "key: old",
           "target": "cache-key-shape"
@@ -320,7 +320,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/steps.yml",
           "line": 16,
-          "message": ".github/workflows/steps.yml:16: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": ".github/workflows/steps.yml:16: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found `pnpm-${{ runner.arch }}-${{ runner.os }}-${{ hashFiles('widgets.lock') }}`",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "key: pnpm-${{ runner.arch }}-${{ runner.os }}-${{ hashFiles('widgets.lock') }}",
           "target": "cache-key-shape"
@@ -328,7 +328,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/steps.yml",
           "line": 18,
-          "message": ".github/workflows/steps.yml:18: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": ".github/workflows/steps.yml:18: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found no text key",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "with:",
           "target": "cache-key-shape"
@@ -368,7 +368,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/unknown.yml",
           "line": 13,
-          "message": ".github/workflows/unknown.yml:13: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": ".github/workflows/unknown.yml:13: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found `bad`",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "key: bad",
           "target": "cache-key-shape"
@@ -397,7 +397,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/actions/local/action.yml",
           "line": 9,
-          "message": ".github/actions/local/action.yml:9: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": ".github/actions/local/action.yml:9: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found `old`",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "key: old",
           "target": "cache-key-shape"
@@ -469,7 +469,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/steps.yml",
           "line": 16,
-          "message": ".github/workflows/steps.yml:16: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": ".github/workflows/steps.yml:16: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found `pnpm-${{ runner.arch }}-${{ runner.os }}-${{ hashFiles('widgets.lock') }}`",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "key: pnpm-${{ runner.arch }}-${{ runner.os }}-${{ hashFiles('widgets.lock') }}",
           "target": "cache-key-shape"
@@ -477,7 +477,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/steps.yml",
           "line": 18,
-          "message": ".github/workflows/steps.yml:18: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": ".github/workflows/steps.yml:18: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found no text key",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "with:",
           "target": "cache-key-shape"
@@ -525,7 +525,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/unknown.yml",
           "line": 13,
-          "message": ".github/workflows/unknown.yml:13: cache path `.cache/widgets` needs a key matching its configured keyPattern",
+          "message": ".github/workflows/unknown.yml:13: cache path `.cache/widgets` needs a key matching its configured keyPattern `pnpm-/$/{/{/s*runner/.os/s*/}/}-/$/{/{/s*runner/.arch/s*/}/}-/$/{/{/s*hashFiles/('widgets/.lock'/)/s*/}/}`, found `bad`",
           "rule": "github-actions-cache-setup-policy",
           "sourceLine": "key: bad",
           "target": "cache-key-shape"

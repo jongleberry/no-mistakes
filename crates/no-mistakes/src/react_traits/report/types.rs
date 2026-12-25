@@ -11,8 +11,9 @@ pub struct Reported<T> {
     pub items: Vec<T>,
     /// Files that could not be read or parsed, sorted.
     pub incomplete_files: Vec<IncompleteFile>,
-    /// The scanned files among them. No component of these is in `items`.
-    pub unread_targets: Vec<String>,
+    /// The files among them that leave a target without an answer: the target
+    /// itself, and for a check also a file below a component without a violation.
+    pub unjudged_files: Vec<String>,
 }
 
 impl<T> Reported<T> {
@@ -20,15 +21,7 @@ impl<T> Reported<T> {
         Self {
             items,
             incomplete_files: Vec::new(),
-            unread_targets: Vec::new(),
-        }
-    }
-
-    pub fn map<U>(self, convert: impl FnOnce(&[T]) -> Vec<U>) -> Reported<U> {
-        Reported {
-            items: convert(&self.items),
-            incomplete_files: self.incomplete_files,
-            unread_targets: self.unread_targets,
+            unjudged_files: Vec::new(),
         }
     }
 }
@@ -83,6 +76,9 @@ pub struct Violation {
     pub file: String,
     pub rule: String,
     pub detail: Option<String>,
+    /// The first fetch, for the text report. The JSON shape does not have it.
+    #[serde(skip)]
+    pub fetch: Option<ReactSuppressionTarget>,
 }
 
 #[derive(Debug, Clone)]

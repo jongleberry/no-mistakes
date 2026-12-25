@@ -140,17 +140,20 @@ fn other_graph_rules_are_unchanged_when_the_rule_is_also_configured() {
     // graph resolves into the workspace package.
     let forbidden_calls = [
         "forbidden-calls src/entry.ts:5 forbidden call (application #1): \
-         repository function `packages/lib/index.ts#danger`",
+         repository function `packages/lib/index.ts#danger`; use its replacement, or \
+         exclude this file in the rule",
         "forbidden-calls src/entry.ts:6 forbidden call (application #1): \
-         repository function `src/local.ts#localDanger`",
+         repository function `src/local.ts#localDanger`; use its replacement, or \
+         exclude this file in the rule",
         "forbidden-calls src/entry.ts:7 forbidden call (application #1): \
-         repository function `packages/lib/index.ts#Boom`",
+         repository function `packages/lib/index.ts#Boom`; use its replacement, or \
+         exclude this file in the rule",
     ];
     // Configuring the rule adds the `Child extends Parent` edge to the graph
     // both walkers read; they must report exactly what they do without it.
     let forbidden_dependencies = [
         "forbidden-dependencies src/hierarchy-entry.ts:1 src/hierarchy-entry.ts reaches \
-         forbidden file 'src/parent.ts' via import. Reproduce: no-mistakes dependencies \
+         forbidden file 'src/parent.ts' via import, from the import on line 1. Reproduce: no-mistakes dependencies \
          'src/hierarchy-entry.ts' --filter 'src/parent.ts' --relationship all --format json",
     ];
     let reachability = [

@@ -1,4 +1,4 @@
-use super::file_diagnostics::run_rule_applications;
+use super::file_diagnostics::{run_rule_applications, suppress_checked_file};
 use super::file_matching::FileMatcher;
 use super::host::{ActionsRuleHost, FileSelection, SelectedRuleFiles};
 use crate::job_timeouts::{
@@ -56,7 +56,8 @@ pub fn check_with_files_and_sources_deferred(
             })
             .collect();
         let missing = host.missing_file_findings(rule, "allow", &missing_entries);
-        let compiled = compile_options(raw, partner_cap);
+        let mut compiled = compile_options(raw, partner_cap);
+        compiled.config = host.config_entries(rule);
         let files = matcher.select(&selected);
         let mut findings = scan_files(host, &compiled, &files, defer_suppression);
         findings.extend(missing);
@@ -89,7 +90,8 @@ fn check_file(
     let Some(source) = read_language_source(host, path) else {
         return Vec::new();
     };
-    if !defer_suppression && host.has_disable_file_comment(&source, RULE_ID) {
+    let disabled = host.has_disable_file_comment(&source, RULE_ID);
+    if !defer_suppression && disabled {
         return Vec::new();
     }
     let mut findings = match host.parse_loaded_yaml(path, &source, false) {
@@ -105,8 +107,7 @@ fn check_file(
             target: None,
         }],
     };
-    if !defer_suppression {
-        host.suppress_for_path(path, &mut findings);
-    }
+    let file = (path, rel.as_str());
+    suppress_checked_file(host, file, disabled, defer_suppression, &mut findings);
     findings
 }

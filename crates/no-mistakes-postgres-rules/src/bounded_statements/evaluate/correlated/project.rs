@@ -1,9 +1,11 @@
+use super::super::keys::key_pins;
 use super::super::qualified;
 use super::ViewBounds;
-use no_mistakes_postgres_engine::statements::{SqlBoundItemKind, SqlBoundQuery, SqlQualifiedRead};
+use no_mistakes_postgres_engine::catalog::decoded_parts;
+use no_mistakes_postgres_engine::statements::{
+    SqlBoundItem, SqlBoundItemKind, SqlBoundQuery, SqlPinSource, SqlQualifiedRead,
+};
 use no_mistakes_postgres_engine::SchemaCatalog;
-use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
-use sqlparser::ast::Expr;
 use std::borrow::Cow;
 
 pub(in super::super) fn project<'a>(
@@ -42,6 +44,11 @@ pub(in super::super) fn project<'a>(
                     .cloned()
                     .collect();
                 if inherited.is_empty() {
+                    // A condition on an output column moves into the query that projects it.
+                    let visible = visible(inner, outer_reads);
+                    if let Cow::Owned(nested) = project(nested, &visible, catalog, views) {
+                        projected.to_mut().items[item_index].kind = SqlBoundItemKind::Query(nested);
+                    }
                     continue;
                 }
                 if let Cow::Owned(nested) = project(nested, &inherited, catalog, views) {
@@ -54,58 +61,82 @@ pub(in super::super) fn project<'a>(
             _ => {}
         }
     }
+    project_pin_queries(&mut projected, inner, outer_reads, catalog, views);
     projected
 }
 
 fn project_table(
     projected: &mut Cow<'_, SqlBoundQuery>,
     item_index: usize,
-    item: &no_mistakes_postgres_engine::statements::SqlBoundItem,
+    item: &SqlBoundItem,
     name: &str,
     outer_reads: &[SqlQualifiedRead],
     catalog: &SchemaCatalog,
     views: &ViewBounds,
 ) {
-    let Some(table) = catalog.bounded_relation(name) else {
-        return;
-    };
-    let partial = catalog
-        .bounded_unique_indexes_for_scan(name, item.only)
-        .iter()
-        .flat_map(|index| index.keys.iter())
-        .filter_map(|key| match unwrap_expr(key) {
-            Expr::Identifier(ident) => Some(ident_key(ident)),
-            _ => None,
-        });
-    let unique_columns: Vec<String> = catalog
-        .unique_keys_for_scan(name, item.only)
-        .into_iter()
-        .flatten()
-        .chain(partial)
-        .collect();
+    let on_key = key_pins(item, name, catalog, views);
     for (pin_index, pin) in item.pins.iter().enumerate() {
-        if pin.expression.is_some()
-            || !views
-                .keys
-                .columns(&table.name)
-                .chain(unique_columns.iter().map(String::as_str))
-                .any(|column| {
-                    super::super::super::arrays::key_visible(table, &item.column_aliases, column)
-                        == Some(pin.column.as_str())
-                })
-        {
-            continue;
-        }
-        if pin
-            .qualified_reads
-            .iter()
-            .any(|read| approved(read, outer_reads, catalog))
+        if on_key[pin_index]
+            && pin
+                .qualified_reads
+                .iter()
+                .any(|read| approved(read, outer_reads, catalog))
         {
             projected.to_mut().items[item_index].pins[pin_index]
                 .qualified_reads
                 .retain(|read| !approved(read, outer_reads, catalog));
         }
     }
+}
+
+/// Subqueries of this level that compare with the same enclosing row.
+fn project_pin_queries(
+    projected: &mut Cow<'_, SqlBoundQuery>,
+    inner: &SqlBoundQuery,
+    outer_reads: &[SqlQualifiedRead],
+    catalog: &SchemaCatalog,
+    views: &ViewBounds,
+) {
+    let visible = visible(inner, outer_reads);
+    if visible.is_empty() {
+        return;
+    }
+    for (item_index, item) in inner.items.iter().enumerate() {
+        for (pin_index, pin) in item.pins.iter().enumerate() {
+            let (SqlPinSource::Query(query)
+            | SqlPinSource::ReadQuery(query)
+            | SqlPinSource::ArrayQuery(query)) = &pin.source
+            else {
+                continue;
+            };
+            if let Cow::Owned(query) = project(query, &visible, catalog, views) {
+                let source = &mut projected.to_mut().items[item_index].pins[pin_index].source;
+                *source = match source {
+                    SqlPinSource::ArrayQuery(_) => SqlPinSource::ArrayQuery(query),
+                    SqlPinSource::ReadQuery(_) => SqlPinSource::ReadQuery(query),
+                    _ => SqlPinSource::Query(query),
+                };
+            }
+        }
+    }
+}
+
+/// A relation of this level hides an enclosing one with its name.
+fn visible(inner: &SqlBoundQuery, outer_reads: &[SqlQualifiedRead]) -> Vec<SqlQualifiedRead> {
+    outer_reads
+        .iter()
+        .filter(|read| !inner.items.iter().any(|item| answers(item, read)))
+        .cloned()
+        .collect()
+}
+
+fn answers(item: &SqlBoundItem, read: &SqlQualifiedRead) -> bool {
+    let qualifier = decoded_parts(&read.qualifier);
+    let table = match &item.kind {
+        SqlBoundItemKind::Table(name) => decoded_parts(name).pop(),
+        _ => None,
+    };
+    item.alias.as_ref() == qualifier.last() || table.as_ref() == qualifier.last()
 }
 
 fn approved(

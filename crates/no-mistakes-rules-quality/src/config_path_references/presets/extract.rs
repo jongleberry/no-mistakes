@@ -2,6 +2,7 @@ use super::super::BaseDir;
 use super::oxlint;
 use super::types::is_optional_glob;
 use super::types::{Extracted, PathMatch};
+use no_mistakes_rule_kernel::validate_options::ConfigPath;
 use serde_yaml::Value;
 
 pub fn matches_preset(preset: &str, filename: &str, rel: &str) -> bool {
@@ -55,8 +56,8 @@ pub fn extract(preset: &str, value: &Value) -> Vec<Extracted> {
         "oxlintrc" => oxlint::extract(value),
         "knip" => knip(value),
         "dependabot" => dependabot(value),
-        "sgconfig" => strings_at(value, "ruleDirs", "ruleDirs", false, BaseDir::ConfigFile),
-        "syncpack" => strings_at(value, "source", "source", true, BaseDir::Root),
+        "sgconfig" => strings_at(value, "ruleDirs", false, BaseDir::ConfigFile),
+        "syncpack" => strings_at(value, "source", true, BaseDir::Root),
         "coverage-rules" => coverage_rules(value),
         _ => Vec::new(),
     }
@@ -73,18 +74,13 @@ fn strings(value: &Value) -> Vec<String> {
     }
 }
 
-fn strings_at(
-    value: &Value,
-    key: &str,
-    field: &str,
-    allow_globs: bool,
-    base_dir: BaseDir,
-) -> Vec<Extracted> {
+fn strings_at(value: &Value, key: &str, allow_globs: bool, base_dir: BaseDir) -> Vec<Extracted> {
     strings(value.get(key).unwrap_or(&Value::Null))
         .into_iter()
         .enumerate()
         .map(|(index, path)| Extracted {
-            field: format!("{field}[{index}]"),
+            at: ConfigPath::default().key(key).index(index),
+            label: None,
             value: path,
             matching: PathMatch::from(allow_globs),
             base_dir,
@@ -102,7 +98,11 @@ fn dependabot(value: &Value) -> Vec<Extracted> {
         .filter_map(|(index, update)| {
             let directory = update.get("directory")?.as_str()?;
             Some(Extracted {
-                field: format!("updates[{index}].directory"),
+                at: ConfigPath::default()
+                    .key("updates")
+                    .index(index)
+                    .key("directory"),
+                label: None,
                 value: normalize_root_directory(directory),
                 matching: PathMatch::Path,
                 base_dir: BaseDir::Root,
@@ -133,7 +133,8 @@ fn coverage_rules(value: &Value) -> Vec<Extracted> {
                 return None;
             }
             Some(Extracted {
-                field: format!("rules[{index}].paths"),
+                at: ConfigPath::default().key("rules").index(index).key("paths"),
+                label: None,
                 value: paths.to_string(),
                 matching: PathMatch::PathOrGlob,
                 base_dir: BaseDir::Root,
@@ -172,7 +173,12 @@ fn knip_workspace(extracted: &mut Vec<Extracted>, workspace: &str, config: &Valu
             }
             let path = path.strip_suffix('!').unwrap_or(&path);
             extracted.push(Extracted {
-                field: format!("workspaces.{workspace}.{key}[{index}]"),
+                at: ConfigPath::default()
+                    .key("workspaces")
+                    .key(workspace)
+                    .key(key)
+                    .index(index),
+                label: None,
                 value: format!("{prefix}{path}"),
                 matching: PathMatch::PathOrGlob,
                 base_dir: BaseDir::Root,

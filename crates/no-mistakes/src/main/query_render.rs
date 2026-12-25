@@ -1,5 +1,14 @@
-use no_mistakes::cli::Format;
+use anyhow::{Context, Result};
+use no_mistakes::cli::{resolve_root, Format};
 use serde::Serialize;
+use std::path::{Path, PathBuf};
+
+/// The absolute root and the output format a query command runs with.
+pub(crate) fn query_inputs(root: &Path, format: Format, json: bool) -> Result<(PathBuf, Format)> {
+    let cwd = std::env::current_dir().context("cwd must be accessible")?;
+    let format = if json { Format::Json } else { format };
+    Ok((resolve_root(root, &cwd), format))
+}
 
 pub(crate) fn print_query_report<T: Serialize>(
     report: &T,

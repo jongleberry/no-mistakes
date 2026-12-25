@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: postgres-fk-index
+    scope: repository
+    options:
+      sqlInclude: ["db/migrations/*.sql"]
+      allowedColumns: &exceptions
+        - comments.post_id
+        - comments.aliased_removed
+  - rule: postgres-fk-index
+    scope: repository
+    options:
+      sqlInclude: ["db/migrations/*.sql"]
+      allowedColumns: *exceptions

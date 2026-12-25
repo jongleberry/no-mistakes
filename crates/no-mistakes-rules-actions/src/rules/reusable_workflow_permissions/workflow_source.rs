@@ -2,7 +2,7 @@ use super::read_workflow_source;
 use super::ActionsRuleHost;
 use super::RULE_ID;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::source_access::{read_failure, unanalyzable_source};
+use no_mistakes_rule_kernel::source_access::{input_failure, read_failure};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -30,14 +30,13 @@ pub(super) fn read_permissions_workflow(
             WorkflowReadError::ReadFailure(Box::new(read_failure(root, path, RULE_ID, &error)))
         })?;
         if !inside {
-            return Err(WorkflowReadError::OutsideCheckout(Box::new(
-                unanalyzable_source(
-                    root,
-                    path,
-                    RULE_ID,
-                    format_args!("workflow resolves outside the checkout"),
-                ),
-            )));
+            return Err(WorkflowReadError::OutsideCheckout(Box::new(input_failure(
+                root,
+                path,
+                RULE_ID,
+                "workflow resolves outside the checkout",
+                "keep the workflow file inside the repository",
+            ))));
         }
     }
     read_workflow_source(host, path, RULE_ID).map_err(WorkflowReadError::ReadFailure)

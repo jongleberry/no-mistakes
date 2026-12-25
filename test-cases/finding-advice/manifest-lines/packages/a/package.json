@@ -1,0 +1,9 @@
+{
+  "name": "@acme/a",
+  "version": "1.0.0",
+  "type": "commonjs",
+  "dependencies": {
+    "plain": "^2.0.0",
+    "@acme/b": "workspace:*"
+  }
+}

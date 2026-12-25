@@ -1,25 +1,8 @@
 impl DepGraph {
-    pub fn unresolved_playwright_projects(
-        &self,
-    ) -> &[crate::codebase::playwright_hooks::UnresolvedPlaywrightProject] {
-        &self.unresolved_playwright_projects
-    }
-
-    pub fn skipped_http_helpers(&self) -> &[(PathBuf, Vec<SkippedHttpHelperCall>)] {
-        &self.skipped_http_helpers
-    }
-
     /// Reachable resource reads that produced no edge: a dynamic path, pattern, or
     /// `cwd`, and a glob that cannot be parsed.
     pub fn resource_diagnostics(&self) -> &[ResourceGraphDiagnostic] {
         &self.resource_diagnostics
-    }
-
-    /// What Playwright specs open, and the navigations the graph cannot link.
-    pub(crate) fn playwright_navigations(
-        &self,
-    ) -> &crate::codebase::playwright_hooks::PlaywrightNavigations {
-        &self.playwright_navigations
     }
 
     pub(crate) fn dotnet_solution_errors(

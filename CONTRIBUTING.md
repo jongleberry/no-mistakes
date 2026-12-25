@@ -632,15 +632,15 @@ for that line.
   the section says `None.`, and may add the reason after it. A bot's pull
   request needs no section; one that has a section is read.
 - An `@name` outside code is released as code, so that nobody is notified.
-- Close every block tag, such as `<details>`, `<pre>` or `<table>`, or write it
-  as code. An open one would take in the notes that follow.
+- Write Markdown only. HTML in the section, comments included, is an error: write
+  it as Markdown or code, or put it above the section.
 
-Nothing under the heading is left out in silence. After the entries come only
-the footer (a `🤖`, Claude session, `Co-Authored-By:` or `Claude-Session:`
-line) and appended `<details>` blocks, such as "Provenance" or "Shepherd
-Journal". Anything else after a `---` line, a `#` or `##` heading or the footer
-is an error. So is a `---` or `===` directly under text, which makes it a
-heading. [The release step](docs/development/change-classes.md#release)
+The section ends at the next `#` or `##` heading, a `---` line, the footer (a
+`🤖`, Claude session, `Co-Authored-By:` or `Claude-Session:` line, with a blank
+line before it) or a `<details>` block. Nothing after the end is released. A
+`Section:` line there is an error, so that no entry is lost, and so is a `---`
+or `===` directly under text, which makes it a heading.
+[The release step](docs/development/change-classes.md#release)
 builds the notes from these sections and names each pull request whose section
 is missing or wrong. Edit that description, also after the merge, and run the
 step again.

@@ -28,10 +28,11 @@ crate's structs or functions is not breaking. See
 
 ## Release notes
 
-A user-visible change has its note in the "## Release note" section of the pull
-request's description ([form](CONTRIBUTING.md#release-notes)), and the GitHub
-release is written from those sections. The repository holds no release-note
-files, so a missing entry in `docs/release-notes.md` is not a finding.
+Every pull request but a bot's has a "## Release note" section in its
+description, "None." when users do not notice the change
+([form](CONTRIBUTING.md#release-notes)). The GitHub release is written from those
+sections. The repository holds no release-note files, so a missing entry in
+`docs/release-notes.md` is not a finding.
 
 ## What blocks a merge
 

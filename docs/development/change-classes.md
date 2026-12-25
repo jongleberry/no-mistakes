@@ -102,6 +102,8 @@ The orchestrator validates each release before publishing it:
    ```
 
    If it names pull requests, edit their descriptions and run the script again.
+   For each revert in the range, take the reverted pull request's entry out of
+   the notes.
    Take the generated list only once, before the first edit of the release: a
    later read returns your own text. Then
    write `$notes/body.md`: a short summary and the breaking changes on top, the

@@ -1,7 +1,7 @@
 ## Breaking
 
 ### Gadget aliases are reported (#103)
-- Rename the alias. 
+- Rename the alias.
 - See ![the diagram](<https://example.com/gadget.png>).
 
 ## Checks that can start reporting

@@ -9,24 +9,13 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 const REPO = "jongleberry/no-mistakes";
 const MAIN_URL = new RegExp(`https://github\\.com/${REPO}/(blob|tree)/main/`, "g");
 const SECTION_LINE = /^section:/i;
+const FOOTER = /^(?:\u{1F916}|https:\/\/claude\.ai\/code\/|co-authored-by:|claude-session:)/iu;
 // GitHub notifies the account that a release text names outside code. A URL is
 // matched first, so that an @ inside one is left alone.
 const URL_OR_MENTION =
   /(https?:\/\/[^\s<>]+)|(?<![\w./\\`])@[A-Za-z0-9][\w-]*(?:\/[\w-]+(?:\.[\w-]+)*)?/g;
-const FOOTER = /^(?:\u{1F916}|https:\/\/claude\.ai\/code\/|co-authored-by:|claude-session:)/iu;
-// An element of one of these, left open, takes in what follows it in the release.
-// No HTML parser is among the dependencies, so tags are matched only in what the
-// Markdown parser read as HTML.
-const BLOCK_TAGS = new Set(
-  (
-    "address article aside blockquote body caption center colgroup dd details dialog dir div " +
-    "dl dt fieldset figcaption figure footer form frameset h1 h2 h3 h4 h5 h6 head header html " +
-    "iframe legend li main menu nav noframes ol optgroup option p pre script section style " +
-    "summary table tbody td textarea tfoot th thead title tr ul"
-  ).split(" "),
-);
-// Blocks that tools append after the description.
-const APPENDIX = /^<details[^>]*>\s*<summary>\s*(?:Provenance|Shepherd Journal)\b/i;
+// The version commit. Any other release chore is a pull request with a note.
+const VERSION_COMMIT = /^chore\(release\): v\d+\.\d+\.\d+(?: \(#\d+\))?$/;
 // GitHub refuses a longer release text.
 const RELEASE_TEXT_LIMIT = 125_000;
 const USAGE =
@@ -48,36 +37,18 @@ function walk(node, visit) {
   if (visit(node) !== false) node.children?.forEach((child) => walk(child, visit));
 }
 
-// A fence with no end takes the rest of the description into its code block.
-function isOpenFence(source) {
-  const [first, ...rest] = source.split("\n");
-  const fence = /^ {0,3}(`{3,}|~{3,})/.exec(first)?.[1];
-  if (!fence) return false;
-  const last = /^[\s>]*(`{3,}|~{3,})\s*$/.exec(rest.at(-1) ?? "")?.[1];
-  return !last || last[0] !== fence[0] || last.length < fence.length;
-}
+// The source lines of a block. A "Section:" or footer line under a list, a quote
+// or a table is part of that block, so every block but code is searched.
+const linesOf = (node, source) => (node.type === "code" ? [] : source(node).split("\n"));
 
-// One scan from start to end, on what the parser read as HTML. A replacement
-// pass can join the text around a comment into a new one.
-function withoutComments(html) {
-  let kept = "";
-  let at = 0;
-  for (let open = html.indexOf("<!--"); open !== -1; open = html.indexOf("<!--", at)) {
-    const close = html.indexOf("-->", open + 4);
-    if (close === -1) throw new Error("close the HTML comment");
-    kept += html.slice(at, open);
-    at = close + 3;
-  }
-  return kept + html.slice(at);
-}
+const isReleaseNote = (node) =>
+  node.type === "heading" &&
+  node.depth === 2 &&
+  textOf(node).trim().toLowerCase() === "release note";
 
-const isNone = (nodes, source) =>
-  nodes.length === 1 &&
-  /^none(?:\.(?:\s[\s\S]*)?)?$/i.test(source(nodes[0]).trim()) &&
-  !source(nodes[0]).split("\n").some((line) => SECTION_LINE.test(line));
-
-function endsSection(node, kept, source) {
+function endsSection(node, source) {
   if (node.type === "thematicBreak") return true;
+  if (node.type === "html") return /^<details\b/i.test(node.value);
   if (node.type === "heading") {
     if (node.depth > 2) return false;
     if (source(node).startsWith("#")) return true;
@@ -86,53 +57,22 @@ function endsSection(node, kept, source) {
       `line ${line}: "---" or "===" under text makes it a heading, which ends the section; put a blank line before it`,
     );
   }
-  if (node.type === "paragraph") return FOOTER.test(source(node));
-  if (node.type !== "html" || !/^<details\b/i.test(node.value)) return false;
-  return APPENDIX.test(node.value) || isNone(kept, source);
+  return node.type !== "code" && FOOTER.test(source(node));
 }
 
-// What follows the section is not published. Only the footer and appended
-// <details> blocks may be there, so that nothing is left out without a word.
-function refuseUnpublished(nodes) {
-  let open = 0;
-  // Counts the <details> tags and returns the text outside every such block.
-  const outsideDetails = (html) => {
-    let outside = "";
-    let at = 0;
-    for (const tag of html.matchAll(/<(\/?)details\b[^>]*>/gi)) {
-      if (open === 0) outside += html.slice(at, tag.index);
-      open = tag[1] ? Math.max(open - 1, 0) : open + 1;
-      at = tag.index + tag[0].length;
-    }
-    return open === 0 ? outside + html.slice(at) : outside;
-  };
+// An entry written after the end would be left out without a word.
+function refuseLateEntry(nodes, source) {
   for (const node of nodes) {
-    const appended = open > 0;
-    let outside = "";
-    walk(node, (child) => {
-      if (child.type === "html") outside += outsideDetails(withoutComments(child.value));
-    });
-    const allowed =
-      appended ||
-      node.type === "thematicBreak" ||
-      node.type === "definition" ||
-      (node.type === "paragraph" && FOOTER.test(textOf(node))) ||
-      (node.type === "html" && outside.trim() === "");
-    if (!allowed) {
+    const at = linesOf(node, source).findIndex((line) => SECTION_LINE.test(line));
+    if (at !== -1) {
       throw new Error(
-        `line ${node.position.start.line}: not published, because only the footer and an appended <details> may follow the entries; move it into an entry or above "## Release note"`,
+        `line ${node.position.start.line + at}: a "Section:" line after the end of the section, which ends at a "##" heading, a "---", the footer or a <details>`,
       );
     }
   }
-  if (open > 0) throw new Error("close the appended <details>");
 }
 
-const isReleaseNote = (node) =>
-  node.type === "heading" &&
-  node.depth === 2 &&
-  textOf(node).trim().toLowerCase() === "release note";
-
-/** The blocks of the section, up to the next section or the footer. */
+/** The blocks of the section, up to its end. */
 function sectionNodes(tree, source) {
   const starts = tree.children.filter(isReleaseNote);
   if (starts.length === 0) {
@@ -140,40 +80,33 @@ function sectionNodes(tree, source) {
   }
   if (starts.length > 1) throw new Error('two "## Release note" sections; keep one');
   const after = tree.children.slice(tree.children.indexOf(starts[0]) + 1);
-  const kept = [];
-  for (const [index, node] of after.entries()) {
-    if (endsSection(node, kept, source)) {
-      refuseUnpublished(after.slice(index));
-      break;
-    }
-    const comment = node.type === "html" && node.value.startsWith("<!--");
-    if (!comment || withoutComments(node.value).trim() !== "") kept.push(node);
-  }
-  return kept;
+  const end = after.findIndex((node) => endsSection(node, source));
+  if (end === -1) return after;
+  refuseLateEntry(after.slice(end), source);
+  return after.slice(0, end);
 }
 
-function refuseOpenTags(nodes) {
-  const open = [];
-  for (const root of nodes) {
-    walk(root, (node) => {
-      if (node.type !== "html") return;
-      const html = withoutComments(node.value);
-      const tags = html.matchAll(/<(\/?)([a-z][a-z0-9-]*)(?:"[^"]*"|'[^']*'|[^"'<>])*>/gi);
-      for (const tag of tags) {
-        const name = tag[2].toLowerCase();
-        if (!BLOCK_TAGS.has(name)) continue;
-        const line = node.position.start.line + html.slice(0, tag.index).split("\n").length - 1;
-        if (!tag[1]) open.push({ name, line });
-        else {
-          const at = open.findLastIndex((other) => other.name === name);
-          if (at !== -1) open.splice(at, 1);
-        }
-      }
+/** Stops for what the section cannot hold. */
+function checkBlocks(nodes, source) {
+  for (const node of nodes) {
+    walk(node, (child) => {
+      if (child.type !== "html") return;
+      throw new Error(
+        `line ${child.position.start.line}: HTML is not published; write it as Markdown, or put it above the section`,
+      );
     });
-  }
-  if (open.length > 0) {
-    const [{ name, line }] = open;
-    throw new Error(`line ${line}: close the <${name}> tag, or write it as code`);
+    // A fence with no end takes in whatever is written after it.
+    if (node.type === "code" && fromMarkdown(`${source(node)}\nafter`).children.length === 1) {
+      throw new Error(`line ${node.position.start.line}: close the code fence`);
+    }
+    for (const [index, line] of linesOf(node, source).entries()) {
+      if (!SECTION_LINE.test(line) && !FOOTER.test(line)) continue;
+      const at = `line ${node.position.start.line + index}`;
+      if (SECTION_LINE.test(line) && !line.startsWith("Section:")) {
+        throw new Error(`${at}: write "Section:" with a capital S, not "${line}"`);
+      }
+      if (index > 0) throw new Error(`${at}: put a blank line before "${line}"`);
+    }
   }
 }
 
@@ -183,13 +116,6 @@ function groupBySection(nodes, source) {
   const known = [...SECTIONS.keys()].join(", ");
   for (const node of nodes) {
     const lines = node.type === "paragraph" ? source(node).split("\n") : [];
-    const miswritten = lines.find(
-      (line) => SECTION_LINE.test(line) && !line.startsWith("Section:"),
-    );
-    if (miswritten) throw new Error(`write "Section:" with a capital S, not "${miswritten}"`);
-    if (lines.slice(1).some((line) => line.startsWith("Section:"))) {
-      throw new Error('put a blank line before each "Section:" line');
-    }
     if (!lines[0]?.startsWith("Section:")) {
       if (groups.length === 0) {
         throw new Error(`start with a "Section:" line, one of: ${known}; or write only "None."`);
@@ -226,55 +152,42 @@ function render(nodes, { body, definitions, number, tag }) {
     if (!/^(?:https?|mailto):/i.test(url)) throw new Error(`use a full URL for the link to ${url}`);
     return url;
   };
-  refuseOpenTags(nodes);
+  // Only what follows a link's text is replaced: the text is visited for itself.
+  const retarget = (node, destination) => {
+    const at = node.children.at(-1).position.end.offset;
+    edits.push([at, node.position.end.offset, destination]);
+  };
   for (const root of nodes) {
     walk(root, (node) => {
-      if (node.type === "code" && isOpenFence(source(node))) {
-        throw new Error("close the code fence");
-      }
       if (node.type === "heading" && node.depth === 3 && node.children.length > 0) {
         const at = node.children.at(-1).position.end.offset;
         edits.push([at, at, ` (#${number})`]);
       }
       if (node.type === "definition") return void replace(node, "");
       if (node.type === "linkReference" || node.type === "imageReference") {
-        const url = pin(fullUrl(definitions.get(node.identifier)));
-        const label =
-          node.type === "imageReference"
-            ? `![${node.alt}]`
-            : `[${node.children.map(source).join("")}]`;
-        replace(node, `${label}(<${url}>)`);
-        return false;
-      }
-      if (node.type === "link" || node.type === "image") fullUrl(node.url);
-      if (node.type === "link" && node.children.length > 0) {
-        // Only the destination: the children are visited for themselves.
-        const [at, end] = [node.children.at(-1).position.end.offset, node.position.end.offset];
-        edits.push([at, end, pin(body.slice(at, end))]);
-      } else if (node.type === "html") {
-        replace(node, pin(withoutComments(source(node))));
+        const url = `(<${pin(fullUrl(definitions.get(node.identifier)))}>)`;
+        // An image and a link without text have nothing inside to visit.
+        if (node.children?.length > 0) retarget(node, `]${url}`);
+        else replace(node, `${node.type === "imageReference" ? `![${node.alt}]` : "[]"}${url}`);
+      } else if (node.type === "link" || node.type === "image") {
+        fullUrl(node.url);
+        if (node.type === "link" && node.children.length > 0) {
+          const at = node.children.at(-1).position.end.offset;
+          retarget(node, pin(body.slice(at, node.position.end.offset)));
+        } else replace(node, pin(source(node)));
       } else if (node.type === "text") {
         const quote = (match, url) => url ?? `\`${match}\``;
         replace(node, pin(source(node)).replace(URL_OR_MENTION, quote));
-      } else if (node.type === "link" || node.type === "image") {
-        replace(node, pin(source(node)));
       }
     });
   }
-  const text = edits
+  return edits
     .sort(([a], [b]) => b - a)
     .reduce(
       (text, [start, end, value]) => text.slice(0, start - from) + value + text.slice(end - from),
       body.slice(from, to),
     )
     .trim();
-  // Text on both sides of a removed comment can spell a new one.
-  walk(fromMarkdown(text), (node) => {
-    if (node.type === "html" && node.value.includes("<!--")) {
-      throw new Error("remove the <!-- that is left when the comments are taken out");
-    }
-  });
-  return text;
 }
 
 /**
@@ -290,7 +203,10 @@ function parseNote({ body: description, bot }, number, tag) {
   if (nodes.length === 0) {
     throw new Error('the "## Release note" section is empty; write "None." or an entry');
   }
-  if (isNone(nodes, source)) return [];
+  checkBlocks(nodes, source);
+  if (nodes.length === 1 && /^none(?:\.(?:\s[\s\S]*)?)?$/i.test(source(nodes[0]).trim())) {
+    return [];
+  }
   const definitions = new Map();
   walk(tree, (node) => {
     if (node.type === "definition" && !definitions.has(node.identifier)) {
@@ -309,7 +225,7 @@ function pullNumbers(log) {
   const unnumbered = [];
   for (const line of log.split("\n").filter(Boolean)) {
     const [hash, subject] = line.split("\t");
-    if (subject.startsWith("chore(release): ")) continue;
+    if (VERSION_COMMIT.test(subject)) continue;
     const number = /\(#(\d+)\)$/.exec(subject)?.[1];
     if (number) numbers.push(Number(number));
     else unnumbered.push(`${hash} ${subject}`);
@@ -327,7 +243,7 @@ function gitHubSource(root, run = execFileSync) {
     description: (number) => {
       const fields = '{body: (.body // ""), bot: (.user.type == "Bot")}';
       const args = ["api", `repos/${REPO}/pulls/${number}`, "--jq", fields];
-      return JSON.parse(run("gh", args, options));
+      return JSON.parse(run("gh", args, { ...options, timeout: 60_000 }));
     },
   };
 }

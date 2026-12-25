@@ -8,14 +8,10 @@ Thanks @someone and @example-org/widgets. Install `@types/widget` or @types/gadg
 see [@someone](https://example.com/@someone), or write to team@example.com.
 See https://example.com/?q=@someone too.
 
-<details>
-<summary>Full output</summary>
-
-widget: missing retries
-
 ![a screenshot](https://github.com/jongleberry/no-mistakes/blob/main/docs/widget.png)
+The [widget page by @someone][page].
 
-</details>
+[page]: https://github.com/jongleberry/no-mistakes/blob/main/docs/widget.md
 
 <details>
 <summary>Shepherd Journal</summary>

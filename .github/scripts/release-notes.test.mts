@@ -27,15 +27,6 @@ test("writes the sections in order, numbered, with links to the tag", (t) => {
   assert.equal(err, "no pull request number, so no note: d4 pushed without a pull request\n");
 });
 
-test("removes comments as the parser reads them, nested ones too", (t) => {
-  const file = outputFile(t);
-  releaseNotes(
-    ["1.0.0", "1.1.0", file],
-    saved((number) => (number === 101 ? read("comments.md") : "## Release note\nNone.")),
-  );
-  assert.equal(readFileSync(file, "utf8"), read("comments-page.md"));
-});
-
 test("reads a description saved with CRLF line ends", (t) => {
   const file = outputFile(t);
   const source = saved((number) => read(`${number}.md`).replaceAll("\n", "\r\n"));
@@ -78,6 +69,16 @@ test("says when the file is too long for a release text", (t) => {
   assert.match(out, /over the 125000 that GitHub takes in a release text: attach the file\n$/);
 });
 
+test("skips the version commit and reads every other release chore", () => {
+  const reads = [];
+  const source = {
+    log: () => "a1\tchore(release): v1.1.0\nb2\tchore(release): drop a platform (#104)\n",
+    description: (number) => (reads.push(number), { body: "", bot: false }),
+  };
+  assert.throws(() => releaseNotes(["1.0.0", "1.1.0", "unused.md"], source), /^Error: #104: no/);
+  assert.deepEqual(reads, [104]);
+});
+
 test("lists up to a commit before the tag exists", (t) => {
   const ranges = [];
   const source = {
@@ -111,19 +112,6 @@ test("reads the section of a bot's pull request that has one", (t) => {
   assert.match(page, /^## Breaking\n\n### A newer cache changes results \(#101\)/);
 });
 
-test("refuses a tag left open and an entry it would not publish", (t) => {
-  const file = outputFile(t);
-  for (const [name, message] of [
-    ["open-tag.md", "line 9: close the <details> tag"],
-    ["second-entry-after-rule.md", "line 9: not published"],
-  ]) {
-    const source = saved((number) => (number === 101 ? read(name) : "## Release note\nNone."));
-    assert.throws(() => releaseNotes(["1.0.0", "1.1.0", file], source), {
-      message: new RegExp(`^#101: ${message}`),
-    });
-  }
-});
-
 test("counts a bot's pull request without a section as None and says so", (t) => {
   const file = outputFile(t);
   const source = {
@@ -146,7 +134,7 @@ test("takes None with a reason, and None before an appended block", (t) => {
   }
 });
 
-test("ends at an appended block, keeps one inside, and quotes mentions", (t) => {
+test("ends at an appended block and quotes mentions", (t) => {
   const file = outputFile(t);
   releaseNotes(
     ["1.0.0", "1.1.0", file],
@@ -157,12 +145,15 @@ test("ends at an appended block, keeps one inside, and quotes mentions", (t) => 
 
 test("calls git and gh with argument lists", () => {
   const calls = [];
+  const timeouts = [];
   const source = gitHubSource("/repo", (command, args, options) => {
     calls.push([command, ...args, options.cwd]);
+    timeouts.push(options.timeout);
     return command === "gh" ? '{"body":"","bot":false}' : "";
   });
   source.log("refs/tags/v1.0.0..refs/tags/v1.1.0");
   assert.deepEqual(source.description(101), { body: "", bot: false });
+  assert.deepEqual(timeouts, [undefined, 60_000]);
   assert.deepEqual(calls, [
     ["git", "log", "--reverse", "--format=%h%x09%s", "refs/tags/v1.0.0..refs/tags/v1.1.0", "--", "/repo"],
     [

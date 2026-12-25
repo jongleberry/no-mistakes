@@ -16,7 +16,7 @@ single call. The export list is parsed from the target file; the per-export
 import (`import * as ns`) is listed for every export.
 
 An export's `importers` list also holds files that load the module with `import()`, a
-whole-module `require()` or an inline `import("./x")` type, by the same rules as
+whole-module `require()`, `import.meta.glob` or an inline `import("./x")` type, by the same rules as
 [`dead-exports`](dead-exports.md).
 
 For just the export/import symbol list without consumers, use
@@ -30,7 +30,8 @@ Node API: `exportsOf(options)`.
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, `computed-import`, or `incomplete-cjs-exports`), and a `message`. The
+`computed-created-require`, `computed-import`, `unresolved-glob`, or
+`incomplete-cjs-exports`), and a `message`. The
 list covers the prepared
 TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.

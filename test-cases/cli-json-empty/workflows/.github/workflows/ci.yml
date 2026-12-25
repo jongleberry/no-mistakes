@@ -1,0 +1,7 @@
+name: ci
+on: workflow_dispatch
+jobs:
+  quiet:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo quiet

@@ -5,7 +5,8 @@ use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use anyhow::Result;
-use no_mistakes_postgres_rules::held_client::options::{CompiledOptions, Options};
+use no_mistakes_postgres_rules::held_client::options::CompiledOptions;
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 
@@ -32,15 +33,17 @@ fn format_message(prefix: Option<&str>, body: &str) -> String {
     prefix.map_or_else(|| body.into(), |m| format!("{m}: {body}"))
 }
 
+/// False when a selected file could not be read, so an unused entry proves nothing.
 pub(super) fn collect(
     root: &Path,
     config: &NoMistakesConfig,
     application: &RuleDef,
-    options: &Options,
     compiled: &CompiledOptions,
+    usage: Option<&AllowUsage>,
     facts: &CheckFactMap,
     diagnostics: &mut AnalysisDiagnostics,
-) -> Result<()> {
+) -> Result<bool> {
+    let mut complete = true;
     let policy = config.effective_rule_analysis(application)?.unanalyzable;
     let prefix = application.message.as_deref();
     for path in
@@ -53,6 +56,7 @@ pub(super) fn collect(
         let sites = match sites {
             Ok(sites) => sites,
             Err(error) => {
+                complete = false;
                 diagnostics.unanalyzable(
                     policy,
                     finding(file, 1, error.clone(), None, "unanalyzable"),
@@ -61,10 +65,15 @@ pub(super) fn collect(
             }
         };
         for site in sites {
+            if let (Some(usage), SiteKind::External { module, .. }) = (usage, &site.kind) {
+                let entries = compiled.allow_entries(module);
+                for (index, _) in entries.filter(|(_, external)| *external) {
+                    usage.mark(index);
+                }
+            }
             match &site.kind {
                 SiteKind::External { module, .. }
-                    if compiled.is_external_module(module)
-                        && !options.allow_modules.contains(module) =>
+                    if compiled.is_external_module(module) =>
                 {
                     let msg = format_message(
                         prefix,
@@ -78,7 +87,6 @@ pub(super) fn collect(
                         "external-call",
                     ));
                 }
-                SiteKind::External { module, .. } if compiled.is_external_module(module) => {}
                 SiteKind::External {
                     passes_held_pool: true,
                     ..
@@ -130,5 +138,5 @@ pub(super) fn collect(
             }
         }
     }
-    Ok(())
+    Ok(complete)
 }

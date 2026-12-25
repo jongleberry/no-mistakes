@@ -32,7 +32,7 @@ pub(super) fn prepare(target: &Target) -> anyhow::Result<CallSitesAnalysis> {
         diagnostics: for_target(
             &shared_diagnostics(target, &prepared.graph_files, &facts),
             target,
-            &prepared.graph_files,
+            &prepared.glob_inputs(target),
             &facts,
         ),
         facts,
@@ -55,11 +55,11 @@ fn shared_diagnostics(
 fn for_target(
     shared: &super::QueryDiagnostics,
     target: &Target,
-    files: &crate::codebase::dependencies::graph::GraphFiles,
+    inputs: &crate::codebase::dependencies::graph::GlobMatchInputs<'_>,
     facts: &crate::codebase::ts_source::facts::TsFactMap,
 ) -> std::sync::Arc<super::QueryDiagnostics> {
     let mut diagnostics = shared.clone();
-    diagnostics.record_computed_loads(files.indexable(), facts, &target.abs_file, &target.root);
+    diagnostics.record_computed_loads(inputs, facts, &target.abs_file);
     std::sync::Arc::new(diagnostics)
 }
 

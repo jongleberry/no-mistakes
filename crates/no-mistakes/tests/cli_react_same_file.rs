@@ -1,0 +1,68 @@
+//! `react check --assert-no-fetch` follows the components that a page renders
+//! and that no export names.
+
+use std::path::PathBuf;
+use std::process::Command;
+
+/// The exit code, the findings (null when there are none) and stderr.
+fn check(page: &str) -> (Option<i32>, serde_json::Value, String) {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/nextjs-fetches/react-same-file-child/fixture"),
+    );
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["react", "check", &format!("app/{page}/page.tsx"), "--root"])
+        .arg(root)
+        .args(["--assert-no-fetch", "--json"])
+        .output()
+        .unwrap();
+    (
+        output.status.code(),
+        serde_json::from_slice(&output.stdout).unwrap_or_default(),
+        String::from_utf8(output.stderr).unwrap(),
+    )
+}
+
+#[test]
+fn a_fetch_behind_a_child_that_is_not_exported_is_found() {
+    for page in [
+        "alias",
+        "chain",
+        "collision",
+        "dynamic",
+        "element",
+        "helper",
+        "lazy",
+        "wrapped",
+    ] {
+        let (code, findings, stderr) = check(page);
+        assert_eq!(code, Some(1), "{page}: {stderr}");
+        let components: Vec<_> = findings
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["component"].as_str().unwrap())
+            .collect();
+        assert_eq!(components, ["default"], "{page}");
+    }
+}
+
+#[test]
+fn a_component_that_renders_the_named_default_export_is_found() {
+    let (code, findings, _) = check("default-name");
+    assert_eq!(code, Some(1));
+    assert_eq!(findings[1]["component"], "Preview");
+}
+
+#[test]
+fn an_unused_component_and_a_rebound_name_are_not_followed() {
+    let (code, findings, stderr) = check("clean");
+    assert_eq!(code, Some(0), "{stderr}");
+    assert!(findings.is_null(), "{findings}");
+}
+
+#[test]
+fn an_unread_file_below_a_child_that_is_not_exported_is_named() {
+    let (_, _, stderr) = check("unread");
+    assert!(stderr.contains("warning: ui/Broken.tsx: "), "{stderr}");
+}

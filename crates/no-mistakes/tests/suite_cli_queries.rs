@@ -76,6 +76,8 @@ mod cli_proxy;
 mod cli_queries;
 #[path = "cli_react_alias_imports.rs"]
 mod cli_react_alias_imports;
+#[path = "cli_react_same_file.rs"]
+mod cli_react_same_file;
 #[path = "cli_react_usages.rs"]
 mod cli_react_usages;
 #[path = "cli_rule_scope_test_files.rs"]

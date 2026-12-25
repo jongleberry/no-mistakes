@@ -547,6 +547,12 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
+- [`assert-no-fetch`](rules/assert-no-fetch.md) now follows a component of the
+  same file that is not exported. It also follows `createElement`,
+  `const Body = Loader`, `memo(Loader)`, `forwardRef(Loader)`, and `lazy` or
+  `dynamic` around an `import()`. A page with a `fetch` behind one of these
+  passed before and now exits 1. `react analyze` lists these in `children` and in
+  `inheritedFromChildren`. A child that is not exported has no entry of its own.
 - [`postgres-redundant-index`](rules/postgres-redundant-index.md) now reports a
   redundant index whose covering `UNIQUE` or `PRIMARY KEY` constraint is
   created in the same file after a `DROP TABLE` of that table. The implicit

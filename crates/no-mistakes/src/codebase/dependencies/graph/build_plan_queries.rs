@@ -42,7 +42,8 @@ impl GraphBuildPlan {
                 || self.workspace
                 || self.assets
                 || self.symbol_import_selectors
-                || self.barrel_reexport_selectors,
+                || self.barrel_reexport_selectors
+                || self.playwright_routes,
             function_calls: self.calls
                 || self.extends
                 || self.imports

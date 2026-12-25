@@ -53,10 +53,7 @@ pub(super) fn collect_spec_import_closure(
                 };
                 let mut seen_specs = fx_set();
                 let mut targets = Vec::new();
-                let specifiers = entry
-                    .ts
-                    .imports
-                    .iter()
+                let specifiers = crate::codebase::dependencies::graph::module_references(&entry.ts)
                     .filter(|imp| !imp.computed)
                     .map(|imp| imp.specifier.as_str())
                     .chain(entry.ts.star_reexport_specifiers.iter().map(String::as_str));

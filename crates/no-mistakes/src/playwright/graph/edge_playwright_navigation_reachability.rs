@@ -32,7 +32,11 @@ pub(super) fn evaluate_active_specs(
 }
 
 fn specs_reaching_navigation(modules: &Navigations<'_>, specs: &[PathBuf]) -> Vec<usize> {
-    if modules.lowering.is_none() {
+    if modules.lowering.is_none()
+        || !modules
+            .facts
+            .covers_ts_fact_plan(crate::codebase::ts_source::facts::TsFactPlan::imports())
+    {
         return (0..specs.len()).collect();
     }
     let mut visited: FxHashSet<PathBuf> = fx_set();
@@ -57,14 +61,13 @@ fn specs_reaching_navigation(modules: &Navigations<'_>, specs: &[PathBuf]) -> Ve
                 .playwright_navigation
                 .as_ref()
                 .is_some_and(|nav| nav.has_goto())
-            || ts_facts.imports.iter().any(|imp| imp.computed);
+            || crate::codebase::dependencies::graph::module_references(ts_facts)
+                .any(|imp| imp.computed);
         if is_hazard {
             seeds.push(file.clone());
         }
         let mut seen_specifiers: FxHashSet<&str> = fx_set();
-        let specifiers = ts_facts
-            .imports
-            .iter()
+        let specifiers = crate::codebase::dependencies::graph::module_references(ts_facts)
             .filter(|imp| !imp.computed)
             .map(|imp| imp.specifier.as_str())
             .chain(ts_facts.star_reexport_specifiers.iter().map(String::as_str));

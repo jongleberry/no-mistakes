@@ -142,3 +142,78 @@ fn cyclic_star_exports_terminate_and_match_single_spec_evaluation() {
     assert!(actual[0].urls.contains("/a"));
     assert!(actual[1].urls.contains("/a"));
 }
+
+#[test]
+fn unresolved_star_export_preserves_unreadable_warning_across_multiple_specs() {
+    let sources = [
+        (
+            "kit.spec.ts",
+            "import { url, P } from './kit/index.ts';\nnew P(page).open(url || '/kit');",
+        ),
+        ("other.spec.ts", "page.goto('/other');"),
+        (
+            "kit/index.ts",
+            "export * from '@acme/kit';\nexport * from './page.ts';",
+        ),
+        (
+            "kit/page.ts",
+            "export class P { constructor(readonly page: any) {} async open(to: any) { await this.page.goto(to); } }",
+        ),
+    ];
+    let specs = vec![
+        PathBuf::from("/mem/kit.spec.ts"),
+        PathBuf::from("/mem/other.spec.ts"),
+    ];
+    let single = MemoryModules::from_sources(&sources, &[]);
+    let expected = navigation::evaluate(&specs[0], &single);
+
+    let batch = MemoryModules::from_sources(&sources, &[]);
+    let actual = navigation::evaluate_specs(&specs, &batch);
+    assert_eq!(actual[0], expected);
+    assert!(
+        actual[0]
+            .unreadable
+            .iter()
+            .any(|(file, _)| file == Path::new("/mem/kit/page.ts")),
+        "expected unreadable warning for kit/page.ts, got {:?}",
+        actual[0].unreadable
+    );
+}
+
+#[test]
+fn nested_unresolved_star_export_preserves_unreadable_warning() {
+    let sources = [
+        (
+            "kit.spec.ts",
+            "import { url, P } from './kit/outer.ts';\nnew P(page).open(url || '/kit');",
+        ),
+        ("other.spec.ts", "page.goto('/other');"),
+        ("kit/outer.ts", "export * from './inner.ts';"),
+        (
+            "kit/inner.ts",
+            "export * from '@acme/kit';\nexport * from './page.ts';",
+        ),
+        (
+            "kit/page.ts",
+            "export class P { constructor(readonly page: any) {} async open(to: any) { await this.page.goto(to); } }",
+        ),
+    ];
+    let specs = vec![
+        PathBuf::from("/mem/kit.spec.ts"),
+        PathBuf::from("/mem/other.spec.ts"),
+    ];
+    let single = MemoryModules::from_sources(&sources, &[]);
+    let expected = navigation::evaluate(&specs[0], &single);
+
+    let batch = MemoryModules::from_sources(&sources, &[]);
+    let actual = navigation::evaluate_specs(&specs, &batch);
+    assert_eq!(actual[0], expected);
+    assert!(
+        actual[0]
+            .unreadable
+            .iter()
+            .any(|(file, _)| file == Path::new("/mem/kit/page.ts")),
+        "expected unreadable warning for kit/page.ts, got {:?}",
+        actual[0].unreadable
+    );
+}

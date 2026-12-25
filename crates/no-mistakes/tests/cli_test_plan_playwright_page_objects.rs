@@ -297,3 +297,96 @@ fn a_dependency_rule_follows_a_page_object_unless_it_is_limited_to_imports() {
         Vec::<String>::new()
     );
 }
+
+#[test]
+fn route_and_test_relationship_queries_follow_page_objects() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/playwright-page-objects");
+    let root = root.to_str().unwrap();
+
+    for relationship in ["route", "test"] {
+        let output = run(&[
+            "dependents",
+            "--root",
+            root,
+            "--relationship",
+            relationship,
+            "--format",
+            "json",
+            "app/settings/page.tsx",
+        ]);
+        assert!(
+            output.status.success(),
+            "{relationship}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let files: Vec<_> = report["dependents"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["file"].as_str().unwrap())
+            .collect();
+        assert!(
+            files.contains(&"e2e/settings.spec.ts"),
+            "{relationship}: {files:?}"
+        );
+    }
+
+    let output = run(&[
+        "dependencies",
+        "--root",
+        root,
+        "--relationship",
+        "route",
+        "--format",
+        "json",
+        "e2e/settings.spec.ts",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let files: Vec<_> = report["dependencies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["file"].as_str().unwrap())
+        .collect();
+    assert!(files.contains(&"app/layout.tsx"), "{files:?}");
+    assert!(files.contains(&"app/settings/page.tsx"), "{files:?}");
+}
+
+#[test]
+fn import_equals_require_page_object_is_linked_to_its_page() {
+    let report = plan_for(
+        "playwright-page-objects-import-equals",
+        ".no-mistakes.yml",
+        "app/settings/page.tsx",
+    );
+    assert_eq!(selected(&report), ["e2e/settings.spec.ts"]);
+    assert_eq!(report["warnings"], json!([]));
+}
+
+#[test]
+fn unresolved_star_export_keeps_warning_when_multiple_specs_run() {
+    let report = plan_for(
+        "playwright-page-objects-unresolved-star",
+        ".no-mistakes.yml",
+        "app/other/page.tsx",
+    );
+    assert!(
+        selected(&report).contains(&"e2e/other.spec.ts"),
+        "{report:#}"
+    );
+    let warnings = report["warnings"].as_array().unwrap();
+    assert!(
+        warnings.iter().any(|warning| {
+            warning["type"] == "playwright-navigation-unresolved"
+                && warning["file"] == "e2e/kit/page.ts"
+        }),
+        "{warnings:#?}"
+    );
+}

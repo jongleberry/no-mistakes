@@ -30,6 +30,7 @@ impl StarExportIndex {
                 continue;
             }
             let Some(target) = shared.resolve(spec_text, path) else {
+                always[position] = true;
                 continue;
             };
             let summary = shared.summary(&target);
@@ -80,14 +81,15 @@ fn collect_target_exports(
                 exact = false;
                 continue;
             }
-            if let Some(next) = shared.resolve(specifier, path) {
-                exact &= collect_target_exports(shared, &next, visited, exports);
+            match shared.resolve(specifier, path) {
+                Some(next) => exact &= collect_target_exports(shared, &next, visited, exports),
+                None => exact = false,
             }
         }
         return exact;
     }
     let Some(facts) = shared.facts(path) else {
-        return !shared.is_unparsed(path);
+        return false;
     };
     if facts.commonjs.is_some() {
         return false;
@@ -102,8 +104,9 @@ fn collect_target_exports(
             exact = false;
             continue;
         }
-        if let Some(next) = shared.resolve(spec_text, path) {
-            exact &= collect_target_exports(shared, &next, visited, exports);
+        match shared.resolve(spec_text, path) {
+            Some(next) => exact &= collect_target_exports(shared, &next, visited, exports),
+            None => exact = false,
         }
     }
     exact

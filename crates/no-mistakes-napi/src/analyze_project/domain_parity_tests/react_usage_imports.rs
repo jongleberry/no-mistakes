@@ -104,30 +104,25 @@ fn react_usages_names_the_files_it_cannot_parse_both_ways() {
     }
 }
 
-/// The parser recovers from these errors, so the declared types are known.
+/// The parser recovers from this error, so the declared types are known.
 #[test]
 fn a_target_with_a_recovered_error_keeps_its_prop_types_both_ways() {
     let root = category_fixture("react-traits-usages", "recovered-target");
-    for (target, page, prop_type) in [
-        ("lib/Tag.tsx#Tag", "src/Page.tsx", "TagProps"),
-        ("lib/Card.js#Card", "src/CardPage.tsx", "CardProps"),
-    ] {
-        for targets in [json!([]), json!([page])] {
-            let options = json!({ "root": root, "target": target, "targets": targets });
-            let standalone = parse_json(
-                crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string()))
-                    .unwrap(),
-            );
-            assert_eq!(standalone["propTypes"], json!([prop_type]), "{targets}");
-            assert_eq!(standalone["callsites"][0]["file"], page);
+    let target = "lib/Tag.tsx#Tag";
+    for targets in [json!([]), json!(["src/Page.tsx"])] {
+        let options = json!({ "root": root, "target": target, "targets": targets });
+        let standalone = parse_json(
+            crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string()))
+                .unwrap(),
+        );
+        assert_eq!(standalone["propTypes"], json!(["TagProps"]), "{targets}");
+        assert_eq!(standalone["callsites"][0]["file"], "src/Page.tsx");
 
-            let report = json!({ "type": "reactUsages", "target": target, "targets": targets });
-            let request = json!({ "root": root, "reports": [report] });
-            let output =
-                analyze_project_json_impl(crate::options::test_json_arg(request.to_string()))
-                    .unwrap();
-            assert_eq!(report_results(&output), [standalone], "{targets}");
-        }
+        let report = json!({ "type": "reactUsages", "target": target, "targets": targets });
+        let request = json!({ "root": root, "reports": [report] });
+        let output =
+            analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+        assert_eq!(report_results(&output), [standalone], "{targets}");
     }
 }
 
@@ -173,4 +168,26 @@ fn usage_reports_of_one_batch_parse_a_js_file_with_jsx_once() {
     assert_eq!(three[1]["callsites"][0]["file"], "src/TsxPage.tsx");
     assert_eq!(parsed_for_one[&root.join("src/JsPage.js")], 1);
     assert_eq!(parsed_for_three, parsed_for_one);
+}
+
+/// Flow is not supported, but the parser recovers and knows the declared types.
+#[test]
+fn a_js_component_with_flow_types_keeps_its_prop_types_both_ways() {
+    let root = category_fixture("react-traits-usages", "recovered-target");
+    let target = "lib/Card.js#Card";
+    for targets in [json!([]), json!(["src/CardPage.tsx"])] {
+        let options = json!({ "root": root, "target": target, "targets": targets });
+        let standalone = parse_json(
+            crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string()))
+                .unwrap(),
+        );
+        assert_eq!(standalone["propTypes"], json!(["CardProps"]), "{targets}");
+        assert_eq!(standalone["callsites"][0]["file"], "src/CardPage.tsx");
+
+        let report = json!({ "type": "reactUsages", "target": target, "targets": targets });
+        let request = json!({ "root": root, "reports": [report] });
+        let output =
+            analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+        assert_eq!(report_results(&output), [standalone], "{targets}");
+    }
 }

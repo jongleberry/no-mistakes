@@ -46,10 +46,17 @@ fn dollar_hole_stays_a_positional_parameter() {
         &EmbeddedSqlOptions::configured("@example/db", &[]),
     );
     let joined = sqls.join("\n");
-    assert!(joined.contains("($1::timestamptz, $2::uuid)"), "{joined}");
-    assert!(joined.contains("LIMIT $3 FOR UPDATE"), "{joined}");
+    // Counted from an array: a bound value whose number is not known.
+    assert!(
+        joined.contains("(sql_placeholder_1::timestamptz, sql_placeholder_2::uuid)"),
+        "{joined}"
+    );
+    assert!(
+        joined.contains("LIMIT sql_placeholder_3 FOR UPDATE"),
+        "{joined}"
+    );
+    // Any other number keeps the index of its hole.
     assert!(joined.contains("WHERE id = $1 FOR UPDATE"), "{joined}");
-    assert!(!joined.contains("sql_placeholder"), "{joined}");
     for sql in &sqls {
         assert_parses(sql);
     }

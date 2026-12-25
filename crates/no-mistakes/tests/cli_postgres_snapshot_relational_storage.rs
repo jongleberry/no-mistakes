@@ -85,6 +85,31 @@ fn postgres_relational_storage_check_json_snapshot() {
             "composite-primary-keys",
             "conflict-composite-pk.yml",
         ),
+        (
+            "generated_composite_keys_off",
+            "generated-composite-keys",
+            "generated-composite-keys-off.yml",
+        ),
+        (
+            "generated_composite_keys",
+            "generated-composite-keys",
+            "generated-composite-keys.yml",
+        ),
+        (
+            "generated_composite_keys_reviewed",
+            "generated-composite-keys",
+            "generated-composite-keys-reviewed.yml",
+        ),
+        (
+            "generated_composite_keys_catalog",
+            "composite-primary-keys-catalog",
+            "generated-composite-keys-catalog.yml",
+        ),
+        (
+            "conflict_generated_composite_keys",
+            "generated-composite-keys",
+            "conflict-generated-composite-keys.yml",
+        ),
         ("check_json_off", "fail", "check-json-off.yml"),
         ("conflict_json_off", "fail", "conflict-json-off.yml"),
         (

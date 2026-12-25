@@ -2,6 +2,7 @@ use crate::yaml_document::{Document, SingleDocumentError};
 use anyhow::Result;
 use no_mistakes_rule_kernel::config::analysis_policy::{EffectiveRuleAnalysis, Unanalyzable};
 use no_mistakes_rule_kernel::config::rules::RuleDef;
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::path_filter::RulePathFilter;
 use no_mistakes_rule_kernel::source_access::RuleSources;
@@ -74,6 +75,7 @@ pub trait ActionsRuleHost: RuleSources + SuppressionSources + Sync {
     fn resolve_path(&self, path: &Path) -> PathBuf;
     fn rule_applications(&self, rule_id: &str) -> Vec<&RuleDef>;
     fn allow_item_line(&self, rule: &RuleDef, index: usize) -> usize;
+    fn config_entries(&self, rule: &RuleDef) -> ConfigEntries;
     fn effective_rule_analysis(&self, rule: &RuleDef) -> Result<EffectiveRuleAnalysis>;
     fn unanalyzable_override(&self) -> Option<Unanalyzable>;
     fn rule_path_filter(&self, rule: &RuleDef) -> Result<RulePathFilter>;

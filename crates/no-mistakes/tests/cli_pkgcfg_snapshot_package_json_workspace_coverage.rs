@@ -77,6 +77,17 @@ fn package_json_workspace_coverage_json_matches_snapshot() {
                 root("unmatched-package-json"),
                 config("package-roots.yml"),
             ),
+            // An allowlist entry names a package, not the file that declares the workspaces.
+            (
+                "allowlisted_workspace_file",
+                root("unmatched-package-json"),
+                config("allowlist-workspace-file.yml"),
+            ),
+            (
+                "allowlisted_pnpm_workspace",
+                root("unmatched-pattern"),
+                config("allowlist-pnpm-workspace.yml"),
+            ),
             (
                 "included_package_globs",
                 root("included-packages"),
@@ -157,6 +168,36 @@ fn package_json_workspace_coverage_json_matches_snapshot() {
                 "stale_roots_allowlisted",
                 root("stale-roots-allowlisted"),
                 config("stale-roots-allowlisted.yml"),
+            ),
+            (
+                "unmatched_without_package_roots",
+                root("unmatched-no-roots"),
+                config("no-roots.yml"),
+            ),
+            (
+                "matched_without_package_roots",
+                root("unmatched-no-roots-control"),
+                config("no-roots.yml"),
+            ),
+            (
+                "empty_workspace_file",
+                root("empty-workspace-file"),
+                config("no-roots.yml"),
+            ),
+            (
+                "outside_root_without_package_roots",
+                root("outside-root/repo"),
+                config("no-roots.yml"),
+            ),
+            (
+                "outside_root_with_package_roots",
+                root("outside-root/repo"),
+                config("package-roots.yml"),
+            ),
+            (
+                "settings_only_workspace",
+                root("settings-only-workspace"),
+                config("no-roots.yml"),
             ),
         ],
     );

@@ -1,4 +1,4 @@
-use super::{generate_plan, PlanArgs};
+use super::{generate_plan_and_request, PlanArgs};
 use crate::tests::{PlanFormat, Warning};
 use anyhow::Result;
 use std::process::ExitCode;
@@ -7,11 +7,19 @@ use std::process::ExitCode;
 /// that the list lacks a test.
 pub(crate) fn beside_paths(warning: &Warning) -> bool {
     let kind = warning.r#type.as_str();
-    matches!(kind, "dotnet-msbuild-fallback" | "python-import-unresolved")
+    matches!(
+        kind,
+        "dotnet-msbuild-fallback" | "python-import-unresolved" | "unreadable-launch-folder"
+    )
 }
 
 pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
-    let plan = generate_plan(&args)?;
+    let (plan, request) = generate_plan_and_request(&args)?;
+    #[expect(
+        clippy::mem_forget,
+        reason = "the CLI exits after the output; freeing every fact one by one only delays it"
+    )]
+    std::mem::forget(request);
     let format = if args.json {
         PlanFormat::Json
     } else {

@@ -1,7 +1,9 @@
+use super::field_pools::FieldPools;
 use super::mappers::mapper_callback;
 use super::model::{ArgExpr, CallSite, CallableKey, FileId, ImportKind, PoolId, ProjectProjection};
 use super::options::CompiledOptions;
 use super::pool_ctor::resolves_to_pool_ctor;
+use super::typed_pools::TypedPools;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
 
@@ -27,6 +29,8 @@ pub(super) struct PoolResolver<'a> {
     /// Every mapper of the chain at an offset: `.map(f)` in `ids.map(f).filter(Boolean)`.
     pub(super) mappers_by_offset: FxHashMap<(FileId, u32), Vec<&'a CallSite>>,
     params: FxHashMap<(FileId, usize, &'a str), (u32, usize)>,
+    pub(super) typed: TypedPools<'a>,
+    pub(super) fields: FieldPools<'a>,
     pub(super) aliases: FxHashMap<(FileId, usize, &'a str), &'a ArgExpr>,
     pub(super) export_cache: RefCell<FxHashMap<(FileId, String), ExportResolution>>,
     pub(super) active_factories: RefCell<FxHashSet<CallableKey>>,
@@ -71,12 +75,13 @@ impl<'a> PoolResolver<'a> {
             for p in &file.parameters {
                 params.insert((file_id, p.scope, p.name.as_str()), (p.owner, p.index));
             }
-            for a in &file.local_aliases {
+            for a in file.local_aliases.iter().chain(&file.written_aliases) {
                 aliases.insert((file_id, a.scope, a.name.as_str()), &a.target);
             }
         }
 
-        Self {
+        let mut resolver = Self {
+            typed: super::typed_pools::build(project, options),
             project,
             options,
             direct_pools,
@@ -86,7 +91,11 @@ impl<'a> PoolResolver<'a> {
             aliases,
             export_cache: RefCell::new(FxHashMap::default()),
             active_factories: RefCell::new(FxHashSet::default()),
-        }
+            fields: FieldPools::default(),
+        };
+        // A field may start as a module pool or a factory result, so it comes last.
+        resolver.fields = super::field_pools::build(&resolver);
+        resolver
     }
 
     pub(super) fn resolve_expr(
@@ -135,6 +144,10 @@ impl<'a> PoolResolver<'a> {
                     .map_or(ExprResolution::Other, ExprResolution::Pool)
             }
             ArgExpr::Member(inner, prop) => self.resolve_member_expr(file_id, inner, prop),
+            ArgExpr::Field { class, name, at } => self
+                .fields
+                .read(file_id, *class, name, *at)
+                .map_or(ExprResolution::Other, ExprResolution::Pool),
             ArgExpr::Array | ArgExpr::Object(_) | ArgExpr::Callable(_) | ArgExpr::Unknown => {
                 ExprResolution::Other
             }

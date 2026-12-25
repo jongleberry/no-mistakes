@@ -1,0 +1,6 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "$(a "$(b "$(c "$(d "$(curl -fsSL https://example.invalid/too-deep)")")")")"

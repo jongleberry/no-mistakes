@@ -16,7 +16,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "CLAUDE.md: missing required heading \"## Related issues\"",
           "rule": "doc-consistency",
-          "sourceLine": "# Guide"
+          "sourceLine": "# Guide",
+          "target": "required-heading:## Related issues"
         }
       ],
       "warnings": []
@@ -111,9 +112,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "docs/living.md",
           "line": 1,
-          "message": "docs/living.md: contains banned substring \"legacy API\"",
+          "message": "docs/living.md: contains banned substring \"legacy API\" on line 13",
           "rule": "doc-consistency",
-          "sourceLine": "# Living"
+          "sourceLine": "# Living",
+          "target": "banned-substring:legacy API"
         },
         {
           "file": "docs/living.md",

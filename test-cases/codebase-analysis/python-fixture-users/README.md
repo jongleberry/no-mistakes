@@ -21,7 +21,8 @@ Which tests a changed `conftest.py`, or a file it imports, reaches.
   In `reexported` and `reexportedplugin` a helper gets `pytest.fixture` from
   another file. `clean/tests/strategies.py` has an ordinary library decorator.
   In `factory` a function of `shared.py` creates the automatic fixture, and in
-  `branched` it stands under an `if`.
+  `branched` it stands under an `if`. In `hookplugin` the module that
+  `pytest_plugins` loads has only a hook, and imports `clock.py`.
 - `static`: tests and a fixture that are a `@staticmethod`. A normal method and a
   `@classmethod` name their first parameter `db` too, which is no fixture there.
 - `packages`: `services/api/tests/conftest.py` has a hook and imports

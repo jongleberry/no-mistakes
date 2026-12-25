@@ -3,15 +3,17 @@ use super::project_facts::{
     construct_sites_by_offset, project_binding_constructs, project_callable_returns,
     project_closure_guards, project_held_checkouts,
 };
+use super::project_fields::{apply_field_calls, project_class_fields, project_field_writes};
+use super::project_types::{
+    assigned_names, keeps_value, project_exports, project_imports, project_typed_parameters,
+};
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::extract::ImportedBindingKind;
 use crate::codebase::dependencies::graph::{DepGraph, ImportTarget, TsFactLookup};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_rules::held_client::model::{
-    ArgExpr, ExportBinding, FileId, FileProjection, ImportBinding, ImportKind, LocalAlias,
-    ParamDecl, ProjectProjection,
+    ArgExpr, FileId, FileProjection, LocalAlias, ParamDecl, ProjectProjection,
 };
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
@@ -76,44 +78,24 @@ fn project_file(
         path_to_id.get(target).copied()
     };
 
-    let imports = tf
+    let bindings = tf
         .imported_bindings
         .iter()
-        .chain(flow.commonjs_imported_bindings.iter())
-        .filter(|b| !b.is_type_only)
-        .map(|b| {
-            let kind = match b.kind {
-                ImportedBindingKind::Named => ImportKind::Named,
-                ImportedBindingKind::Default => ImportKind::Default,
-                ImportedBindingKind::Namespace => ImportKind::Namespace,
-            };
-            (
-                b.local.clone(),
-                ImportBinding {
-                    target_file: resolve_spec(&b.specifier),
-                    specifier: b.specifier.clone(),
-                    imported: b.imported.clone(),
-                    kind,
-                },
-            )
-        })
-        .collect();
-
-    let exports = tf
-        .exported_bindings
-        .iter()
-        .map(|e| ExportBinding {
-            exported: e.exported.clone(),
-            local: e.local.clone(),
-            reexport_file: e.specifier.as_deref().and_then(&resolve_spec),
-            reexport_specifier: e.specifier.clone(),
-        })
-        .collect();
+        .chain(flow.commonjs_imported_bindings.iter());
+    let imports = project_imports(bindings.clone().filter(|b| !b.is_type_only), &resolve_spec);
+    let type_imports = project_imports(bindings.filter(|b| b.is_type_only), &resolve_spec);
+    let exports = project_exports(&tf.exported_bindings, &flow.type_exports, &resolve_spec);
 
     let star_reexports = tf
         .star_reexport_specifiers
         .iter()
         .filter_map(|s| resolve_spec(s))
+        .collect();
+    let star_packages = tf
+        .star_reexport_specifiers
+        .iter()
+        .filter(|s| resolve_spec(s).is_none())
+        .cloned()
         .collect();
     let mut module_callables = FxHashMap::default();
     let mut scoped_callables = FxHashMap::default();
@@ -136,10 +118,11 @@ fn project_file(
     let held_checkouts = project_held_checkouts(flow);
     let closure_guards = project_closure_guards(flow);
 
+    let assigned = assigned_names(flow);
     let parameters = flow
         .parameters
         .iter()
-        .filter(|p| p.projection.is_empty() && p.invalidated_at.is_none())
+        .filter(|p| p.projection.is_empty() && !assigned.contains(&(p.scope, p.name.as_str())))
         .map(|p| ParamDecl {
             owner: p.owner.0,
             index: p.index,
@@ -148,27 +131,34 @@ fn project_file(
         })
         .collect();
 
-    let local_aliases = flow
-        .bindings
-        .iter()
-        .filter(|b| b.immutable && b.invalidated_at.is_none())
-        .filter_map(|b| {
-            let target = project_arg_expr(&b.value);
-            (!matches!(target, ArgExpr::Unknown)).then(|| LocalAlias {
-                scope: b.scope,
-                name: b.name.clone(),
-                target,
-            })
-        })
-        .collect();
+    let (mut local_aliases, mut written_aliases) = (Vec::new(), Vec::new());
+    for binding in flow.bindings.iter().filter(|b| keeps_value(b)) {
+        let target = project_arg_expr(&binding.value);
+        if matches!(target, ArgExpr::Unknown) {
+            continue;
+        }
+        let aliases = if binding.invalidated_at.is_none() {
+            &mut local_aliases
+        } else {
+            &mut written_aliases
+        };
+        aliases.push(LocalAlias {
+            scope: binding.scope,
+            name: binding.name.clone(),
+            target,
+        });
+    }
 
-    let call_sites = project_call_sites(file, sites, flow, graph, path_to_id, facts);
+    let class_fields = project_class_fields(flow, &construct_sites, &resolve_spec);
+    let mut call_sites = project_call_sites(file, sites, flow, graph, path_to_id, facts);
+    apply_field_calls(flow, &mut call_sites);
 
     FileProjection {
         path: rel,
         imports,
         exports,
         star_reexports,
+        star_packages,
         scoped_callables,
         module_callables,
         binding_constructs,
@@ -177,6 +167,11 @@ fn project_file(
         closure_guards,
         parameters,
         local_aliases,
+        written_aliases,
+        typed_parameters: project_typed_parameters(flow, &assigned),
+        type_imports,
+        class_fields,
+        field_writes: project_field_writes(flow),
         reassigned: flow.held_client.reassigned.iter().map(|id| id.0).collect(),
         generator_callables: flow.generator_callables.iter().map(|id| id.0).collect(),
         detached_results: flow.held_client.detached_results.clone(),

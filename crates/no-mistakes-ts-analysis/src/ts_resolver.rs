@@ -1,3 +1,7 @@
+use crate::workspace_resolution::{
+    exports_to_entry_path_for_load, package_name_and_subpath, resolve_export_subpath_for_load,
+    WorkspaceLoadKind,
+};
 use anyhow::{Context, Result};
 use dashmap::mapref::entry::Entry;
 use dashmap::DashMap;
@@ -8,6 +12,8 @@ use std::sync::Arc;
 
 include!("ts_resolver/config_ast.rs");
 include!("ts_resolver/config.rs");
+include!("ts_resolver/config_extends.rs");
+include!("ts_resolver/package_extends.rs");
 include!("ts_resolver/resolve_entry.rs");
 include!("ts_resolver/visible_identity.rs");
 include!("ts_resolver/visible.rs");
@@ -30,6 +36,10 @@ include!("ts_resolver/scoped_policy.rs");
 include!("ts_resolver/scoped_selection.rs");
 include!("ts_resolver/scoped_setup.rs");
 include!("ts_resolver/project_resolver.rs");
+
+#[path = "ts_resolver/module_urls.rs"]
+mod module_urls;
+pub use module_urls::module_url_candidates;
 
 #[path = "ts_resolver/node_builtins.rs"]
 mod node_builtins;
@@ -78,6 +88,10 @@ mod extends_tests;
 mod normalize_path_tests;
 
 #[cfg(test)]
+#[path = "ts_resolver/config_dir_tests.rs"]
+mod config_dir_tests;
+
+#[cfg(test)]
 #[path = "ts_resolver/catalog_effective_config_tests.rs"]
 mod catalog_effective_config_tests;
 
@@ -112,3 +126,7 @@ mod jsconfig_and_suffix_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "ts_resolver/parallel_catalog_tests.rs"]
 mod parallel_catalog_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/package_extends_tests.rs"]
+mod package_extends_tests;

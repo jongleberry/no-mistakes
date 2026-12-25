@@ -32,6 +32,18 @@ fn compile_rejects_invalid_exclude_and_path_globs() {
 }
 
 #[test]
+fn a_leading_dot_slash_is_ignored_in_category_globs() {
+    let config = category(ChangeCategory {
+        paths: vec!["./src/**".to_string()],
+        exclude: vec!["./src/skip/**".to_string()],
+        ..ChangeCategory::default()
+    });
+    let rules = super::Rules::compile(&config).unwrap();
+    assert!(rules.selectors.is_match("src/api.ts"));
+    assert!(rules.excludes[0].is_match("src/skip/api.ts"));
+}
+
+#[test]
 fn compile_rejects_a_from_path_without_one_placeholder() {
     let config = category(ChangeCategory {
         paths: vec!["src/**".to_string()],

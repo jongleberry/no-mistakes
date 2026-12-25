@@ -1,0 +1,6 @@
+{
+  "headers": [
+    { "key": "Content-Security-Policy-Report-Only", "value": "${NEXT_POLICY}" },
+    { "policy": "default-src 'self'; img-src https://cdn.example.com" }
+  ]
+}

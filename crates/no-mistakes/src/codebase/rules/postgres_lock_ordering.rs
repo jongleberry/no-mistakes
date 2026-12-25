@@ -4,6 +4,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 pub(crate) use no_mistakes_postgres_rules::lock_ordering::directive;
+pub(crate) use no_mistakes_postgres_rules::lock_reason::SourceWaiver;
 use scan::scan_with_sources;
 mod scan;
 
@@ -49,11 +50,20 @@ pub(super) fn ordering_input(
     file: &crate::codebase::postgres::EmbeddedSqlFileFacts,
     rule: &str,
     directive: &str,
-) -> Result<(std::sync::Arc<str>, Vec<bool>), Box<RuleFinding>> {
-    use no_mistakes_rule_kernel::source_access::{read_language_source, unanalyzable_source};
+) -> Result<(std::sync::Arc<str>, Vec<SourceWaiver>), Box<RuleFinding>> {
+    use no_mistakes_rule_kernel::source_access::{
+        input_failure, read_language_source, unanalyzable_source,
+    };
     let gap = |reason| Box::new(unanalyzable_source(root, &file.path, rule, reason));
-    let source = read_language_source(sources, &file.path)
-        .ok_or_else(|| gap("executor source unavailable"))?;
+    let source = read_language_source(sources, &file.path).ok_or_else(|| {
+        Box::new(input_failure(
+            root,
+            &file.path,
+            rule,
+            "executor source unavailable",
+            "restore read access",
+        ))
+    })?;
     let syntax = prepared
         .ts
         .get(&file.path)

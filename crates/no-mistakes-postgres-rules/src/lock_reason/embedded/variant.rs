@@ -14,7 +14,8 @@ use crate::lock_reason::{
     Policy,
 };
 use no_mistakes_postgres_engine::lock_inventory::Positions;
-use no_mistakes_postgres_engine::{EmbeddedSqlCall, SqlByteOrigins, SqlStatementFileFacts};
+use no_mistakes_postgres_engine::lock_reason::LockReasonSyntax;
+use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlVariant, SqlStatementFileFacts};
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 
 struct VariantContext<'a> {
@@ -24,7 +25,8 @@ struct VariantContext<'a> {
     call_start: u32,
     marker: &'a str,
     sql_comments: &'a CommentIndex,
-    variant_offsets: Option<&'a SqlByteOrigins>,
+    variant: Option<&'a EmbeddedSqlVariant>,
+    syntax: Option<&'a LockReasonSyntax>,
     ts_index: Option<&'a CommentIndex>,
     call_status: ReasonStatus,
     isolation: Option<SqlIsolation>,
@@ -65,6 +67,7 @@ pub(super) fn check_variant<'c>(
     }
     let sql_comments = CommentIndex::for_sql(variant_sql_text(call, variant_index))
         .with_marker(ctx.options.marker);
+    let syntax = ctx.ts_comments.syntax;
     let ts_index = ctx.ts_comments.get();
     let call_status = ts_index.map_or(ReasonStatus::Absent, |comments| {
         let mut status = comments.status_for_ts_offset(call.line as usize, call.execution_range.0);
@@ -81,10 +84,8 @@ pub(super) fn check_variant<'c>(
         call_start: call.execution_range.0,
         marker: ctx.options.marker,
         sql_comments: &sql_comments,
-        variant_offsets: call
-            .variants
-            .get(variant_index)
-            .map(|variant| &variant.sql_source_offsets),
+        variant: call.variants.get(variant_index),
+        syntax,
         ts_index,
         call_status,
         isolation: inherited,

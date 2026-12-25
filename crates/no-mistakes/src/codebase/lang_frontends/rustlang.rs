@@ -23,14 +23,18 @@ use crate::codebase::dependencies::graph::rust_test_facts::{
     ordinary_links, ordinary_workspace, ExternalPaths, OrdinaryWorkspace,
 };
 use crate::codebase::ts_source::SourceStore;
+#[path = "rust_borrowed.rs"]
+mod borrowed;
 #[path = "rust_links_fallback.rs"]
 mod fallback_links;
+pub(crate) use borrowed::collect_compiled_files;
+use borrowed::{find_borrowed, record_borrowed, record_unreadable};
 #[path = "rust_workspace_edges.rs"]
 mod workspace_edges;
 use fallback_links::{rust_imports, rust_mod_names};
 use rayon::prelude::*;
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use workspace_edges::{apply_workspace_facts, resolve_file_location};
 
 pub(crate) fn extract_rust_routes_from_file(
@@ -61,28 +65,29 @@ pub(crate) fn collect_rust_facts(
             )
         })
         .collect();
-    let mut unread_files = BTreeSet::new();
+    let mut unread_files = Vec::new();
     let mut file_facts = Vec::new();
     let mut external_by_file = Vec::new();
     for (path, item) in parsed {
         match item {
-            Some((file, external)) => {
+            Ok((file, external)) => {
                 external_by_file.push((file.path.clone(), external));
                 file_facts.push(file);
             }
-            None => {
-                unread_files.insert(path);
-            }
+            Err(error) => unread_files.push((path, error)),
         }
     }
     let mut facts = super::facts::index_parsed_files(file_facts);
     facts.scanned_files = scanned_files;
-    facts.unread_files = unread_files;
-    facts
-        .unread_files
-        .extend(workspace.failed_manifests.iter().cloned());
-    apply_workspace_facts(&workspace, &external_by_file, &mut facts);
-    for (path, external) in external_by_file {
+    let failed = unread_files.iter().map(|(path, _)| path);
+    let failed = failed.chain(&workspace.failed_manifests);
+    facts.unread_files = failed.cloned().collect();
+    let (borrowed, unlisted) = find_borrowed(&workspace, all_files, &external_by_file, sources);
+    let lost = apply_workspace_facts(&workspace, &external_by_file, &borrowed, &mut facts);
+    record_borrowed(root, &workspace, (borrowed, lost), &mut facts);
+    record_unreadable(&workspace, &unread_files, &mut facts);
+    // Saved for Cargo ownership, which must not parse these files again.
+    for (path, external) in external_by_file.into_iter().chain(unlisted) {
         sources.save_rust_projection(&path, external.into_projection());
     }
     facts
@@ -95,8 +100,8 @@ fn parse_rust_file(
     packages: &[String],
     workspace: &OrdinaryWorkspace,
     sources: &SourceStore,
-) -> Option<(LangFileFacts, ExternalPaths)> {
-    let source = sources.read_path(path).ok()?;
+) -> Result<(LangFileFacts, ExternalPaths), Arc<std::io::Error>> {
+    let source = sources.read_path(path)?;
     let loc = resolve_file_location(root, path, roots, packages, workspace);
     let (package, package_root, src_root, module) =
         (loc.package, loc.package_root, loc.src_root, loc.module);
@@ -155,11 +160,11 @@ fn parse_rust_file(
             (
                 rust_imports(&text, module.as_deref()),
                 rust_mod_names(&text, path, src_root.as_deref()),
-                ExternalPaths::default(),
+                ExternalPaths::unparsed(&source),
             )
         }
     };
-    Some((
+    Ok((
         LangFileFacts {
             go_types: None,
             go_names: None,

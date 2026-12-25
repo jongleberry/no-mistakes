@@ -1,7 +1,7 @@
 use super::collect_file_trait_hits;
 use crate::ast;
 use crate::react_traits::analyze::components::extract_components;
-use crate::react_traits::analyze::import_table::build_import_tables;
+use crate::react_traits::analyze::import_table::build_import_table;
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -10,8 +10,10 @@ fn hits_for(source: &str) -> super::FileTraitHits {
     ast::with_program(path, source, |program, _| {
         let defs = extract_components(program);
         let dynamic_names = vec![HashSet::new(); defs.len()];
-        let imports = build_import_tables(path, program, None);
-        collect_file_trait_hits(program, &defs, &dynamic_names, &imports, path)
+        let imports = build_import_table(program);
+        let same_file =
+            crate::react_traits::analyze::same_file::SameFile::collect(program, &imports, &defs);
+        collect_file_trait_hits(program, &defs, &dynamic_names, &imports, path, &same_file)
     })
     .expect("source should parse")
 }

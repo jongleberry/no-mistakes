@@ -3,10 +3,11 @@ use super::split::coordinate;
 use super::summary::{ImportedSite, PendingImportedSql};
 use crate::embedded::relative::PendingRelativeCall;
 use crate::embedded::EmbeddedSqlVariant;
-use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlFragment, EmbeddedSqlKind};
+use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlFragment, EmbeddedSqlKind, QueryStart};
 use std::collections::BTreeMap;
 
 mod policy;
+pub(crate) mod starts;
 use policy::trimmed_prefix;
 
 pub(crate) struct Walked<'a> {
@@ -14,6 +15,7 @@ pub(crate) struct Walked<'a> {
     pub(crate) call_spans: &'a [(u32, u32)],
     pub(crate) pending_calls: &'a mut [PendingRelativeCall],
     pub(crate) pending_spans: &'a BTreeMap<u32, (u32, u32)>,
+    pub(crate) query_starts: &'a mut crate::fx::FxHashMap<(u32, u32), Vec<QueryStart>>,
     pub(crate) fragments: &'a mut [EmbeddedSqlFragment],
     pub(crate) fragment_variants: &'a mut [Vec<EmbeddedSqlVariant>],
 }
@@ -24,12 +26,20 @@ pub(crate) fn finalize(
     groups: &crate::fx::FxHashMap<usize, u32>,
 ) -> Vec<PendingImportedSql> {
     let mut pending = Vec::new();
+    let mut note_starts = |call: &EmbeddedSqlCall, span: (u32, u32)| {
+        if let Some(starts) = starts::every_start(call) {
+            walked.query_starts.entry(span).or_insert(starts);
+        }
+    };
     for (call, span) in walked.calls.iter_mut().zip(walked.call_spans) {
+        note_starts(call, *span);
         pending.extend(take_pending(call, *span, sites, groups));
     }
     for relative in walked.pending_calls.iter_mut() {
-        let span = walked.pending_spans.get(&relative.seq).copied();
-        pending.extend(span.and_then(|span| take_pending(&mut relative.call, span, sites, groups)));
+        if let Some(&span) = walked.pending_spans.get(&relative.seq) {
+            note_starts(&relative.call, span);
+            pending.extend(take_pending(&mut relative.call, span, sites, groups));
+        }
     }
     for fragment in walked.fragments.iter_mut() {
         if !fragment.sql_text.as_deref().is_some_and(sentinel::contains) {
@@ -109,6 +119,7 @@ pub(crate) fn take_pending(
         .collect();
     Some(PendingImportedSql {
         span,
+        arm: None,
         template,
         sites,
         correlation,

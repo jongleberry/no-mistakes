@@ -14,10 +14,12 @@ mod ordinary;
 mod ordinary_workspace;
 mod owners;
 mod resolution;
+mod shared_files;
+pub(super) use shared_files::rust_names;
 mod syntax;
 mod test_files;
-pub(crate) use ordinary::{ordinary_links, resolve_names, target_files};
-pub(crate) use ordinary::{ExternalPaths, RustProjection};
+pub(crate) use ordinary::{borrowed_files, ordinary_links, resolve_names, target_files, LostNames};
+pub(crate) use ordinary::{Borrowed, ExternalPaths, RustProjection, UnreadInclude};
 pub(crate) use ordinary_workspace::{ordinary_workspace, OrdinaryWorkspace};
 mod target_roots;
 mod test_modules;
@@ -52,8 +54,13 @@ pub struct RustTestFacts {
     pub computed_fixture_readers: FxHashMap<PathBuf, PathSet>,
     pub harness_containers: PathSet,
     pub test_module_targets: FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
+    compiled: test_modules::compiled::Compiled,
+    stand_ins: PathSet,
     include_parents: FxHashMap<PathBuf, Vec<PathBuf>>,
     name_links: FxHashMap<PathBuf, PathSet>,
+    /// The folders of the other packages that compile a file.
+    borrowers: FxHashMap<PathBuf, Vec<PathBuf>>,
+    unread_includes: Vec<UnreadInclude>,
 }
 
 pub(crate) struct InlineTest {
@@ -65,15 +72,6 @@ pub(crate) struct InlineTest {
 impl RustTestFacts {
     pub fn owner<'a>(&'a self, path: &'a Path) -> Option<&'a Path> {
         owners::find_owner(path, &self.target_owners, &self.crates)
-    }
-    pub(crate) fn explicit_test(&self, path: &Path) -> bool {
-        self.explicit_tests.contains(path)
-    }
-    pub(crate) fn test_only_module(&self, path: &Path) -> bool {
-        self.test_only_modules.contains(path)
-    }
-    pub(crate) fn explicit_test_helper(&self, path: &Path) -> bool {
-        self.test_helpers.contains(path)
     }
 }
 
@@ -138,6 +136,7 @@ pub(super) fn collect(
         through: Default::default(),
         targets: Default::default(),
         searched: Default::default(),
+        rivals: Default::default(),
     };
     for (file, _, parsed) in &parsed {
         let Some(parsed) = parsed else {

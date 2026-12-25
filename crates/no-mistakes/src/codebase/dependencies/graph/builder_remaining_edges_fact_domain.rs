@@ -66,7 +66,7 @@ fn collect_fact_domain_remaining_edges(
                                     with_observer_and_timing(observer.clone(), timing_kind, || {
                                         collect_unless_timed_out(|| {
                                             crate::perf_trace::trace("graph.react", || {
-                                                collect_react_edges_for_plan(edge_inputs, facts)
+                                                collect_react_edges_for_plan(edge_inputs, facts, resolver)
                                             })
                                         })
                                     })
@@ -75,7 +75,7 @@ fn collect_fact_domain_remaining_edges(
                                     with_observer_and_timing(observer.clone(), timing_kind, || {
                                         collect_unless_timed_out_or(Ok(None), || {
                                             crate::perf_trace::trace("graph.resources", || {
-                                                collect_resource_edges_for_plan(edge_inputs, facts)
+                                                collect_resource_edges_for_plan(edge_inputs, facts, resolver)
                                             })
                                         })
                                     })
@@ -172,6 +172,7 @@ fn collect_queue_edges_for_plan(
 fn collect_react_edges_for_plan(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: Option<&dyn TsFactLookup>,
+    resolver: &dyn ImportResolution,
 ) -> Vec<Edge> {
     if !edge_inputs.plan.react {
         return Vec::new();
@@ -181,6 +182,11 @@ fn collect_react_edges_for_plan(
         facts,
         edge_inputs.graph_files.indexable(),
         &edge_inputs.interner,
+        ReactImports {
+            resolver,
+            workspace: edge_inputs.workspace,
+            graph_files: edge_inputs.graph_files,
+        },
     )
 }
 

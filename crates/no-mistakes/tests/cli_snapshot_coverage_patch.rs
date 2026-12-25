@@ -2,6 +2,8 @@ use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 
 #[path = "cli_snapshot_coverage_patch_cases.rs"]
 mod cases;
+#[path = "cli_snapshot_coverage_patch_deleted_rows.rs"]
+mod deleted_rows;
 use git2::{IndexAddOption, Repository, Signature};
 
 pub(super) fn committed_base(base: &std::path::Path) -> tempfile::TempDir {
@@ -71,6 +73,7 @@ fn coverage_patch_json_matches_snapshot() {
         "baseline",
         "used-exception",
         "unused-exception",
+        "deleted-exception",
         "redundant-exception",
         "redundant-exception-file",
         "overlapping-exceptions",

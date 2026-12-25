@@ -4,6 +4,7 @@ import type {
   PlaywrightCoverageSelector,
   PlaywrightCoverageSummary,
   PlaywrightDuplicateSelector,
+  PlaywrightIncompleteFiles,
 } from "./playwright-report-types";
 
 export * from "./check-report-types";
@@ -42,13 +43,17 @@ export interface PlaywrightRelatedOptions extends PlaywrightOptions {
 }
 
 /** Playwright coverage output; matcher uncertainty is never complete coverage. */
-export interface PlaywrightCoverageReport {
+export interface PlaywrightCoverageReport extends PlaywrightIncompleteFiles {
   /** Config-file and property-line diagnostics, omitted for fully known matchers. */
   warnings?: string[];
+  /** Matches lost to an unread `baseURL` or `testIdAttribute`. The CLI still exits 0. */
+  browserSettingWarnings?: string[];
   summary: PlaywrightCoverageSummary;
   routes: PlaywrightCoverageRoute[];
   selectors: PlaywrightCoverageSelector[];
   duplicateSelectors: PlaywrightDuplicateSelector[];
+  /** Values that repeat another only if their element really gets them. */
+  possibleDuplicateSelectors?: PlaywrightDuplicateSelector[];
   fetchApis: PlaywrightCoverageFetch[];
 }
 
@@ -128,7 +133,7 @@ export interface SwiftWarning {
   type: "swift-xcode-incomplete" | "swift-manifest-incomplete";
   /** Relative path to the package manifest, project, workspace, test plan, or scheme that could not be fully analyzed. */
   file: string;
-  /** Line of a package manifest whose targets or dependencies could not be read. */
+  /** Line of a package manifest whose targets, dependencies or local packages could not be read. */
   line?: number;
   message: string;
 }

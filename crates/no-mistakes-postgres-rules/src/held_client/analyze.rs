@@ -11,7 +11,8 @@ use super::local_sites_guards::Effect;
 use super::mappers::Holder;
 use super::model::{CallTarget, FileId, ProjectProjection};
 use super::options::CompiledOptions;
-use super::pools::{ExprResolution, PoolResolver};
+use super::pool_use::Reach;
+use super::pools::PoolResolver;
 use super::summaries::SummaryIndex;
 use super::{TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
 use no_mistakes_rule_kernel::allow_usage::AllowUsage;
@@ -55,13 +56,20 @@ pub(super) fn collect_findings(
             if !has_active_hold || is_factory_client_call(site, &held_checkouts) {
                 continue;
             }
+            // A configured helper's callers already hold their callbacks, so its own
+            // typed pool would report the same calls a second time.
+            if helpers.runs_own_callback(project, file_id, site)
+                && pools.only_typed_hold(site, &held_pools, &held_callbacks, &held_checkouts)
+            {
+                continue;
+            }
             let callback_hold = site.caller_id.and_then(|id| held_callbacks.get(&id));
             // Overlap can deadlock a deferred pool query even when the
             // callback never consumes the result of a network request.
             let joined = site.awaited
                 || (callback_hold.is_some()
                     && site.callback_join
-                    && !file.detached_results.contains(&site.offset));
+                    && !file.detached_results.contains(&(site.offset, site.end)));
             let direct = direct_hit(project, options, pools, file_id, site, &held_pools, joined);
             if let Some((target, body)) = direct {
                 if reported.insert((site.offset, target)) {
@@ -91,6 +99,7 @@ pub(super) fn collect_findings(
             };
             let same_file = callee.file == file_id;
             let all_names = active_client_names(site, &held_checkouts, None);
+            let reach = Reach::call(file_id, *callee, site);
 
             let pool_reason = held_pools.iter().find_map(|&held_pool| {
                 let in_callback = callback_hold.is_some_and(|cb| cb.pools.contains(&held_pool));
@@ -99,8 +108,7 @@ pub(super) fn collect_findings(
                 let passes_held = summary.queried_params.iter().any(|&param_idx| {
                     site.spread_at.is_none_or(|spread| param_idx < spread)
                         && site.arguments.get(param_idx).is_some_and(|arg| {
-                            pools.resolve_expr(file_id, site.caller_id, arg)
-                                == ExprResolution::Pool(held_pool)
+                            pools.held_pool(file_id, site.caller_id, arg) == Some(held_pool)
                         })
                 });
                 if passes_held {
@@ -109,8 +117,8 @@ pub(super) fn collect_findings(
                     } else {
                         MSG_PASSED_POOL
                     })
-                } else if summary.queried_pools.contains(&held_pool)
-                    && !(same_file && !in_callback && {
+                } else if summary.queries(pools, reach, held_pool).any(|queried| {
+                    !(same_file && !in_callback && {
                         let names = active_client_names(site, &held_checkouts, Some(held_pool));
                         guard_suppresses(
                             file,
@@ -119,10 +127,10 @@ pub(super) fn collect_findings(
                             &names,
                             &held_checkouts,
                             summaries,
-                            Effect::Pool(held_pool),
+                            Effect::Pool(queried),
                         )
                     })
-                {
+                }) {
                     Some(if same_file {
                         MSG_SAME_FILE_POOL
                     } else {

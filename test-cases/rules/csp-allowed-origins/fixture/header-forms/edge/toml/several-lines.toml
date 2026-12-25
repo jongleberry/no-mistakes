@@ -1,0 +1,19 @@
+[[headers]]
+for = "/*"
+
+[headers.values]
+Content-Security-Policy-Report-Only = [
+  "default-src 'self'",
+  "img-src 'self'",
+]
+Content-Security-Policy = "default-src 'self'; img-src https://cdn.example.com"
+
+[[headers]]
+for = "/next/*"
+
+[headers.values]
+Content-Security-Policy-Report-Only = '''
+default-src 'self';
+
+img-src 'self';
+'''

@@ -49,49 +49,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 11,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_optional_secret` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`; map `AUDIT_TOKEN` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "secrets:"
+          "sourceLine": "secrets:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_optional_secret` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 13,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`; map `AUDIT_TOKEN` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "missing_all:"
+          "sourceLine": "missing_all:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 13,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `DEPLOY_KEY` to `.github/workflows/callee.yml`; map `DEPLOY_KEY` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "missing_all:"
+          "sourceLine": "missing_all:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `DEPLOY_KEY` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 13,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass required input `target_env` to `.github/workflows/callee.yml`; pass `target_env` explicitly under `with:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "missing_all:"
+          "sourceLine": "missing_all:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass required input `target_env` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 20,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#empty_secret` leaves declared secret `DEPLOY_KEY` empty for `.github/workflows/callee.yml`; map `DEPLOY_KEY` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "DEPLOY_KEY:"
+          "sourceLine": "DEPLOY_KEY:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#empty_secret` leaves declared secret `DEPLOY_KEY` empty for `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 4,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#inherit_only` does not pass required input `target_env` to `.github/workflows/callee.yml`; pass `target_env` explicitly under `with:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "inherit_only:"
+          "sourceLine": "inherit_only:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#inherit_only` does not pass required input `target_env` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 6,
           "message": "forbidden secrets: inherit; map each secret explicitly on the reusable workflow call",
           "rule": "workflow-topology-policy",
-          "sourceLine": "secrets: inherit"
+          "sourceLine": "secrets: inherit",
+          "target": "forbidden secrets: inherit: .github/workflows/caller-violations.yml#inherit_only"
         }
       ],
       "skills": [
@@ -189,49 +196,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 11,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_optional_secret` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`; map `AUDIT_TOKEN` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "secrets:"
+          "sourceLine": "secrets:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_optional_secret` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 13,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`; map `AUDIT_TOKEN` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "missing_all:"
+          "sourceLine": "missing_all:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 13,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `DEPLOY_KEY` to `.github/workflows/callee.yml`; map `DEPLOY_KEY` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "missing_all:"
+          "sourceLine": "missing_all:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `DEPLOY_KEY` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 13,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass required input `target_env` to `.github/workflows/callee.yml`; pass `target_env` explicitly under `with:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "missing_all:"
+          "sourceLine": "missing_all:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass required input `target_env` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 20,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#empty_secret` leaves declared secret `DEPLOY_KEY` empty for `.github/workflows/callee.yml`; map `DEPLOY_KEY` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "DEPLOY_KEY:"
+          "sourceLine": "DEPLOY_KEY:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#empty_secret` leaves declared secret `DEPLOY_KEY` empty for `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 4,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#inherit_only` does not pass required input `target_env` to `.github/workflows/callee.yml`; pass `target_env` explicitly under `with:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "inherit_only:"
+          "sourceLine": "inherit_only:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#inherit_only` does not pass required input `target_env` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 6,
           "message": "forbidden secrets: inherit; map each secret explicitly on the reusable workflow call",
           "rule": "workflow-topology-policy",
-          "sourceLine": "secrets: inherit"
+          "sourceLine": "secrets: inherit",
+          "target": "forbidden secrets: inherit: .github/workflows/caller-violations.yml#inherit_only"
         }
       ],
       "skills": [
@@ -268,49 +282,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 11,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_optional_secret` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`; map `AUDIT_TOKEN` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "secrets:"
+          "sourceLine": "secrets:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_optional_secret` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 13,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`; map `AUDIT_TOKEN` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "missing_all:"
+          "sourceLine": "missing_all:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 13,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `DEPLOY_KEY` to `.github/workflows/callee.yml`; map `DEPLOY_KEY` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "missing_all:"
+          "sourceLine": "missing_all:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `DEPLOY_KEY` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 13,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass required input `target_env` to `.github/workflows/callee.yml`; pass `target_env` explicitly under `with:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "missing_all:"
+          "sourceLine": "missing_all:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass required input `target_env` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 20,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#empty_secret` leaves declared secret `DEPLOY_KEY` empty for `.github/workflows/callee.yml`; map `DEPLOY_KEY` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "DEPLOY_KEY:"
+          "sourceLine": "DEPLOY_KEY:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#empty_secret` leaves declared secret `DEPLOY_KEY` empty for `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 4,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#inherit_only` does not pass required input `target_env` to `.github/workflows/callee.yml`; pass `target_env` explicitly under `with:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "inherit_only:"
+          "sourceLine": "inherit_only:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#inherit_only` does not pass required input `target_env` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 6,
           "message": "forbidden secrets: inherit; map each secret explicitly on the reusable workflow call",
           "rule": "workflow-topology-policy",
-          "sourceLine": "secrets: inherit"
+          "sourceLine": "secrets: inherit",
+          "target": "forbidden secrets: inherit: .github/workflows/caller-violations.yml#inherit_only"
         }
       ],
       "skills": [
@@ -370,49 +391,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 11,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_optional_secret` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`; map `AUDIT_TOKEN` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "secrets:"
+          "sourceLine": "secrets:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_optional_secret` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 13,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`; map `AUDIT_TOKEN` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "missing_all:"
+          "sourceLine": "missing_all:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `AUDIT_TOKEN` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 13,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `DEPLOY_KEY` to `.github/workflows/callee.yml`; map `DEPLOY_KEY` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "missing_all:"
+          "sourceLine": "missing_all:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass declared secret `DEPLOY_KEY` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 13,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass required input `target_env` to `.github/workflows/callee.yml`; pass `target_env` explicitly under `with:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "missing_all:"
+          "sourceLine": "missing_all:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#missing_all` does not pass required input `target_env` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 20,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#empty_secret` leaves declared secret `DEPLOY_KEY` empty for `.github/workflows/callee.yml`; map `DEPLOY_KEY` explicitly under `secrets:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "DEPLOY_KEY:"
+          "sourceLine": "DEPLOY_KEY:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#empty_secret` leaves declared secret `DEPLOY_KEY` empty for `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 4,
           "message": "reusable workflow call `.github/workflows/caller-violations.yml#inherit_only` does not pass required input `target_env` to `.github/workflows/callee.yml`; pass `target_env` explicitly under `with:`",
           "rule": "workflow-topology-policy",
-          "sourceLine": "inherit_only:"
+          "sourceLine": "inherit_only:",
+          "target": "reusable workflow call `.github/workflows/caller-violations.yml#inherit_only` does not pass required input `target_env` to `.github/workflows/callee.yml`"
         },
         {
           "file": ".github/workflows/caller-violations.yml",
           "line": 6,
           "message": "forbidden secrets: inherit; map each secret explicitly on the reusable workflow call",
           "rule": "workflow-topology-policy",
-          "sourceLine": "secrets: inherit"
+          "sourceLine": "secrets: inherit",
+          "target": "forbidden secrets: inherit: .github/workflows/caller-violations.yml#inherit_only"
         }
       ],
       "skills": [

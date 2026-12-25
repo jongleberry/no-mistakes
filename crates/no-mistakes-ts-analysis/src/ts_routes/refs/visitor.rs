@@ -1,0 +1,114 @@
+/// One walk over the program for route references and route helper references.
+/// Both depend on the same scopes, so they share them.
+struct RouteRefVisitor<'a, 's> {
+    source: &'s str,
+    file: &'s str,
+    local_helpers: &'s HashSet<String>,
+    router: RouterBindings<'a>,
+    helpers: RouteHelperBindings,
+    /// Set inside a value whose helper calls are already recorded, so that one
+    /// navigation does not give a second reference on another line.
+    summarized: bool,
+    /// Set below a program statement, where a declaration hides a helper.
+    nested: bool,
+    route_refs: Vec<RouteRef>,
+    helper_refs: Vec<RouteHelperRef>,
+}
+
+fn collect_program_refs(
+    program: &Program<'_>,
+    source: &str,
+    file: &str,
+    helpers: &[RouteHelper],
+    imports: &[RouteHelperImport],
+) -> (Vec<RouteRef>, Vec<RouteHelperRef>) {
+    let mut router = collect_import_bindings(&program.body);
+    collect_router_bindings_for_scope(&program.body, &mut router);
+    let local_helpers = helpers
+        .iter()
+        .map(|helper| helper.name.clone())
+        .collect::<HashSet<_>>();
+    let mut visitor = RouteRefVisitor {
+        source,
+        file,
+        local_helpers: &local_helpers,
+        router,
+        helpers: collect_route_helper_bindings(helpers, imports),
+        summarized: false,
+        nested: false,
+        route_refs: Vec::new(),
+        helper_refs: Vec::new(),
+    };
+    visitor.visit_program(program);
+    let mut helper_refs = visitor.helper_refs;
+    helper_refs.sort_by(|a, b| {
+        (&a.file, a.line, &a.callee, &a.wrapper_pattern).cmp(&(
+            &b.file,
+            b.line,
+            &b.callee,
+            &b.wrapper_pattern,
+        ))
+    });
+    helper_refs.dedup();
+    (visitor.route_refs, helper_refs)
+}
+
+impl<'a> RouteRefVisitor<'a, '_> {
+    /// Run `walk` and then drop the bindings it changed. The sets are shared
+    /// until something writes to them, so an unchanged scope copies nothing.
+    fn scoped(&mut self, walk: impl FnOnce(&mut Self)) {
+        let router = self.router.clone();
+        let helpers = self.helpers.clone();
+        walk(self);
+        self.router = router;
+        self.helpers = helpers;
+    }
+
+    fn hoist(&mut self, statements: &[Statement<'a>]) {
+        collect_router_bindings_for_scope(statements, &mut self.router);
+        collect_scope_helper_bindings(statements, &mut self.helpers);
+    }
+
+    fn walk_function_scope(&mut self, walk: impl FnOnce(&mut Self)) {
+        let summarized = std::mem::replace(&mut self.summarized, false);
+        self.scoped(walk);
+        self.summarized = summarized;
+    }
+
+    fn record_value(&mut self, value: &Expression<'a>, offset: u32) {
+        push_helper_refs_from_expression(
+            value,
+            self.source,
+            self.file,
+            offset as usize,
+            &self.helpers,
+            self.local_helpers,
+            &mut self.helper_refs,
+        );
+    }
+
+    fn walk_recorded_value(&mut self, walk: impl FnOnce(&mut Self)) {
+        let summarized = std::mem::replace(&mut self.summarized, true);
+        walk(self);
+        self.summarized = summarized;
+    }
+
+    fn visit_loop_head(&mut self, left: &ForStatementLeft<'a>, right: &Expression<'a>) {
+        self.visit_for_statement_left(left);
+        self.visit_expression(right);
+    }
+
+    fn visit_loop_body(&mut self, left: Option<&ForStatementLeft<'a>>, body: &Statement<'a>) {
+        self.scoped(|this| {
+            if let Some(ForStatementLeft::VariableDeclaration(declaration)) = left {
+                collect_router_bindings_from_var_decl(declaration, &mut this.router);
+                remove_shadowed_helper_var_bindings(
+                    declaration,
+                    &mut this.helpers,
+                    &HashSet::new(),
+                );
+            }
+            this.visit_statement(body);
+        });
+    }
+}

@@ -16,21 +16,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "remove webpack.config.* — bundling is handled by the framework",
           "rule": "banned-renamed-files",
-          "sourceLine": "export default {};"
+          "sourceLine": "export default {};",
+          "target": "webpack.config"
         },
         {
           "file": "web/webpack.config.js",
           "line": 1,
           "message": "remove webpack.config.* — bundling is handled by the framework",
           "rule": "banned-renamed-files",
-          "sourceLine": "module.exports = {};"
+          "sourceLine": "module.exports = {};",
+          "target": "webpack.config"
         },
         {
           "file": "web/webpack.config.prod.js",
           "line": 1,
           "message": "remove webpack.config.* — bundling is handled by the framework",
           "rule": "banned-renamed-files",
-          "sourceLine": "module.exports = {};"
+          "sourceLine": "module.exports = {};",
+          "target": "webpack.config"
         }
       ],
       "warnings": []
@@ -50,21 +53,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "remove webpack config",
           "rule": "banned-renamed-files",
-          "sourceLine": "export {};"
+          "sourceLine": "export {};",
+          "target": "webpack.config"
         },
         {
           "file": "webpack.config.js",
           "line": 1,
           "message": "remove webpack config",
           "rule": "banned-renamed-files",
-          "sourceLine": "export {};"
+          "sourceLine": "export {};",
+          "target": "webpack.config"
         },
         {
           "file": "webpack.config.prod.js",
           "line": 1,
           "message": "remove webpack config",
           "rule": "banned-renamed-files",
-          "sourceLine": "export {};"
+          "sourceLine": "export {};",
+          "target": "webpack.config"
         }
       ],
       "warnings": []
@@ -83,6 +89,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "compound_unrelated_prefix": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "empty_extension_list": {
     "exitCode": 0,
     "report": {
       "advisories": [],
@@ -117,14 +135,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "rename middleware.{ts,mts,js} to proxy.ts (Next.js 16+)",
           "rule": "banned-renamed-files",
-          "sourceLine": "export function middleware(): void {}"
+          "sourceLine": "export function middleware(): void {}",
+          "target": "middleware"
         },
         {
           "file": "web/next-line/middleware.ts",
           "line": 1,
           "message": "rename middleware.{ts,mts,js} to proxy.ts (Next.js 16+)",
           "rule": "banned-renamed-files",
-          "sourceLine": "// no-mistakes-disable-next-line banned-renamed-files"
+          "sourceLine": "// no-mistakes-disable-next-line banned-renamed-files",
+          "target": "middleware"
         }
       ],
       "warnings": []
@@ -144,7 +164,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "rename middleware.{ts,mts,js} to proxy.ts (Next.js 16+)",
           "rule": "banned-renamed-files",
-          "sourceLine": "export {};"
+          "sourceLine": "export {};",
+          "target": "middleware"
         }
       ],
       "warnings": []
@@ -164,7 +185,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "rename it",
           "rule": "banned-renamed-files",
-          "sourceLine": "export {};"
+          "sourceLine": "export {};",
+          "target": "middleware"
         }
       ],
       "warnings": []
@@ -182,6 +204,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "no_extensions_listed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/legacy/middleware",
+          "line": 1,
+          "message": "rename middleware to proxy",
+          "rule": "banned-renamed-files",
+          "sourceLine": "middleware",
+          "target": "middleware"
+        },
+        {
+          "file": "web/middleware.ts",
+          "line": 1,
+          "message": "rename middleware to proxy",
+          "rule": "banned-renamed-files",
+          "sourceLine": "export const middleware = true;",
+          "target": "middleware"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "no_scope": {
     "exitCode": 1,
     "report": {
@@ -196,7 +247,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "rename it",
           "rule": "banned-renamed-files",
-          "sourceLine": "export {};"
+          "sourceLine": "export {};",
+          "target": "middleware"
         }
       ],
       "warnings": []
@@ -276,7 +328,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "remove jest.config.* — tests run under vitest",
           "rule": "banned-renamed-files",
-          "sourceLine": "module.exports = {};"
+          "sourceLine": "module.exports = {};",
+          "target": "jest.config"
         }
       ],
       "warnings": []
@@ -296,14 +349,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "remove jest.config.* — tests run under vitest",
           "rule": "banned-renamed-files",
-          "sourceLine": "module.exports = {};"
+          "sourceLine": "module.exports = {};",
+          "target": "jest.config"
         },
         {
           "file": "web/jest.config.js",
           "line": 1,
           "message": "remove jest.config.* — tests run under vitest",
           "rule": "banned-renamed-files",
-          "sourceLine": "module.exports = {};"
+          "sourceLine": "module.exports = {};",
+          "target": "jest.config"
         }
       ],
       "warnings": []
@@ -335,7 +390,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "rename middleware.{ts,mts,js} to proxy.ts (Next.js 16+)",
           "rule": "banned-renamed-files",
-          "sourceLine": "export {};"
+          "sourceLine": "export {};",
+          "target": "middleware"
         }
       ],
       "warnings": []

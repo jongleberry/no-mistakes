@@ -3,14 +3,13 @@ use crate::codebase::dependencies::extract::{
     UnreachableCallRange,
 };
 use crate::codebase::ts_http_calls::HttpCall;
-use crate::codebase::ts_process_spawn::SpawnEdge;
+use crate::codebase::ts_process_spawn::{LaunchGap, SpawnEdge};
 use crate::codebase::ts_resources::{ResourceCall, ResourceDiagnostic};
 use crate::codebase::ts_routes::refs::{RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef};
 use crate::codebase::ts_symbols::FileSymbols;
 #[doc(hidden)]
 pub use no_mistakes_ts_analysis::ancestry;
-use std::sync::atomic::AtomicU64;
-use std::sync::Arc;
+use std::sync::{atomic::AtomicU64, Arc};
 mod cache_types;
 pub(crate) mod literal_sets;
 pub(crate) mod sql_relations;
@@ -148,8 +147,7 @@ pub struct TsFileFacts {
     pub private_constructor_classes: Vec<crate::codebase::dependencies::extract::CallableId>,
     /// One-based declaration line of each class with a static or dynamic base.
     pub class_declaration_lines: Vec<(crate::codebase::dependencies::extract::CallableId, u32)>,
-    /// Namespace declarations, the uses of their names, and the classes that
-    /// are ambient.
+    /// Namespace declarations, the uses of their names, and ambient classes.
     pub namespaces: crate::codebase::dependencies::extract::NamespaceFacts,
     pub has_unknown_top_level_call: bool,
     pub is_pure_reexport_module: bool,
@@ -162,18 +160,19 @@ pub struct TsFileFacts {
     pub route_helper_refs: Vec<RouteHelperRef>,
     pub backend_routes: Vec<BackendRouteFact>,
     pub queue_usage: Option<queue_facts::usage::QueueUsage>,
-    pub queue_create_line: Option<u32>,
-    pub queue_name: Option<String>,
+    pub queue_definitions: Vec<crate::codebase::ts_queues::factory::QueueDefinition>,
     pub(crate) queue_project: Option<queue_facts::FileFacts>,
     pub http_calls: Vec<HttpCall>,
     pub(crate) project_http_calls: Vec<domain::ProjectHttpCall>,
     pub process_spawns: Vec<SpawnEdge>,
+    pub(crate) process_spawn_gaps: Vec<LaunchGap>,
     pub(crate) server_routes: Option<react_analysis::server::FileFacts>,
     pub react_components: Arc<Vec<react_analysis::component::ComponentFacts>>,
     pub effect_calls: Vec<EffectCallFact>,
     pub rsc_environment: Option<RscEnvironmentFact>,
     pub trpc_procedures: crate::codebase::ts_trpc::router::RouterModule,
     pub trpc_calls: Vec<crate::codebase::ts_trpc::TrpcCallFact>,
+    pub playwright_navigation: Option<Arc<no_mistakes_playwright::navigation::FileNavigation>>,
 }
 
 include!("facts/slots.rs");

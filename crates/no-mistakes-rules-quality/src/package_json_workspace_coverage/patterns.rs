@@ -9,7 +9,7 @@ use no_mistakes_rule_kernel::workspace_glob::{
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-pub fn config_finding(file: &str, detail: &str) -> RuleFinding {
+pub fn config_finding(file: &str, subject: &str, detail: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -18,7 +18,7 @@ pub fn config_finding(file: &str, detail: &str) -> RuleFinding {
         line: 1,
         message: format!("{file}: {detail}"),
         import: None,
-        target: None,
+        target: Some(subject.to_string()),
     }
 }
 
@@ -49,7 +49,9 @@ pub fn unmatched_patterns(patterns: &[String], package_dirs: &[String]) -> Resul
     let mut missing = Vec::new();
     for pattern in patterns {
         let (excluded, normalized) = split_workspace_pattern(pattern);
-        if excluded {
+        // Only packages inside the root are listed, so an entry that leaves it
+        // cannot be judged.
+        if excluded || normalized == ".." || normalized.starts_with("../") {
             continue;
         }
         let matcher = WorkspaceGlob::compile(&normalized)?;

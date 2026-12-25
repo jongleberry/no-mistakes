@@ -6,7 +6,8 @@ thread_local! {
 #[derive(Default)]
 struct ReferenceImports<'a> {
     exact: BTreeSet<&'a str>,
-    prefixes: BTreeSet<&'a str>,
+    /// Modules where every referenced name is reachable.
+    open_modules: BTreeSet<&'a str>,
     qualified: BTreeSet<(&'a str, &'a str)>,
     stems: BTreeSet<Option<&'a str>>,
 }
@@ -22,7 +23,7 @@ impl<'a> ReferenceImports<'a> {
             // A dotted prefix reaches every reference. Slash qualification
             // requires the entire remaining suffix, including nested slashes.
             for (offset, _) in import.match_indices('.') {
-                index.prefixes.insert(&import[..offset]);
+                index.open_modules.insert(&import[..offset]);
             }
             for (offset, _) in import.match_indices('/') {
                 index
@@ -33,33 +34,75 @@ impl<'a> ReferenceImports<'a> {
         index
     }
 
-    fn reaches(&self, module: &str, reference: &str) -> bool {
+    /// A Go name is reached only in a module that an import path leads to.
+    fn go(file: &'a LangFileFacts, facts: &'a LangFactMap) -> Self {
+        let mut index = Self::default();
+        for import in &file.imports {
+            #[cfg(feature = "test-instrumentation")]
+            IMPORT_VISITS.with(|count| count.set(count.get() + 1));
+            index
+                .open_modules
+                .extend(facts.go_modules(&file.path, import));
+        }
+        index
+    }
+
+    fn for_kind(kind: EdgeKind, file: &'a LangFileFacts, facts: &'a LangFactMap) -> Self {
+        if kind == EdgeKind::GoReference {
+            Self::go(file, facts)
+        } else {
+            Self::new(file)
+        }
+    }
+
+    /// `by_name` also accepts a name that only matches some imported text.
+    fn reaches(&self, module: &str, reference: &str, by_name: bool) -> bool {
         // Exact module matches also have equal stems. The emitter indexes
         // these two module-wide cases once for all references in a file.
-        self.prefixes.contains(module)
+        self.open_modules.contains(module)
             || self.stems.contains(&reference_stem(module))
-            || self.matches_reference(module, reference, self.exact.contains(reference))
+            || self.matches_reference(
+                module,
+                reference,
+                by_name && self.exact.contains(reference),
+            )
     }
 
     fn matches_reference(&self, module: &str, reference: &str, exact: bool) -> bool {
         exact || self.qualified.contains(&(module, reference))
     }
 
-    fn allows(&self, file: &LangFileFacts, target: &LangFileFacts, reference: &str) -> bool {
+    fn allows(
+        &self,
+        file: &LangFileFacts,
+        target: &LangFileFacts,
+        reference: &str,
+        by_name: bool,
+    ) -> bool {
         (file.module.is_some() && file.module == target.module)
             || ((file.module.is_none() || reference.contains("::"))
                 && same_lang_package(file, target))
             || target
                 .module
                 .as_deref()
-                .is_some_and(|module| self.reaches(module, reference))
+                .is_some_and(|module| self.reaches(module, reference, by_name))
+    }
+}
+
+/// The modules that one import of `file` leads to, for an import edge.
+fn imported_modules<'a>(
+    facts: &'a LangFactMap,
+    file: &LangFileFacts,
+    import: &'a str,
+    kind: EdgeKind,
+) -> Vec<&'a str> {
+    if kind == EdgeKind::GoImport {
+        facts.go_modules(&file.path, import)
+    } else {
+        vec![import]
     }
 }
 
 fn reference_stem(value: &str) -> Option<&str> {
     Path::new(value).file_stem().and_then(|name| name.to_str())
-}
-
-fn reference_target_allowed(file: &LangFileFacts, target: &LangFileFacts, reference: &str) -> bool {
-    ReferenceImports::new(file).allows(file, target, reference)
 }

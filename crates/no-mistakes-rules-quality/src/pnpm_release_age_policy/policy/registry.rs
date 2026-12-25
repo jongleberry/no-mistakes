@@ -1,10 +1,12 @@
 use super::package_glob::PackageGlob;
 use super::{push, validation, FileKind, Issue, Options};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 pub(super) struct Registry<'a> {
-    pub(super) permanent: HashSet<&'a str>,
-    pub(super) temporary: HashSet<String>,
+    /// Each permanent package name, with the index of its `permanentPackages` entry.
+    pub(super) permanent: HashMap<&'a str, usize>,
+    /// Each temporary selector, with its option and entry index.
+    pub(super) temporary: HashMap<String, FileKind>,
     lock_names: HashSet<&'a str>,
     complete: bool,
 }
@@ -17,26 +19,27 @@ impl<'a> Registry<'a> {
         complete: bool,
         issues: &mut Vec<Issue>,
     ) -> Self {
-        let mut permanent = HashSet::new();
+        let mut permanent = HashMap::new();
         let mut has_patterns = false;
-        for entry in &opts.permanent_packages {
+        for (index, entry) in opts.permanent_packages.iter().enumerate() {
+            let at = FileKind::Config("permanentPackages", index.into());
             let Some(pattern) = entry.pattern.as_deref() else {
                 if !entry.name.trim().is_empty() {
-                    permanent.insert(entry.name.as_str());
+                    permanent.entry(entry.name.as_str()).or_insert(index);
                 }
                 continue;
             };
             if !entry.name.trim().is_empty() {
                 push(
                     issues,
-                    FileKind::Workspace,
+                    at,
                     pattern,
                     "must use either name or pattern in permanentPackages",
                 );
                 continue;
             }
             let Some(glob) = PackageGlob::new(pattern) else {
-                invalid_glob(issues, FileKind::Workspace, pattern);
+                invalid_glob(issues, at, pattern, None);
                 continue;
             };
             has_patterns = true;
@@ -48,12 +51,14 @@ impl<'a> Registry<'a> {
             if complete && matches.peek().is_none() {
                 push(
                     issues,
-                    FileKind::Lockfile,
+                    at,
                     pattern,
-                    "is registered but matches no package in manifests or the lockfile",
+                    "is registered but matches no package in manifests or the lockfile; remove the entry",
                 );
             }
-            permanent.extend(matches);
+            for name in matches {
+                permanent.entry(name).or_insert(index);
+            }
         }
         Self {
             permanent,
@@ -69,35 +74,47 @@ impl<'a> Registry<'a> {
         file: FileKind,
         value: &str,
         glob: &PackageGlob,
+        location: Option<&str>,
     ) {
+        let at = location
+            .map(|location| format!("in {location} "))
+            .unwrap_or_default();
         if let Some(name) = self
             .lock_names
             .iter()
-            .filter(|name| !self.permanent.contains(*name) && glob.matches(name))
+            .filter(|name| !self.permanent.contains_key(*name) && glob.matches(name))
             .min()
         {
             push(
                 issues,
                 file,
                 value,
-                &format!(r#"matches lockfile package "{name}" outside permanentPackages"#),
+                &format!(r#"{at}matches lockfile package "{name}" outside permanentPackages"#),
             );
-        } else if self.complete && !self.permanent.iter().any(|name| glob.matches(name)) {
+        } else if self.complete && !self.permanent.keys().any(|name| glob.matches(name)) {
             push(
                 issues,
                 file,
                 value,
-                "matches no package in permanentPackages",
+                &format!("{at}matches no package in permanentPackages"),
             );
         }
     }
 }
 
-pub(super) fn invalid_glob(issues: &mut Vec<Issue>, file: FileKind, value: &str) {
+pub(super) fn invalid_glob(
+    issues: &mut Vec<Issue>,
+    file: FileKind,
+    value: &str,
+    location: Option<&str>,
+) {
+    let at = location
+        .map(|location| format!("in {location} "))
+        .unwrap_or_default();
     push(
         issues,
         file,
         value,
-        "must be a non-empty package-name pattern without a version",
+        &format!("{at}must be a non-empty package-name pattern without a version"),
     );
 }

@@ -3,7 +3,7 @@ rules:
   - rule: postgres-lock-inventory
     scope: repository
     include: ["src/**/*.mts"]
-    exclude: ["src/access.mts", "src/fragments.mts", "src/unknown.mts", "src/forwarded.mts", "src/statements.mts", "src/aliases.mts", "src/kept.mts"]
+    exclude: ["src/access.mts", "src/fragments.mts", "src/unknown.mts", "src/forwarded.mts", "src/statements.mts", "src/aliases.mts", "src/kept.mts", "src/skipped.mts", "src/defaults.mts"]
     options:
       importSpecifier: "@example/db"
       executorNames: [query]

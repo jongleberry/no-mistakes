@@ -1,6 +1,6 @@
 //! Python plans for deleted files below a `tests/` folder.
 
-use super::super::python::{plan, selected};
+use super::super::{plan, selected};
 use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 

@@ -23,6 +23,10 @@ recognized diagnostics preserves those definite findings and applies
 ShellCheck manually and repair its execution before retrying; a failed run must
 not silently make the rule pass.
 
+A script without a `.sh` name counts by the interpreter its first line runs,
+so the same script is checked whether that line is `/bin/bash`,
+`/usr/bin/bash`, or `/usr/bin/env -S bash -eu`.
+
 ## Valid example
 
 A selected script with no ShellCheck findings:

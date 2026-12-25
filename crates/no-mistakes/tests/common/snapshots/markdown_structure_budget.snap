@@ -12,11 +12,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "doc.md",
+          "file": "baseline.json",
           "line": 1,
-          "message": "stale baseline entry: visual counts no longer match the baseline",
+          "message": "stale baseline entry for doc.md: the file now has 3 tables and 0 Mermaid blocks; reduce them and remove the entry, or correct its counts",
           "rule": "markdown-structure-budget",
-          "sourceLine": "| a |"
+          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -44,11 +45,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "doc.md",
+          "file": "baseline.json",
           "line": 1,
-          "message": "stale baseline entry: references a deleted or excluded Markdown file",
+          "message": "stale baseline entry for doc.md: the file is deleted or excluded; remove the entry",
           "rule": "markdown-structure-budget",
-          "sourceLine": "| a |"
+          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -64,11 +66,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "doc.md",
+          "file": "baseline.json",
           "line": 1,
-          "message": "stale baseline entry: is no longer a structure-budget violation",
+          "message": "stale baseline entry for doc.md: the file is within the structure budget; remove the entry",
           "rule": "markdown-structure-budget",
-          "sourceLine": "short"
+          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -104,11 +107,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "control.md",
+          "file": "baseline.json",
           "line": 1,
-          "message": "stale baseline entry: visual counts no longer match the baseline",
+          "message": "stale baseline entry for control.md: the file now has 3 tables and 0 Mermaid blocks; reduce them and remove the entry, or correct its counts",
           "rule": "markdown-structure-budget",
-          "sourceLine": "| a |"
+          "sourceLine": "{\"doc.md\":{\"tables\":2,\"mermaid\":0},\"control.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []
@@ -124,10 +128,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "../external-project/stale.md",
+          "file": "baseline.json",
           "line": 1,
-          "message": "stale baseline entry: references a deleted or excluded Markdown file",
-          "rule": "markdown-structure-budget"
+          "message": "stale baseline entry for ../external-project/stale.md: the file is deleted or excluded; remove the entry",
+          "rule": "markdown-structure-budget",
+          "sourceLine": "{\"stale.md\":{\"tables\":2,\"mermaid\":0}}",
+          "target": "stale-baseline"
         }
       ],
       "warnings": []

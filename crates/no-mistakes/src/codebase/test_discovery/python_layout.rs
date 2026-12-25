@@ -31,6 +31,7 @@ pub(crate) struct PythonLayout<'a> {
 #[derive(Default)]
 struct Configs<'a> {
     renamed: Vec<&'a Path>,
+    doctests: Vec<&'a Path>,
     use_fixtures: bool,
 }
 
@@ -46,8 +47,17 @@ impl<'a> PythonLayout<'a> {
     }
 
     /// Whether a file that no runner collects by its name can hold tests.
-    pub(crate) fn may_hold_tests(&self, path: &Path, module: &ModModule) -> bool {
-        may_define_tests(module, &|name| self.is_first_party(name)) || self.renames_tests(path)
+    pub(crate) fn may_hold_tests(&self, path: &Path, source: &str, module: &ModModule) -> bool {
+        may_define_tests(module, &|name| self.is_first_party(name))
+            || self.renames_tests(path)
+            || self.runs_doctests(path, source)
+    }
+
+    /// Whether a pytest configuration above `path` can run the examples in
+    /// `source`, as `addopts = --doctest-modules` does for every `.py` file.
+    pub(crate) fn runs_doctests(&self, path: &Path, source: &str) -> bool {
+        let below = |dir: &&Path| path.starts_with(dir);
+        source.contains(">>>") && self.configs().doctests.iter().any(below)
     }
 
     /// Whether an absolute import of `name` can find it in this repository.
@@ -89,16 +99,20 @@ impl<'a> PythonLayout<'a> {
                 }
                 let text = match self.sources.read_source_path(path) {
                     Ok(text) => text,
-                    // It can rename tests or give fixtures to all of them.
+                    // It can rename tests, run doctests or give fixtures to all.
                     Err(error) => {
                         self.sources.record_python_error(path, error.to_string());
                         configs.renamed.extend(path.parent());
+                        configs.doctests.extend(path.parent());
                         configs.use_fixtures = true;
                         continue;
                     }
                 };
                 if text.contains("python_functions") || text.contains("python_classes") {
                     configs.renamed.extend(path.parent());
+                }
+                if text.contains("doctest") {
+                    configs.doctests.extend(path.parent());
                 }
                 configs.use_fixtures |= text.contains("usefixtures");
             }

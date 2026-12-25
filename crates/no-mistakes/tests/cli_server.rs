@@ -396,3 +396,58 @@ fn server_routes_preserves_acyclic_paths_through_cyclic_shared_mounts() {
         "expected /z/a/leaf in {paths:?}"
     );
 }
+
+#[test]
+fn server_routes_follow_a_mount_imported_through_a_config_dir_alias() {
+    // `control` spells the same alias as an ordinary relative path.
+    for name in ["own", "shared", "control"] {
+        let root = server_fixture("config-dir-alias").join(name);
+        let root = root.to_str().unwrap();
+        let output = run(&["server", "--root", root, "--json", "routes"]);
+
+        assert!(output.status.success(), "{name}");
+        let routes: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(routes[0]["route"], "/api/admin/*", "{name}: {routes}");
+
+        // The producer imports its queue through the same alias.
+        let output = run(&["queues", "check", "--root", root, "--json"]);
+        assert_eq!(output.status.code(), Some(1), "{name}");
+    }
+}
+
+#[test]
+fn server_routes_follow_a_mount_imported_through_a_package_alias() {
+    // An installed package, and one that links to a folder of the repository.
+    // A package whose config does not parse only loses the alias.
+    for (name, route) in [
+        ("installed", "/api/admin/*"),
+        ("linked", "/api/admin/*"),
+        ("invalid", "/admin/*"),
+    ] {
+        let root = server_fixture("package-alias").join(name);
+        let root = root.to_str().unwrap();
+        let output = run(&["server", "--root", root, "--json", "routes"]);
+
+        assert!(output.status.success(), "{name}");
+        let routes: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(routes[0]["route"], route, "{name}: {routes}");
+
+        let output = run(&[
+            "dependencies",
+            "src/backend/api/users.ts",
+            "--root",
+            root,
+            "--tsconfig",
+            "tsconfig.json",
+            "--format",
+            "paths",
+        ]);
+        assert!(output.status.success(), "{name}");
+        assert_eq!(
+            stdout(&output).contains("admin-router.ts"),
+            name != "invalid",
+            "{name}: {}",
+            stdout(&output)
+        );
+    }
+}

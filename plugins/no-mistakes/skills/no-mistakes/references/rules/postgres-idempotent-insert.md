@@ -170,7 +170,9 @@ reads only constants and `EXCLUDED` columns through arithmetic, `||`, casts and
 built-in functions that give the same result under the same session settings. A
 value that reads the target row, such as
 `visits = users.visits + 1`, changes again on each replay, and a function the
-rule does not know may do so too, so both are findings.
+rule does not know may do so too, so both are findings. Date arithmetic counts as
+arithmetic: `due = EXCLUDED.due + 7` and `at = EXCLUDED.at + '1 day'` are
+accepted, but a value with an `interval '1 day'` literal is a finding.
 
 A `SET` target that writes part of a column (a subscript, a slice, or a field of
 a composite) must also choose the same part on every replay. A subscript or
@@ -335,22 +337,26 @@ For `a non-convergent expression` findings, build the value from constants and
 `EXCLUDED` columns only. These forms are accepted, alone or nested, and inside
 `COALESCE`, `GREATEST` and `LEAST`:
 
-- `+ - * / %`, `||`, and a leading `-`, `+` or `NOT`;
+- `+ - * / %`, `||`, and a leading `-`, `+` or `NOT`, also on dates and times, as in
+  `EXCLUDED.due + 7` and `EXCLUDED.at + '1 day'`;
 - casts to `boolean`, integer, `numeric`, floating-point, `text`, `varchar`,
   `uuid`, `json` and `jsonb` types, and to `date`, `time` and `timestamp` types
   unless a literal inside names `now`, `today`, `tomorrow` or `yesterday`;
 - an element or slice of a proposed array, such as `EXCLUDED.tags[1:2]`, whose
   positions do not read the target row;
 - `NULLIF`, `TRIM`, `SUBSTRING`, and `abs`, `btrim`, `ceil`, `ceiling`,
-  `char_length`, `concat`, `concat_ws`, `date_trunc`, `floor`, `initcap`, `left`,
-  `length`, `lower`, `lpad`, `ltrim`, `md5`, `regexp_replace`, `replace`,
-  `reverse`, `right`, `round`, `rpad`, `rtrim`, `split_part`, `substr`,
-  `to_char`, `translate`, `trunc` and `upper`, written without a schema or
-  quotes.
+  `char_length`, `character_length`, `concat`, `concat_ws`, `date_part`,
+  `date_trunc`, `decode`, `encode`, `floor`, `initcap`, `json_extract_path`,
+  `json_extract_path_text`, `jsonb_extract_path`, `jsonb_extract_path_text`,
+  `left`, `length`, `lower`, `lpad`, `ltrim`, `md5`, `octet_length`,
+  `regexp_replace`, `replace`, `reverse`, `right`, `round`, `rpad`, `rtrim`,
+  `sha256`, `split_part`, `substr`, `to_char`, `translate`, `trunc` and `upper`,
+  written without a schema or quotes.
 
-Everything else is reported, including `CASE`, `interval` arithmetic, casts to
-project types, and bind parameters. Compute such a value in `VALUES` and assign
-`EXCLUDED.col`. A conflict column still accepts only `EXCLUDED.col` or itself.
+Everything else is reported, including `CASE`, `interval '...'` literals, casts to
+project types, and bind parameters. Write `EXCLUDED.at + '1 day'` for a fixed
+interval, or compute the value in `VALUES` and assign `EXCLUDED.col`. A conflict
+column still accepts only `EXCLUDED.col` or itself.
 
 For `col subscript ...` findings, address the element with a constant, an
 `EXCLUDED` value (`SET col[EXCLUDED.position] = EXCLUDED.value`) or an arbiter
@@ -426,7 +432,7 @@ not a PostgreSQL validity verdict.
 Following recall over precision, inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
 
 - Inputs this rule cannot prove: executed `INSERT` calls with no complete recovered alternative or over the cap, and unparseable SQL. They follow `options.unanalyzable`:
-  - `report` (default): fails as a finding, e.g. `executed INSERT SQL is not statically recoverable`.
+  - `report` (default): fails as a finding, e.g. `executed INSERT SQL is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore`.
   - `advise`: a non-failing advisory `{file}:{line}: postgres-idempotent-insert has unresolved SQL for {checks}: {reasons}` (for example `unresolved-sql-fragment`, `opaque-sql-tail`, or `sql-variants-truncated`), not a copy of the report sentence.
   - `ignore`: omitted.
 

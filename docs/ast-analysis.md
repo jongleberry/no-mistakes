@@ -45,12 +45,15 @@ Supported import edges:
 Resolution support:
 
 - Relative imports with extension fallback.
-- `compilerOptions.paths`, including `tsconfig.extends` chains. Path
+- `compilerOptions.paths`, including `tsconfig.extends` chains, through
+  installed npm packages too. Path
   replacements are resolved relative to `baseUrl` when it is present, matching
   TypeScript behavior; otherwise they are resolved relative to the tsconfig that
   defines `paths`. Exact keys win over wildcard keys. Among matching wildcard
   keys, the longest prefix before `*` wins, with declaration order breaking
   ties. Only that key's replacement list is tried, in order.
+- `${configDir}` is the folder of the config that is loaded as a project, also
+  when a base config in `extends` holds the value, as in TypeScript.
 - `compilerOptions.baseUrl` without `paths` also resolves bare specifiers
   relative to that directory, including extension and index-file candidates.
   Prefer `paths` for aliases shared across workspace packages. A missing

@@ -47,7 +47,7 @@ redirects through `require()` or recognized `createRequire()`. Bare or
 expression-level `require()` calls, nested/block-scoped `require()` calls,
 dynamic `require(expr)`, non-redirect dynamic imports
 (`await import('./util')`), and non-redirect side-effect-only imports
-(`import './setup'`) are not counted.
+(`import './setup'`) are not counted, and neither is `import.meta.glob`.
 Recognized workspace package imports are resolved through visible package entry
 points. For ordinary imports, a configured tsconfig `paths` alias or `baseUrl`
 resolution takes precedence and can resolve a subpath even when the package's
@@ -64,7 +64,8 @@ Node API: `importers(options)`.
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, or `incomplete-cjs-exports`), and a `message`. The
+`computed-created-require`, `computed-import`, `unresolved-glob`, or
+`incomplete-cjs-exports`), and a `message`. The
 list covers the prepared
 TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.

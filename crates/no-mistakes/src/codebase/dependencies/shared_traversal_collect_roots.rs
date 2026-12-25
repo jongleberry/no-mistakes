@@ -36,7 +36,8 @@ pub fn explicit_existing_entry_files(
 /// Report the tsconfig problems behind the files this traversal read, whether
 /// it built its graph or reused one. A dependency walk reads the files it
 /// reached. A dependents walk depends on every importer: one that lost its
-/// aliases is missing, not reached. An import-only dependency walk resolves its
+/// aliases is missing, not reached. It leaves out only the files that prove
+/// that they have no alias to lose. An import-only dependency walk resolves its
 /// files itself and never reads the rest of the graph.
 fn record_tsconfig_problems(
     shared: &SharedTraversalContext,
@@ -47,9 +48,9 @@ fn record_tsconfig_problems(
 ) {
     let catalog = &shared.tsconfig_catalog;
     let foreign = foreign_runner_configs(shared, args, entrypoints);
-    let graph_ambiguities = || {
-        let graph = shared.graph_ambiguities().iter();
-        graph
+    let without_foreign = |ambiguities: &[crate::codebase::ts_resolver::TsConfigDiagnostic]| {
+        ambiguities
+            .iter()
             .filter(|diagnostic| ordinary_diagnostic_visible(&shared.root, diagnostic, &foreign))
             .cloned()
             .collect::<Vec<_>>()
@@ -63,16 +64,25 @@ fn record_tsconfig_problems(
             catalog.record_held_configs(read.clone());
             let import_only =
                 !args.include_symbols && relationships_are_import_only(&args.relationships);
-            let graph = if import_only { Vec::new() } else { graph_ambiguities() };
-            catalog.scope_ambiguities(&graph, &catalog.ambiguities(read));
+            let read = catalog.ambiguities(read);
+            let graph = if import_only { &read } else { shared.graph_ambiguities() };
+            catalog.scope_ambiguities(&without_foreign(graph), &read);
         }
         Direction::Dependents => {
             let importers = shared.graph_files.indexable().iter();
-            catalog.record_held_configs(
+            let split = config_use::split_by_config_use(
                 importers.filter(|file| !foreign.contains(*file)).map(PathBuf::as_path),
+                shared.facts.as_ref().map(|facts| facts as &dyn graph::TsFactLookup),
+                graph::GraphBuildPlan::from_allowed(
+                    relationship_filter(&args.relationships).as_ref(),
+                )
+                .ts_fact_plan(),
             );
-            let graph = graph_ambiguities();
-            catalog.scope_ambiguities(&graph, &graph);
+            catalog.record_held_configs(split.dependent.iter().copied());
+            let graph = without_foreign(shared.graph_ambiguities());
+            let mut read = graph.clone();
+            catalog.drop_scanned_ambiguities(&mut read, split.independent);
+            catalog.scope_ambiguities(&graph, &read);
         }
     }
 }

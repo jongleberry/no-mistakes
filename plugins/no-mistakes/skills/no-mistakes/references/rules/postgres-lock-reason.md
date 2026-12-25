@@ -23,7 +23,22 @@ wrapped, or directly above the line that appends the lock. One reason above a
 statement covers every lock in it, such as two queries in one `Promise.all`; to
 give each lock its own reason, put it beside that lock or split the statement.
 A reason above an `if`, a function, or a statement with a callback body does not
-cover the locks inside those blocks; put it above the statement inside.
+cover the locks inside those blocks; put it above the statement inside. A reason
+above a statement does not cover an arrow inside a larger value, such as an
+object property; put it inside the arrow, on the line above the lock call.
+
+When the lock is held in a constant, as in `statement.append(LOCK)`, put the
+reason above the constant, above the executor call, or above the statement that
+appends it. The last place is read only when that statement is next to the query
+or in a local function, and is not read in these cases:
+
+- `LOCK` is a tagged fragment such as ``sql` FOR UPDATE` `` declared outside the
+  function. A string constant is read.
+- The appended SQL starts in a builder from another file and is stored in a name
+  before the call.
+
+SQL that the rule cannot resolve, such as an appended constant from another
+file, stays `unanalyzable` wherever the comment is.
 
 Give each sibling arrow its own reason beside the lock call, even when the
 arrows share a line. A trailing reason after a standalone arrow declaration
@@ -252,6 +267,11 @@ An `executor SQL could not be resolved` advisory stays at the call when:
 - the helper returns the transaction, alone or inside an object;
 - the call, or a call in the helper, passes a library function an argument that
   can be SQL.
+
+The same advisory is reported in the function that opens a transaction for the
+uses that `postgres-lock-inventory` counts as gaps there, such as
+`new Repo(tx)`, `tx.execute(sql)` or passing `tx.client` to a call that cannot be
+followed.
 
 An argument can be SQL unless its shape shows that it is not. These cannot be: a
 number, a boolean, `null`, `undefined`, a regular expression, a comparison or

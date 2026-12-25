@@ -17,6 +17,8 @@ the tests that use it and is never planned as a test itself.
 - `tests/forms/`: one file per statement form that can define a test.
 - `custom/fixture`: pytest is configured with its own test names, so no file is
   proven to hold no tests. `toml/fixture` has the same in a `pytest.toml`.
+- `doctest/fixture`: `shop` runs doctests, so its helper and `conftest.py` with
+  examples are tests and `rows.py` is not. `billing` has examples that do not run.
 - `deleted/fixture`: `diffs/` deletes one file each. `shop/tests/test_cart.py` still
   imports the deleted `factories.py`. `billing` is another package and `tools` is not
   listed. `scoped.yml` leaves out `cases.py`, which exists and holds a test.

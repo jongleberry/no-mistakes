@@ -119,7 +119,13 @@ pub(crate) fn collect_app_selectors(
         .cloned()
         .collect();
     app_selectors.sort();
-    app_selectors.dedup();
+    app_selectors.dedup_by(|next, kept| {
+        let same = next == kept;
+        if same {
+            kept.certainty = kept.certainty.min(next.certainty);
+        }
+        same
+    });
     Ok(AppSelectorSetup {
         app_selectors,
         app_selector_occurrences,
@@ -135,8 +141,8 @@ pub(crate) fn validate_prepared_selector_source_errors(
     let Some(facts) = facts else {
         return Ok(());
     };
-    let include = crate::playwright::fsutil::build_globset(&settings.selector_include)?;
-    let exclude = crate::playwright::fsutil::build_globset(&settings.selector_exclude)?;
+    let include = crate::playwright::fsutil::build_config_globset(&settings.selector_include)?;
+    let exclude = crate::playwright::fsutil::build_config_globset(&settings.selector_exclude)?;
     let source_files =
         crate::playwright::analysis::app_collect::collect_selector_source_files_from_visible(
             root,

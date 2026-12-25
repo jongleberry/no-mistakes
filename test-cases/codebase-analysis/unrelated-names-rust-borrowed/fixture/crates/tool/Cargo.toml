@@ -1,0 +1,11 @@
+[package]
+name = "tool"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+app = { path = "../app" }
+
+[[test]]
+name = "from_tool"
+path = "../kit/tests/from_tool.rs"

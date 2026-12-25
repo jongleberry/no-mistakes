@@ -1,3 +1,4 @@
+use no_mistakes_ts_facts::unread::IncompleteFile;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -17,11 +18,20 @@ pub struct ComponentFacts {
     pub uses_suspense: bool,
     pub fetches: Vec<FetchCall>,
     pub dependencies: Vec<String>,
+    /// Empty in the collected facts, as are `dependencies`, until the request
+    /// resolves `rendered` and `import_specifiers`.
     pub children: Vec<ComponentRef>,
-    /// Rendered children whose import needs a tsconfig alias or a workspace
-    /// package to resolve. `file` holds the import specifier.
     #[serde(skip)]
-    pub(crate) unresolved_children: Vec<ComponentRef>,
+    pub(crate) rendered: Vec<RenderedChild>,
+    /// Children that only the trait report follows; not in `rendered`.
+    #[serde(skip)]
+    pub(crate) followed: Vec<RenderedChild>,
+    /// The file's components that it does not export, shared by its components.
+    #[serde(skip)]
+    pub(crate) locals: Arc<Vec<ComponentFacts>>,
+    /// The specifiers of the file's used runtime imports.
+    #[serde(skip)]
+    pub(crate) import_specifiers: Arc<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inherited_from_children: Option<AggregatedFacts>,
 }
@@ -36,6 +46,20 @@ pub struct AggregatedFacts {
     pub uses_context_provider: bool,
     pub uses_suspense: bool,
     pub has_fetch: bool,
+    /// Files below this component that could not be read or parsed. A trait that
+    /// is `false` here can still come from one of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub incomplete_files: Vec<IncompleteFile>,
+}
+
+/// The component `name` among `components`, all of one file: an exported one,
+/// or else one that the file does not export.
+pub(crate) fn find_component<'a>(
+    components: &'a [ComponentFacts],
+    name: &str,
+) -> Option<&'a ComponentFacts> {
+    let hidden = components.first().into_iter().flat_map(|c| c.locals.iter());
+    components.iter().chain(hidden).find(|c| c.name == name)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -55,6 +79,14 @@ pub struct FetchCall {
 pub struct ComponentRef {
     pub name: String,
     pub file: String,
+}
+
+/// A component an element renders, as its file writes it.
+#[derive(Debug, Clone)]
+pub(crate) struct RenderedChild {
+    pub(crate) name: String,
+    /// The import it comes from; `None` for a component of the same file.
+    pub(crate) specifier: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -77,6 +109,7 @@ impl std::fmt::Display for Environment {
     }
 }
 
+#[derive(Clone)]
 pub(crate) struct FileAnalysis {
     pub(crate) components: Arc<Vec<ComponentFacts>>,
 }

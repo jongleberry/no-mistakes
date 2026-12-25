@@ -32,6 +32,31 @@ impl HelperResolver {
         self.helpers.resolve(project, file_id, site).copied()
     }
 
+    /// Whether `site` is a configured helper running the callback it was given.
+    pub(super) fn runs_own_callback(
+        &self,
+        project: &ProjectProjection,
+        file: FileId,
+        site: &CallSite,
+    ) -> bool {
+        let (Some(caller_id), ArgExpr::Local { scope, name }) = (site.caller_id, &site.callee_expr)
+        else {
+            return false;
+        };
+        let key = CallableKey {
+            file,
+            callable_id: caller_id,
+        };
+        self.helpers.definition_value(key).is_some_and(|slots| {
+            project.file(file).parameters.iter().any(|param| {
+                param.owner == caller_id
+                    && param.index == slots.callback_argument
+                    && param.scope == *scope
+                    && param.name == *name
+            })
+        })
+    }
+
     pub(super) fn resolve_factory(
         &self,
         project: &ProjectProjection,

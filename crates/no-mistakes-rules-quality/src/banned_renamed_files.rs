@@ -18,7 +18,8 @@ pub(crate) struct BannedBasename {
     pub(crate) scope: Option<String>,
     pub(crate) message: String,
     /// Match `<name>` followed by one or more extension segments (e.g.
-    /// `webpack.config.prod.js`), with the final extension still in `extensions`.
+    /// `webpack.config.prod.js`), with the final extension in `extensions`.
+    /// Without any list, any final extension matches, and so does `<name>`.
     pub(crate) match_compound_extensions: bool,
     /// Regex matched against the file basename. Authoritative when set: the
     /// `extensions` filter is not applied to entries with a `pattern`.
@@ -30,7 +31,7 @@ pub(crate) struct BannedBasename {
 pub struct Options {
     pub(crate) scope: Option<String>,
     pub(crate) banned_basenames: Vec<BannedBasename>,
-    pub(crate) extensions: Vec<String>,
+    pub(crate) extensions: Option<Vec<String>>,
 }
 
 pub fn scan(root: &Path, opts: &Options, files: &[PathBuf]) -> Result<Vec<RuleFinding>> {
@@ -55,7 +56,7 @@ fn check_file(
         return Vec::new();
     };
 
-    compiled
+    let mut findings = compiled
         .iter()
         .filter(|banned| {
             banned
@@ -72,7 +73,11 @@ fn check_file(
             matches(
                 file_name,
                 banned,
-                banned.def.extensions.as_deref().unwrap_or(&opts.extensions),
+                banned
+                    .def
+                    .extensions
+                    .as_deref()
+                    .or(opts.extensions.as_deref()),
             )
         })
         .map(|banned| RuleFinding {
@@ -83,9 +88,15 @@ fn check_file(
             line: 1,
             message: banned.def.message.clone(),
             import: None,
-            target: None,
+            // An entry with a `pattern` can leave its name out.
+            target: Some(match banned.def.name.as_str() {
+                "" => banned.def.pattern.clone().unwrap_or_default(),
+                name => name.to_string(),
+            }),
         })
-        .collect()
+        .collect();
+    no_mistakes_rule_kernel::finding::join_targets(&mut findings);
+    findings
 }
 
 fn normalize_scope(scope: &str) -> &str {

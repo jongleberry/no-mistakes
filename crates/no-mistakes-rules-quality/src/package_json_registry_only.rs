@@ -1,4 +1,6 @@
-use no_mistakes_rule_kernel::{finding::RuleFinding, paths::relative_slash_path};
+use no_mistakes_rule_kernel::{
+    finding::RuleFinding, paths::relative_slash_path, validate_options::ConfigPath,
+};
 use std::{collections::BTreeSet, path::Path};
 
 pub const RULE_ID: &str = "package-json-registry-only";
@@ -44,38 +46,50 @@ pub fn check_package_json_value(
     path: &Path,
     root: &Path,
     json: &serde_json::Value,
+    key_line: &dyn Fn(&ConfigPath) -> Option<usize>,
 ) -> Vec<RuleFinding> {
     let file = relative_slash_path(root, path);
     let mut findings = Vec::new();
+    let manifest = (file.as_str(), key_line);
+    let top = ConfigPath::default();
     for field in DEP_FIELDS {
         if let Some(deps) = json.get(field).and_then(|v| v.as_object()) {
-            check_dep_map(&file, deps, &mut findings);
+            check_dep_map(manifest, &top.clone().key(*field), deps, &mut findings);
         }
     }
-    check_catalog_maps(&file, json, &mut findings);
+    check_catalog_maps(manifest, &top, json, &mut findings);
     if let Some(workspaces) = json.get("workspaces") {
-        check_catalog_maps(&file, workspaces, &mut findings);
+        check_catalog_maps(manifest, &top.key("workspaces"), workspaces, &mut findings);
     }
     findings
 }
 
-fn check_catalog_maps(file: &str, container: &serde_json::Value, findings: &mut Vec<RuleFinding>) {
+type Manifest<'a> = (&'a str, &'a dyn Fn(&ConfigPath) -> Option<usize>);
+
+fn check_catalog_maps(
+    manifest: Manifest<'_>,
+    at: &ConfigPath,
+    container: &serde_json::Value,
+    findings: &mut Vec<RuleFinding>,
+) {
     if let Some(catalog) = container.get("catalog").and_then(|v| v.as_object()) {
-        check_dep_map(file, catalog, findings);
+        check_dep_map(manifest, &at.clone().key("catalog"), catalog, findings);
     }
     if let Some(catalogs) = container.get("catalogs").and_then(|v| v.as_object()) {
         let mut sorted: Vec<_> = catalogs.iter().collect();
         sorted.sort_by_key(|(k, _)| k.as_str());
-        for (_, group) in sorted {
+        for (name, group) in sorted {
             if let Some(deps) = group.as_object() {
-                check_dep_map(file, deps, findings);
+                let group = at.clone().key("catalogs").key(name);
+                check_dep_map(manifest, &group, deps, findings);
             }
         }
     }
 }
 
 fn check_dep_map(
-    file: &str,
+    (file, key_line): Manifest<'_>,
+    at: &ConfigPath,
     deps: &serde_json::Map<String, serde_json::Value>,
     findings: &mut Vec<RuleFinding>,
 ) {
@@ -89,13 +103,13 @@ fn check_dep_map(
                 uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: file.to_string(),
-                line: 1,
+                line: key_line(&at.clone().key(dep)).unwrap_or(1),
                 message: format!(
                     "{file}: \"{dep}\": \"{spec}\" is not allowed \
                     (only npm registry / workspace: / catalog: / npm: aliases permitted)"
                 ),
                 import: None,
-                target: None,
+                target: Some(dep.clone()),
             });
         }
     }
@@ -138,7 +152,7 @@ pub fn check_resolutions(
                         resolution ({blocked_key}) \u{2014} only npm registry packages are permitted"
                     ),
                     import: None,
-                    target: None, uncovered_lines: Vec::new()
+                    target: Some(pkg_name.to_string()), uncovered_lines: Vec::new()
                 });
                 break;
             }
@@ -173,7 +187,7 @@ pub fn check_non_registry_entries(
                 resolution ({reason}) \u{2014} only npm registry packages are permitted"
             ),
             import: None,
-            target: None,
+            target: Some(pkg_name),
             uncovered_lines: Vec::new(),
         });
     }

@@ -1,9 +1,45 @@
 use super::*;
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
+use crate::codebase::import_lookup::ImportSources;
 use crate::react_traits::analyze::file::FileAnalysis;
 use crate::react_traits::report::types::{ComponentRef, Environment, FetchCall};
 
 mod suppression;
+
+fn analyze(
+    root: &Path,
+    file_config: &FileConfig,
+    targets: &[String],
+    shared: &CheckFactMap,
+) -> Result<Vec<ComponentFacts>> {
+    analyze_reported(root, file_config, targets, shared).map(|reported| reported.items)
+}
+
+fn analyze_reported(
+    root: &Path,
+    file_config: &FileConfig,
+    targets: &[String],
+    shared: &CheckFactMap,
+) -> Result<Reported<ComponentFacts>> {
+    let session = AnalysisSession::disabled();
+    let imports = ImportSources::from_visible(root, &shared.files, &session, None)?;
+    let resolution = imports.inputs(&session);
+    run_analyze_inner_with_facts(root, file_config, targets, shared, &resolution)
+}
+
+fn with_session(
+    root: &Path,
+    file_config: &FileConfig,
+    targets: &[String],
+    shared: &CheckFactMap,
+    partial: Option<&AnalysisSession>,
+) -> Result<Vec<PreparedComponentFacts>> {
+    let session = AnalysisSession::disabled();
+    let imports = ImportSources::from_visible(root, &shared.files, &session, None)?;
+    let resolution = imports.inputs(&session);
+    run_with_session(root, file_config, targets, shared, partial, &resolution)
+}
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -27,7 +63,10 @@ fn component(name: &str, file: &str) -> ComponentFacts {
         dependencies: Vec::new(),
         children: Vec::new(),
         returns_only_null: false,
-        unresolved_children: Vec::new(),
+        rendered: Vec::new(),
+        followed: Default::default(),
+        locals: Default::default(),
+        import_specifiers: Default::default(),
         inherited_from_children: None,
     }
 }
@@ -86,7 +125,7 @@ fn run_analyze_inner_with_facts_uses_root_matches_and_cached_children() {
         assert_no_fetch: None,
     };
 
-    let results = run_analyze_inner_with_facts(
+    let results = analyze(
         &root,
         &file_config,
         &["app/components/Parent.tsx".to_string()],
@@ -122,7 +161,7 @@ fn run_analyze_inner_with_facts_uses_default_targets_and_exact_child_paths() {
         assert_no_fetch: None,
     };
 
-    let results = run_analyze_inner_with_facts(&root, &file_config, &[], &shared).unwrap();
+    let results = analyze(&root, &file_config, &[], &shared).unwrap();
 
     let parent = results
         .iter()
@@ -144,7 +183,7 @@ fn run_analyze_inner_with_facts_uses_default_targets_and_exact_child_paths() {
         (root.join("app/components/Parent.tsx"), vec![parent_dot]),
         (root.join("app/components/Child.tsx"), vec![child_dot]),
     ]);
-    let session_results = run_with_session(&root, &file_config, &[], &shared_dot, None).unwrap();
+    let session_results = with_session(&root, &file_config, &[], &shared_dot, None).unwrap();
     let session_parent = session_results
         .iter()
         .find(|item| item.facts.name == "Parent")
@@ -166,7 +205,7 @@ fn run_analyze_inner_with_facts_covers_fallback_missing_cache_and_errors() {
     let mut shared = facts(Vec::new());
     shared.files.push(root.join("app/components/Child.tsx"));
 
-    let missing_cache = run_analyze_inner_with_facts(
+    let missing_cache = analyze(
         &root,
         &file_config,
         &["app/components/Child.tsx".to_string()],
@@ -175,7 +214,7 @@ fn run_analyze_inner_with_facts_covers_fallback_missing_cache_and_errors() {
     .unwrap();
     assert!(missing_cache.is_empty());
 
-    let fallback = run_analyze_inner_with_facts(
+    let fallback = analyze(
         &root,
         &file_config,
         &["components/Parent.tsx".to_string()],
@@ -184,7 +223,7 @@ fn run_analyze_inner_with_facts_covers_fallback_missing_cache_and_errors() {
     .unwrap();
     assert!(fallback.is_empty());
 
-    let missing_frontend = run_analyze_inner_with_facts(
+    let missing_frontend = analyze(
         &root.join("missing"),
         &file_config,
         &["components/Parent.tsx".to_string()],
@@ -203,12 +242,14 @@ fn run_analyze_inner_with_facts_covers_fallback_missing_cache_and_errors() {
         }
         .into(),
     );
-    let parse_error = run_analyze_inner_with_facts(
+    let unread = analyze_reported(
         &root,
         &file_config,
         &["app/components/Child.tsx".to_string()],
         &bad_facts,
     )
-    .unwrap_err();
-    assert!(parse_error.to_string().contains("syntax error"));
+    .unwrap();
+    assert!(unread.items.is_empty());
+    assert_eq!(unread.unjudged_files, ["app/components/Child.tsx"]);
+    assert_eq!(unread.incomplete_files[0].message, "syntax error");
 }

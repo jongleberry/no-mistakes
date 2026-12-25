@@ -10,18 +10,31 @@ pub(super) struct Names {
     assigned: BTreeMap<String, String>,
 }
 
-pub(super) fn render(token: &Token, call: bool, settings: &Settings, names: &mut Names) -> String {
+pub(super) fn render(
+    token: &Token,
+    call: bool,
+    name: bool,
+    settings: &Settings,
+    names: &mut Names,
+) -> String {
     match token {
         Token::Number(_, _) => "0".to_string(),
-        Token::Word(word) => render_word(word, call, settings, names),
+        Token::Word(word) => render_word(word, call, name, settings, names),
         Token::DoubleQuotedString(value) => render_name(value, call, true, settings, names),
         other if token_class::is_string(other) => "'?'".to_string(),
         other => other.to_string(),
     }
 }
 
-fn render_word(word: &Word, call: bool, settings: &Settings, names: &mut Names) -> String {
-    if word.quote_style.is_none() && word.keyword != Keyword::NoKeyword && !call {
+fn render_word(
+    word: &Word,
+    call: bool,
+    name: bool,
+    settings: &Settings,
+    names: &mut Names,
+) -> String {
+    let keyword = word.quote_style.is_none() && word.keyword != Keyword::NoKeyword;
+    if keyword && !call && !name {
         return word.value.to_ascii_uppercase();
     }
     render_name(

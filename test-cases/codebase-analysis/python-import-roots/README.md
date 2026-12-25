@@ -18,4 +18,6 @@ test or module that must stay out of the plan.
 - `partial`: the same, with a listed service that has the same module names.
 - `relative`: a listed folder without `__init__.py`. A test imports its top-level
   `config.py` by its bare name, and another module has a relative import.
+- `spellings`: the same folder, imported as `config` by one test and as
+  `backend.config` by another. `import logging` is the standard library.
 - `shared-namespace`: two packages that each hold a part of the `acme` namespace.

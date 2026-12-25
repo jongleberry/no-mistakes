@@ -1,60 +1,68 @@
 use super::{push, FileKind, Issue};
 use crate::pnpm_release_age_policy::{Options, TemporaryGroup};
-use std::collections::HashSet;
+use no_mistakes_rule_kernel::config_entries::Entry;
+use std::collections::{HashMap, HashSet};
 
-pub(super) fn temporary_selectors(opts: &Options, issues: &mut Vec<Issue>) -> HashSet<String> {
-    let mut temporary = HashSet::new();
+pub(super) fn temporary_selectors(
+    opts: &Options,
+    issues: &mut Vec<Issue>,
+) -> HashMap<String, FileKind> {
+    let mut temporary = HashMap::new();
     let mut seen = HashSet::new();
-    for selector in &opts.temporary_selectors {
-        record_selector(&mut seen, issues, selector);
-        temporary.insert(selector.to_string());
+    for (index, selector) in opts.temporary_selectors.iter().enumerate() {
+        let at = FileKind::Config("temporarySelectors", index.into());
+        record_selector(&mut seen, issues, at, selector);
+        temporary.entry(selector.to_string()).or_insert(at);
     }
-    for group in &opts.temporary_groups {
-        let valid = valid_group(group, issues);
-        for selector in &group.selectors {
-            record_selector(&mut seen, issues, selector);
+    for (index, group) in opts.temporary_groups.iter().enumerate() {
+        let valid = valid_group(group, index, issues);
+        for (item, selector) in group.selectors.iter().enumerate() {
+            let at = group_selector(index, item);
+            record_selector(&mut seen, issues, at, selector);
             if valid {
-                temporary.insert(selector.to_string());
+                temporary.entry(selector.to_string()).or_insert(at);
             }
         }
     }
     temporary
 }
 
-fn valid_group(group: &TemporaryGroup, issues: &mut Vec<Issue>) -> bool {
+/// One selector of a group: the other selectors of the group can still be needed.
+fn group_selector(index: usize, item: usize) -> FileKind {
+    let list = "selectors";
+    FileKind::Config("temporaryGroups", Entry::Nested { index, list, item })
+}
+
+fn valid_group(group: &TemporaryGroup, index: usize, issues: &mut Vec<Issue>) -> bool {
+    let at = FileKind::Config("temporaryGroups", index.into());
     let mut valid = true;
     if group.selectors.is_empty() {
         push(
             issues,
-            FileKind::Workspace,
+            at,
             "temporaryGroups",
             "selectors must contain at least one exact package@version selector",
         );
         valid = false;
     }
     if group.reason.trim().is_empty() {
-        push(
-            issues,
-            FileKind::Workspace,
-            "temporaryGroups",
-            "reason must be non-empty",
-        );
+        push(issues, at, "temporaryGroups", "reason must be non-empty");
         valid = false;
     }
     if !is_canonical_timestamp(&group.eligible_for_removal_at) {
         push(
             issues,
-            FileKind::Workspace,
+            at,
             "temporaryGroups",
             "eligibleForRemovalAt must be canonical YYYY-MM-DDTHH:mm:ssZ",
         );
         valid = false;
     }
-    for selector in &group.selectors {
+    for (item, selector) in group.selectors.iter().enumerate() {
         if !is_exact_selector(selector) {
             push(
                 issues,
-                FileKind::Workspace,
+                group_selector(index, item),
                 selector,
                 "must be an exact package@version selector",
             );
@@ -64,11 +72,16 @@ fn valid_group(group: &TemporaryGroup, issues: &mut Vec<Issue>) -> bool {
     valid
 }
 
-fn record_selector(seen: &mut HashSet<String>, issues: &mut Vec<Issue>, selector: &str) {
+fn record_selector(
+    seen: &mut HashSet<String>,
+    issues: &mut Vec<Issue>,
+    at: FileKind,
+    selector: &str,
+) {
     if !seen.insert(selector.to_string()) {
         push(
             issues,
-            FileKind::Workspace,
+            at,
             selector,
             "duplicates another temporary selector",
         );

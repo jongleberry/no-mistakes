@@ -33,7 +33,7 @@ pub fn escaping_scope_findings(opts: &Options, config_file: &str) -> Vec<RuleFin
                 line: 1,
                 message: format!("{display}: configured root escapes the repository"),
                 import: None,
-                target: None,
+                target: Some(display.to_string()),
             }
         })
         .collect()
@@ -70,24 +70,37 @@ pub fn check_file(
         if !scope_path.contains(&rel) {
             continue;
         }
-        if scope
-            .banned_extensions
-            .iter()
-            .any(|banned| banned.as_str() == ext)
-        {
+        if let Some(ext) = banned_extension(rel_str, ext, &scope.banned_extensions) {
             return vec![RuleFinding {
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: rel_str.to_string(),
                 line: 1,
-                message: format!("{rel_str}: file uses {ext} extension — align with scope policy"),
+                message: format!(
+                    "{rel_str}: file uses the {ext} extension, which scope `{}` bans; use an extension other than {}, or add the file to `allowlist`",
+                    scope.path,
+                    scope.banned_extensions.join(", ")
+                ),
                 import: None,
-                target: None,
+                target: Some(ext.to_string()),
             }];
         }
     }
     Vec::new()
+}
+
+/// The banned entry the file has: its last extension, or else a compound entry
+/// such as `.test.js` that its file name ends with.
+fn banned_extension<'a>(rel: &'a str, ext: &'a str, banned: &'a [String]) -> Option<&'a str> {
+    if banned.iter().any(|entry| entry == ext) {
+        return Some(ext);
+    }
+    let name = rel.rsplit('/').next().unwrap_or(rel);
+    banned
+        .iter()
+        .map(String::as_str)
+        .find(|entry| entry.starts_with('.') && entry[1..].contains('.') && name.ends_with(entry))
 }
 
 fn parsed_scope_path(path: &str) -> Option<RepoPath> {

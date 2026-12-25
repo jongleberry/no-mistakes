@@ -33,9 +33,10 @@ pub fn split_python_support(
 
 /// The files of `tests` that are proven to hold no tests.
 ///
-/// pytest loads `conftest.py` as a plugin. Runners collect the usual test file
-/// names whatever they contain. Any other file stays a test unless it parses, no
-/// pytest configuration above it renames tests, and no statement can define one.
+/// pytest loads `conftest.py` as a plugin, and collects only its doctests. Runners
+/// collect the usual test file names whatever they contain. Any other file stays a
+/// test unless it parses, no pytest configuration above it renames tests or runs
+/// its doctests, and no statement can define a test.
 fn python_support_files(
     root: &Path,
     sources: &SourceStore,
@@ -44,18 +45,18 @@ fn python_support_files(
     let layout = PythonLayout::new(root, sources);
     let is_support = |path: &Path| {
         let name = path.file_name().and_then(OsStr::to_str).unwrap_or_default();
-        name == "conftest.py"
-            || !is_python_test_name(name)
-                && match sources.read_path(path) {
-                    Ok(source) => {
-                        let module = sources.python_module(path, &source);
-                        module.is_ok_and(|module| !layout.may_hold_tests(path, &module))
-                    }
-                    Err(error) => {
-                        sources.record_python_error(path, error.to_string());
-                        false
-                    }
+        !is_python_test_name(name)
+            && match sources.read_path(path) {
+                Ok(source) if name == "conftest.py" => !layout.runs_doctests(path, &source),
+                Ok(source) => {
+                    let module = sources.python_module(path, &source);
+                    module.is_ok_and(|module| !layout.may_hold_tests(path, &source, &module))
                 }
+                Err(error) => {
+                    sources.record_python_error(path, error.to_string());
+                    name == "conftest.py"
+                }
+            }
     };
     let support = tests.par_iter().filter(|path| is_support(path));
     support.cloned().collect()

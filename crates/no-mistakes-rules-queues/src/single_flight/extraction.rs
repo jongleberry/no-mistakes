@@ -8,9 +8,9 @@ pub(crate) fn note(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>) {
     {
         return;
     }
-    let Some(&worker) = visitor.worker_stack.last() else {
+    if !visitor.workers.inside() {
         return;
-    };
+    }
     let Expression::Identifier(id) = call.callee.get_inner_expression() else {
         return;
     };
@@ -36,7 +36,7 @@ pub(crate) fn note(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>) {
                 .any(|names| names.contains(&binding.imported));
         let line = crate::source::line_number(visitor.source, call.span.start);
         for label in &visitor.sweep_labels {
-            visitor.facts.workers[worker].sweep_calls.push(SweepCall {
+            visitor.workers.note_sweep(SweepCall {
                 case: label.clone(),
                 line,
                 module: binding.source.clone(),

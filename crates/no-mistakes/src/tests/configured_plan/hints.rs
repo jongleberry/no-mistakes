@@ -5,6 +5,7 @@ use super::hints_domains::{
     removed_route_paths_per_file, DependentDomains, RouteDependentConfig,
 };
 use super::TestFramework;
+use crate::codebase::dependencies::graph::DepGraph;
 use no_mistakes::config::v2::schema::NoMistakesConfig;
 use no_mistakes::playwright::playwright_tests::{TestOccurrenceScope, TestPolicy};
 use rayon::prelude::*;
@@ -39,6 +40,7 @@ pub(super) fn build_coverage_hints_from_prepared(
     framework: TestFramework,
     diff_files: &[DiffFile],
     all_tests: &[PathBuf],
+    graph: &DepGraph,
 ) -> CoverageHints {
     let root = &prepared.root;
     if framework != TestFramework::Playwright {
@@ -119,7 +121,7 @@ pub(super) fn build_coverage_hints_from_prepared(
             Err(_) => RouteDependentConfig::default(),
         }
     };
-    let domain_dependents = build_dependents(
+    let mut domain_dependents = build_dependents(
         all_tests,
         DependentDomains {
             routes: !removed_route_paths.is_empty(),
@@ -128,6 +130,10 @@ pub(super) fn build_coverage_hints_from_prepared(
         },
         &route_config,
     );
+    if !removed_route_paths.is_empty() {
+        let navigations = graph.playwright_navigations();
+        navigations.add_route_dependents(&mut domain_dependents.routes, all_tests);
+    }
 
     CoverageHints {
         removed_selectors,

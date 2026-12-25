@@ -86,7 +86,11 @@ excluded as described above.
 `workspaceRoots` is required and has no default. `allowedFields` defaults to
 `[dependencies, optionalDependencies, peerDependencies]`; `testFilePatterns`
 defaults to `**/__tests__/**`, `**/*.test.*`, and `**/*.d.*ts`. The shared
-include/exclude filters further bound the scan.
+`include` and `exclude` filters, on the rule entry or on its project, decide
+which files are reported. A file that they leave out is still followed, so the
+files that it imports are still checked. Each entry reports only files of its
+own `projects`. Name the importing packages there too: a package whose importer
+no entry of this rule selects is not production-reachable.
 
 ## Valid example
 

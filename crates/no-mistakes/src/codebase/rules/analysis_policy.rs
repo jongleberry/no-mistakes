@@ -1,12 +1,24 @@
 mod prepare_low;
 mod support;
-use crate::config::v2::{schema::RuleDef, AnalysisFallback, Effort, NoMistakesConfig};
+use crate::config::v2::{
+    schema::RuleDef, AnalysisFallback, Effort, NoMistakesConfig, Unanalyzable,
+};
 use anyhow::Result;
 pub use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 pub(crate) use prepare_low::prepare_requested_rule_config;
 use std::path::{Path, PathBuf};
 pub use support::RuleEffortSupport;
 use support::SUPPORT;
+
+/// The configured policy, or advisories for a rule that does not fail by default.
+pub(crate) fn unanalyzable_or_advise(config: &NoMistakesConfig, rule: &RuleDef) -> Result<Unanalyzable> {
+    let resolved = config.effective_rule_analysis(rule)?.unanalyzable;
+    if rule.options.get("unanalyzable").is_some() || config.unanalyzable.is_some() {
+        Ok(resolved)
+    } else {
+        Ok(Unanalyzable::Advise)
+    }
+}
 
 pub fn prepare_rule_analysis(
     root: &Path,
@@ -54,13 +66,10 @@ pub fn prepare_rule_analysis_with_support(
                     }
                     let uncovered = files.iter().any(|file| {
                         !covered.contains(file)
-                            || sources.read_path(file).map_or(true, |source| {
-                                crate::codebase::ts_source::has_disable_file_comment(
-                                    &source, partner,
-                                ) || !crate::codebase::ts_source::disabled_statement_lines(
-                                    &source, partner,
-                                )
-                                .is_empty()
+                            || sources.read_path(file).map_or(true, |_| {
+                                sources
+                                    .suppressions_for_path(file)
+                                    .is_none_or(|comments| comments.disables(partner))
                             })
                     });
                     if applications.is_empty() || uncovered {

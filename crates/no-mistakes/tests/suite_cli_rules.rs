@@ -3,6 +3,8 @@
 mod cli_check_baseline_ratchet;
 #[path = "cli_check_cross_package_relative_imports.rs"]
 mod cli_check_cross_package_relative_imports;
+#[path = "cli_check_finding_advice.rs"]
+mod cli_check_finding_advice;
 #[path = "cli_check_human_output.rs"]
 mod cli_check_human_output;
 #[path = "cli_check_integration_discovery.rs"]
@@ -37,6 +39,8 @@ mod cli_check_terraform_iam_wildcards;
 mod cli_check_unused_allow_entries;
 #[path = "cli_diagnostics_fallback.rs"]
 mod cli_diagnostics_fallback;
+#[path = "cli_disable_directive_comments_snapshot.rs"]
+mod cli_disable_directive_comments_snapshot;
 #[path = "cli_rule_recall_audit.rs"]
 mod cli_rule_recall_audit;
 #[path = "cli_shell_compatibility.rs"]
@@ -162,6 +166,8 @@ mod cli_check_rules_version_pin;
 mod cli_check_rules_workflow_topology;
 #[path = "cli_check_storybook_effort.rs"]
 mod cli_check_storybook_effort;
+#[path = "cli_check_swift_unit_value.rs"]
+mod cli_check_swift_unit_value;
 #[path = "cli_check_test_reliability.rs"]
 mod cli_check_test_reliability;
 #[path = "cli_check_unused_disable_directives.rs"]
@@ -435,8 +441,17 @@ mod cli_check_queue_wait_wrappers;
 #[path = "cli_check_queue_required_options.rs"]
 mod cli_check_queue_required_options;
 
+#[path = "cli_check_queue_class_fields.rs"]
+mod cli_check_queue_class_fields;
+
+#[path = "cli_check_queue_worker_declarations.rs"]
+mod cli_check_queue_worker_declarations;
+
 #[path = "cli_check_queue_standalone_policies.rs"]
 mod cli_check_queue_standalone_policies;
+
+#[path = "cli_check_queue_unread_files.rs"]
+mod cli_check_queue_unread_files;
 
 #[path = "cli_check_queue_followups.rs"]
 mod cli_check_queue_followups;

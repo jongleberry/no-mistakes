@@ -1,5 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+#[path = "model_types.rs"]
+mod model_types;
+pub use model_types::{ClassField, FieldWrite, LocalAlias, TypedParameter};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct FileId(pub u32);
 
@@ -19,10 +23,19 @@ pub struct PoolId {
 pub enum ArgExpr {
     Array,
     Object(FxHashMap<String, ArgExpr>),
-    Local { scope: usize, name: String },
+    Local {
+        scope: usize,
+        name: String,
+    },
     Callable(u32),
     Call(u32),
     Member(Box<ArgExpr>, String),
+    /// `this.name` or `this.#name`, read at `at` in an instance of the class at `class`.
+    Field {
+        class: u32,
+        name: String,
+        at: u32,
+    },
     Unknown,
 }
 
@@ -107,13 +120,6 @@ pub struct ParamDecl {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LocalAlias {
-    pub scope: usize,
-    pub name: String,
-    pub target: ArgExpr,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CallTarget {
     RepoCallable {
         callee: CallableKey,
@@ -151,6 +157,8 @@ pub struct FileProjection {
     pub imports: FxHashMap<String, ImportBinding>,
     pub exports: Vec<ExportBinding>,
     pub star_reexports: Vec<FileId>,
+    /// `export * from` specifiers that lead to no checked file, such as `"pg"`.
+    pub star_packages: Vec<String>,
     pub scoped_callables: FxHashMap<usize, FxHashMap<String, u32>>,
     pub module_callables: FxHashMap<String, u32>,
     pub binding_constructs: Vec<BindingConstruct>,
@@ -159,9 +167,17 @@ pub struct FileProjection {
     pub closure_guards: Vec<ClosureGuard>,
     pub parameters: Vec<ParamDecl>,
     pub local_aliases: Vec<LocalAlias>,
+    /// Aliases of a value that got a property write, as in `same.options.max = 1`. The
+    /// name keeps its pool, but its methods may be replaced.
+    pub written_aliases: Vec<LocalAlias>,
+    pub typed_parameters: Vec<TypedParameter>,
+    pub class_fields: Vec<ClassField>,
+    pub field_writes: Vec<FieldWrite>,
+    /// `import type` bindings. They have no value, so `imports` does not hold them.
+    pub type_imports: FxHashMap<String, ImportBinding>,
     pub reassigned: FxHashSet<u32>,
     pub generator_callables: FxHashSet<u32>,
-    pub detached_results: FxHashSet<u32>,
+    pub detached_results: FxHashSet<(u32, u32)>,
     pub call_sites: Vec<CallSite>,
     /// (direct await, earliest guaranteed await including branching operands).
     pub first_suspension: FxHashMap<u32, (u32, u32)>,

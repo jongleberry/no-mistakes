@@ -87,7 +87,8 @@ pub(super) fn cargo_fallback_selection(
     if !changed_files.is_empty() || !deleted_files.is_empty() {
         ctx.shared_triggers(&mut pkg_triggers);
     }
-
+    let changes = changed_files.iter().chain(deleted_files);
+    ctx.borrowed_triggers(changes, selected_map, &mut pkg_triggers);
     if let Some(reason) = global.first() {
         let all_fallback = tests_or_entries_in_packages(facts, view, &view.configured_packages);
         let candidates = fallback_candidates_for_tests(
@@ -104,10 +105,6 @@ pub(super) fn cargo_fallback_selection(
             candidates,
             affected_packages: None,
         });
-    }
-
-    if pkg_triggers.is_empty() && traced.other_binaries.is_empty() {
-        return None;
     }
 
     let mut affected_packages = PathSet::default();
@@ -132,24 +129,24 @@ pub(super) fn cargo_fallback_selection(
         }
     }
 
-    for (changed, packages) in &traced.other_binaries {
-        reasons.insert(binaries::reason(root, changed));
-        affected_packages.extend(packages.iter().cloned());
+    for pick in binaries::picks(root, facts, view, &traced.other_binaries) {
+        reasons.insert(pick.reason);
+        affected_packages.extend(pick.packages.iter().cloned());
         let added = fallback_candidates_for_tests(
             root,
             runner,
             facts,
-            &binaries::integration_tests_of(facts, view, packages),
+            &pick.tests,
             &view.unfiltered_discovered,
             "cargo binary integration test",
-            Some(changed),
+            Some(pick.changed),
         );
         for item in added {
             candidates.entry(item.test_file.clone()).or_insert(item);
         }
     }
 
-    Some(CargoFallbackPlan {
+    (!reasons.is_empty()).then(|| CargoFallbackPlan {
         reason: reasons.into_iter().collect::<Vec<_>>().join("; "),
         candidates: candidates.into_values().collect(),
         affected_packages: Some(affected_packages),

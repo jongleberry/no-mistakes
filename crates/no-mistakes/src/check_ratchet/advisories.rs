@@ -20,8 +20,9 @@ pub(super) mod offsets;
 mod owners;
 pub(super) mod source;
 mod view_aliases;
+mod whole_file;
 use detail::{site, SiteInput};
-use duplicate::{directive_line_rule, duplicate_identity, duplicate_site, external_directive};
+use duplicate::{directive_line_rule, duplicate_identity, duplicate_site, external_file};
 use source::{line_at, without_line_directive};
 type FindingKey = (String, String, usize, String);
 type FindingMeta = (Option<String>, Option<String>);
@@ -72,7 +73,7 @@ pub fn sites_with_failures(
             ) {
                 return duplicate_site(identity, file, finding.line, &finding.message, None);
             }
-            let external = external_directive(&projects, finding);
+            let external = external_file(&projects, &finding.rule, &finding.file);
             let source_root = external.as_ref().map_or(root, |path| path.root());
             let relative = external.as_ref().map(|path| path.relative());
             let source_file = relative.as_deref().unwrap_or(location.0);
@@ -147,9 +148,11 @@ pub fn sites_with_failures(
             ));
             continue;
         }
+        let external = external_file(&projects, &finding.rule, &finding.file);
+        let source_root = external.as_ref().map_or(root, |path| path.root());
         let (source, sql_digest, meta) = if let Some(line) = line {
             let location = (finding.file.as_str(), line, finding.rule.as_str());
-            let (mut source, span) = line_at(&mut files, sources, root, location);
+            let (mut source, span) = line_at(&mut files, sources, source_root, location);
             if finding.directive.kind == SuppressionDirectiveKind::Line
                 && finding.directive.line == line
                 && finding.source_file == finding.file
@@ -168,7 +171,7 @@ pub fn sites_with_failures(
         } else {
             ("", None, (None, None))
         };
-        sites.push(site(SiteInput {
+        let mut site = site(SiteInput {
             rule: &finding.rule,
             file,
             line,
@@ -178,7 +181,11 @@ pub fn sites_with_failures(
             import: meta.1.as_deref(),
             exemption: reason,
             sql: sql_digest,
-        }));
+        });
+        if let Some(external) = external {
+            site.diagnostic_file = Some(std::mem::replace(&mut site.file, external.key()));
+        }
+        sites.push(site);
     }
     sql.3.attach(&mut sites);
     let expanded =

@@ -1,30 +1,24 @@
 use crate::react_traits::analyze::components::ComponentDef;
-use crate::react_traits::analyze::import_table::ImportTables;
-use crate::react_traits::analyze::jsx_children::{jsx_element_child, unresolved_jsx_element_child};
-use crate::react_traits::analyze::jsx_resolve::collect_local_components;
+use crate::react_traits::analyze::import_table::ImportTable;
+use crate::react_traits::analyze::jsx_children::jsx_element_child;
+use crate::react_traits::analyze::jsx_resolve::{
+    collect_local_components, element_root_and_suffix,
+};
+use crate::react_traits::analyze::same_file::SameFile;
 use crate::react_traits::traits::{context, memo, props, state, suspense};
 use oxc_ast::ast::{
     ArrowFunctionExpression, ExportDefaultDeclaration, Expression, Function, Program,
     ReturnStatement, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
+mod followed;
+mod hits;
 mod wrappers;
+pub(crate) use hits::FileTraitHits;
 use oxc_span::Span;
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
-
-pub(crate) struct FileTraitHits {
-    pub null_only: crate::fx::FxHashSet<Span>,
-    pub has_state: Vec<bool>,
-    pub passes_props: Vec<bool>,
-    pub uses_memo: Vec<bool>,
-    pub uses_context_provider: Vec<bool>,
-    pub uses_suspense_jsx: Vec<bool>,
-    pub has_props: Vec<bool>,
-    pub children: Vec<Vec<(PathBuf, String)>>,
-    pub unresolved_children: Vec<Vec<(String, String)>>,
-}
+use std::path::Path;
 
 fn within(node_span: Span, component_span: Span) -> bool {
     node_span.start >= component_span.start && node_span.end <= component_span.end
@@ -35,10 +29,12 @@ struct FileTraitVisitor<'a> {
     returns: Option<bool>,
     spans: &'a [Span],
     hits: FileTraitHits,
-    imports: &'a ImportTables,
+    imports: &'a ImportTable,
     local_components: &'a HashMap<String, String>,
     file_path: &'a Path,
     dynamic_names: &'a [HashSet<String>],
+    same_file: &'a SameFile<'a>,
+    followed: followed::Followed,
 }
 
 fn is_null(expr: &Expression<'_>) -> bool {
@@ -109,6 +105,10 @@ impl<'a> Visit<'a> for FileTraitVisitor<'a> {
                 self.hits.uses_memo[i] |= uses_memo;
             }
         }
+        if let Some(child) = self.same_file.created(expr) {
+            let indices = self.containing_indices(expr.span);
+            self.followed.add(&indices, child);
+        }
         walk::walk_call_expression(self, expr);
     }
 
@@ -139,21 +139,24 @@ impl<'a> Visit<'a> for FileTraitVisitor<'a> {
     }
 
     fn visit_jsx_element(&mut self, elem: &oxc_ast::ast::JSXElement<'a>) {
-        let imports = self.imports;
-        let child = jsx_element_child(
-            elem,
-            &imports.resolved,
-            self.local_components,
-            self.file_path,
-        );
-        let unresolved = unresolved_jsx_element_child(elem, &imports.unresolved);
-        if child.is_some() || unresolved.is_some() {
+        let child = jsx_element_child(elem, self.imports, self.local_components, self.file_path);
+        if let Some(child) = child {
             for i in self.containing_indices(elem.span) {
-                self.hits.children[i].extend(child.clone());
-                self.hits.unresolved_children[i].extend(unresolved.clone());
+                self.hits.children[i].push(child.clone());
+            }
+        }
+        if let (Some(root), None) = element_root_and_suffix(&elem.opening_element.name) {
+            if let Some(child) = self.same_file.element(&root) {
+                let indices = self.containing_indices(elem.span);
+                self.followed.add(&indices, (root, child));
             }
         }
         walk::walk_jsx_element(self, elem);
+    }
+
+    fn visit_binding_identifier(&mut self, id: &oxc_ast::ast::BindingIdentifier<'a>) {
+        let indices = self.containing_indices(id.span);
+        self.followed.bind(&indices, &id.name);
     }
 }
 
@@ -161,8 +164,9 @@ pub(crate) fn collect_file_trait_hits(
     program: &Program<'_>,
     defs: &[ComponentDef],
     dynamic_names: &[HashSet<String>],
-    imports: &ImportTables,
+    imports: &ImportTable,
     file_path: &Path,
+    same_file: &SameFile<'_>,
 ) -> FileTraitHits {
     crate::diagnostics::record_ast_walk();
     let spans: Vec<Span> = defs.iter().map(|def| def.span).collect();
@@ -172,24 +176,17 @@ pub(crate) fn collect_file_trait_hits(
         wrappers: wrappers::Wrappers::collect(program),
         returns: None,
         spans: &spans,
-        hits: FileTraitHits {
-            null_only: crate::fx::fx_set(),
-            has_state: vec![false; n],
-            passes_props: vec![false; n],
-            uses_memo: vec![false; n],
-            uses_context_provider: vec![false; n],
-            uses_suspense_jsx: vec![false; n],
-            has_props: vec![false; n],
-            children: vec![Vec::new(); n],
-            unresolved_children: vec![Vec::new(); n],
-        },
+        hits: FileTraitHits::new(n),
         imports,
         local_components: &local_components,
         file_path,
         dynamic_names,
+        same_file,
+        followed: followed::Followed::new(n),
     };
     visitor.visit_program(program);
     let mut hits = visitor.hits;
+    hits.followed = visitor.followed.finish(defs, same_file);
     declaration::fill_declaration_traits(program, defs, &mut hits);
     hits
 }

@@ -23,10 +23,17 @@ library is ignored.
 
 `import()` in a story counts like a static import when the code shows which
 name it takes: `const { Badge } = await import('@acme/ui')`,
-`(await import('@acme/ui')).Badge`, `import('@acme/ui').then((ui) => ui.Badge)`,
-or React's `lazy`, which takes the default export. A story that only loads or
-mocks a package shows none of its components, so a bare `import('@acme/ui')`,
-`vi.mock('@acme/ui')`, and a name that the package does not export cover nothing.
+`(await import('@acme/ui')).Badge`, `import('@acme/ui').then((ui) => <ui.Badge />)`,
+`ui.Badge` or `<ui.Badge />` after `const ui = await import('@acme/ui')`, or
+React's `lazy` with a callback that returns the `import()`, which takes the
+default export. A story that only loads or mocks a package shows none of its
+components, so a bare `import('@acme/ui')`, `vi.mock('@acme/ui')`, and a name
+that the package does not export cover nothing.
+
+A story that another story loads with `import()`, and takes a name from, is
+followed like one in an `import` statement. That includes a `.stories.` or
+`.story.` file outside the `stories` globs, and its own findings are then
+reported.
 
 ## Why and when
 
@@ -91,8 +98,8 @@ No selected story imports or renders `UserCard`.
 companion import contract; [`playwright-coverage`](playwright-coverage.md)
 covers runtime routes and selectors instead of stories.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
+A stale allow entry is reported at its own line in the config file, with the
+severity of the rule. Remove the entry to clear the finding. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/suppressions.md#allow-entry-hygiene).
 

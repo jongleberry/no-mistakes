@@ -1,6 +1,7 @@
 //! What each statement names: to tell which objects an unproven statement leaves alone, and
 //! whether a removal may be the rollback of the migration it is in.
 use super::{names_table, same_migration, same_name};
+use no_mistakes_postgres_sql::sql_names::may_name;
 use no_mistakes_postgres_sql::{
     OpaqueSchemaStatement, SchemaProvenance, SqlQualifiedName, SqlSchemaEvent,
     SqlSchemaEventKind as Kind, SqlSchemaFileFacts, SqlSchemaTableMutation as Mutation,
@@ -114,8 +115,9 @@ impl StatementNames {
         }));
     }
 
-    /// Whether the migration that removes something at `at` adds it, its table or its column
-    /// before that. The removal may then be its rollback, which a deployed database never runs.
+    /// Whether the migration that removes something at `at` adds it, its table or its column.
+    /// The removal may then be its rollback, which a deployed database never runs. Within one
+    /// file the add must come first. Any other file of the migration counts, whatever the order.
     pub(super) fn added_before(
         &self,
         at: &SchemaProvenance,
@@ -144,14 +146,15 @@ impl StatementNames {
     }
 
     pub(super) fn drop_other_index(&self, statement: &OpaqueSchemaStatement, index: &str) -> bool {
-        only_others(&self.dropped_indexes, statement, index)
+        only_others(&self.dropped_indexes, statement, |it| may_name(it, index))
     }
 
     /// Whether a statement does nothing but validate constraints of other names.
     pub(super) fn validate_others(&self, statement: &OpaqueSchemaStatement, name: &str) -> bool {
         let at = (statement.file.clone(), statement.line);
         let validates = self.validated.get(&at).map(Vec::len);
-        validates == self.steps.get(&at).copied() && only_others(&self.validated, statement, name)
+        validates == self.steps.get(&at).copied()
+            && only_others(&self.validated, statement, |it| same_name(it, name))
     }
 
     pub(super) fn only_drop_indexes(&self, statement: &OpaqueSchemaStatement) -> bool {
@@ -161,7 +164,8 @@ impl StatementNames {
 
     /// Replay doubts every table when it does not know the one that a statement names.
     pub(super) fn change_other(&self, statement: &OpaqueSchemaStatement, table: &str) -> bool {
-        statement.target.is_none() && only_others(&self.changed, statement, table)
+        statement.target.is_none()
+            && only_others(&self.changed, statement, |it| same_name(it, table))
     }
 }
 
@@ -179,11 +183,15 @@ fn add(names: &mut Names, file: &str, line: usize, name: &str) {
         .push(name.to_owned());
 }
 
-fn only_others(names: &Names, statement: &OpaqueSchemaStatement, wanted: &str) -> bool {
+fn only_others(
+    names: &Names,
+    statement: &OpaqueSchemaStatement,
+    is_wanted: impl Fn(&str) -> bool,
+) -> bool {
     names
         .get(&(statement.file.clone(), statement.line))
         .is_some_and(|names| {
-            let may_be = |name: &String| name.is_empty() || same_name(name, wanted);
+            let may_be = |name: &String| name.is_empty() || is_wanted(name);
             !names.iter().any(may_be)
         })
 }

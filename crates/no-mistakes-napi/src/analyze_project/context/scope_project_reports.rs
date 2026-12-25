@@ -76,8 +76,9 @@ impl PreparedScope {
                         allow_skipped_tests: options.allow_skipped_tests,
                     },
                     playwright_unique_policy(options),
+                    options.app.is_some(),
                     &self.facts,
-                    self.traversal.visible_paths(),
+                    (self.traversal.visible_paths(), &self.traversal.session_arc()),
                 )?,
             ))
         })?;

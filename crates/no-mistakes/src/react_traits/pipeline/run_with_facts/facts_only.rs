@@ -1,7 +1,11 @@
+use super::files::PreparedFiles;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts, FileConfig};
+use crate::codebase::import_lookup::ImportInputs;
+use crate::imports::relative_string;
+use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts, FileConfig, Reported};
 use anyhow::Result;
-use std::collections::{HashMap, HashSet};
+use no_mistakes_ts_facts::unread::Unread;
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 /// The normal prepared-facts analysis path intentionally has no suppression
@@ -12,47 +16,56 @@ pub(super) fn run(
     file_config: &FileConfig,
     targets: &[String],
     shared: &CheckFactMap,
-) -> Result<Vec<ComponentFacts>> {
+    resolution: &ImportInputs<'_>,
+) -> Result<Reported<ComponentFacts>> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let files = super::target_files(&root, file_config, targets, shared.files())?;
-    let mut file_cache = HashMap::new();
-    let mut parse_errors = HashMap::new();
-    for (path, facts) in &shared.ts {
-        let path = crate::codebase::ts_source::normalize_discovery_path(path);
-        if let Some(analysis) = &facts.react {
-            file_cache.insert(path.clone(), analysis.components.clone());
-        }
-        if let Some(error) = &facts.parse_error {
-            parse_errors.insert(path, error);
-        }
-    }
+    let PreparedFiles {
+        components: file_cache,
+        unread,
+    } = super::files::prepare(&root, shared, resolution);
     let child_path_index = super::child_path_index(&root, &file_cache);
-    let source_index =
-        (!parse_errors.is_empty()).then(|| super::prerequisites::source_index(shared));
+    let name = |path: &Path, failure: &Unread| failure.at(relative_string(&root, path));
+    let mut incomplete_files = BTreeSet::new();
+    let mut unjudged_files = Vec::new();
     let mut all_results = Vec::new();
     for file in files {
-        if let Some(error) = parse_errors.get(&file) {
-            anyhow::bail!("failed to parse {}: {error}", file.display());
+        if let Some(failure) = unread.get(&file) {
+            let failure = name(&file, failure);
+            unjudged_files.push(failure.file.clone());
+            incomplete_files.insert(failure);
+            continue;
         }
         let Some(components) = file_cache.get(&file) else {
             continue;
         };
         for mut facts in components.iter().cloned() {
-            if let Some(source_index) = &source_index {
-                super::prerequisites::accept(
-                    None,
-                    &super::prerequisites::child_failures(&facts, &root, source_index),
-                )?;
-            }
-            let agg =
+            let mut agg =
                 aggregate_children(&facts, &file_cache, &child_path_index, &mut HashSet::new());
+            if !unread.is_empty() {
+                agg.incomplete_files = super::prerequisites::child_failures(
+                    &facts,
+                    &root,
+                    &file_cache,
+                    &child_path_index,
+                    &unread,
+                )
+                .iter()
+                .map(|(path, failure)| name(path, failure))
+                .collect();
+                incomplete_files.extend(agg.incomplete_files.iter().cloned());
+            }
             if agg != AggregatedFacts::default() {
                 facts.inherited_from_children = Some(agg);
             }
             all_results.push(facts);
         }
     }
-    Ok(all_results)
+    Ok(Reported {
+        items: all_results,
+        incomplete_files: incomplete_files.into_iter().collect(),
+        unjudged_files,
+    })
 }
 
 fn aggregate_children(

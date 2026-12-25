@@ -1,5 +1,11 @@
+#[path = "cli_playwright_unread_settings.rs"]
+mod cli_playwright_unread_settings;
+#[path = "cli_playwright_unread_settings_evidence.rs"]
+mod cli_playwright_unread_settings_evidence;
 #[path = "cli_test_plan_vitest_barrel.rs"]
 mod cli_test_plan_vitest_barrel;
+#[path = "cli_test_plan_barrel_components.rs"]
+mod cli_test_plan_barrel_components;
 #[path = "cli_test_plan_changes.rs"]
 mod cli_test_plan_changes;
 #[path = "cli_test_plan_changes_fallbacks.rs"]
@@ -38,6 +44,8 @@ mod cli_test_plan_scope_playwright;
 mod cli_test_plan_playwright_devices;
 #[path = "cli_test_plan_playwright_computed_accessors.rs"]
 mod cli_test_plan_playwright_computed_accessors;
+#[path = "cli_test_plan_playwright_uncertain_ids.rs"]
+mod cli_test_plan_playwright_uncertain_ids;
 #[path = "cli_test_plan_scope_workflow_devdeps.rs"]
 mod cli_test_plan_scope_workflow_devdeps;
 #[path = "cli_test_plan_selector_grouping.rs"]
@@ -60,6 +68,8 @@ mod cli_test_plan_task_inputs;
 mod cli_test_plan_targeted_triggers;
 #[path = "cli_test_plan_unresolved_config.rs"]
 mod cli_test_plan_unresolved_config;
+#[path = "cli_test_plan_vitest_config_forms.rs"]
+mod cli_test_plan_vitest_config_forms;
 #[path = "cli_test_plan_vitest_factory.rs"]
 mod cli_test_plan_vitest_factory;
 #[path = "cli_test_plan_vitest_pattern_spreads.rs"]
@@ -76,6 +86,8 @@ mod cli_tests_impact_native;
 mod cli_dotnet_encoding;
 #[path = "cli_tests_impact_rendering.rs"]
 mod cli_tests_impact_rendering;
+#[path = "cli_symbol_dependency_kinds.rs"]
+mod cli_symbol_dependency_kinds;
 #[path = "cli_tests_impact_symbol.rs"]
 mod cli_tests_impact_symbol;
 #[path = "cli_tests_impact_symbol_extra.rs"]
@@ -121,6 +133,10 @@ mod cli_config_strict_workflow;
 mod cli_test_plan_playwright_helpers;
 #[path = "cargo_live_why.rs"]
 mod cargo_live_why;
+#[path = "cargo_imports_beside_modules.rs"]
+mod cargo_imports_beside_modules;
+#[path = "cargo_plan_snapshot.rs"]
+mod cargo_plan_snapshot;
 #[path = "cargo_unproven_traces.rs"]
 mod cargo_unproven_traces;
 #[path = "cli_native_plan_tsconfig.rs"]

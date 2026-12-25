@@ -23,6 +23,9 @@ fn lint_rule_enforcement_check_json_snapshot() {
         "nested",
         "parent-extends",
         "repeated",
+        "options-oxlint",
+        "options-legacy",
+        "options-flat",
     ]
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     let report = assert_saved_fixture_report("lint_rule_enforcement", &cases, &[], &[]);
@@ -103,4 +106,19 @@ fn lint_rule_enforcement_check_json_snapshot() {
     assert_eq!(files("nested"), ["configs/src/nested.js", "src/nested.js"]);
     assert!(files("parent-extends").is_empty());
     assert_eq!(files("repeated"), ["src/off.js"]);
+    // Options on another rule leave `no-var` proven.
+    for case in ["options-legacy", "options-flat"] {
+        assert_eq!(files(case), ["options/src/warned.js"]);
+    }
+    // Options on the required rule itself do not, also when a later override
+    // sets only its severity.
+    assert_eq!(
+        files("options-oxlint"),
+        [
+            "options/src/clean.js",
+            "options/src/later.js",
+            "options/src/warned.js",
+            "options/src/warned.js"
+        ]
+    );
 }

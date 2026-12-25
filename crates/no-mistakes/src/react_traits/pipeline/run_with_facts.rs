@@ -1,21 +1,25 @@
-use crate::react_traits::pipeline::glob::expand_globs_from_files;
-use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts, FileConfig};
+use crate::codebase::import_lookup::ImportInputs;
+use crate::react_traits::pipeline::glob::{expand_globs_from_files, targets_or_default};
+use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts, FileConfig, Reported};
 use anyhow::Result;
 use no_mistakes_invocation::RepoPath;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 mod facts_only;
+mod files;
 mod prerequisites;
+use files::PreparedFiles;
 
 pub fn run_analyze_with_loaded_config_and_facts(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
     targets: &[String],
     shared: &crate::codebase::check_facts::CheckFactMap,
-) -> Result<Vec<ComponentFacts>> {
+    resolution: &ImportInputs<'_>,
+) -> Result<Reported<ComponentFacts>> {
     let file_config = super::check::file_config_from_loaded(config);
-    run_analyze_inner_with_facts(root, &file_config, targets, shared)
+    run_analyze_inner_with_facts(root, &file_config, targets, shared, resolution)
 }
 
 pub(crate) fn run_analyze_inner_with_facts(
@@ -23,8 +27,9 @@ pub(crate) fn run_analyze_inner_with_facts(
     file_config: &FileConfig,
     targets: &[String],
     shared: &crate::codebase::check_facts::CheckFactMap,
-) -> Result<Vec<ComponentFacts>> {
-    facts_only::run(root, file_config, targets, shared)
+    resolution: &ImportInputs<'_>,
+) -> Result<Reported<ComponentFacts>> {
+    facts_only::run(root, file_config, targets, shared, resolution)
 }
 
 pub struct PreparedComponentFacts {
@@ -38,37 +43,34 @@ pub(crate) fn run_with_session(
     targets: &[String],
     shared: &crate::codebase::check_facts::CheckFactMap,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    resolution: &ImportInputs<'_>,
 ) -> Result<Vec<PreparedComponentFacts>> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let files = target_files(&root, file_config, targets, shared.files())?;
-    let mut file_cache = HashMap::new();
-    let mut parse_errors = HashMap::new();
-    for (path, facts) in &shared.ts {
-        let path = crate::codebase::ts_source::normalize_discovery_path(path);
-        if let Some(analysis) = &facts.react {
-            file_cache.insert(path.clone(), analysis.components.clone());
-        }
-        if let Some(error) = &facts.parse_error {
-            parse_errors.insert(path, error);
-        }
-    }
+    let PreparedFiles {
+        components: file_cache,
+        unread,
+    } = files::prepare(&root, shared, resolution);
     let child_path_index = child_path_index(&root, &file_cache);
-    let source_index = (!parse_errors.is_empty()).then(|| prerequisites::source_index(shared));
     let mut all_results = Vec::new();
     for file in files {
-        if let Some(error) = parse_errors.get(&file) {
-            prerequisites::accept(session, &[(file.clone(), error.as_str())])?;
+        if let Some(failure) = unread.get(&file) {
+            prerequisites::accept(session, &[(file.clone(), failure)])?;
             continue;
         }
         let Some(components) = file_cache.get(&file).cloned() else {
             continue;
         };
         for mut facts in components.iter().cloned() {
-            if let Some(source_index) = &source_index {
-                if !prerequisites::accept(
-                    session,
-                    &prerequisites::child_failures(&facts, &root, source_index),
-                )? {
+            if !unread.is_empty() {
+                let failures = prerequisites::child_failures(
+                    &facts,
+                    &root,
+                    &file_cache,
+                    &child_path_index,
+                    &unread,
+                );
+                if !prerequisites::accept(session, &failures)? {
                     continue;
                 }
             }
@@ -96,18 +98,7 @@ fn target_files(
     targets: &[String],
     visible_paths: &[PathBuf],
 ) -> Result<Vec<PathBuf>> {
-    let default_targets;
-    let targets = if targets.is_empty() {
-        default_targets = vec![
-            "**/*.tsx".to_string(),
-            "**/*.ts".to_string(),
-            "**/*.jsx".to_string(),
-            "**/*.js".to_string(),
-        ];
-        default_targets.as_slice()
-    } else {
-        targets
-    };
+    let targets = &*targets_or_default(targets);
     let from_root = expand_globs_from_files(root, targets, visible_paths)?;
     if !from_root.is_empty() {
         return Ok(from_root);
@@ -150,7 +141,12 @@ pub(super) fn lookup_child_component<'a>(
         .get(&child_ref.file)
         .or_else(|| child_path_index.get(&RepoPath::slash_os_display(&normalized_child_file)))
         .and_then(|path| file_cache.get(path))
-        .and_then(|comps| comps.iter().find(|c| c.name == child_ref.name))
+        .and_then(|comps| {
+            crate::codebase::ts_source::facts::react_analysis::component::find_component(
+                comps,
+                &child_ref.name,
+            )
+        })
 }
 
 #[derive(Default)]

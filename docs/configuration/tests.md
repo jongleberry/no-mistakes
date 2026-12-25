@@ -22,6 +22,16 @@ plan.
 A supported Playwright matcher can confirm inclusion in a mixed list. An
 unknown exclusion makes the remaining selection provisional.
 
+Playwright `baseURL` and `testIdAttribute` decide route and selector
+attribution, so they are read statically. A spread only hides a setting when
+it can hold that setting's key: a conditional or static object spread whose
+keys are all foreign, such as `...(process.env.CI ? { launchOptions: { slowMo:
+50 } } : {})`, keeps the root value, however opaque its values are. A spread
+that calls a helper, a conditional spread whose condition is a call, a computed
+key, or a branch that holds the key itself leaves the setting unknown.
+[`playwright check`](../cli/playwright-check.md#settings-that-cannot-be-read)
+and test plans warn about an unknown setting only when it costs a match.
+
 Playwright discovery rejects an effective `testDir` getter, setter, method
 or unresolved expression such as `getDirectory()`. A later opaque spread
 cannot prove that the invalid directory was replaced. A known override
@@ -42,3 +52,10 @@ the root workspace's local members. Unlisted sibling modules stay out of scope.
 An explicit Swift toolchain version selects the same version-specific
 `Package@swift-X.Y.swift` manifest that SwiftPM loads, so targets, local
 package dependencies, test targets, and rules match the active toolchain.
+
+A manifest is Swift code, so a name or a path in it can depend on the machine.
+`"Core" + suffix` is not `Core`: a plan that used the part it can read would run
+the tests of the wrong target and miss the right ones without a word. Such a
+name or path is left out, and a warning gives its line. When only the name of a
+product is computed, its package is still known, so an `import` in the source
+finds the module there.

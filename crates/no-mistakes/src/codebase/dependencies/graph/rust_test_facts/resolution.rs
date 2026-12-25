@@ -6,8 +6,10 @@ use std::cell::RefCell;
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
+mod beside;
 mod lexical;
 mod reexports;
+mod rivals;
 use lexical::LexicalPath;
 
 pub(super) struct Resolver<'a, 'facts> {
@@ -18,9 +20,10 @@ pub(super) struct Resolver<'a, 'facts> {
     pub(super) plan_mode: bool,
     /// Files with an import that the current path went through.
     pub(super) through: RefCell<Vec<&'a Path>>,
-    /// Files the path can end in besides the one it resolves to.
-    pub(super) targets: RefCell<Vec<&'a Path>>,
+    /// Modules the path can end in besides the one it resolves to.
+    pub(super) targets: RefCell<Vec<Module<'a>>>,
     pub(super) searched: RefCell<FxHashSet<(Module<'a>, String)>>,
+    pub(super) rivals: beside::Rivals<'a>,
 }
 
 impl<'a> Resolver<'a, '_> {
@@ -109,12 +112,6 @@ impl<'a> Resolver<'a, '_> {
         self.resolve_in(Module::root(entry), rest, aliases_left)
     }
 
-    fn has_local_name(&self, module: &Module<'a>, name: &str) -> bool {
-        self.modules.child(module, name).is_some()
-            || self.modules.binding(module, name).is_some()
-            || self.modules.declares_type(module, name)
-    }
-
     fn local_path<'s>(
         &self,
         current: Module<'a>,
@@ -173,25 +170,17 @@ impl<'a> Resolver<'a, '_> {
         aliases_left: usize,
     ) -> Option<Module<'a>> {
         for (position, segment) in segments.iter().enumerate() {
-            if let Some(child) = self.modules.child(&module, segment) {
-                module = child?;
-            } else if let Some(binding) = self.modules.binding(&module, segment) {
-                // Conditional imports leave the name open, and still decide it.
-                self.pass_through(module.file);
-                let suffix = &segments[position + 1..];
-                let Some(binding) = binding else {
-                    self.pass_rivals(&module, segment, suffix, aliases_left);
-                    return None;
-                };
-                return self.resolve_binding(module, binding, suffix, aliases_left);
-            } else {
-                if !self.holds(&module, segment) {
-                    self.through_globs(&module, &segments[position..], aliases_left);
-                }
-                let resolved =
-                    position == segments.len() - 1 || self.modules.declares_type(&module, segment);
-                return resolved.then_some(module);
-            }
+            let rest = &segments[position..];
+            let Some(child) = self.modules.child(&module, segment) else {
+                // An included file can declare the name for another build. That
+                // only adds to what the name is here, so it comes second.
+                let resolved = self.resolve_name(module.clone(), segment, rest, aliases_left);
+                self.pass_rival_children(&module, rest, aliases_left);
+                return resolved;
+            };
+            self.pass_rival_children(&module, rest, aliases_left);
+            self.pass_beside(&module, rest, aliases_left);
+            module = child?;
         }
         Some(module)
     }

@@ -38,6 +38,7 @@ mod output_label;
 pub mod parse;
 pub mod predicate_normalization;
 pub mod raw_sql_literal;
+pub mod required_column;
 pub mod rollback_sections;
 mod routine_syntax;
 pub mod schema;

@@ -40,12 +40,18 @@ pub(crate) fn check_with_files_and_sources(
             opts.allowlist.len(),
         );
         let scope = super::allow_audit::CheckedScope::new(root, Some(sources), &files);
-        let mut findings = scan(root, &opts, &files, all_files, sources)?;
+        let Scan { workspace, packages } = scan(root, &opts, &files, all_files, sources)?;
+        let mut findings = packages;
+        // An entry names a package, so it never hides a problem of the workspace configuration.
         findings.retain(|finding| {
-            !audit.usage.suppress(opts.allowlist.iter().map(|entry| {
-                finding.target.is_some() && normalize_relative_path(entry) == finding.file
-            }))
+            !audit.usage.suppress(
+                opts.allowlist
+                    .iter()
+                    .map(|entry| normalize_relative_path(entry) == finding.file),
+            )
         });
+        findings.extend(workspace);
+        super::sort_findings::sort_by_file_and_message(&mut findings);
         findings.extend(audit.finish_files(
             |index| {
                 let entry = normalize_relative_path(&opts.allowlist[index]);
@@ -78,27 +84,36 @@ pub(crate) fn check_with_files_and_sources(
     })
 }
 
+#[derive(Default)]
+struct Scan {
+    workspace: Vec<RuleFinding>,
+    packages: Vec<RuleFinding>,
+}
+
 fn scan(
     root: &Path,
     opts: &Options,
     files: &[PathBuf],
     all_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
-) -> Result<Vec<RuleFinding>> {
-    if opts.package_roots.is_empty() {
-        return Ok(Vec::new());
+) -> Result<Scan> {
+    // Without package roots only declared entries are judged, and an empty
+    // workspace file declares none.
+    if opts.package_roots.is_empty() && coverage_scope::empty_pnpm_workspace(root, sources) {
+        return Ok(Scan::default());
     }
 
     let coverage_scope::WorkspaceCoverage {
-        mut findings,
+        findings: workspace,
         workspace_globs,
         workspace_dirs,
     } = coverage_scope::resolve_workspace(root, files, all_files, sources, &opts.package_roots)?;
     let covered_workspace_dirs = covered_workspace_dirs(root, files, &workspace_globs)?;
     let allowlist = HashSet::new();
+    let mut packages = Vec::new();
 
     for path in files {
-        findings.extend(package_findings(
+        packages.extend(package_findings(
             root,
             opts,
             path,
@@ -108,8 +123,10 @@ fn scan(
             &covered_workspace_dirs,
         ));
     }
-    super::sort_findings::sort_by_file_and_message(&mut findings);
-    Ok(findings)
+    Ok(Scan {
+        workspace,
+        packages,
+    })
 }
 
 #[cfg(test)]

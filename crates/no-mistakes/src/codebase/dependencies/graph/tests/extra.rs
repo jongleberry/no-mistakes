@@ -338,11 +338,26 @@ fn react_render_edges_cover_empty_and_same_file_children() {
     let root = p("/repo");
     let parent = root.join("src/Parent.tsx");
 
+    let tsconfig = crate::codebase::ts_resolver::TsConfig {
+        dir: root.clone(),
+        paths: Vec::new(),
+        paths_dir: root.clone(),
+        base_url: None,
+    };
+    let resolver = crate::codebase::ts_resolver::ImportResolver::new(&tsconfig);
+    let graph_files = GraphFiles::from_files(Vec::new());
+    let imports = ReactImports {
+        resolver: &resolver,
+        workspace: None,
+        graph_files: &graph_files,
+    };
+
     assert!(collect_react_render_edges(
         &root,
         None,
         std::slice::from_ref(&parent),
-        &crate::codebase::analysis_session::PathInterner::new()
+        &crate::codebase::analysis_session::PathInterner::new(),
+        imports,
     )
     .is_empty());
 
@@ -373,7 +388,10 @@ fn react_render_edges_cover_empty_and_same_file_children() {
                     },
                 ],
                 returns_only_null: false,
-                unresolved_children: Vec::new(),
+                rendered: Vec::new(),
+                followed: Default::default(),
+                locals: Default::default(),
+                import_specifiers: Default::default(),
                 inherited_from_children: None,
             }]),
             ..Default::default()
@@ -384,7 +402,8 @@ fn react_render_edges_cover_empty_and_same_file_children() {
         &root,
         Some(&facts),
         &[parent],
-        &crate::codebase::analysis_session::PathInterner::new()
+        &crate::codebase::analysis_session::PathInterner::new(),
+        imports,
     )
     .is_empty());
 }

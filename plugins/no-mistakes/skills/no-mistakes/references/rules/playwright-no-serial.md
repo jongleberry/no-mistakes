@@ -70,7 +70,16 @@ line. To suppress a file, add `// no-mistakes-disable-file playwright-no-serial`
 ## Limits
 
 The rule reads configuration objects exported directly or via a local
-constant, and statically identifiable calls to Playwright's `test`. Local imports, re-exports, static `test.extend()` chains, repository-local
+constant, and every argument of `defineConfig`. As in Playwright, a later
+argument wins, and projects with the same name are one project. An argument that
+the rule cannot read, such as an imported base, is skipped, so its settings need
+a separate review. A conditional between two configs is a choice: the rule
+reports a serial setting that applies in at least one branch, so clear it in
+every branch or in a later argument. Conditions with the same text count as one
+condition, so a clean result does not cover one that changes between two reads,
+as in `flag() ? ... : ...` written twice: read it once into a `const`. When the
+choices combine to more than 64 configurations, it reports a serial setting as
+unverified if a choice may replace it, and any other one as usual. The rule also reads statically identifiable calls to Playwright's `test`. Local imports, re-exports, static `test.extend()` chains, repository-local
 wrapper functions that return their argument or its `.extend(...)` result, and
 repository-local factory functions that return Playwright's `test` or its
 `.extend(...)` result can identify that binding. Set `tests.playwright.configs` for custom config names.
@@ -116,4 +125,6 @@ that suppresses no finding. Remove the reported entry. Each matching
 exception gets credit, including overlapping paths and projects. A path
 glob needs at least one eligible file and complete checks of all matches.
 Project entries need complete coverage of the rule’s inputs. Partial
-coverage or a parse failure in that scope leaves the entry unreported.
+coverage or a parse failure in that scope leaves the entry unreported. A
+literal path is also reported when a run over the whole repository proves that
+its file was deleted.

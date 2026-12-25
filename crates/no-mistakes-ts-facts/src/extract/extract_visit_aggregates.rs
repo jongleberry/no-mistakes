@@ -1,4 +1,5 @@
 fn visit_class_with_scope(collector: &mut ImportCollector, class: &Class<'_>) {
+    collector.note_held_client_class(class);
     if let Some(name) = class.id.as_ref().map(|id| id.name.as_str()) {
         let scope = collector.callable_scope_name(name);
         let class_id = CallableId(class.span.start);
@@ -192,7 +193,6 @@ fn record_member_call(
             target_identity: CallTargetIdentity::RepositoryFunction,
             callee_binding_scope: None,
             static_arg: None,
-            static_cwd: None,
         });
     }
 }

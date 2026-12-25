@@ -1,0 +1,66 @@
+name: probe
+description: Runs its own scripts through a folder that is only known at run time.
+runs:
+  using: composite
+  steps:
+    - name: exempt-by-file-name
+      shell: bash
+      run: |
+        "$DIR/local.sh"
+        "${DIR}/local.sh" --fast
+        "${DIR}"/local.sh
+        "$DIR"/ci/'local.sh'
+        "$DIR/"local".sh"
+        $DIR/local.sh
+        ${{ github.action_path }}/local.sh
+        "${{ github.action_path }}/ci/local.sh"
+        "${DIR:-a/b}/v$VERSION/local.sh"
+        sudo "$DIR/local.sh"
+        "$DIR/tool" status
+    - name: exempt-after-a-wrapped-substitution
+      shell: bash
+      run: |
+        "$(timeout 5 dirname "$0")/local.sh"
+    - name: name-is-not-literal
+      shell: bash
+      run: |
+        "$DIR/$SCRIPT"
+        "$DIR/local-$X.sh"
+        "$DIR/local.sh$X"
+        "$DIR"local.sh
+        "${SCRIPT:-/local.sh}"
+        "${DIR}/${SCRIPT##*/local.sh}"
+        "$DIR/${{ inputs.name }}"
+        "$DIR"/{local.sh,other.sh}
+        "$DIR"/loca?.sh
+        "$DIR/"$'local.sh'
+        "$DIR/"
+    - name: name-is-literal-but-not-listed
+      shell: bash
+      run: |
+        "$DIR/other.sh"
+        "${DIR}"/other.sh
+        "$DIR/my local.sh"
+        ./ci/other.sh
+        "$DIR/tool" push
+        "$DIR/tool" "$VERB"
+    - name: a-listed-launcher-does-not-excuse-what-it-starts
+      shell: bash
+      run: |
+        "$DIR/env" curl -f x
+        "$DIR/bash" -c 'curl -f x'
+        "$DIR/bash" -s
+        "$DIR/xargs" --replace rm
+    - name: a-listed-launcher-passes-alone
+      shell: bash
+      run: |
+        "$DIR/env" timeout 5 curl -f x
+        "$DIR/bash" build.sh
+        "$DIR/xargs" timeout 5 rm
+    - name: other-launchers-and-the-wrapper-stay-reported
+      shell: bash
+      run: |
+        "$DIR/nohup" timeout 5 curl -f x
+        "$DIR/timeout" 5 curl -f x
+        /opt/$VERSION/timeout 5 curl -f x
+        "$DIR/exec" timeout 5 curl -f x

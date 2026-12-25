@@ -1,5 +1,6 @@
 use super::model::{ArgExpr, CallSite, CallTarget, CallableKey, FileId, ProjectProjection};
 use super::options::CompiledOptions;
+use super::pool_use::{PoolUse, Reach};
 use super::pools::{ExprResolution, PoolResolver};
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -79,9 +80,15 @@ impl SummaryIndex<'_> {
                             summary.queried_params.insert(index);
                         }
                         ExprResolution::Pool(pool_id) => {
-                            summary.queried_pools.insert(pool_id);
+                            let used = self.pools.pool_use(key.file, receiver, pool_id);
+                            summary.queried_pools.insert(used);
                         }
-                        ExprResolution::Other => {}
+                        // A typed parameter of an enclosing function is closed over.
+                        ExprResolution::Other => summary.queried_pools.extend(
+                            self.pools
+                                .held_pool(key.file, None, receiver)
+                                .map(PoolUse::from),
+                        ),
                     }
                 }
             }
@@ -90,7 +97,7 @@ impl SummaryIndex<'_> {
             let overlap = site.callback_join && !synchronous;
             let waits_for_site =
                 waited && (overlap || super::local_sites::joins_result(file, site));
-            let external = !file.detached_results.contains(&site.offset);
+            let external = !file.detached_results.contains(&(site.offset, site.end));
             if external {
                 summary.record_external(
                     self.project,
@@ -104,7 +111,11 @@ impl SummaryIndex<'_> {
             {
                 let (effects, cycle) = self.callback_effects(run, synchronous, active);
                 hit_cycle |= cycle;
-                summary.queried_pools.extend(effects.queried_pools);
+                let reach = Reach::callback(key.file, run.target, site, run.mapper);
+                let used = effects.queried_pools.into_iter();
+                summary
+                    .queried_pools
+                    .extend(used.filter_map(|used| self.pools.reached(reach, used)));
                 if external {
                     summary
                         .merge_external(effects.has_external_call, effects.allowed_external_calls);
@@ -114,7 +125,11 @@ impl SummaryIndex<'_> {
                 let (callee_summary, callee_cycle) =
                     self.summarize_inner(*callee, waits_for_site, active);
                 hit_cycle |= callee_cycle;
-                summary.queried_pools.extend(&callee_summary.queried_pools);
+                let reach = Reach::call(key.file, *callee, site);
+                let used = callee_summary.queried_pools.iter();
+                summary
+                    .queried_pools
+                    .extend(used.filter_map(|&used| self.pools.reached(reach, used)));
                 if external {
                     summary.merge_external(
                         callee_summary.has_external_call,
@@ -136,9 +151,12 @@ impl SummaryIndex<'_> {
                             summary.queried_params.insert(caller_idx);
                         }
                         ExprResolution::Pool(pool_id) => {
-                            summary.queried_pools.insert(pool_id);
+                            let used = self.pools.pool_use(key.file, arg, pool_id);
+                            summary.queried_pools.insert(used);
                         }
-                        ExprResolution::Other => {}
+                        ExprResolution::Other => summary
+                            .queried_pools
+                            .extend(self.pools.held_pool(key.file, None, arg).map(PoolUse::from)),
                     }
                 }
             }

@@ -390,3 +390,89 @@ fn csp_allowed_origins_invalid_options_fail_early_with_exit_2() {
         assert!(stderr.contains(expected), "{config}: {stderr}");
     }
 }
+
+#[test]
+fn csp_allowed_origins_report_only_json_matches_snapshot() {
+    let root = rules_path("csp-allowed-origins", "fixture", "report-only");
+    let case = |name: &'static str| (name, root.clone(), root.join(format!("{name}.yml")));
+    assert_saved_fixture(
+        "csp_allowed_origins_report_only",
+        &[
+            case("headers"),
+            case("yaml"),
+            case("nginx"),
+            case("vercel"),
+            case("script"),
+            case("mixed"),
+            case("icons"),
+            case("json-value-first"),
+            case("yaml-value-first"),
+            case("yaml-forms"),
+            case("json-comments"),
+            case("yaml-lists"),
+            case("yaml-source-map"),
+            case("nginx-variables"),
+            case("only-yaml-map"),
+            case("only-json-map"),
+            case("only-headers"),
+            case("only-script"),
+        ],
+    );
+}
+
+#[test]
+fn csp_allowed_origins_header_forms_json_matches_snapshot() {
+    let root = rules_path("csp-allowed-origins", "fixture", "header-forms");
+    let case = |name: &'static str| (name, root.clone(), root.join(format!("{name}.yml")));
+    assert_saved_fixture(
+        "csp_allowed_origins_header_forms",
+        &[
+            case("nginx"),
+            case("terraform"),
+            case("traefik"),
+            case("script"),
+            case("chain"),
+            case("not-enforced"),
+            case("hash"),
+            case("interpolation"),
+            case("labels"),
+            case("header-in-quotes"),
+            case("html"),
+        ],
+    );
+}
+
+#[test]
+fn csp_allowed_origins_constants_json_matches_snapshot() {
+    let root = rules_path("csp-allowed-origins", "fixture", "report-only");
+    let case = |name: &'static str| (name, root.clone(), root.join(format!("{name}.yml")));
+    assert_saved_fixture(
+        "csp_allowed_origins_constants",
+        &[
+            case("constant-value"),
+            case("constant-next-config"),
+            case("constant-middleware"),
+            case("constant-name"),
+            case("constant-name-and-value"),
+            case("constant-name-imported"),
+            case("constant-pairs"),
+            case("constant-pairs-imported"),
+            case("constant-cached"),
+            case("constant-exported-with-name"),
+            case("constant-object"),
+            case("constant-function"),
+            case("constant-returned"),
+            case("constant-tested"),
+            case("constant-stored"),
+            case("constant-shared"),
+            case("constant-switched"),
+            case("constant-meta"),
+            case("constant-other-map"),
+            case("constant-exported"),
+            case("constant-exported-advise"),
+            case("constant-parameter"),
+            case("constant-name-missing"),
+            case("constant-only"),
+        ],
+    );
+}

@@ -434,7 +434,7 @@ fn assert_empty_replay(rule: &str, forms: &'static str) {
 
 #[test]
 fn postgres_bounded_statements_empty_replay_check_json_snapshot() {
-    assert_empty_replay("postgres-bounded-statements", "declared-bound delete quiet-relations update unreadable allowed-table allowed-other-table bounded-view unbounded-view");
+    assert_empty_replay("postgres-bounded-statements", "declared-bound neighboring-lines delete quiet-relations update unreadable allowed-table allowed-other-table bounded-view unbounded-view");
 }
 
 #[test]

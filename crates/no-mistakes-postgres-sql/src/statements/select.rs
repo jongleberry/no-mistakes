@@ -13,7 +13,7 @@ pub use collector::collect_query_projected;
 pub(super) use defaults::{
     collect_query_at, collect_query_with_outer, walk_expr_with_outer, walk_node_with_outer,
 };
-pub(in crate::statements) use from::predicate_text;
+pub(in crate::statements) use from::{predicate_text, where_and_join_text};
 pub use projection::policy;
 pub(super) use stars::{arg_expr, StarScope};
 pub(super) use table_arms::collect as collect_table_arms;

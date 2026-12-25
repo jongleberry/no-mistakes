@@ -1,4 +1,6 @@
+use super::allow_audit::DeletedRows;
 use super::complexity::{collect_inputs, is_supported_source, is_ts_source, ComplexityDemand};
+use super::config_diagnostic::{baseline_rows, config_entries};
 use super::path_filter::RulePathFilter;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
@@ -9,9 +11,10 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::baseline::{read_baseline_with, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::suppression::file_disabled;
 use no_mistakes_rules_quality::crap::{
     evaluate_with_diagnostic_filter, parse_crap_baseline_json, CompiledCrapOptions,
-    CrapRuleOptions, EvaluateRequest, LineCoverage,
+    CrapRuleOptions, CrapScope, EvaluateRequest, LineCoverage,
 };
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -76,6 +79,9 @@ fn run_application(
     rule: &RuleDef,
 ) -> Result<AnalysisDiagnostics> {
     let mut options = validate_options(rule.try_rule_options()?)?;
+    let limits = &mut options.limits;
+    limits.config = config_entries(root, config, sources, rule);
+    limits.baseline_rows = baseline_rows(root, limits.baseline_file.as_deref(), sources);
     let filter = RulePathFilter::new(root, config, rule)?;
     let mut paths = eligible_paths(files, &filter);
     let selection = Selection::prepare(root, &options.scope, &paths, session)?;
@@ -88,6 +94,7 @@ fn run_application(
         sources,
     )?;
     let mut baseline_problem = None;
+    let mut saved_rows = Vec::new();
     let baseline = match options.limits.baseline_file.as_deref() {
         Some(file) => {
             match read_baseline_with(root, RULE_ID, file, sources, parse_crap_baseline_json)
@@ -98,6 +105,7 @@ fn run_application(
                         &options.limits.exceptions,
                     )?;
                     options.complexity_ceilings = saved.ceilings;
+                    saved_rows = saved.file.entries;
                     Ok(index)
                 }) {
                 Ok(baseline) => baseline,
@@ -137,21 +145,29 @@ fn run_application(
             includes: &|function| selection.includes(function),
         },
         |finding| selection.includes_diagnostic(root, sources, finding),
+        |file| file_disabled(root, file, RULE_ID, sources),
     );
     output.findings.extend(baseline_problem);
-    for missing in selection.unmatched_files(root, &paths) {
-        output.unanalyzable(policy, RuleFinding {
-            rule: RULE_ID.to_owned(),
-            file: relative_slash_path(root, &crate::config::resolve(root, &missing)),
-            line: 1,
-            message: rule.message.clone().unwrap_or_else(|| {
-                "configured scope.paths entry matched no eligible source file; correct the path or include filters".to_owned()
-            }),
-            import: None,
-            target: Some("unanalyzable".to_owned()),
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-        });
+    // The other scopes speak only for the files or lines they select.
+    if matches!(options.scope, CrapScope::Project) {
+        if let Some(deleted) = DeletedRows::new(root, config, rule, sources, session) {
+            output.findings.extend(deleted.findings(
+                options.limits.baseline_file.as_deref(),
+                &[("entries", &saved_rows)],
+                &options.limits.exceptions,
+            ));
+        }
+    }
+    for (missing, index) in selection.unmatched_files(root, &paths) {
+        let missing = relative_slash_path(root, &crate::config::resolve(root, missing));
+        let problem = format!("configured scope.paths entry `{missing}` matched no eligible source file; correct the path or include filters");
+        let message = match rule.message.as_deref() {
+            Some(message) => format!("{message}: {problem}"),
+            None => problem,
+        };
+        let target = "unanalyzable".to_owned();
+        let entry = ("scope.paths", index);
+        output.unanalyzable(policy, options.limits.config.finding(RULE_ID, entry, message, target));
     }
     Ok(output)
 }

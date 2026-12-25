@@ -54,6 +54,18 @@ fn test_reliability_check_json_snapshot() {
 }
 
 #[test]
+fn test_reliability_layers_and_registrations_check_json_snapshot() {
+    let cases = ["layers", "global-names", "callback", "choices"].map(|name| {
+        (
+            name,
+            rules_path("test-no-retries", "fixture", name),
+            rules_path("test-no-retries", "configs", &format!("{name}.yml")),
+        )
+    });
+    assert_saved_fixture("test_reliability_layers", &cases);
+}
+
+#[test]
 fn test_no_retries_line_suppression_json_matches_snapshot() {
     assert_saved_fixture(
         "test_no_retries_line_suppression",

@@ -3,9 +3,7 @@ use super::append_pieces::{append_pieces, AppendPieces};
 use super::{partial, BuilderTrace};
 use crate::embedded::CallSqlFragment;
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
-use oxc_ast::ast::{
-    AssignmentExpression, AssignmentOperator, AssignmentTarget, BinaryOperator, Expression,
-};
+use oxc_ast::ast::{AssignmentExpression, AssignmentOperator, BinaryOperator, Expression};
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn clear_builder_fragment_by_name(&mut self, name: &str) {
@@ -19,10 +17,10 @@ impl ScopeVisitor<'_> {
         scope_index: usize,
         name: &str,
     ) {
-        self.call_fragment_state
-            .builders
-            .remove(&(scope_index, name.to_string()));
+        let text = (scope_index, name.to_string());
+        self.call_fragment_state.builders.remove(&text);
         let key = self.plain_key(name);
+        self.query_starts.forget(&text, &key);
         self.call_fragment_state.function_returns.remove(&key);
     }
 
@@ -33,20 +31,23 @@ impl ScopeVisitor<'_> {
         if self.head_calls_only {
             return;
         }
-        let AssignmentTarget::AssignmentTargetIdentifier(id) = &assign.left else {
+        let Some(name) = self.assigned_name(&assign.left) else {
             return;
         };
-        let Some(scope_index) = self.lookup_scope(id.name.as_str()) else {
+        let Some(scope_index) = self.lookup_scope(&name) else {
             return;
         };
-        let key = (scope_index, id.name.to_string());
+        let key = (scope_index, name.clone());
         match assign.operator {
             AssignmentOperator::Addition => {
+                self.query_starts.grow(&key);
                 self.append_assignment_expr(key, &assign.right, assign.span.start);
             }
             AssignmentOperator::LogicalOr
             | AssignmentOperator::LogicalAnd
             | AssignmentOperator::LogicalNullish => {
+                let function = self.plain_key(&name);
+                self.query_starts.forget(&key, &function);
                 let alt = partial::expr_fragments(self, &assign.right, None, None);
                 if !alt.is_empty() {
                     let mut rhs = BuilderTrace::from_fragments(alt);
@@ -59,23 +60,18 @@ impl ScopeVisitor<'_> {
                 }
             }
             AssignmentOperator::Assign => {
-                if let Some(parts) = self_addition_parts(&assign.right, id.name.as_str()) {
+                if let Some(parts) = self_addition_parts(&assign.right, &name) {
+                    self.query_starts.grow(&key);
                     for part in parts {
                         self.append_assignment_expr(key.clone(), part, assign.span.start);
                     }
                 } else {
-                    self.clear_builder_fragment(scope_index, id.name.as_str());
+                    self.clear_builder_fragment(scope_index, &name);
                     let line = byte_offset_to_line(self.source, assign.span.start as usize);
-                    self.note_builder_init(
-                        scope_index,
-                        id.name.as_str(),
-                        &assign.right,
-                        None,
-                        line,
-                    );
+                    self.note_builder_init(scope_index, &name, &assign.right, None, line);
                 }
             }
-            _ => self.clear_builder_fragment(scope_index, id.name.as_str()),
+            _ => self.clear_builder_fragment(scope_index, &name),
         }
     }
 

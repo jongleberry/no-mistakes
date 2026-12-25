@@ -10,9 +10,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "baselineFile": "empty-baseline.json",
         "baselineUpdated": false,
         "baselined": [],
-        "counts": {},
+        "counts": {
+          "unanalyzable": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 2,
+            "stale": 0
+          }
+        },
         "exempted": [],
-        "new": [],
+        "new": [
+          {
+            "file": "unproven.ts",
+            "fingerprint": "b5b9b82238c72cbdf5134863fc189151",
+            "kind": "unanalyzable",
+            "line": 21,
+            "sourceLine": "[((tx.query = replacement), await query(\"SELECT 1\", { transaction: tx }), 1)],"
+          },
+          {
+            "file": "unproven.ts",
+            "fingerprint": "b5b9b82238c72cbdf5134863fc189151",
+            "kind": "unanalyzable",
+            "line": 9,
+            "sourceLine": "((tx.query = replacement),"
+          }
+        ],
         "stale": []
       },
       "codebase": [],
@@ -142,10 +164,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "unproven.ts",
+          "line": 21,
+          "message": "unproven.ts:21: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "[((tx.query = replacement), await query(\"SELECT 1\", { transaction: tx }), 1)],",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unproven.ts",
           "line": 7,
           "message": "unproven.ts:7: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "SELECT pg_advisory_xact_lock($1)`,",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unproven.ts",
+          "line": 9,
+          "message": "unproven.ts:9: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "((tx.query = replacement),",
           "target": "unanalyzable"
         }
       ],

@@ -16,7 +16,7 @@ test("graph declarations expose Playwright, Go and .NET diagnostics", () => {
   const declarations = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
   assert.match(
     declarations,
-    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"[^;]*"unreadable-launch-folder"[^;]*"dotnet-msbuild-fallback"/,
+    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"[^;]*"unreadable-launch-folder"[^;]*"dotnet-msbuild-fallback"[^;]*"deleted-entrypoint"/,
   );
   assert.match(
     declarations,

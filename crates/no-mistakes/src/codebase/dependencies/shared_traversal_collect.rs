@@ -53,7 +53,8 @@ pub fn collect_and_filter_entries_prepared(
         &entrypoints,
         has_callable_relationship(allowed.as_ref()),
     )?;
-    shared.reject_unknown_entrypoints(args, &entrypoints, allowed.as_ref(), cwd_early)?;
+    let deleted_diagnostics =
+        shared.reject_unknown_entrypoints(args, &entrypoints, allowed.as_ref(), cwd_early)?;
 
     let roots: Vec<NodeId> = entrypoints
         .iter()
@@ -186,6 +187,7 @@ pub fn collect_and_filter_entries_prepared(
     if graph::GraphBuildPlan::from_allowed(allowed.as_ref()).needs_dotnet_facts() {
         runtime_diagnostics.extend(dotnet_traversal_diagnostics(shared));
     }
+    runtime_diagnostics.extend(deleted_diagnostics);
     let diagnostics = ordinary_report_diagnostics(shared, runtime_diagnostics, ordinary_excluded.as_ref());
     Ok(TraversalResult {
         entries,

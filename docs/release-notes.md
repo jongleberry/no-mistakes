@@ -231,8 +231,15 @@ These calls exited 0, usually with an empty result. They now exit 2, and the
 matching Node API calls reject:
 
 - Any command whose `--root` is not a directory.
-- `dependents`, `dependencies`, `related`, `flow` and `import-usages` for a file
-  that is neither on disk nor known to Git.
+- `dependents`, `dependencies`, `related`, `flow` and `import-usages` for a
+  file that is neither on disk nor known to Git. A file deleted in an earlier
+  Git commit does not stop `dependents`, `dependencies`, `related` or
+  `import-usages`: they answer for the remaining files and emit a warning
+  (`deleted-entrypoint` diagnostic or `warnings`, plus stderr). A path Git never
+  knew stays exit 2. `flow` and `import-usages` take only files and reject
+  package names. Misspelled paths below dotted folders (such as
+  `Acme.Web/Scv.cs`) are rejected, while domain-prefixed Go module paths (such
+  as `github.com/nats-io/nats.go` or `gopkg.in/yaml.v3`) stay accepted.
 - `dependents`, `dependencies --symbols`, `related` and `flow` for an export that
   the file does not have (unless another file still imports it, or the file
   uses `module.exports = name`).

@@ -27,6 +27,8 @@ test("react usages names the files it could not read", () => {
     projectDeclarations,
     /export interface ReactUsagesOptions extends ProjectScopeOptions \{[^}]*includeDiagnostics/,
   );
+  const usages = readFileSync(join(packageRoot, "import-usage-types.d.ts"), "utf8");
+  assert.match(usages, /warnings\?: ImportUsageWarning\[\];/);
 });
 
 // no-mistakes-timeout-reason: typechecks the public fixture through the TypeScript program API

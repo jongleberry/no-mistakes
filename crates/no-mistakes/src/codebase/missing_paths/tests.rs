@@ -55,6 +55,31 @@ fn the_base_knows_a_file_that_an_earlier_commit_deleted() {
 }
 
 #[test]
+fn classify_missing_paths_separates_earlier_deletions_from_typos() {
+    let fixture = materialize_missing_paths_fixture();
+    let root = fixture.path();
+    git_commit_all(root, "delete");
+    let paths = [root.join("src/staged.ts"), root.join("scr/b.ts")];
+    let classified = super::classify_missing_paths(root, paths, None).unwrap();
+    assert_eq!(
+        classified.deleted_earlier,
+        [root.join("src/staged.ts")].into()
+    );
+    assert_eq!(classified.unknown, [root.join("scr/b.ts")].into());
+    let from_sub = super::classify_missing_paths(
+        &root.join("src"),
+        [root.join("src/staged.ts"), root.join("src/nope.ts")],
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        from_sub.deleted_earlier,
+        [root.join("src/staged.ts")].into()
+    );
+    assert_eq!(from_sub.unknown, [root.join("src/nope.ts")].into());
+}
+
+#[test]
 fn a_path_outside_the_root_is_looked_up_in_its_own_repository() {
     let fixture = materialize_missing_paths_fixture();
     let root = fixture.path();

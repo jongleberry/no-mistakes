@@ -1,0 +1,77 @@
+//! Earlier Git deletions warn and answer for the rest while typos reject.
+
+use super::execute_json;
+use napi::bindgen_prelude::Buffer;
+use no_mistakes::test_support::materialize_missing_paths_fixture;
+use serde_json::{json, Value};
+
+type Api = fn(Value) -> napi::Result<String>;
+
+/// Runs `api` like the task of every JSON binding does.
+fn call(api: Api, options: Value) -> Result<Value, String> {
+    let options = Buffer::from(options.to_string().into_bytes());
+    match execute_json(&options, api, false) {
+        Ok(output) => Ok(serde_json::from_slice(output.as_ref()).unwrap()),
+        Err(error) => Err(error.reason.to_string()),
+    }
+}
+
+#[test]
+fn earlier_deletion_warns_and_answers_for_the_rest_while_typos_reject() {
+    let fixture = materialize_missing_paths_fixture();
+    let root = fixture.path();
+    std::fs::remove_file(root.join("src/deleted_earlier.ts")).unwrap();
+    no_mistakes::test_support::git_commit_all(root, "delete earlier");
+    let expected = "not on disk; deleted in an earlier commit";
+    for (api, keep) in [
+        (crate::dependents_json_impl as Api, "src/b.ts"),
+        (crate::dependencies_json_impl, "src/b.ts"),
+        (crate::related_json_impl, "src/b.ts"),
+    ] {
+        let out = call(
+            api,
+            json!({ "root": root, "files": [keep, "src/deleted_earlier.ts"] }),
+        )
+        .unwrap();
+        assert!(out["diagnostics"].as_array().is_some_and(|items| {
+            items.iter().any(|item| {
+                item["kind"] == "deleted-entrypoint"
+                    && item["file"] == "src/deleted_earlier.ts"
+                    && item["detail"] == expected
+            })
+        }));
+        let err = call(
+            api,
+            json!({ "root": root, "files": [keep, "src/deleted_earlier.ts", "scr/b.ts"] }),
+        )
+        .unwrap_err();
+        assert_eq!(err, "not a file: scr/b.ts");
+    }
+    let usages = call(
+        crate::import_usages_json_impl,
+        json!({ "root": root, "files": ["src/a.ts", "src/deleted_earlier.ts"] }),
+    )
+    .unwrap();
+    assert!(usages["files"]
+        .as_array()
+        .is_some_and(|files| files.iter().any(|f| f["path"] == "src/a.ts")));
+    assert_eq!(
+        usages["warnings"],
+        json!([{ "path": "src/deleted_earlier.ts", "message": expected }])
+    );
+    let batch = call(
+        crate::analyze_project::analyze_project_value_impl,
+        json!({
+            "root": root,
+            "reports": [
+                { "type": "dependents", "files": ["src/b.ts", "src/deleted_earlier.ts"] },
+                { "type": "importUsages", "files": ["src/a.ts", "src/deleted_earlier.ts"] }
+            ]
+        }),
+    )
+    .unwrap();
+    assert_eq!(
+        batch["reports"][1]["result"]["warnings"],
+        usages["warnings"]
+    );
+}

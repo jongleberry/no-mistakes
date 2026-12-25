@@ -2,9 +2,8 @@ use super::prepared_plan::PreparedTestPlanRequest;
 use super::{PlanArgs, TestFramework, TestPlan, Warning};
 use crate::config::v2::schema::UnresolvedTestConfig;
 use anyhow::Result;
-use std::collections::BTreeSet;
-
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
+use std::collections::BTreeSet;
 
 pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
     match kind {
@@ -16,6 +15,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::DotnetMsbuildFallback => "dotnet-msbuild-fallback",
         TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
         TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
+        TsConfigDiagnosticKind::DeletedEntrypoint => "deleted-entrypoint",
     }
 }
 

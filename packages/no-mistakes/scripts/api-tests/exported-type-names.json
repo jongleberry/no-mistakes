@@ -265,6 +265,7 @@
   "ImportUsage",
   "ImportUsageFile",
   "ImportUsageKind",
+  "ImportUsageWarning",
   "ImportUsagesOptions",
   "ImportUsagesResult",
   "ImportersOptions",

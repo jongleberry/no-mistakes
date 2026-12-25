@@ -45,7 +45,7 @@ pub(super) fn looks_like_path(raw: &Path, workspace: &IndexedWorkspaceMap) -> bo
     let host = text
         .split_once('/')
         .is_some_and(|(first, _)| first.contains('.'));
-    if host {
+    if host && (extension == "go" || !PATH_EXTENSIONS.contains(&extension)) {
         return false;
     }
     let has_slash = text.contains('/');

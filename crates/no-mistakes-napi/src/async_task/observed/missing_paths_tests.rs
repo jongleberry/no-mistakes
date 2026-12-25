@@ -35,7 +35,12 @@ fn queries_reject_only_files_that_never_existed() {
         let error = call(api, json!({ "root": root, "files": ["scr/b.ts"] })).unwrap_err();
         assert_eq!(error, "not a file: scr/b.ts");
     }
-    for path in ["scripts/deplyo.sh", "src/icno.svg", "scr/App.vue"] {
+    for path in [
+        "scripts/deplyo.sh",
+        "src/icno.svg",
+        "scr/App.vue",
+        "Acme.Web/Scv.cs",
+    ] {
         let error = call(
             crate::dependents_json_impl,
             json!({ "root": root, "files": [path] }),
@@ -43,6 +48,11 @@ fn queries_reject_only_files_that_never_existed() {
         .unwrap_err();
         assert_eq!(error, format!("not a file: {path}"));
     }
+    call(
+        crate::dependents_json_impl,
+        json!({ "root": root, "files": ["Acme.Web/Svc.cs"] }),
+    )
+    .unwrap();
     let flow = |target| {
         call(
             crate::flow_json_impl,

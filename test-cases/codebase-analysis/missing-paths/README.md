@@ -9,8 +9,10 @@ the untracked `src/new.ts` from `untracked/`.
 
 | Input | Expected |
 | --- | --- |
-| `scr/b.ts`, `src/bb.ts`, `scripts/deplyo.sh`, `src/icno.svg`, `scr/App.vue` | error for a query, warning for a changed file |
+| `scr/b.ts`, `src/bb.ts`, `scripts/deplyo.sh`, `src/icno.svg`, `scr/App.vue`, `Acme.Web/Scv.cs` | error for a query, warning for a changed file |
+| `Acme.Web/Svc.cs` | accepted: exists below a dotted folder |
 | `src/staged.ts`, `src/unstaged.ts` | accepted: Git still knows the deleted file |
+| `src/deleted_earlier.ts` (once committed deleted) | warning in `dependents`, `dependencies`, `related`, `import-usages` while answering for the rest |
 | `src/new.ts` | accepted: the file is on disk |
 | `chart.js`, `charts/line.js`, `bullmq`, `github.com/nats-io/nats.go`, `gopkg.in/yaml.v3` | accepted: a package, not a path |
 | `src/b.ts#nope`, `src/b.ts#hidden`, `src/extra.cjs#nope` | error: the file exports no such name |

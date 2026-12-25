@@ -5,8 +5,10 @@ use super::{
     graph, has_callable_relationship, parse_entrypoint, relationship_filter, EdgeKind, Entrypoint,
     NodeId, SharedTraversalContext, TraverseArgs,
 };
-use crate::codebase::missing_paths::{not_a_file, unknown_paths};
-use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::missing_paths::{
+    classify_missing_paths, not_a_file, unknown_paths, DELETED_EARLIER_FILE,
+};
+use crate::codebase::ts_resolver::{normalize_path, TsConfigDiagnostic, TsConfigDiagnosticKind};
 use anyhow::Result;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -34,29 +36,51 @@ impl SharedTraversalContext {
         entrypoints: &[Entrypoint],
         allowed: Option<&HashSet<EdgeKind>>,
         cwd: &Path,
-    ) -> Result<()> {
+    ) -> Result<Vec<TsConfigDiagnostic>> {
         let missing = self.missing_arguments(args, cwd);
         let candidates = missing.iter().flat_map(|argument| &argument.candidates);
-        let unknown = unknown_paths(&self.root, candidates.cloned(), None)?;
+        let classified = classify_missing_paths(&self.root, candidates.cloned(), None)?;
+        let mut diagnostics = Vec::new();
+        let mut seen_deleted = HashSet::new();
         for argument in &missing {
-            if argument
+            let known_present = argument.candidates.iter().any(|path| {
+                !classified.unknown.contains(path) && !classified.deleted_earlier.contains(path)
+            });
+            if known_present {
+                continue;
+            }
+            if let Some(deleted) = argument
                 .candidates
                 .iter()
-                .all(|path| unknown.contains(path))
-                && !self.graph_has_node(&entrypoints[argument.index].node)?
+                .find(|path| classified.deleted_earlier.contains(*path))
             {
+                if seen_deleted.insert(deleted.clone()) {
+                    diagnostics.push(TsConfigDiagnostic {
+                        kind: TsConfigDiagnosticKind::DeletedEntrypoint,
+                        config: None,
+                        file: Some(deleted.clone()),
+                        detail: DELETED_EARLIER_FILE.into(),
+                        candidates: Vec::new(),
+                    });
+                }
+                continue;
+            }
+            if !self.graph_has_node(&entrypoints[argument.index].node)? {
                 return Err(not_a_file(&argument.raw));
             }
         }
         // A callable relationship also starts at functions that are not exported.
-        if has_callable_relationship(allowed) {
-            return Ok(());
+        if !has_callable_relationship(allowed) {
+            entrypoints.iter().try_for_each(|entrypoint| {
+                if seen_deleted.contains(&entrypoint.file) {
+                    return Ok(());
+                }
+                entrypoint.symbol.as_ref().map_or(Ok(()), |symbol| {
+                    self.reject_unknown_export(&entrypoint.file, symbol)
+                })
+            })?;
         }
-        entrypoints.iter().try_for_each(|entrypoint| {
-            entrypoint.symbol.as_ref().map_or(Ok(()), |symbol| {
-                self.reject_unknown_export(&entrypoint.file, symbol)
-            })
-        })
+        Ok(diagnostics)
     }
 
     pub(super) fn reject_unknown_flow_target(

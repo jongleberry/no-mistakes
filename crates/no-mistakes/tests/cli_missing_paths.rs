@@ -89,13 +89,19 @@ fn a_query_rejects_a_path_that_never_existed() {
         error(root, &["dependents", "src/b.ts", "src/bb.ts"]),
         "error: not a file: src/bb.ts"
     );
-    for path in ["scripts/deplyo.sh", "src/icno.svg", "scr/App.vue"] {
+    for path in [
+        "scripts/deplyo.sh",
+        "src/icno.svg",
+        "scr/App.vue",
+        "Acme.Web/Scv.cs",
+    ] {
         assert_eq!(
             error(root, &["dependents", path]),
             format!("error: not a file: {path}"),
             "{path}"
         );
     }
+    report(root, &["dependents", "Acme.Web/Svc.cs", "--json"]);
 }
 
 #[test]
@@ -150,6 +156,83 @@ fn removed_exports_with_importers_and_commonjs_root_exports_are_accepted() {
     assert_eq!(
         error(root, &["dependents", "src/extra.cjs#nope"]),
         "error: src/extra.cjs exports no `nope`"
+    );
+}
+
+#[test]
+fn a_list_with_an_earlier_deletion_answers_for_the_rest_and_warns() {
+    let fixture = repository();
+    let root = fixture.path();
+    git(root, &["rm", "-q", "src/deleted_earlier.ts"]);
+    git(root, &["commit", "-q", "-m", "delete earlier"]);
+    let expected = "not on disk; deleted in an earlier commit";
+    for command in ["dependents", "dependencies", "related"] {
+        let output = run(
+            root,
+            &[command, "src/b.ts", "src/deleted_earlier.ts", "--json"],
+        );
+        assert_eq!(output.status.code(), Some(0), "{command}: {output:?}");
+        let body: Value = serde_json::from_slice(&output.stdout).unwrap();
+        if command != "dependencies" {
+            assert!(body["files"]
+                .as_array()
+                .is_some_and(|files| files.iter().any(|f| f["path"] == "src/a.ts")));
+        }
+        assert!(body["diagnostics"].as_array().is_some_and(|items| {
+            items.iter().any(|item| {
+                item["kind"] == "deleted-entrypoint"
+                    && item["file"] == "src/deleted_earlier.ts"
+                    && item["detail"] == expected
+            })
+        }));
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(
+            stderr.contains(&format!("warning: src/deleted_earlier.ts: {expected}")),
+            "{command}: {stderr}"
+        );
+        assert_eq!(
+            error(
+                root,
+                &[command, "src/b.ts", "src/deleted_earlier.ts", "scr/b.ts"]
+            ),
+            "error: not a file: scr/b.ts",
+            "{command}"
+        );
+    }
+    let output = run(
+        root,
+        &[
+            "import-usages",
+            "src/a.ts",
+            "src/deleted_earlier.ts",
+            "--json",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let body: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(body["files"]
+        .as_array()
+        .is_some_and(|files| files.iter().any(|f| f["path"] == "src/a.ts")));
+    assert_eq!(
+        body["warnings"],
+        json!([{ "path": "src/deleted_earlier.ts", "message": expected }])
+    );
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        stderr.contains(&format!("warning: src/deleted_earlier.ts: {expected}")),
+        "{stderr}"
+    );
+    assert_eq!(
+        error(
+            root,
+            &[
+                "import-usages",
+                "src/a.ts",
+                "src/deleted_earlier.ts",
+                "scr/b.ts"
+            ]
+        ),
+        "error: not a file: scr/b.ts"
     );
 }
 

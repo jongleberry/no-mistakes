@@ -87,7 +87,7 @@ pub fn push_edge_warning(
                 file,
             )
         }
-        EdgeKind::ProcessSpawn => {
+        EdgeKind::ProcessSpawn | EdgeKind::UnreadableLaunch => {
             let file = plan::slash_node_name(curr, root);
             (
                 "process-spawn",

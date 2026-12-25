@@ -7,7 +7,12 @@ Counterexample: two files in the same checked scope both export `Button`.
 Next.js App Router / Pages convention exports (`metadata`, `generateMetadata`,
 HTTP method handlers on `route.ts`, Pages data helpers such as `getStaticProps`
 and `getInitialProps`, and similar) are exempt only inside a
-detected Next.js project. Remix route-module exports (`loader`, `action`,
+detected Next.js project. In the root of an app or its `src/`, so are the names that
+Next.js reads from `middleware` (`middleware`, `config`), `proxy` (`proxy`, `config`),
+`instrumentation` (`register`, `onRequestError`) and `instrumentation-client`
+(`onRouterTransitionStart`). Other exports of these files count. An app root is a
+folder whose `package.json` declares `next`, or one below it with a `next.config` file.
+Remix route-module exports (`loader`, `action`,
 `clientLoader`, `clientAction`, `meta`, `links`, `ErrorBoundary`) are exempt
 only under a configured `type: remix` project's `app/routes/`, `routes/`, or
 `app/root.*`, and not when the file stem ends in `.server` or `.client`. A
@@ -24,6 +29,12 @@ so each public name has one definition the agent can reuse or rename.
 
 Two analyzed files must not define the same public export name in the checked
 scope, except for documented framework convention exports described above.
+
+A file publishes a name once. Overloads, merged interfaces, and with
+`uniqueAcrossTypesAndValues` a type beside a value of the same name, as in
+`export const Status = …; export type Status = …`, are not duplicates of each other.
+Another file with that name gets one finding. Without that option, types and values
+are compared apart, so a file that repeats both gets one finding for each.
 
 A module that imports a name and exports it again publishes the same definition:
 `import { db } from "./client"; export { db }` is equal to

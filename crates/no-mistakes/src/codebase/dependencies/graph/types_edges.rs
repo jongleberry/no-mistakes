@@ -69,6 +69,10 @@ pub enum EdgeKind {
     HttpCall,
     /// Process spawn: a file launches another file via `spawn`/`exec`/playwright webServer.
     ProcessSpawn,
+    /// A guessed launch: a command names this file under a folder that cannot
+    /// be read. Only test planning adds it; `dependencies` and `dependents` never
+    /// show it.
+    UnreadableLaunch,
     /// Explicit relative import of a non-code asset such as CSS, JSON, image, or wasm.
     AssetImport,
     /// File that TS/JS reads or globs, or names with a literal `new URL("./x", import.meta.url)`.

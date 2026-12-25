@@ -1,0 +1,19 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      checkCompositePrimaryKeys: true
+      checkGeneratedCompositePrimaryKeys: true
+      encodedIdTypes:
+        - type: bigint
+          reason: exercises an identity member
+      compositePrimaryKeys:
+        - pattern: \.id$
+          reason: a column named id is the row's own id
+        - object: column:random_links.parent_id
+          reason: reviewed identifier of an external system
+        - object: column:backed_links.parent_id
+          reason: stale on a generated member that has a foreign key

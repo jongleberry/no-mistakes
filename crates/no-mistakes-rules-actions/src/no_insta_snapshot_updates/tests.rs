@@ -170,3 +170,32 @@ fn heredoc_trailing_commands_time_subshells_and_backticks_report_findings() {
     let clean = findings(&root, ".github/workflows/clean.yml");
     assert!(clean.is_empty(), "{clean:?}");
 }
+
+#[test]
+fn redirects_process_subs_parameter_defaults_and_arithmetic_report_findings() {
+    let root = rule_root().join("fixture/redirects-and-expansions");
+    let bad = findings(&root, ".github/workflows/bad.yml");
+    let rows: Vec<_> = bad
+        .iter()
+        .map(|f| (f.line, f.target.as_deref().unwrap_or_default()))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            (8, "accept"),
+            (11, "accept"),
+            (14, "accept"),
+            (17, "accept"),
+            (20, "accept"),
+            (22, "--accept"),
+            (24, "accept"),
+            (26, "accept"),
+            (28, "accept"),
+            (30, "accept"),
+            (32, "unanalyzable"),
+        ],
+        "{bad:?}"
+    );
+    let clean = findings(&root, ".github/workflows/clean.yml");
+    assert!(clean.is_empty(), "{clean:?}");
+}

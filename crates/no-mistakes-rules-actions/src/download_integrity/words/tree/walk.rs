@@ -51,12 +51,23 @@ impl Walker<'_> {
         if let Some(body) = node.child_by_field_name("body") {
             self.walk(body, false, false);
         }
+        let mut cursor = node.walk();
+        for child in node.named_children(&mut cursor) {
+            if matches!(
+                child.kind(),
+                "file_redirect" | "herestring_redirect" | "heredoc_redirect"
+            ) {
+                self.walk_nested(child);
+            }
+        }
     }
 
     fn walk_redirected(&mut self, node: Node<'_>, in_pipeline: bool, pipes_to_next: bool) {
+        let body = node.child_by_field_name("body");
         let mut cursor = node.walk();
         let redirects: Vec<_> = node
-            .children_by_field_name("redirect", &mut cursor)
+            .named_children(&mut cursor)
+            .filter(|child| Some(*child) != body && child.kind() != "comment")
             .collect();
         let heredoc_pipes = redirects.iter().any(|redirect| {
             redirect.kind() == "heredoc_redirect"
@@ -64,7 +75,7 @@ impl Walker<'_> {
                     .named_children(&mut redirect.walk())
                     .any(|child| child.kind() == "pipeline")
         });
-        if let Some(body) = node.child_by_field_name("body") {
+        if let Some(body) = body {
             self.walk(
                 body,
                 in_pipeline || heredoc_pipes,

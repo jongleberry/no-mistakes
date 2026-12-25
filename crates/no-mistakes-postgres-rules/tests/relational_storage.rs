@@ -190,6 +190,10 @@ fn bad_configs_fail_during_option_parsing_or_compilation() {
             "requires checkCompositePrimaryKeys: true",
         ),
         (
+            "conflict-generated-composite-keys",
+            "checkGeneratedCompositePrimaryKeys: requires checkCompositePrimaryKeys: true",
+        ),
+        (
             "conflict-both-object-pattern",
             "cannot set both object and pattern",
         ),
@@ -320,4 +324,37 @@ fn composite_primary_keys_report_only_unbacked_identifier_members() {
     ] {
         assert!(!text.contains(quiet), "{quiet}: {on:#?}");
     }
+}
+
+#[test]
+fn generated_composite_members_need_a_foreign_key_only_when_opted_in() {
+    let targets = |config: &str| -> Vec<String> {
+        sql_messages("generated-composite-keys", config)
+            .iter()
+            .map(|message| message.split(": column is").next().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(
+        targets("generated-composite-keys-off"),
+        ["schema.sql: column:links.owner_id"]
+    );
+    assert_eq!(
+        targets("generated-composite-keys"),
+        [
+            "schema.sql: column:events.id",
+            "schema.sql: column:links.owner_id",
+            "schema.sql: column:links.parent_id",
+            "schema.sql: column:random_links.parent_id",
+        ]
+    );
+    let mut reviewed = targets("generated-composite-keys-reviewed");
+    reviewed.sort();
+    assert_eq!(
+        reviewed,
+        [
+            "schema.sql: column:links.owner_id",
+            "schema.sql: column:links.parent_id",
+            "schema.sql: stale postgres-relational-storage compositePrimaryKeys entry: column:backed_links.parent_id",
+        ]
+    );
 }

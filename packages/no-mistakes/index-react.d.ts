@@ -24,8 +24,9 @@ export function reactAnalyze(
   options?: WithInvocationOptions<ReactReportOptions>,
 ): Promise<ReactComponentFacts[] | WithInvocationResult<ReactAnalyzeReport>>;
 /**
- * Violated component policies. Rejects when a target itself cannot be read,
- * unless `includeDiagnostics: true` lets the result name it.
+ * Violated component policies. Rejects when a target, or a component below a
+ * target without a violation, cannot be read, unless `includeDiagnostics: true`
+ * lets the result name the file.
  */
 export function reactCheck(
   options: WithInvocationOptions<ReactReportOptions & { includeDiagnostics: true }>,

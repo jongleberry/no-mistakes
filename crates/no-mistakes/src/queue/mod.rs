@@ -7,6 +7,7 @@ mod lang;
 mod outcomes;
 mod resolver;
 mod test_scope;
+mod unread;
 pub(crate) use test_scope::job_state_baseline_paths;
 mod traversal;
 

@@ -17,7 +17,8 @@ pub(crate) struct UnmatchedGlob {
     pub(crate) message: String,
 }
 
-/// Whether a project has a queue glob. An empty list has none.
+/// Whether a project has a queue glob, which opts into every queue finding. An
+/// empty list has none.
 pub(crate) fn configured(config: &NoMistakesConfig) -> bool {
     config.projects.values().any(|project| {
         !project.queues.enqueue_globs().is_empty() || !project.queues.worker_globs().is_empty()

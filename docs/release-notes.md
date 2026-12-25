@@ -584,7 +584,8 @@ a config passed with `--tsconfig`, had no edge. The same applies to
 a check can report what was behind them and test plans can select more tests.
 Server routes mounted through such an import get their mount prefix.
 
-`files`, `include` and `exclude` of a shared base now start at the package too.
+`files`, `include` and `exclude` values with `${configDir}` in a shared base now
+start at the package too.
 A shared file can move from the root config to a package's config, and its
 aliases then name other files.
 
@@ -686,6 +687,55 @@ reviewed revision, temporarily set `baselineFile` to an unused path such as
 review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
+
+### `extends` packages give their path aliases
+
+`check`, `queues check`, `resolve-check` and `playwright check` can exit 1 where
+they exited 0. A `tsconfig.json` that extends an installed npm package now gets
+the package's `paths` and `baseUrl`:
+
+- with `--tsconfig`;
+- without it in `resolve-check`, `exports-of` (the target of a re-export), the
+  `server` commands, Playwright analysis with its selector wrappers, test
+  discovery, `tsconfig-alias-folder-mapping`, and the Postgres rules when
+  `importSpecifier` is an alias.
+
+So more imports resolve and more can be checked. The import graph, as in
+`dependencies`, already read such a package without `--tsconfig`. New there are a
+linked package, a package's `exports` map and a dot in the name
+(`expo/tsconfig.base`).
+
+`resolve-check` now judges imports through the package's aliases. When the package
+has `"@app/*": ["${configDir}/src/*"]` and `src/gone.ts` does not exist, an import
+of `@app/gone` was `external` and is now `MISSING`. The command then exits 1, and
+`resolveCheck()` and the `resolveCheckDependencies` report return
+`allResolve: false`. Restore the file or correct the import. A catch-all alias
+(`"*"`) in the package makes installed packages such as `react` `MISSING` too, as
+it already did in the project's own config. Write `paths` without it in the
+project; they replace the package's.
+
+With `--tsconfig` and in the analyses named above, an alias can also stop
+resolving, as in TypeScript. Most reports then leave the link out without a
+message. `resolve-check` shows the import: as `MISSING`, with exit 1, when an alias
+still matches it, and otherwise as `external`. `playwright check` can exit 1,
+because a selector that a test uses only through a lost wrapper counts as
+uncovered. Two things cause this:
+
+- **A later package replaces your `paths`.** In an `extends` array, a package
+  with `paths` replaces those of the entries before it. With
+  `["./local.json", "@acme/tsconfig"]`, the aliases of `local.json` are gone. Put
+  the config with your `paths` last. When you need both sets, write them together
+  in the project's own `paths`.
+- **A package's `baseUrl` moves your own `paths`.** Relative targets in the
+  project's `paths` now start at that `baseUrl`, which can be the package's
+  folder. Set `baseUrl` in the project, such as `"baseUrl": "."`.
+
+A config in a linked package is also read from the folder it really is in, as
+TypeScript does, so its relative values can name other files than before. Write
+them relative to that folder, or with `${configDir}`.
+
+When you upgrade: install the dependencies before the check, then fix what it
+reports.
 
 ### Some findings move to the line a comment can suppress
 
@@ -949,6 +999,19 @@ findings are held back. See the
   `resize.worker.ts` too, which emits it. Remove the reference, or allow the
   file under `exceptions`. The
   [saved example](../fixtures/test-plan/module-url-beside-source) has both files.
+- [`pnpm-release-age-policy`](rules/pnpm-release-age-policy.md) now compares
+  every npm Dependabot update entry that covers the repository root, including
+  an entry that uses `directories` with `/` or a root-matching glob. It also
+  reads `.github/dependabot.yaml` when `.github/dependabot.yml` is absent. A
+  repository using one of these forms can newly fail when any covering entry
+  leaves a registered package out of `cooldown.exclude`. YAML merge keys are
+  applied, so a cooldown supplied through `<<` no longer counts as empty. An
+  entry with `open-pull-requests-limit: 0` is not compared, because it turns
+  version updates off. Nor is one with `default-days: 0`, which delays nothing,
+  unless a `semver-*-days` value above 0 still delays some updates.
+  `cooldown.include` is read, so a registered package
+  that no `include` entry names is no longer reported when the entry uses
+  `include`.
 - [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
   now judges a `-p` written after a redirect, such as
   `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read
@@ -1003,7 +1066,17 @@ findings are held back. See the
   [the last two](../fixtures/check/queue-standalone-policies). An `allowPaths`
   entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
   is now reported as an advisory too, and fails the check with
-  `reportUnusedAllowEntries: report`.
+  `reportUnusedAllowEntries: report`. A file that does not parse never hides
+  the findings of other files. Without globs it is a warning, or an `incomplete`
+  entry with exit 1 when it can change the answer, such as a file that names
+  `bullmq`. A configured test file is only a warning, unless
+  `queues.includeTests` selects it. The warning also means that nothing in that
+  file is checked. With
+  producer or worker globs, such a file is still an `incomplete` entry with exit
+  1, and the findings of the other files are now reported beside it. A finding
+  that the file could disprove, such as a producer without a worker, is a
+  warning. JSX in `.js`, `.mjs` and `.cjs` files is read. The
+  [saved examples](../fixtures/check/queue-unread-files) hold each case.
 - [Queue checks](cli/queues-check.md) now see a BullMQ queue that a class
   holds in a field, as in `this.queue.add("send", {})`. They also read a worker
   declared as a class: `extends Worker` and a NestJS `@Processor`. A `const` or
@@ -1355,7 +1428,18 @@ findings are held back. See the
   `transactionHelpers` entry now also counts as held when the rule does not know
   the pool argument, as in `withTransaction(getPool(), async () => fetch(url))`.
   Query on the checked-out client, move the external call, or release the client
-  first.
+  first. A write to a property of the parameter, or of a `const` alias of a
+  pool, such as `db.options.max = 1`, does not stop these reports. A `Pool` type
+  that comes through `export * from "pg"` counts too; `new Pool()` imported that
+  way is still not read. A configured helper is still not reported where it runs
+  its own callback, also when the entry names its package or the helper reassigns
+  its pool parameter.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) now
+  treat a class field that holds a `pg` pool, such as `this.pool` or
+  `this.#pool`, as a pool. A method that runs `await this.pool.connect()` and
+  then queries `this.pool`, calls a helper that does, or calls `fetch()` before
+  the release used to pass. Query on the checked-out client, move the external
+  call, or release the client first.
 - `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
   such as `./components/button.tsx`, an absolute path, or the exact path of a
   dynamic page such as `app/[slug]/page.tsx` used to match no file, so its
@@ -1363,6 +1447,40 @@ findings are held back. See the
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- [`csp-allowed-origins`](rules/csp-allowed-origins.md) can now fail a `check`
+  that passed. The
+  [saved examples](../test-cases/rules/csp-allowed-origins/fixture/report-only)
+  hold each case:
+  - A file in `cspFiles` with only `Content-Security-Policy-Report-Only`
+    policies is an incomplete input, because browsers enforce none of them. The
+    rule then judges no file, also when `cspFiles` lists others. If the file
+    sets the enforced policy from a variable, write that policy there as text.
+    Otherwise remove the file from `cspFiles`.
+  - In JS/TS, a policy in a constant, function or variable is followed to the
+    headers that read it. One that only report-only headers read no longer counts
+    as enforced, so origins are judged by the other policies alone. If it is also
+    exported or passed on, or if the name of its header cannot be read, the policy
+    is unanalyzable and the rule judges no origin. Set the header in the file that
+    holds the policy, with a name that is a string or a constant of that file, or
+    set `unanalyzable: advise`.
+  - Outside JS/TS, a policy is now read from its first directive to its last. The
+    first directives used to be skipped, so an origin that they forbid passed, in
+    a quoted policy of several lines, in single quotes, after `<name>=`, and in a
+    string with escaped quotes. The rule page says
+    [where a policy starts and ends](rules/csp-allowed-origins.md) in each
+    format, and the
+    [saved files](../test-cases/rules/csp-allowed-origins/fixture/header-forms/edge)
+    show them.
+  - In a chain such as `res.set(name, policy).set(name, policy)`, every call is
+    now read, not only the last. See the
+    [saved example](../test-cases/rules/csp-allowed-origins/fixture/header-forms/src/chain.ts).
+  - A JSON, TOML or Terraform file whose only policy is a map with directive
+    names as keys, such as `"img-src": ["https://cdn.example.com"]`, is an
+    incomplete input. Each key used to count as a policy without any source.
+    Write the policy as one string.
+  - `rel="apple-touch-icon"` and `rel="mask-icon"` links are judged by
+    `img-src`, as browsers do, and no longer by `default-src`. Add the origin to
+    `img-src`.
 - Allow entries of PostgreSQL rules can now be reported as stale. The rules no
   longer report some correct SQL, so an entry that silenced such a report has
   nothing left to allow, and a check that passed can fail. Delete the entry.
@@ -1562,6 +1680,15 @@ findings are held back. See the
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
+- [`tsconfig-alias-folder-mapping`](rules/tsconfig-alias-folder-mapping.md) now
+  reports a package in `extends` that is not installed or cannot be loaded, when
+  no config that was read defines `paths`. A package without `paths`, such as
+  `@tsconfig/node20`, is reported too while it is not installed. Install the
+  dependencies before the check. If another config holds the `paths`, set the
+  rule's `tsconfig` option to it. Otherwise `options.unanalyzable` decides:
+  `advise` makes it an advisory and `ignore` omits it. The
+  [saved example](../test-cases/rules/tsconfig-alias-folder-mapping/fixture/package-missing)
+  shows a missing package.
 - [`postgres-catalog-counts`](rules/postgres-catalog-counts.md) no longer names
   SQL statements of a file whose count did not change, and no longer points at
   one. Counts and the format of `baselineFile` stay the same, but the message and

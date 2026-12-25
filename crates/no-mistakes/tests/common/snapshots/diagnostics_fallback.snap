@@ -23,7 +23,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "production-dependency-declarations",
           "file": "recovery.ts",
-          "message": "parsing recovery.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 34, end: 35 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:35: syntax error: Unexpected token"
         }
       ],
       "integration": [],

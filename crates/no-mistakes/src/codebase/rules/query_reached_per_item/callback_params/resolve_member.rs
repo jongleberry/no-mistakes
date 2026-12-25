@@ -1,7 +1,9 @@
 use super::super::{CheckFactMap, DepGraph};
 use super::export_lookup::{lookup_exported_binding, ExportLookup};
 use super::resolve::{resolve_arg, ResolveContext};
-use super::tables::extends_object;
+use super::tables::{
+    has_any_builtin_mutator, matches_path, record_export_mutations, ExtendedWrite,
+};
 use super::value_proof::CallbackValue;
 use super::{usable_ts, ArgOutcome};
 use crate::codebase::dependencies::extract::{
@@ -9,7 +11,7 @@ use crate::codebase::dependencies::extract::{
 };
 use crate::codebase::dependencies::graph::ImportTarget;
 use crate::codebase::ts_source::facts::TsFileFacts;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 pub(super) fn has_receiver_mutation(ts: &TsFileFacts, name: &str, scope: Option<usize>) -> bool {
@@ -69,8 +71,16 @@ pub(super) fn resolve_exported_value(
 #[derive(Default)]
 pub(super) struct MutatedExports {
     pub changed: BTreeSet<(PathBuf, String)>,
-    /// Those that can hold another function of their own since then.
-    pub extended: BTreeSet<(PathBuf, String)>,
+    /// Write paths on an export that may add a function (`[]` for the object itself).
+    pub extended: BTreeMap<(PathBuf, String), Vec<ExtendedWrite>>,
+}
+
+impl MutatedExports {
+    pub(super) fn is_extended(&self, file: &Path, name: &str, path: &[Option<&str>]) -> bool {
+        self.extended
+            .get(&(file.to_path_buf(), name.to_string()))
+            .is_some_and(|paths| paths.iter().any(|(t, k)| matches_path(t, k.as_deref(), path)))
+    }
 }
 
 pub(super) fn collect_mutated_exports(
@@ -90,35 +100,35 @@ pub(super) fn collect_mutated_exports(
         {
             continue;
         }
-        let loaded = vf.commonjs_imported_bindings.iter();
-        for (imp, kind) in ts
+        let eq = ts.table_calls.import_equals.iter().map(|(local, spec)| {
+            (local.as_str(), spec.as_str(), None, ImportKind::Require)
+        });
+        let loaded = ts
             .imported_bindings
             .iter()
             .map(|imp| (imp, ImportKind::Static))
-            .chain(loaded.map(|imp| (imp, ImportKind::Require)))
-        {
-            if imp.is_type_only
-                || imp.kind == ImportedBindingKind::Namespace
-                || !has_receiver_mutation(ts, &imp.local, Some(0))
+            .chain(vf.commonjs_imported_bindings.iter().map(|imp| (imp, ImportKind::Require)))
+            .filter(|(imp, _)| !imp.is_type_only)
+            .map(|(imp, kind)| {
+                let root = match imp.kind {
+                    ImportedBindingKind::Named => Some(imp.imported.as_str()),
+                    ImportedBindingKind::Default => Some("default"),
+                    ImportedBindingKind::Namespace => None,
+                };
+                (imp.local.as_str(), imp.specifier.as_str(), root, kind)
+            });
+        for (local, spec, root, kind) in loaded.chain(eq) {
+            if !has_receiver_mutation(ts, local, Some(0))
+                && !has_any_builtin_mutator(ts, local, 0)
             {
                 continue;
             }
             let Some(ImportTarget::File(target)) =
-                graph.import_target_for_kind(file, &imp.specifier, kind)
+                graph.import_target_for_kind(file, spec, kind)
             else {
                 continue;
             };
-            let root = match imp.kind {
-                ImportedBindingKind::Named => imp.imported.as_str(),
-                ImportedBindingKind::Default => "default",
-                ImportedBindingKind::Namespace => continue,
-            };
-            if let Some(canon) = resolve_exported_value(graph, facts, target, root, 0) {
-                if extends_object(ts, &imp.local, 0) {
-                    mutated.extended.insert(canon.clone());
-                }
-                mutated.changed.insert(canon);
-            }
+            record_export_mutations(graph, facts, ts, target, local, root, &mut mutated);
         }
     }
     mutated

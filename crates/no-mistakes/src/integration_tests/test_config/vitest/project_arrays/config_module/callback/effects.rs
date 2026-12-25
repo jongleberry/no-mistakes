@@ -146,6 +146,17 @@ impl<'a> Visit<'a> for Effects<'a, '_, '_> {
             {
                 return self.visit_expression(&assignment.right);
             }
+            if fields::is_named_export(member) {
+                self.mentions.visit_expression(&member.object);
+                return self.visit_expression(&assignment.right);
+            }
+        }
+        if let AssignmentTarget::ComputedMemberExpression(member) = &assignment.left {
+            // `shared.env['CI'] = 'true'`
+            if self.keeps_tests(&member.object) {
+                self.visit_expression(&member.expression);
+                return self.visit_expression(&assignment.right);
+            }
         }
         self.mentions.visit_assignment_expression(assignment);
     }

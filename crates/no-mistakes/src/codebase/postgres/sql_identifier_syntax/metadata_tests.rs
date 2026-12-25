@@ -13,10 +13,12 @@ fn callable_factory_executors_retain_values_builder_inputs() {
         .expect("saved nested factory case has an executor sink");
     let options = serde_json::json!({
         "root": root,
+        "includeSqlVerdicts": true,
     });
     let report: serde_json::Value =
         serde_json::from_str(&crate::test_support::check_json(options).unwrap()).unwrap();
     let rows = report["advisories"].as_array().unwrap();
+    let verdicts = report["sqlVerdicts"].as_array().unwrap();
     for (rule, index) in [
         ("postgres-no-offset", 0),
         ("postgres-no-unbounded-sql-identifier", 1),
@@ -28,10 +30,19 @@ fn callable_factory_executors_retain_values_builder_inputs() {
             .map(|row| row["message"].as_str().unwrap())
             .collect();
         assert!(!messages.is_empty(), "{rule}: {report}");
-        let identity = format!("{rule} application #{index}");
         assert!(
-            messages.iter().all(|message| message.contains(&identity)),
-            "{identity}: {messages:?}"
+            messages
+                .iter()
+                .all(|message| !message.contains("application #")),
+            "{rule} single application must omit index: {messages:?}"
+        );
+        let rule_verdicts: Vec<_> = verdicts.iter().filter(|row| row["rule"] == rule).collect();
+        assert!(!rule_verdicts.is_empty(), "{rule} verdicts: {report}");
+        assert!(
+            rule_verdicts
+                .iter()
+                .all(|row| row["application"]["index"] == index),
+            "{rule} index {index}: {rule_verdicts:?}"
         );
     }
     let guarded = rows

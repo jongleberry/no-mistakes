@@ -16,6 +16,7 @@ pub(super) fn prepare(target: &Target) -> anyhow::Result<CallSitesAnalysis> {
         &prepared,
         TsFactPlan {
             function_calls: true,
+            symbol_references: true,
             value_flow: true,
             call_sites: true,
             ..Default::default()

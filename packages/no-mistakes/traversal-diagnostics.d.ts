@@ -10,7 +10,8 @@ export type TsConfigDiagnosticKind =
   | "unplaced-rust-name"
   | "dotnet-msbuild-fallback"
   | "swift-manifest-incomplete"
-  | "swift-xcode-incomplete";
+  | "swift-xcode-incomplete"
+  | "unreadable-markdown";
 
 export interface TsConfigDiagnostic {
   kind: TsConfigDiagnosticKind;

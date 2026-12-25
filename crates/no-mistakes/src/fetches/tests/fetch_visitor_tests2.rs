@@ -179,3 +179,18 @@ fn test_visitor_route_handler_fetches_are_non_rsc() {
     assert_eq!(visitor.fetches.len(), 1);
     assert!(!visitor.fetches[0].rsc);
 }
+
+#[test]
+fn test_visitor_spread_fetch_args_preserves_dynamic_and_raw_path() {
+    let allocator = oxc_allocator::Allocator::default();
+    let source = "fetch(...args);";
+    let source_type = oxc_span::SourceType::default();
+    let parsed = oxc_parser::Parser::new(&allocator, source, source_type).parse();
+    let mut visitor = FetchVisitor::new(source, "test.ts", false, false);
+    visitor.visit_program(&parsed.program);
+    assert_eq!(visitor.fetches.len(), 1);
+    assert_eq!(visitor.fetches[0].path, "dynamic");
+    assert_eq!(visitor.fetches[0].raw_path, "...args");
+    assert_eq!(visitor.fetches[0].method, "unknown");
+    assert!(visitor.fetches[0].dynamic);
+}

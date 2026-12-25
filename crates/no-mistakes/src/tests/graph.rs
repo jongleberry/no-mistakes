@@ -107,10 +107,13 @@ fn graph_parts(plan: &TestPlan) -> GraphParts {
     let mut all_nodes = HashSet::new();
     let mut all_edges = BTreeMap::new(); // (from, to, via) -> debug provenance
 
+    let unchanged_pages = crate::tests::unread_markdown::unchanged_pages(plan);
     for test in &plan.selected_tests {
         test_files.insert(test.test_file.clone());
         for reason in &test.reasons {
-            changed_files.insert(reason.changed_file.clone());
+            if !unchanged_pages.contains(reason.changed_file.as_str()) {
+                changed_files.insert(reason.changed_file.clone());
+            }
 
             for i in 0..reason.path.len() {
                 all_nodes.insert(reason.path[i].clone());

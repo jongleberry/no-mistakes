@@ -2,6 +2,7 @@ export interface ServerContractsReport {
   routes: ServerRouteContract[];
   clientRefs: ServerContractClientRef[];
   mismatches: ServerContractMismatch[];
+  unjudged?: ServerContractUnjudged[];
 }
 
 export interface ServerRouteContract {
@@ -26,4 +27,12 @@ export interface ServerContractMismatch {
   route: string;
   matchedRoute: string;
   missingParams: string[];
+}
+
+export interface ServerContractUnjudged {
+  file: string;
+  line: number;
+  route: string;
+  queryParams: string[];
+  reason: string;
 }

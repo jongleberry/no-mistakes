@@ -22,6 +22,8 @@ fn prepared() -> (CheckFactMap, DepGraph, PathBuf) {
     .map(|file| root.join("src").join(file))
     .collect();
     let plan = TsFactPlan {
+        function_calls: true,
+        symbol_references: true,
         value_flow: true,
         ..TsFactPlan::imports()
     };

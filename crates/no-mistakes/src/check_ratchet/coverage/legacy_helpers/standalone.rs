@@ -103,6 +103,7 @@ pub(super) fn fingerprints(
         root,
         sources,
         &standalone_facts,
+        &standalone_config,
         &verdicts,
         Some(&mut sql_fps),
     );

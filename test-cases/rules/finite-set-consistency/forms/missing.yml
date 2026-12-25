@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - { name: gone, file: src/ui.ts, kind: ts-array-literal, target: REMOVED }
+        - { name: required, file: src/ui.ts, kind: ts-array-literal, target: REMOVED, minSize: 1 }
+        - { name: ui, file: src/ui.ts, kind: ts-array-literal, target: STATUS }
+      comparisons:
+        - { left: gone, right: ui, mode: mention }
+        - { left: required, right: ui, mode: mention }

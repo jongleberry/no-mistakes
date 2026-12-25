@@ -10,6 +10,7 @@ pub mod findings;
 mod gaps;
 pub mod ratchet;
 mod scan;
+mod site_identity;
 mod typescript;
 pub use embedded::{is_unresolved_call, HandOffs};
 pub use gaps::statement_is_judged;

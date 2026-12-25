@@ -27,6 +27,10 @@ pub enum StaticExpr {
         has_spread: bool,
     },
     Undefined,
+    /// A literal `null`. Only an optional `FilterExpression` reads it as absent.
+    Null,
+    /// Declared without a value, but another function writes the binding.
+    WrittenElsewhere,
     Dynamic,
 }
 
@@ -41,6 +45,7 @@ pub fn capture_static_expr(expr: &Expression<'_>, bindings: &ConstBindings) -> S
             .map(|q| StaticExpr::Str(template_quasi_text(q).into_owned()))
             .unwrap_or(StaticExpr::Dynamic),
         Expression::BooleanLiteral(b) => StaticExpr::Bool(b.value),
+        Expression::NullLiteral(_) => StaticExpr::Null,
         Expression::NumericLiteral(n) if n.value >= 0.0 && n.value.fract() == 0.0 => {
             StaticExpr::Num(n.value as u64)
         }

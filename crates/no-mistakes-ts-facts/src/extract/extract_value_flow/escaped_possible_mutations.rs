@@ -14,6 +14,12 @@ impl ImportCollector {
             return;
         };
         let metadata = tracking.metadata;
+        let non_data = self.collects_table_calls()
+            && !self
+                .table_calls
+                .facts
+                .data_writes
+                .contains(&metadata.offset);
         let histories = std::sync::Arc::make_mut(
             self.value_flow
                 .possible_receiver_mutations
@@ -37,6 +43,7 @@ impl ImportCollector {
                         metadata.context,
                     ),
                 },
+                non_data,
             },
             tracking.propagated,
             None,

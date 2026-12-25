@@ -156,7 +156,12 @@ pub(super) fn application_diagnostics(
             missing.as_ref(),
             undecided_use
                 || !app_dotnet_diags.is_empty()
-                || shared::may_read_unknown_resource(graph, &reached_files),
+                || shared::may_read_unknown_resource(graph, &reached_files)
+                || helpers::reaches_unread_markdown(
+                    allowed.as_ref(),
+                    scope.sources,
+                    &reached_files,
+                ),
         ),
     ));
     // Without the rule's `message`: these say which file and name are undecided.

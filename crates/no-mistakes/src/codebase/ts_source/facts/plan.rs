@@ -10,6 +10,7 @@ pub struct TsFactPlan {
     pub builtin_receivers: bool,
     pub imports: bool,
     pub function_calls: bool,
+    pub symbol_references: bool,
     /// Value provenance needed by canonical call and effect consumers.
     pub value_flow: bool,
     /// Opt-in scalar provenance consumed by SQL identifier proofs.
@@ -69,6 +70,7 @@ impl TsFactPlan {
         self.builtin_receivers |= other.builtin_receivers;
         self.imports |= other.imports;
         self.function_calls |= other.function_calls;
+        self.symbol_references |= other.symbol_references;
         self.value_flow |= other.value_flow;
         self.identifier_provenance |= other.identifier_provenance;
         self.scoped_transaction_handles |= other.scoped_transaction_handles;
@@ -114,14 +116,17 @@ impl TsFactPlan {
     }
 
     pub(crate) fn needs_import_facts(self) -> bool {
-        self.imports || self.function_calls || self.call_eligibility || self.needs_value_flow()
+        self.imports
+            || self.function_calls
+            || self.symbol_references
+            || self.call_eligibility
+            || self.resources
+            || self.needs_value_flow()
     }
 
     pub fn imports() -> Self {
         Self {
             imports: true,
-            function_calls: true,
-            symbols: false,
             ..Self::default()
         }
     }
@@ -129,7 +134,6 @@ impl TsFactPlan {
     pub fn imports_and_symbols() -> Self {
         Self {
             imports: true,
-            function_calls: true,
             symbols: true,
             ..Self::default()
         }

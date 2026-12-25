@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 25,
-          "message": "src/queries.ts:25: postgres-explicit-columns application #0 has unresolved SQL for returning-star, select-star: SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL, opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/queries.ts:25: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query(opaqueSql());",
           "target": "returning-star, select-star"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 25,
-          "message": "src/queries.ts:25: postgres-required-predicates application #0 has unresolved SQL for relation:accounts:predicate:deleted_at IS NULL: SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL, opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/queries.ts:25: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
           "rule": "postgres-required-predicates",
           "sourceLine": "query(opaqueSql());",
           "target": "relation:accounts:predicate:deleted_at IS NULL"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 26,
-          "message": "src/queries.ts:26: postgres-explicit-columns application #0 has unresolved SQL for returning-star, select-star: SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL, invalid-sql",
+          "message": "src/queries.ts:26: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query(\"SELECT FROM\");",
           "target": "returning-star, select-star"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 26,
-          "message": "src/queries.ts:26: postgres-required-predicates application #0 has unresolved SQL for relation:accounts:predicate:deleted_at IS NULL: SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL, invalid-sql",
+          "message": "src/queries.ts:26: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
           "rule": "postgres-required-predicates",
           "sourceLine": "query(\"SELECT FROM\");",
           "target": "relation:accounts:predicate:deleted_at IS NULL"
@@ -284,7 +284,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 25,
-          "message": "src/queries.ts:25: postgres-explicit-columns application #0 has unresolved SQL for returning-star, select-star: SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL, opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/queries.ts:25: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query(opaqueSql());",
           "target": "returning-star, select-star"
@@ -292,7 +292,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 25,
-          "message": "src/queries.ts:25: postgres-required-predicates application #0 has unresolved SQL for relation:accounts:predicate:deleted_at IS NULL: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/queries.ts:25: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "query(opaqueSql());",
           "target": "relation:accounts:predicate:deleted_at IS NULL"
@@ -300,7 +300,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 26,
-          "message": "src/queries.ts:26: postgres-explicit-columns application #0 has unresolved SQL for returning-star, select-star: SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL, invalid-sql",
+          "message": "src/queries.ts:26: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query(\"SELECT FROM\");",
           "target": "returning-star, select-star"
@@ -308,7 +308,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 26,
-          "message": "src/queries.ts:26: postgres-required-predicates application #0 has unresolved SQL for relation:accounts:predicate:deleted_at IS NULL: invalid-sql",
+          "message": "src/queries.ts:26: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "query(\"SELECT FROM\");",
           "target": "relation:accounts:predicate:deleted_at IS NULL"

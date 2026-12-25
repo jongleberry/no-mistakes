@@ -37,6 +37,8 @@ fn configured_module_validators_demand_and_match_canonical_reexport_targets() {
     let options: Options = config.rules[0].try_rule_options().unwrap();
     let compiled = compile("postgres-no-unbounded-sql-identifier", &options).unwrap();
     let fact_plan = TsFactPlan {
+        function_calls: true,
+        symbol_references: true,
         value_flow: true,
         source: true,
         ..TsFactPlan::imports()

@@ -388,6 +388,13 @@ fn const_array_sql_expansion_check_json_snapshot() {
     let report = &reports["cases"]["report"];
     let rules = report["rules"].as_array().unwrap();
     let verdicts = report["sqlVerdicts"].as_array().unwrap();
+    // A constant's own newlines do not move the finding off its hole.
+    let recovery = reports["recovery_proof"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    for line in [29, 54] {
+        assert!(recovery.iter().any(|f| f["line"] == line), "{recovery:?}");
+    }
     for clean in [
         "src/property-keys-clean.mts",
         "src/template-expansion-clean.mts",

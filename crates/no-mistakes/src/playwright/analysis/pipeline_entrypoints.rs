@@ -3,6 +3,7 @@ use super::pipeline_options::AnalysisOptions;
 use super::types::{Analysis, UniqueSelectorPolicy};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::graph::TsFactLookup;
+use crate::codebase::syntax_errors::from_root;
 use crate::playwright::fsutil::VisiblePathSnapshot;
 use crate::playwright::{config, playwright_tests};
 use anyhow::Result;
@@ -34,6 +35,7 @@ pub(crate) fn analyze_with_policy_from_snapshot(
             snapshot,
         },
     )
+    .map_err(|error| from_root(root, error))
 }
 
 pub fn analyze_with_policy_and_facts_from_snapshot(
@@ -62,4 +64,5 @@ pub fn analyze_with_policy_and_facts_from_snapshot(
             snapshot,
         },
     )
+    .map_err(|error| from_root(root, error))
 }

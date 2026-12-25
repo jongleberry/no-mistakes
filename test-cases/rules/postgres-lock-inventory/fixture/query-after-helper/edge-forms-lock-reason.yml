@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ["src/edges.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      executorFactoryNames: [beginTransaction, transaction]
+      unanalyzable: advise

@@ -103,6 +103,13 @@ fn visit_update_expression_with_calls(
     collector: &mut ImportCollector,
     update: &oxc_ast::ast::UpdateExpression<'_>,
 ) {
+    if collector.collects_table_calls() {
+        collector
+            .table_calls
+            .facts
+            .data_writes
+            .insert(update.span.start);
+    }
     collector.record_callable_assignment(
         update.argument.as_assignment_target(),
         None,

@@ -1,4 +1,7 @@
-use super::{combine_sql_verdicts, SqlEvidenceKind, SqlObligationVerdict, SqlVerdictStatus};
+use super::{
+    combine_sql_verdicts, SqlEvidenceKind, SqlObligationVerdict, SqlResidualReason,
+    SqlVerdictStatus,
+};
 
 use super::SqlBranchJudgment;
 use crate::{
@@ -58,21 +61,23 @@ pub fn record_sql_policy_verdicts(
             let mut positive_survives_unknown = false;
             for branch in &branches {
                 let judgment = match branch {
-                    Branch::MissingText => SqlBranchJudgment::abstain("unresolved-sql-fragment"),
+                    Branch::MissingText => {
+                        SqlBranchJudgment::abstain(SqlResidualReason::UnresolvedSqlFragment)
+                    }
                     Branch::MissingFacts => {
-                        SqlBranchJudgment::abstain("missing-prepared-sql-facts")
+                        SqlBranchJudgment::abstain(SqlResidualReason::MissingPreparedSqlFacts)
                     }
                     Branch::Parsed(version, statement) => {
                         let result = judge(check, version.as_ref(), statement);
                         if statement.parse_failed {
-                            residual_reasons.push("invalid-sql".to_string());
+                            residual_reasons.push(SqlResidualReason::InvalidSql.code().to_string());
                             if call.is_unanalyzable()
                                 && result.status == SqlVerdictStatus::Violation
                                 && result.survives_unknown
                             {
                                 result
                             } else {
-                                SqlBranchJudgment::abstain("invalid-sql")
+                                SqlBranchJudgment::abstain(SqlResidualReason::InvalidSql)
                             }
                         } else {
                             result
@@ -82,17 +87,18 @@ pub fn record_sql_policy_verdicts(
                 positive_survives_unknown |=
                     judgment.status == SqlVerdictStatus::Violation && judgment.survives_unknown;
                 if let Some(reason) = judgment.reason {
-                    residual_reasons.push(reason.to_string());
+                    residual_reasons.push(reason.code().to_string());
                 }
                 statuses.push(judgment.status);
             }
             if !exhaustive {
                 residual_reasons.push(
                     if call.variants_truncated() {
-                        "sql-variants-truncated"
+                        SqlResidualReason::SqlVariantsTruncated
                     } else {
-                        "opaque-sql-tail"
+                        SqlResidualReason::OpaqueSqlTail
                     }
+                    .code()
                     .to_string(),
                 );
             }

@@ -142,6 +142,14 @@ pub fn collect_and_filter_entries_prepared(
     );
     let reached = (roots.as_slice(), entries.as_slice());
     let native_gaps = native_gaps(args, shared, allowed.as_ref(), reached, direction)?;
+    let unread_pages = markdown_traversal_diagnostics(
+        shared,
+        direction,
+        args.depth,
+        allowed.as_ref(),
+        &entrypoints,
+        &entries,
+    );
     crate::invocation::check_timeout()?;
     let before = reached_before_filters(&entries);
     let entries = apply_filters(
@@ -166,6 +174,7 @@ pub fn collect_and_filter_entries_prepared(
         }));
     }
     runtime_diagnostics.extend(native_gaps);
+    runtime_diagnostics.extend(unread_pages);
     runtime_diagnostics.extend(swift_gaps(args, shared, allowed.as_ref())?);
     runtime_diagnostics.extend(graph_gap_diagnostics(
         args,

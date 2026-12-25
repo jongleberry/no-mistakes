@@ -44,8 +44,11 @@ package is installed, also when it links into the repository. Its `paths` and
 `baseUrl` are checked like those of a base file, and a finding for such an alias
 points into the package's config. When the config has no `paths` from itself or
 from any base, the rule reports each package in the chain that is not installed,
-or that is installed but cannot be loaded. Install the dependencies before the
-check, set `tsconfig` to the config that holds the `paths`, or choose another
+or that is installed but cannot be loaded, and each base that starts with
+`${configDir}` (which TypeScript does not expand in `extends`). Install the
+dependencies before the check, set `tsconfig` to the config that holds the
+`paths`, write a `${configDir}` base relative to the config (such as
+`./base.json`), or choose another
 [`options.unanalyzable`](#unanalyzable-inputs) policy. A package without
 `paths` (such as `@tsconfig/node20`) gives no finding once installed. A
 package's `exports` map is followed with the conditions of `require`; when it
@@ -179,13 +182,15 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 ### Unanalyzable inputs
 
 When no config in the `extends` chain defines `paths`, a package in the chain
-that is not installed, or that is installed but cannot be loaded, is
-unanalyzable: it may hold the `paths`, so the alias mappings were not checked.
-`options.unanalyzable` decides what happens in both cases:
+that is not installed, or that is installed but cannot be loaded, and a base
+that starts with `${configDir}` (which TypeScript does not expand in `extends`),
+are unanalyzable: they may hold the `paths`, so the alias mappings were not
+checked. For a `${configDir}` base, write the path relative to the config, such
+as `./base.json`. `options.unanalyzable` decides what happens in each case:
 
 - `report` (default): a finding, so `check` exits 1.
 - `advise`: an advisory, which does not fail the check.
-- `ignore`: nothing is reported for that package.
+- `ignore`: nothing is reported for that package or base.
 
 The policy changes only this. A mismatched alias, and an existing tsconfig that
 cannot be loaded for another reason, stay findings under every policy.

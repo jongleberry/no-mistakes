@@ -1,10 +1,8 @@
-use super::prepared_plan::PreparedTestPlanRequest;
-use super::{PlanArgs, TestFramework, TestPlan, Warning};
+use super::{prepared_plan::PreparedTestPlanRequest, PlanArgs, TestFramework, TestPlan, Warning};
 use crate::config::v2::schema::UnresolvedTestConfig;
 use anyhow::Result;
-use std::collections::BTreeSet;
-
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
+use std::collections::BTreeSet;
 
 pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
     match kind {
@@ -20,6 +18,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::UnplacedRustName => "unplaced-rust-name",
         TsConfigDiagnosticKind::SwiftManifestIncomplete => "swift-manifest-incomplete",
         TsConfigDiagnosticKind::SwiftXcodeIncomplete => "swift-xcode-incomplete",
+        TsConfigDiagnosticKind::UnreadableMarkdown => "unreadable-markdown",
     }
 }
 pub(super) mod jest;

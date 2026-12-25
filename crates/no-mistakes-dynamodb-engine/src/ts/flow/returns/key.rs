@@ -1,0 +1,101 @@
+//! The continuation key itself: reading it, naming a copy and testing for it.
+
+use super::super::super::{control_flow::name, literals::unwrap_ast};
+use super::cursor::ReturnCursor;
+use crate::flow_index::{Binding, FlowIndex, CURSOR};
+use oxc_ast::ast::{Expression, MemberExpression};
+use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
+
+fn key_object<'s, 'a>(expr: &'s Expression<'a>) -> Option<&'s Expression<'a>> {
+    let member = match unwrap_ast(expr) {
+        Expression::ChainExpression(chain) => chain.expression.as_member_expression()?,
+        other => other.as_member_expression()?,
+    };
+    (member.static_property_name()? == "LastEvaluatedKey").then(|| member.object())
+}
+
+impl FlowIndex {
+    // The response whose key `test` asks about, and whether a true test
+    // means that the key is there.
+    pub(super) fn presence_test(&self, test: &Expression<'_>) -> Option<(usize, bool)> {
+        match unwrap_ast(test) {
+            Expression::UnaryExpression(expr) if expr.operator == UnaryOperator::LogicalNot => {
+                let (call, present) = self.presence_test(&expr.argument)?;
+                Some((call, !present))
+            }
+            Expression::BinaryExpression(expr) => {
+                let present = match expr.operator {
+                    BinaryOperator::Inequality | BinaryOperator::StrictInequality => true,
+                    BinaryOperator::Equality | BinaryOperator::StrictEquality => false,
+                    _ => return None,
+                };
+                let key = if self.absence_literal(&expr.right) {
+                    &expr.left
+                } else if self.absence_literal(&expr.left) {
+                    &expr.right
+                } else {
+                    return None;
+                };
+                Some((self.key_call(key)?.0, present))
+            }
+            Expression::CallExpression(call)
+                if self.timers.global(unwrap_ast(&call.callee), "Boolean") =>
+            {
+                self.presence_test(call.arguments.first()?.as_expression()?)
+            }
+            test => Some((self.key_call(test)?.0, true)),
+        }
+    }
+
+    // The response whose key `expr` reads or, as a local, holds or was built
+    // from, and whether later writes to the response cannot change it.
+    pub(super) fn key_call(&self, expr: &Expression<'_>) -> Option<(usize, bool)> {
+        if let Some(object) = key_object(expr) {
+            let Binding::Call(call) = self.binding(&name(object)?)? else {
+                return None;
+            };
+            return Some((call, false));
+        }
+        let Expression::Identifier(id) = unwrap_ast(expr) else {
+            return None;
+        };
+        let position = self.timers.declaration(id)?;
+        match *self.returnable_cursor_aliases.get(&position)? {
+            None => match self.binding(id.name.as_str())? {
+                Binding::Token(call) => Some((call, true)),
+                _ => None,
+            },
+            // As with a plain alias, an enclosing function's local is not ours.
+            Some(call) => self.declarations[self.function_base..]
+                .iter()
+                .any(|scope| scope.get(id.name.as_str()) == Some(&(position as usize)))
+                .then_some((call, true)),
+        }
+    }
+
+    // A field of the key itself, such as `key?.id`. A field of a value that
+    // was only computed from the key is something else.
+    pub(super) fn key_member(&self, member: &MemberExpression<'_>) -> Vec<ReturnCursor> {
+        let object = member.object();
+        let is_key = key_object(object).is_some()
+            || matches!(unwrap_ast(object), Expression::Identifier(id)
+            if self.timers.declaration(id).is_some_and(|position| {
+                self.returnable_cursor_aliases.get(&position) == Some(&None)
+            }));
+        if is_key && self.key_call(object).is_some() {
+            return self.bare_key(object).into_iter().collect();
+        }
+        unwrap_ast(object)
+            .as_member_expression()
+            .map_or_else(Vec::new, |member| self.key_member(member))
+    }
+
+    pub(super) fn bare_key(&self, expr: &Expression<'_>) -> Option<ReturnCursor> {
+        let (call, detached) = self.key_call(expr)?;
+        let state = self.mutations.get(&call).copied().unwrap_or_default();
+        (detached || state.stripped & CURSOR == 0).then_some(ReturnCursor {
+            call,
+            possibly_stripped: !detached && state.possible_cursor_strip,
+        })
+    }
+}

@@ -56,10 +56,10 @@ pub(in super::super) fn collect_strict(request: Request<'_>) -> anyhow::Result<H
                 );
             };
             if let Some(error) = &facts.parse_error {
-                anyhow::bail!(
-                    "failed to parse imported setup helper {}: {error}",
-                    file.display()
-                );
+                anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
+                    file.display(),
+                    error
+                ));
             }
             let Some(dynamic) = facts.dynamic_imports.as_ref() else {
                 anyhow::bail!(

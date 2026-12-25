@@ -93,7 +93,6 @@
             require_complete_value_flow(graph_files.indexable(), facts)?;
         }
         let mut forward: EdgeMap = EdgeMap::default();
-        let mut reverse: EdgeMap = EdgeMap::default();
         let mut selector_import_sites = SelectorImportSites::default();
         let mut resource_edge_details: ResourceEdgeDetails = fx_map();
         let mut resource_diagnostics = Vec::new();
@@ -155,7 +154,6 @@
             workspace,
             EdgeMaps {
                 forward: &mut forward,
-                reverse: &mut reverse,
                 resource_edge_details: &mut resource_edge_details,
                 selector_import_sites: &mut selector_import_sites,
                 resource_diagnostics: &mut resource_diagnostics,
@@ -190,7 +188,7 @@
                     .find(|class| &class.file == path && class.callable_id == *id)
                 {
                     let extends = vec![(class.node(), target.clone(), EdgeKind::Extends)];
-                    merge_edges(&mut forward, &mut reverse, extends);
+                    merge_edges(&mut forward, extends);
                 }
             }
         }

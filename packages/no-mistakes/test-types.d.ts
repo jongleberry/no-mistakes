@@ -257,6 +257,9 @@ export interface TestPlanWarning {
    * behind that launch by a guessed link, with `unreadable-launch` in `via`.
    * `unplaced-rust-name` means a changed Rust file may declare a name that
    * another crate uses in a way that leads to no file. The plan follows it.
+   * `unreadable-markdown` names a Markdown page whose links are unknown. The
+   * tests that depend on the page are selected, because it could link to a
+   * changed file.
    * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same

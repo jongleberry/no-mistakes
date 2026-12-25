@@ -154,10 +154,10 @@ pub(crate) fn validate_prepared_selector_source_errors(
         );
     for path in source_files {
         if let Some(error) = facts.get_playwright_parse_error(&path) {
-            anyhow::bail!(
-                "failed to parse selector source {}: {error}",
-                path.display()
-            );
+            anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
+                path.display(),
+                error
+            ));
         }
     }
     Ok(())

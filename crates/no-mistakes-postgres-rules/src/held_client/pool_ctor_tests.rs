@@ -16,6 +16,7 @@ fn exp(
         local: local.to_owned(),
         reexport_file,
         reexport_specifier: spec.map(str::to_owned),
+        is_type_only: false,
     }
 }
 

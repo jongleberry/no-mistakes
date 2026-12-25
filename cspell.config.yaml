@@ -45,6 +45,7 @@ words:
   - ONBUILD
   - buildx
   - unstub
+  - unjudged
   - opendir
   - opendirSync
   - UNLOGGED
@@ -176,6 +177,7 @@ words:
   - proretset
   - SETOF
   - pulldown
+  - pushd
   - pubspec
   - pytest
   - pyproject

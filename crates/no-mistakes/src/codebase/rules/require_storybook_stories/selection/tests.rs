@@ -1,6 +1,6 @@
-use super::{selected_components, SelectionOptions};
 use super::super::tests::{config, fixture};
 use super::super::types::{GlobMatcher, Options};
+use super::{selected_components, SelectionOptions};
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::ts_resolver::normalize_path;
 
@@ -23,7 +23,8 @@ fn malformed_selection_uses_only_prepared_source_and_never_recovers_exports() {
     let include = GlobMatcher::new(&opts.include).unwrap();
     let exclude = GlobMatcher::new(&opts.exclude).unwrap();
     let cfg = config("");
-    let test_filter = crate::codebase::testing_analysis::test_filter::TestFileFilter::new(&root, &cfg);
+    let test_filter =
+        crate::codebase::testing_analysis::test_filter::TestFileFilter::new(&root, &cfg);
     let select = |facts: &CheckFactMap| {
         selected_components(
             &root,
@@ -31,6 +32,7 @@ fn malformed_selection_uses_only_prepared_source_and_never_recovers_exports() {
             facts,
             SelectionOptions {
                 options: &opts,
+                wrapped: &Default::default(),
                 defer_suppression: false,
                 demand: None,
             },

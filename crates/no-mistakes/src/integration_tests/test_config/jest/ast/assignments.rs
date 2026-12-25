@@ -85,11 +85,16 @@ pub(super) fn exported_names(
             Expression::Identifier(identifier) => {
                 let name = identifier.name.to_string();
                 let value = bindings.get(&name).copied();
-                if names.insert(name) { value } else { None }
+                if names.insert(name) {
+                    value
+                } else {
+                    None
+                }
             }
-            Expression::CallExpression(call) => {
-                call.arguments.first().and_then(|first| first.as_expression())
-            }
+            Expression::CallExpression(call) => call
+                .arguments
+                .first()
+                .and_then(|first| first.as_expression()),
             other => factory::returned_expression(other),
         };
     }

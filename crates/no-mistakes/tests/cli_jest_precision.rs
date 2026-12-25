@@ -188,3 +188,22 @@ fn jest_dynamic_regex_keeps_all_candidates_in_roots() {
     assert_eq!(selected(&plan), vec!["src/app.test.js"]);
     assert_eq!(plan["fallback_triggered"], false);
 }
+
+#[test]
+fn jest_assigned_test_match_selects_its_test() {
+    let plan = run_plan("jest-test-match-assigned", "src/login.check.js");
+    assert_eq!(selected(&plan), vec!["src/login.check.js"]);
+    assert_eq!(plan["fallback_triggered"], false);
+}
+
+#[test]
+fn jest_test_match_assigned_in_a_condition_widens_and_warns() {
+    let plan = run_plan(
+        "jest-test-match-assigned-in-condition",
+        "src/login.check.js",
+    );
+    assert_eq!(selected(&plan), vec!["src/login.check.js"]);
+    assert_eq!(plan["fallback_triggered"], true);
+    assert_eq!(plan["warnings"][0]["file"], "jest.config.js");
+    assert_eq!(plan["warnings"][0]["line"], 4);
+}

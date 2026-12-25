@@ -2,6 +2,7 @@ fn visit_for_statement_with_scope(
     collector: &mut ImportCollector,
     statement: &oxc_ast::ast::ForStatement<'_>,
 ) {
+    collector.note_loop(statement.span);
     if !collector.constant_counter_loop(statement) {
         collector.record_capped_cursor_reads(statement);
         collector.record_chunk_calls(statement);
@@ -44,6 +45,7 @@ fn visit_for_in_statement_with_scope(
     collector: &mut ImportCollector,
     statement: &oxc_ast::ast::ForInStatement<'_>,
 ) {
+    collector.note_loop(statement.span);
     if let Some(guard) = collector.closed_body(&statement.right, &statement.body, true) {
         collector.record_closed_per_item_range(
             statement.body.span(),
@@ -114,6 +116,7 @@ fn visit_for_of_statement_with_scope(
     collector: &mut ImportCollector,
     statement: &oxc_ast::ast::ForOfStatement<'_>,
 ) {
+    collector.note_loop(statement.span);
     if let Some(guard) = collector.closed_body(&statement.right, &statement.body, false) {
         collector.record_closed_per_item_range(
             statement.body.span(),

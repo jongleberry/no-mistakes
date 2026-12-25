@@ -2,23 +2,28 @@
 use super::Bindings;
 use no_mistakes_ts_facts::extract::ValueExpression;
 use no_mistakes_ts_facts::fx::FxHashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+/// A write of a name and the member read from it. The position is the end of an
+/// assignment, or the start of the declaration for the initial value.
+type JudgedWrite = (PathBuf, usize, String, u32, Vec<String>);
+
+#[derive(Default)]
 pub(super) struct Seen {
     pub(super) bindings: FxHashSet<(usize, String, u32)>,
     pub(super) calls: FxHashSet<(u32, u32, String)>,
+    /// Writes found to hold no open value. Without these, writes that read their
+    /// own name are judged in every order, which takes factorial time.
+    pub(super) judged: FxHashSet<JudgedWrite>,
 }
 
 impl Bindings<'_> {
     pub fn flows_unbounded(&self, file: &Path, scope: usize, name: &str, at: u32) -> bool {
-        let mut seen = Seen {
-            bindings: FxHashSet::default(),
-            calls: FxHashSet::default(),
-        };
+        let mut seen = Seen::default();
         if self.widened_finite_string_flow(file, scope, name, at, &mut seen) {
             return true;
         }
-        if let Some(unbounded) = self.assignment_unbounded(file, scope, name, at, &mut seen) {
+        if let Some(unbounded) = self.assignment_unbounded(file, scope, name, at, &[], &mut seen) {
             return unbounded;
         }
         let Some(binding) = self.value(file, scope, name, at) else {
@@ -56,16 +61,7 @@ impl Bindings<'_> {
     pub fn plain_parameter(&self, file: &Path, scope: usize, name: &str) -> bool {
         self.scoped_parameters(file, scope, name)
             .iter()
-            .any(|parameter| {
-                !self.expr_unbounded(
-                    file,
-                    &parameter.default,
-                    &mut Seen {
-                        bindings: FxHashSet::default(),
-                        calls: FxHashSet::default(),
-                    },
-                )
-            })
+            .any(|parameter| !self.expr_unbounded(file, &parameter.default, &mut Seen::default()))
     }
 
     pub(super) fn expr_unbounded(
@@ -84,7 +80,9 @@ impl Bindings<'_> {
                 offset,
                 ..
             } => self.named_unbounded(file, name, scope.unwrap_or(0), *offset, seen),
-            ValueExpression::Member(inner, key) => self.member_unbounded(file, inner, key, seen),
+            ValueExpression::Member(inner, key) => {
+                self.member_unbounded(file, inner, &[key.as_str()], seen)
+            }
             ValueExpression::Awaited(inner) => self.expr_unbounded(file, inner, seen),
             ValueExpression::Call(start, end) if self.numeric_parameter_bounds_only => {
                 super::super::helpers::value_call_at(self.facts, file, *start, *end).is_some_and(
@@ -121,7 +119,7 @@ impl Bindings<'_> {
         if self.widened_finite_string_flow(file, scope, name, at, seen) {
             return true;
         }
-        if let Some(unbounded) = self.assignment_unbounded(file, scope, name, at, seen) {
+        if let Some(unbounded) = self.assignment_unbounded(file, scope, name, at, &[], seen) {
             return unbounded;
         }
         let Some(binding) = self.value(file, scope, name, at) else {
@@ -136,51 +134,10 @@ impl Bindings<'_> {
         seen.bindings.remove(&key);
         found
     }
-
-    fn member_unbounded(
-        &self,
-        file: &Path,
-        inner: &ValueExpression,
-        key: &str,
-        seen: &mut Seen,
-    ) -> bool {
-        match inner {
-            ValueExpression::Object(fields, _) => fields
-                .get(key)
-                .is_some_and(|field| self.expr_unbounded(file, field, seen)),
-            ValueExpression::Awaited(next) => self.member_unbounded(file, next, key, seen),
-            ValueExpression::Named {
-                name,
-                scope,
-                offset,
-                ..
-            } => {
-                let Some(binding) = self.value(file, scope.unwrap_or(0), name, *offset) else {
-                    return false;
-                };
-                let id = (binding.scope, binding.name.clone(), binding.declared_at);
-                if !seen.bindings.insert(id.clone()) {
-                    return false;
-                }
-                let found = self.member_unbounded(file, &binding.value, key, seen);
-                seen.bindings.remove(&id);
-                found
-            }
-            ValueExpression::Call(start, end) => {
-                self.returned_field_unbounded(file, *start, *end, key, seen)
-            }
-            ValueExpression::Either(left, right)
-            | ValueExpression::ShortCircuit(_, left, right)
-            | ValueExpression::Nullish(left, right)
-            | ValueExpression::Default(left, right) => {
-                self.member_unbounded(file, left, key, seen)
-                    || self.member_unbounded(file, right, key, seen)
-            }
-            _ => false,
-        }
-    }
 }
 
+mod closed_members;
+mod members;
 mod returns;
 
 #[cfg(test)]

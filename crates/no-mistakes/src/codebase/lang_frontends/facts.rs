@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 #[path = "module_paths.rs"]
 mod module_paths;
+use crate::codebase::dependencies::graph::rust_test_facts::UnreadInclude;
 pub(crate) use module_paths::{module_from_path, rust_module_from_path};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LangFileFacts {
@@ -67,10 +68,15 @@ pub(crate) struct LangFactMap {
     /// Configured files the extractor skipped because the source could not be read.
     pub unread_files: BTreeSet<PathBuf>,
     /// Rust files without a loaded package manifest or a parsed syntax tree, and
-    /// files that another package compiles: through a manifest target,
-    /// `#[path]` or `include!`. A shared name involving one is not judged by its
-    /// package.
+    /// files that code in no package compiles. A shared name involving one is not
+    /// judged by its package.
     pub unbound_files: BTreeSet<PathBuf>,
+    /// The other packages that compile a Rust file: through a manifest target,
+    /// `#[path]` or `include!`.
+    /// Each name comes with the folder of the package.
+    pub compiled_by: BTreeMap<PathBuf, BTreeMap<String, PathBuf>>,
+    /// Rust code that compiles a file which cannot be told.
+    pub unread_includes: Vec<UnreadInclude>,
     /// For each Rust package with a proven dependency closure, the other
     /// packages in it.
     pub crate_reach: BTreeMap<String, BTreeSet<String>>,

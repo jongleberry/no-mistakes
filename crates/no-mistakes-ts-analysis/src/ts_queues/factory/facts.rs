@@ -104,6 +104,15 @@ fn factory_facts_in_stmt(
                 factory_facts_in_var_decl(v, walk, queues);
             }
         }
+        Statement::ExportDefaultDeclaration(e) => {
+            if let Some(value) = e.declaration.as_expression() {
+                let first = queues.len();
+                factory_facts_in_expr(value, walk, queues);
+                for queue in &mut queues[first..] {
+                    queue.exported.push("default".to_string());
+                }
+            }
+        }
         _ => {}
     }
 }
@@ -134,15 +143,8 @@ fn factory_facts_in_expr(
     walk: &FactoryWalk<'_>,
     queues: &mut Vec<QueueDefinition>,
 ) {
-    match expr {
-        Expression::CallExpression(call) => queues.extend(factory_facts_in_call(call, walk)),
-        Expression::TSAsExpression(ts_as) => {
-            factory_facts_in_expr(&ts_as.expression, walk, queues);
-        }
-        Expression::TSNonNullExpression(ts_nn) => {
-            factory_facts_in_expr(&ts_nn.expression, walk, queues);
-        }
-        _ => {}
+    if let Expression::CallExpression(call) = expr.get_inner_expression() {
+        queues.extend(factory_facts_in_call(call, walk));
     }
 }
 

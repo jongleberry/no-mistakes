@@ -1,0 +1,10 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/above
+      - crates/embed
+      - crates/host
+      - crates/kit
+      - crates/torn
+      - crates/writer

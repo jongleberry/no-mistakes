@@ -140,6 +140,8 @@ pub fn collect_and_filter_entries_prepared(
         shared.bounded_seed_diagnostics(args),
         &entries,
     );
+    let reached = (roots.as_slice(), entries.as_slice());
+    let native_gaps = native_gaps(args, shared, allowed.as_ref(), reached, direction)?;
     crate::invocation::check_timeout()?;
     let reached = reached_before_filters(direction, &entries);
     let entries = apply_filters(
@@ -163,25 +165,7 @@ pub fn collect_and_filter_entries_prepared(
             )
         }));
     }
-    if !shared.config.tests.go.modules.is_empty()
-        && allowed.as_ref().is_none_or(|kinds| kinds.contains(&EdgeKind::GoImplements))
-    {
-        let graph = report_graph(args, shared, allowed.as_ref())?;
-        let mut gaps = graph.parse_errors()
-            .filter(|(path, _)| path.extension().is_some_and(|ext| ext == "go"))
-            .collect::<Vec<_>>();
-        gaps.extend(graph.go.interface_gaps.iter().map(|(path, detail)| (path.as_path(), detail.as_str())));
-        gaps.sort_unstable();
-        runtime_diagnostics.extend(gaps.into_iter().map(|(path, detail)| {
-            crate::codebase::ts_resolver::TsConfigDiagnostic {
-                kind: crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource,
-                config: None,
-                file: Some(path.to_path_buf()),
-                detail: detail.to_owned(),
-                candidates: Vec::new(),
-            }
-        }));
-    }
+    runtime_diagnostics.extend(native_gaps);
     if allowed.as_ref().is_none_or(|kinds| kinds.contains(&EdgeKind::ProcessSpawn)) {
         let graph = report_graph(args, shared, allowed.as_ref())?;
         runtime_diagnostics.extend(launch_folder_diagnostics(&graph, direction, [&roots, &reached], &entries));

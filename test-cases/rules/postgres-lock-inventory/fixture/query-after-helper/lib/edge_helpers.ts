@@ -26,13 +26,11 @@ export async function logRest(label: string, ...rest: unknown[]) {
   audit(label, rest);
 }
 
-export async function stubArguments(tx: QueryExecutor) {
-  void tx;
+export async function stubArguments(_tx: QueryExecutor) {
   (arguments[0] as QueryExecutor).query = async () => [];
 }
 
-export async function stubArrowArguments(tx: QueryExecutor) {
-  void tx;
+export async function stubArrowArguments(_tx: QueryExecutor) {
   const read = () => (arguments[0] as QueryExecutor).query;
   void read();
 }

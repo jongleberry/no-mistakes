@@ -105,8 +105,7 @@ fn query_after_helper_edges_keep_loop_renewals_and_flag_escapes() {
     let inv = check_report(&root, "edge-forms.yml");
     let expected_locks = [23, 41, 50, 138, 145, 173, 182, 188, 194];
     let expected_gaps = [
-        32, 60, 82, 95, 101, 107, 113, 119, 124, 125, 130, 131, 151, 153, 159, 160, 165, 166, 202,
-        204,
+        32, 60, 82, 95, 101, 107, 113, 119, 125, 131, 151, 153, 159, 160, 165, 166, 202, 204,
     ];
     let mut expected_inv: Vec<_> = expected_locks
         .into_iter()

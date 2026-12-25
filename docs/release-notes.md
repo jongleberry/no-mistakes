@@ -852,11 +852,19 @@ findings are held back. See the
   [JSON relation ids](rules/postgres-json-relation-ids.md)
   (`postgres-json-relation-ids`) give no finding for such a query, also with
   default options, and neither does a rule with `unanalyzableSql: ignore`.
-  Leave the statement out of the object, or make the call outside the helper if
-  it does not change the statement. A call there that does append can still hide
-  a lock. The
+  Pass the logger `statement.text`, or make the call after the query. The
   [saved example](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/skipped.mts)
   shows these queries beside others that are still read.
+- The same rules now also judge a call beside the query that gets the statement a
+  helper returned. In
+  `const s = orderById(id); lockRows(s); await query(s);` the lock that
+  `lockRows` appends was missed without a message. The lock is now reported. If
+  the call cannot be followed, as with a logger from a package, the query is
+  reported as unresolved. `console.log(s)` changes nothing, and neither does a
+  function in the repository that only reads the statement, or that passes only
+  `s.text` to a logger. When only one branch makes the call, both texts are read.
+  The saved examples show [each form](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/given.mts)
+  and [branches and loops](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/given-branches.mts).
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

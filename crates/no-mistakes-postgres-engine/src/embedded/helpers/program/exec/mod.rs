@@ -7,6 +7,7 @@
 //! builder fails the whole run, so the call stays `Dynamic`.
 
 mod alias;
+mod applied;
 mod bind;
 mod call;
 mod columns;
@@ -86,6 +87,10 @@ impl Callee {
 pub trait Callees {
     /// `strict` is the caller's (see [`run`]).
     fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee;
+
+    /// Whether the helper is known to append to no builder, whatever it is
+    /// given ([`Program::keeps_builders`]).
+    fn keeps_builders(&mut self, name: &str) -> bool;
 }
 
 pub(super) struct Machine<'a> {

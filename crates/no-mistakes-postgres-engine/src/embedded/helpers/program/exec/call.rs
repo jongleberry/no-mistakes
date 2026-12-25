@@ -2,10 +2,10 @@
 
 use super::super::Expr;
 use super::alias::{may_hold_sql, repeats_builder};
+use super::applied::{apply, noted};
 use super::bind::primitive;
-use super::ops::SPREAD;
-use super::val::{Obj, Path, Text, Val};
-use super::{Callee, Machine, Outcome, Ret};
+use super::val::{Obj, Path, Val};
+use super::{Callee, Machine};
 use crate::embedded::helpers::{FragmentArg, LiteralArg, SiteArg};
 
 /// What a callee is told about an argument value. `None` for a [`Val::Free`]:
@@ -89,10 +89,13 @@ fn lent(values: &[Val], path: &Path, strict: bool) -> Option<Vec<SiteArg>> {
 }
 
 impl Machine<'_> {
-    /// Calls helper `name`. As a statement, a callee that is handed no builder
-    /// and could not be run is ignored when it is [`Callee::Silent`]. A run that
-    /// is not strict also skips one that is [`Callee::Unresolved`], and loses the
-    /// text of every builder that call could append to.
+    /// Calls helper `name`. As a statement, a callee that could not be run is
+    /// ignored when it is handed no builder and is [`Callee::Silent`], or when it
+    /// is known to append to none ([`Callees::keeps_builders`]). A run that is not
+    /// strict also skips one that is [`Callee::Unresolved`], and loses the text of
+    /// every builder that call could append to.
+    ///
+    /// [`Callees::keeps_builders`]: super::Callees::keeps_builders
     pub(super) fn call(
         &mut self,
         name: &str,
@@ -107,79 +110,63 @@ impl Machine<'_> {
         }
         let exprs: Vec<&Expr> = args.iter().collect();
         let mut out = Vec::new();
-        for (mut path, mut values) in self.eval_all(&exprs, path)? {
+        for (path, mut values) in self.eval_all(&exprs, path)? {
             for (value, expr) in values.iter_mut().zip(args) {
                 self.name_list(expr, value, &path);
             }
-            if repeats_builder(&values, &path) {
-                return None;
-            }
-            let site = values
-                .iter()
-                .map(|value| site_arg(value, &path, self.strict))
-                .collect::<Option<Vec<_>>>()?;
-            let mut callee = self.callees.call(name, &site, self.strict);
-            // A helper that reads a builder's text cannot run on one it was
-            // handed to append to.
-            if !matches!(callee, Callee::Done(_)) && site.contains(&SiteArg::Builder) {
-                if let Some(site) = lent(&values, &path, self.strict) {
-                    if let Callee::Done(outcomes) = self.callees.call(name, &site, self.strict) {
-                        callee = Callee::Done(outcomes);
-                    }
-                }
-            }
-            match callee {
-                Callee::Failed => return None,
-                Callee::Unresolved if self.strict => return None,
-                Callee::Unresolved | Callee::Silent => {
-                    if !statement || !site.iter().all(primitive) {
-                        return None;
-                    }
-                    if matches!(callee, Callee::Unresolved) {
-                        values.iter().for_each(|value| path.lose(value));
-                    }
+            match self.call_with(name, &values, &path, statement, mark) {
+                Some(done) => out.extend(done),
+                None if statement && self.callees.keeps_builders(name) => {
                     out.push((path, Val::Unknown));
                 }
-                Callee::Done(outcomes) => {
-                    for mut outcome in outcomes {
-                        let suffixes = outcome.suffixes.iter_mut();
-                        for suffix in suffixes.filter_map(|(_, suffix)| suffix.as_mut()) {
-                            suffix.invocations.record(suffix.sql.len(), mark);
-                        }
-                        match &mut outcome.ret {
-                            Ret::Sql(text) | Ret::Str(_, Some(text)) => {
-                                text.invocations.record(text.sql.len(), mark);
-                            }
-                            _ => {}
-                        }
-                        out.push(apply(path.clone(), &values, outcome)?);
-                    }
-                }
+                None => return None,
             }
         }
         Some(out)
     }
-}
 
-fn apply(mut path: Path, values: &[Val], outcome: Outcome) -> Option<(Path, Val)> {
-    path.append_suffixes(values, outcome.suffixes);
-    let value = match outcome.ret {
-        Ret::Void => Val::Undef,
-        Ret::Str(value, prov) => Val::Str(Text { value, prov }),
-        Ret::Sql(text) => path.new_builder(text, None),
-        Ret::Held(params) => path.returned_holder(values, &params),
-        Ret::TextObj(text, held) => {
-            let holder = held.map(|params| path.returned_holder(values, &params));
-            let mut props: Vec<_> = holder
-                .map(|value| (SPREAD.into(), value))
-                .into_iter()
-                .collect();
-            let value = text.sql.clone();
-            let prov = Some(text);
-            props.push(("text".into(), Val::Str(Text { value, prov })));
-            Val::Obj(Obj { props, open: true })
+    fn call_with(
+        &mut self,
+        name: &str,
+        values: &[Val],
+        path: &Path,
+        statement: bool,
+        mark: u32,
+    ) -> Option<Vec<(Path, Val)>> {
+        if repeats_builder(values, path) {
+            return None;
         }
-        Ret::Param(index) => values.get(index)?.clone(),
-    };
-    Some((path, value))
+        let site = values
+            .iter()
+            .map(|value| site_arg(value, path, self.strict))
+            .collect::<Option<Vec<_>>>()?;
+        let mut callee = self.callees.call(name, &site, self.strict);
+        // A helper that reads a builder's text cannot run on one it was
+        // handed to append to.
+        if !matches!(callee, Callee::Done(_)) && site.contains(&SiteArg::Builder) {
+            if let Some(site) = lent(values, path, self.strict) {
+                if let Callee::Done(outcomes) = self.callees.call(name, &site, self.strict) {
+                    callee = Callee::Done(outcomes);
+                }
+            }
+        }
+        match callee {
+            Callee::Failed => None,
+            Callee::Unresolved if self.strict => None,
+            Callee::Unresolved | Callee::Silent => {
+                if !statement || !site.iter().all(primitive) {
+                    return None;
+                }
+                let mut path = path.clone();
+                if matches!(callee, Callee::Unresolved) {
+                    values.iter().for_each(|value| path.lose(value));
+                }
+                Some(vec![(path, Val::Unknown)])
+            }
+            Callee::Done(outcomes) => outcomes
+                .into_iter()
+                .map(|outcome| apply(path.clone(), values, noted(outcome, mark)))
+                .collect(),
+        }
+    }
 }

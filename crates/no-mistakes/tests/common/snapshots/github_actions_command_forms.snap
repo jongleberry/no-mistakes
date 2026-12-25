@@ -514,8 +514,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/clean.yml",
-          "line": 57,
-          "message": ".github/workflows/clean.yml:57: job `build` step 18 runs `pnpm` with `-r`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
+          "line": 61,
+          "message": ".github/workflows/clean.yml:61: job `build` step 19 runs `pnpm` with `-r`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "run: pnpm -r exec tsx scripts/present.sh",
           "target": "unanalyzable"

@@ -55,6 +55,7 @@ jobs:
           pnpm install
           pnpm --filter ./web build
       - run: (cd apps && pnpm --filter './*' build)
+      - run: (cd apps && pnpm install --filter "./web")
       - run: cd "$GITHUB_WORKSPACE/apps" && pnpm --filter ./web build
       - run: cd apps/web && cd ../.. && pnpm --filter ./apps/web build
       # The folder is known from the root, and no other one is.
@@ -70,3 +71,12 @@ jobs:
       - run: pnpm --filter ./web build
       - run: pnpm --filter ./apps/web build
         working-directory: .
+  enclosed:
+    runs-on: ubuntu-latest
+    steps:
+      - run: (set -e; pnpm install --filter "./apps/web")
+      - run: LIST=$(git fetch && pnpm ls --json --filter "./apps/web")
+      - run: |
+          docker run --rm node:22 bash -c "corepack enable && pnpm install --filter ./apps/web"
+          echo done
+      - run: (set -e; pnpm install --filter ./apps/web)

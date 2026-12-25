@@ -1158,6 +1158,21 @@ findings are held back. See the
   advisory and no longer stops the rule. The
   [saved example](../test-cases/rules/config-path-references/pnpm-selectors/.github/workflows/missing.yml)
   holds each form.
+- The shared Actions shell command reader now drops the parentheses of a plain
+  subshell, so the closing `)` no longer stays on the last argument. This affects
+  [`github-actions-run-command-policy`](rules/github-actions-run-command-policy.md),
+  [`github-actions-download-integrity`](rules/github-actions-download-integrity.md),
+  [`github-actions-env-policy`](rules/github-actions-env-policy.md),
+  [`github-actions-no-insta-snapshot-updates`](rules/github-actions-no-insta-snapshot-updates.md),
+  [`github-actions-pr-diff-range`](rules/github-actions-pr-diff-range.md) and
+  [`github-actions-workflow-script-paths`](rules/github-actions-workflow-script-paths.md).
+  Commands such as `(cd dist && tar -cf ../a.tar --verbose)` no longer trigger
+  missing-argument findings, while `(cd dist && git push)` and
+  `(cargo insta accept)` are now reported as findings instead of being missed or
+  advisories. `github-actions-workflow-script-paths` also restores the working
+  directory after a plain subshell in Bash steps (including subshells containing
+  `${{ ... }}` expressions) and keeps an outer `if`/`while`/`until` open after
+  `if ( ... )`.
 
 - [`test-no-retries`](rules/test-no-retries.md) now reads a Vitest `retry`
   written through `each`, `for`, `skipIf`, `runIf`, `extend`, `suite` or a local
@@ -1297,20 +1312,6 @@ findings are held back. See the
   as `"$GITHUB_ACTION_PATH/local.sh"`. Delete a disable comment that covered one if
   the audit flags it. The default advice names `except` only where an entry can
   excuse the command.
-- The shared Actions shell command reader now drops the parentheses of a plain
-  subshell, so the closing `)` no longer stays on the last argument. This affects
-  [`github-actions-run-command-policy`](rules/github-actions-run-command-policy.md),
-  [`github-actions-download-integrity`](rules/github-actions-download-integrity.md),
-  [`github-actions-env-policy`](rules/github-actions-env-policy.md),
-  [`github-actions-no-insta-snapshot-updates`](rules/github-actions-no-insta-snapshot-updates.md),
-  [`github-actions-pr-diff-range`](rules/github-actions-pr-diff-range.md) and
-  [`github-actions-workflow-script-paths`](rules/github-actions-workflow-script-paths.md).
-  Commands such as `(cd dist && tar -cf ../a.tar --verbose)` no longer trigger
-  missing-argument findings, while `(cd dist && git push)` and
-  `(cargo insta accept)` are now reported as findings instead of being missed or
-  advisories. `github-actions-workflow-script-paths` also restores the working
-  directory after a plain subshell and keeps an outer `if`/`while`/`until` open
-  after `if ( ... )`.
 - [Migration replay](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md#postgresql-schema-supplements) can leave
   a domain cast unresolved after an unqualified call that could invoke an
   overload. Use the `pg_catalog.` qualifier for intended built-ins.

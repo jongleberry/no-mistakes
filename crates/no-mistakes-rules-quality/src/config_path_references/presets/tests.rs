@@ -204,3 +204,58 @@ jobs:
         WorkspaceFilter::Dynamic(selector) if selector.contains("./apps/")
     ));
 }
+
+#[test]
+fn enclosed_subshell_substitution_and_quoted_scripts_drop_closing_delimiters() {
+    let document = serde_yaml::from_str(
+        r#"
+jobs:
+  check:
+    steps:
+      - run: (set -e; pnpm install --filter "./apps/web")
+      - run: LIST=$(git fetch && pnpm ls --json --filter "./apps/web")
+      - run: |
+          docker run --rm node:22 bash -c "corepack enable && pnpm install --filter ./apps/web"
+          echo done
+      - run: (set -e; pnpm install --filter ./apps/web)
+      - run: (cd apps && pnpm install --filter "./web")
+      - run: LIST="$(git fetch && pnpm ls --json --filter "./apps/web")"
+      - run: |
+          docker run --rm node:22 bash -c "corepack enable && pnpm install --filter \"./apps/web\""
+          echo done
+      - run: |
+          docker run --rm node:22 bash -c 'corepack enable && pnpm install --filter "./apps/web"'
+          echo done
+      - run: docker run --rm node:22 bash -c "(set -e; pnpm install --filter ./apps/web)"
+      - run: (set -e; pnpm install --filter "./apps/(web)")
+      - run: |
+          # don't (break
+          pnpm install --filter ./apps/web
+      - run: |
+          docker run --rm node:22 bash -c "corepack enable && pnpm install --filter ./apps/gone"
+          echo done
+"#,
+    )
+    .unwrap();
+    let filters = workspace_filters(&document);
+    assert_eq!(filters.len(), 12, "expected 12 filters");
+    for index in [0, 1, 2, 3, 5, 6, 7, 8, 10] {
+        assert!(
+            matches!(&filters[index], WorkspaceFilter::FromRoot(r) if r.value == "./apps/web"),
+            "filter {index} did not match ./apps/web"
+        );
+    }
+    assert!(matches!(
+        &filters[4],
+        WorkspaceFilter::Elsewhere { reference, folder: Some(folder) }
+            if reference.value == "./web" && folder == "apps"
+    ));
+    assert!(matches!(
+        &filters[9],
+        WorkspaceFilter::FromRoot(r) if r.value == "./apps/(web)"
+    ));
+    assert!(matches!(
+        &filters[11],
+        WorkspaceFilter::FromRoot(r) if r.value == "./apps/gone"
+    ));
+}

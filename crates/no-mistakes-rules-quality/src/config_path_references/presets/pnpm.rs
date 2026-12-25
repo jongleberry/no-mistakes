@@ -9,6 +9,7 @@ use std::sync::LazyLock;
 mod command;
 mod folder;
 mod selector;
+mod slice;
 
 /// What may stand between the start of a command and `pnpm`.
 static INVOCATION: LazyLock<Regex> = LazyLock::new(|| {
@@ -67,7 +68,8 @@ fn workspace_filters_in_script(source: &str, folder: Option<String>) -> Vec<Work
         if !is_pnpm_invocation(source, pnpm_start + name.len()) {
             continue;
         }
-        let commands = shell_words::commands(&source[pnpm_start..]).commands;
+        let command_text = slice::command_slice(source, pnpm_start);
+        let commands = shell_words::commands(&command_text).commands;
         let words = commands.first().map_or(&[][..], |words| &words[1..]);
         let arguments = command::arguments(words);
         let mut start = folder::after(&source[..pnpm_start], folder.clone());

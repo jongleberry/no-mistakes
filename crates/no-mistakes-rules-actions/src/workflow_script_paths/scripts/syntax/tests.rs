@@ -221,4 +221,20 @@ fn plain_subshells_restore_working_dir_and_keep_outer_if_depth() {
             .any(|hit| matches!(hit.kind, ScriptHitKind::Unanalyzable { .. })),
         "{if_subshell:?}"
     );
+
+    for subshell in [
+        "(cd scripts && ./build.sh ${{ matrix.app }})\n./scripts/present.sh\n",
+        "(cd scripts && ./build.sh \"${{ matrix.app }}\")\n./scripts/present.sh\n",
+        "(cd scripts && ./build.sh $APP)\n./scripts/present.sh\n",
+    ] {
+        let hits = scan_script(subshell, WorkingDir::Known(String::new()), &dirs());
+        let paths: Vec<_> = hits
+            .iter()
+            .filter_map(|hit| match &hit.kind {
+                ScriptHitKind::Invocation { path, .. } => Some(path.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(paths, ["scripts/build.sh", "scripts/present.sh"], "{subshell}");
+    }
 }

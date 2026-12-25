@@ -1,5 +1,6 @@
 use super::super::pipeline::PipelineUncertainty;
 use super::{options::pipeline_setting, words};
+use crate::docker_build_secrets::secret_expr::mask_github_expressions;
 use std::collections::VecDeque;
 use tree_sitter::{Node, Parser};
 
@@ -24,7 +25,9 @@ impl BashScope {
         {
             return scope;
         }
-        let Some(tree) = parser.parse(script, None) else {
+        let masked = mask_github_expressions(script);
+        let parse_input = masked.as_deref().unwrap_or(script);
+        let Some(tree) = parser.parse(parse_input, None) else {
             return scope;
         };
         let offsets = (!script.is_ascii()).then(|| {

@@ -22,7 +22,8 @@ impl From<PoolId> for PoolUse {
 /// How a function comes to run another one.
 #[derive(Clone, Copy)]
 pub(super) struct Reach {
-    pub(super) caller: FileId,
+    /// The file of the function that runs the callee.
+    pub(super) file: FileId,
     pub(super) callee: CallableKey,
     /// Where it runs in the caller.
     pub(super) at: u32,
@@ -31,9 +32,9 @@ pub(super) struct Reach {
 }
 
 impl Reach {
-    pub(super) fn call(caller: FileId, callee: CallableKey, site: &CallSite) -> Self {
+    pub(super) fn call(file: FileId, callee: CallableKey, site: &CallSite) -> Self {
         Self {
-            caller,
+            file,
             callee,
             at: site.offset,
             other_instance: other_instance(site),
@@ -42,13 +43,13 @@ impl Reach {
 
     /// A callback runs where its mapper does, and shares `this` with the caller.
     pub(super) fn callback(
-        caller: FileId,
+        file: FileId,
         callee: CallableKey,
         site: &CallSite,
         mapper: Option<&CallSite>,
     ) -> Self {
         Self {
-            caller,
+            file,
             callee,
             at: mapper.unwrap_or(site).offset,
             other_instance: false,
@@ -89,7 +90,7 @@ impl PoolResolver<'_> {
         if reach.other_instance {
             return (!self.fields.is_own(used.pool)).then(|| used.pool.into());
         }
-        let now = self.fields.written(reach.caller, name, reach.at);
+        let now = self.fields.written(reach.file, name, reach.at);
         Some(PoolUse {
             pool: now.unwrap_or(used.pool),
             read: Some((name, reach.at)),

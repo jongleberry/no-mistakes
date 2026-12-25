@@ -121,6 +121,8 @@ export async function namedThenKnown(id: string, notify: boolean) {
   const defaults = { notify: false };
   await archiveItem(id, { query: tx, ...defaults });
   await archiveItem(id, { query: tx, ...(notify ? { notify } : {}) });
+  await archiveItem(id, { query: tx, ...(notify ? { notify } : undefined) });
+  await archiveItem(id, { query: tx, ...(notify ? { notify } : null) });
   await passRest(id, { query: tx });
 }
 

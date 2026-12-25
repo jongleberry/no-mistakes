@@ -692,6 +692,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "for-update"
         },
         {
+          "file": "src/library.ts",
+          "line": 94,
+          "message": "new PostgreSQL lock site (for-update, da4cf1b929456e5512acf6f0bb5a72c0#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinBesideMember(tx, input);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 99,
+          "message": "new PostgreSQL lock site (for-update, da4cf1b929456e5512acf6f0bb5a72c0#6). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinOptionMember({ query: tx }, id);",
+          "target": "for-update"
+        },
+        {
           "file": "src/locks.ts",
           "line": 13,
           "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#2). Remove the lock or record the reviewed site in the baseline",
@@ -1708,6 +1724,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "for-update"
         },
         {
+          "file": "src/library.ts",
+          "line": 94,
+          "message": "new PostgreSQL lock site (for-update, da4cf1b929456e5512acf6f0bb5a72c0#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinBesideMember(tx, input);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 99,
+          "message": "new PostgreSQL lock site (for-update, da4cf1b929456e5512acf6f0bb5a72c0#6). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinOptionMember({ query: tx }, id);",
+          "target": "for-update"
+        },
+        {
           "file": "src/locks.ts",
           "line": 13,
           "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#2). Remove the lock or record the reviewed site in the baseline",
@@ -2628,6 +2660,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/library.ts:74: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "await readSpread(tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 94,
+          "message": "src/library.ts:94: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinBesideMember(tx, input);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library.ts",
+          "line": 99,
+          "message": "src/library.ts:99: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinOptionMember({ query: tx }, id);",
           "target": "unanalyzable"
         },
         {

@@ -81,6 +81,7 @@ fn make_opaque(binding: &mut BindingState) {
     binding.sql = None;
     binding.sql_source_positions.clear();
     binding.variants = None;
+    binding.variants_limit = false;
     binding.condition_key = None;
     binding.builder_identity = None;
 }

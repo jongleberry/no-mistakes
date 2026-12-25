@@ -56,7 +56,7 @@ pub(in crate::tests) fn append(
     plan: &mut TestPlan,
 ) {
     for reason in [UNRESOLVED, IGNORED, MISSING_ROOT_DIR, UNRUNNABLE] {
-        super::push_runner_warnings(
+        super::runner_warnings::push_runner_warnings(
             root,
             gaps.iter().filter_map(|((path, gap), line)| {
                 let config = super::super::plan::relative_path(root, path);

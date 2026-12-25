@@ -19,6 +19,8 @@ jobs:
       - name: subshell-body
         run: |
           run_it() (tar -xf a.tar)
+      - name: plain-subshell
+        run: (cd dist && tar -xf a.tar)
       - name: here-document
         run: |
           cat <<EOF

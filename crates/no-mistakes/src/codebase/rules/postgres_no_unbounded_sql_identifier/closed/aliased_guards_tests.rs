@@ -114,7 +114,7 @@ fn aliased_allow_list_guards_a_transaction_after_an_early_return() {
                 })
                 .unwrap();
             assert_eq!(guard.context, query.context);
-            assert!(guard.from < call.span.0 && call.span.1 < guard.until);
+            assert!(guard.from < call.span.0 && call.span.1 <= guard.until);
             assert!(matches!(
                 guard.subject,
                 Some(GuardSubject::Parameter { .. })

@@ -1,0 +1,14 @@
+effects:
+  store:
+    targets:
+      - { module: "@example/db", export: read, category: query }
+      - { module: "@example/kit", export: "tools.save", category: query }
+      - { module: "./store", export: write, category: query }
+    functions: [query]
+    batchFunctions: [readMany]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [store]
+      unanalyzable: report

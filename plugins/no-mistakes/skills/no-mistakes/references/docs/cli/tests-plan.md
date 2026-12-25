@@ -946,6 +946,26 @@ spec imports rather than fanning out to every consumer of the barrel.
 An ordinary client module whose helper call sits in an exported function is
 narrowed the same way: the plan selects only importers of that export and keeps
 every importer it cannot narrow (namespace, dynamic, or side-effect imports).
+The function may be the initializer, or the first argument of a call that
+defers it: React's `cache`, `unstable_cache` from `next/cache`, or a function
+in the same file that returns its argument or returns a function which calls
+it, as in `cache(async () => client.get("/user"))`. Any other call stays on
+the whole module, including `IDS.map`, `.then`, `setInterval`,
+`store.subscribe`, a wrapper that calls its argument, a name argument, and a
+nested call. A named
+re-export through a module that does not bind that name, and does not run code
+while it loads, carries only that name. A page that imports another export of
+the module drops out. When that source is itself a barrel, the plan keeps the
+whole file. Binding the name, a load-time side effect, or `export *`
+keeps the whole module. A spec that reaches that re-export is still a path to
+the change, including when the page imports the mixed module through a folder
+barrel, so the plan does not warn `playwright-backend-unreachable` while
+selecting it. A repository with no pure barrel still keeps every importer of
+a changed client file. An unread `goto` that can open the page still warns
+`playwright-navigation-unresolved`. A type-only `import("./client").Name` names that type
+and is not a runtime dependency of another export. A runtime `import()` of the
+same module still selects its page. A type reference with no proved name stays
+on the whole module.
 Named imports stay precise when the importing client also calls a backend route.
 For a named function expression assigned to an exported variable, the reason
 path uses the exported variable name in `file#export`.

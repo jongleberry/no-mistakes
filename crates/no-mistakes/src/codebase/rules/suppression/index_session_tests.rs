@@ -82,7 +82,7 @@ fn request_paths_use_shared_store_without_standalone_fallbacks() {
             &root,
             &config,
             &files,
-            crate::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+            crate::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs { dependency_graph: None,
                 session: None,
                 next_config_resolver: None,
                 snapshot: &snapshot,

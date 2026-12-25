@@ -64,7 +64,7 @@ pub(super) fn expanded_argument_at<'a>(
     ExpandedArg::Omitted
 }
 
-fn ordinary_argument_at<'a>(
+pub(super) fn ordinary_argument_at<'a>(
     ts: &'a TsFileFacts,
     call: &'a ValueCall,
     pos: usize,

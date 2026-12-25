@@ -32,6 +32,7 @@ fn redirect_task_keeps_standalone_preparation_suppression_and_disabled_paths() {
                     enabled,
                     &files,
                     rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+                        dependency_graph: None,
                         session: None,
                         snapshot: &snapshot,
                         next_config_resolver: None,
@@ -92,6 +93,7 @@ fn redirect_task_propagates_rule_and_other_filesystem_errors() {
                     true,
                     &files,
                     rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+                        dependency_graph: None,
                         session: None,
                         snapshot: &snapshot,
                         next_config_resolver: prepared_resolver,

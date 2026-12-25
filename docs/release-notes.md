@@ -549,6 +549,36 @@ review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
 
+### Some findings move to the line a comment can suppress
+
+These findings used to name a line where the documented suppression comment
+did not work. A comment placed at the old line no longer covers them, so
+`no-mistakes check` can exit 1 with unchanged code:
+
+- [`github-actions-job-timeouts`](rules/github-actions-job-timeouts.md): a step
+  finding is on the step's own `timeout-minutes`, not on the first one in the
+  file.
+- [`postgres-fk-index`](rules/postgres-fk-index.md) and
+  [`postgres-require-fk-on-delete`](rules/postgres-require-fk-on-delete.md): a
+  `FOREIGN KEY` clause in `CREATE TABLE` is reported on its own line, not on the
+  first line of the statement. `fk-index-allow` on the first line still covers
+  the clause.
+- [`vitest-ci-path-coverage`](rules/vitest-ci-path-coverage.md): when no
+  workflow has a path filter, the finding is in the no-mistakes config file, not
+  in `.github/workflows`.
+
+A saved baseline holds the old place of the job timeout and Vitest findings. Run
+`no-mistakes check --write-baseline --allow-growth` once and review the change;
+the moved findings count as new entries.
+
+[`package-json-nested-workspace-coverage`](rules/package-json-nested-workspace-coverage.md)
+now reports a `package.json` that cannot be parsed in or below a configured
+root. It used to skip the file. Leave out a template with the rule entry's
+`exclude`.
+
+The [saved example](../fixtures/check/documented-suppressions/suppressed) shows
+where each comment goes.
+
 ### Baseline and allowlist rows for deleted files fail `check`
 
 `no-mistakes check` can now exit 1 where it exited 0, without a change in the
@@ -767,6 +797,17 @@ findings are held back. See the
   `github-actions-vitest-project-selection` reads past the options of `nice`,
   `env`, `sudo` and `time` to `vitest`, and `shellcheck-runner` selects a script
   by the interpreter its shebang runs, such as `#!/usr/bin/bash`.
+- [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) now judges
+  the inner query of `IN (SELECT …)` and `= ANY(ARRAY(SELECT …))` after any expression
+  over the columns of one table, as it does after a plain column. Examples are
+  `LOWER(col)`, `id::text` and `COALESCE(a, b)`. An inner query that can read a whole
+  table is a new finding, also when a key bounds the outer query, as in
+  `id = $1 AND id::text IN (SELECT note FROM hosts)`. So is a correlated inner query
+  that uses no key. One that compares a key of its table with the outer row stays
+  accepted. Give the inner query a `LIMIT` or a key. Three conditions on a derived
+  table no longer count as a key: one on a value computed from two derived tables,
+  one on a `RETURNING` column of an `INSERT … SELECT` that the source gives another
+  position, and `IS NOT DISTINCT FROM` on a constant `NULL`.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its
@@ -1401,6 +1442,19 @@ findings are held back. See the
 
 ## Migration notes
 
+- [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) no longer
+  reports a lookup by a list of lower-case keys that a unique index covers, such as
+  `LOWER(handle) = ANY($1)` or `id = ANY($1) OR LOWER(handle) = $2`. A unique column
+  with `CHECK (name = lower(name))` counts for `LOWER(name)` too. Neither does it
+  report an inner query with a key that the outer row fixes, such as
+  `h.id IN (m.id, m.parent)` or `h.name = LOWER(m.city)`, a row comparison with a
+  key, such as `(id, note) = ($1, $2)`, or a key that a derived table shows as
+  `h.id` or through `SELECT *`, also as `LOWER(q.name)`.
+  [`postgres-materialized-view-shape`](rules/postgres-materialized-view-shape.md)
+  accepts a lookup joined through such a `LOWER(name)`. With an existing
+  baseline, a suppressed finding of this kind becomes stale and `check` exits 1; run
+  `no-mistakes check --write-baseline` and commit the result. Delete a disable
+  comment that the audit flags.
 - `dead-exports` now counts `import()` and whole-module `require()`, so it can
   exit 0 where it exited 1, and `exports-of` lists more importers.
 - `dead-exports`, `exports-of`, `importers` and `call-sites` now report

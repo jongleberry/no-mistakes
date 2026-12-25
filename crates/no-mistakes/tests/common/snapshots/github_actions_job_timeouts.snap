@@ -434,10 +434,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/workflows/ci.yml",
-          "line": 6,
+          "line": 9,
           "message": ".github/workflows/ci.yml: job \"test\" step \"slow\" timeout-minutes is 20, exceeding its job timeout of 10",
           "rule": "github-actions-job-timeouts",
-          "sourceLine": "timeout-minutes: 10",
+          "sourceLine": "timeout-minutes: 20",
           "target": "test"
         }
       ],
@@ -1083,10 +1083,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/workflows/ci.yml",
-          "line": 6,
+          "line": 9,
           "message": ".github/workflows/ci.yml: job \"test\" step \"slow\" timeout-minutes is 20, exceeding its job timeout of 10",
           "rule": "github-actions-job-timeouts",
-          "sourceLine": "timeout-minutes: 10",
+          "sourceLine": "timeout-minutes: 20",
           "target": "test"
         }
       ],
@@ -1165,6 +1165,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/ci.yml",
+          "line": 102,
+          "message": ".github/workflows/ci.yml: job \"float-step-timeout\" step \"step #1\" timeout-minutes has no supported literal upper bound",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "timeout-minutes: 1.5",
+          "target": "float-step-timeout"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
           "line": 24,
           "message": ".github/workflows/ci.yml: job \"conditional-matrix-composite\" timeout-minutes is 10, at or above its step timeout sum of 10 (largest step timeout: 6); choose a job timeout below the step sum and high enough for the largest step plus overhead so the job deadline provides a tighter total runtime bound",
           "rule": "github-actions-job-timeouts",
@@ -1181,43 +1189,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/ci.yml",
-          "line": 4,
-          "message": ".github/workflows/ci.yml: job \"boolean-step-timeout\" step \"step #1\" timeout-minutes has no supported literal upper bound",
-          "rule": "github-actions-job-timeouts",
-          "sourceLine": "timeout-minutes: 10",
-          "target": "boolean-step-timeout"
-        },
-        {
-          "file": ".github/workflows/ci.yml",
-          "line": 4,
+          "line": 74,
           "message": ".github/workflows/ci.yml: job \"expression-step-timeout\" step \"step #1\" timeout-minutes has no supported literal upper bound",
           "rule": "github-actions-job-timeouts",
-          "sourceLine": "timeout-minutes: 10",
+          "sourceLine": "timeout-minutes: ${{ inputs.timeout }}",
           "target": "expression-step-timeout"
         },
         {
           "file": ".github/workflows/ci.yml",
-          "line": 4,
-          "message": ".github/workflows/ci.yml: job \"float-step-timeout\" step \"step #1\" timeout-minutes has no supported literal upper bound",
-          "rule": "github-actions-job-timeouts",
-          "sourceLine": "timeout-minutes: 10",
-          "target": "float-step-timeout"
-        },
-        {
-          "file": ".github/workflows/ci.yml",
-          "line": 4,
-          "message": ".github/workflows/ci.yml: job \"negative-step-timeout\" step \"step #1\" timeout-minutes has no supported literal upper bound",
-          "rule": "github-actions-job-timeouts",
-          "sourceLine": "timeout-minutes: 10",
-          "target": "negative-step-timeout"
-        },
-        {
-          "file": ".github/workflows/ci.yml",
-          "line": 4,
+          "line": 81,
           "message": ".github/workflows/ci.yml: job \"string-step-timeout\" step \"step #1\" timeout-minutes has no supported literal upper bound",
           "rule": "github-actions-job-timeouts",
-          "sourceLine": "timeout-minutes: 10",
+          "sourceLine": "timeout-minutes: nope",
           "target": "string-step-timeout"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 88,
+          "message": ".github/workflows/ci.yml: job \"boolean-step-timeout\" step \"step #1\" timeout-minutes has no supported literal upper bound",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "timeout-minutes: true",
+          "target": "boolean-step-timeout"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 95,
+          "message": ".github/workflows/ci.yml: job \"negative-step-timeout\" step \"step #1\" timeout-minutes has no supported literal upper bound",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "timeout-minutes: -1",
+          "target": "negative-step-timeout"
         }
       ],
       "skills": [

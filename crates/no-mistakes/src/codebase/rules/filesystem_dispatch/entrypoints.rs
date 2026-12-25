@@ -158,6 +158,7 @@ fn run_filesystem_rules_with_config_snapshot_path_and_catalog(
         config,
         files,
         super::PreparedFilesystemRuleInputs {
+            dependency_graph: None,
             session: None,
             snapshot,
             next_config_resolver: None,

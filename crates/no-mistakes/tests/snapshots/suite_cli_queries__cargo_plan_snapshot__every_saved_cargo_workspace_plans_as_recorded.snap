@@ -2360,6 +2360,7 @@ rivals-beside-module Cargo.toml
   --manifest-path app/Cargo.toml -p app --test limits
   --manifest-path app/Cargo.toml -p app --test paths
   --manifest-path app/Cargo.toml -p app --test sizes
+  --manifest-path app/Cargo.toml -p app --test sleep
   --manifest-path app/Cargo.toml -p app --test timer
   --manifest-path engine/Cargo.toml -p engine --test other
   reason: `Cargo.toml` affects Cargo workspace dependencies
@@ -2368,6 +2369,7 @@ rivals-beside-module app/Cargo.toml
   --manifest-path app/Cargo.toml -p app --test limits
   --manifest-path app/Cargo.toml -p app --test paths
   --manifest-path app/Cargo.toml -p app --test sizes
+  --manifest-path app/Cargo.toml -p app --test sleep
   --manifest-path app/Cargo.toml -p app --test timer
   reason: `app/Cargo.toml` manifest changed
 rivals-beside-module app/src/lib.rs
@@ -2375,6 +2377,7 @@ rivals-beside-module app/src/lib.rs
   --manifest-path app/Cargo.toml -p app --test limits
   --manifest-path app/Cargo.toml -p app --test paths
   --manifest-path app/Cargo.toml -p app --test sizes
+  --manifest-path app/Cargo.toml -p app --test sleep
   --manifest-path app/Cargo.toml -p app --test timer
   reason: `app/src/lib.rs` did not trace to any specific Cargo test
 rivals-beside-module app/tests/clock.rs
@@ -2385,6 +2388,8 @@ rivals-beside-module app/tests/paths.rs
   --manifest-path app/Cargo.toml -p app --test paths
 rivals-beside-module app/tests/sizes.rs
   --manifest-path app/Cargo.toml -p app --test sizes
+rivals-beside-module app/tests/sleep.rs
+  --manifest-path app/Cargo.toml -p app --test sleep
 rivals-beside-module app/tests/timer.rs
   --manifest-path app/Cargo.toml -p app --test timer
 rivals-beside-module engine/Cargo.toml
@@ -2392,6 +2397,7 @@ rivals-beside-module engine/Cargo.toml
   --manifest-path app/Cargo.toml -p app --test limits
   --manifest-path app/Cargo.toml -p app --test paths
   --manifest-path app/Cargo.toml -p app --test sizes
+  --manifest-path app/Cargo.toml -p app --test sleep
   --manifest-path app/Cargo.toml -p app --test timer
   --manifest-path engine/Cargo.toml -p engine --test other
   reason: `engine/Cargo.toml` manifest changed
@@ -2441,6 +2447,14 @@ rivals-beside-module engine/src/sizes_windows.rs
   --manifest-path app/Cargo.toml -p app --test sizes
   --manifest-path engine/Cargo.toml -p engine --test other
   reason: `engine/src/sizes_windows.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/sleep.rs
+  --manifest-path app/Cargo.toml -p app --test sleep
+rivals-beside-module engine/src/sleep/unix.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/sleep/unix.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/sleep/windows.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/sleep/windows.rs` did not trace to any specific Cargo test
 rivals-beside-module engine/src/timer.rs
   --manifest-path app/Cargo.toml -p app --test timer
 rivals-beside-module engine/src/unix.rs

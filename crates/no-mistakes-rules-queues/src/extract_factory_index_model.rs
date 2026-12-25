@@ -1,4 +1,5 @@
 use crate::class_worker::{class_worker, ClassImports, ClassWorker};
+use no_mistakes_rule_kernel::config::queues::QueueFactoryRoles;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{Argument, BindingIdentifier, Class, Expression, VariableDeclaration};
 use oxc_ast_visit::Visit;
@@ -21,28 +22,15 @@ pub(super) struct Index {
     pub scope: usize,
     pub immutable: bool,
     pub writes: Vec<(usize, String)>,
-    pub workers: Vec<(usize, String, bool, Vec<Option<String>>)>,
+    pub workers: Vec<(usize, usize, Vec<Option<String>>)>,
 }
 
 impl Index {
     pub(super) fn processor_spans(mut self) -> Vec<(u32, u32, usize)> {
         self.invalidate_writes();
         let mut spans: FxHashMap<(u32, u32), Vec<usize>> = FxHashMap::default();
-        let mut worker_index = 0;
-        for (scope, callee, constructed, args) in &self.workers {
-            let processor = match (
-                self.factories
-                    .get(callee)
-                    .copied()
-                    .unwrap_or(Binding::Other),
-                constructed,
-            ) {
-                (Binding::Factory(processor), false) => processor,
-                (Binding::Constructor, true) => 1,
-                _ if callee.is_empty() => 1,
-                _ => continue,
-            };
-            if let Some(Some(name)) = args.get(processor) {
+        for (worker_index, (scope, processor, args)) in self.workers.iter().enumerate() {
+            if let Some(Some(name)) = args.get(*processor) {
                 if let Binding::Callable(span) = self.lookup(*scope, name) {
                     spans
                         .entry((span.start, span.end))
@@ -50,7 +38,6 @@ impl Index {
                         .push(worker_index);
                 }
             }
-            worker_index += 1;
         }
         // A shared callable cannot be assigned one enclosing worker soundly.
         let mut spans: Vec<_> = spans
@@ -85,19 +72,29 @@ impl Index {
         }
     }
 
-    /// `new ns.Worker(...)` is noted without a callee name, like a class worker.
-    pub fn worker(
+    /// Records every worker site in the order the queue pass visits it.
+    pub(super) fn worker(
         &mut self,
         callee: &Expression<'_>,
         args: &[Argument<'_>],
         constructed: bool,
         imports: &ClassImports,
+        roles: &QueueFactoryRoles,
     ) {
-        let name = match callee {
-            Expression::Identifier(id) if self.factories.contains_key(id.name.as_str()) => {
-                id.name.to_string()
-            }
-            _ if constructed && imports.is_namespace_worker(callee) => String::new(),
+        let processor = match (callee.get_inner_expression(), constructed) {
+            (Expression::Identifier(id), false) => match self.factories.get(id.name.as_str()) {
+                Some(Binding::Factory(processor)) => *processor,
+                _ => return,
+            },
+            (Expression::Identifier(id), true) => match self.factories.get(id.name.as_str()) {
+                Some(Binding::Constructor) => 1,
+                _ => return,
+            },
+            (callee, false) => match imports.namespace_worker_factory(callee, roles) {
+                Some(processor) => processor,
+                None => return,
+            },
+            (callee, true) if imports.is_namespace_worker(callee) => 1,
             _ => return,
         };
         let args = args
@@ -107,7 +104,7 @@ impl Index {
                 _ => None,
             })
             .collect();
-        self.workers.push((self.scope, name, constructed, args));
+        self.workers.push((self.scope, processor, args));
     }
 
     pub fn hoist_variables(&mut self, declaration: &VariableDeclaration<'_>) {
@@ -172,6 +169,6 @@ impl Index {
             None => return,
         };
         let args = vec![None, processor];
-        self.workers.push((self.scope, String::new(), true, args));
+        self.workers.push((self.scope, 1, args));
     }
 }

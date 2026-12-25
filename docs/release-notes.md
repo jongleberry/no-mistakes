@@ -679,9 +679,12 @@ findings are held back. See the
   field that holds a default import or a namespace member of a queue module is
   followed too.
   An `unmatched-producer` for a job that such a worker class handles goes away.
-  In a file with a `new bullmq.Worker(...)` on a namespace import, the jobs a
+  In a file with a `new bullmq.Worker(...)` on a namespace import, or a
+  configured worker factory called on one (`ns.createWorker(...)`), the jobs a
   named processor handles now belong to the right worker. Wrong `unmatched-*`
-  findings on that file go away, and a missing worker can be reported.
+  findings on that file go away, a missing worker can be reported, and
+  `unmatched-worker` can also appear there for a job that the named processor
+  dispatches and nothing enqueues.
   `queues check` and `check` can exit 1 where they previously exited 0, with no
   new configuration: `unmatched-producer`, `invalid-job-id`, `debounce-ttl`,
   `mixed-priority`, `queue-cycle`, `self-dedup-enqueue` and

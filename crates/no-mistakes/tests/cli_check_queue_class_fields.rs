@@ -98,3 +98,21 @@ fn queue_class_workers_reported_snapshot() {
 fn queue_class_field_imports_snapshot() {
     insta::assert_snapshot!(queues_check("class-field-imports"));
 }
+
+#[test]
+fn namespace_worker_factory_clean_twin_has_no_findings() {
+    let mut prepare = |_: &mut serde_json::Value| {};
+    crate::check_json_snapshot::assert_saved_fixture_checked(
+        "queue_namespace_worker_factory_clean",
+        &[("clean", fixture("namespace-worker-factory"), PathBuf::new())],
+        &[],
+        true,
+        &[],
+        &mut prepare,
+    );
+}
+
+#[test]
+fn namespace_worker_factory_unmatched_snapshot() {
+    insta::assert_snapshot!(queues_check("namespace-worker-factory-unmatched"));
+}

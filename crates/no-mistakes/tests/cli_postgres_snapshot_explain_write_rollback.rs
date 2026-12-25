@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
 
 #[test]
 fn postgres_explain_write_rollback_check_json_snapshot() {
@@ -389,6 +389,16 @@ fn postgres_explain_write_rollback_unread_queries_check_json_snapshot() {
     // A text that is built, taken from a record or imported in part is read too.
     let built = [39, 40, 45, 49, 86, 93, 94, 96].map(|line| ("src/object-texts.mts", line));
     assert_eq!(findings, [&written[..], &built].concat());
+}
+
+/// A start that can be read is not an `EXPLAIN`: nothing in `quiet.mts`.
+#[test]
+fn postgres_explain_write_rollback_unread_starts_check_json_snapshot() {
+    let root = rules_path("postgres-explain-write-rollback", "fixture", "unread-starts");
+    assert_saved_fixture(
+        "postgres_explain_write_rollback_unread_starts",
+        &[("unread_starts", root.clone(), root.join(".no-mistakes.yml"))],
+    );
 }
 
 #[test]

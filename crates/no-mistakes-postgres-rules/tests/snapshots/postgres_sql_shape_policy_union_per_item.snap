@@ -100,7 +100,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 23,
-          "message": "src/invalid.ts:23: builder SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "message": "src/invalid.ts:23: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "statement.append(' UNION ALL SELECT ')",
           "target": "union-arm-per-item"
@@ -108,7 +108,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 25,
-          "message": "src/invalid.ts:25: builder SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "message": "src/invalid.ts:25: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "statement.append(' AS owner_id')",
           "target": "union-arm-per-item"
@@ -164,7 +164,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/invalid.ts",
           "line": 7,
-          "message": "src/invalid.ts:7: builder SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "message": "src/invalid.ts:7: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "statement.append(sql` UNION ALL (SELECT ${id} FROM`)",
           "target": "union-arm-per-item"

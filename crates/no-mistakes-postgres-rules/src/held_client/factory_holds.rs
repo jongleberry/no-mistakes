@@ -3,6 +3,7 @@ use super::holds::ResolvedCheckout;
 use super::model::{
     ArgExpr, CallSite, CallTarget, FileId, HeldCheckout, PoolId, ProjectProjection,
 };
+use super::pool_use::Reach;
 use super::pools::PoolResolver;
 use super::summaries::SummaryIndex;
 
@@ -59,7 +60,9 @@ pub(super) fn resolve_call_pools(
     }
     if let CallTarget::RepoCallable { callee, .. } = &site.target {
         let summary = summaries.summarize(*callee, true);
-        out.extend(summary.queried_pools.iter().copied());
+        let reach = Reach::call(file_id, *callee, site);
+        let reached = |&used| Some(pools.reached(reach, used)?.pool);
+        out.extend(summary.queried_pools.iter().filter_map(reached));
         for &param_idx in &summary.queried_params {
             if site.spread_at.is_some_and(|s| s <= param_idx) {
                 continue;

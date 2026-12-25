@@ -5,7 +5,7 @@ use oxc_ast::ast::{
 use oxc_span::Span;
 use std::collections::HashMap;
 
-pub(in super::super) fn collect_local_vars<'a>(program: &'a Program<'a>) -> HashMap<&'a str, Span> {
+pub(crate) fn collect_local_vars<'a>(program: &'a Program<'a>) -> HashMap<&'a str, Span> {
     let mut local_vars = HashMap::new();
     for stmt in &program.body {
         match stmt {

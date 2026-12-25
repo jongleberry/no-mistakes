@@ -162,7 +162,7 @@ fn format_keys(keys: &[JobRetentionKey]) -> String {
         .join(", ")
 }
 
-fn format_producer_message(
+pub(super) fn format_producer_message(
     explicit_unbounded: &[JobRetentionKey],
     unset: &[JobRetentionKey],
 ) -> String {

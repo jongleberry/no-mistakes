@@ -88,7 +88,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "equals-file/failing.json",
           "line": 1,
-          "message": "equals-file/failing.json: config value `[\"v\", \"a.b\"]` must equal `[\"v\", \"a.b\"]` from `equals-file/source/both.yml`",
+          "message": "equals-file/failing.json: config value `[\"v\", \"a.b\"]` on line 1 must equal `[\"v\", \"a.b\"]` from `equals-file/source/both.yml`",
           "rule": "structured-config-policy",
           "sourceLine": "{\"v\":{\"a.b\":2},\"path\":{\"a\":{\"b\":2}}}",
           "target": "[\"v\", \"a.b\"]"
@@ -96,7 +96,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "equals-file/failing.json",
           "line": 1,
-          "message": "equals-file/failing.json: config value `[\"v\", \"a.b\"]` must equal `path.a.b` from `equals-file/source/both.yml`",
+          "message": "equals-file/failing.json: config value `[\"v\", \"a.b\"]` on line 1 must equal `path.a.b` from `equals-file/source/both.yml`",
           "rule": "structured-config-policy",
           "sourceLine": "{\"v\":{\"a.b\":2},\"path\":{\"a\":{\"b\":2}}}",
           "target": "[\"v\", \"a.b\"]"
@@ -104,7 +104,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "equals-file/failing.json",
           "line": 1,
-          "message": "equals-file/failing.json: config value `path.a.b` must equal `[\"v\", \"a.b\"]` from `equals-file/source/both.yml`",
+          "message": "equals-file/failing.json: config value `path.a.b` on line 1 must equal `[\"v\", \"a.b\"]` from `equals-file/source/both.yml`",
           "rule": "structured-config-policy",
           "sourceLine": "{\"v\":{\"a.b\":2},\"path\":{\"a\":{\"b\":2}}}",
           "target": "path.a.b"

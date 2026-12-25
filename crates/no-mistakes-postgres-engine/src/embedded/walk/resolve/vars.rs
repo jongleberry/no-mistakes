@@ -151,6 +151,7 @@ pub(super) fn record_declarator(
         visitor.namespace_proofs[scope_index].insert(init_name.to_string());
     }
     if is_const {
+        visitor.note_text_start(scope_index, init_name, init);
         let ann = declarator.type_annotation.as_deref();
         visitor.note_const_object(ann, init, scope_index, init_name);
         // `list.map(pure).join('sep')` over a closed array is a closed string.

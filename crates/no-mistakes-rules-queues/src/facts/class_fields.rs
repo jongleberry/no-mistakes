@@ -26,4 +26,4 @@ pub enum HeldNote {
 
 /// The export name of a default import that a field or `const` holds. Lookup
 /// follows `export default <name>` for it, which other imports do not.
-pub(crate) const BOUND_DEFAULT: &str = "bound:default";
+pub const BOUND_DEFAULT: &str = "bound:default";

@@ -56,7 +56,15 @@ pub(super) fn classify(
     None
 }
 
-pub(super) fn enum_keys(catalog: &SchemaCatalog) -> BTreeSet<String> {
+/// False only for a built-in type or an enum that cannot hold a JSON document.
+/// A domain or a composite type may be made of one.
+pub(crate) fn may_hold_json(data_type: &str, enums: &BTreeSet<String>) -> bool {
+    let element = type_shape(data_type).element;
+    matches!(element.as_str(), "json" | "jsonb")
+        || !(builtins::is_builtin(&element) || matches_enum(&element, enums))
+}
+
+pub(crate) fn enum_keys(catalog: &SchemaCatalog) -> BTreeSet<String> {
     let local = catalog
         .schema_enums()
         .map(|enum_type| type_shape(&enum_type.name).element)

@@ -70,7 +70,7 @@ fn react_check_violations_exit_1_with_json() {
         "--assert-no-fetch",
         "app/components/Fetcher.tsx",
     ]);
-    assert!(!output.status.success(), "{output:?}");
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
     let parsed: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert!(parsed.as_array().is_some_and(|v| !v.is_empty()));
 }

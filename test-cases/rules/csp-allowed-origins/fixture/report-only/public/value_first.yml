@@ -1,0 +1,5 @@
+headers:
+  - value: default-src 'self'; img-src 'self' https://next.example.com
+    key: content-security-policy-report-only
+  - value: default-src 'self'; img-src 'self' https://cdn.example.com
+    key: content-security-policy

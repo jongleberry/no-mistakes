@@ -104,6 +104,9 @@ pub(crate) fn check_with_files_sources_and_facts(
             (Vec::new(), embedded::Scan::default())
         };
         let previous = baseline::read(root, sources, &configured.baseline_file)?;
+        let baseline_file =
+            no_mistakes_invocation::RepoPath::slash_os_display(&configured.baseline_file);
+        let rows = super::config_diagnostic::ConfigAnchor::baseline(root, &baseline_file, sources);
         let mut findings = no_mistakes_postgres_rules::catalog_counts::compare(
             no_mistakes_postgres_rules::catalog_counts::CompareInputs {
                 root,
@@ -114,6 +117,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                 previous,
                 schema_catalog_path: facts.catalog_report_path(path),
                 baseline_file: &configured.baseline_file,
+                baseline_line: &|shape| rows.key_line(shape),
             },
         )?;
         findings.extend(embedded_scan.findings);

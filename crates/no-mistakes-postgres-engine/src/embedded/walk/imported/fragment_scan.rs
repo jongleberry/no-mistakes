@@ -34,9 +34,11 @@ pub(super) fn scan_fragment_exports(visitor: &mut ScopeVisitor<'_>, program: &Pr
             if visitor.exported_constants.contains_key(name) {
                 continue;
             }
-            let shaped = declarator.init.as_ref().is_some_and(|init| {
-                may_be_fragment(visitor, init)
-            }) || sql_statement_typed(declarator, &visitor.sql_statement_types);
+            let shaped = declarator
+                .init
+                .as_ref()
+                .is_some_and(|init| may_be_fragment(visitor, init))
+                || sql_statement_typed(declarator, &visitor.sql_statement_types);
             if !shaped {
                 continue;
             }
@@ -66,7 +68,10 @@ pub(super) fn scan_fragment_exports(visitor: &mut ScopeVisitor<'_>, program: &Pr
 /// [`holds_fragment`] knows, an object property, array element or conditional
 /// arm may be an alias or call of an imported name, which the per-file scan
 /// cannot follow and therefore must not bind either.
-pub(super) fn may_be_fragment(visitor: &ScopeVisitor<'_>, init: &oxc_ast::ast::Expression<'_>) -> bool {
+pub(super) fn may_be_fragment(
+    visitor: &ScopeVisitor<'_>,
+    init: &oxc_ast::ast::Expression<'_>,
+) -> bool {
     use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
     if holds_fragment(
         init,

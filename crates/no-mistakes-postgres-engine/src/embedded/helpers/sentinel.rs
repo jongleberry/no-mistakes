@@ -141,7 +141,10 @@ fn identifier_list(before: &str) -> bool {
         .filter(|piece| !piece.is_empty() && piece.bytes().any(|byte| byte != b'.'))
         .collect();
     let len = tokens.len();
-    if len >= 2 && tokens[len - 1].eq_ignore_ascii_case("conflict") && tokens[len - 2].eq_ignore_ascii_case("on") {
+    if len >= 2
+        && tokens[len - 1].eq_ignore_ascii_case("conflict")
+        && tokens[len - 2].eq_ignore_ascii_case("on")
+    {
         return true;
     }
     if len >= 1 && tokens[len - 1].eq_ignore_ascii_case("using") {

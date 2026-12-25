@@ -20,15 +20,10 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
     let at = call.span.start;
     let binding = match &member.object {
         Expression::Identifier(id) => visitor.producer_binding(id.name.as_str(), at),
-        other => {
-            if let Some(field) = visitor.field_binding(other) {
-                field
-            } else if let Some(name) = visitor.imported_member_binding(other) {
-                visitor.producer_binding(&name, at)
-            } else {
-                return;
-            }
-        }
+        other => match visitor.member_receiver(other, at) {
+            Some(binding) => binding,
+            None => return,
+        },
     };
     match method {
         "add"

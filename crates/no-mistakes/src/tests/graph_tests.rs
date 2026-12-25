@@ -103,3 +103,52 @@ fn resource_call_sites_merge_by_line_then_kind() {
         [(3, "glob"), (3, "read-file"), (9, "read-file-sync")]
     );
 }
+
+#[derive(clap::Parser)]
+struct PlanCli {
+    #[command(flatten)]
+    args: crate::tests::PlanArgs,
+}
+
+#[derive(clap::Parser)]
+struct ImpactCli {
+    #[command(flatten)]
+    args: crate::tests::ImpactArgs,
+}
+
+/// The tests behind an unread page carry the page in their reason. It is drawn
+/// as changed only when the page itself was changed or queried.
+#[test]
+fn an_unread_page_is_drawn_as_changed_only_when_it_changed() {
+    use clap::Parser;
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/markdown-unread/fixture"),
+    );
+    let root = root.to_str().unwrap();
+    for (changed, page_type) in [
+        ("docs/setup.md", "intermediate"),
+        ("docs/broken.md", "changed"),
+    ] {
+        let plan = PlanCli::parse_from(["plan", "--root", root, "--changed-file", changed]);
+        let plan = crate::tests::plan::generate_plan(&plan.args).unwrap();
+        let impact = ImpactCli::parse_from(["impact", "--root", root, changed]);
+        let impact = crate::tests::impact::generate_impact_plan(&impact.args).unwrap();
+        for plan in [plan, impact] {
+            let graph = graph_json(&plan).unwrap();
+            let page = graph
+                .nodes
+                .iter()
+                .find(|node| node.name == "docs/broken.md")
+                .unwrap();
+            assert_eq!(page.r#type, page_type, "{changed}: {plan:#?}");
+            assert_eq!(
+                graph_mermaid(&plan)
+                    .unwrap()
+                    .contains("docs/broken.md\"]:::changed"),
+                page_type == "changed",
+                "{changed}: {plan:#?}"
+            );
+        }
+    }
+}

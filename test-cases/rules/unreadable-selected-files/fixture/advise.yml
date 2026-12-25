@@ -1,0 +1,34 @@
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: no-test-git-sha
+    scope: repository
+    include:
+      - tests/sha/*.test.ts
+    options:
+      unanalyzable: advise
+  - rule: integration-test-no-mocks
+    scope: repository
+    include:
+      - tests/integration/*.test.ts
+    options:
+      unanalyzable: advise
+  - rule: no-sparse-checkout
+    scope: repository
+    options:
+      unanalyzable: advise
+  - rule: swift-no-raw-print
+    scope: repository
+    include:
+      - Sources/Print*.swift
+    options:
+      unanalyzable: advise
+      allow:
+        - Sources/PrintAllowed.swift
+  - rule: swift-viewmodel-main-actor
+    scope: repository
+    include:
+      - Sources/*ViewModel*.swift
+    options:
+      unanalyzable: advise
+      allow:
+        - Sources/AllowedViewModel.swift

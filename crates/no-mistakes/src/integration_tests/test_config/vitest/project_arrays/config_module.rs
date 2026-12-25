@@ -15,6 +15,8 @@ mod exports;
 mod imports;
 mod parts;
 mod possible;
+mod settle;
+pub(super) use callback::changed_names;
 use callback::Unstable;
 pub(super) use entry::project_entry;
 use objects::spread_keys::selects_tests;
@@ -22,6 +24,7 @@ pub(super) use parts::Config;
 use parts::{obscure_deadlines, read_object};
 pub(super) use possible::keep_unread_entries;
 pub(in crate::integration_tests::test_config::vitest) use possible::unread_config;
+pub(super) use settle::settle_workspace;
 
 /// What the runner accepts at one place in the config.
 #[derive(Clone, Copy, PartialEq, Eq)]

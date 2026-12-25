@@ -43,7 +43,6 @@
                 &edge_sources,
                 NativeCallOutputs {
                     forward: &mut forward,
-                    reverse: &mut reverse,
                     callable_nodes: &mut callable_nodes,
                     resolved_call_sites: &mut resolved_call_sites,
                     native_syntax_gaps: &mut native_syntax_gaps,
@@ -87,7 +86,7 @@
             let (facts, edges) = rust_test_facts::collect(
                 root, graph_files.all(), &sources, &edge_inputs.interner, plan.rust_test_plan,
             );
-            merge_edges(&mut forward, &mut reverse, edges);
+            merge_edges(&mut forward, edges);
             facts.with_name_links(&edge_inputs, rust_names.as_ref(), &forward)
         } else {
             Default::default()
@@ -124,7 +123,7 @@
             dotnet_configured_projects,
             dotnet_solution_errors,
             dotnet_project_diagnostics,
-            edges: edge_index_from_maps(forward, reverse),
+            edges: edge_index_from_forward_map(forward),
             callable_nodes_by_file,
             callable_export_resolutions,
             module_files,
@@ -139,6 +138,7 @@
             vitest_setup_projects: Vec::new(),
             effective_edges: OnceLock::new(),
             go: fact_diagnostics.go,
+            swift_warnings: edge_inputs.swift_facts.map_or_else(Vec::new, |facts| crate::swift_api::collect_warnings(root, facts)),
             launch_gaps: fact_diagnostics.launch_gaps,
             native_syntax_gaps,
             parse_errors: fact_diagnostics.parse_errors,

@@ -1,22 +1,53 @@
 use super::LiteralObjects;
+use crate::embedded::helpers::split::coordinate;
 use crate::embedded::helpers::unpublish::unpublish;
-use crate::embedded::placeholders::{internal_placeholder, publish_placeholders_with_positions};
-use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlVariant, QueryArm, QueryStart};
+use crate::embedded::placeholders::{
+    internal_placeholder, publish_placeholders, publish_placeholders_with_positions,
+};
+use crate::embedded::source_positions::replace;
+use crate::embedded::{
+    EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlSourcePosition, EmbeddedSqlVariant, QueryArm,
+    QueryStart,
+};
 
 struct Outcome {
     sql: String,
     placeholders: Vec<(u32, u32)>,
     poisoned: bool,
+    spliced: Vec<Spliced>,
+}
+
+/// One marker that `rewrite` replaced: its SQL coordinate once earlier markers
+/// are replaced, its width, and the text now in its place.
+struct Spliced {
+    at: (u32, u32),
+    width: u32,
+    text: String,
+}
+
+fn move_positions(
+    spliced: &[Spliced],
+    positions: &mut Vec<EmbeddedSqlSourcePosition>,
+    first_line: u32,
+) {
+    for splice in spliced {
+        replace(positions, first_line, splice.at, splice.width, &splice.text);
+    }
 }
 
 pub(super) fn apply_call(objects: &LiteralObjects, call: &mut EmbeddedSqlCall) {
     call.bound_value_origins
         .retain(|(_, _, identity)| !objects.stable_members.poisoned(*identity));
+    let first_line = match call.kind {
+        EmbeddedSqlKind::Inline => call.line,
+        _ => call.declaration_line.unwrap_or(call.line),
+    };
     let mut poisoned = apply_optional(
         objects,
         &mut call.sql_text,
         &mut call.sql_source_positions,
         &mut call.recovered_placeholder_positions,
+        first_line,
     );
     for variant in &mut call.variants {
         poisoned |= apply_variant(objects, variant);
@@ -57,7 +88,11 @@ pub(super) fn apply_variant(objects: &LiteralObjects, variant: &mut EmbeddedSqlV
     };
     variant.sql_text = outcome.sql;
     variant.sql_source_offsets.clear();
-    variant.sql_source_positions.clear();
+    move_positions(
+        &outcome.spliced,
+        &mut variant.sql_source_positions,
+        variant.line,
+    );
     variant.recovered_placeholder_positions = outcome.placeholders;
     variant.variants_truncated |= outcome.poisoned;
     outcome.poisoned
@@ -79,8 +114,9 @@ pub(super) fn apply_starts(objects: &LiteralObjects, starts: &mut [QueryStart]) 
 pub(super) fn apply_optional(
     objects: &LiteralObjects,
     sql: &mut Option<String>,
-    source_positions: &mut Vec<crate::embedded::EmbeddedSqlSourcePosition>,
+    source_positions: &mut Vec<EmbeddedSqlSourcePosition>,
     placeholders: &mut Vec<(u32, u32)>,
+    first_line: u32,
 ) -> bool {
     let Some(outcome) = sql
         .as_deref()
@@ -90,9 +126,7 @@ pub(super) fn apply_optional(
     };
     *sql = Some(outcome.sql);
     *placeholders = outcome.placeholders;
-    if outcome.poisoned {
-        source_positions.clear();
-    }
+    move_positions(&outcome.spliced, source_positions, first_line);
     outcome.poisoned
 }
 
@@ -108,6 +142,7 @@ fn rewrite(objects: &LiteralObjects, text: &str, placeholders: &[(u32, u32)]) ->
     let mut rest = unpublished.as_deref().unwrap_or(text);
     let mut replaced = false;
     let mut poisoned = false;
+    let mut spliced = Vec::new();
     while let Some(start) = rest.find('\0') {
         out.push_str(&rest[..start]);
         let after = &rest[start + 1..];
@@ -119,12 +154,18 @@ fn rewrite(objects: &LiteralObjects, text: &str, placeholders: &[(u32, u32)]) ->
             .and_then(|(end, index)| literals.get(index).map(|splice| (end, splice)));
         if let Some((end, splice)) = closed {
             replaced = true;
-            if objects.poisoned.contains(&splice.name) {
-                out.push_str(&internal_placeholder(splice.placeholder as usize));
+            let replacement = if objects.poisoned.contains(&splice.name) {
                 poisoned = true;
+                internal_placeholder(splice.placeholder as usize)
             } else {
-                out.push_str(&splice.literal);
-            }
+                splice.literal.clone()
+            };
+            spliced.push(Spliced {
+                at: coordinate(&out, out.len()),
+                width: end as u32 + 2,
+                text: publish_placeholders(replacement.clone()),
+            });
+            out.push_str(&replacement);
             rest = &after[end + 1..];
             continue;
         }
@@ -139,6 +180,7 @@ fn rewrite(objects: &LiteralObjects, text: &str, placeholders: &[(u32, u32)]) ->
             sql,
             placeholders,
             poisoned,
+            spliced,
         }
     })
 }

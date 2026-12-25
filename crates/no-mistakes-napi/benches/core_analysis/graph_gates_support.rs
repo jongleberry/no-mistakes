@@ -109,7 +109,7 @@ pub(super) fn count_kind(graph: &DepGraph, kind: EdgeKind) -> usize {
         .all_files()
         .filter_map(|node| graph.dependencies_of_node(node))
         .flatten()
-        .filter(|(_, edge)| *edge == kind)
+        .filter(|(_, edge)| **edge == kind)
         .count()
 }
 
@@ -131,7 +131,7 @@ pub(super) fn fact_totals(facts: &TsFactMap) -> (usize, usize, usize, usize) {
                         .as_ref()
                         .map(|symbols| symbols.exports.len())
                         .unwrap_or(0),
-                refs + file.symbol_references.len(),
+                refs + file.symbol_references().len(),
             )
         },
     )

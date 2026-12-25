@@ -207,6 +207,9 @@ makes the call uncertain.
 
 `unanalyzable` follows the shared `report` (default), `advise`, or `ignore`
 policy. The legacy `unanalyzableSql` alias also accepts `fail` as `report`.
+Under `report`, SQL that was read in full but does not parse gets `could not be parsed`
+and the advice to rewrite it; SQL read only in part, or not at all, gets
+`is not statically recoverable` and the advice to pass a SQL literal.
 Definite violations remain findings under every policy. `message` customizes
 the rule application's finding text. There is no autofix.
 

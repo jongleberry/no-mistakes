@@ -120,13 +120,15 @@ pub enum TestPlanIgnoredChangedTestsFramework {
     Jest,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(untagged)]
 pub enum TestPlanProjectDependency {
     All(bool),
     Patterns(Vec<String>),
     Targeted(TestPlanTargetedProjectDependency),
 }
+
+no_mistakes_rule_kernel::option_shapes!(TestPlanProjectDependency, "true, false, a list of path globs or a mapping with `paths` and `targets`", boolean => All, list => Patterns, mapping => Targeted);
 
 /// A path trigger that selects tests for only the named runner projects.
 ///

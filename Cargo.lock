@@ -453,10 +453,11 @@ checksum = "417bef24afe1460300965a25ff4a24b8b45ad011948302ec221e8a0a81eb2c79"
 
 [[package]]
 name = "cpd-core"
-version = "0.1.23"
+version = "0.1.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "461c46f0bb826353e1482633fecba7a39105ccafb1ecb6888102c427fbd6eb2f"
+checksum = "841a4b2e280a1b016082072a6d66a43db5139912e3cf1b2f1bf9ca31534482b2"
 dependencies = [
+ "jiff",
  "rayon",
  "rustc-hash",
  "serde",
@@ -1238,6 +1239,41 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 
 [[package]]
+name = "jiff"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9d5393684dfd5427b4d4082e58d89fcbf1d7ed781ccb099fa4abd2274a77c2ec"
+dependencies = [
+ "jiff-core",
+ "jiff-static",
+ "log",
+ "portable-atomic",
+ "portable-atomic-util",
+ "serde_core",
+]
+
+[[package]]
+name = "jiff-core"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b1f918f02a7e79250969f68b51dd20caaf737427f9d48d66067690338cbce62c"
+dependencies = [
+ "log",
+]
+
+[[package]]
+name = "jiff-static"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b59343d353d716f83000dd6cb7aad197cdb44001e4ada78d71f93d4e57bb851b"
+dependencies = [
+ "jiff-core",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "jobserver"
 version = "0.1.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1629,7 +1665,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "apple-plist",
@@ -1675,7 +1711,6 @@ dependencies = [
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",
- "oxc_diagnostics",
  "oxc_parser",
  "oxc_semantic",
  "oxc_span",
@@ -1727,7 +1762,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-coverage"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "insta",
  "serde",
@@ -1736,7 +1771,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-dynamodb-engine"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -1764,7 +1799,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-impacted-checks"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -1777,7 +1812,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-invocation"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1796,7 +1831,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-lockfile"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -1816,7 +1851,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-metrics"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "cpd-core",
  "insta",
@@ -1838,7 +1873,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-napi"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1862,7 +1897,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-playwright"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1892,7 +1927,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-engine"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -1929,7 +1964,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-rules"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -1954,7 +1989,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-sql"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "insta",
@@ -1971,7 +2006,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rule-kernel"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1996,7 +2031,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-actions"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "csv",
@@ -2024,7 +2059,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-quality"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -2035,6 +2070,7 @@ dependencies = [
  "no-mistakes-coverage",
  "no-mistakes-invocation",
  "no-mistakes-metrics",
+ "no-mistakes-postgres-sql",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-actions",
  "no-mistakes-ts-analysis",
@@ -2074,7 +2110,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-queues"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -2098,7 +2134,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-testing"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2139,7 +2175,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-tsconfig-gate"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "globset",
  "ignore",
@@ -2156,7 +2192,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-ts-analysis"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2183,7 +2219,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-ts-facts"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -2209,7 +2245,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-workflow-topology"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "git2",
@@ -2765,6 +2801,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a4a63d338dec139f56dacc692ca63ad35a6be6a797442479b55acd611d79e906"
 dependencies = [
  "nom",
+]
+
+[[package]]
+name = "portable-atomic"
+version = "1.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
+
+[[package]]
+name = "portable-atomic-util"
+version = "0.2.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715"
+dependencies = [
+ "portable-atomic",
 ]
 
 [[package]]

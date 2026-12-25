@@ -16,6 +16,7 @@ pub(super) fn apply_property(
     let name = shared::property_key_name(&property.key);
     if property.key.is_computed() && name.is_none() {
         options.hidden_fields = true;
+        options.hidden_root = true;
         options.concurrent = Some(true);
         deadlines::obscure(
             &mut options.deadlines,
@@ -145,7 +146,10 @@ fn clear_replaced_test_fields(options: &mut Options) {
     options.name = None;
     options.include = None;
     options.unread_include = false;
+    options.include_sources.clear();
     options.exclude = None;
+    options.unread_exclude = false;
+    options.exclude_sources.clear();
     options.setup_files = None;
     options.global_setup = None;
     options.setup_files_cleared = false;

@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-upsert.ts",
           "line": 5,
-          "message": "src/catalog-upsert.ts:5: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on audit.events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "message": "src/catalog-upsert.ts:5: The upsert replaces every inserted non-key column on audit.events. Update only the columns this writer owns, or document why it owns the whole row.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "query(sql`INSERT INTO AUDIT.EVENTS (ID, AUDITOR_ID) VALUES ($1, $2)",
           "target": "upsert-overwrites-all"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "upserts/writes.sql",
           "line": 1,
-          "message": "upserts/writes.sql:1: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "message": "upserts/writes.sql:1: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO public.events (id, user_id, item_id) VALUES ($1, $2, $3)",
           "target": "upsert-overwrites-all"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "upserts/writes.sql",
           "line": 14,
-          "message": "upserts/writes.sql:14: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "message": "upserts/writes.sql:14: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO public.events (id, user_id) VALUES ($1, $2)",
           "target": "upsert-overwrites-all"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "upserts/writes.sql",
           "line": 17,
-          "message": "upserts/writes.sql:17: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "message": "upserts/writes.sql:17: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO public.events (id, user_id)",
           "target": "upsert-overwrites-all"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "upserts/writes.sql",
           "line": 21,
-          "message": "upserts/writes.sql:21: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "message": "upserts/writes.sql:21: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO public.events (id, user_id)",
           "target": "upsert-overwrites-all"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "upserts/writes.sql",
           "line": 29,
-          "message": "upserts/writes.sql:29: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on audit.events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "message": "upserts/writes.sql:29: The upsert replaces every inserted non-key column on audit.events. Update only the columns this writer owns, or document why it owns the whole row.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO audit.events (id, auditor_id) VALUES ($1, $2)",
           "target": "upsert-overwrites-all"
@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "upserts/writes.sql",
           "line": 32,
-          "message": "upserts/writes.sql:32: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "message": "upserts/writes.sql:32: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO PUBLIC.EVENTS (ID, USER_ID) VALUES ($1, $2)",
           "target": "upsert-overwrites-all"
@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "upserts/writes.sql",
           "line": 35,
-          "message": "upserts/writes.sql:35: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "message": "upserts/writes.sql:35: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO public.events (id, user_id, item_id) VALUES ($1, $2, $3)",
           "target": "upsert-overwrites-all"
@@ -81,7 +81,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "upserts/writes.sql",
           "line": 55,
-          "message": "upserts/writes.sql:55: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on audit.events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "message": "upserts/writes.sql:55: The upsert replaces every inserted non-key column on audit.events. Update only the columns this writer owns, or document why it owns the whole row.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO audit.events (id, auditor_id) VALUES ($1, $2)",
           "target": "upsert-overwrites-all"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "upserts/writes.sql",
           "line": 70,
-          "message": "upserts/writes.sql:70: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "message": "upserts/writes.sql:70: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO events (id, user_id) VALUES ($1, $2)",
           "target": "upsert-overwrites-all"
@@ -97,7 +97,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "upserts/writes.sql",
           "line": 78,
-          "message": "upserts/writes.sql:78: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "message": "upserts/writes.sql:78: The upsert replaces every inserted non-key column on events. Update only the columns this writer owns, or document why it owns the whole row.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO public.events (id, user_id, item_id) VALUES ($1, $2, $3)",
           "target": "upsert-overwrites-all"
@@ -134,7 +134,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "upserts/writes.sql",
           "line": 29,
-          "message": "upserts/writes.sql:29: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on audit.events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "message": "upserts/writes.sql:29: The upsert replaces every inserted non-key column on audit.events. Update only the columns this writer owns, or document why it owns the whole row.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO audit.events (id, auditor_id) VALUES ($1, $2)",
           "target": "upsert-overwrites-all"
@@ -142,7 +142,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "upserts/writes.sql",
           "line": 55,
-          "message": "upserts/writes.sql:55: postgres-sql-shape-policy application #0 reports an advisory violation for upsert-overwrites-all: The upsert replaces every inserted non-key column on audit.events. Update only the columns this writer owns, or document why it owns the whole row.",
+          "message": "upserts/writes.sql:55: The upsert replaces every inserted non-key column on audit.events. Update only the columns this writer owns, or document why it owns the whole row.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO audit.events (id, auditor_id) VALUES ($1, $2)",
           "target": "upsert-overwrites-all"

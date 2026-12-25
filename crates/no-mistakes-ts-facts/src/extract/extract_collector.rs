@@ -1,18 +1,3 @@
-#[derive(Clone, Copy, Default)]
-struct DecoratorApplications {
-    member: bool,
-    any: bool,
-    static_started: bool,
-}
-struct AggregateAliasCandidate {
-    binding_scope: usize,
-    lexical_scope_depth: usize,
-    local: String,
-    target: String,
-    declared_at: u32,
-    owner: Option<String>,
-    owner_id: Option<CallableId>,
-}
 #[derive(Default)]
 struct ImportCollector {
     transparent_receiver_writes: std::sync::Arc<FxHashSet<u32>>,
@@ -51,6 +36,9 @@ struct ImportCollector {
     import_inactive_call_ranges: Vec<(u32, u32)>,
     value_flow: ValueFlowFacts,
     finite_guard_calls: FxHashMap<u32, extract_value_flow::closed_identifiers::GuardCall>,
+    branch_guards: extract_value_flow::closed_identifiers::BranchGuards,
+    /// (guard index, scope) of each guard whose subject has no binding yet.
+    unresolved_guard_scopes: Vec<(usize, usize)>,
     metadata_registry_names: FxHashSet<String>,
     metadata_lookup_calls: FxHashSet<u32>,
     metadata_rows: extract_value_flow::closed_identifiers::rows::State,
@@ -89,6 +77,7 @@ struct ImportCollector {
     collect_per_item_calls: bool,
     collect_query_chunk_proofs: bool,
     per_item_calls: Vec<PerItemCall>,
+    table_calls: TableCallState,
     bounded_domains: BoundedDomains,
     keyset_page_calls: FxHashMap<u32, BoundedGuard>,
     bounded_batch_calls: FxHashMap<u32, Vec<(usize, String)>>,
@@ -96,6 +85,7 @@ struct ImportCollector {
     mutable_cursor_bindings: FxHashMap<usize, FxHashSet<String>>,
     per_item_ranges: FxHashMap<Option<CallableId>, Vec<PerItemRange>>,
     unknown_calls: Vec<UnknownCall>,
+    collect_symbol_references: bool,
     symbol_references: Vec<FunctionCall>,
     function_stack: Vec<String>,
     function_id_stack: Vec<(CallableId, bool)>,

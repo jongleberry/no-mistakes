@@ -27,10 +27,13 @@ pub(super) enum Val {
     /// A scalar the call site passed whose value is not known. Under
     /// `Machine::strict` it may be SQL.
     Unknown,
+    /// Call-site non-builder or primitive of unknown value.
+    Plain,
     /// [`Self::Unknown`], except that it may be SQL, or hold it: one of these
     /// builders, or a [`Self::Free`] when there is none, that a later spread may
     /// have replaced. Its text is never read, and only a tag that binds every
-    /// value may bind it. Only a run that is not strict has one.
+    /// value may bind it. `Machine::unknown` builds one in every run whenever
+    /// an input may hold SQL.
     Hidden(Vec<usize>),
     /// A name the helper does not bind, or a destructured builder field whose
     /// value is not known: it can be tested but never spliced or appended.
@@ -46,7 +49,7 @@ impl Val {
     /// Exhaustive, so that a new kind of value has to be placed here.
     pub(super) fn is_unknown(&self) -> bool {
         match self {
-            Self::Unknown | Self::Hidden(_) | Self::Free => true,
+            Self::Unknown | Self::Plain | Self::Hidden(_) | Self::Free => true,
             Self::Str(_) | Self::Bool(_) | Self::Num(_) | Self::Null | Self::Undef => false,
             Self::Obj(_) | Self::Arr(_) | Self::Sql(_) => false,
         }

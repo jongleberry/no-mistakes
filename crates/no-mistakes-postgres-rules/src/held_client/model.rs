@@ -60,6 +60,7 @@ pub struct ExportBinding {
     pub local: String,
     pub reexport_file: Option<FileId>,
     pub reexport_specifier: Option<String>,
+    pub is_type_only: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -3,6 +3,9 @@ fn record_object_value_references(
     object_name: &str,
     object: &ObjectExpression<'_>,
 ) {
+    if !collector.collect_symbol_references {
+        return;
+    }
     for property in &object.properties {
         if let ObjectPropertyKind::ObjectProperty(property) = property {
             record_object_computed_key_reference(collector, object_name, &property.key);
@@ -38,6 +41,9 @@ fn record_object_computed_key_reference(
     object_name: &str,
     key: &oxc_ast::ast::PropertyKey<'_>,
 ) {
+    if !collector.collect_symbol_references {
+        return;
+    }
     let Some(callee) = key.as_expression().and_then(simple_callee_name) else {
         return;
     };

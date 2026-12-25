@@ -2,7 +2,7 @@
 // This mirrors plan.rs §4b (non-framework path) but produces SelectedTest items
 // that the caller can merge into the dependencies group.
 use super::super::configured_plan_candidates::{
-    bfs_path_find_set, bfs_path_find_set_from, merge_selected,
+    bfs_path_find_set, bfs_path_find_set_from, bfs_path_find_set_prefixed, merge_selected,
 };
 use super::super::plan::{impact_reason_label, path_confidence, relative_path, slash_node_name};
 use super::super::{
@@ -78,18 +78,29 @@ pub(super) fn lockfile_seed_candidates(
             subpaths.start_nodes(graph, pkg_name, &change.manifest_scope, workspace_map, true);
         let mut seeded_any_test = false;
         for start_node in start_nodes {
-            if let Some(test_path) = start_node
-                .file()
-                .filter(|path| all_test_set.contains(*path))
-            {
-                seeded_any_test = true;
-                let rel_test = relative_path(root, test_path);
-                let (path, edges) =
-                    package_scope::prefix_package_path(root, &start_node, Vec::new(), Vec::new());
-                insert_lockfile_candidate(&mut candidates_map, rel_test, lockfile_rel, path, edges);
-            }
-            let (reachable_tests, path_parents) =
-                bfs_path_find_set_from(graph, &start_node.nodes, all_test_set);
+            let (reachable_tests, path_parents) = match &start_node {
+                package_scope::ScopedImporterStart::Direct(nodes) => {
+                    if let Some(test_path) = nodes[0]
+                        .as_file()
+                        .filter(|path| all_test_set.contains(*path))
+                    {
+                        seeded_any_test = true;
+                        let rel_test = relative_path(root, test_path);
+                        let path = vec![slash_node_name(&nodes[0], root)];
+                        insert_lockfile_candidate(
+                            &mut candidates_map,
+                            rel_test,
+                            lockfile_rel,
+                            path,
+                            Vec::new(),
+                        );
+                    }
+                    bfs_path_find_set_from(graph, nodes, all_test_set)
+                }
+                package_scope::ScopedImporterStart::Prefixed(prefixed) => {
+                    bfs_path_find_set_prefixed(graph, prefixed, all_test_set)
+                }
+            };
             for (test_node, edge_path) in reachable_tests {
                 let NodeId::File(test_path) = &test_node else {
                     continue;
@@ -107,9 +118,13 @@ pub(super) fn lockfile_seed_candidates(
                     curr = parent.clone();
                 }
                 node_chain.reverse();
-                let (path, edges) =
-                    package_scope::prefix_package_path(root, &start_node, node_chain, edge_path);
-                insert_lockfile_candidate(&mut candidates_map, rel_test, lockfile_rel, path, edges);
+                insert_lockfile_candidate(
+                    &mut candidates_map,
+                    rel_test,
+                    lockfile_rel,
+                    node_chain,
+                    edge_path,
+                );
             }
         }
         if !seeded_any_test && change.warn_if_untraceable {

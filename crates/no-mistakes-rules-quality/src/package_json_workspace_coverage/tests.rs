@@ -74,3 +74,69 @@ fn package_root_matches_rejects_empty_and_prefix_collisions() {
     assert!(!package_root_matches("packages-extra/api", "packages"));
     assert!(!package_root_matches("", ""));
 }
+
+#[test]
+fn package_findings_marks_unparsed_manifest_as_unanalyzable() {
+    use std::collections::HashSet;
+    use std::path::Path;
+
+    let root = Path::new("/repo");
+    let manifest_path = root.join("packages/broken/package.json");
+    let empty = HashSet::new();
+    let sets = super::CoverageSets {
+        allowlist: &empty,
+        workspace_dirs: &empty,
+        covered_workspace_dirs: &empty,
+    };
+    let opts = super::Options {
+        package_roots: vec!["packages".to_string()],
+        allowlist: Vec::new(),
+        require_named_package: true,
+    };
+    let findings = super::package_findings(
+        root,
+        &opts,
+        &manifest_path,
+        || None,
+        Some((2, "EOF while parsing an object".to_string())),
+        &sets,
+    );
+    assert_eq!(findings.len(), 2, "{findings:?}");
+    assert_eq!(findings[0].line, 2);
+    assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
+    assert!(findings[0]
+        .message
+        .contains("cannot be parsed as JSON, so its `name` field is not checked"));
+    assert_eq!(findings[1].line, 1);
+    assert_eq!(findings[1].target.as_deref(), Some("packages/broken"));
+    assert!(findings[1]
+        .message
+        .contains("package directory is not covered by the workspace config"));
+
+    let mut covered = HashSet::new();
+    covered.insert("packages/broken".to_string());
+    let covered_sets = super::CoverageSets {
+        allowlist: &empty,
+        workspace_dirs: &empty,
+        covered_workspace_dirs: &covered,
+    };
+    let covered_findings = super::package_findings(
+        root,
+        &opts,
+        &manifest_path,
+        || None,
+        Some((2, "EOF while parsing an object".to_string())),
+        &covered_sets,
+    );
+    assert_eq!(covered_findings.len(), 1, "{covered_findings:?}");
+    assert_eq!(covered_findings[0].target.as_deref(), Some("unanalyzable"));
+
+    let unnamed_opts = super::Options {
+        require_named_package: false,
+        ..opts
+    };
+    let coverage_only =
+        super::package_findings(root, &unnamed_opts, &manifest_path, || None, None, &sets);
+    assert_eq!(coverage_only.len(), 1, "{coverage_only:?}");
+    assert_eq!(coverage_only[0].target.as_deref(), Some("packages/broken"));
+}

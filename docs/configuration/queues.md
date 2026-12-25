@@ -37,6 +37,35 @@ such as `removeOnFail: false`, is one mistake in one place, so it is reported th
 and not again for every queue. Only when it cannot be read there does each queue
 report it, so that it is never lost.
 
+## File scope
+
+`enqueues` and `workers` narrow queue analysis to the folders a project cares
+about, such as production code without one-off scripts. They narrow what is
+reported and connected, not what is known: a worker outside the globs still
+counts as the worker of a producer inside them, so narrowing never claims that
+a job has no handler when one exists.
+
+Test selection is the exception. A missed test costs more than an extra one, and
+a script outside `enqueues` still runs the worker's job. So `tests plan`,
+`tests impact` and `impacted-checks` follow every TypeScript and JavaScript queue
+edge, while the checks, the `queues` commands, `dependents` and `dependencies`
+follow the globs. In the
+[saved example](../../test-cases/queue-ast-hop/file-scope/fixture), a change to
+`jobs/src/processors.mts` selects `api/scripts/backfill.test.ts`, although
+`dependents` does not list it.
+
+A mistyped glob must not hide a finding, an edge or an affected test either. So a
+side is not narrowed when one of its globs matches no file, also next to correct
+ones: the files that it was written for are unknown. Globs that match only another
+language's files narrow no TypeScript or JavaScript either. The commands that read
+queue edges name each glob that matches no file.
+
+A worker file that also enqueues jobs belongs to both sides: it starts a job
+chain, and producer findings such as `debounce-ttl` can be in it.
+`self-dedup-enqueue` and `queue-cycle` judge the processor, so they follow
+`workers` alone. `queues.includeTests` only lifts the exclusion of test files; a
+test file must still match the globs.
+
 ## Single-flight sweeps
 
 Two jobs can each run one at a time and still update the same checkpoint

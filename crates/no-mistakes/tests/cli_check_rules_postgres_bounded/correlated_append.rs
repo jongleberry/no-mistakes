@@ -25,7 +25,7 @@ fn unrecoverable_outer_builder_uses_the_configured_advisory_policy() {
             .any(|finding| finding["rule"] == "postgres-bounded-statements"
                 && finding["message"]
                     .as_str()
-                    .is_some_and(|message| message.contains("unresolved SQL"))),
+                    .is_some_and(|message| message.contains("not statically recoverable"))),
         "{report}"
     );
 }

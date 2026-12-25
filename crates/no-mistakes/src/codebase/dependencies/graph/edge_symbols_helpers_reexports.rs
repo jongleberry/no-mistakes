@@ -1,3 +1,21 @@
+/// Whether the relay from the export `name` to `imported` carries only a type.
+/// `import { X }; type X = …; export { X }` still passes on the imported value.
+fn relays_only_a_type(
+    symbols: &crate::codebase::ts_symbols::FileSymbols,
+    name: &str,
+    imported: &str,
+) -> bool {
+    let mut exports = symbols.exports.iter().filter(|export| export.name == name);
+    exports.clone().any(|export| export.is_type_only)
+        && !exports.any(|export| {
+            let local = export_local_name(export);
+            !export.is_type_only
+                && symbols.imports.iter().any(|import| {
+                    !import.is_type_only && import.imported == imported && import.local == local
+                })
+        })
+}
+
 #[derive(Clone, Copy)]
 struct ReexportResolutionInputs<'a> {
     facts: &'a dyn TsFactLookup,

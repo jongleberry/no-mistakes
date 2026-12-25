@@ -1,0 +1,26 @@
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: no-test-git-sha
+    scope: repository
+    include:
+      - tests/sha/*.test.ts
+  - rule: integration-test-no-mocks
+    scope: repository
+    include:
+      - tests/integration/*.test.ts
+  - rule: no-sparse-checkout
+    scope: repository
+  - rule: swift-no-raw-print
+    scope: repository
+    include:
+      - Sources/Print*.swift
+    options:
+      allow:
+        - Sources/PrintAllowed.swift
+  - rule: swift-viewmodel-main-actor
+    scope: repository
+    include:
+      - Sources/*ViewModel*.swift
+    options:
+      allow:
+        - Sources/AllowedViewModel.swift

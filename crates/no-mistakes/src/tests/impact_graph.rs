@@ -18,7 +18,8 @@ mod catalog;
 use catalog::catalog;
 
 pub(crate) struct ImpactGraph {
-    pub(crate) dotnet_warnings: Vec<super::Warning>,
+    pub(crate) config_warnings: Vec<super::Warning>,
+    pub(crate) unread_markdown: Vec<super::unread_markdown::UnreadPage>,
     pub(crate) graph: DepGraph,
     pub(crate) test_filter: TestFileFilter,
     pub(crate) vitest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
@@ -318,7 +319,8 @@ fn build_test_impact_graph_for_request(
             config,
             visible,
             test_filter.clone(),
-        )?;
+        )?
+        .with_all_queue_edges();
     let (mut fact_plan, fact_context) =
         no_mistakes::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_prepared(
             root,
@@ -416,10 +418,23 @@ fn build_test_impact_graph_for_request(
     )?;
     Ok(PreparedImpactGraph {
         impact: ImpactGraph {
-            dotnet_warnings: projects
+            config_warnings: projects
                 .dotnet_facts()
                 .map(|facts| super::plan::dotnet_warnings::evaluation(root, &sources, facts))
-                .unwrap_or_default(),
+                .unwrap_or_default()
+                .into_iter()
+                .chain(super::queue_globs::warnings(
+                    root,
+                    config,
+                    &sources,
+                    &visible_paths,
+                ))
+                .collect(),
+            unread_markdown: super::unread_markdown::unread_pages_with_dependents(
+                graph_files.all(),
+                &sources,
+                &graph,
+            ),
             graph: graph.with_vitest_setup_projects(projects.vitest_setup_projects()),
             test_filter,
             vitest_projects,

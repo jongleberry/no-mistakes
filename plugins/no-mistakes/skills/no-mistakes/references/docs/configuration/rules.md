@@ -607,7 +607,8 @@ unresolved call reports `unknown call` even when no target matches. Set
 accepts `options.contracts`, an opt-in list of named producer/consumer JSON
 Schema references. Paths are relative to the invocation root; optional RFC 6901
 pointers select each declaration. It checks supported declaration compatibility
-and, at `max`, reports unsupported schemas as unproven, without inferring
+and, at `max`, treats unsupported schemas as unproven, which follows
+`options.unanalyzable`, without inferring
 runtime adoption. The rule supports `effort: low` for scalar roots, flat objects
 with scalar properties, and root arrays with scalar items. Nested child objects
 or arrays use `options.unanalyzable`; document integrity and reference/configuration
@@ -679,7 +680,8 @@ until a configuration lists it.
 For [`github-actions-run-command-policy`](../../rules/github-actions-run-command-policy.md),
 `options.commands` defaults to `[]` and `options.requireWrapper` is unset, so
 the rule reports nothing until a repository declares one of them.
-`requireWrapper` names a wrapper every external command must run under. Each
+`requireWrapper` names a wrapper every external command must run under, and its
+optional `maxPerStep` limits how many a step starts under it one after another. Each
 `commands` entry names `command` tokens (such as `[gh, api]`
 or `[git, commit]`), optional `valueFlags`, optional `whenAnyArgs` trigger
 arguments, optional `unlessAnyArgs` exemptions (such as `[graphql]`),
@@ -1243,17 +1245,39 @@ The analyzer visits function and class definitions inside `if`, `try`, `with`,
 `for`, `while`, and `match` bodies. It starts with a fresh scope in a branching
 body and derives proof from imports and assignments inside it.
 
-For `execute`, pass a literal SQL string as the only argument or as `query=`.
-For `psycopg2` `executemany`, pass a literal SQL string without `%` bind
-markers together with `vars_list` as `(query, vars_list)`,
-`(query, vars_list=...)`, or `(query=..., vars_list=...)`. Adjacent
-string literals and triple-quoted plain strings retain physical line reporting.
-Dynamic SQL, multiline escape sequences without a direct source map, `execute`
-calls with Psycopg bind arguments, and `executemany` calls with `%` bind
-markers or starred arguments follow the rule's `unanalyzableSql` policy. The
-frontend does not translate Psycopg bind markers or infer driver types across
-function boundaries. Python files rejected by the parser appear under
-incomplete analysis alongside findings from the other files.
+For `execute`, pass a literal SQL string by position or as `query=`. Bind
+arguments go second or by name: `params=` for `psycopg`, `vars=` for
+`psycopg2`. `psycopg` also accepts `prepare=` and `binary=`. For `psycopg2`
+`executemany`, pass the SQL and `vars_list`, each by position or by name.
+`psycopg` `executemany` is not a supported executor.
+
+When a call passes bind arguments, the SQL is read as the driver sends it:
+`%s` and `%(name)s` (and, for `psycopg`, `%b` and `%t`) become PostgreSQL
+parameters, the same name becomes the same parameter, and `%%` becomes `%`.
+Both drivers read markers inside quotes and comments too. For `psycopg2`,
+`IN %s`, with a space after `IN`, is read as `IN ($1)`. Without bind arguments,
+or with a literal `None`, the text is read as written. `executemany` always
+passes arguments. Adjacent string literals and triple-quoted plain strings
+retain physical line reporting.
+
+These follow the rule's `unanalyzableSql` policy: dynamic SQL (f-strings,
+`.format()`, `%` formatting, `sql.SQL(...)`), multiline escape sequences
+without a direct source map, `*args`, `**kwargs`, any other argument, and text
+with bind arguments that the driver rejects or that does not parse. Both drivers
+reject positional and named markers together and a `%` that they cannot read as
+a marker, such as `%d` or a `%` before a space. `psycopg` also rejects one name
+with two formats, such as `%(id)s` and `%(id)t`. `psycopg` sends a `%` before a
+line break or at the end of the text as it is; `psycopg2` rejects it.
+
+To fix a rejected `%`, write `%%`. To fix text that does not parse, write
+`IN %s` with the space and `IS NOT DISTINCT FROM %s` instead of `IS %s` for
+`psycopg2`, and `= ANY(%s)` instead of `IN %s`, which PostgreSQL rejects, for
+`psycopg`. To fix the others, pass the SQL as one literal string and values as
+bind arguments.
+
+The frontend does not infer driver types across function boundaries. Python
+files rejected by the parser appear under incomplete analysis alongside
+findings from the other files.
 
 ### C# Npgsql executors
 

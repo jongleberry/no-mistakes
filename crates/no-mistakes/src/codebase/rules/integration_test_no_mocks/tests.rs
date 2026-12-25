@@ -14,7 +14,7 @@ fn check_file(
     compiled: &CompiledOptions,
 ) -> Vec<RuleFinding> {
     let sources = crate::codebase::rules::source_store_for_files(&[path.to_path_buf()]);
-    check_file_with_sources(root, path, compiled, &sources)
+    check_file_with_sources(root, path, compiled, &sources, None)
 }
 
 fn fixture(name: &str) -> PathBuf {

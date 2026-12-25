@@ -361,7 +361,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 10,
-          "message": "src/query.ts:10: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction SQL is unresolved; make every write statically visible before comparing the lock with its write set",
+          "message": "src/query.ts:10: transaction SQL is unresolved; make every write statically visible before comparing the lock with its write set",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(sql`SELECT id FROM items WHERE id = $1 FOR UPDATE`, [id]);",
           "target": "unanalyzable"
@@ -369,7 +369,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 20,
-          "message": "src/query.ts:20: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction SQL is unresolved; make every write statically visible before comparing the lock with its write set",
+          "message": "src/query.ts:20: transaction SQL is unresolved; make every write statically visible before comparing the lock with its write set",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(sql`SELECT id FROM ${schema}.items WHERE id = $1 FOR UPDATE`, [id]);",
           "target": "unanalyzable"
@@ -377,7 +377,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 30,
-          "message": "src/query.ts:30: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write",
+          "message": "src/query.ts:30: row key identity is unresolved; use the same immutable binding and equality column for the lock and write",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(sql`SELECT id FROM items WHERE ${first} = 1 FOR UPDATE`);",
           "target": "unanalyzable"
@@ -385,7 +385,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 40,
-          "message": "src/query.ts:40: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction SQL is unresolved; make every write statically visible before comparing the lock with its write set",
+          "message": "src/query.ts:40: transaction SQL is unresolved; make every write statically visible before comparing the lock with its write set",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(sql`SELECT id FROM items AS ${first} WHERE id = 1 FOR UPDATE`);",
           "target": "unanalyzable"
@@ -393,7 +393,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
-          "message": "src/query.ts:5: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: transaction SQL is unresolved; make every write statically visible before comparing the lock with its write set",
+          "message": "src/query.ts:5: transaction SQL is unresolved; make every write statically visible before comparing the lock with its write set",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(sql`SELECT id FROM ${first} WHERE id = $1 FOR UPDATE`, [id]);",
           "target": "unanalyzable"
@@ -401,7 +401,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 50,
-          "message": "src/query.ts:50: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: locked relation is unresolved; lock a single explicit base relation",
+          "message": "src/query.ts:50: locked relation is unresolved; lock a single explicit base relation",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(sql`SELECT id FROM sql_placeholder_1 WHERE id = 1 FOR UPDATE OF ${target}`);",
           "target": "unanalyzable"
@@ -409,7 +409,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 72,
-          "message": "src/query.ts:72: postgres-lock-written-rows-only application #0 has unresolved SQL for unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write",
+          "message": "src/query.ts:72: row key identity is unresolved; use the same immutable binding and equality column for the lock and write",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(lock);",
           "target": "unanalyzable"

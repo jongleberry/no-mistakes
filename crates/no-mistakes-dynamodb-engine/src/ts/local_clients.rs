@@ -89,6 +89,7 @@ pub(in crate::ts) struct LocalClientIndex {
     typed_client_arrays: FxHashSet<u32>,
     cast_client_spans: FxHashSet<u32>,
     pub(super) has_eval_or_with: bool,
+    pub(super) value_writes: super::value_writes::ValueWrites,
 }
 
 impl LocalClientIndex {
@@ -98,7 +99,8 @@ impl LocalClientIndex {
         bindings: Arc<FxHashMap<u32, u32>>,
     ) -> Self {
         let state = collect::collect_candidates(program, imports, &bindings);
-        resolve::resolve_all(state, imports, bindings)
+        let value_writes = super::value_writes::collect(program, &bindings);
+        resolve::resolve_all(state, imports, bindings, value_writes)
     }
 
     pub(super) fn resolve_ref(&self, id: &IdentifierReference<'_>) -> Option<&ResolvedBinding> {

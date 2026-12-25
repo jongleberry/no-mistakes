@@ -115,6 +115,7 @@ pub(super) use calls::{note_factory_call, note_wait, scheduler_factories};
 pub(super) use dedup::{dedup_id_token, note_self_dedup, visit_variable_declaration};
 pub(super) use exports::{
     note_export, note_export_all, note_export_default, note_export_from, note_exported_declaration,
+    publish_reexported_queues,
 };
 pub(super) use index::queue_index;
 pub(super) use job_scope::{visit_arrow, visit_function, visit_switch};

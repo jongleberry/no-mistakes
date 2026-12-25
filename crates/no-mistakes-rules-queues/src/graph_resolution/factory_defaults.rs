@@ -69,25 +69,16 @@ fn resolve_body<'a, R: ImportResolverFacade>(
     }
     let origin = imported_origin(facts, resolver, remapper, path, callee)?;
     let origin_file = facts.get(&origin.file)?;
-    let local = origin_file
-        .reexports
-        .iter()
-        .find(|(exported, _)| *exported == origin.export)
-        .map(|(_, local)| local.as_str())
+    origin_file
+        .factory_defaults
+        .bodies
+        .get(&origin.binding)
         .or_else(|| {
             origin_file
                 .exported_initializers
                 .get(&origin.export)
-                .map(String::as_str)
+                .and_then(|local| origin_file.factory_defaults.bodies.get(local))
         })
-        .or_else(|| {
-            origin_file
-                .default_export_alias
-                .as_deref()
-                .filter(|_| origin.export == "default")
-        })
-        .unwrap_or(origin.export.as_str());
-    origin_file.factory_defaults.bodies.get(local)
 }
 
 fn merge_body_and_call(body: &FactoryBodyDefaults, call: &FactoryCallRef) -> JobOptionEvidence {

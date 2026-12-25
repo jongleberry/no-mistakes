@@ -1,5 +1,8 @@
 //! Call evaluation for native held-client flow.
+use super::super::go::is_request;
 use super::super::model::{CallIr, NativeLang, Site, SiteKind};
+use super::handoff::judge;
+use super::helper_sites::helper_sites;
 use super::pool_target::{pools_overlap, PoolTarget};
 use super::state::{HelperSummary, ParamKey, State};
 
@@ -38,7 +41,17 @@ pub(super) fn resolve_call_arg<'a>(call: &'a CallIr, key: &'a ParamKey) -> Optio
             .find(|(k, _)| k == name)
             .and_then(|(_, v)| v.as_deref()),
         ParamKey::Global(name) => Some(name.as_str()),
+        ParamKey::Unproven(key) => resolve_call_arg(call, key),
     }
+}
+
+/// The pool that a helper reads as `key`.
+fn argument_pool(call: &CallIr, key: &ParamKey, st: &State) -> Option<PoolTarget> {
+    let pool = st.pools.get(resolve_call_arg(call, key)?)?.clone();
+    Some(match key {
+        ParamKey::Unproven(_) => pool.unproven(),
+        _ => pool,
+    })
 }
 
 pub(super) fn record_pool_conflict(
@@ -82,24 +95,17 @@ pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut
     });
     if let Some(local) = &call.local_name {
         if let Some(summary) = st.helpers.get(local) {
-            for key in &summary.pool_params {
-                if let Some(arg) = resolve_call_arg(call, key) {
-                    if let Some(target) = st.pools.get(arg) {
-                        record_pool_conflict(lang, call.line, &call.callee, target, st, sites);
-                    }
+            let known = &summary.pool_params;
+            for key in known {
+                let repeats = key.known() != key && known.contains(key.known());
+                if let Some(target) = argument_pool(call, key, st).filter(|_| !repeats) {
+                    record_pool_conflict(lang, call.line, &call.callee, &target, st, sites);
                 }
             }
-            if !summary.external_modules.is_empty() {
-                sites.push(Site {
-                    lang,
-                    line: call.line,
-                    callee: call.callee.clone(),
-                    kind: SiteKind::External {
-                        modules: summary.external_modules.clone(),
-                        passes_held_pool: passes_held,
-                    },
-                });
-            }
+            helper_sites(lang, call, summary, passes_held, st, sites);
+            let from = sites.len();
+            summary.package_io.clone().record(lang, call, st, sites);
+            judge(st, sites, from);
             if summary.has_unresolved && passes_held {
                 sites.push(Site {
                     lang,
@@ -112,6 +118,7 @@ pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut
         }
     }
     if !call.external_modules.is_empty() {
+        let from = sites.len();
         sites.push(Site {
             lang,
             line: call.line,
@@ -121,6 +128,10 @@ pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut
                 passes_held_pool: passes_held,
             },
         });
+        // Only a request is judged: other external calls stay reported after a helper gives it back.
+        if is_request(call) {
+            judge(st, sites, from);
+        }
     } else if passes_held {
         sites.push(Site {
             lang,
@@ -139,16 +150,15 @@ fn check_aliased_pool_args(
     sites: &mut Vec<Site>,
 ) {
     for (k1, k2) in &summary.internal_pool_pairs {
-        if k1 == k2 {
+        // The helper itself is reported when it takes a second connection from one pool.
+        if k1.known() == k2.known() {
             continue;
         }
-        let (Some(a1), Some(a2)) = (resolve_call_arg(call, k1), resolve_call_arg(call, k2)) else {
+        let pools = (argument_pool(call, k1, st), argument_pool(call, k2, st));
+        let (Some(t1), Some(t2)) = pools else {
             continue;
         };
-        let (Some(t1), Some(t2)) = (st.pools.get(a1), st.pools.get(a2)) else {
-            continue;
-        };
-        match pools_overlap(t1, t2) {
+        match pools_overlap(&t1, &t2) {
             Some(true) => sites.push(Site {
                 lang,
                 line: call.line,

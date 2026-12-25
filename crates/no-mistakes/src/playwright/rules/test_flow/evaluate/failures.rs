@@ -1,5 +1,6 @@
 use super::{finding, AnalysisSession, Path, RuleFinding, SourceStore, RULE_ID};
 use crate::codebase::check_outcome::CheckFailure;
+use no_mistakes_ts_facts::syntax_error::unlocated;
 
 pub(super) fn record_failure(session: &AnalysisSession, file: &Path, line: u32, reason: &str) {
     session.record_check_failure(CheckFailure {
@@ -44,11 +45,10 @@ pub(super) fn report_source_failure(
     {
         return;
     }
-    let parser_prefix = format!("parsing {}: ", file.display());
     session.record_check_failure(CheckFailure {
         consumer: RULE_ID.into(),
         file: Some(crate::playwright::fsutil::relative_string(root, file).into()),
         property: None,
-        message: error.strip_prefix(&parser_prefix).unwrap_or(error).into(),
+        message: unlocated(error).unwrap_or(error).into(),
     });
 }

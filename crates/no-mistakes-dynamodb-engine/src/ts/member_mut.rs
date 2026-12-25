@@ -1,8 +1,9 @@
-use super::literals::{unwrap_ast, ObjectEntry, StaticExpr};
+use super::literals::{capture_static_expr, unwrap_ast, ObjectEntry, StaticExpr};
 use super::visit::TsCollector;
 use no_mistakes_ts_facts::ast::js_literal;
-use oxc_ast::ast::{BlockStatement, Expression, FunctionBody};
+use oxc_ast::ast::{AssignmentExpression, BlockStatement, Expression, FunctionBody};
 use oxc_ast_visit::walk;
+use oxc_syntax::operator::AssignmentOperator;
 
 pub(super) fn computed_prop_name(expr: &Expression<'_>) -> Option<String> {
     match unwrap_ast(expr) {
@@ -12,11 +13,22 @@ pub(super) fn computed_prop_name(expr: &Expression<'_>) -> Option<String> {
 }
 
 impl<'a> TsCollector<'a> {
+    /// What a member holds after `assign`: an absent value, or anything.
+    pub(super) fn assigned_member_value(&self, assign: &AssignmentExpression<'_>) -> StaticExpr {
+        if assign.operator != AssignmentOperator::Assign {
+            return StaticExpr::Dynamic;
+        }
+        match capture_static_expr(&assign.right, &self.consts) {
+            value @ (StaticExpr::Undefined | StaticExpr::Null) => value,
+            _ => StaticExpr::Dynamic,
+        }
+    }
+
     pub(super) fn invalidate_member_target<'b>(
         &mut self,
         mut cur: &'b Expression<'b>,
         outer_prop: Option<String>,
-        is_delete: bool,
+        value: StaticExpr,
     ) {
         let mut inner_prop = outer_prop;
         let mut depth = 1usize;
@@ -34,11 +46,8 @@ impl<'a> TsCollector<'a> {
                         }),
                     ) = (inner_prop, self.consts.get_mut(root))
                     {
-                        let replacement = if is_delete && depth == 1 {
-                            StaticExpr::Undefined
-                        } else {
-                            StaticExpr::Dynamic
-                        };
+                        let kept = depth == 1 && !self.local_clients.member_set_elsewhere(id, &key);
+                        let replacement = if kept { value } else { StaticExpr::Dynamic };
                         entries.push(ObjectEntry::Prop(key, replacement));
                         *has_spread = true;
                         *pk_literal = None;
@@ -68,11 +77,12 @@ impl<'a> TsCollector<'a> {
                 self.invalidate_member_target(
                     &m.object,
                     Some(m.property.name.as_str().to_owned()),
-                    true,
+                    StaticExpr::Undefined,
                 );
             }
             Expression::ComputedMemberExpression(m) => {
-                self.invalidate_member_target(&m.object, computed_prop_name(&m.expression), true);
+                let prop = computed_prop_name(&m.expression);
+                self.invalidate_member_target(&m.object, prop, StaticExpr::Undefined);
             }
             _ => {}
         }
@@ -109,7 +119,12 @@ impl<'a> TsCollector<'a> {
         self.scope_stack.pop();
     }
 
-    pub(super) fn with_fn_scope_inner(&mut self, propagate: bool, walk_fn: impl FnOnce(&mut Self)) {
+    pub(super) fn with_fn_scope_inner(
+        &mut self,
+        start: u32,
+        propagate: bool,
+        walk_fn: impl FnOnce(&mut Self),
+    ) {
         let prev_reachable = self.reachable;
         let prev_breaks = std::mem::take(&mut self.break_exit_frames);
         let prev_jump_gates = std::mem::take(&mut self.finalizer_jump_gates);
@@ -128,6 +143,9 @@ impl<'a> TsCollector<'a> {
         if propagate {
             self.push_return_exit_frame();
             self.push_const_scope();
+        }
+        if !propagate {
+            self.forget_absent_values_set_after(start);
         }
         self.push_command_scope();
         self.push_client_scope();

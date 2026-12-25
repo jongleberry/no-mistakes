@@ -1,16 +1,22 @@
 use crate::codebase::dependencies::graph::authored_project_glob;
+use crate::config::v2::NoMistakesConfig;
 use crate::queue::extract::FileFacts;
 use crate::queue::extract_model::LocalCheck;
 use globset::{GlobBuilder, GlobSet};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-/// Producer or worker globs opt into every queue finding.
-pub(super) fn topology_configured(config: &crate::config::v2::NoMistakesConfig) -> bool {
-    config
-        .projects
-        .values()
-        .any(|project| !project.queues.enqueues.is_empty() || !project.queues.workers.is_empty())
+/// What a glob without a file means for a command that reads queue edges.
+pub(crate) const UNMATCHED_GLOB_EFFECT: &str =
+    "Queue edges can be missing or too many until the glob is corrected.";
+
+const REMEDY: &str = "A glob selects files, not folders: write 'src/**' for all files in 'src', or [] for a side without files";
+
+/// A configured queue glob that selects no visible file.
+pub(crate) struct UnmatchedGlob {
+    pub(crate) file: PathBuf,
+    pub(crate) line: usize,
+    pub(crate) message: String,
 }
 
 /// Judge every queue glob against all visible files of the request, the list
@@ -18,12 +24,12 @@ pub(super) fn topology_configured(config: &crate::config::v2::NoMistakesConfig) 
 /// are narrower and would make a correct glob look empty.
 pub(super) fn record_unmatched_globs(
     root: &Path,
-    config: &crate::config::v2::NoMistakesConfig,
+    config: &NoMistakesConfig,
     session: &crate::codebase::analysis_session::AnalysisSession,
     facts: &mut HashMap<PathBuf, FileFacts>,
 ) {
     // Return before asking for the file list, so discovery does not start.
-    if !topology_configured(config) {
+    if !config.queue_topology_configured() {
         return;
     }
     let dataset = session.dataset(root);
@@ -38,45 +44,70 @@ pub(super) fn record_unmatched_globs(
 
 pub(super) fn record_empty_globs(
     root: &Path,
-    config: &crate::config::v2::NoMistakesConfig,
+    config: &NoMistakesConfig,
     sources: &crate::codebase::ts_source::SourceStore,
     files: &[PathBuf],
     facts: &mut HashMap<PathBuf, FileFacts>,
 ) {
-    let relative = files
-        .iter()
-        .filter_map(|path| path.strip_prefix(root).ok().map(Path::to_path_buf))
-        .collect::<Vec<_>>();
-    for (name, project) in &config.projects {
-        for (field, globs) in [
-            ("enqueues", &project.queues.enqueues),
-            ("workers", &project.queues.workers),
-        ] {
-            for (index, configured) in globs.iter().enumerate() {
-                let glob = prefixed_one(&project.root, configured);
-                if !glob_matches(&glob, &relative) {
-                    let key = crate::config::source_locations::ConfigPath::default()
-                        .key("projects")
-                        .key(name)
-                        .key("queues")
-                        .key(field)
-                        .index(index);
-                    let shown = authored_project_glob(project.root.as_deref(), configured);
-                    record_empty_glob(root, config, sources, &key, &shown, facts);
-                }
-            }
-        }
+    for glob in unmatched_globs(root, config, sources, files) {
+        facts.entry(glob.file).or_default().checks.push(LocalCheck {
+            line: glob.line,
+            kind: "empty-glob".to_string(),
+            job: None,
+            message: glob.message,
+        });
     }
 }
 
-fn record_empty_glob(
+/// Every configured queue glob that selects none of `files`, in config order.
+pub(crate) fn unmatched_globs(
     root: &Path,
-    config: &crate::config::v2::NoMistakesConfig,
+    config: &NoMistakesConfig,
+    sources: &crate::codebase::ts_source::SourceStore,
+    files: &[PathBuf],
+) -> Vec<UnmatchedGlob> {
+    let mut unmatched = Vec::new();
+    if !config.queue_topology_configured() {
+        return unmatched;
+    }
+    let relative = files
+        .iter()
+        .filter_map(|path| path.strip_prefix(root).ok())
+        .collect::<Vec<_>>();
+    for (name, project) in &config.projects {
+        for (field, globs) in [
+            ("enqueues", project.queues.enqueue_globs()),
+            ("workers", project.queues.worker_globs()),
+        ] {
+            for (index, configured) in globs.iter().enumerate() {
+                if glob_matches(&prefixed_one(&project.root, configured), &relative) {
+                    continue;
+                }
+                let key = crate::config::source_locations::ConfigPath::default()
+                    .key("projects")
+                    .key(name)
+                    .key("queues")
+                    .key(field)
+                    .index(index);
+                let (file, line) = authored_at(root, config, sources, &key);
+                let shown = authored_project_glob(project.root.as_deref(), configured);
+                unmatched.push(UnmatchedGlob {
+                    file,
+                    line,
+                    message: format!("queue glob '{shown}' matches no files. {REMEDY}"),
+                });
+            }
+        }
+    }
+    unmatched
+}
+
+fn authored_at(
+    root: &Path,
+    config: &NoMistakesConfig,
     sources: &crate::codebase::ts_source::SourceStore,
     key: &crate::config::source_locations::ConfigPath,
-    glob: &str,
-    facts: &mut HashMap<PathBuf, FileFacts>,
-) {
+) -> (PathBuf, usize) {
     let (path, local) = config
         .config_provenance
         .origin(key)
@@ -92,12 +123,7 @@ fn record_empty_glob(
     let line = local
         .and_then(|local| sources.config_locations(&path)?.line(&local))
         .unwrap_or(1);
-    facts.entry(path).or_default().checks.push(LocalCheck {
-        line,
-        kind: "empty-glob".to_string(),
-        job: None,
-        message: format!("queue glob '{glob}' matches no files"),
-    });
+    (path, line)
 }
 
 fn prefixed_one(root: &Option<String>, glob: &str) -> String {
@@ -105,7 +131,7 @@ fn prefixed_one(root: &Option<String>, glob: &str) -> String {
         .remove(0)
 }
 
-fn glob_matches(glob: &str, files: &[PathBuf]) -> bool {
+fn glob_matches(glob: &str, files: &[&Path]) -> bool {
     let Ok(glob) = GlobBuilder::new(glob).literal_separator(false).build() else {
         return true;
     };

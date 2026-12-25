@@ -126,7 +126,7 @@ impl ImportCollector {
     }
 }
 
-fn literal_argument(value: &Expression<'_>) -> bool {
+pub(super) fn literal_argument(value: &Expression<'_>) -> bool {
     match crate::syntax_helpers::unwrap_ts_wrappers(value) {
         Expression::StringLiteral(_)
         | Expression::NumericLiteral(_)

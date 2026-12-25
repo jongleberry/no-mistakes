@@ -1,3 +1,4 @@
+use crate::embedded::{has_raw_hole, CallSqlFragment, CallSqlFragmentAssembly};
 use crate::EmbeddedSqlFileFacts;
 use sqlparser::ast::{SetExpr, SetOperator, SetQuantifier, Statement};
 use std::collections::BTreeMap;
@@ -21,6 +22,19 @@ pub fn executor_lines(facts: &EmbeddedSqlFileFacts) -> BTreeMap<u32, Vec<u32>> {
         }
     }
     sites
+}
+
+/// Whether a part of these appends was not read: an unresolved `${...}`, or a branch that
+/// only the executor's pieces record.
+pub fn partly_read(facts: &EmbeddedSqlFileFacts, appends: &[&CallSqlFragment]) -> bool {
+    let opaque = |site| {
+        facts.call_fragments.values().flatten().any(|piece| {
+            piece.append_site == Some(site) && piece.assembly == CallSqlFragmentAssembly::Opaque
+        })
+    };
+    appends
+        .iter()
+        .any(|append| has_raw_hole(&append.sql) || append.append_site.is_some_and(opaque))
 }
 
 pub fn union_all_arm(fragment: &str) -> Option<bool> {

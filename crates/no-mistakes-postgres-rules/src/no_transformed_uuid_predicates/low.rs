@@ -29,7 +29,9 @@ impl Outcome {
             self.status = SqlVerdictStatus::Abstain;
         }
         self.reasons.push(if invalid {
-            "invalid-sql".into()
+            no_mistakes_postgres_engine::SqlResidualReason::InvalidSql
+                .code()
+                .into()
         } else {
             "SQL helper recovery has residual uncertainty".into()
         });

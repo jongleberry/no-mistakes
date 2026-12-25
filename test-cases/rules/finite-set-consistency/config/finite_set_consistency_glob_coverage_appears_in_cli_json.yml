@@ -16,7 +16,7 @@ rules:
         - name: names
           file: src/types.ts
           kind: ts-array-literal
-          target: FIRST_PARTY_NAMES
+          target: PINNED_NAMES
         - name: docsMentions
           file: docs/dependency-updates.md
           kind: markdown-table-code-cells

@@ -69,7 +69,7 @@ fn catalog_builder_helpers_cover_fallback_resolution_shapes() {
         builder.resolve_config_value(&root, ".").unwrap(),
         root.join("tsconfig.json")
     );
-    assert!(resolve_package_extends(&root, "@missing/tsconfig").is_err());
+    assert!(resolve_package_extends(&root, "@missing/tsconfig", None).is_err());
 
     let catalog = TsConfigCatalog::forced(&root, empty_config(&root), None);
     let resolver = ScopedImportResolver::unbounded(&catalog);

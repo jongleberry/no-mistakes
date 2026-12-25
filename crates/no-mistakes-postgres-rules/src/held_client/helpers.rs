@@ -1,12 +1,16 @@
-use super::entry_map::{paths_to_files, EntryMap};
+#[path = "helpers_export.rs"]
+mod helpers_export;
+
+use super::entry_map::{EntryMap, PathIndex};
 use super::model::{ArgExpr, CallSite, CallableKey, FileId, ProjectProjection};
 use super::options::{CompiledOptions, CompiledTransactionFactory, TransactionHelperSlots};
-use rustc_hash::FxHashSet;
+pub(super) use helpers_export::{resolve_module_callable, resolve_repo_export};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum ResolvedExportTarget {
     Callable(CallableKey),
     Package(String, String),
+    FileExport(FileId, String),
 }
 
 pub(super) struct HelperResolver {
@@ -16,10 +20,10 @@ pub(super) struct HelperResolver {
 
 impl HelperResolver {
     pub(super) fn build(project: &ProjectProjection, options: &CompiledOptions) -> Self {
-        let path_to_file = paths_to_files(project);
+        let paths = PathIndex::build(project);
         Self {
-            helpers: EntryMap::build(project, &path_to_file, &options.transaction_helpers),
-            factories: EntryMap::build(project, &path_to_file, &options.transaction_factories),
+            helpers: EntryMap::build(project, &paths, &options.transaction_helpers),
+            factories: EntryMap::build(project, &paths, &options.transaction_factories),
         }
     }
 
@@ -69,82 +73,4 @@ impl HelperResolver {
 
 pub(super) fn is_relative_specifier(spec: &str) -> bool {
     spec.starts_with("./") || spec.starts_with("../") || spec.starts_with('/')
-}
-
-pub(super) fn resolve_repo_export(
-    project: &ProjectProjection,
-    file_id: FileId,
-    export_name: &str,
-    visited: &mut FxHashSet<(FileId, String)>,
-) -> Option<ResolvedExportTarget> {
-    if !visited.insert((file_id, format!("export:{export_name}"))) {
-        return None;
-    }
-    let file = project.file(file_id);
-    if let Some(export) = file.exports.iter().find(|e| e.exported == export_name) {
-        if let Some(reexport_file) = export.reexport_file {
-            return resolve_repo_export(project, reexport_file, &export.local, visited);
-        }
-        if let Some(spec) = &export.reexport_specifier {
-            return (!is_relative_specifier(spec))
-                .then(|| ResolvedExportTarget::Package(spec.clone(), export.local.clone()));
-        }
-        return resolve_module_callable(project, file_id, &export.local, visited);
-    }
-    if export_name == "default" || file.star_reexports.is_empty() {
-        return None;
-    }
-    let mut matched: Option<ResolvedExportTarget> = None;
-    for &star_file in &file.star_reexports {
-        let mut branch_visited = visited.clone();
-        if let Some(target) =
-            resolve_repo_export(project, star_file, export_name, &mut branch_visited)
-        {
-            if matched.as_ref().is_some_and(|prev| prev != &target) {
-                return None;
-            }
-            matched = Some(target);
-        }
-    }
-    matched
-}
-
-pub(super) fn resolve_module_callable(
-    project: &ProjectProjection,
-    file_id: FileId,
-    local_name: &str,
-    visited: &mut FxHashSet<(FileId, String)>,
-) -> Option<ResolvedExportTarget> {
-    if !visited.insert((file_id, format!("local:{local_name}"))) {
-        return None;
-    }
-    let file = project.file(file_id);
-    if let Some(&callable_id) = file.module_callables.get(local_name) {
-        return Some(ResolvedExportTarget::Callable(CallableKey {
-            file: file_id,
-            callable_id,
-        }));
-    }
-    if let Some(import) = file.imports.get(local_name) {
-        if let Some(next_file) = import.target_file {
-            return resolve_repo_export(project, next_file, &import.imported, visited);
-        }
-        return (!is_relative_specifier(&import.specifier)).then(|| {
-            ResolvedExportTarget::Package(import.specifier.clone(), import.imported.clone())
-        });
-    }
-    let alias = file
-        .local_aliases
-        .iter()
-        .find(|a| a.scope == 0 && a.name == local_name)?;
-    match &alias.target {
-        ArgExpr::Callable(id) => Some(ResolvedExportTarget::Callable(CallableKey {
-            file: file_id,
-            callable_id: *id,
-        })),
-        ArgExpr::Local { scope: 0, name } => {
-            resolve_module_callable(project, file_id, name, visited)
-        }
-        _ => None,
-    }
 }

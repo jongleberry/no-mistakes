@@ -193,7 +193,14 @@ fn wrappers_quotes_and_bare_files_follow_the_command() {
     }
     assert_eq!(
         arguments(
-            ";; vitest run --project widgets \\\nsrc/wid\\gets.test.ts",
+            "vitest run --project widgets \\\nsrc/wid\\gets.test.ts",
+            &allow
+        ),
+        file
+    );
+    assert_eq!(
+        arguments(
+            "case x in a) vitest run --project widgets \\\nsrc/wid\\gets.test.ts ;; esac",
             &allow
         ),
         file

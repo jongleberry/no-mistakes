@@ -130,7 +130,10 @@ fn batch_mixed_graph_demand_preserves_other_variants_and_disabled_work_is_zero()
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
     let sql = prepared(&root, &files, &config);
     let graph = CheckFactPlan {
-        graph: crate::codebase::ts_source::facts::TsFactPlan::imports(),
+        graph: crate::codebase::ts_source::facts::TsFactPlan {
+            function_calls: true,
+            ..crate::codebase::ts_source::facts::TsFactPlan::imports()
+        },
         ..Default::default()
     };
     let session = AnalysisSession::disabled();
@@ -154,7 +157,10 @@ fn batch_mixed_graph_demand_preserves_other_variants_and_disabled_work_is_zero()
     let baseline = collect_check_facts(&root, files.clone(), graph);
     for (path, facts) in &maps[1].ts {
         assert_eq!(facts.ts.imports, baseline.ts[path].ts.imports);
-        assert_eq!(facts.ts.function_calls, baseline.ts[path].ts.function_calls);
+        assert_eq!(
+            facts.ts.function_calls(),
+            baseline.ts[path].ts.function_calls()
+        );
         assert!(facts.postgres().embedded_sql.is_empty());
     }
     assert_eq!(

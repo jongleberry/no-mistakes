@@ -2,6 +2,7 @@ use super::super::extract_model::{FileFacts, JobOptionFinding};
 use super::defaults_index::index_defaults;
 use super::retention;
 use crate::source::relative_string;
+use crate::types::DiagnosticKind;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -93,21 +94,21 @@ pub(crate) fn judge_into_facts(
     for note in notes {
         match note.body {
             NoteBody::Abstention(message) => {
-                facts
-                    .get_mut(&note.path)
-                    .unwrap()
-                    .check_abstentions
-                    .push((note.line, message));
+                facts.get_mut(&note.path).unwrap().policy_notes.push((
+                    note.line,
+                    message,
+                    DiagnosticKind::PolicyAbstention,
+                ));
             }
             NoteBody::NotJudged {
                 message,
                 scope: NotJudgedScope::PerCall,
             } => {
-                facts
-                    .get_mut(&note.path)
-                    .unwrap()
-                    .policy_notes
-                    .push((note.line, message));
+                facts.get_mut(&note.path).unwrap().policy_notes.push((
+                    note.line,
+                    message,
+                    DiagnosticKind::PolicyNote,
+                ));
             }
             NoteBody::NotJudged {
                 message,
@@ -141,11 +142,11 @@ pub(crate) fn judge_into_facts(
         }
     }
     for ((_, message), (path, line)) in by_queue {
-        facts
-            .get_mut(&path)
-            .unwrap()
-            .policy_notes
-            .push((line, message));
+        facts.get_mut(&path).unwrap().policy_notes.push((
+            line,
+            message,
+            DiagnosticKind::PolicyNote,
+        ));
     }
 }
 

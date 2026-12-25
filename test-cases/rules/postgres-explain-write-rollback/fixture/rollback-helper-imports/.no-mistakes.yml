@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      executorNames: [query]
+      include: [src/**]
+      rollbackHelpers:
+        - { module: src/testing/tx.ts, export: withRolledBackTransaction }
+        - { module: "@fixture/tx", export: withRollback }

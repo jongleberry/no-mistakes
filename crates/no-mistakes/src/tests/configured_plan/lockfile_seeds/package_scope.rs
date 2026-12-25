@@ -1,11 +1,10 @@
-use super::{slash_node_name, DepGraph, NodeId, Path, PathBuf, WorkspaceMap};
+use super::{DepGraph, NodeId, Path, PathBuf, WorkspaceMap};
 use crate::tests::plan::path_confidence;
 use crate::tests::prepared_plan::LockfileChangedPackage;
 use no_mistakes::codebase::dependencies::graph::EdgeKind;
 use no_mistakes::codebase::ts_resolver::alternate_node_builtin_specifier;
 use no_mistakes::codebase::workspace_resolution::package_name_and_subpath;
-use std::collections::hash_map::Entry;
-use std::collections::HashMap;
+use std::collections::{hash_map::Entry, HashMap};
 
 /// Subpath imports of the changed packages, such as `zod/v4` for `zod`.
 /// The graph names a module node after the whole specifier.
@@ -45,50 +44,51 @@ impl PackageSubpaths {
         one_search: bool,
     ) -> Vec<ScopedImporterStart> {
         let exact = NodeId::module(package_name.to_string());
-        let named = if graph.has_reverse_node(&exact) {
-            Some(exact)
-        } else {
-            let entry = workspace_map.resolve_package(package_name);
-            entry.map(|entry| NodeId::file(entry.clone()))
-        };
-        let subpaths = self.0.get(package_name).into_iter().flatten();
-        let starts = named.iter().chain(subpaths).flat_map(|node| {
-            scoped_importer_start_nodes(graph, node, manifest_scopes, workspace_map)
+        let named = graph.has_reverse_node(&exact).then_some(exact).or_else(|| {
+            workspace_map
+                .resolve_package(package_name)
+                .cloned()
+                .map(NodeId::file)
         });
+        let subpaths = self.0.get(package_name).into_iter().flatten();
+        let starts = named
+            .iter()
+            .chain(subpaths)
+            .flat_map(|node| scoped_importer_entries(graph, node, manifest_scopes, workspace_map));
         let starts = strongest_per_node(starts);
         if one_search {
-            as_one_module(starts)
+            as_one_search(starts)
         } else {
-            starts
+            starts.into_iter().map(StartEntry::into_start).collect()
         }
     }
 }
 
-/// Without manifest scopes, every imported module of a package is a start.
-/// One search covers them all, so a test gets one reason for the package.
-/// A graph with symbol nodes keeps one search and reason per module: there a
-/// file first reached through its own symbol passes on only some dependents,
-/// and one search would drop those that another module reaches directly.
-fn as_one_module(starts: Vec<ScopedImporterStart>) -> Vec<ScopedImporterStart> {
-    let (modules, mut others): (Vec<_>, Vec<_>) = starts
-        .into_iter()
-        .partition(|start| matches!(start.nodes[0], NodeId::Module(_)));
-    let nodes: Vec<NodeId> = modules.into_iter().flat_map(|start| start.nodes).collect();
-    if !nodes.is_empty() {
-        others.push(ScopedImporterStart {
-            nodes,
-            prefix: None,
-        });
+/// One search per start kind gives each test one reason per bumped package.
+/// Symbol-node graphs keep one search per module so no direct hit is dropped.
+fn as_one_search(starts: Vec<StartEntry>) -> Vec<ScopedImporterStart> {
+    let mut modules = Vec::new();
+    let mut prefixed = Vec::new();
+    let mut others = Vec::new();
+    for entry in starts {
+        match (entry.prefix, entry.node) {
+            (Some((package, kind)), node) => prefixed.push((package, node, kind)),
+            (None, node @ NodeId::Module(_)) => modules.push(node),
+            (None, node) => others.push(ScopedImporterStart::Direct(vec![node])),
+        }
+    }
+    if !modules.is_empty() {
+        others.push(ScopedImporterStart::Direct(modules));
+    }
+    if !prefixed.is_empty() {
+        others.push(ScopedImporterStart::Prefixed(prefixed));
     }
     others
 }
 
-/// Each start is traced on its own, so a file that imports many subpaths of one
-/// package starts once, from its import with the highest confidence.
-fn strongest_per_node(
-    starts: impl Iterator<Item = ScopedImporterStart>,
-) -> Vec<ScopedImporterStart> {
-    let confidence = |start: &ScopedImporterStart| {
+/// Each start keeps its highest-confidence entry edge per node.
+fn strongest_per_node(starts: impl Iterator<Item = StartEntry>) -> Vec<StartEntry> {
+    let confidence = |start: &StartEntry| {
         path_confidence(
             start
                 .prefix
@@ -96,10 +96,10 @@ fn strongest_per_node(
                 .map_or(&[], |(_, kind)| std::slice::from_ref(kind)),
         )
     };
-    let mut kept: Vec<ScopedImporterStart> = Vec::new();
+    let mut kept: Vec<StartEntry> = Vec::new();
     let mut positions: HashMap<NodeId, usize> = HashMap::new();
     for start in starts {
-        match positions.entry(start.nodes[0].clone()) {
+        match positions.entry(start.node.clone()) {
             Entry::Vacant(entry) => {
                 entry.insert(kept.len());
                 kept.push(start);
@@ -115,28 +115,49 @@ fn strongest_per_node(
     kept
 }
 
-pub(in crate::tests) struct ScopedImporterStart {
-    /// The starts of one search. Never empty.
-    pub(in crate::tests) nodes: Vec<NodeId>,
+struct StartEntry {
+    node: NodeId,
     prefix: Option<(NodeId, EdgeKind)>,
 }
 
-impl ScopedImporterStart {
-    /// The file the search starts in, which can itself be a test.
-    pub(in crate::tests) fn file(&self) -> Option<&Path> {
-        self.nodes[0].as_file()
+impl StartEntry {
+    fn into_start(self) -> ScopedImporterStart {
+        match self.prefix {
+            Some((package, kind)) => {
+                ScopedImporterStart::Prefixed(vec![(package, self.node, kind)])
+            }
+            None => ScopedImporterStart::Direct(vec![self.node]),
+        }
     }
 }
 
+pub(in crate::tests) enum ScopedImporterStart {
+    Direct(Vec<NodeId>),
+    Prefixed(Vec<(NodeId, NodeId, EdgeKind)>),
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(in crate::tests) fn scoped_importer_start_nodes(
     graph: &DepGraph,
     package: &NodeId,
     manifest_scopes: &[PathBuf],
     workspace_map: &WorkspaceMap,
 ) -> Vec<ScopedImporterStart> {
+    scoped_importer_entries(graph, package, manifest_scopes, workspace_map)
+        .into_iter()
+        .map(StartEntry::into_start)
+        .collect()
+}
+
+fn scoped_importer_entries(
+    graph: &DepGraph,
+    package: &NodeId,
+    manifest_scopes: &[PathBuf],
+    workspace_map: &WorkspaceMap,
+) -> Vec<StartEntry> {
     if manifest_scopes.is_empty() {
-        return vec![ScopedImporterStart {
-            nodes: vec![package.clone()],
+        return vec![StartEntry {
+            node: package.clone(),
             prefix: None,
         }];
     }
@@ -151,28 +172,12 @@ pub(in crate::tests) fn scoped_importer_start_nodes(
                         .iter()
                         .any(|manifest| importer_belongs_to_manifest(path, manifest, workspace_map))
                 })
-                .map(|_| ScopedImporterStart {
-                    nodes: vec![node.clone()],
+                .map(|_| StartEntry {
+                    node: node.clone(),
                     prefix: Some((package.clone(), *kind)),
                 })
         })
         .collect()
-}
-
-pub(in crate::tests) fn prefix_package_path(
-    root: &Path,
-    start: &ScopedImporterStart,
-    mut path: Vec<String>,
-    mut edges: Vec<EdgeKind>,
-) -> (Vec<String>, Vec<EdgeKind>) {
-    if path.is_empty() {
-        path.push(slash_node_name(&start.nodes[0], root));
-    }
-    if let Some((package, kind)) = &start.prefix {
-        path.insert(0, slash_node_name(package, root));
-        edges.insert(0, *kind);
-    }
-    (path, edges)
 }
 
 fn importer_belongs_to_manifest(

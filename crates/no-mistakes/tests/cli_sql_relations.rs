@@ -66,6 +66,7 @@ fn every_template_form_reports_its_relations_or_why_not() {
         "commonjs/early-return.js",
         "src/appended-fragments.ts",
         "src/appends.ts",
+        "src/block-appends.ts",
         "src/broken.ts",
         "src/clean.ts",
         "src/comma.ts",

@@ -258,9 +258,10 @@ fn queue_policies_follow_each_kind_of_imported_value_check_json_snapshot() {
     assert_eq!(findings(broken), [letters, ORDERS, uploads], "{broken}");
     let exports = ("single-flight-ordering", "src/exports.ts");
     let tenants = ("single-flight-ordering", "src/tenants.ts");
+    let riders = ("missing-job-option", "src/riders.ts");
     assert_eq!(
         findings(fixed),
-        [letters, ORDERS, exports, tenants, uploads],
+        [letters, ORDERS, riders, exports, tenants, uploads],
         "{fixed}"
     );
     let mut files = incomplete(broken);
@@ -355,4 +356,75 @@ fn queue_policies_follow_imports_to_unread_files_check_json_snapshot() {
     // defaults are known to be empty.
     let invoices = ("missing-job-option", "src/invoices.ts");
     assert_eq!(findings(report), [invoices, ORDERS]);
+}
+
+/// Two namespace imports have a member `parcels`. Only the one that the enqueue
+/// names can hold its queue.
+#[test]
+fn queue_policies_follow_the_namespace_that_the_enqueue_names_check_json_snapshot() {
+    let (related, unrelated) = (
+        "namespaces-shared-member",
+        "namespaces-shared-member-unrelated",
+    );
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_unread_namespaces",
+        &[related, unrelated].map(|name| (name, root(name), PathBuf::new())),
+        &[],
+        &[],
+    );
+    let (related, unrelated) = (&reports[related], &reports[unrelated]);
+    assert_eq!(incomplete(related), ["src/queues.ts"], "{related}");
+    assert_eq!(warned(related, "does not parse"), 0, "{related}");
+    assert!(incomplete(unrelated).is_empty(), "{unrelated}");
+    assert_eq!(warned(unrelated, "src/db.ts:1 the queue checks skipped"), 1);
+    assert_eq!(findings(related), [ORDERS], "{related}");
+    // The enqueue names `queues`, and that barrel re-exports the warehouse
+    // queue. The module behind `queues` parses, so the enqueue is judged.
+    // The broken `db` namespace is not that queue.
+    let shipping = ("missing-job-option", "src/shipping.ts");
+    assert_eq!(findings(unrelated), [ORDERS, shipping], "{unrelated}");
+}
+
+fn check_incomplete_and_warnings(name: &str) -> (Option<i32>, Vec<String>, usize, Value) {
+    let fixture = root(name).canonicalize().unwrap();
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "--lock-timeout",
+            "0",
+            "--jobs",
+            "1",
+            "check",
+            "--root",
+            fixture.to_str().unwrap(),
+            "--format",
+            "json",
+        ])
+        .output()
+        .expect("check command");
+    let body: Value = serde_json::from_slice(&output.stdout).expect("check json");
+    let report = serde_json::json!({ "report": body });
+    let prefix = format!("{}/", fixture.display());
+    let mut files: Vec<String> = incomplete(&report)
+        .into_iter()
+        .map(|file| file.strip_prefix(&prefix).unwrap_or(file).to_string())
+        .collect();
+    files.sort_unstable();
+    let warnings = warned(&report, "No link to a queue");
+    (output.status.code(), files, warnings, body)
+}
+
+#[test]
+fn queue_policies_stay_incomplete_when_two_star_exports_are_unread() {
+    let (code, files, warnings, body) = check_incomplete_and_warnings("two-broken-stars");
+    assert_eq!(code, Some(1), "{body}");
+    assert_eq!(files, ["src/one.ts", "src/two.ts"], "{body}");
+    assert_eq!(warnings, 0, "{body}");
+}
+
+#[test]
+fn queue_policies_stay_incomplete_when_default_export_list_reexports_unread_file() {
+    let (code, files, warnings, body) = check_incomplete_and_warnings("default-export-list");
+    assert_eq!(code, Some(1), "{body}");
+    assert_eq!(files, ["src/unread.ts"], "{body}");
+    assert_eq!(warnings, 0, "{body}");
 }

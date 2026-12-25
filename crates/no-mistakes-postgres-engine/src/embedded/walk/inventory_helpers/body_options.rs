@@ -1,6 +1,9 @@
 use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
+use super::body_holder::forward_known;
+use super::body_spread::{static_name, Later};
 use super::model::{ExecutorSlot, HelperCallee, InventoryEffect};
+use super::opened::property;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     CallExpression, Expression, MemberExpression, ObjectExpression, ObjectPropertyKind,
@@ -15,72 +18,78 @@ pub(super) fn walk_options_object<'a>(
     call: &CallExpression<'a>,
     callee: &Option<HelperCallee>,
 ) {
-    for prop in &obj.properties {
+    let forward = |origin, gap, target_slot, passthrough_options| InventoryEffect::ForwardCall {
+        origin,
+        call_span: (call.span.start, call.span.end),
+        gap,
+        callee: callee.clone(),
+        target_slot,
+        passthrough_options,
+    };
+    let positioned = !saw_spread && !call.optional;
+    let target = (arg_index, positioned);
+    for (index, prop) in obj.properties.iter().enumerate() {
         if let ObjectPropertyKind::SpreadProperty(spread) = prop {
+            let rest = &obj.properties[index + 1..];
             if let Some(tracked) = resolve_tracked_expr(walker, &spread.argument) {
-                walker.helper.effects.push(InventoryEffect::ForwardCall {
-                    origin: tracked.origin,
-                    call_span: (call.span.start, call.span.end),
-                    callee: callee.clone(),
-                    target_slot: ExecutorSlot::Positional(arg_index),
-                    passthrough_options: true,
-                });
+                // The origin cannot say which properties of a member are replaced.
+                if property(&tracked.origin).is_some()
+                    && walker.later(rest, "query") != Later::Keeps
+                {
+                    walker.mark_unresolved(tracked, call.span);
+                    continue;
+                }
+                walker.helper.effects.push(forward(
+                    walker.without_replaced(tracked.origin, rest, true),
+                    tracked.gap,
+                    ExecutorSlot::Positional(arg_index),
+                    true,
+                ));
+                continue;
+            }
+            if forward_known(walker, &spread.argument, Some(rest), target, call, callee) {
                 continue;
             }
         }
         if let ObjectPropertyKind::ObjectProperty(prop) = prop {
+            let key = static_name(&prop.key).filter(|_| positioned);
             if let Some(tracked) = resolve_tracked_expr(walker, &prop.value) {
-                let static_key = prop
-                    .key
-                    .static_name()
-                    .filter(|_| !prop.key.is_computed())
-                    .and_then(|name| name.as_str().map(str::to_owned));
-                if !saw_spread && !call.optional {
-                    if let Some(key) = static_key {
-                        walker.helper.effects.push(InventoryEffect::ForwardCall {
-                            origin: tracked.origin,
-                            call_span: (call.span.start, call.span.end),
-                            callee: callee.clone(),
-                            target_slot: ExecutorSlot::OptionProperty(arg_index, key),
-                            passthrough_options: false,
-                        });
+                if let Some(key) = key {
+                    let later = walker.later(&obj.properties[index + 1..], &key);
+                    let slot = ExecutorSlot::OptionProperty(arg_index, key);
+                    if later != Later::Keeps {
+                        walker.leave_slot(call, slot, tracked, later);
                         continue;
                     }
+                    walker.helper.effects.push(forward(
+                        tracked.origin,
+                        tracked.gap,
+                        slot,
+                        !tracked.callable_only,
+                    ));
+                    continue;
                 }
                 if prop.key.is_computed() {
                     walker.visit_property_key(&prop.key);
                 }
-                walker.mark_unresolved(tracked.origin, call.span);
+                walker.mark_unresolved(tracked, call.span);
+                continue;
+            }
+            if let (Some(key), Some(held)) = (key, walker.query_holder(&prop.value)) {
+                let later = walker.later(&obj.properties[index + 1..], &key);
+                let slot = ExecutorSlot::OptionHolder(arg_index, key);
+                if later == Later::Keeps {
+                    let effect = forward(held.origin, held.gap, slot, false);
+                    walker.helper.effects.push(effect);
+                } else {
+                    walker.leave_slot(call, slot, held, later);
+                }
+                walker.visit_other_fields(&prop.value);
                 continue;
             }
         }
         walk::walk_object_property_kind(walker, prop);
     }
-}
-
-pub(super) fn properties(
-    walker: &BodyWalker<'_, '_>,
-    object: &ObjectExpression<'_>,
-) -> Option<Vec<(String, super::body::TrackedBinding)>> {
-    let mut fields = Vec::new();
-    for prop in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(prop) = prop else {
-            return None;
-        };
-        let key = prop.key.static_name().filter(|_| !prop.key.is_computed())?;
-        if let Some(binding) = resolve_tracked_expr(walker, &prop.value) {
-            fields.push((key.as_str()?.to_owned(), binding));
-        } else if !matches!(
-            unwrap_ts_wrappers(&prop.value),
-            Expression::Identifier(_)
-                | Expression::StringLiteral(_)
-                | Expression::NumericLiteral(_)
-                | Expression::BooleanLiteral(_)
-        ) {
-            return None;
-        }
-    }
-    (!fields.is_empty()).then_some(fields)
 }
 
 pub(super) fn bind_import(
@@ -128,7 +137,7 @@ impl<'a> BodyWalker<'a, '_> {
             return;
         }
         match unwrap_ts_wrappers(expr) {
-            Expression::Identifier(_) => {}
+            Expression::Identifier(id) => self.note_arguments_read(id.name.as_str()),
             Expression::LogicalExpression(l) => {
                 self.visit_quiet(&l.left);
                 self.visit_quiet(&l.right);

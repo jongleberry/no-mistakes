@@ -1,11 +1,11 @@
 use super::comment::{reason_message, ReasonStatus};
+pub use super::site_identity::SiteIdentity;
 use super::Policy;
 use super::{finding, RULE_ID};
 use no_mistakes_postgres_engine::{SqlStatementFileFacts, UndeclaredExecutorType};
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use no_mistakes_postgres_sql::SqlFunctionCallFact;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::path::PathBuf;
 
 pub const PARSE_GAP: &str = "SQL could not be parsed completely";
 pub const ROUTINE_GAP: &str = "stored routine body could not be resolved";
@@ -15,6 +15,12 @@ pub const ADVISORY_GAP: &str = "advisory lock call could not be matched to its S
 pub struct FileOutcome {
     pub findings: Vec<RuleFinding>,
     pub unmarked: Vec<(SiteIdentity, RuleFinding)>,
+    /// Findings of single locks, one for each reading that has one. `settle`
+    /// moves them to `findings` and `placed`.
+    pub reported: Vec<(SiteIdentity, RuleFinding)>,
+    /// Findings of locks in inserted text, with each lock's byte offset and
+    /// its place there. Equal findings here are one only when both are equal.
+    pub placed: Vec<((usize, usize), RuleFinding)>,
     pub unanalyzable: Vec<RuleFinding>,
     pub rule_local_gaps: Vec<RuleFinding>,
 }
@@ -42,46 +48,29 @@ pub fn statement_has_lock_work(options: &Policy, statement: &SqlStatementFileFac
             .any(|call| matches_sql_helper(options, call))
 }
 
-#[derive(PartialEq, Eq, PartialOrd, Ord)]
-pub struct SiteIdentity {
-    call_start: u32,
-    source_file: Option<PathBuf>,
-    row: usize,
-    column: usize,
-}
-
-impl SiteIdentity {
-    pub fn local(row: usize, column: usize) -> Self {
-        Self::mapped(None, row, column, None, 0)
+impl FileOutcome {
+    pub fn report(&mut self, site: SiteIdentity, finding: RuleFinding) {
+        self.reported.push((site, finding));
     }
 
-    pub fn mapped(
-        source_file: Option<PathBuf>,
-        row: usize,
-        column: usize,
-        offset: Option<usize>,
-        fallback_call: u32,
-    ) -> Self {
-        let call_start = if source_file.is_some() || offset.is_some() {
-            0
-        } else {
-            fallback_call
-        };
-        let (row, column) = offset.map_or((row, column), |offset| (0, offset));
-        Self {
-            call_start,
-            source_file,
-            row,
-            column,
+    /// Keeps one finding for each lock, then splits them. One lock can be in
+    /// inserted text in one reading of its query and not in another, so the
+    /// readings have to be compared before the split.
+    pub fn settle(&mut self) {
+        let mut reported = std::mem::take(&mut self.reported);
+        reported.sort_by(|(site, finding), (other, earlier)| {
+            (finding, site, site.is_placed()).cmp(&(earlier, other, other.is_placed()))
+        });
+        reported.dedup();
+        for (site, finding) in reported {
+            if site.is_placed() {
+                self.placed.push(((site.column(), site.place()), finding));
+            } else {
+                self.findings.push(finding);
+            }
         }
     }
 
-    pub fn use_report_file(&mut self, resolve: impl FnOnce() -> PathBuf) {
-        self.source_file.get_or_insert_with(resolve);
-    }
-}
-
-impl FileOutcome {
     pub fn push_reason(
         &mut self,
         rel: &str,
@@ -97,7 +86,7 @@ impl FileOutcome {
         let (line, identity) = site;
         if status == ReasonStatus::Ux {
             match isolation {
-                SqlIsolation::Serializable => self.findings.push(finding(
+                SqlIsolation::Serializable => self.report(identity, finding(
                     rel.to_owned(),
                     line,
                     format!("{rel}:{line}: PostgreSQL {category} lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting."),
@@ -120,13 +109,15 @@ impl FileOutcome {
         if status == ReasonStatus::Absent {
             self.unmarked.push((identity, finding));
         } else {
-            self.findings.push(finding);
+            self.report(identity, finding);
         }
     }
 
     pub fn append(&mut self, other: Self) {
         self.findings.extend(other.findings);
         self.unmarked.extend(other.unmarked);
+        self.reported.extend(other.reported);
+        self.placed.extend(other.placed);
         self.unanalyzable.extend(other.unanalyzable);
         self.rule_local_gaps.extend(other.rule_local_gaps);
     }

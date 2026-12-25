@@ -1,0 +1,3 @@
+struct PrintLogger {
+    func info() {}
+}

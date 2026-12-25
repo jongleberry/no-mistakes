@@ -1,5 +1,5 @@
-use super::super::adjacency;
-use super::super::{CanonicalEdge, EdgeIndex};
+use super::super::{CanonicalEdge, EdgeIndex, IndexedEdge};
+use super::{intern_node, rebuild_csr};
 #[cfg(debug_assertions)]
 use std::collections::HashSet;
 use std::hash::Hash;
@@ -11,30 +11,40 @@ where
 {
     /// Build from canonical edges that are already unique, retaining their
     /// supplied ordinal order without a second deduplication pass.
-    ///
-    /// Adjacency remains independently sorted below, so callers need only
-    /// establish edge uniqueness and their desired canonical edge order.
     pub(crate) fn from_unique_edges_in_order(edges: Vec<CanonicalEdge<Node, Kind>>) -> Self {
         #[cfg(debug_assertions)]
         assert_edges_are_unique(&edges);
 
         let mut index = Self::default();
+        index.edges.reserve(edges.len());
         for edge in edges {
-            let ordinal = index.edges.len();
-            adjacency::push_neighbor(
-                &mut index.forward,
-                &edge.from,
-                (edge.to.clone(), edge.kind.clone()),
-                ordinal,
+            let from = intern_node(
+                &mut index.nodes,
+                &mut index.node_ids,
+                &mut index.has_forward,
+                &mut index.has_reverse,
+                edge.from,
             );
-            adjacency::push_neighbor(
-                &mut index.reverse,
-                &edge.to,
-                (edge.from.clone(), edge.kind.clone()),
-                ordinal,
+            let to = intern_node(
+                &mut index.nodes,
+                &mut index.node_ids,
+                &mut index.has_forward,
+                &mut index.has_reverse,
+                edge.to,
             );
-            index.edges.push(edge);
+            index.has_forward[from as usize] = true;
+            index.has_reverse[to as usize] = true;
+            index.edges.push(IndexedEdge {
+                from,
+                to,
+                kind: edge.kind,
+            });
         }
+        let (fo, fv, ro, rv) = rebuild_csr(index.nodes.len(), &index.edges);
+        index.forward_offsets = fo;
+        index.forward_ordinals = fv;
+        index.reverse_offsets = ro;
+        index.reverse_ordinals = rv;
         index.sort_adjacency_by(|left, right| left.cmp(right));
         index
     }

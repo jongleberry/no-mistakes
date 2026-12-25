@@ -58,7 +58,6 @@ fn graph_collectors_cover_malformed_and_invalid_config_branches() {
     .is_empty());
 
     let mut forward = EdgeMap::default();
-    let mut reverse = EdgeMap::default();
     test_support::add_queue_edges(
         &malformed,
         &resolver,
@@ -66,7 +65,6 @@ fn graph_collectors_cover_malformed_and_invalid_config_branches() {
         None,
         malformed_options.as_ref(),
         &mut forward,
-        &mut reverse,
     );
     test_support::add_queue_edges(
         &invalid,
@@ -75,7 +73,6 @@ fn graph_collectors_cover_malformed_and_invalid_config_branches() {
         None,
         invalid_options.as_ref(),
         &mut forward,
-        &mut reverse,
     );
     test_support::add_queue_edges(
         &empty,
@@ -84,7 +81,6 @@ fn graph_collectors_cover_malformed_and_invalid_config_branches() {
         None,
         empty_options.as_ref(),
         &mut forward,
-        &mut reverse,
     );
     assert!(forward.is_empty());
 

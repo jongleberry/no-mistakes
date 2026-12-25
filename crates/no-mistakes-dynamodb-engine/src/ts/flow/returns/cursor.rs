@@ -1,13 +1,13 @@
-use super::{name, unwrap_ast, Outcomes, ReturnProperty};
+use super::{unwrap_ast, Outcomes, ReturnProperty};
 use crate::flow_index::{Binding, FlowIndex, CURSOR};
 use oxc_ast::ast::Expression;
 use oxc_syntax::operator::LogicalOperator;
 use rustc_hash::FxHashSet;
 
 #[derive(Clone, Copy)]
-pub(super) struct ReturnCursor {
-    call: usize,
-    possibly_stripped: bool,
+pub(in crate::ts::flow) struct ReturnCursor {
+    pub(in crate::ts::flow) call: usize,
+    pub(in crate::ts::flow) possibly_stripped: bool,
 }
 
 impl FlowIndex {
@@ -65,53 +65,17 @@ impl FlowIndex {
             .collect()
     }
 
-    pub(super) fn capture_return_cursor(&self, value: &Expression<'_>) -> Option<ReturnCursor> {
-        let (call, detached) = match unwrap_ast(value) {
-            Expression::StaticMemberExpression(member)
-                if member.property.name == "LastEvaluatedKey" =>
-            {
-                let Binding::Call(call) = self.binding(&name(&member.object)?)? else {
-                    return None;
-                };
-                (call, false)
-            }
-            Expression::ComputedMemberExpression(member)
-                if member.static_property_name()? == "LastEvaluatedKey" =>
-            {
-                let Binding::Call(call) = self.binding(&name(&member.object)?)? else {
-                    return None;
-                };
-                (call, false)
-            }
-            Expression::Identifier(id)
-                if self
-                    .timers
-                    .declaration(id)
-                    .is_some_and(|position| self.returnable_cursor_aliases.contains(&position)) =>
-            {
-                let Binding::Token(call) = self.binding(id.name.as_str())? else {
-                    return None;
-                };
-                (call, true)
-            }
-            _ => return None,
-        };
-        let state = self.mutations.get(&call).copied().unwrap_or_default();
-        (detached || state.stripped & CURSOR == 0).then_some(ReturnCursor {
-            call,
-            possibly_stripped: !detached && state.possible_cursor_strip,
-        })
-    }
-
     pub(super) fn reconcile_cursors<'a>(
         &mut self,
         properties: impl Iterator<Item = &'a ReturnProperty>,
     ) {
         let (intact, uncertain): (Vec<_>, Vec<_>) = properties
-            .filter_map(|property| {
-                let mut cursor = property.cursor?;
-                cursor.possibly_stripped |= property.uncertain;
-                Some(cursor)
+            .flat_map(|property| {
+                property.cursors.iter().map(move |cursor| {
+                    let mut cursor = *cursor;
+                    cursor.possibly_stripped |= property.uncertain;
+                    cursor
+                })
             })
             .partition(|cursor| !cursor.possibly_stripped);
         for cursor in intact {

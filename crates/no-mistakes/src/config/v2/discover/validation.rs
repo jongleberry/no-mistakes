@@ -66,9 +66,9 @@ fn validate_projects(config: &NoMistakesConfig) -> Result<()> {
             })?;
         }
         for (key, patterns) in [
-            ("enqueues", &project.queues.enqueues),
-            ("workers", &project.queues.workers),
-            ("waitScopes", &project.queues.wait_scopes),
+            ("enqueues", project.queues.enqueue_globs()),
+            ("workers", project.queues.worker_globs()),
+            ("waitScopes", project.queues.wait_scopes.as_slice()),
         ] {
             path_globs::validate_globs(
                 patterns,

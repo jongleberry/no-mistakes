@@ -52,7 +52,7 @@ impl<'a> BodyWalker<'a, '_> {
     }
 
     /// Whether the object that `value` names may have changed before this use.
-    fn changed(&self, value: &Expression<'a>) -> bool {
+    pub(super) fn changed(&self, value: &Expression<'a>) -> bool {
         let at = unwrap_ts_wrappers(value).span().start;
         built(self, value)
             .is_some_and(|built| !self.ctx.object_changes.settled_at(built.declared, at))

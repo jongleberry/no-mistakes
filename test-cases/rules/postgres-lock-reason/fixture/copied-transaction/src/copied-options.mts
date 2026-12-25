@@ -4,9 +4,13 @@ import { opaqueHelper } from '@app/opaque'
 import {
   lockInClient,
   lockInOptions,
+  repeatedSpreadHelper,
+  spreadOverwriteHelper,
   touch,
   touchClient,
   touchMerged,
+  touchRestClientEscape,
+  touchRestCopy,
   type TouchOptions,
 } from './helpers.mts'
 
@@ -75,4 +79,24 @@ export async function returnedObjectEscape(options: TouchOptions = {}) {
   await using query = await beginTransaction()
   const next = { ...options, query }
   return next
+}
+
+export async function destructuredRestCopyRead(id: string) {
+  await using query = await beginTransaction()
+  return touchRestCopy(id, { query })
+}
+
+export async function destructuredRestClientEscape(id: string) {
+  await using query = await beginTransaction()
+  return touchRestClientEscape(id, { query, client: query.client })
+}
+
+export async function spreadOverwriteTwin(options: TouchOptions = {}) {
+  await using query = await beginTransaction()
+  await spreadOverwriteHelper(options, query)
+}
+
+export async function repeatedSpreadCheck(options: TouchOptions = {}) {
+  await using query = await beginTransaction()
+  await repeatedSpreadHelper(options, query)
 }

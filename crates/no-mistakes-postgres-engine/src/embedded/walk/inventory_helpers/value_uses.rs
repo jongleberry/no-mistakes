@@ -3,13 +3,21 @@
 //! Bindings are tracked lexically so a local name or parameter never hides or
 //! impersonates an import, a global constructor, or a collection.
 
+use super::value_uses_prescan::PreScan;
 use super::value_uses_scan::Scan;
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::{
-    AssignmentTarget, BindingPattern, FormalParameters, Program, SimpleAssignmentTarget, TSType,
-    TSTypeName, UpdateExpression,
-};
-use oxc_ast_visit::{walk, Visit};
+use oxc_ast::ast::{BindingPattern, FormalParameters, Program, TSType, TSTypeName};
+use oxc_ast_visit::Visit;
+
+pub(super) const ASSERT_MODULES: [&str; 5] = [
+    "assert",
+    "assert/strict",
+    "node:assert",
+    "node:assert/strict",
+    "http-assert",
+];
+pub(super) const COLLECTIONS: [&str; 4] = ["Map", "Set", "WeakMap", "WeakSet"];
+pub(super) const KEYED: [&str; 4] = ["get", "has", "set", "delete"];
 
 const TYPED_COLLECTIONS: [&str; 6] = [
     "Map",
@@ -27,29 +35,9 @@ pub(super) enum BindingKind {
     Shadowed,
 }
 
-#[derive(Default)]
-struct Reassigned(FxHashSet<String>);
-
-impl<'a> Visit<'a> for Reassigned {
-    fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
-        if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
-            self.0.insert(id.name.to_string());
-        }
-        walk::walk_assignment_target(self, target);
-    }
-
-    fn visit_update_expression(&mut self, expr: &UpdateExpression<'a>) {
-        if let SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = &expr.argument {
-            self.0.insert(id.name.to_string());
-        }
-        walk::walk_update_expression(self, expr);
-    }
-}
-
 pub(super) fn value_uses(program: &Program<'_>) -> (FxHashSet<(u32, u32)>, FxHashSet<String>) {
-    let mut reassigned = Reassigned::default();
-    reassigned.visit_program(program);
-    let mut scan = Scan::new(&reassigned.0);
+    let prescan = PreScan::run(program);
+    let mut scan = Scan::new(&prescan.reassigned, &prescan.shadowed_types);
     scan.visit_program(program);
     scan.finish()
 }
@@ -105,6 +93,48 @@ impl Scan<'_> {
         let TSTypeName::IdentifierReference(id) = &reference.type_name else {
             return false;
         };
-        TYPED_COLLECTIONS.contains(&id.name.as_str()) && self.lookup(id.name.as_str()).is_none()
+        TYPED_COLLECTIONS.contains(&id.name.as_str())
+            && self.lookup(id.name.as_str()).is_none()
+            && !self.shadowed_types.contains(id.name.as_str())
+    }
+
+    pub(super) fn record_call_value_uses(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
+        use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+        use oxc_ast::ast::Expression;
+        use oxc_span::GetSpan;
+        match unwrap_ts_wrappers(&call.callee) {
+            Expression::Identifier(id)
+                if self.lookup(id.name.as_str()) == Some(BindingKind::Assert) =>
+            {
+                for arg in &call.arguments {
+                    if let Some(expr) = arg.as_expression() {
+                        self.record_value_use((expr.span().start, expr.span().end));
+                    }
+                }
+            }
+            Expression::StaticMemberExpression(member) => {
+                if let Expression::Identifier(id) = unwrap_ts_wrappers(&member.object) {
+                    let prop = member.property.name.as_str();
+                    match self.lookup(id.name.as_str()) {
+                        Some(BindingKind::Assert) if prop == "ok" => {
+                            for arg in &call.arguments {
+                                if let Some(expr) = arg.as_expression() {
+                                    self.record_value_use((expr.span().start, expr.span().end));
+                                }
+                            }
+                        }
+                        Some(BindingKind::Collection) if KEYED.contains(&prop) => {
+                            if let Some(expr) =
+                                call.arguments.first().and_then(|a| a.as_expression())
+                            {
+                                self.record_value_use((expr.span().start, expr.span().end));
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            _ => {}
+        }
     }
 }

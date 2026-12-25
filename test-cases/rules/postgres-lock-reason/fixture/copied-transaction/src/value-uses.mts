@@ -2,7 +2,7 @@
 import assert from 'http-assert'
 import { beginTransaction, type TransactionQuery } from '@app/db'
 import { makeError, unknownHelper } from '@app/opaque'
-import { accountsByTransaction, fakeStore } from './state.mts'
+import { accountsByTransaction, fakeStore, mutatedStore } from './state.mts'
 
 class LeaseExpired extends Error {
   constructor(public readonly tx: TransactionQuery) {
@@ -92,4 +92,25 @@ export async function fakeStoreGetTwin() {
 export async function unknownHelperTwin() {
   await using query = await beginTransaction()
   await unknownHelper(query)
+}
+
+export async function mutatedStoreGetTwin() {
+  await using query = await beginTransaction()
+  mutatedStore.get(query)
+}
+
+export async function hoistedAssertTwin() {
+  await using query = await beginTransaction()
+  assert(query)
+  function assert(tx: TransactionQuery) {
+    return tx('SELECT id FROM items FOR UPDATE')
+  }
+}
+
+export async function varAssertTwin(flag: boolean) {
+  await using query = await beginTransaction()
+  if (flag) {
+    var assert = unknownHelper
+  }
+  assert(query)
 }

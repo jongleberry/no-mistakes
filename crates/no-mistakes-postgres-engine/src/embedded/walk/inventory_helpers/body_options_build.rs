@@ -10,6 +10,9 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     Expression, LogicalOperator, ObjectExpression, ObjectPropertyKind, SpreadElement,
 };
+use oxc_span::GetSpan;
+
+const MAX_SPREADS: usize = 16;
 
 /// Unwraps `expr ?? {}` and `expr || {}` (recursively) to `expr`.
 pub(in crate::embedded::walk) fn unwrap_empty_object_fallback<'a>(
@@ -76,15 +79,27 @@ pub(super) fn spread_object_entry<'a>(
 ) -> Option<Fields> {
     if let Some(known) = walker.spread_fields(&spread.argument) {
         if let Some(inner) = built(walker, &spread.argument) {
+            if (!inner.spreads.is_empty() || inner.unknown_spread)
+                && fields.iter().any(|(_, h)| h.any_executor().is_some())
+            {
+                return None;
+            }
             if inner.unknown_spread {
                 *unknown_spread = true;
             }
-            spreads.extend(
-                inner
-                    .spreads
+            for (b, ex) in &inner.spreads {
+                let passed = b.clone().passed_by(&spread.argument);
+                if spreads
                     .iter()
-                    .map(|(b, ex)| (b.clone().passed_by(&spread.argument), ex.clone())),
-            );
+                    .any(|(cur, cur_ex)| cur.origin == passed.origin && cur_ex == ex)
+                {
+                    continue;
+                }
+                if spreads.len() >= MAX_SPREADS {
+                    return None;
+                }
+                spreads.push((passed, ex.clone()));
+            }
         }
         return Some(known);
     }
@@ -92,7 +107,7 @@ pub(super) fn spread_object_entry<'a>(
         return Some(names.iter().map(|n| (n.clone(), Held::Unread)).collect());
     }
     if let Some(tracked) = resolve_tracked_expr(walker, &spread.argument) {
-        if fields.iter().any(|(_, h)| h.any_executor().is_some()) {
+        if fields.iter().any(|(_, h)| h.any_executor().is_some()) || spreads.len() >= MAX_SPREADS {
             return None;
         }
         spreads.push((tracked, Vec::new()));
@@ -118,4 +133,44 @@ pub(super) fn exclude_key(spreads: &mut [(TrackedBinding, Vec<String>)], key: &s
             excluded.push(key.to_owned());
         }
     }
+}
+
+pub(super) fn record_built_member_read<'a>(
+    walker: &mut BodyWalker<'a, '_>,
+    expr: &Expression<'a>,
+) -> bool {
+    let Some(member) = expr.get_member_expr() else {
+        return false;
+    };
+    let Some(prop) = member.static_property_name().and_then(|name| name.as_str()) else {
+        return false;
+    };
+    let Some(built) = built(walker, member.object()).cloned() else {
+        return false;
+    };
+    if walker.changed(member.object()) {
+        return false;
+    }
+    let span = expr.span();
+    if let Some((_, held)) = built.fields.iter().find(|(k, _)| k == prop) {
+        if let Some(binding) = held.any_executor() {
+            walker.mark_unresolved(binding.clone(), span);
+        }
+        return true;
+    }
+    for (spread, excluded) in &built.spreads {
+        if !excluded.iter().any(|k| k == prop) {
+            if let Some((origin, _)) = spread.origin.member(prop, spread.callable_only) {
+                walker.mark_unresolved(
+                    TrackedBinding {
+                        origin,
+                        callable_only: false,
+                        gap: spread.gap,
+                    },
+                    span,
+                );
+            }
+        }
+    }
+    true
 }

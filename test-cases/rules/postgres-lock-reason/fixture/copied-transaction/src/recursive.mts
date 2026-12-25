@@ -42,3 +42,20 @@ export async function claimIncompleteReason(
   // lock-reason: prevents: double claim
   await options.query(sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`)
 }
+
+export async function claimSiblingUnreasoned(
+  id: string,
+  options: { query?: TransactionQuery } = {},
+) {
+  if (!options.query) {
+    await using transaction = await beginTransaction()
+    await claimSiblingUnreasoned(id, { ...options, query: transaction })
+    await transaction.commit()
+    return
+  }
+  await Promise.all([
+    options.query(sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`),
+    options.query(sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`),
+    // lock-reason: prevents: double claim; writer: the other worker
+  ])
+}

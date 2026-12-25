@@ -159,6 +159,9 @@ impl<'a> BodyWalker<'a, '_> {
     /// `input.queryOptions.notify`, a read beside the executor when the property
     /// holds an options object. When it holds the executor itself, it is unread.
     pub(super) fn record_member_read(&mut self, expr: &Expression<'a>) -> bool {
+        if super::body_options_build::record_built_member_read(self, expr) {
+            return true;
+        }
         let Some(member) = expr.get_member_expr() else {
             return false;
         };

@@ -53,6 +53,7 @@ mod sql_scan;
 mod sql_summary;
 mod sql_text;
 mod value_uses;
+mod value_uses_prescan;
 mod value_uses_scan;
 
 pub use body_copy::ModuleObjects;

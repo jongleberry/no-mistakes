@@ -47,10 +47,19 @@ pub(super) fn judged_nowhere(
     let Some(orig) = embedded.inventory_helpers.queries.get(&helper.sql_span) else {
         return true;
     };
+    let mut all = std::collections::BTreeMap::new();
+    for (&span, call) in embedded.call_spans.iter().zip(&embedded.calls) {
+        all.insert(span, call.clone());
+    }
+    for (&span, call) in &embedded.inventory_helpers.queries {
+        all.entry(span).or_insert_with(|| call.clone());
+    }
+    all.insert(helper.sql_span, orig.clone());
+    let (call_spans, calls): (Vec<_>, Vec<_>) = all.into_iter().unzip();
     let tmp = EmbeddedSqlFileFacts {
         path: helper.sql_file.clone(),
-        calls: vec![orig.clone()],
-        call_spans: vec![helper.sql_span],
+        calls,
+        call_spans,
         ..Default::default()
     };
     let policy_sources = StatementPolicySources {
@@ -76,9 +85,10 @@ pub(super) fn judged_nowhere(
     let outcome = input.check_calls(
         &options.policy(),
         "",
-        std::slice::from_ref(orig),
-        &[helper.sql_span],
+        &tmp.calls,
+        &tmp.call_spans,
         &statements,
+        Some(helper.sql_span),
     );
     !outcome.findings.is_empty()
         || !outcome.reported.is_empty()

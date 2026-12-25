@@ -4,11 +4,13 @@ import {
   cursorRows,
   one,
   sql,
+  streamCursor,
   type TransactionQuery,
 } from '@app/db'
 import { otherPkgCursor } from '@app/other'
 
 declare function buildSql(ownerId: string): string
+declare function pageLimit(): number
 
 export async function staticCursor(ownerId: string) {
   await using query = await beginTransaction()
@@ -16,6 +18,16 @@ export async function staticCursor(ownerId: string) {
     sql`SELECT id FROM items WHERE owner_id = ${ownerId}`,
     { client: query.client },
   )
+}
+
+export async function undeclaredLibraryCursor(ownerId: string) {
+  await using query = await beginTransaction()
+  for await (const row of streamCursor(
+    sql`SELECT id FROM items WHERE owner_id = ${ownerId}`,
+    { client: query.client, batchSize: pageLimit() },
+  )) {
+    void row
+  }
 }
 
 export async function staticOne() {

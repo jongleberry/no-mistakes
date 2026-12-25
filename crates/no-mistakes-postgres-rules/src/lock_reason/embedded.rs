@@ -36,6 +36,7 @@ pub(super) struct CallList<'a> {
     pub(super) call_spans: &'a [(u32, u32)],
     pub(super) statements: &'a [SqlStatementFileFacts],
     pub(super) followed: Option<HandOffs<'a>>,
+    pub(super) only_span: Option<(u32, u32)>,
 }
 
 pub fn collect(
@@ -61,6 +62,7 @@ pub fn collect(
         call_spans: &embedded.call_spans,
         statements,
         followed,
+        only_span: None,
     };
     check_call_list(options, rel, list, ts_comments, out, record_gap);
 }
@@ -78,6 +80,7 @@ pub(super) fn check_call_list(
         call_spans,
         mut statements,
         followed,
+        only_span,
     } = list;
     let mut ctx = EmbeddedCtx {
         options,
@@ -105,6 +108,9 @@ pub(super) fn check_call_list(
     for (call, versions, unresolved, effect, span, positions) in prepared_calls {
         let prior_gaps = ctx.out.unanalyzable.len();
         let inherited = transactions.record(call, effect);
+        if only_span.is_some_and(|target| span != target) {
+            continue;
+        }
         if unresolved {
             let silent = followed.as_ref().map(|hand_offs| hand_offs.silent);
             if !silent.is_some_and(|spans| spans.contains(&call.execution_range)) {

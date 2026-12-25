@@ -39,50 +39,70 @@ fn postgres_lock_reason_copied_transaction_forms_and_twins() {
     let expected_rules = vec![
         (
             "src/library-sql.mts".to_owned(),
-            51,
+            63,
             "for-update".to_owned(),
         ),
         ("src/value-uses.mts".to_owned(), 62, "for-update".to_owned()),
+        (
+            "src/value-uses.mts".to_owned(),
+            106,
+            "for-update".to_owned(),
+        ),
     ];
     let expected_advisories = vec![
         (
             "src/copied-options.mts".to_owned(),
-            49,
+            53,
             "unanalyzable".to_owned(),
         ),
         (
             "src/copied-options.mts".to_owned(),
-            55,
+            59,
             "unanalyzable".to_owned(),
         ),
         (
             "src/copied-options.mts".to_owned(),
-            61,
+            65,
             "unanalyzable".to_owned(),
         ),
         (
             "src/copied-options.mts".to_owned(),
+            74,
+            "unanalyzable".to_owned(),
+        ),
+        (
+            "src/copied-options.mts".to_owned(),
+            81,
+            "unanalyzable".to_owned(),
+        ),
+        (
+            "src/copied-options.mts".to_owned(),
+            91,
+            "unanalyzable".to_owned(),
+        ),
+        (
+            "src/copied-options.mts".to_owned(),
+            96,
+            "unanalyzable".to_owned(),
+        ),
+        (
+            "src/copied-options.mts".to_owned(),
+            101,
+            "unanalyzable".to_owned(),
+        ),
+        (
+            "src/library-sql.mts".to_owned(),
             70,
             "unanalyzable".to_owned(),
         ),
         (
-            "src/copied-options.mts".to_owned(),
-            77,
+            "src/library-sql.mts".to_owned(),
+            75,
             "unanalyzable".to_owned(),
         ),
         (
             "src/library-sql.mts".to_owned(),
-            58,
-            "unanalyzable".to_owned(),
-        ),
-        (
-            "src/library-sql.mts".to_owned(),
-            63,
-            "unanalyzable".to_owned(),
-        ),
-        (
-            "src/library-sql.mts".to_owned(),
-            70,
+            82,
             "unanalyzable".to_owned(),
         ),
         (
@@ -93,6 +113,16 @@ fn postgres_lock_reason_copied_transaction_forms_and_twins() {
         (
             "src/recursive.mts".to_owned(),
             38,
+            "unanalyzable".to_owned(),
+        ),
+        (
+            "src/recursive.mts".to_owned(),
+            52,
+            "unanalyzable".to_owned(),
+        ),
+        (
+            "src/shadowed-map.mts".to_owned(),
+            11,
             "unanalyzable".to_owned(),
         ),
         (
@@ -118,6 +148,16 @@ fn postgres_lock_reason_copied_transaction_forms_and_twins() {
         (
             "src/value-uses.mts".to_owned(),
             94,
+            "unanalyzable".to_owned(),
+        ),
+        (
+            "src/value-uses.mts".to_owned(),
+            99,
+            "unanalyzable".to_owned(),
+        ),
+        (
+            "src/value-uses.mts".to_owned(),
+            115,
             "unanalyzable".to_owned(),
         ),
     ];
@@ -144,47 +184,57 @@ fn postgres_lock_reason_copied_transaction_forms_and_twins() {
     let expected_inv = vec![
         (
             "src/copied-options.mts".to_owned(),
-            49,
+            53,
             "for-update".to_owned(),
         ),
         (
             "src/copied-options.mts".to_owned(),
-            55,
+            59,
             "for-update".to_owned(),
         ),
         (
             "src/copied-options.mts".to_owned(),
-            61,
+            65,
             "unanalyzable".to_owned(),
         ),
         (
             "src/copied-options.mts".to_owned(),
-            70,
+            74,
             "unanalyzable".to_owned(),
         ),
         (
             "src/copied-options.mts".to_owned(),
-            77,
+            81,
             "unanalyzable".to_owned(),
         ),
+        ("src/helpers.mts".to_owned(), 69, "unanalyzable".to_owned()),
+        ("src/helpers.mts".to_owned(), 78, "unanalyzable".to_owned()),
+        ("src/helpers.mts".to_owned(), 78, "unanalyzable".to_owned()),
         (
             "src/library-sql.mts".to_owned(),
-            30,
+            42,
             "for-update".to_owned(),
         ),
         (
             "src/library-sql.mts".to_owned(),
-            51,
+            63,
             "for-update".to_owned(),
         ),
         (
             "src/library-sql.mts".to_owned(),
-            70,
+            82,
             "unanalyzable".to_owned(),
         ),
         ("src/recursive.mts".to_owned(), 10, "for-update".to_owned()),
         ("src/recursive.mts".to_owned(), 25, "for-update".to_owned()),
         ("src/recursive.mts".to_owned(), 38, "for-update".to_owned()),
+        ("src/recursive.mts".to_owned(), 52, "for-update".to_owned()),
+        ("src/recursive.mts".to_owned(), 52, "for-update".to_owned()),
+        (
+            "src/shadowed-map.mts".to_owned(),
+            6,
+            "unanalyzable".to_owned(),
+        ),
         ("src/value-uses.mts".to_owned(), 62, "for-update".to_owned()),
         (
             "src/value-uses.mts".to_owned(),
@@ -209,6 +259,21 @@ fn postgres_lock_reason_copied_transaction_forms_and_twins() {
         (
             "src/value-uses.mts".to_owned(),
             94,
+            "unanalyzable".to_owned(),
+        ),
+        (
+            "src/value-uses.mts".to_owned(),
+            99,
+            "unanalyzable".to_owned(),
+        ),
+        (
+            "src/value-uses.mts".to_owned(),
+            106,
+            "for-update".to_owned(),
+        ),
+        (
+            "src/value-uses.mts".to_owned(),
+            115,
             "unanalyzable".to_owned(),
         ),
     ];

@@ -7,3 +7,6 @@ export const fakeStore = {
     return tx
   },
 }
+
+export const mutatedStore = new Map<TransactionQuery, string>()
+mutatedStore.get = () => 'x'

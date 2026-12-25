@@ -127,7 +127,7 @@ fn an_imported_constant_in_a_template_hole_is_read_or_unresolved() {
     assert_marked(
         &root,
         ".no-mistakes.yml",
-        &["src/uses.mts", "src/twins.mts"],
+        &["src/uses.mts", "src/twins.mts", "src/export-uses.mts"],
     );
 }
 

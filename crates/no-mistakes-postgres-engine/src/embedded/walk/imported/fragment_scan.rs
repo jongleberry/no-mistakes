@@ -40,7 +40,7 @@ pub(super) fn scan_fragment_exports(visitor: &mut ScopeVisitor<'_>, program: &Pr
                     false,
                     &mut |shadowed| tag_shadowed(shadowed, visitor),
                     visitor.functions.imported_sql_tags(),
-                )
+                ) || imported_shape(visitor, init)
             }) || sql_statement_typed(declarator, &visitor.sql_statement_types);
             if !shaped {
                 continue;
@@ -65,6 +65,38 @@ pub(super) fn scan_fragment_exports(visitor: &mut ScopeVisitor<'_>, program: &Pr
             );
         }
     }
+}
+
+
+/// An alias or a call of an imported name may stand for a fragment another
+/// module wrote; the per-file scan cannot follow it, so the importer must not
+/// bind the export either.
+fn imported_shape(visitor: &ScopeVisitor<'_>, init: &oxc_ast::ast::Expression<'_>) -> bool {
+    use oxc_ast::ast::Expression;
+    let root = match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(init) {
+        Expression::Identifier(ident) => Some(ident.name.as_str()),
+        Expression::CallExpression(call) => match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&call.callee) {
+            Expression::Identifier(ident) => Some(ident.name.as_str()),
+            Expression::StaticMemberExpression(member) => {
+                match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&member.object) {
+                    Expression::Identifier(ident) => Some(ident.name.as_str()),
+                    _ => None,
+                }
+            }
+            _ => None,
+        },
+        Expression::StaticMemberExpression(member) => {
+            match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&member.object) {
+                Expression::Identifier(ident) => Some(ident.name.as_str()),
+                _ => None,
+            }
+        }
+        _ => None,
+    };
+    root.is_some_and(|name| {
+        !visitor.shadowed_locally(name)
+            && (visitor.imported_names.contains(name) || visitor.constant_namespaces.contains(name))
+    })
 }
 
 /// Whether the declarator's annotation names a `SQLStatement` type.

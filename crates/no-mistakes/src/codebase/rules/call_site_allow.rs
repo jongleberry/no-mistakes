@@ -1,25 +1,42 @@
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
-use no_mistakes_rules_quality::query_reached_per_item::Allowance;
 use crate::codebase::rules::{
     allow_audit::{AllowAudit, CheckedScope},
     path_filter::RulePathFilter,
     RuleFinding,
 };
 use crate::codebase::ts_source::SourceStore;
+use no_mistakes_rules_quality::query_reached_per_item::Allowance;
 use std::path::Path;
 
 pub(super) fn matches(allow: &Allowance, file: &str, site: &ResolvedCallSite, line: u32) -> bool {
+    matches_call(
+        allow,
+        file,
+        &site.source_callee,
+        site.caller.as_deref(),
+        line,
+    )
+}
+
+/// Same match for a call that no graph site names.
+pub(super) fn matches_call(
+    allow: &Allowance,
+    file: &str,
+    callee: &str,
+    function: Option<&str>,
+    line: u32,
+) -> bool {
     allow.file == file
         && allow
             .callee
             .as_ref()
-            .is_none_or(|callee| callee == &site.source_callee)
+            .is_none_or(|allowed| allowed == callee)
         && allow.line.is_none_or(|allowed| allowed == line)
         && allow
             .function
             .as_deref()
-            .is_none_or(|name| site.caller.as_deref() == Some(name))
+            .is_none_or(|name| function == Some(name))
 }
 
 pub(super) fn finish(

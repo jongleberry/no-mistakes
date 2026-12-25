@@ -100,53 +100,123 @@ fn held_client_rust_impl_nested_and_receiver_shapes() {
         sites,
         [
             Site {
-                line: 8,
+                line: 11,
                 callee: "acquire".into(),
                 kind: SiteKind::HeldPoolQuery,
             },
             Site {
-                line: 24,
+                line: 27,
                 callee: "acquire".into(),
                 kind: SiteKind::HeldPoolQuery,
             },
             Site {
-                line: 46,
+                line: 49,
                 callee: "service.pool".into(),
                 kind: SiteKind::UnresolvedPool,
             },
             Site {
-                line: 47,
+                line: 50,
                 callee: "service.pool".into(),
                 kind: SiteKind::UnresolvedPool,
             },
             Site {
-                line: 51,
+                line: 54,
                 callee: "service.pool()".into(),
                 kind: SiteKind::UnresolvedPool,
             },
             Site {
-                line: 52,
+                line: 55,
                 callee: "service.pool()".into(),
                 kind: SiteKind::UnresolvedPool,
             },
             Site {
-                line: 79,
+                line: 82,
                 callee: "open()".into(),
                 kind: SiteKind::UnresolvedPool,
             },
             Site {
-                line: 80,
+                line: 83,
                 callee: "open()".into(),
                 kind: SiteKind::UnresolvedPool,
             },
             Site {
-                line: 105,
+                line: 108,
                 callee: "Self::acquires".into(),
                 kind: SiteKind::HeldPoolQuery,
             },
             Site {
-                line: 106,
+                line: 109,
                 callee: "Worker::acquires".into(),
+                kind: SiteKind::HeldPoolQuery,
+            },
+            Site {
+                line: 118,
+                callee: "acquire".into(),
+                kind: SiteKind::HeldPoolQuery,
+            },
+            Site {
+                line: 134,
+                callee: "acquire".into(),
+                kind: SiteKind::HeldPoolQuery,
+            },
+            Site {
+                line: 154,
+                callee: "open()".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 155,
+                callee: "open()".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 163,
+                callee: "pool".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 164,
+                callee: "pool".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 200,
+                callee: "self.pool".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 201,
+                callee: "self.pool".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 205,
+                callee: "self.pool()".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 206,
+                callee: "self.pool()".into(),
+                kind: SiteKind::UnresolvedPool,
+            },
+            Site {
+                line: 227,
+                callee: "Worker::collision_positive".into(),
+                kind: SiteKind::HeldPoolQuery,
+            },
+            Site {
+                line: 261,
+                callee: "Self::acquires".into(),
+                kind: SiteKind::HeldPoolQuery,
+            },
+            Site {
+                line: 262,
+                callee: "LifetimeWorker::acquires".into(),
+                kind: SiteKind::HeldPoolQuery,
+            },
+            Site {
+                line: 308,
+                callee: "acquire".into(),
                 kind: SiteKind::HeldPoolQuery,
             },
         ]

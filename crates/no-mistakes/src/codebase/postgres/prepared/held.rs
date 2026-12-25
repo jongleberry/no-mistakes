@@ -101,18 +101,24 @@ fn statement(stmt: &Stmt) -> Option<(Option<String>, &Expr)> {
 
 pub(super) fn collect(file: &syn::File) -> Vec<Site> {
     let collected = functions::collect(file);
-    let mut prepared = (0..collected.modules.len())
-        .map(|_| None)
-        .collect::<Vec<_>>();
+    let mut prepared: Vec<(Origins, BTreeMap<String, helpers::LocalHelper>)> = Vec::new();
+    for module in &collected.modules {
+        let parent = if module.inherits_parent {
+            module.parent.map(|index| &prepared[index].0)
+        } else {
+            None
+        };
+        let origins = parent.map_or_else(
+            || Origins::new(module.items),
+            |parent| Origins::inherited(module.items, parent),
+        );
+        let helpers = helpers::local_helpers(module, &origins);
+        prepared.push((origins, helpers));
+    }
     let mut sites = Vec::new();
     for scoped in &collected.functions {
-        let entry = prepared[scoped.module].get_or_insert_with(|| {
-            let module = &collected.modules[scoped.module];
-            let origins = Origins::new(module.items);
-            let helpers = helpers::local_helpers(module, &origins);
-            (origins, helpers)
-        });
-        scan::scan(scoped.function, &entry.0, &entry.1, &mut sites);
+        let (origins, helpers) = &prepared[scoped.module];
+        scan::scan(scoped.function, origins, helpers, &mut sites);
     }
     sites
 }

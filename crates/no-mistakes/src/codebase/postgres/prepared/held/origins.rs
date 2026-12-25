@@ -57,29 +57,39 @@ impl Origins {
     }
 
     pub fn new(items: &[Item]) -> Self {
-        let mut index = Self {
-            permits: permits::Permits::new(items),
-            pools: super::imports::pool_names(items),
-            ..Self::default()
-        };
+        let mut index = Self::default();
+        index.add_items(items);
+        index
+    }
+
+    pub fn inherited(items: &[Item], parent: &Self) -> Self {
+        let mut index = parent.clone();
+        index.factories.clear();
+        index.add_items(items);
+        index
+    }
+
+    fn add_items(&mut self, items: &[Item]) {
+        self.permits.add(items);
+        self.pools.extend(super::imports::pool_names(items));
         for item in items {
             match item {
                 Item::Mod(module) => {
-                    index.opaque.insert(module.ident.to_string());
+                    self.opaque.insert(module.ident.to_string());
                 }
-                Item::Use(import) => imported_names(&import.tree, &mut index.unknown_values),
+                Item::Use(import) => imported_names(&import.tree, &mut self.unknown_values),
                 _ => {}
             }
         }
-        index.opaque.extend(index.unknown_values.iter().cloned());
+        self.opaque.extend(self.unknown_values.iter().cloned());
         // Resolve chains independent of declaration order. Cycles stop at a fixed point.
         loop {
             let mut changed = false;
             for item in items {
                 let Item::Type(alias) = item else { continue };
-                changed |= match index.pool_type(&alias.ty) {
-                    Origin::Pool => index.pools.insert(alias.ident.to_string()),
-                    Origin::Unknown => index.opaque.insert(alias.ident.to_string()),
+                changed |= match self.pool_type(&alias.ty) {
+                    Origin::Pool => self.pools.insert(alias.ident.to_string()),
+                    Origin::Unknown => self.opaque.insert(alias.ident.to_string()),
                     Origin::Other => false,
                 };
             }
@@ -90,15 +100,13 @@ impl Origins {
         for item in items {
             if let Item::Fn(f) = item {
                 if let ReturnType::Type(_, ty) = &f.sig.output {
-                    let outputs = index.outputs(ty.as_ref());
-                    index.factories.insert(f.sig.ident.to_string(), outputs);
-                    index
-                        .factories
+                    let outputs = self.outputs(ty.as_ref());
+                    self.factories.insert(f.sig.ident.to_string(), outputs);
+                    self.factories
                         .insert(format!("self::{}", f.sig.ident), outputs);
                 }
             }
         }
-        index
     }
 
     pub fn rebind(

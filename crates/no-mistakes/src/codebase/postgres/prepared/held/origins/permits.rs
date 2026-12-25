@@ -15,20 +15,18 @@ const SEMAPHORE: &str = "tokio::sync::Semaphore";
 const ARC: &str = "std::sync::Arc";
 
 impl Permits {
-    pub(super) fn new(items: &[Item]) -> Self {
-        let mut index = Self::default();
+    pub(super) fn add(&mut self, items: &[Item]) {
         for item in items {
             if let Item::Use(u) = item {
-                index.import(&u.tree, "");
+                self.import(&u.tree, "");
             }
         }
         for item in items {
             let Item::Struct(s) = item else { continue };
             for field in &s.fields {
                 if let Some(name) = &field.ident {
-                    if index.is_semaphore(&field.ty) {
-                        index
-                            .fields
+                    if self.is_semaphore(&field.ty) {
+                        self.fields
                             .entry(s.ident.to_string())
                             .or_default()
                             .insert(name.to_string());
@@ -43,7 +41,15 @@ impl Permits {
             let Type::Path(owner) = deref(&implementation.self_ty) else {
                 continue;
             };
-            let Some(owner) = owner.path.get_ident().map(ToString::to_string) else {
+            if owner.qself.is_some() {
+                continue;
+            }
+            let Some(owner) = owner
+                .path
+                .segments
+                .last()
+                .map(|segment| segment.ident.to_string())
+            else {
                 continue;
             };
             for child in &implementation.items {
@@ -53,16 +59,14 @@ impl Permits {
                 let ReturnType::Type(_, output) = &method.sig.output else {
                     continue;
                 };
-                if index.is_semaphore(output) {
-                    index
-                        .methods
+                if self.is_semaphore(output) {
+                    self.methods
                         .entry(owner.clone())
                         .or_default()
                         .insert(method.sig.ident.to_string());
                 }
             }
         }
-        index
     }
 
     fn import(&mut self, tree: &UseTree, prefix: &str) {
@@ -117,9 +121,17 @@ impl Permits {
 
     pub(super) fn declare(&mut self, name: &str, ty: &Type) {
         let Type::Path(p) = deref(ty) else { return };
-        if let Some(id) = p.path.get_ident() {
-            self.receivers.insert(name.into(), id.to_string());
+        if p.qself.is_some() || p.path.segments.len() != 1 {
+            return;
         }
+        if let Some(segment) = p.path.segments.last() {
+            self.receivers
+                .insert(name.into(), segment.ident.to_string());
+        }
+    }
+
+    pub(super) fn declare_owner(&mut self, name: &str, owner: &syn::Ident) {
+        self.receivers.insert(name.into(), owner.to_string());
     }
 
     pub(super) fn initializer(&self, expr: &Expr) -> bool {

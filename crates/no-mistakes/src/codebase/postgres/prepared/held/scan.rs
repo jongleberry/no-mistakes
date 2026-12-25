@@ -12,7 +12,7 @@ pub(super) fn scan(
     sites: &mut Vec<Site>,
 ) {
     let sig = function.sig();
-    let mut origins = origins.scoped(sig);
+    let mut origins = origins.scoped(sig, function.owner());
     let mut params = pools(sig, &origins.pools);
     let mut aliases = helpers.clone();
     let mut handles = BTreeMap::new();

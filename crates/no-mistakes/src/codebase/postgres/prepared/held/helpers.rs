@@ -73,11 +73,24 @@ pub(super) fn local_helpers(
             helper_summary(&f.sig, &f.block, origins),
         );
     }
-    for (owner, method) in &module.methods {
-        helpers.insert(
-            format!("{owner}::{}", method.sig.ident),
-            helper_summary(&method.sig, &method.block, origins),
-        );
+    let mut methods = BTreeMap::new();
+    for (owner, method, inherent) in &module.methods {
+        let key = format!("{owner}::{}", method.sig.ident);
+        let summary = helper_summary(&method.sig, &method.block, origins);
+        if *inherent {
+            methods.insert(key, (true, summary));
+        } else if let Some((existing_inherent, existing)) = methods.get_mut(&key) {
+            if !*existing_inherent {
+                *existing = LocalHelper::Unknown;
+            }
+        } else {
+            methods.insert(key, (false, summary));
+        }
     }
+    helpers.extend(
+        methods
+            .into_iter()
+            .map(|(name, (_, summary))| (name, summary)),
+    );
     helpers
 }

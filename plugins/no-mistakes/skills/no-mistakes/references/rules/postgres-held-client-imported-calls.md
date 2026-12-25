@@ -554,9 +554,11 @@ awaiting another acquisition, including wildcard bindings such as
 `let _ = pool.acquire().await?`. List external crate names under
 `externalModules`. The Rust projection inspects the top-level statement
 sequence of free functions, impl methods, and nested-module functions, plus
-same-file functions whose first statement awaits acquisition. Associated
-functions in the same impl are followed when called as `Self::helper` or
-`Type::helper`.
+same-file functions whose first statement awaits acquisition. A nested module
+that imports with `use super::*` can use the parent module's visible pool type
+imports, type aliases, and semaphore types. Associated functions in the same
+impl are followed when called as `Self::helper` or `Type::helper`, including
+in implementations with lifetime or type arguments.
 If an imported type such as `shared::Database` produces an `unanalyzable`
 acquisition, use an explicit SQLx pool type to establish pool identity.
 Reuse one pool binding for shared factories. Pass a mutable connection reference to setup helpers so ownership stays visible.

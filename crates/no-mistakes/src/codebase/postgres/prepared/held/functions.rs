@@ -1,4 +1,4 @@
-use syn::{Ident, ImplItem, ImplItemFn, Item, ItemFn, Type};
+use syn::{Ident, ImplItem, ImplItemFn, Item, ItemFn, Type, UseTree};
 
 #[derive(Clone, Copy)]
 pub(super) enum Function<'a> {
@@ -34,8 +34,10 @@ impl<'a> Function<'a> {
 
 pub(super) struct Module<'a> {
     pub items: &'a [Item],
+    pub parent: Option<usize>,
+    pub inherits_parent: bool,
     pub free: Vec<&'a ItemFn>,
-    pub methods: Vec<(&'a Ident, &'a ImplItemFn)>,
+    pub methods: Vec<(&'a Ident, &'a ImplItemFn, bool)>,
 }
 
 pub(super) struct ScopedFunction<'a> {
@@ -51,7 +53,7 @@ pub(super) struct Functions<'a> {
 pub(super) fn collect(file: &syn::File) -> Functions<'_> {
     let mut modules = Vec::new();
     let mut functions = Vec::new();
-    walk(&file.items, &mut modules, &mut functions);
+    walk(&file.items, &mut modules, &mut functions, None);
     Functions { modules, functions }
 }
 
@@ -59,17 +61,49 @@ fn owner_name(ty: &Type) -> Option<&Ident> {
     let Type::Path(path) = ty else {
         return None;
     };
-    path.path.get_ident()
+    if path.qself.is_some() {
+        return None;
+    }
+    path.path.segments.last().map(|segment| &segment.ident)
+}
+
+fn inherits_parent(items: &[Item]) -> bool {
+    items.iter().any(|item| {
+        let Item::Use(import) = item else {
+            return false;
+        };
+        super_glob(&import.tree)
+    })
+}
+
+fn super_glob(tree: &UseTree) -> bool {
+    let UseTree::Path(path) = tree else {
+        return false;
+    };
+    if path.ident != "super" {
+        return false;
+    }
+    match &*path.tree {
+        UseTree::Glob(_) => true,
+        UseTree::Group(group) => group
+            .items
+            .iter()
+            .any(|item| matches!(item, UseTree::Glob(_))),
+        _ => false,
+    }
 }
 
 fn walk<'a>(
     items: &'a [Item],
     modules: &mut Vec<Module<'a>>,
     functions: &mut Vec<ScopedFunction<'a>>,
+    parent: Option<usize>,
 ) {
     let module = modules.len();
     modules.push(Module {
         items,
+        parent,
+        inherits_parent: inherits_parent(items),
         free: Vec::new(),
         methods: Vec::new(),
     });
@@ -84,12 +118,13 @@ fn walk<'a>(
             }
             Item::Impl(implementation) => {
                 let impl_owner = owner_name(&implementation.self_ty);
+                let inherent = implementation.trait_.is_none();
                 for child in &implementation.items {
                     let ImplItem::Fn(method) = child else {
                         continue;
                     };
                     if let Some(owner) = impl_owner {
-                        modules[module].methods.push((owner, method));
+                        modules[module].methods.push((owner, method, inherent));
                     }
                     functions.push(ScopedFunction {
                         module,
@@ -102,7 +137,7 @@ fn walk<'a>(
             }
             Item::Mod(nested) => {
                 if let Some((_, items)) = &nested.content {
-                    walk(items, modules, functions);
+                    walk(items, modules, functions, Some(module));
                 }
             }
             _ => {}

@@ -373,7 +373,8 @@ A clone shares the original pool. For example, `(pool).clone().acquire().await?`
 can wait for a second connection while the first is still held.
 A different pool parameter alone gives no evidence of a shared pool.
 Impl methods and functions inside nested modules are checked with the imports and type aliases of their module.
-Same-impl associated functions called as `Self::helper` or `Type::helper` are followed like same-file free functions.
+A nested module that imports with `use super::*` can use the parent module's visible pool type imports, type aliases, and semaphore types.
+Same-impl associated functions called as `Self::helper` or `Type::helper` are followed like same-file free functions, including in implementations with lifetime or type arguments.
 The rule recognizes qualified and explicitly imported SQLx pool types, including renamed imports. An awaited return expression runs while the connection is still held.
 File-level type aliases and same-file factories with explicit SQLx pool return types also establish pool identity. A type annotation on the checked-out connection preserves the hold.
 A declared pool type survives reassignment. The replacement gets its own identity unless it aliases another pool. A new `let` binding shadows the declaration. A local named `open` can hide a bare call, but `self::open()` still uses the file-level return type.

@@ -288,10 +288,17 @@ a `const` queue that the definition file exports,
 define the queues in separate files, or set `relationships` on the rule to a
 list without `queue`, such as `[import]`.
 
-A module that a call gets together with a variable the handler uses also counts
-for that worker: after `startPolling(sms, context.redis)`, a handler that uses
-`context.redis` is linked to `sms`. Separate queue files do not change this. Put
-those workers in separate files, or leave `queue` out of `relationships`.
+A module that a call gets, or that the called function uses, also counts for a
+worker whose handler uses a member the call gets: after
+`startPolling(sms, context.redis)`, or `connectSms(context.redis)` where
+`connectSms` uses `sms`, a handler that uses `context.redis` is linked to `sms`.
+When `context` is not a `const` object literal, so is a handler that uses any
+member of it. This needs a handler that already shows a processors module of its
+own. Separate queue files do not change this. Put those workers in separate
+files, or leave `queue` out of `relationships`.
+
+A wrapped factory call that is passed to another call, as in
+`traced(createQueue("emails") as Queue)`, is still not read.
 
 The id of a job node changes in one case: two queues of one file both add and
 handle a job of the same name. Each queue then has its own job node. Its id

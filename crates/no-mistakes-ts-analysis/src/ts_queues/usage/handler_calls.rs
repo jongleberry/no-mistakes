@@ -14,7 +14,8 @@ impl Collector<'_> {
         let object = member.object().get_inner_expression();
         let owner = match object {
             Expression::Identifier(identifier) => Some((&**identifier, Vec::new())),
-            _ => root_binding(object),
+            // A call in the chain hides the path. The read below it says more.
+            _ => root_binding(object).filter(|(_, path)| !path.is_empty()),
         };
         if let Some((root, path)) = owner {
             self.read_members.entry(root.span.start).or_insert(path);
@@ -38,11 +39,11 @@ impl Collector<'_> {
                 argument => argument.as_expression(),
             };
             let binding = expression.and_then(|passed| match passed.get_inner_expression() {
-                Expression::Identifier(identifier) => Some((&**identifier, Vec::new())),
+                Expression::Identifier(identifier) => Some((&**identifier, Vec::new(), false)),
                 // A member is a part of its binding, as `registry.jobs` is.
-                member => root_binding(member),
+                member => root_binding(member).map(|(root, path)| (root, path, true)),
             });
-            let Some((binding, member)) = binding else {
+            let Some((binding, member, of_member)) = binding else {
                 continue;
             };
             if let Some(passed) = self.symbol(binding) {
@@ -52,6 +53,7 @@ impl Collector<'_> {
                         span,
                         method_of,
                         member,
+                        of_member,
                     };
                     self.add(passed, addition);
                 }

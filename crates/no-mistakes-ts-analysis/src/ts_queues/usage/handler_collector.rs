@@ -4,7 +4,7 @@ use crate::ts_queues::usage::root_binding::member_binding;
 use oxc_ast::ast::{
     AssignmentExpression, CallExpression, Class, Expression, ForInStatement, ForOfStatement,
     ForStatementLeft, Function, IdentifierReference, MemberExpression, NewExpression, Statement,
-    VariableDeclarator,
+    TaggedTemplateExpression, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Scoping, SymbolId};
@@ -107,8 +107,9 @@ impl<'a> Visit<'a> for Collector<'_> {
 
     fn visit_member_expression(&mut self, member: &MemberExpression<'a>) {
         // `registry.email` and `registry.email[name]` read `email` only. The
-        // outermost member of a chain is visited first and says the most.
-        if let Some((root, path)) = member_binding(member) {
+        // outermost member of a chain is visited first and says the most, unless
+        // a call hides its path, as in `registry.email.load().then`.
+        if let Some((root, path)) = member_binding(member).filter(|(_, path)| !path.is_empty()) {
             self.read_members.entry(root.span.start).or_insert(path);
         }
         walk::walk_member_expression(self, member);
@@ -166,6 +167,11 @@ impl<'a> Visit<'a> for Collector<'_> {
         self.called(&call.callee);
         self.call(&call.callee, &call.arguments);
         walk::walk_call_expression(self, call);
+    }
+
+    fn visit_tagged_template_expression(&mut self, tagged: &TaggedTemplateExpression<'a>) {
+        self.called(&tagged.tag);
+        walk::walk_tagged_template_expression(self, tagged);
     }
 
     fn visit_new_expression(&mut self, new_expression: &NewExpression<'a>) {

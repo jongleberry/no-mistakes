@@ -38,6 +38,8 @@ struct Addition {
     method_of: Option<SymbolId>,
     /// The member that the call gets instead of the whole binding.
     member: Vec<String>,
+    /// Whether the call gets a member at all, also one whose path is not read.
+    of_member: bool,
 }
 
 impl Addition {
@@ -46,6 +48,7 @@ impl Addition {
             span,
             method_of: None,
             member: Vec::new(),
+            of_member: false,
         }
     }
 
@@ -77,7 +80,9 @@ impl HandlerIndex {
     }
 
     /// The `targets` that the code in `handler` uses, itself or through the
-    /// functions and variables it refers to.
+    /// functions and variables it refers to. What a call was given as a member
+    /// only adds to them: when nothing is found without it, the handler does
+    /// not show what it uses, and the result is empty.
     pub(super) fn reached(
         &self,
         handler: Span,
@@ -85,7 +90,7 @@ impl HandlerIndex {
         scoping: &Scoping,
     ) -> FxHashSet<SymbolId> {
         let own = self.declared_code(handler, scoping);
-        let followed = self.follow(handler, targets, scoping, |addition| {
+        let counts = |addition: &Addition| {
             // A processor that gets a logger does not put itself into it.
             let by_target = addition
                 .method_of
@@ -94,8 +99,14 @@ impl HandlerIndex {
             let mut others = self.handlers.iter().filter(|(other, _)| *other != handler);
             let by_other = others.any(|(_, code)| holds(code, addition.span));
             !by_target && (!by_other || holds(&own, addition.span))
+        };
+        let without = self.follow(handler, targets, scoping, |addition| {
+            !addition.of_member && counts(addition)
         });
-        followed.targets
+        if without.targets.is_empty() {
+            return without.targets;
+        }
+        self.follow(handler, targets, scoping, counts).targets
     }
 
     /// The code that `handler` runs, as far as declarations show it.

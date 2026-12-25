@@ -188,3 +188,35 @@ new Worker("deeper-member", (job) => nest.jobs.email[job.name]());
 new Worker("deeper-passed", (job) => run(nest.jobs.email, job));
 new Worker("outer-member", (job) => run(nest.jobs, job));
 new Worker("same-deeper-member", (job) => nest.jobs.sms[job.name]());
+
+// A call on what a member's call returns reads that member only.
+const chained = { email: { ...email }, sms: {} };
+Object.assign(chained.sms, sms);
+new Worker("chained-catch", (job) => chained.email[job.name](job.data).catch(report));
+new Worker("chained-then", (job) => chained.email.load().then(run));
+new Worker("chained-deeper", (job) => chained.email.find(job).options.run());
+new Worker("chained-new", (job) => new chained.email.Job(job).run());
+new Worker("chained-whole", (job) => chained.pick(job).then(run));
+new Worker("tagged-method", (job) => chained.pick`${job.name}`);
+
+// What a call was given as a member adds to what a handler shows, and does not
+// stand in for it.
+sms.start(config.redis);
+new Worker("unnamed-member", (job) => runner.run(job, config.queue));
+const shared = { redis: createRedis(), queue: "emails" };
+sms.start(shared.redis);
+new Worker("unnamed-literal-member", (job) => runner.run(job, shared.redis));
+
+const settings = loadSettings();
+function connectSms(connection) {
+  sms.connect(connection);
+}
+connectSms(settings.redis);
+new Worker("member-to-helper", (job) => email[job.name](job, settings.smtp));
+
+function addSms(target) {
+  target.send = sms.send;
+}
+const pool = { jobs: { ...email } };
+addSms(pool.jobs);
+new Worker("member-filled-by-the-callee", (job) => pool.jobs[job.name]());

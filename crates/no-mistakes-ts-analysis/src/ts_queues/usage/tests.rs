@@ -321,6 +321,18 @@ fn a_worker_is_linked_to_the_processors_its_handler_uses() {
         ("outer-member", both),
         // The declaration of the whole object is always followed.
         ("same-deeper-member", both),
+        // A call on what a member's call returns reads that member only.
+        ("chained-catch", email),
+        ("chained-then", email),
+        ("chained-deeper", email),
+        ("chained-new", email),
+        ("chained-whole", both),
+        ("tagged-method", both),
+        // What a call was given as a member only adds.
+        ("unnamed-member", both),
+        ("unnamed-literal-member", both),
+        ("member-to-helper", both),
+        ("member-filled-by-the-callee", both),
     ];
     let expected: Vec<_> = expected.map(|(q, m)| (q, m.to_string())).to_vec();
     assert_eq!(linked, expected);

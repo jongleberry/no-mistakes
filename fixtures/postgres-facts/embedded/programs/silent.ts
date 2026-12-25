@@ -86,6 +86,9 @@ export function silentNewRegExp(tail: SQLStatement) {
 export function silentForOfValues(tail: SQLStatement) {
   for (const v of tail.values) log.print(v);
 }
+export function silentFuncExprCallback(tail: SQLStatement) {
+  log.print(tail.values.map(function (v) { return typeof v; }));
+}
 
 // Bodies that write SQL, or that may.
 export function writesAppend({ tail }: { tail: SQLStatement }) {
@@ -207,4 +210,7 @@ export function writesJsonReplacer(tail: SQLStatement) {
 }
 export function writesOptionalAppend(tail: SQLStatement) {
   tail?.append(" FOR UPDATE");
+}
+export function writesCallbackBlockReturn(tail: SQLStatement) {
+  other(() => { const x = tail; return x; });
 }

@@ -40,7 +40,7 @@ fn only_a_body_known_in_full_that_writes_no_sql_is_silent() {
         assert_eq!(keeps_builders(name), keeps, "{name}");
         checked += 1;
     }
-    assert_eq!(checked, 57);
+    assert_eq!(checked, 59);
 }
 
 /// The answer for a helper that could not be run says which kind it is.

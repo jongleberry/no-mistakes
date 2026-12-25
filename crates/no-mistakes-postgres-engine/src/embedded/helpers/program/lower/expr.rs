@@ -1,12 +1,9 @@
 use super::super::{Entry, Expr};
-use super::readonly::{self, CallbackBody};
-use super::{columns, compound, template, Scope};
+use super::{columns, compound, readonly, readonly_expr, template, Scope};
 use crate::embedded::unpublished_sql_text;
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    Argument, ArrowFunctionBody, CallExpression, Expression, StaticMemberExpression, UnaryOperator,
-};
+use oxc_ast::ast::{Argument, CallExpression, Expression, StaticMemberExpression, UnaryOperator};
 use oxc_span::GetSpan;
 
 pub(super) fn lower(scope: &mut Scope<'_, '_>, expr: &Expression<'_>) -> Expr {
@@ -20,7 +17,6 @@ pub(super) fn lower(scope: &mut Scope<'_, '_>, expr: &Expression<'_>) -> Expr {
         Expression::NumericLiteral(n) => Expr::Number(n.value.to_bits()),
         Expression::BooleanLiteral(literal) => Expr::Bool(literal.value),
         Expression::NullLiteral(_) => Expr::Null,
-        Expression::RegExpLiteral(_) => Expr::ReadOnly(Vec::new()),
         // A constant of the module. It is a value that is not known, but no SQL.
         Expression::Identifier(ident)
             if !scope.is_declared(ident.name.as_str())
@@ -47,34 +43,9 @@ pub(super) fn lower(scope: &mut Scope<'_, '_>, expr: &Expression<'_>) -> Expr {
         Expression::UnaryExpression(unary) if unary.operator == UnaryOperator::LogicalNot => {
             Expr::Not(Box::new(lower(scope, &unary.argument)))
         }
-        Expression::UnaryExpression(unary) if readonly::is_pure_unary(unary.operator) => {
-            Expr::ReadOnly(vec![lower(scope, &unary.argument)])
-        }
-        Expression::AwaitExpression(await_expr) => {
-            Expr::Await(Box::new(lower(scope, &await_expr.argument)))
-        }
-        Expression::NewExpression(new_expr) if !readonly::has_spread(&new_expr.arguments) => {
-            Expr::Method(
-                Box::new(lower(scope, &new_expr.callee)),
-                arguments(scope, &new_expr.arguments),
-            )
-        }
-        Expression::ArrowFunctionExpression(arrow) if !arrow.r#async => match &arrow.body {
-            ArrowFunctionBody::FunctionBody(body) => {
-                readonly::callback(scope, &arrow.params, CallbackBody::Block(body))
-            }
-            other => other.as_expression().map_or(Expr::Opaque, |expr| {
-                readonly::callback(scope, &arrow.params, CallbackBody::Expr(expr))
-            }),
-        },
-        Expression::FunctionExpression(func) if !func.r#async && !func.generator => {
-            func.body.as_ref().map_or(Expr::Opaque, |body| {
-                readonly::callback(scope, &func.params, CallbackBody::Block(body))
-            })
-        }
         Expression::BinaryExpression(binary) => compound::binary_expression(scope, binary),
         Expression::CallExpression(call) => call_expression(scope, call),
-        _ => Expr::Opaque,
+        _ => readonly_expr::lower(scope, node),
     }
 }
 
@@ -141,7 +112,7 @@ pub(super) fn call_expression(scope: &mut Scope<'_, '_>, call: &CallExpression<'
     }
 }
 
-fn arguments(scope: &mut Scope<'_, '_>, args: &[Argument<'_>]) -> Vec<Expr> {
+pub(super) fn arguments(scope: &mut Scope<'_, '_>, args: &[Argument<'_>]) -> Vec<Expr> {
     let args = args.iter().filter_map(Argument::as_expression);
     args.map(|argument| lower(scope, argument)).collect()
 }

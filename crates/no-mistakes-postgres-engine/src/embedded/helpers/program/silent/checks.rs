@@ -34,89 +34,29 @@ impl<'a> Reader<'a> {
         ok
     }
 
-    pub(super) fn callback_harmless(&mut self, params: &'a [String], body: &'a [Stmt]) -> bool {
+    pub(super) fn return_ok(&mut self, value: &'a Expr) -> bool {
+        if self.plain_returns {
+            self.plain(value)
+        } else {
+            self.harmless(value)
+        }
+    }
+
+    pub(super) fn callback_check(
+        &mut self,
+        params: &'a [String],
+        body: &'a [Stmt],
+        plain_returns: bool,
+    ) -> bool {
         let plain_mark = self.plain_locals.len();
         let bound_mark = self.extra_bound.len();
+        let prev = std::mem::replace(&mut self.plain_returns, plain_returns);
         for param in params {
             self.plain_locals.push(param.as_str());
             self.extra_bound.push(param.as_str());
         }
         let ok = body.iter().all(|stmt| self.stmt(stmt));
-        self.plain_locals.truncate(plain_mark);
-        self.extra_bound.truncate(bound_mark);
-        ok
-    }
-
-    pub(super) fn callback_returns_plain(
-        &mut self,
-        params: &'a [String],
-        body: &'a [Stmt],
-    ) -> bool {
-        let plain_mark = self.plain_locals.len();
-        let bound_mark = self.extra_bound.len();
-        for param in params {
-            self.plain_locals.push(param.as_str());
-            self.extra_bound.push(param.as_str());
-        }
-        let ok = self.block_returns_plain(body);
-        self.plain_locals.truncate(plain_mark);
-        self.extra_bound.truncate(bound_mark);
-        ok
-    }
-
-    fn block_returns_plain(&mut self, body: &'a [Stmt]) -> bool {
-        let plain_mark = self.plain_locals.len();
-        let bound_mark = self.extra_bound.len();
-        let mut ok = true;
-        for statement in body {
-            match statement {
-                Stmt::Let(name, init) => {
-                    if self.plain(init) {
-                        self.plain_locals.push(name.as_str());
-                    }
-                }
-                Stmt::Destructure(bindings) => {
-                    for (name, init) in bindings {
-                        if self.plain(init) {
-                            self.plain_locals.push(name.as_str());
-                        }
-                    }
-                }
-                Stmt::If(_, then, otherwise) => {
-                    ok &= self.block_returns_plain(then) && self.block_returns_plain(otherwise);
-                }
-                Stmt::ForOf(name, iterable, inner) => {
-                    let mark = self.plain_locals.len();
-                    if self.plain(iterable) {
-                        self.plain_locals.push(name.as_str());
-                    }
-                    ok &= self.block_returns_plain(inner);
-                    self.plain_locals.truncate(mark);
-                }
-                Stmt::Try(try_body, catch_param, catch_body, finally_body) => {
-                    ok &= self.block_returns_plain(try_body);
-                    let p_mark = self.plain_locals.len();
-                    let b_mark = self.extra_bound.len();
-                    if let Some(name) = catch_param {
-                        self.plain_locals.push(name.as_str());
-                        self.extra_bound.push(name.as_str());
-                    }
-                    ok &= self.block_returns_plain(catch_body);
-                    self.plain_locals.truncate(p_mark);
-                    self.extra_bound.truncate(b_mark);
-                    ok &= self.block_returns_plain(finally_body);
-                }
-                Stmt::Switch(_, arms, default) => {
-                    ok &= arms.iter().all(|arm| self.plain(&arm.value))
-                        && default.iter().all(|value| self.plain(value));
-                }
-                Stmt::Return(Some(value), _) => ok &= self.plain(value),
-                Stmt::Return(None, _) | Stmt::Expr(_) | Stmt::Throw | Stmt::Opaque => {}
-            }
-            if !ok {
-                break;
-            }
-        }
+        self.plain_returns = prev;
         self.plain_locals.truncate(plain_mark);
         self.extra_bound.truncate(bound_mark);
         ok

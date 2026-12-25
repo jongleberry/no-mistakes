@@ -5,6 +5,7 @@ mod compound;
 mod expr;
 mod params;
 mod readonly;
+mod readonly_expr;
 pub(super) mod selection;
 mod stmt;
 mod switch;

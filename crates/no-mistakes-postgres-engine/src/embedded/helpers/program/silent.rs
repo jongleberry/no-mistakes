@@ -40,6 +40,7 @@ pub(super) struct Reader<'a> {
     pub(super) helper: Option<&'a Program>,
     pub(super) plain_locals: Vec<&'a str>,
     pub(super) extra_bound: Vec<&'a str>,
+    pub(super) plain_returns: bool,
 }
 
 impl<'a> Reader<'a> {
@@ -48,6 +49,7 @@ impl<'a> Reader<'a> {
             helper,
             plain_locals: Vec::new(),
             extra_bound: Vec::new(),
+            plain_returns: false,
         }
     }
 
@@ -61,7 +63,7 @@ impl<'a> Reader<'a> {
             Stmt::If(test, then, otherwise) => {
                 self.harmless(test) && self.scoped_block(then) && self.scoped_block(otherwise)
             }
-            Stmt::Return(value, _) => value.iter().all(|value| self.harmless(value)),
+            Stmt::Return(value, _) => value.iter().all(|value| self.return_ok(value)),
             Stmt::ForOf(name, iterable, body) => {
                 if !self.harmless(iterable) {
                     return false;
@@ -76,8 +78,8 @@ impl<'a> Reader<'a> {
             }
             Stmt::Switch(selector, arms, default) => {
                 self.harmless(selector)
-                    && arms.iter().all(|arm| self.harmless(&arm.value))
-                    && default.iter().all(|value| self.harmless(value))
+                    && arms.iter().all(|arm| self.return_ok(&arm.value))
+                    && default.iter().all(|value| self.return_ok(value))
             }
             Stmt::Try(try_body, catch_param, catch_body, finally_body) => {
                 self.helper.is_some()
@@ -138,7 +140,7 @@ impl<'a> Reader<'a> {
                     && args.iter().all(|arg| self.plain(arg))
             }
             Expr::Callback(params, body) => {
-                self.helper.is_some() && self.callback_harmless(params, body)
+                self.helper.is_some() && self.callback_check(params, body, false)
             }
             Expr::Append(..) | Expr::Opaque => false,
         }
@@ -171,7 +173,7 @@ impl<'a> Reader<'a> {
             }),
             Expr::Array(items) => items.iter().all(|item| self.plain(item)),
             Expr::Await(inner) => self.plain(inner),
-            Expr::Callback(params, body) => self.callback_returns_plain(params, body),
+            Expr::Callback(params, body) => self.callback_check(params, body, true),
             Expr::Sql(..) | Expr::RawSql(..) => false,
             _ => true,
         }

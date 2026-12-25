@@ -89,6 +89,13 @@ fn a_query_rejects_a_path_that_never_existed() {
         error(root, &["dependents", "src/b.ts", "src/bb.ts"]),
         "error: not a file: src/bb.ts"
     );
+    for path in ["scripts/deplyo.sh", "src/icno.svg", "scr/App.vue"] {
+        assert_eq!(
+            error(root, &["dependents", path]),
+            format!("error: not a file: {path}"),
+            "{path}"
+        );
+    }
 }
 
 #[test]
@@ -118,8 +125,32 @@ fn a_query_accepts_package_names_that_look_like_files() {
     // Not declared, but imported.
     assert_eq!(dependents("charts/line.js")[0]["path"], "src/a.ts");
     assert_eq!(dependents("bullmq"), json!([]));
+    assert_eq!(dependents("github.com/nats-io/nats.go"), json!([]));
+    assert_eq!(dependents("gopkg.in/yaml.v3"), json!([]));
     let forward = report(root, &["dependencies", "charts/line.js", "--json"]);
     assert_eq!(forward["files"], json!([]));
+}
+
+#[test]
+fn removed_exports_with_importers_and_commonjs_root_exports_are_accepted() {
+    let fixture = repository();
+    let root = fixture.path();
+    let props = report(root, &["dependents", "src/b.ts#Props", "--json"]);
+    assert!(props["files"]
+        .as_array()
+        .is_some_and(|files| files.iter().any(|f| f["path"] == "src/removed_type.ts")));
+    let old = report(root, &["dependents", "src/b.ts#old", "--json"]);
+    assert!(old["files"]
+        .as_array()
+        .is_some_and(|files| files.iter().any(|f| f["path"] == "src/removed_helper.ts")));
+    for target in ["src/auth.cjs#reset", "src/client.cjs#create"] {
+        let out = report(root, &["dependents", target, "--json"]);
+        assert_eq!(out["files"], json!([]));
+    }
+    assert_eq!(
+        error(root, &["dependents", "src/extra.cjs#nope"]),
+        "error: src/extra.cjs exports no `nope`"
+    );
 }
 
 #[test]

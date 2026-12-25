@@ -2,26 +2,17 @@
 //! gives the same empty report as a file that nothing depends on.
 
 use super::{
-    graph, has_callable_relationship, parse_entrypoint, raw_package_name, relationship_filter,
-    EdgeKind, Entrypoint, NodeId, SharedTraversalContext, TraverseArgs,
+    graph, has_callable_relationship, parse_entrypoint, relationship_filter, EdgeKind, Entrypoint,
+    NodeId, SharedTraversalContext, TraverseArgs,
 };
 use crate::codebase::missing_paths::{not_a_file, unknown_paths};
 use crate::codebase::ts_resolver::normalize_path;
-use crate::codebase::ts_symbols::{ExportKind, FileSymbols};
-use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use anyhow::Result;
-use no_mistakes_invocation::RepoPath;
 use std::collections::HashSet;
-use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-/// An entrypoint argument also takes package names. Without one of these
-/// extensions, a name that is not on disk stays a package.
-const PATH_EXTENSIONS: &[&str] = &[
-    "cjs", "cs", "css", "cts", "dart", "ex", "exs", "go", "java", "js", "json", "jsx", "kt", "kts",
-    "md", "mjs", "mts", "php", "py", "rb", "rs", "scss", "sql", "swift", "tf", "ts", "tsx", "yaml",
-    "yml",
-];
+mod classify;
+use classify::{looks_like_path, may_export};
 
 /// A path argument that is not on disk.
 struct MissingArgument {
@@ -146,50 +137,13 @@ impl SharedTraversalContext {
         if self.graph_has_node(&NodeId::queue_job_in(interner, file, symbol))?
             || self.graph_has_named_queue_job(file, symbol)?
             || self.graph_has_node(&NodeId::symbol_in(interner, file, symbol))?
+            || self
+                .symbol_index_shared()?
+                .has_explicit_importers(file, symbol)
         {
             return Ok(());
         }
         let file = crate::codebase::ts_source::relative_slash_path(&self.root, file);
         anyhow::bail!("{file} exports no `{symbol}`")
     }
-}
-
-fn may_export(symbols: &FileSymbols, file: &Path, name: &str) -> bool {
-    let is_default = name == "default";
-    let exported = symbols.exports.iter().any(|export| match export.kind {
-        ExportKind::Default => is_default,
-        // `export *` forwards every name but `default`; `require()` forwards all.
-        _ if export.name == "*" => !is_default || export.is_require,
-        _ => export.name == name,
-    });
-    let extension = file.extension().and_then(OsStr::to_str);
-    let common_js = matches!(extension, Some("js" | "cjs" | "cts"));
-    exported || symbols.incomplete_cjs_exports || (is_default && common_js)
-}
-
-fn looks_like_path(raw: &Path, workspace: &IndexedWorkspaceMap) -> bool {
-    let text = RepoPath::slash_portable_cow(raw);
-    if text.starts_with('.') || raw.is_absolute() {
-        return true;
-    }
-    let Some(extension) = raw.extension().and_then(OsStr::to_str) else {
-        return false;
-    };
-    // `github.com/nats-io/nats.go` is a Go module.
-    let host = text
-        .split_once('/')
-        .is_some_and(|(first, _)| first.contains('.'));
-    PATH_EXTENSIONS.contains(&extension)
-        && !(extension == "go" && host)
-        && !raw_package_name(&text).is_some_and(|name| is_declared_package(&name, workspace))
-}
-
-fn is_declared_package(name: &str, workspace: &IndexedWorkspaceMap) -> bool {
-    workspace.root_dependency_names().contains(name)
-        || workspace.package_by_name(name).is_some()
-        || workspace.manifest_dirs.iter().any(|directory| {
-            workspace
-                .manifest_dependency_names(&directory.join("package.json"))
-                .is_some_and(|names| names.iter().any(|dependency| dependency == name))
-        })
 }

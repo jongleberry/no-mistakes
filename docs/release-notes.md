@@ -190,7 +190,9 @@ matching Node API calls reject:
 - Any command whose `--root` is not a directory.
 - `dependents`, `dependencies`, `related`, `flow` and `import-usages` for a file
   that is neither on disk nor known to Git.
-- `dependents`, `related` and `flow` for an export that the file does not have.
+- `dependents`, `dependencies --symbols`, `related` and `flow` for an export that
+  the file does not have (unless another file still imports it, or the file
+  uses `module.exports = name`).
 
 ```console
 $ no-mistakes dependents scr/b.ts
@@ -209,7 +211,8 @@ files from older commits must leave out those that no longer exist.
 They name it in `warnings`, and on stderr for `--format paths`. If your script
 fails on any warning, leave out files that an earlier commit deleted. For
 `impacted-checks` and `tests plan` you can also pass the `--base` that still has
-the file, or ignore warnings of type `unknown-changed-file`.
+the file (which also includes the diff from that revision in the plan), or
+ignore warnings of type `unknown-changed-file`.
 
 ### Node API functions reject options that they do not read
 

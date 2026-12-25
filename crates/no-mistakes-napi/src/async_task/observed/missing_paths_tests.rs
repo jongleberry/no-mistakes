@@ -35,6 +35,14 @@ fn queries_reject_only_files_that_never_existed() {
         let error = call(api, json!({ "root": root, "files": ["scr/b.ts"] })).unwrap_err();
         assert_eq!(error, "not a file: scr/b.ts");
     }
+    for path in ["scripts/deplyo.sh", "src/icno.svg", "scr/App.vue"] {
+        let error = call(
+            crate::dependents_json_impl,
+            json!({ "root": root, "files": [path] }),
+        )
+        .unwrap_err();
+        assert_eq!(error, format!("not a file: {path}"));
+    }
     let flow = |target| {
         call(
             crate::flow_json_impl,
@@ -61,6 +69,27 @@ fn queries_reject_an_export_that_the_file_does_not_have() {
     let options = json!({ "root": root, "target": "src/b.ts#nope" });
     let error = call(crate::flow_json_impl, options).unwrap_err();
     assert_eq!(error, expected);
+    for (target, expected_file) in [
+        ("src/b.ts#Props", "src/removed_type.ts"),
+        ("src/b.ts#old", "src/removed_helper.ts"),
+    ] {
+        let out = call(
+            crate::dependents_json_impl,
+            json!({ "root": root, "files": [target] }),
+        )
+        .unwrap();
+        assert!(out["files"]
+            .as_array()
+            .is_some_and(|files| files.iter().any(|f| f["path"] == expected_file)));
+    }
+    for target in ["src/auth.cjs#reset", "src/client.cjs#create"] {
+        let out = call(
+            crate::dependents_json_impl,
+            json!({ "root": root, "files": [target] }),
+        )
+        .unwrap();
+        assert_eq!(out["files"], json!([]));
+    }
 }
 
 #[test]

@@ -59,24 +59,28 @@ an error or a warning instead:
 | --- | --- |
 | `--root` that is not a directory, for any command | `invalid --root: …`, exit 2 |
 | A file for `dependents`, `dependencies`, `related`, `flow` or `import-usages` | `not a file: scr/b.ts`, exit 2 |
-| `FILE#NAME` for `dependents`, `related` or `flow`, when `FILE` does not export `NAME` | ``src/b.ts exports no `nope` ``, exit 2 |
+| `FILE#NAME` for `dependents`, `dependencies --symbols`, `related` or `flow`, when `FILE` does not export `NAME` | ``src/b.ts exports no `nope` ``, exit 2 |
 | A changed file for `ci impact`, `impacted-checks` or `tests plan` | a warning that names the file, exit 0 |
 
 - A deleted file is valid while the Git index or `HEAD` has it. `tests plan` and
-  `impacted-checks` also look in `--base`. Outside a Git repository, a deleted
-  file counts as missing.
+  `impacted-checks` also look in `--base` (which also includes the diff from that
+  revision in the plan). Outside a Git repository, a deleted file counts as missing.
 - The warning means that the file was deleted earlier or that its path is
   misspelled. Correct the path. If an earlier commit deleted the file, ignore the
-  warning, or pass the `--base` that still has it. `ci impact` has no `--base`.
+  warning, or pass the `--base` that still has it (which also includes the diff
+  from that revision in the plan). `ci impact` has no `--base`.
 - `dependents`, `dependencies` and `related` also take package names. A missing
-  name is a path if it starts with `.` or `/`, or ends in a source extension
-  such as `.ts` or `.js`. A declared or imported package such as `chart.js` or
-  `lodash/fp.js` stays valid. A missing name without an extension, such as
-  `scr/utils`, counts as a package and gives an empty result.
+  name is a path if it starts with `.` or `/`, contains `/` and an extension
+  (except domain-prefixed Go module paths such as `github.com/nats-io/nats.go`),
+  or ends in a recognized extension such as `.ts`, `.js`, `.sh`, `.svg` or `.vue`.
+  A declared or imported package such as `chart.js` or `lodash/fp.js` stays valid.
+  A missing name without an extension, such as `scr/utils`, counts as a package
+  and gives an empty result.
 - An unknown export is accepted when the file's exports cannot be listed in
-  full: it has `export *`, builds its CommonJS exports at run time, or does not
-  parse. With `--relationship call`, `NAME` can be a function that is not
-  exported, so it is not checked.
+  full: it has `export *`, builds its CommonJS exports at run time, assigns
+  `module.exports = name`, does not parse, or another file still imports `NAME`.
+  With `--relationship call`, `NAME` can be a function that is not exported, so
+  it is not checked.
 - The Node API functions reject or warn in the same cases. Their root error
   starts with `invalid root: `.
 - `tests impact` and the queue, server, React, Swift and Playwright commands

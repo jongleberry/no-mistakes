@@ -14,7 +14,7 @@ const repository = join(__dirname, "../../../..");
 
 // The consumer check reads the text of the growth message, so feed it one that
 // the built CLI wrote, not a saved copy.
-test("the consumer check reads the built CLI's catalog growth message", { skip: !cli }, (t) => {
+test("the consumer check reads the built CLI's catalog growth message", { skip: !cli }, () => {
   const root = join(repository, "test-cases/rules/postgres-catalog-counts/moved");
   const checked = spawnSync(
     resolve(repository, cli),
@@ -37,15 +37,21 @@ test("the consumer check reads the built CLI's catalog growth message", { skip: 
   assert.match(finding.message, /; added objects: .+; queries\/middle\.sql rose from 3 to 4 \(/);
 
   const scratch = mkdtempSync(join(tmpdir(), "catalog-growth-"));
-  t.onTestFinished
-    ? t.onTestFinished(() => rmSync(scratch, { recursive: true, force: true }))
-    : t.after(() => rmSync(scratch, { recursive: true, force: true }));
-  const report = join(scratch, "report.json");
-  writeFileSync(report, checked.stdout);
-  const read = spawnSync(
-    process.execPath,
-    [join(repository, ".github/scripts/consumer-catalog.mts"), report, "both-pinned.json", "both.json"],
-    { cwd: root, encoding: "utf8" },
-  );
-  assert.equal(read.status, 0, read.stderr);
+  try {
+    const report = join(scratch, "report.json");
+    writeFileSync(report, checked.stdout);
+    const read = spawnSync(
+      process.execPath,
+      [
+        join(repository, ".github/scripts/consumer-catalog.mts"),
+        report,
+        "both-pinned.json",
+        "both.json",
+      ],
+      { cwd: root, encoding: "utf8" },
+    );
+    assert.equal(read.status, 0, read.stderr);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 });

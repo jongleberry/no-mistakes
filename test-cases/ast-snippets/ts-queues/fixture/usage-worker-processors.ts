@@ -165,3 +165,26 @@ new Worker("read-by-a-member", (job) => service.api.run(job));
 const app = createApp(email);
 Object.assign(app.handlers, sms);
 new Worker("not-a-literal", (job) => app.router.dispatch(job));
+
+// A member that is read as a value is only that member.
+const kept = { email: { ...email }, sms: {} };
+Object.assign(kept.sms, sms);
+new Worker("passed-member", (job) => run(kept.email, job));
+new Worker("guarded-member", (job) => {
+  if (!(job.name in kept.email)) throw new Error(job.name);
+  return kept.email[job.name](job);
+});
+new Worker("factory-member", createHandler(kept.email));
+new Worker("method-of-member", (job) => kept.email.send.call(null, job));
+new Worker("unknown-method", (job) => kept.run(job));
+
+sms.listen(context.redis);
+new Worker("shared-logger", (job) => email[job.name](job, context.logger));
+
+// The whole path is compared, not only its first name.
+const nest = { jobs: { email: { ...email }, sms: {} } };
+Object.assign(nest.jobs.sms, sms);
+new Worker("deeper-member", (job) => nest.jobs.email[job.name]());
+new Worker("deeper-passed", (job) => run(nest.jobs.email, job));
+new Worker("outer-member", (job) => run(nest.jobs, job));
+new Worker("same-deeper-member", (job) => nest.jobs.sms[job.name]());

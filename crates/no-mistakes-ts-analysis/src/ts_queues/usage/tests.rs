@@ -308,6 +308,19 @@ fn a_worker_is_linked_to_the_processors_its_handler_uses() {
         ("whole-binding", both),
         ("read-by-a-member", both),
         ("not-a-literal", both),
+        // A member that is read as a value is only that member.
+        ("passed-member", email),
+        ("guarded-member", email),
+        ("factory-member", email),
+        ("method-of-member", email),
+        ("unknown-method", both),
+        ("shared-logger", email),
+        // The whole path is compared.
+        ("deeper-member", email),
+        ("deeper-passed", email),
+        ("outer-member", both),
+        // The declaration of the whole object is always followed.
+        ("same-deeper-member", both),
     ];
     let expected: Vec<_> = expected.map(|(q, m)| (q, m.to_string())).to_vec();
     assert_eq!(linked, expected);

@@ -268,7 +268,11 @@ reports real dependencies that used to be missed: through the later queues of a
 file, through a queue created in `export default`, through
 `addBulk(ids.map(...))`, and through a second processors module in one worker
 file, also when a call adds that module to a member of a registry, as in
-`Object.assign(registry.jobs, sms)`.
+`Object.assign(registry.jobs, sms)`. It also reads a queue that is wrapped in
+`satisfies`, parentheses or `<T>`, which gave no queue edge before. For such a
+real dependency, remove it, or allow it with a reason: an `exceptions` entry of
+the rule, or `no-mistakes-disable-file forbidden-dependencies -- <reason>` in
+the file the finding starts from.
 
 It can also report a module that the producer never runs. An import that does
 not show which queue it is, such as a `let` or a wrapped queue, counts for every
@@ -277,6 +281,11 @@ such as an imported one, counts for every processors module of its file. Import
 a `const` queue that the definition file exports,
 define the queues in separate files, or set `relationships` on the rule to a
 list without `queue`, such as `[import]`.
+
+A module that a call gets together with a variable the handler uses also counts
+for that worker: after `startPolling(sms, context.redis)`, a handler that uses
+`context.redis` is linked to `sms`. Separate queue files do not change this. Put
+those workers in separate files, or leave `queue` out of `relationships`.
 
 The id of a job node changes in one case: two queues of one file both add and
 handle a job of the same name. Each queue then has its own job node. Its id

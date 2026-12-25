@@ -1,6 +1,6 @@
 use super::{Addition, HandlerIndex, Reference};
 use crate::fx::{FxHashMap, FxHashSet};
-use crate::ts_queues::usage::root_binding::root_binding;
+use crate::ts_queues::usage::root_binding::member_binding;
 use oxc_ast::ast::{
     AssignmentExpression, CallExpression, Class, Expression, ForInStatement, ForOfStatement,
     ForStatementLeft, Function, IdentifierReference, MemberExpression, NewExpression, Statement,
@@ -20,7 +20,7 @@ pub(super) struct Collector<'s> {
     /// What the names being visited are assigned.
     assigned: Option<Span>,
     /// The member that is read of the binding whose name starts here.
-    read_members: FxHashMap<u32, String>,
+    read_members: FxHashMap<u32, Vec<String>>,
     /// The `const` bindings that are declared as an object literal.
     literals: FxHashSet<SymbolId>,
 }
@@ -40,7 +40,7 @@ impl<'s> Collector<'s> {
         // What another value does with its members is not in sight.
         for reference in &mut self.index.references {
             if !self.literals.contains(&reference.symbol) {
-                reference.member = None;
+                reference.member.clear();
             }
         }
         self.index.references.sort_by_key(|reference| reference.at);
@@ -96,7 +96,7 @@ impl<'a> Visit<'a> for Collector<'_> {
             return;
         };
         let at = identifier.span.start;
-        let member = self.read_members.remove(&at);
+        let member = self.read_members.remove(&at).unwrap_or_default();
         let reference = Reference { at, symbol, member };
         self.index.references.push(reference);
         let written = flags.is_write() || flags.is_member_write_target();
@@ -106,10 +106,10 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_member_expression(&mut self, member: &MemberExpression<'a>) {
-        // `registry.email[name]` reads `email` only. `registry.run()` does not
-        // show what else of `registry` it reads.
-        if let Some((root, Some(name))) = root_binding(member.object()) {
-            self.read_members.insert(root.span.start, name);
+        // `registry.email` and `registry.email[name]` read `email` only. The
+        // outermost member of a chain is visited first and says the most.
+        if let Some((root, path)) = member_binding(member) {
+            self.read_members.entry(root.span.start).or_insert(path);
         }
         walk::walk_member_expression(self, member);
     }
@@ -163,6 +163,7 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.called(&call.callee);
         self.call(&call.callee, &call.arguments);
         walk::walk_call_expression(self, call);
     }
@@ -175,6 +176,7 @@ impl<'a> Visit<'a> for Collector<'_> {
             let handlers = handler.map(|handler| (handler, Vec::new()));
             self.index.handlers.extend(handlers);
         } else {
+            self.called(callee);
             self.call(callee, &new_expression.arguments);
         }
         walk::walk_new_expression(self, new_expression);

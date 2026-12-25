@@ -26,7 +26,8 @@ struct Reference {
     symbol: SymbolId,
     /// The only member that is read: `email` in `registry.email[name]`, when
     /// `registry` is a `const` object literal, whose members are all in sight.
-    member: Option<String>,
+    /// Empty when the whole binding may be read.
+    member: Vec<String>,
 }
 
 /// Code that can put something into a binding after its declaration: what it is
@@ -36,7 +37,7 @@ struct Addition {
     /// The binding whose method the call is, when `span` is a callee.
     method_of: Option<SymbolId>,
     /// The member that the call gets instead of the whole binding.
-    member: Option<String>,
+    member: Vec<String>,
 }
 
 impl Addition {
@@ -44,13 +45,15 @@ impl Addition {
         Self {
             span,
             method_of: None,
-            member: None,
+            member: Vec::new(),
         }
     }
 
+    /// Whether one path holds the other: `jobs` holds `jobs.sms`, and
+    /// `jobs.email` does not.
     fn is_read_by(&self, reference: &Reference) -> bool {
-        let members = self.member.as_ref().zip(reference.member.as_ref());
-        members.is_none_or(|(added, read)| added == read)
+        let mut names = self.member.iter().zip(&reference.member);
+        names.all(|(added, read)| added == read)
     }
 }
 
@@ -123,7 +126,7 @@ impl HandlerIndex {
                 }
                 let declared = scoping.symbol_span(symbol).start;
                 let here = (span.start..span.end).contains(&declared);
-                if !seen.insert((symbol, reference.member.as_deref(), here)) {
+                if !seen.insert((symbol, reference.member.as_slice(), here)) {
                     continue;
                 }
                 let additions = self.additions.get(&symbol).into_iter().flatten();

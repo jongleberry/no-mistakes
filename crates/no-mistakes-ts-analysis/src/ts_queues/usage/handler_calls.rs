@@ -4,6 +4,23 @@ use oxc_ast::ast::{Argument, Expression};
 use oxc_span::{GetSpan, Span};
 
 impl Collector<'_> {
+    /// A call reads the member whose method it runs: `email` in
+    /// `registry.email.send()`. `registry.run()` does not show what else of
+    /// `registry` it reads.
+    pub(super) fn called(&mut self, callee: &Expression) {
+        let Some(member) = callee.get_inner_expression().as_member_expression() else {
+            return;
+        };
+        let object = member.object().get_inner_expression();
+        let owner = match object {
+            Expression::Identifier(identifier) => Some((&**identifier, Vec::new())),
+            _ => root_binding(object),
+        };
+        if let Some((root, path)) = owner {
+            self.read_members.entry(root.span.start).or_insert(path);
+        }
+    }
+
     /// What a call is given can stay in the binding whose method it is, and in
     /// every binding it is passed, together with what the callee itself uses.
     pub(super) fn call(&mut self, callee: &Expression, arguments: &[Argument]) {
@@ -21,7 +38,7 @@ impl Collector<'_> {
                 argument => argument.as_expression(),
             };
             let binding = expression.and_then(|passed| match passed.get_inner_expression() {
-                Expression::Identifier(identifier) => Some((&**identifier, None)),
+                Expression::Identifier(identifier) => Some((&**identifier, Vec::new())),
                 // A member is a part of its binding, as `registry.jobs` is.
                 member => root_binding(member),
             });

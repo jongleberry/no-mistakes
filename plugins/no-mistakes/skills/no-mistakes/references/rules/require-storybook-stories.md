@@ -229,7 +229,8 @@ to follow the render chain.
 
 If the project has no direct story coverage seeds, an explicitly included
 component without an accepted colocated test is still definitely missing a
-story at low, just as at max. Otherwise an uncovered component may depend on
+story at low, just as at max, unless a story could not be read or a skipped
+folder holds a matching story: then it is unknown at both efforts. Otherwise an uncovered component may depend on
 transitive coverage. Components selected only by export kind also need boundary
 analysis to exclude dynamic or mocked modules; low leaves their coverage
 unanalyzable rather than guessing that the exemption applies.
@@ -264,7 +265,7 @@ Suppression directives and `unanalyzable: ignore` control diagnostic visibility,
 not these required-input failures. Fix the failing source or narrow the
 configured selection/catalog scope.
 
-Following recall over precision, inputs this rule can't prove are never treated as clean; they follow `options.unanalyzable`.
+Inputs this rule can't prove are never treated as clean; they follow `options.unanalyzable`.
 
 - Inputs this rule cannot prove (a parse-error file under `include`, and at low effort a child component covered only through a parent's render chain) follow `options.unanalyzable`:
   - `report` (default): fails as a finding. A parse error in selected React source is reported at line 1 as `Selected React source could not be analyzed ({first cause line}), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.` At low effort, a component covered only through a parent render is `Storybook coverage of `{export}` is unanalyzable at effort low: transitive rendering and dynamic/mock boundaries are not followed. Import and use the component directly in a configured story, enable allowColocatedTests and add a matching colocated test, or use effort max to infer coverage.`
@@ -290,6 +291,20 @@ Following recall over precision, inputs this rule can't prove are never treated 
   coverage. `unanalyzable: advise` and `ignore` likewise leave coverage unknown.
   Suppression audits retain real suppressed story
   diagnostics under `report` and `advise`.
+- A file that matches the story patterns in a skipped folder is not read, so
+  each selected component that nothing else covers follows
+  `options.unanalyzable`, at both efforts. The folder is skipped by a
+  `filesystem.skipDirectories` entry, or by a name that is always skipped:
+  `node_modules`, `dist`, `.git`, `.next`, `coverage`, `fixtures`, `target` or
+  `build`. The result is on the component, and its message names each such folder
+  and its entry:
+  `Storybook coverage of `{export}` is unknown because no story that was read covers it, and files that match the story patterns are in skipped folders: `web/gen` (`filesystem.skipDirectories` entry `gen`).`
+  This includes a component that has no story anywhere, because the rule does not
+  read the skipped file. To get a definite answer, remove or narrow the entry,
+  move the stories, or set `stories` to folders that are read. A skipped folder
+  without a matching file, or out of reach of the story patterns, changes nothing.
+  The rule reads paths from the Git-visible inventory, so an ignored story counts
+  as absent.
 - Error details include the first cause line when present, with the current
   source path relative to the repository; empty causes omit parentheses.
 

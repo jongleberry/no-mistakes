@@ -5,15 +5,32 @@ use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
 use crate::codebase::workflow_topology::model::{DiagnosticCode, WorkflowTopology, WorkflowTopologyDiagnostic};
 use std::path::PathBuf;
 
+fn malformed_message(diagnostic: &WorkflowTopologyDiagnostic) -> String {
+    format!(
+        "Cannot verify reusable workflow concurrency: {}. Repair the workflow YAML and run the check again.",
+        diagnostic.message
+    )
+}
+
+pub(super) fn advisory(diagnostic: &WorkflowTopologyDiagnostic) -> RuleFinding {
+    RuleFinding {
+        rule: RULE_ID.to_string(),
+        file: diagnostic.workflow_path.clone(),
+        line: 1,
+        message: malformed_message(diagnostic),
+        import: None,
+        target: Some("unanalyzable".to_string()),
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+    }
+}
+
 pub(super) fn report_malformed(
     diagnostic: &WorkflowTopologyDiagnostic,
     session: Option<&AnalysisSession>,
 ) -> anyhow::Result<()> {
     let file = PathBuf::from(&diagnostic.workflow_path);
-    let message = format!(
-        "Cannot verify reusable workflow concurrency: {}. Repair the workflow YAML and run the check again.",
-        diagnostic.message
-    );
+    let message = malformed_message(diagnostic);
     let Some(session) = session else {
         return Err(CheckInputFailure::source(file, message).into());
     };

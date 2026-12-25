@@ -55,7 +55,8 @@ fn deferred_local_declarations_and_mixed_callback_facts_keep_one_class_base() {
     let callback = facts
         .get_mut(&source)
         .unwrap()
-        .function_calls_mut()
+        .function_calls
+        .as_mut_vec()
         .iter_mut()
         .find(|call| call.invocation == InvocationKind::Callback && call.callee == "Plain")
         .unwrap();

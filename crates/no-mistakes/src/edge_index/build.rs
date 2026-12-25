@@ -1,5 +1,3 @@
-#[cfg(test)]
-use super::csr_slice;
 use super::{CanonicalEdge, EdgeIndex, IndexedEdge};
 #[cfg(debug_assertions)]
 use crate::fx::FxHashMap;
@@ -130,20 +128,6 @@ where
         index.reverse_ordinals = rv;
         index.sort_adjacency_by(|left, right| left.cmp(right));
         index
-    }
-
-    #[cfg(test)]
-    pub(crate) fn forward_ordinals_of(&self, node: &Node) -> Option<&[u32]> {
-        let &id = self.node_ids.get(node)?;
-        self.has_forward[id as usize]
-            .then(|| csr_slice(&self.forward_offsets, &self.forward_ordinals, id))
-    }
-
-    #[cfg(test)]
-    pub(crate) fn reverse_ordinals_of(&self, node: &Node) -> Option<&[u32]> {
-        let &id = self.node_ids.get(node)?;
-        self.has_reverse[id as usize]
-            .then(|| csr_slice(&self.reverse_offsets, &self.reverse_ordinals, id))
     }
 }
 

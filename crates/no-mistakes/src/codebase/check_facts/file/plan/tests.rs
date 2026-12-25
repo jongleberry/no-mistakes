@@ -235,6 +235,7 @@ fn check_file_facts_reuse_the_shared_ts_extract() {
         source: true,
         graph: TsFactPlan {
             call_sites: true,
+            function_calls: true,
             ..TsFactPlan::default()
         },
         ..CheckFactPlan::default()
@@ -294,7 +295,8 @@ fn playwright_test_files_request_shared_import_facts() {
     let ts_plan = ts_extract_plan(Path::new("/repo"), &plan, &file, Some(&playwright));
 
     assert!(ts_plan.imports);
-    assert!(ts_plan.function_calls);
+    assert!(!ts_plan.function_calls);
+    assert!(!ts_plan.symbol_references);
     assert!(!plan.collected_ts_plan().imports);
 }
 

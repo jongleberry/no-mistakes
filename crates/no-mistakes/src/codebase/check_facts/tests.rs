@@ -189,12 +189,12 @@ fn collect_check_facts_imports_include_reachability_metadata() {
         .iter()
         .any(|import| import.specifier == "./widget"));
     assert!(
-        file_facts
-            .ts
-            .function_calls()
-            .iter()
-            .any(|call| call.callee == "Widget"),
-        "shared import facts should include call metadata for graph reachability"
+        !file_facts.ts.has_function_calls(),
+        "import-only facts should omit raw function calls"
+    );
+    assert!(
+        file_facts.ts.call_demand.vitest_import_calls_collected,
+        "import-only facts should precompute vitest import call reachability"
     );
 }
 
@@ -381,13 +381,13 @@ fn collect_check_facts_parses_once_for_overlapping_fact_categories() {
         .graph_plan()
         .covers(crate::codebase::ts_source::facts::TsFactPlan {
             imports: true,
-            function_calls: true,
             symbols: true,
             source: true,
             queue_project: true,
             react: true,
             ..Default::default()
         }));
+    assert!(!facts.graph_plan().function_calls);
     let file_facts = facts.ts.get(&file).expect("file facts are collected");
     let prepared_rule_view = std::sync::Arc::clone(file_facts);
     let prepared_graph_view = facts.ts.get(&file).cloned().unwrap();

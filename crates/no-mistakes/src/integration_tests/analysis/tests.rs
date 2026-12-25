@@ -374,7 +374,7 @@ fn disabled_integration_collects_no_discovery_work() {
         assert!(facts.postgres().query_annotation.is_empty());
         assert!(facts.postgres().query_annotation_heads.is_none());
         assert!(facts.ts.imports.is_empty());
-        assert!(facts.ts.function_calls().is_empty());
+        assert!(!facts.ts.has_function_calls());
         assert!(facts.ts.call_sites.is_empty());
     })
     .unwrap();

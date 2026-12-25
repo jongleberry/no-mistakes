@@ -14,7 +14,9 @@ mod cache_types;
 mod call_demand;
 mod call_demand_injected;
 mod demand_vec;
-pub(crate) use call_demand::{ImportReachability, VitestImportReceiver};
+pub(crate) use call_demand::{
+    classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver, VitestReceiverRef,
+};
 pub(crate) use call_demand_injected::extract_function_calls_for_injected;
 pub use demand_vec::DemandVec;
 pub(crate) mod literal_sets;

@@ -1,5 +1,3 @@
-#[cfg(test)]
-use super::CanonicalEdge;
 use super::{csr_slice, EdgeIndex, EdgeNeighbors};
 use std::hash::Hash;
 
@@ -21,13 +19,6 @@ where
                 &edge.kind,
             )
         })
-    }
-
-    #[cfg(test)]
-    pub(crate) fn edges_vec(&self) -> Vec<CanonicalEdge<Node, Kind>> {
-        self.iter_edges()
-            .map(|(from, to, kind)| CanonicalEdge::new(from.clone(), to.clone(), kind.clone()))
-            .collect()
     }
 
     pub(crate) fn contains_forward(&self, node: &Node) -> bool {

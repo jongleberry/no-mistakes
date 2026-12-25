@@ -12,6 +12,12 @@ pub(crate) enum VitestImportReceiver {
     Unproven { imported_from: Option<String> },
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum VitestReceiverRef<'a> {
+    Direct,
+    Unproven { imported_from: Option<&'a str> },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct VitestImportCallFact {
     pub(crate) line: u32,
@@ -50,11 +56,6 @@ impl TsFileFacts {
         self.function_calls.is_present()
     }
 
-    #[cfg(test)]
-    pub(crate) fn function_calls_mut(&mut self) -> &mut Vec<FunctionCall> {
-        self.function_calls.as_mut_vec()
-    }
-
     pub(crate) fn raw_function_calls(&self) -> &[FunctionCall] {
         self.function_calls.raw_slice()
     }
@@ -81,7 +82,12 @@ fn collect_vitest_import_calls(facts: &TsFileFacts) -> Vec<VitestImportCallFact>
         .raw_slice()
         .iter()
         .filter_map(|call| {
-            let receiver = classify_vitest_receiver(call, facts)?;
+            let receiver = match classify_vitest_receiver_ref(call, facts)? {
+                VitestReceiverRef::Direct => VitestImportReceiver::Direct,
+                VitestReceiverRef::Unproven { imported_from } => VitestImportReceiver::Unproven {
+                    imported_from: imported_from.map(str::to_owned),
+                },
+            };
             Some(VitestImportCallFact {
                 line: call.line,
                 specifier: call.static_arg.clone(),
@@ -93,10 +99,10 @@ fn collect_vitest_import_calls(facts: &TsFileFacts) -> Vec<VitestImportCallFact>
         .collect()
 }
 
-fn classify_vitest_receiver(
+pub(crate) fn classify_vitest_receiver_ref<'a>(
     call: &FunctionCall,
-    facts: &TsFileFacts,
-) -> Option<VitestImportReceiver> {
+    facts: &'a TsFileFacts,
+) -> Option<VitestReceiverRef<'a>> {
     let (receiver, method) = call.callee.rsplit_once('.')?;
     if call.invocation != InvocationKind::Call
         || !matches!(method, "importActual" | "importMock")
@@ -125,16 +131,16 @@ fn classify_vitest_receiver(
                 }
                 _ => false,
             };
-            return direct.then_some(VitestImportReceiver::Direct);
+            return direct.then_some(VitestReceiverRef::Direct);
         }
-        return Some(VitestImportReceiver::Unproven {
-            imported_from: Some(binding.specifier.clone()),
+        return Some(VitestReceiverRef::Unproven {
+            imported_from: Some(binding.specifier.as_str()),
         });
     }
     if call.callee_binding_scope.is_none() && receiver == "vi" {
-        return Some(VitestImportReceiver::Direct);
+        return Some(VitestReceiverRef::Direct);
     }
-    Some(VitestImportReceiver::Unproven {
+    Some(VitestReceiverRef::Unproven {
         imported_from: None,
     })
 }

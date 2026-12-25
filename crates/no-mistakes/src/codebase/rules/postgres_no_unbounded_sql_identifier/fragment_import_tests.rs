@@ -55,6 +55,8 @@ pub(super) fn prepared_files(
     files: Vec<PathBuf>,
 ) -> (CheckFactMap, DepGraph, PathBuf) {
     let plan = TsFactPlan {
+        function_calls: true,
+        symbol_references: true,
         value_flow: true,
         ..TsFactPlan::imports()
     };

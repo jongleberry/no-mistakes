@@ -21,6 +21,8 @@ pub(super) fn prepared(names: &[&str]) -> (CheckFactMap, DepGraph, PathBuf) {
         "/../../test-cases/rules/postgres-no-unbounded-sql-identifier/fixture/issue-3073-catalogs/.no-mistakes.yml"
     ))).unwrap();
     let plan = TsFactPlan {
+        function_calls: true,
+        symbol_references: true,
         value_flow: true,
         source: true,
         ..TsFactPlan::imports()

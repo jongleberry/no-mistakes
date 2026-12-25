@@ -1,5 +1,5 @@
 use super::build::{intern_node, rebuild_csr};
-use super::{CanonicalEdge, EdgeIndex, IndexedEdge};
+use super::{csr_slice, CanonicalEdge, EdgeIndex, IndexedEdge};
 use crate::fx::FxHashMap;
 use std::cmp::Ordering;
 use std::collections::HashSet;
@@ -75,6 +75,24 @@ where
         index.reverse_offsets = ro;
         index.reverse_ordinals = rv;
         index
+    }
+
+    pub(crate) fn edges_vec(&self) -> Vec<CanonicalEdge<Node, Kind>> {
+        self.iter_edges()
+            .map(|(from, to, kind)| CanonicalEdge::new(from.clone(), to.clone(), kind.clone()))
+            .collect()
+    }
+
+    pub(crate) fn forward_ordinals_of(&self, node: &Node) -> Option<&[u32]> {
+        let &id = self.node_ids.get(node)?;
+        self.has_forward[id as usize]
+            .then(|| csr_slice(&self.forward_offsets, &self.forward_ordinals, id))
+    }
+
+    pub(crate) fn reverse_ordinals_of(&self, node: &Node) -> Option<&[u32]> {
+        let &id = self.node_ids.get(node)?;
+        self.has_reverse[id as usize]
+            .then(|| csr_slice(&self.reverse_offsets, &self.reverse_ordinals, id))
     }
 }
 

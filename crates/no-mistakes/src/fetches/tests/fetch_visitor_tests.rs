@@ -29,7 +29,10 @@ fn test_visitor_complex_variants() {
     let mut visitor = FetchVisitor::new(source, "test.ts", false, false);
     visitor.visit_program(&parsed.program);
     let methods: Vec<&str> = visitor.fetches.iter().map(|f| f.method.as_str()).collect();
-    assert_eq!(methods, vec!["unknown", "GET", "unknown", "unknown", "unknown"]);
+    assert_eq!(
+        methods,
+        vec!["unknown", "GET", "unknown", "unknown", "unknown"]
+    );
     for fetch in &visitor.fetches {
         assert!(fetch.dynamic);
         assert!(fetch.line > 0);

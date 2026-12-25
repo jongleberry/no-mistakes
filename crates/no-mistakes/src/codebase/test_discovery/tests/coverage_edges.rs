@@ -31,6 +31,7 @@ fn project(include: &str, exclude: &str) -> ConfigProject {
         },
         unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
+        jest: None,
         directory_fallback: None,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),

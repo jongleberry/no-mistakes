@@ -288,6 +288,7 @@ fn vitest_project_discovery_without_playwright_projects_keeps_matching_tests() {
         scope: None,
         include: vec!["src/utils.mts".to_string()],
         exclude: Vec::new(),
+        jest: None,
         directory_fallback: None,
         declared_deadlines: Default::default(),
         unproven_include: Vec::new(),

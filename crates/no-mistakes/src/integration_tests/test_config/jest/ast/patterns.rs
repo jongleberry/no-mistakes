@@ -73,14 +73,18 @@ pub(super) fn apply(
         has_dynamic: false,
     };
     collector.collect(value, key != "testRegex");
+    let line = line_number(source, value.span().start) as u32;
+    let unread = collector.has_dynamic.then_some((path, line));
     match key {
         "testMatch" => {
             options.test_match = Some(collector.values);
             options.test_match_has_dynamic = collector.has_dynamic;
+            options.set_unread("testMatch", unread);
         }
         "testRegex" => {
             options.test_regex = Some(collector.values);
             options.test_regex_has_dynamic = collector.has_dynamic;
+            options.set_unread("testRegex", unread);
         }
         _ => options.test_path_ignore_patterns = Some(collector.values),
     }

@@ -22,6 +22,7 @@ fn project(config: Option<&str>, include: &str) -> ConfigProject {
         scope: None,
         include: vec![include.to_string()],
         exclude: Vec::new(),
+        jest: None,
         directory_fallback: None,
         unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),

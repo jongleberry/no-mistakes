@@ -10,6 +10,7 @@ fn project(name: &str, concurrent: bool) -> ConfigProject {
         scope: None,
         include: vec!["**/*.test.mts".to_string()],
         exclude: Vec::new(),
+        jest: None,
         directory_fallback: None,
         unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),

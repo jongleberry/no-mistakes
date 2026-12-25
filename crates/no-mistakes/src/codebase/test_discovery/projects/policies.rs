@@ -122,6 +122,7 @@ fn configured_project(
         scope: None,
         include: prefix_globs(root, root, &policy.include),
         exclude: prefix_globs(root, root, &policy.exclude),
+        jest: None,
         directory_fallback: None,
         unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),

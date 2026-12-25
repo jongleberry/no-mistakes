@@ -79,6 +79,7 @@ pub(super) fn projects(input: ConfigProjectInput<'_>) -> anyhow::Result<Vec<Conf
             &directory,
             &test.exclude.map(|paths| paths.values()).unwrap_or_default(),
         ),
+        jest: None,
         directory_fallback: None,
         declared_deadlines: Default::default(),
         unproven_include: Vec::new(),

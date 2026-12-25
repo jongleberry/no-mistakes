@@ -10,6 +10,7 @@ fn scoped_project(config: &str, scope: Option<&str>) -> ConfigProject {
         scope: scope.map(str::to_string),
         include: Vec::new(),
         exclude: Vec::new(),
+        jest: None,
         directory_fallback: None,
         declared_deadlines: Default::default(),
         unproven_include: Vec::new(),

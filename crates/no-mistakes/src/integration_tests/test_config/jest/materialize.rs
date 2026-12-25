@@ -87,6 +87,8 @@ pub(super) fn materialize_project(
         &mut compiler,
     )?;
 
+    let jest = super::judged::judged(&ctx, &options, &effective_root_dir)?;
+
     let module_name_mapper = options
         .module_name_mapper
         .into_iter()
@@ -129,6 +131,7 @@ pub(super) fn materialize_project(
         scope: Some(scope),
         include,
         exclude,
+        jest: Some(Box::new(jest)),
         directory_fallback: None,
         declared_deadlines: options.deadlines,
         unproven_include: Vec::new(),
@@ -169,7 +172,7 @@ fn expand_setup_specifier(specifier: &str, root_dir: &Path) -> String {
     specifier.to_string()
 }
 
-fn resolve_roots(effective_root_dir: &Path, roots: Option<&[String]>) -> Vec<PathBuf> {
+pub(super) fn resolve_roots(effective_root_dir: &Path, roots: Option<&[String]>) -> Vec<PathBuf> {
     let Some(roots) = roots.filter(|roots| !roots.is_empty()) else {
         return vec![effective_root_dir.to_path_buf()];
     };

@@ -128,6 +128,15 @@ pub(super) fn build_test_match_include_globs(
     include
 }
 
+/// Whether [`build_test_match_include_globs`] reads this pattern without widening.
+pub(super) fn is_supported_positive(root_dir: &Path, raw: &str) -> bool {
+    match classify_positive_syntax(raw) {
+        GlobSyntax::PlainGlob => build_globset(&[raw.replace("<rootDir>", ".")]).is_ok(),
+        GlobSyntax::Extglob => compile_full_path_glob(root_dir, false, raw).is_some(),
+        GlobSyntax::Unsupported => false,
+    }
+}
+
 pub(super) fn classify_positive_syntax(raw: &str) -> GlobSyntax {
     if raw == "<rootDir>" {
         return GlobSyntax::PlainGlob;

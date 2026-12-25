@@ -75,6 +75,7 @@ fn project_for(
         scope: Some(slash.to_string()),
         include: prefix_globs(root, &package_root, includes),
         exclude: Vec::new(),
+        jest: None,
         directory_fallback: None,
         declared_deadlines: Default::default(),
         unproven_include: Vec::new(),

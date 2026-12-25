@@ -7,6 +7,28 @@ pub struct ModuleNameMapping {
     pub replacements: Vec<String>,
 }
 
+/// What rules read from one Jest project. The `include` of the project itself is wider
+/// when an option cannot be read, so that a test plan misses nothing.
+#[derive(Debug, Clone, Default)]
+pub struct JestMatchers {
+    pub include: Vec<String>,
+    pub exclude: Vec<String>,
+    /// Whether the config settles which tests run. If not, tests with a default name can
+    /// belong to it too.
+    pub names_tests: bool,
+    /// The folder that the matchers apply to, if it is known.
+    pub folder: Option<std::path::PathBuf>,
+    pub unread: Vec<UnreadJestOption>,
+}
+
+/// A Jest option that is written but that the parser cannot read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnreadJestOption {
+    pub key: &'static str,
+    pub path: std::path::PathBuf,
+    pub line: u32,
+}
+
 #[derive(Debug, Clone)]
 pub struct ConfigProject<W, S, D, P> {
     pub config: Option<String>,
@@ -42,6 +64,7 @@ pub struct ConfigProject<W, S, D, P> {
     pub declared_deadlines: D,
     /// Project-scoped Jest `moduleNameMapper` rules with `<rootDir>` expanded.
     pub module_name_mapper: Vec<ModuleNameMapping>,
+    pub jest: Option<Box<JestMatchers>>,
 }
 
 impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
@@ -56,6 +79,7 @@ impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
             include: Vec::new(),
             unproven_include: Vec::new(),
             exclude: Vec::new(),
+            jest: None,
             directory_fallback: None,
             matcher_warnings: Vec::new(),
             vitest_setup: Vec::new(),

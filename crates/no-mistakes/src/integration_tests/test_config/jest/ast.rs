@@ -16,6 +16,7 @@ mod setup;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
 mod patterns;
+mod root_dir;
 mod spreads;
 use display::extract_display_name;
 use spreads::Scope;
@@ -31,8 +32,11 @@ pub(super) fn parse_program_options(
     let Some(root_object) = shared::default_export_object(program, &bindings)
         .or_else(|| factory::returned_object(program, &bindings))
     else {
-        crate::integration_tests::runner_config::record_unresolved_jest_config(path, 1);
-        return Ok(JestRawOptions::default());
+        record_unresolved_jest_config(path, 1);
+        return Ok(JestRawOptions {
+            test_match_has_dynamic: true,
+            ..JestRawOptions::default()
+        });
     };
     let mut options = parse_object_options(root_object, &bindings, source, &scope)?;
     let names = assignments::exported_names(program, &bindings);
@@ -117,16 +121,13 @@ fn apply_property(
     match key {
         "displayName" => options.display_name = extract_display_name(value, bindings, source),
         "rootDir" => {
-            options.root_dir = match value {
-                Expression::Identifier(id) if id.name == "__dirname" => Some(".".into()),
-                _ => shared::optional_string(value, source).or_else(|| {
-                    record_unresolved_jest_config(
-                        path,
-                        line_number(source, value.span().start) as u32,
-                    );
-                    None
-                }),
-            };
+            options.root_dir = root_dir::evaluate(value, source);
+            let line = line_number(source, value.span().start) as u32;
+            let unread = options.root_dir.is_none().then_some((path, line));
+            options.set_unread("rootDir", unread);
+            if unread.is_some() {
+                record_unresolved_jest_config(path, line);
+            }
         }
         "roots" => {
             options.roots = extract_string_array(value, bindings, source, "roots")

@@ -1,5 +1,6 @@
 mod discovery;
 mod filter;
+mod jest_projects;
 mod prepared;
 mod project_setups;
 mod rule_targets;
@@ -23,6 +24,7 @@ pub(super) use project_setups::{
     explicit_project_setup_data, setup_contexts_for_test_precomputed, SelectedRunners,
 };
 
+pub(crate) use runner_catalog::jest_config_paths;
 pub(crate) use runner_demand::{needs_playwright_configs, needs_vitest_configs};
 
 pub use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::ConfigSetupData;
@@ -68,6 +70,11 @@ fn precompute_setup_data_from_config_files_inner(
                 // An unsupported config cannot grant mocks from raw-text properties.
                 continue;
             }
+        }
+        if let (discovery::Runner::Jest, Some((_, facts))) = (config_file.runner, runner_facts) {
+            let visible = visible_files.expect("prepared Jest configs require an inventory");
+            result.extend(jest_projects::setup_data(&config_file.path, visible, facts)?);
+            continue;
         }
         let source = match sources {
             Some(sources) => no_mistakes_rule_kernel::source_access::read_language_source(

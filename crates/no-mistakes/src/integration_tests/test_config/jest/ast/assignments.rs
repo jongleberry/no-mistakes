@@ -12,7 +12,7 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// The options that decide which tests run, and with which setup files.
 const KEYS: [&str; 10] = [
@@ -133,6 +133,7 @@ impl<'a> Visit<'a> for Others<'_> {
                 let line = line_number(self.source, assignment.span.start) as u32;
                 self.found.push(Unread {
                     key,
+                    path: self.path.to_path_buf(),
                     line,
                     setups: setup::unread(key, self.source, &assignment.right, self.path, line),
                 });
@@ -145,6 +146,7 @@ impl<'a> Visit<'a> for Others<'_> {
 struct Unread {
     /// `None` is a computed key, which can be any option.
     key: Option<&'static str>,
+    path: PathBuf,
     line: u32,
     setups: Vec<VitestSetupDependency>,
 }
@@ -154,12 +156,19 @@ impl Unread {
     /// does not show which object it changes.
     fn forget(&self, options: &mut JestRawOptions) {
         let may_set = |name| self.key.is_none_or(|key| key == name);
+        let at = Some((self.path.as_path(), self.line));
         if may_set("testMatch") {
             options.test_match.get_or_insert_with(Vec::new);
             options.test_match_has_dynamic = true;
+            options.set_unread("testMatch", at);
         }
         if may_set("testRegex") {
             options.test_regex_has_dynamic = true;
+            options.set_unread("testRegex", at);
+        }
+        if may_set("rootDir") {
+            options.root_dir = None;
+            options.set_unread("rootDir", at);
         }
         if may_set("testPathIgnorePatterns") {
             options.test_path_ignore_patterns = None;

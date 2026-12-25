@@ -93,6 +93,7 @@ fn collect_projects(
                 .flatten(),
             include: project_includes(root, &facts, configured_project, &project_path),
             exclude: prefix_globs(root, root, &configured_project.exclude),
+            jest: None,
             directory_fallback: None,
             declared_deadlines: Default::default(),
             unproven_include: Vec::new(),

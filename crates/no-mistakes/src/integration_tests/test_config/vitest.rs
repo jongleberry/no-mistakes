@@ -163,6 +163,7 @@ fn to_project(
         )),
         include: prefix_globs(root, &project_root, &include),
         exclude: prefix_globs(root, &project_root, &options.exclude.unwrap_or_default()),
+        jest: None,
         directory_fallback: None,
         declared_deadlines: options.deadlines,
         unproven_include: prefix_globs(root, &project_root, &unproven_include),

@@ -131,8 +131,8 @@ fn print_check(
     format: Format,
 ) -> ExitCode {
     let violations = reported.findings();
-    // Exit 2 also with findings: a file that was asked for is not judged.
-    let exit = match (reported.unread_targets.is_empty(), violations.is_empty()) {
+    // Exit 2 also with findings: another target is not judged.
+    let exit = match (reported.unjudged_files.is_empty(), violations.is_empty()) {
         (false, _) => 2,
         (true, false) => 1,
         (true, true) => 0,

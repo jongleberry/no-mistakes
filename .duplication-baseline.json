@@ -37,11 +37,6 @@
       "max": 22
     },
     {
-      "file": "crates/no-mistakes-postgres-engine/src/query_annotation/evaluate/run/captures.rs",
-      "symbol": "crates/no-mistakes-postgres-engine/src/query_annotation/evaluate/run/eager.rs#ec64e1d32d987496:ec64e1d32d987496",
-      "max": 29
-    },
-    {
       "file": "crates/no-mistakes-postgres-engine/src/query_annotation/heads/captured_prefix/returned.rs",
       "symbol": "crates/no-mistakes-postgres-engine/src/query_annotation/heads/tag_constants.rs#6d0b567fa1f24769:a7a91bec207cf1a1",
       "max": 20
@@ -115,11 +110,6 @@
       "file": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/reusable/validation/workflow/concurrency.rs",
       "symbol": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/reusable/validation/workflow/concurrency.rs#902a2d6a88baa1c8:97eea553cc131a66",
       "max": 22
-    },
-    {
-      "file": "crates/no-mistakes-ts-analysis/src/server_routes_extract/extract/helpers.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/server_route_client_boundary/ast/client/patterns.rs#9c084b6da83fdc42:9c084b6da83fdc42",
-      "max": 28
     },
     {
       "file": "crates/no-mistakes-ts-analysis/src/source_access.rs",

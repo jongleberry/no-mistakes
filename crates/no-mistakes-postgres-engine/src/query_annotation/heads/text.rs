@@ -59,14 +59,16 @@ pub fn head<'a>(
 
 fn classify(text: &str) -> (HeadProof, HeadProof) {
     // Share max's Unicode and multiple-leading-comment transaction semantics.
-    let transaction = no_mistakes_postgres_sql::annotation::transaction_command_prefix_end(text);
+    use no_mistakes_postgres_sql::annotation::{transaction_command_prefix, TransactionPrefix};
+    let transaction = transaction_command_prefix(text);
     let complete = if transaction.is_some() {
         HeadProof::Literal
     } else {
         HeadProof::Missing
     };
-    if transaction.is_some_and(|end| end < text.len()) {
-        return (complete, HeadProof::Literal);
+    match transaction {
+        Some(TransactionPrefix::Bounded) => return (complete, HeadProof::Literal),
+        Some(TransactionPrefix::OpenWord) | None => {}
     }
     let mut leading = text.trim_start();
     loop {

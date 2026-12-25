@@ -45,8 +45,8 @@ fn review_fixes_matrix_matches_under_default_and_nav_configs() {
         let callbacks = parse_incomplete_lines(&incomplete, "inline-callbacks.spec.mts");
         assert_eq!(
             callbacks,
-            vec![11, 20, 29, 38, 47, 65, 74, 81, 91, 121],
-            "{config_name}: expected listener/own-param/helper/newPage callbacks incomplete, route/map clean; got: {incomplete:?}"
+            vec![11, 20, 29, 38, 47, 65, 74, 81, 91, 121, 139, 149, 168, 186, 197, 208],
+            "{config_name}: expected listener/own-param/helper/newPage/page-object callbacks incomplete, route/map/reads clean; got: {incomplete:?}"
         );
         let helper_returns = parse_incomplete_lines(&incomplete, "helper-returns.spec.mts");
         assert_eq!(
@@ -87,12 +87,17 @@ fn review_fixes_matrix_matches_under_default_and_nav_configs() {
                 "{config_name}: unexpected findings: {findings:?}"
             );
         } else {
+            assert_eq!(
+                findings.len(),
+                1,
+                "{config_name}: expected one maxNavigationsPerTest finding, got: {findings:?}"
+            );
             assert!(
-                findings
-                    .iter()
-                    .all(|f| f.file.ends_with("helper-if-reason.spec.mts")
-                        && f.message.contains("maxNavigationsPerTest")),
-                "{config_name}: unexpected findings: {findings:?}"
+                findings[0].file.ends_with("helper-if-reason.spec.mts")
+                    && findings[0].line == 6
+                    && findings[0].message.contains("maxNavigationsPerTest"),
+                "{config_name}: unexpected finding: {:?}",
+                findings[0]
             );
         }
     }

@@ -1,12 +1,19 @@
 mod tracks;
-use super::patterns::{collect_binding_symbols, collect_param_symbols};
+use super::patterns::{
+    collect_assignment_symbols, collect_binding_symbols, collect_for_of_head_symbols,
+    collect_param_symbols,
+};
 use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionBody, AwaitExpression, CallExpression, Expression, ReturnStatement,
-    VariableDeclarator,
+    ArrowFunctionBody, AssignmentExpression, AwaitExpression, CallExpression, Expression,
+    ForOfStatement, ReturnStatement, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Semantic, SymbolId};
+
+const ROUTE_METHODS: &[&str] = &[
+    "continue", "fulfill", "abort", "fallback", "fetch", "request",
+];
 
 pub(super) fn uses_own_param(
     expr: &Expression<'_>,
@@ -62,6 +69,14 @@ fn is_console_call(call: &CallExpression<'_>) -> bool {
     )
 }
 
+fn is_safe_callback_method(name: &str) -> bool {
+    ROUTE_METHODS.contains(&name)
+        || crate::test_flow::LOCATORS.contains(&name)
+        || crate::test_flow::ACTIONS.contains(&name)
+        || crate::test_flow::containers::is_state_read(name)
+        || crate::test_flow::evaluate::handles::is_handle_producer(name)
+}
+
 struct CallbackParamFinder<'a, 'ast> {
     semantic: &'a Semantic<'ast>,
     tracked: FxHashSet<SymbolId>,
@@ -73,13 +88,14 @@ struct CallbackParamFinder<'a, 'ast> {
 }
 
 impl CallbackParamFinder<'_, '_> {
-    fn arg_tracks_handle(&self, arg: &Argument<'_>) -> bool {
-        match arg {
-            Argument::SpreadElement(spread) => self.expr_tracks_handle(&spread.argument),
-            _ => arg
-                .as_expression()
-                .is_some_and(|expr| self.expr_tracks_handle(expr)),
-        }
+    fn member_call_may_navigate(&self, call: &CallExpression<'_>, may_be_async: bool) -> bool {
+        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
+            return false;
+        };
+        let name = member.property.name.as_str();
+        self.expr_tracks_handle(&member.object)
+            && (matches!(name, "goto" | "reload")
+                || (may_be_async && !is_safe_callback_method(name)))
     }
 }
 
@@ -92,6 +108,22 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
             }
         }
         walk::walk_variable_declarator(self, decl);
+    }
+
+    fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'ast>) {
+        if self.expr_tracks_handle(&assign.right) {
+            self.tracked
+                .extend(collect_assignment_symbols(&assign.left, self.semantic));
+        }
+        walk::walk_assignment_expression(self, assign);
+    }
+
+    fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'ast>) {
+        if self.expr_tracks_handle(&stmt.right) {
+            self.tracked
+                .extend(collect_for_of_head_symbols(&stmt.left, self.semantic));
+        }
+        walk::walk_for_of_statement(self, stmt);
     }
 
     fn visit_await_expression(&mut self, expr: &AwaitExpression<'ast>) {
@@ -107,17 +139,12 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
-        if let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() {
-            if matches!(member.property.name.as_str(), "goto" | "reload")
-                && self.expr_tracks_handle(&member.object)
-            {
-                self.found = true;
-            }
-        }
         let may_be_async = self.await_depth > 0
             || (self.is_async && !is_console_call(call))
             || (self.call_awaited && self.return_depth > 0);
-        if may_be_async && call.arguments.iter().any(|arg| self.arg_tracks_handle(arg)) {
+        if self.member_call_may_navigate(call, may_be_async)
+            || (may_be_async && self.args_track_handle(&call.arguments))
+        {
             self.found = true;
         }
         walk::walk_call_expression(self, call);

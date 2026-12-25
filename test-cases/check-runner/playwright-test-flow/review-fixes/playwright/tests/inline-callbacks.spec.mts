@@ -127,3 +127,100 @@ test('callback passing parameter via container or expression', async ({ browser,
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+class AdminPage {
+  constructor(_page: Page) {}
+  async open() {}
+  url(): string { return ''; }
+}
+declare function withAdminPage(fn: (p: Page) => Promise<void>): Promise<void>;
+declare function withAdmin(fn: (admin: { openDashboard(): Promise<void>; getByRole(r: string): any; url(): string }) => Promise<void>): Promise<void>;
+
+test('callback navigating through declared page object', async ({ page }) => {
+  await withAdminPage(async (p) => {
+    const admin = new AdminPage(p);
+    await admin.open();
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('callback navigating through inline page object', async ({ page }) => {
+  await withAdminPage(async (p) => {
+    await new AdminPage(p).open();
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('callback reading url on page object stays clean', async ({ page }) => {
+  await withAdminPage(async (p) => {
+    const admin = new AdminPage(p);
+    console.log(admin.url());
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('callback calling method on page object parameter', async ({ page }) => {
+  await withAdmin(async (admin) => {
+    await admin.openDashboard();
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('callback reading state on page object parameter stays clean', async ({ page }) => {
+  await withAdmin(async (admin) => {
+    console.log(await admin.getByRole('heading').innerText());
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('callback navigating through assigned newPage', async ({ page }) => {
+  await withContext(async (ctx) => {
+    let q: Page;
+    q = await ctx.newPage();
+    await q.goto('/admin');
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('callback navigating through ctx.pages loop', async ({ page }) => {
+  await withContext(async (ctx) => {
+    for (const q of ctx.pages()) {
+      await q.goto('/admin');
+    }
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('callback navigating through backgroundPages', async ({ page }) => {
+  await withContext(async (ctx) => {
+    const p = ctx.backgroundPages()[0];
+    await p.goto('/admin');
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('callback reading url on backgroundPages stays clean', async ({ page }) => {
+  await withContext(async (ctx) => {
+    const p = ctx.backgroundPages()[0];
+    console.log(p.url());
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

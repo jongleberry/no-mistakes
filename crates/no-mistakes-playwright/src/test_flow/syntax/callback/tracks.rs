@@ -1,24 +1,22 @@
 use super::CallbackParamFinder;
-use oxc_ast::ast::{ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind};
-
-fn is_page_producer(method: &str) -> bool {
-    matches!(
-        method,
-        "newPage"
-            | "newContext"
-            | "waitForEvent"
-            | "pages"
-            | "contexts"
-            | "opener"
-            | "page"
-            | "context"
-            | "mainFrame"
-            | "frame"
-            | "frames"
-    )
-}
+use oxc_ast::ast::{
+    Argument, ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind,
+};
 
 impl CallbackParamFinder<'_, '_> {
+    pub(super) fn args_track_handle(&self, args: &[Argument<'_>]) -> bool {
+        args.iter().any(|arg| self.arg_tracks_handle(arg))
+    }
+
+    fn arg_tracks_handle(&self, arg: &Argument<'_>) -> bool {
+        match arg {
+            Argument::SpreadElement(spread) => self.expr_tracks_handle(&spread.argument),
+            _ => arg
+                .as_expression()
+                .is_some_and(|expr| self.expr_tracks_handle(expr)),
+        }
+    }
+
     pub(super) fn expr_tracks_handle(&self, expr: &Expression<'_>) -> bool {
         let mut current = expr.get_inner_expression();
         while let Expression::AwaitExpression(awaited) = current {
@@ -29,6 +27,7 @@ impl CallbackParamFinder<'_, '_> {
             Expression::StaticMemberExpression(member) => self.expr_tracks_handle(&member.object),
             Expression::ComputedMemberExpression(member) => self.expr_tracks_handle(&member.object),
             Expression::CallExpression(call) => self.call_tracks_handle(call),
+            Expression::NewExpression(new_expr) => self.args_track_handle(&new_expr.arguments),
             other => self.nested_tracks_handle(other),
         }
     }
@@ -44,7 +43,8 @@ impl CallbackParamFinder<'_, '_> {
         let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
             return false;
         };
-        is_page_producer(member.property.name.as_str()) && self.expr_tracks_handle(&member.object)
+        crate::test_flow::evaluate::handles::is_handle_producer(member.property.name.as_str())
+            && self.expr_tracks_handle(&member.object)
     }
 
     fn nested_tracks_handle(&self, expr: &Expression<'_>) -> bool {

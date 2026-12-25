@@ -19,6 +19,10 @@ const READS: &[&str] = &[
     "url",
 ];
 
+pub(in crate::test_flow) fn is_state_read(name: &str) -> bool {
+    READS.contains(&name)
+}
+
 pub(super) enum ReadRoot<'a, 'ast> {
     Name(&'a IdentifierReference<'ast>),
     /// A field of `this`, such as a page object's locator.

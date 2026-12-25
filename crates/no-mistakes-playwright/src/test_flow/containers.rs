@@ -8,6 +8,7 @@ use oxc_semantic::SymbolId;
 use std::sync::Arc;
 
 mod reads;
+pub(in crate::test_flow) use reads::is_state_read;
 use reads::{is_operation, read_root, ReadRoot};
 
 #[derive(Clone, Copy, Default)]

@@ -60,6 +60,30 @@ pub(super) fn collect_binding_symbols(
     collector.symbols
 }
 
+pub(super) fn collect_assignment_symbols(
+    target: &oxc_ast::ast::AssignmentTarget<'_>,
+    semantic: &Semantic<'_>,
+) -> Vec<SymbolId> {
+    let mut collector = SymbolCollector {
+        semantic,
+        symbols: Vec::new(),
+    };
+    collector.visit_assignment_target(target);
+    collector.symbols
+}
+
+pub(super) fn collect_for_of_head_symbols(
+    left: &ForStatementLeft<'_>,
+    semantic: &Semantic<'_>,
+) -> Vec<SymbolId> {
+    let mut collector = SymbolCollector {
+        semantic,
+        symbols: Vec::new(),
+    };
+    collector.visit_for_statement_left(left);
+    collector.symbols
+}
+
 pub(super) fn collect_for_of_defaults(
     syntax: &Syntax<'_, '_>,
     left: &ForStatementLeft<'_>,

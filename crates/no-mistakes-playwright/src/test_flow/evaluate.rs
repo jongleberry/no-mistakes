@@ -12,7 +12,7 @@ mod failures;
 pub use failures::finding;
 mod follow;
 mod frame;
-mod handles;
+pub(in crate::test_flow) mod handles;
 mod helpers;
 mod locator;
 mod nav_pass;

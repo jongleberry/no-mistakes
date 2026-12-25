@@ -231,7 +231,7 @@ holds the key itself, a condition that is a call such as `isCI()`, a computed
 key, a call such as `...getOptions()`, and an imported object spread inside
 `use`. What such a spread writes is not lost: an absolute URL in a spread
 that can supply the setting stays an origin of the app, so a spec that opens
-it keeps its match. Test plans and `playwright check` warn
+it no longer loses its match without a warning. Test plans and `playwright check` warn
 about an unknown setting only when it costs a match; see
 [`playwright check`](../cli/playwright-check.md).
 

@@ -1313,10 +1313,10 @@ findings are held back. See the
   configured attributes. Plans can now select more tests. `playwright check`
   covers more routes. It and the [`playwright-coverage`](rules/playwright-coverage.md)
   rule can report a selector as uncovered that only the wrong attribute matched.
-- A spread that supplies a project's whole `use` keeps the app origins it
-  spells out: a spec that opens such an absolute URL keeps its match instead of
-  losing it without a warning. The same holds for a direct `baseURL` written in
-  a project spread.
+- A spread that supplies a project's whole `use` now records the app origins
+  it spells out: a spec that opens such an absolute URL no longer loses its
+  match without a warning. The same holds for a direct `baseURL` written in a
+  project spread.
 - `tests plan` and [`playwright check`](cli/playwright-check.md#settings-that-cannot-be-read)
   now warn when a `baseURL` or `testIdAttribute` that cannot be read costs a
   match. The exit code does not change. The

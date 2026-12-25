@@ -32,7 +32,8 @@ read such as `process.env["CI"]` leave the setting unknown. So do a spread
 that calls a helper, a condition that is a call, a computed key, or a branch
 that holds the key itself. What such a spread
 writes is not lost: an absolute URL in a spread that can supply the setting
-stays an origin of the app, so a spec that opens it keeps its match.
+stays an origin of the app, so a spec that opens it no longer loses its
+match without a warning.
 [`playwright check`](../cli/playwright-check.md#settings-that-cannot-be-read)
 and test plans warn about an unknown setting only when it costs a match.
 

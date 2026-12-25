@@ -1,79 +1,39 @@
-use super::super::scanner::{
-    find_label_colon, find_matching_delimiter, read_static_string, static_string_arg, Scanner,
-};
-use super::SwiftManifestDiagnostic;
+use super::constants::is_static;
+use super::written::call_arguments;
+use std::ops::Range;
+use tree_sitter::{Node, Tree};
 
-pub(super) fn validate_binding_list(body: &str) -> Result<(), SwiftManifestDiagnostic> {
-    for binding in split_top_level_bindings(body) {
-        if let Some(start) = code_start(binding) {
-            validate_binding(&binding[start..])?;
-        }
-    }
-    Ok(())
+/// Whether the list at `range` holds only literal names, and dependencies and
+/// plugins whose name and package are literals.
+pub(super) fn has_static_bindings(tree: &Tree, source: &str, range: Range<usize>) -> bool {
+    let list = tree
+        .root_node()
+        .descendant_for_byte_range(range.start, range.end);
+    list.is_some_and(|list| {
+        let mut cursor = list.walk();
+        let mut items = list.named_children(&mut cursor);
+        list.kind() == "array_literal"
+            && !list.has_error()
+            && items.all(|item| item.is_extra() || is_static_binding(item, source))
+    })
 }
 
-/// Where the first code after whitespace and comments starts.
-fn code_start(text: &str) -> Option<usize> {
-    let mut scanner = Scanner::new(text);
-    std::iter::from_fn(|| scanner.next_code_index())
-        .find(|&index| !text[index..].starts_with(char::is_whitespace))
+fn is_static_binding(item: Node<'_>, source: &str) -> bool {
+    is_static(item, source) || is_static_call(item, source).unwrap_or(false)
 }
 
-pub(super) fn split_top_level_bindings(body: &str) -> Vec<&str> {
-    let mut bindings = Vec::new();
-    let mut start = 0;
-    let mut depth = 0usize;
-    let mut scanner = Scanner::new(body);
-    while let Some(index) = scanner.next_code_index() {
-        let ch = body[index..]
-            .chars()
-            .next()
-            .expect("scanner index is valid");
-        match ch {
-            '(' | '[' | '{' => depth += 1,
-            ')' | ']' | '}' => depth = depth.saturating_sub(1),
-            ',' if depth == 0 => {
-                bindings.push(&body[start..index]);
-                start = index + 1;
-            }
-            _ => {}
-        }
-    }
-    if !body[start..].trim().is_empty() {
-        bindings.push(&body[start..]);
-    }
-    bindings
-}
-
-pub(super) fn validate_binding(binding: &str) -> Result<(), SwiftManifestDiagnostic> {
-    if binding.starts_with('"') {
-        let Some((_, end)) = read_static_string(binding, 0) else {
-            return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
-        };
-        return (code_start(&binding[end..]).is_none())
-            .then_some(())
-            .ok_or(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
-    }
-    for call in [".target", ".product", ".byName", ".plugin"] {
-        if !binding.starts_with(call) {
-            continue;
-        }
-        let open = call.len();
-        let Some(close) = find_matching_delimiter(binding, open, '(', ')') else {
-            return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
-        };
-        let args = &binding[open + 1..close];
-        if code_start(&binding[close + 1..]).is_some() || static_string_arg(args, "name").is_none()
-        {
-            return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
-        }
-        let names_package = call == ".product" || find_label_colon(args, "package").is_some();
-        if names_package && static_string_arg(args, "package").is_none() {
-            return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
-        }
-        return Ok(());
-    }
-    Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration)
+fn is_static_call(call: Node<'_>, source: &str) -> Option<bool> {
+    let callee = call.named_child(0)?;
+    let kind = source[callee.byte_range()].strip_prefix('.')?;
+    let arguments = call_arguments(callee, call, source, |name| {
+        name == kind && ["target", "product", "byName", "plugin"].contains(&name)
+    })?;
+    let is_literal = |wanted| {
+        let mut arguments = arguments.iter();
+        let (_, value) = arguments.find(|(label, _)| *label == wanted)?;
+        Some(is_static(*value, source))
+    };
+    Some(is_literal("name")? && is_literal("package").unwrap_or(kind != "product"))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

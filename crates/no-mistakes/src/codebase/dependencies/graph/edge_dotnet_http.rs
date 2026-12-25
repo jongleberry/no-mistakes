@@ -2,6 +2,10 @@ impl GraphBuildPlan {
     pub(crate) fn needs_dotnet_facts(self) -> bool {
         self.dotnet || self.http || self.routes || self.native_calls
     }
+
+    pub(crate) fn needs_swift_facts(self) -> bool {
+        self.swift || self.http || self.routes || self.native_calls
+    }
 }
 
 fn prepare_native_graph_facts(
@@ -21,7 +25,7 @@ fn prepare_native_graph_facts(
         && !inputs
             .dotnet_facts
             .is_some_and(|f| !p.native_calls || f.invocations_collected);
-    let need_swift = (p.swift || p.http || p.routes || p.native_calls)
+    let need_swift = p.needs_swift_facts()
         && (!config.swift_packages.is_empty() || !config.swift_xcode.is_empty())
         && !inputs
             .swift_facts
@@ -79,8 +83,7 @@ fn prepare_swift_http_facts(
     sources: &SourceStore,
 ) -> Option<crate::codebase::swift::SwiftFactMap> {
     let config = inputs.config_options?;
-    let needed =
-        inputs.plan.swift || inputs.plan.http || inputs.plan.routes || inputs.plan.native_calls;
+    let needed = inputs.plan.needs_swift_facts();
     let satisfied = inputs
         .swift_facts
         .is_some_and(|facts| !inputs.plan.native_calls || facts.invocations_collected);

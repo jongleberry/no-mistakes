@@ -1,48 +1,54 @@
-use super::super::scanner::{is_identifier_char, read_static_string, Scanner};
+use super::constants::is_static;
+use super::written::argument_values;
+use tree_sitter::Node;
 
-const REQUIREMENT_KINDS: [&str; 5] = [
-    "branch",
-    "exact",
-    "revision",
-    "upToNextMajor",
-    "upToNextMinor",
+const REQUIREMENT_KINDS: [&str; 6] = [
+    ".branch",
+    ".exact",
+    ".revision",
+    ".upToNextMajor",
+    ".upToNextMinor",
+    "Version",
 ];
 
-/// Whether a `.package` argument without a label, such as `.exact("1.0.0")` or
-/// `"1.0.0"..<"2.0.0"`, holds only literals. An argument with a label is
-/// `true` here, because `validate_package_declaration` checks those by name.
-pub(super) fn is_static_requirement(argument: &str) -> bool {
-    let mut scanner = Scanner::new(argument);
-    let mut previous = None;
-    while let Some(index) = scanner.next_code_index() {
-        let rest = &argument[index..];
-        let ch = rest
-            .chars()
-            .next()
-            .expect("scanner indices are character boundaries");
-        if ch == '"' && read_static_string(argument, index).is_none() {
-            return false;
-        }
-        if ch.is_alphabetic() || ch == '_' {
-            let end = rest
-                .find(|ch| !is_identifier_char(ch))
-                .unwrap_or(rest.len());
-            let has_label = rest[end..].trim_start().starts_with(':');
-            if has_label && previous.is_none() {
-                return true;
+/// Whether these arguments of `.package(...)` give a source, and hold only
+/// literals. Labels that are not listed here, such as `traits:`, are not checked.
+pub(super) fn is_static_package(arguments: Node<'_>, source: &str) -> bool {
+    let values = argument_values(arguments, source);
+    let is_source = |label: &Option<&str>| matches!(label, Some("path" | "url"));
+    !arguments.has_error()
+        && values.iter().any(|(label, _)| is_source(label))
+        && values.iter().all(|(label, value)| match label {
+            None => is_static_requirement(*value, source),
+            Some("name" | "path" | "url" | "from" | "exact" | "branch" | "revision") => {
+                is_static(*value, source)
             }
-            let word = &rest[..end];
-            let is_kind = previous == Some('.') && REQUIREMENT_KINDS.contains(&word);
-            if !has_label && !is_kind && word != "Version" {
-                return false;
-            }
-            scanner.skip_to(index + end);
+            Some(_) => true,
+        })
+}
+
+/// `.exact("1.0.0")`, `"1.0.0"..<"2.0.0"` or `Version(1, 0, 0)`.
+fn is_static_requirement(value: Node<'_>, source: &str) -> bool {
+    let is_side = |field| {
+        let side = value.child_by_field_name(field);
+        side.is_some_and(|side| is_static_requirement(side, source))
+    };
+    match value.kind() {
+        "integer_literal" => true,
+        "range_expression" => is_side("start") && is_side("end"),
+        "call_expression" => {
+            let callee = value.named_child(0).map(|node| &source[node.byte_range()]);
+            let arguments = value
+                .named_child(1)
+                .and_then(|suffix| suffix.named_child(0));
+            callee.is_some_and(|callee| REQUIREMENT_KINDS.contains(&callee))
+                && arguments.is_some_and(|arguments| {
+                    let mut values = argument_values(arguments, source).into_iter();
+                    values.all(|(_, value)| is_static_requirement(value, source))
+                })
         }
-        if !ch.is_whitespace() {
-            previous = Some(ch);
-        }
+        _ => is_static(value, source),
     }
-    true
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

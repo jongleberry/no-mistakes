@@ -1,23 +1,29 @@
 use std::path::PathBuf;
 
-use crate::cli::Format;
-use crate::codebase::dependencies::{run_json, Direction, TraverseArgs, TraverseProjection};
+use clap::ValueEnum;
 
-fn computed_name_root() -> tempfile::TempDir {
+use crate::cli::Format;
+use crate::codebase::dependencies::{
+    run_json, Direction, RelationshipArg, TraverseArgs, TraverseProjection,
+};
+
+fn changed_root(change: &str) -> tempfile::TempDir {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/swift-computed-name/fixture");
     let fixture = crate::test_support::materialize_saved_fixture(&source);
     std::fs::copy(
-        fixture
-            .path()
-            .join("changes/store-dep-computed-first.swift"),
+        fixture.path().join("changes").join(change),
         fixture.path().join("shop/Package.swift"),
     )
     .unwrap();
     fixture
 }
 
-fn dependents_json(root: &std::path::Path, file: &str) -> serde_json::Value {
+fn dependents_json(
+    root: &std::path::Path,
+    file: &str,
+    relationships: Vec<RelationshipArg>,
+) -> serde_json::Value {
     let output = run_json(
         TraverseArgs {
             files: vec![PathBuf::from(file)],
@@ -31,7 +37,7 @@ fn dependents_json(root: &std::path::Path, file: &str) -> serde_json::Value {
             tests: Vec::new(),
             format: Some(Format::Json),
             json: true,
-            relationships: Vec::new(),
+            relationships,
             include_symbols: false,
             candidate_include: Vec::new(),
             candidate_exclude: Vec::new(),
@@ -46,9 +52,9 @@ fn dependents_json(root: &std::path::Path, file: &str) -> serde_json::Value {
 
 #[test]
 fn dependents_report_manifest_gaps_in_structured_diagnostics() {
-    let fixture = computed_name_root();
+    let fixture = changed_root("store-dep-computed-first.swift");
     let root = fixture.path().canonicalize().unwrap();
-    let value = dependents_json(&root, "shop/Sources/CoreUI/Badge.swift");
+    let value = dependents_json(&root, "shop/Sources/CoreUI/Badge.swift", Vec::new());
     let diagnostics = value["diagnostics"].as_array().unwrap();
     let manifest = diagnostics
         .iter()
@@ -71,7 +77,7 @@ fn dependents_without_swift_gaps_report_no_swift_diagnostics() {
         .join("../../fixtures/test-plan/swift-computed-name/fixture");
     let fixture = crate::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    let value = dependents_json(&root, "shop/Sources/Core/Price.swift");
+    let value = dependents_json(&root, "shop/Sources/Core/Price.swift", Vec::new());
     let diagnostics = value["diagnostics"].as_array().unwrap();
     assert!(
         diagnostics.iter().all(|diagnostic| {
@@ -90,4 +96,52 @@ fn dependents_without_swift_gaps_report_no_swift_diagnostics() {
             .any(|entry| { entry["path"].as_str() == Some("shop/Sources/Store/Shelf.swift") }),
         "{value}"
     );
+}
+
+/// Each filter whose edges come from Swift facts reports the gap. A new filter
+/// that is not listed here must not use them.
+#[test]
+fn every_relationship_filter_that_reads_swift_facts_reports_manifest_gaps() {
+    let fixture = changed_root("store-dep-computed-first.swift");
+    let root = fixture.path().canonicalize().unwrap();
+    for relationship in RelationshipArg::value_variants() {
+        let name = relationship.to_possible_value().unwrap();
+        let name = name.get_name();
+        let value = dependents_json(
+            &root,
+            "shop/Sources/CoreUI/Badge.swift",
+            vec![relationship.clone()],
+        );
+        let diagnostics = value["diagnostics"].as_array().unwrap();
+        let lines: Vec<_> = diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic["kind"] == "swift-manifest-incomplete")
+            .map(|diagnostic| diagnostic["line"].as_u64())
+            .collect();
+        let reads_swift = ["all", "http", "route", "swift"].contains(&name);
+        let expected = if reads_swift {
+            vec![Some(11)]
+        } else {
+            Vec::new()
+        };
+        assert_eq!(lines, expected, "{name}: {value}");
+    }
+}
+
+#[test]
+fn dependents_report_a_manifest_that_cannot_be_read() {
+    let fixture = changed_root("store-not-utf8.swift.fixture");
+    let root = fixture.path().canonicalize().unwrap();
+    let value = dependents_json(
+        &root,
+        "shop/Sources/Core/Price.swift",
+        vec![RelationshipArg::Swift],
+    );
+    let diagnostics = value["diagnostics"].as_array().unwrap();
+    assert_eq!(diagnostics.len(), 1, "{value}");
+    assert_eq!(diagnostics[0]["kind"], "swift-manifest-incomplete");
+    assert_eq!(diagnostics[0]["file"], "shop/Package.swift");
+    assert!(diagnostics[0]["line"].is_null(), "{value}");
+    let detail = diagnostics[0]["detail"].as_str().unwrap();
+    assert!(detail.contains("The file cannot be read"), "{detail}");
 }

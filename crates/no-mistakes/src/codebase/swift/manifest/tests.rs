@@ -1,6 +1,5 @@
-use super::bindings::validate_binding;
 use super::test_support::{
-    extract_test_target_names, parse_manifest_products, parse_manifest_targets,
+    extract_test_target_names, is_static_item, parse_manifest_products, parse_manifest_targets,
 };
 use super::*;
 
@@ -313,16 +312,12 @@ fn manifest_rejects_invalid_static_declarations_and_bindings() {
         ".product(name: \"Core\")",
         ".unsupported(name: \"Core\")",
     ] {
-        assert_eq!(
-            validate_binding(binding),
-            Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration),
-            "{binding}"
-        );
+        assert!(!is_static_item(binding), "{binding}");
     }
 }
 
 #[test]
-fn validate_binding_rejects_computed_names_in_either_order() {
+fn bindings_reject_computed_names_in_either_order() {
     for binding in [
         ".target(name: \"Core\" + edition)",
         ".target(name: edition + \"Core\")",
@@ -332,11 +327,7 @@ fn validate_binding_rejects_computed_names_in_either_order() {
         ".target(name: someName)",
         ".target(name: \"Core\".lowercased())",
     ] {
-        assert_eq!(
-            validate_binding(binding),
-            Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration),
-            "{binding}"
-        );
+        assert!(!is_static_item(binding), "{binding}");
     }
     for binding in [
         ".target(name: \"Core\")",
@@ -344,12 +335,12 @@ fn validate_binding_rejects_computed_names_in_either_order() {
         ".product(name: \"Core\", package: \"core\")",
         ".byName(name: \"Core\")",
     ] {
-        assert_eq!(validate_binding(binding), Ok(()), "{binding}");
+        assert!(is_static_item(binding), "{binding}");
     }
 }
 
 #[test]
-fn validate_package_declaration_rejects_computed_values() {
+fn package_declarations_reject_computed_values() {
     for source in [
         r#"let package = Package(dependencies: [.package(path: "../Modules/" + folder)])"#,
         r#"let package = Package(dependencies: [.package(name: "Core" + edition, path: "../core")])"#,

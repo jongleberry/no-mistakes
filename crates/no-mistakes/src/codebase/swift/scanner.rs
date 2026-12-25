@@ -3,56 +3,11 @@ pub(crate) fn string_arg(source: &str, label: &str) -> Option<String> {
     let quote = source[colon + 1..]
         .char_indices()
         .find_map(|(offset, ch)| (!ch.is_whitespace()).then_some((colon + 1 + offset, ch)))?;
-    if quote.1 != '"' {
+    if quote.1 != '"' || source[quote.0..].starts_with("\"\"\"") {
         return None;
     }
-    read_static_string(source, quote.0).map(|(value, _)| value)
-}
-
-/// A one-line string literal without interpolation, and the index after it.
-pub(crate) fn read_static_string(source: &str, quote_index: usize) -> Option<(String, usize)> {
-    if source[quote_index..].starts_with("\"\"\"") {
-        return None;
-    }
-    read_quoted_string(source, quote_index)
-        .filter(|(value, _)| !value.contains("\\(") && !value.contains('\n'))
-}
-
-/// The value of a labeled argument when the whole argument is one static string
-/// expression: string literals joined by `+`, nothing else. Unlike `string_arg`,
-/// which stops at the first literal, this rejects a literal that is only a part
-/// of the expression (`"Core" + edition` in either order). An identifier is
-/// rejected even when it names a top-level `let` constant, because the argument
-/// text alone cannot prove what the constant holds.
-pub(crate) fn static_string_arg(source: &str, label: &str) -> Option<String> {
-    let colon = find_label_colon(source, label)?;
-    let mut scanner = Scanner::new(source);
-    scanner.skip_to(colon + 1);
-    let mut value = String::new();
-    let mut literals = 0usize;
-    let mut expect_literal = true;
-    while let Some(index) = scanner.next_code_index() {
-        let ch = source[index..].chars().next()?;
-        if ch.is_whitespace() {
-            continue;
-        }
-        if ch == '"' && expect_literal {
-            let (text, _) = read_static_string(source, index)?;
-            value.push_str(&text);
-            literals += 1;
-            expect_literal = false;
-            continue;
-        }
-        if ch == '+' && !expect_literal {
-            expect_literal = true;
-            continue;
-        }
-        if (ch == ',' || ch == ')') && !expect_literal {
-            break;
-        }
-        return None;
-    }
-    (literals > 0 && !expect_literal).then_some(value)
+    read_quoted_string(source, quote.0)
+        .and_then(|(value, _)| (!value.contains("\\(") && !value.contains('\n')).then_some(value))
 }
 
 pub(crate) fn find_label_colon(source: &str, label: &str) -> Option<usize> {
@@ -190,7 +145,7 @@ fn block_comment_end(source: &str, start: usize) -> usize {
     source.len()
 }
 
-pub(crate) fn is_identifier_char(ch: char) -> bool {
+fn is_identifier_char(ch: char) -> bool {
     ch == '_' || ch.is_ascii_alphanumeric()
 }
 

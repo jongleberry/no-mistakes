@@ -1,5 +1,6 @@
 use super::super::{manifest_projection, SwiftManifestDiagnostic};
-use super::validate_binding;
+use super::has_static_bindings;
+use crate::codebase::swift::source::parse_tree;
 
 #[test]
 fn bindings_reject_interpolated_names_in_each_list() {
@@ -24,11 +25,17 @@ fn bindings_reject_interpolated_names_in_each_list() {
     }
     for binding in [
         r#""Core""#,
+        r#""Core" + "UI""#,
         r#".plugin(name: "Lint")"#,
         r#".plugin(name: "Lint", package: "lint")"#,
         r#".target(name: "Core", condition: .when(platforms: [.iOS]))"#,
     ] {
-        assert_eq!(validate_binding(binding), Ok(()), "{binding}");
+        let list = format!("[{binding}]");
+        let tree = parse_tree(&list);
+        assert!(
+            has_static_bindings(&tree, &list, 0..list.len()),
+            "{binding}"
+        );
     }
 }
 

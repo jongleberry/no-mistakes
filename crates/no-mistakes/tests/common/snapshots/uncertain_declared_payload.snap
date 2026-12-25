@@ -5,7 +5,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "advise": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "schemas.json",
+          "line": 1,
+          "message": "contract `unsupported keyword`: unproven producer: $: unsupported keyword `maxLength` for `string`",
+          "rule": "declared-payload-compatibility",
+          "sourceLine": "{",
+          "target": "unsupported keyword"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],

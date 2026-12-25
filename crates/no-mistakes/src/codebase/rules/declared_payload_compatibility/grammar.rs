@@ -1,5 +1,6 @@
-//! What JSON Schema itself rejects. A valid form this rule cannot compare is
-//! left to `schema::parse`, so only an invalid declaration always fails.
+//! Invalid shapes of the JSON Schema keywords this rule reads. Other invalid
+//! declarations (unread keywords, `anyOf`, `$defs`) go to `schema::parse` and
+//! follow `unanalyzable`.
 use serde_json::Value;
 use std::collections::BTreeSet;
 

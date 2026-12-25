@@ -111,8 +111,9 @@ fn read_both(
     ])
 }
 
-/// An invalid declaration fails. A valid form this rule cannot compare is
-/// unanalyzable, so the policy decides it.
+/// Invalid shapes of the keywords this rule reads fail. Forms `schema::parse`
+/// cannot compare — including invalid unread keywords or `anyOf`/`$defs` —
+/// are unanalyzable, so the policy decides them.
 fn judge(
     contract: &DeclaredPayloadContract,
     producer: &serde_json::Value,

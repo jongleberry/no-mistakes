@@ -159,11 +159,7 @@ fn collect_selector_relay_edges(
             // Each relay edge already says whether its own export (or star) is
             // type-only; a type-only `export type *` must not retag value relays.
             let type_only = matches!(relay_kind, EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport)
-                || inputs
-                    .symbols
-                    .exports
-                    .iter()
-                    .any(|export| export.is_type_only && export.name == **export_name);
+                || relays_only_a_type(inputs.symbols, export_name, symbol);
             if !exported.contains(&to, type_only) {
                 for site in relay_sites
                     .get(export_name.as_ref())

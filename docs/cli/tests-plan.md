@@ -128,6 +128,8 @@ Reqnroll and SpecFlow generate their test classes from `.feature` files, so
 those files count as tests of their test project, which runs whole. Where the
 step definitions live in another project, a change to the project or to one it
 references selects it, because a scenario names no class or method to follow.
+That includes its packages: a version bump reaches the project even when it
+holds no `.cs` file.
 
 Swift plans keep helper files in the dependency paths and mark them as
 support. A static factory such as

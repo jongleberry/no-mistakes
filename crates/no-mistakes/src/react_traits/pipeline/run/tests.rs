@@ -84,6 +84,7 @@ fn run_analyze_accepts_parent_relative_frontend_root_and_child_refs() {
     )
     .unwrap();
     assert!(web_components
+        .items
         .iter()
         .any(|component| component.name == "Page"));
 

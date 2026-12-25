@@ -46,20 +46,7 @@ impl<'a> Frame<'a> {
             Value::Number(number) => Runtime::Number(*number),
             Value::This => self.object.clone().map_or(Runtime::Other, Runtime::Object),
             Value::Container(container) => {
-                self.check_container_operations(container)?;
-                if let Some(elements) = &container.elements {
-                    let values = elements
-                        .iter()
-                        .map(|element| self.value(element, line, modules, effects))
-                        .collect::<Result<Vec<_>, _>>()?;
-                    return Ok(Runtime::Sequence(values.into()));
-                }
-                let trial = super::trial::resolve_trial(&self.bindings, container.trial);
-                if self.references_fixture(&container.references) {
-                    Runtime::ContainerWithFixture { trial }
-                } else {
-                    Runtime::Options(trial)
-                }
+                self.eval_container(container, line, modules, effects)?
             }
             Value::Callback(references) => {
                 if self.references_fixture(references)
@@ -75,25 +62,7 @@ impl<'a> Frame<'a> {
                 Runtime::Other
             }
             Value::PromiseAll(elements, awaited) => {
-                let navs_before = effects.navigations;
-                let confirmations_before = effects.confirmations;
-                let unchecked_before = effects.unchecked.len();
-                let values = elements
-                    .iter()
-                    .map(|element| self.value(element, line, modules, effects))
-                    .collect::<Result<Vec<_>, _>>()?;
-                if effects.navigations > navs_before && effects.confirmations > confirmations_before
-                {
-                    effects.unchecked.truncate(unchecked_before);
-                    return Err(
-                        "could not establish the order of navigation and assertion inside Promise.all",
-                    );
-                }
-                if *awaited {
-                    Runtime::Sequence(values.into())
-                } else {
-                    Runtime::Other
-                }
+                self.eval_promise_all(elements, *awaited, line, modules, effects)?
             }
             Value::Member(owner, name) => {
                 let receiver = self.value(owner, line, modules, effects)?;
@@ -114,6 +83,57 @@ impl<'a> Frame<'a> {
                 Runtime::Other
             }
             _ => Runtime::Other,
+        })
+    }
+
+    fn eval_container(
+        &self,
+        container: &ContainerFacts,
+        line: Option<u32>,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<Runtime<'a>, &'static str> {
+        self.check_container_operations(container)?;
+        if let Some(elements) = &container.elements {
+            let values = elements
+                .iter()
+                .map(|element| self.value(element, line, modules, effects))
+                .collect::<Result<Vec<_>, _>>()?;
+            return Ok(Runtime::Sequence(values.into()));
+        }
+        let trial = super::trial::resolve_trial(&self.bindings, container.trial);
+        Ok(if self.references_fixture(&container.references) {
+            Runtime::ContainerWithFixture { trial }
+        } else {
+            Runtime::Options(trial)
+        })
+    }
+
+    fn eval_promise_all(
+        &self,
+        elements: &[Value],
+        awaited: bool,
+        line: Option<u32>,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<Runtime<'a>, &'static str> {
+        let navs_before = effects.navigations;
+        let confirmations_before = effects.confirmations;
+        let unchecked_before = effects.unchecked.len();
+        let values = elements
+            .iter()
+            .map(|element| self.value(element, line, modules, effects))
+            .collect::<Result<Vec<_>, _>>()?;
+        if effects.navigations > navs_before && effects.confirmations > confirmations_before {
+            effects.unchecked.truncate(unchecked_before);
+            return Err(
+                "could not establish the order of navigation and assertion inside Promise.all",
+            );
+        }
+        Ok(if awaited {
+            Runtime::Sequence(values.into())
+        } else {
+            Runtime::Other
         })
     }
 

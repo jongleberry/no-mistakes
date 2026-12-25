@@ -105,36 +105,41 @@ impl UnreadOutcome {
         outcomes::record_source_failures(session, inputs, failures(&self.blocking))
     }
 
-    /// Name the skipped files, and turn the findings that a blocking file could
+    /// Files that can disprove findings. Only the policies were judged without
+    /// the skipped files: the worker of an unmatched producer can be in any file.
+    fn doubts(&self, policy: bool) -> String {
+        let skipped = self.skipped.iter().filter(|_| !policy);
+        let files = self.blocking.iter().chain(skipped);
+        files
+            .map(|file| relative_string(&self.root, &file.path))
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+
+    /// Name the skipped files, and turn the findings that an unread file could
     /// disprove into abstentions.
     pub(super) fn apply(&self, report: &mut ProjectReport) {
-        if !self.blocking.is_empty() {
-            let unread = self
-                .blocking
-                .iter()
-                .map(|file| relative_string(&self.root, &file.path))
-                .collect::<Vec<_>>()
-                .join(", ");
-            let (unproven, kept) = std::mem::take(&mut report.check)
-                .into_iter()
-                .partition::<Vec<_>, _>(|finding| self.disprovable.contains(finding));
-            report.check = kept;
-            report
-                .diagnostics
-                .extend(unproven.into_iter().map(|finding| Diagnostic {
-                    kind: if finding.is_standalone_policy() {
-                        DiagnosticKind::PolicyAbstention
-                    } else {
-                        DiagnosticKind::CheckAbstention
-                    },
-                    severity: Severity::Warning,
-                    message: format!(
-                        "{} was not judged because {unread} could not be read",
-                        finding.kind
-                    ),
-                    file: finding.file,
-                    line: finding.line,
-                }));
+        let (policy, other) = (self.doubts(true), self.doubts(false));
+        for finding in std::mem::take(&mut report.check) {
+            let (unread, kind) = if finding.is_standalone_policy() {
+                (&policy, DiagnosticKind::PolicyAbstention)
+            } else {
+                (&other, DiagnosticKind::CheckAbstention)
+            };
+            if unread.is_empty() || !self.disprovable.contains(&finding) {
+                report.check.push(finding);
+                continue;
+            }
+            report.diagnostics.push(Diagnostic {
+                kind,
+                severity: Severity::Warning,
+                message: format!(
+                    "{} was not judged because {unread} could not be read",
+                    finding.kind
+                ),
+                file: finding.file,
+                line: finding.line,
+            });
         }
         report
             .diagnostics

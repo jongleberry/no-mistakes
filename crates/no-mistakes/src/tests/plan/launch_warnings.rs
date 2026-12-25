@@ -24,6 +24,26 @@ pub(super) fn extend(root: &Path, graph: &DepGraph, plan: &mut TestPlan) {
     plan.warnings.extend(warnings);
 }
 
+/// A changed file that an undecided Rust name may reach is planned as reached.
+pub(super) fn names(root: &Path, graph: &DepGraph, plan: &mut TestPlan) {
+    let kind = TsConfigDiagnosticKind::UnplacedRustName;
+    let changed = &plan.changed_files;
+    let gaps = graph.name_gaps().iter();
+    let warnings = gaps
+        .filter(|gap| {
+            let target = no_mistakes::codebase::ts_source::relative_slash_path(root, &gap.target);
+            changed.contains(&target)
+        })
+        .map(|gap| Warning {
+            r#type: crate::tests::unresolved_config::warning_type(kind).into(),
+            message: format!("{}. This test plan follows the link", gap.detail()),
+            file: no_mistakes::codebase::ts_source::relative_slash_path(root, &gap.source),
+            line: None,
+        })
+        .collect::<Vec<_>>();
+    plan.warnings.extend(warnings);
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "launch_warnings_tests.rs"]
 mod launch_warnings_tests;

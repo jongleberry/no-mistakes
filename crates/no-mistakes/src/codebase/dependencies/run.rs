@@ -13,9 +13,11 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
         if diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
         }
-        if diagnostic.kind
-            == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder
-        {
+        if matches!(
+            diagnostic.kind,
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder
+                | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnplacedRustName
+        ) {
             if let Some(file) = &diagnostic.file {
                 crate::diagnostics::print_stderr(format_args!(
                     "warning: {}: {}.",

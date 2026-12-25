@@ -1,3 +1,6 @@
+include!("reference_proof.rs");
+include!("reference_gaps.rs");
+
 /// `(package, module)` pairs a written import already reaches.
 fn reached_modules<'a>(facts: &'a LangFactMap, file: &'a LangFileFacts) -> Vec<(&'a str, &'a str)> {
     let mut modules = Vec::new();
@@ -38,22 +41,31 @@ fn module_pins<'a>(facts: &'a LangFactMap, file: &'a LangFileFacts) -> Vec<(&'a 
     pins
 }
 
-/// A child module of a written import is where an `impl` in another file lives.
 fn module_reached(reached: &[(&str, &str)], target: &LangFileFacts) -> bool {
+    let (Some(package), Some(module)) = (target.package.as_deref(), target.module.as_deref())
+    else {
+        return false;
+    };
+    reached
+        .iter()
+        .any(|(owner, parent)| *owner == package && *parent == module)
+}
+
+/// A child module of a written import. Its `impl` blocks can serve that module.
+fn module_below(reached: &[(&str, &str)], target: &LangFileFacts) -> bool {
     let (Some(package), Some(module)) = (target.package.as_deref(), target.module.as_deref())
     else {
         return false;
     };
     reached.iter().any(|(owner, parent)| {
         *owner == package
-            && (*parent == module
-                || module
-                    .strip_prefix(*parent)
-                    .is_some_and(|rest| rest.starts_with('.')))
+            && module
+                .strip_prefix(*parent)
+                .is_some_and(|rest| rest.starts_with('.'))
     })
 }
 
-/// The module name is already the file's own, or a written import's, in another package.
+/// The module name is already a written import's, or this package's, elsewhere.
 fn module_pinned_elsewhere(pins: &[(&str, &str)], target: &LangFileFacts) -> bool {
     let (Some(package), Some(module)) = (target.package.as_deref(), target.module.as_deref())
     else {

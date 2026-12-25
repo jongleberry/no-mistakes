@@ -16,9 +16,9 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::DotnetMsbuildFallback => "dotnet-msbuild-fallback",
         TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
         TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
+        TsConfigDiagnosticKind::UnplacedRustName => "unplaced-rust-name",
     }
 }
-
 pub(super) mod jest;
 const WARNING_TYPE: &str = "test-config-fallback";
 

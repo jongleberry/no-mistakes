@@ -23,11 +23,22 @@ impl ReferenceFacts<'_> {
                 EdgeKind::DotnetReference
             }
         };
-        edges
+        let linked = edges
             .iter()
             .filter(|edge| edge.2 == kind && edge.1.as_file() == Some(declaration))
-            .filter_map(|edge| edge.0.as_file().map(Path::to_path_buf))
-            .collect()
+            .filter_map(|edge| edge.0.as_file().map(Path::to_path_buf));
+        linked.chain(self.undecided(declaration)).collect()
+    }
+
+    /// Rust files whose use of a name in `declaration` cannot be ruled out. The
+    /// symbol queries keep them, so an export in use is not reported dead.
+    fn undecided(&self, declaration: &Path) -> Vec<PathBuf> {
+        let Self::Lang(facts, _, EdgeKind::RustUse) = self else {
+            return Vec::new();
+        };
+        let gaps = rust_name_gaps(facts).into_iter();
+        let gaps = gaps.filter(|gap| gap.target == declaration);
+        gaps.map(|gap| gap.source).collect()
     }
 
     pub(crate) fn reference_files(
@@ -99,7 +110,9 @@ fn lang_name_files(
         if file.path == declaration || !file.references.iter().any(|item| item == name) {
             continue;
         }
-        if reference_target_allowed(kind, facts, file, target, name) {
+        if reference_target_allowed(kind, facts, file, target, name)
+            || rust_name_is_open(kind, facts, file, target, name)
+        {
             sources.insert(file.path.clone());
         }
     }

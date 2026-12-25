@@ -30,6 +30,15 @@ pub(crate) struct LangFileFacts {
     pub queue_workers: Vec<String>,
     pub mods: Vec<String>,
 }
+/// What a Rust file says about methods: the names it calls on values, and the
+/// members of its inherent `impl` blocks.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct RustMembers {
+    pub method_calls: BTreeSet<String>,
+    /// `(member, type)` pairs.
+    pub impl_members: BTreeSet<(String, String)>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SubjectSymbols {
     pub namespace: String,
@@ -74,6 +83,7 @@ pub(crate) struct LangFactMap {
     /// For each Rust package with a proven dependency closure, the other
     /// packages in it.
     pub crate_reach: BTreeMap<String, BTreeSet<String>>,
+    pub rust_members: BTreeMap<PathBuf, RustMembers>,
 }
 
 impl LangFactMap {

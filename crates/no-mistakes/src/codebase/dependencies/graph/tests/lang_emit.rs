@@ -379,7 +379,10 @@ fn rust_names_stay_in_their_package_and_go_names_follow_import_paths() {
         .crate_reach
         .insert("a".into(), std::iter::once("b".to_string()).collect());
     assert!(!allowed(rust, &placed, &file, &other));
-    let parent = target("b/src/amount/mod.rs", "b", "amount");
+    let parent = LangFileFacts {
+        declarations: vec!["Amount".into()],
+        ..target("b/src/amount/mod.rs", "b", "amount")
+    };
     let child = target("b/src/amount/total.rs", "b", "amount.total");
     let mut nested = facts_from(vec![parent.clone(), child.clone()]);
     nested
@@ -387,6 +390,13 @@ fn rust_names_stay_in_their_package_and_go_names_follow_import_paths() {
         .insert("a".into(), std::iter::once("b".to_string()).collect());
     let mut user = file.clone();
     user.named_imports = vec![parent.path.clone()];
+    user.references = vec!["Amount".into()];
+    // A child module is reached by an `impl` for a type the file imports.
+    assert!(!allowed(rust, &nested, &user, &child));
+    let members = nested.rust_members.entry(child.path.clone()).or_default();
+    members
+        .impl_members
+        .insert(("config".into(), "Amount".into()));
     assert!(allowed(rust, &nested, &user, &child));
     assert!(allowed(rust, &nested, &user, &other));
     facts.unbound_files.insert(file.path.clone());

@@ -1,6 +1,9 @@
 use super::super::declaration_lines::{DeclarationRecords, ReExportAlias};
+use super::super::facts::RustMembers;
 use syn::{ImplItem, Item, Path, Visibility};
 
+#[path = "rust_syn_members.rs"]
+mod impls;
 #[path = "rust_syn_refs.rs"]
 mod refs;
 #[path = "rust_syn_use.rs"]
@@ -13,6 +16,7 @@ pub(super) struct RustSynFacts {
     pub capture_lines: std::collections::BTreeMap<String, u32>,
     pub references: Vec<String>,
     pub path_modules: Vec<String>,
+    pub members: RustMembers,
 }
 
 pub(super) fn extract_rust_syn(file: &syn::File, module: Option<&str>) -> RustSynFacts {
@@ -22,8 +26,14 @@ pub(super) fn extract_rust_syn(file: &syn::File, module: Option<&str>) -> RustSy
         collect_item_declaration(item, module, &mut declarations, &mut re_exports);
     }
     let mut capture_lines = Default::default();
-    let (references, path_modules) = refs::collect_references(file, module, &mut capture_lines);
+    let (references, path_modules, method_calls) =
+        refs::collect_references(file, module, &mut capture_lines);
+    let members = RustMembers {
+        method_calls,
+        impl_members: impls::impl_members(&file.items),
+    };
     RustSynFacts {
+        members,
         declarations,
         re_exports,
         capture_lines,

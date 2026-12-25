@@ -20,6 +20,7 @@ pub enum TsConfigDiagnosticKind {
     UnresolvedPlaywrightProjects,
     UnanalyzableGoSource,
     UnreadableLaunchFolder,
+    UnplacedRustName,
     DotnetMsbuildFallback,
 }
 

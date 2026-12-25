@@ -1,3 +1,5 @@
+include!("reference_reached.rs");
+
 #[cfg(feature = "test-instrumentation")]
 thread_local! {
     static IMPORT_VISITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -117,7 +119,7 @@ enum NameMatch {
     Open,
     /// By module only, inside the same Rust package.
     Module,
-    /// Along a written path into another package, or under a module that path reaches.
+    /// Along something the file writes that leads into another package.
     Reached,
     /// Never: the source package cannot use code from the target package.
     Never,
@@ -160,16 +162,11 @@ fn reference_target_allowed(
     let written = || {
         file.resolved_imports.contains(&target.path) || file.named_imports.contains(&target.path)
     };
-    let reached = reached_modules(facts, file);
-    let pins = module_pins(facts, file);
     match name_match(bound, closure_of(facts, file), file, target) {
         NameMatch::Open => imports.allows(file, target, reference, true),
         NameMatch::Module => written() || imports.allows(file, target, reference, false),
         NameMatch::Reached => {
-            written()
-                || module_reached(&reached, target)
-                || (!module_pinned_elsewhere(&pins, target)
-                    && imports.allows(file, target, reference, false))
+            written() || Written::new(facts, file).links(facts, file, target, &imports, reference)
         }
         NameMatch::Never => written(),
     }

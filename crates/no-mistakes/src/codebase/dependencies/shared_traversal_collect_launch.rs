@@ -41,7 +41,7 @@ fn launch_folder_diagnostics(
         Direction::Deps => answered.iter().any(|file| *file == gap.spawner),
         Direction::Dependents => answered.iter().any(|file| gap.could_name(file)),
     };
-    graph
+    let launches = graph
         .launch_gaps()
         .iter()
         .filter(|gap| matters(gap))
@@ -51,6 +51,21 @@ fn launch_folder_diagnostics(
             file: Some(gap.spawner.clone()),
             detail: gap.detail(),
             candidates: Vec::new(),
-        })
-        .collect()
+        });
+    // A Rust name that may join a file of this answer to another one.
+    let names = graph.name_gaps().iter().filter(|gap| {
+        let asked = match direction {
+            Direction::Deps => &gap.source,
+            Direction::Dependents => &gap.target,
+        };
+        answered.contains(&asked.as_path())
+    });
+    let names = names.map(|gap| TsConfigDiagnostic {
+        kind: TsConfigDiagnosticKind::UnplacedRustName,
+        config: None,
+        file: Some(gap.source.clone()),
+        detail: gap.detail(),
+        candidates: vec![gap.target.clone()],
+    });
+    launches.chain(names).collect()
 }

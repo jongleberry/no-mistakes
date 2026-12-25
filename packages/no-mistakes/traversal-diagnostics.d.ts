@@ -6,6 +6,7 @@ export type TsConfigDiagnosticKind =
   | "unresolved-playwright-projects"
   | "unanalyzable-go-source"
   | "unreadable-launch-folder"
+  | "unplaced-rust-name"
   | "dotnet-msbuild-fallback";
 
 export interface TsConfigDiagnostic {

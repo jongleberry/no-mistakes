@@ -158,5 +158,7 @@ mod cli_lock_fallback;
 mod cli_go_context;
 #[path = "cli_go_program_plans.rs"]
 mod cli_go_program_plans;
+#[path = "cli_rust_name_proof.rs"]
+mod cli_rust_name_proof;
 #[path = "cli_unrelated_names.rs"]
 mod cli_unrelated_names;

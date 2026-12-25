@@ -108,11 +108,8 @@
             .filter(|_| plan.dotnet)
             .map(|options| options.dotnet_solution_errors.clone())
             .unwrap_or_default();
-        let mut dotnet_project_diagnostics = if plan.dotnet {
-            dotnet_diagnostics
-        } else {
-            Vec::new()
-        };
+        let mut dotnet_project_diagnostics =
+            if plan.dotnet { dotnet_diagnostics } else { Vec::new() };
         if plan.dotnet {
             dotnet_solution_errors
                 .sort_by(|left, right| (&left.path, &left.message).cmp(&(&right.path, &right.message)));
@@ -143,6 +140,7 @@
             effective_edges: OnceLock::new(),
             go: fact_diagnostics.go,
             launch_gaps: fact_diagnostics.launch_gaps,
+            name_gaps: fact_diagnostics.name_gaps,
             native_syntax_gaps,
             parse_errors: fact_diagnostics.parse_errors,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,

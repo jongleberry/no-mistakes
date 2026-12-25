@@ -1,6 +1,6 @@
 use super::declaration_lines::unzip_declaration_records;
 use super::facts::{
-    configured_roots, files_under, rust_module_from_path, LangFactMap, LangFileFacts,
+    configured_roots, files_under, rust_module_from_path, LangFactMap, LangFileFacts, RustMembers,
 };
 use super::strip::strip_comments_keep_strings_rust;
 #[path = "rust_http.rs"]
@@ -66,10 +66,12 @@ pub(crate) fn collect_rust_facts(
     let mut unread_files = BTreeSet::new();
     let mut file_facts = Vec::new();
     let mut external_by_file = Vec::new();
+    let mut rust_members = std::collections::BTreeMap::new();
     for (path, item) in parsed {
         match item {
-            Some((file, external)) => {
+            Some((file, external, members)) => {
                 external_by_file.push((file.path.clone(), external));
+                rust_members.insert(file.path.clone(), members);
                 file_facts.push(file);
             }
             None => {
@@ -80,6 +82,7 @@ pub(crate) fn collect_rust_facts(
     let mut facts = super::facts::index_parsed_files(file_facts);
     facts.scanned_files = scanned_files;
     facts.unread_files = unread_files;
+    facts.rust_members = rust_members;
     facts
         .unread_files
         .extend(workspace.failed_manifests.iter().cloned());
@@ -103,7 +106,7 @@ fn parse_rust_file(
     packages: &[String],
     workspace: &OrdinaryWorkspace,
     sources: &SourceStore,
-) -> Option<(LangFileFacts, ExternalPaths)> {
+) -> Option<(LangFileFacts, ExternalPaths, RustMembers)> {
     let source = sources.read_path(path).ok()?;
     let loc = resolve_file_location(root, path, roots, packages, workspace);
     let (package, package_root, src_root, module) =
@@ -118,9 +121,11 @@ fn parse_rust_file(
     }
     let parsed_rs = syntax.ok();
     let mut capture_lines = Default::default();
+    let mut members = RustMembers::default();
     let (records, re_exports, references, path_modules) = if let Some(file) = parsed_rs.as_ref() {
         let parsed = rust_syn::extract_rust_syn(file, module.as_deref());
         capture_lines = parsed.capture_lines;
+        members = parsed.members;
         (
             parsed.declarations,
             parsed.re_exports,
@@ -169,14 +174,10 @@ fn parse_rust_file(
     };
     Some((
         LangFileFacts {
-            go_types: None,
-            go_names: None,
             path: path.to_path_buf(),
             package,
             module,
             imports,
-            resolved_imports: Vec::new(),
-            named_imports: Vec::new(),
             path_modules,
             declarations,
             declaration_lines,
@@ -188,10 +189,11 @@ fn parse_rust_file(
             routes,
             http_calls,
             http_call_facts,
-            queue_enqueues: Vec::new(),
-            queue_workers: Vec::new(),
             mods,
+            // Resolved later, from the whole workspace.
+            ..Default::default()
         },
         external_paths,
+        members,
     ))
 }

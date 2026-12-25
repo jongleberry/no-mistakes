@@ -13,17 +13,19 @@ pub(super) fn collect_references(
     file: &File,
     module: Option<&str>,
     capture_lines: &mut BTreeMap<String, u32>,
-) -> (Vec<String>, Vec<String>) {
+) -> (Vec<String>, Vec<String>, BTreeSet<String>) {
     let mut visitor = RefVisitor {
         capture_lines,
         references: crate::fx::fx_set(),
         paths: crate::fx::fx_set(),
         path: String::new(),
+        method_calls: BTreeSet::new(),
     };
     visitor.visit_file(file);
     let mut references: Vec<_> = visitor.references.into_iter().collect();
     references.sort_unstable();
-    (references, path_modules(&visitor.paths, module))
+    let modules = path_modules(&visitor.paths, module);
+    (references, modules, visitor.method_calls)
 }
 
 /// Every module that a dotted path runs through.
@@ -46,6 +48,8 @@ struct RefVisitor<'a> {
     paths: FxHashSet<String>,
     /// The dotted path being read. Most names repeat, so only a new one is copied.
     path: String,
+    /// Names called on a value, whose type the path alone does not say.
+    method_calls: BTreeSet<String>,
 }
 
 impl RefVisitor<'_> {
@@ -79,6 +83,12 @@ impl RefVisitor<'_> {
         while idx < trees.len() {
             match &trees[idx] {
                 TokenTree::Ident(ident) => {
+                    let after_dot = idx.checked_sub(1).and_then(|i| trees.get(i));
+                    if matches!(after_dot, Some(TokenTree::Punct(dot)) if dot.as_char() == '.')
+                        && matches!(trees.get(idx + 1), Some(TokenTree::Group(_)))
+                    {
+                        self.method_calls.insert(ident.to_string());
+                    }
                     self.record_ident(ident);
                     while idx + 3 < trees.len()
                         && is_colon(&trees[idx + 1])
@@ -152,6 +162,7 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
 
     fn visit_expr_method_call(&mut self, node: &'ast ExprMethodCall) {
         self.record_ident(&node.method);
+        self.method_calls.insert(node.method.to_string());
         visit::visit_expr_method_call(self, node);
     }
 

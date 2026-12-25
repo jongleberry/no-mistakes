@@ -427,6 +427,99 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "options-flat": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "options/src/warned.js",
+          "import": "options/flat.mjs",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in options/flat.mjs and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const warned = true;",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "options-legacy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "options/src/warned.js",
+          "import": "options/eslintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in options/eslintrc.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const warned = true;",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "options-oxlint": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "options/src/clean.js",
+          "import": "options/oxlint.json",
+          "line": 1,
+          "message": "Required lint rule `no-redeclare` is unproven: the rule is set with options, which may narrow it; set it to `error` without options. Enable it at error for this file in options/oxlint.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const clean = true;",
+          "target": "no-redeclare"
+        },
+        {
+          "file": "options/src/later.js",
+          "import": "options/oxlint.json",
+          "line": 1,
+          "message": "Required lint rule `no-redeclare` is unproven: the rule is set with options, which may narrow it; set it to `error` without options. Enable it at error for this file in options/oxlint.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const later = true;",
+          "target": "no-redeclare"
+        },
+        {
+          "file": "options/src/warned.js",
+          "import": "options/oxlint.json",
+          "line": 1,
+          "message": "Required lint rule `no-redeclare` is unproven: the rule is set with options, which may narrow it; set it to `error` without options. Enable it at error for this file in options/oxlint.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const warned = true;",
+          "target": "no-redeclare"
+        },
+        {
+          "file": "options/src/warned.js",
+          "import": "options/oxlint.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in options/oxlint.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const warned = true;",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "ordered": {
     "exitCode": 1,
     "report": {

@@ -58,7 +58,23 @@ are supported. The rule skips `test.skip.only` and tests nested inside
 
 The rule recognizes globals and direct named imports from Vitest, Playwright,
 `@jest/globals`, and `node:test`, plus the default `node:test` import. Indirect callbacks and parameterized
-registrations such as `it.each` are skipped. The rule has no rule-local options.
+registrations such as `it.each` are skipped. The only option is `unanalyzable`,
+for Swift.
+
+### Swift base classes
+
+XCTest classes are found through their base classes, type aliases and
+extensions in the selected Swift files, so include the files that declare the
+base classes. If a base is not in them, or the files declare different types of
+that name, the rule reports `target: "unanalyzable"` at the class and names the
+base. It does this only in a file that imports `XCTest`, and only when the class
+has a `test…` method without parameters. Tests in
+`extension XCTestCase` are not judged.
+
+`options.unanalyzable` decides what that report is: `advise` (the default) keeps
+`check` passing, `report` makes it a finding, and `ignore` drops it. A top-level
+`unanalyzable` applies when the rule sets none. For a base class in another
+package, review the class and disable the line with a reason.
 
 ## Effort
 

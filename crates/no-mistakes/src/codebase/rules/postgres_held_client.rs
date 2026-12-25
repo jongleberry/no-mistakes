@@ -22,6 +22,7 @@ mod project_calls;
 mod project_calls_tests;
 mod project_facts;
 mod project_facts_bun;
+mod project_fields;
 mod project_types;
 mod rust_sites;
 

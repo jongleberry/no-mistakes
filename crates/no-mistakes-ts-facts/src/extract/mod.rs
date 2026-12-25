@@ -88,6 +88,7 @@ mod extract_held_client_destructure_tests;
 mod extract_held_client_destructure_writes;
 #[cfg(test)]
 mod extract_held_client_destructure_writes_tests;
+mod extract_held_client_fields;
 mod extract_held_client_flow;
 mod extract_held_client_flow_control;
 mod extract_held_client_flow_exits;

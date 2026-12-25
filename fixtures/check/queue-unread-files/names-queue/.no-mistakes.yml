@@ -1,0 +1,14 @@
+queues:
+  factories:
+    enqueue:
+      - callee: makeInvoiceEnqueue
+        queueName: invoices
+        job: 0
+        optionsOnReturnedCall: 1
+      - callee: makeOrderEnqueue
+        queueName: orders
+        job: 0
+        optionsOnReturnedCall: 1
+  requiredJobOptions: [attempts]
+  requiredJobOptionsByQueue:
+    invoices: [attempts, priority]

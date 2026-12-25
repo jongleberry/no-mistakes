@@ -6,6 +6,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 pub(super) struct EntryMap<V> {
     repo: FxHashMap<CallableKey, V>,
     package: FxHashMap<(String, String), V>,
+    /// The checked sources of package entries, as the imports of the package resolve.
+    definitions: FxHashMap<CallableKey, V>,
 }
 
 impl<V: Clone> EntryMap<V> {
@@ -29,11 +31,17 @@ impl<V: Clone> EntryMap<V> {
                 package.insert((module.clone(), export.clone()), value.clone());
             }
         }
-        Self { repo, package }
+        let definitions = definitions(project, &package);
+        Self {
+            repo,
+            package,
+            definitions,
+        }
     }
 
-    pub(super) fn repo_value(&self, key: CallableKey) -> Option<&V> {
-        self.repo.get(&key)
+    /// The entry that configures the function `key` itself.
+    pub(super) fn definition_value(&self, key: CallableKey) -> Option<&V> {
+        self.repo.get(&key).or_else(|| self.definitions.get(&key))
     }
 
     pub(super) fn resolve(
@@ -81,6 +89,31 @@ impl<V: Clone> EntryMap<V> {
             CallTarget::Unknown => None,
         }
     }
+}
+
+fn definitions<V: Clone>(
+    project: &ProjectProjection,
+    package: &FxHashMap<(String, String), V>,
+) -> FxHashMap<CallableKey, V> {
+    let mut found = FxHashMap::default();
+    for ((module, export), value) in package {
+        let targets: FxHashSet<FileId> = project
+            .files
+            .iter()
+            .flat_map(|file| file.imports.values())
+            .filter(|import| import.specifier == *module)
+            .filter_map(|import| import.target_file)
+            .collect();
+        for target in targets {
+            let mut seen = FxHashSet::default();
+            if let Some(ResolvedExportTarget::Callable(key)) =
+                resolve_repo_export(project, target, export, &mut seen)
+            {
+                found.insert(key, value.clone());
+            }
+        }
+    }
+    found
 }
 
 pub(super) fn paths_to_files(project: &ProjectProjection) -> FxHashMap<&str, FileId> {

@@ -11,6 +11,7 @@ use super::local_sites_guards::Effect;
 use super::mappers::Holder;
 use super::model::{CallTarget, FileId, ProjectProjection};
 use super::options::CompiledOptions;
+use super::pool_use::Reach;
 use super::pools::PoolResolver;
 use super::summaries::SummaryIndex;
 use super::{TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
@@ -58,8 +59,7 @@ pub(super) fn collect_findings(
             // A configured helper's callers already hold their callbacks, so its own
             // typed pool would report the same calls a second time.
             if helpers.runs_own_callback(project, file_id, site)
-                && !held_pools.is_empty()
-                && held_pools.iter().all(|&pool| pools.is_typed_pool(pool))
+                && pools.only_typed_hold(site, &held_pools, &held_callbacks, &held_checkouts)
             {
                 continue;
             }
@@ -99,6 +99,7 @@ pub(super) fn collect_findings(
             };
             let same_file = callee.file == file_id;
             let all_names = active_client_names(site, &held_checkouts, None);
+            let reach = Reach::call(file_id, *callee, site);
 
             let pool_reason = held_pools.iter().find_map(|&held_pool| {
                 let in_callback = callback_hold.is_some_and(|cb| cb.pools.contains(&held_pool));
@@ -116,8 +117,8 @@ pub(super) fn collect_findings(
                     } else {
                         MSG_PASSED_POOL
                     })
-                } else if summary.queried_pools.contains(&held_pool)
-                    && !(same_file && !in_callback && {
+                } else if summary.queries(pools, reach, held_pool).any(|queried| {
+                    !(same_file && !in_callback && {
                         let names = active_client_names(site, &held_checkouts, Some(held_pool));
                         guard_suppresses(
                             file,
@@ -126,10 +127,10 @@ pub(super) fn collect_findings(
                             &names,
                             &held_checkouts,
                             summaries,
-                            Effect::Pool(held_pool),
+                            Effect::Pool(queried),
                         )
                     })
-                {
+                }) {
                     Some(if same_file {
                         MSG_SAME_FILE_POOL
                     } else {

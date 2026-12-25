@@ -1288,6 +1288,16 @@ findings are held back. See the
 
 ## Migration notes
 
+- [`require-storybook-stories`](rules/require-storybook-stories.md) no longer says
+  that a component has no story when a skipped folder holds a file that matches
+  the story patterns. The result now follows `unanalyzable`, and its message names
+  the folder and the `filesystem.skipDirectories` entry. With `unanalyzable: advise`
+  or `ignore`, `check` can exit 0 where it exited 1, also for a component that has
+  no story anywhere. Where the rule is advisory and uses `baselineRatchet`, `check`
+  exits 1 until `--write-baseline --allow-growth` replaces the rows of the old
+  findings. The
+  [saved example](../test-cases/rules/require-storybook-stories/fixture/skipped-stories)
+  shows both kinds of folder.
 - `dead-exports` now counts `import()` and whole-module `require()`, so it can
   exit 0 where it exited 1, and `exports-of` lists more importers.
 - `dead-exports`, `exports-of`, `importers` and `call-sites` now report

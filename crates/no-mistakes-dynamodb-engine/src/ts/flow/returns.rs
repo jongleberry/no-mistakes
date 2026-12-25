@@ -1,20 +1,20 @@
+mod alias;
+mod carried;
 mod cursor;
+mod key;
+mod properties;
 
-use super::super::{
-    control_flow::name,
-    literals::{prop_key_name, unwrap_ast},
-};
+use super::super::{control_flow::name, literals::unwrap_ast};
 use super::expressions::Outcomes;
 use crate::flow_index::{Binding, FlowIndex, CURSOR};
 use cursor::ReturnCursor;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, ReturnStatement};
-use oxc_ast_visit::Visit;
+use oxc_ast::ast::{Expression, ReturnStatement};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 struct ReturnProperty {
     bindings: Vec<Binding>,
     uncertain: bool,
-    cursor: Option<ReturnCursor>,
+    cursors: Vec<ReturnCursor>,
 }
 
 impl FlowIndex {
@@ -46,84 +46,6 @@ impl FlowIndex {
         let forwarded_responses = self.responses_without_known_cursor_loss(properties.values());
         for property in properties.into_values() {
             self.record_returned_property(property, may_supply_cursor, &forwarded_responses);
-        }
-    }
-
-    fn capture_return_properties(
-        &mut self,
-        object: &ObjectExpression<'_>,
-        properties: &mut FxHashMap<String, ReturnProperty>,
-    ) -> bool {
-        let mut may_supply_cursor = false;
-        for entry in &object.properties {
-            if let ObjectPropertyKind::SpreadProperty(spread) = entry {
-                if let Expression::ObjectExpression(source) = unwrap_ast(&spread.argument) {
-                    may_supply_cursor |= self.capture_return_properties(source, properties);
-                    continue;
-                }
-            }
-            match entry {
-                ObjectPropertyKind::ObjectProperty(prop) => {
-                    self.visit_property_key(&prop.key);
-                    let property = self.visit_return_property_value(&prop.value);
-                    if let Some(key) = prop_key_name(&prop.key) {
-                        if key != "__proto__" || prop.shorthand || prop.key.is_computed() {
-                            properties.insert(key, property);
-                        }
-                        continue;
-                    }
-                    may_supply_cursor |= !self.absence_literal(&prop.value)
-                        && !matches!(
-                            unwrap_ast(&prop.value),
-                            Expression::BooleanLiteral(_)
-                                | Expression::NumericLiteral(_)
-                                | Expression::StringLiteral(_)
-                                | Expression::BigIntLiteral(_)
-                        );
-                }
-                ObjectPropertyKind::MethodProperty(method) => {
-                    self.visit_object_property_kind(entry);
-                    if let Some(key) = prop_key_name(&method.key) {
-                        properties.remove(&key);
-                        continue;
-                    }
-                    may_supply_cursor = true;
-                }
-                ObjectPropertyKind::SpreadProperty(_) => {
-                    self.visit_object_property_kind(entry);
-                    may_supply_cursor = true;
-                }
-            }
-            // An unknown key may overwrite a capture. Keep its name so
-            // a later known property can still prove the overwrite.
-            for property in properties.values_mut() {
-                property.uncertain = true;
-            }
-        }
-        may_supply_cursor
-    }
-
-    fn visit_return_property_value(&mut self, value: &Expression<'_>) -> ReturnProperty {
-        let cursor = self.capture_return_cursor(self.cursor_return_value(value));
-        if cursor.is_none()
-            && matches!(
-                unwrap_ast(value),
-                Expression::LogicalExpression(_) | Expression::ConditionalExpression(_)
-            )
-            && self.tracks_expression_paths()
-        {
-            let outcomes = self.expression_value(value, true);
-            return ReturnProperty {
-                bindings: self.finish_expression(outcomes),
-                cursor: None,
-                uncertain: true,
-            };
-        }
-        self.visit_expression(value);
-        ReturnProperty {
-            bindings: self.return_binding(value).into_iter().collect(),
-            cursor,
-            uncertain: false,
         }
     }
 

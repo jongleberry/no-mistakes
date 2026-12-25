@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: duplicate-hashed.json
+      sqlInclude: ["queries/duplicate.sql"]
+      shapes:
+        - {name: distinct, select: {kind: sql-shape, shape: distinct}}

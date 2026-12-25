@@ -48,7 +48,7 @@ fn postgres_python_psycopg_check_json_snapshot() {
             .map(|line| ("postgres-no-offset", "src/queries.py", line)),
     );
     for (file, lines) in [
-        ("src/expression_bindings.py", [4, 5].as_slice()),
+        ("src/expression_bindings.py", [4, 5, 10].as_slice()),
         ("src/for_block.py", [5, 9, 17].as_slice()),
         ("src/if_block.py", [5, 9, 15].as_slice()),
         ("src/literal_bindings.py", [6, 9, 14].as_slice()),
@@ -72,12 +72,10 @@ fn postgres_python_psycopg_check_json_snapshot() {
         entry["consumer"] == "postgres-no-offset" && entry["file"] == "src/invalid.py"
     }));
     let advice = report["advisories"].as_array().unwrap();
-    assert_eq!(advice.len(), 2);
-    for (file, line) in [("src/queries.py", 12), ("src/expression_bindings.py", 10)] {
-        assert!(advice.iter().any(|entry| {
-            entry["rule"] == "postgres-no-offset" && entry["file"] == file && entry["line"] == line
-        }));
-    }
+    assert_eq!(advice.len(), 1);
+    assert_eq!(advice[0]["rule"], "postgres-no-offset");
+    assert_eq!(advice[0]["file"], "src/queries.py");
+    assert_eq!(advice[0]["line"], 12);
 }
 
 #[test]
@@ -166,6 +164,9 @@ fn postgres_python_psycopg2_check_json_snapshot() {
         ("postgres-no-offset", "src/queries.py", 14),
         ("postgres-no-offset", "src/queries.py", 15),
         ("postgres-no-offset", "src/queries.py", 16),
+        ("postgres-no-offset", "src/queries.py", 18),
+        ("postgres-bounded-statements", "src/queries.py", 19),
+        ("postgres-no-offset", "src/queries.py", 19),
         ("postgres-no-offset", "src/queries.py", 29),
         ("postgres-no-offset", "src/queries.py", 31),
         ("postgres-no-offset", "src/queries.py", 38),
@@ -189,7 +190,7 @@ fn postgres_python_psycopg2_check_json_snapshot() {
         })
         .collect();
     advisory_lines.sort_unstable();
-    assert_eq!(advisory_lines, [17, 18, 19, 20, 21]);
+    assert_eq!(advisory_lines, [17, 20, 21]);
 
     let mut execute_only_lines: Vec<_> = report["execute-only"]["report"]["rules"]
         .as_array()
@@ -201,7 +202,7 @@ fn postgres_python_psycopg2_check_json_snapshot() {
         })
         .collect();
     execute_only_lines.sort_unstable();
-    assert_eq!(execute_only_lines, [9, 29, 31, 38, 39]);
+    assert_eq!(execute_only_lines, [9, 18, 29, 31, 38, 39]);
 
     let psycopg_only: Vec<_> = report["psycopg-only"]["report"]["rules"]
         .as_array()
@@ -215,4 +216,104 @@ fn postgres_python_psycopg2_check_json_snapshot() {
         })
         .collect();
     assert_eq!(psycopg_only, [("src/controls.py", 51)]);
+}
+
+const BIND_RULES: [&str; 4] = [
+    "postgres-bounded-statements",
+    "postgres-explicit-columns",
+    "postgres-no-offset",
+    "postgres-no-transformed-uuid-predicates",
+];
+
+/// Snapshot a bind-argument fixture and require exactly these findings, all in
+/// `src/reported.py`: its clean twin stays silent.
+fn assert_bind_findings(
+    snapshot: &str,
+    fixture: &str,
+    expected: &[(u64, &str)],
+    unreadable: impl IntoIterator<Item = u64>,
+) {
+    let root = rules_path("postgres-no-offset", "fixture", fixture);
+    let report = assert_saved_fixture_report(
+        snapshot,
+        &[("binds", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let mut findings: Vec<_> = report["binds"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            assert_eq!(finding["file"], "src/reported.py");
+            (
+                finding["line"].as_u64().unwrap(),
+                finding["rule"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    findings.sort_unstable();
+    let mut expected = expected.to_vec();
+    expected.extend(
+        unreadable
+            .into_iter()
+            .flat_map(|line| BIND_RULES.map(|rule| (line, rule))),
+    );
+    expected.sort_unstable();
+    assert_eq!(findings, expected);
+}
+
+#[test]
+fn postgres_python_psycopg_binds_check_json_snapshot() {
+    let mut expected = vec![
+        (7, "postgres-explicit-columns"),
+        (8, "postgres-bounded-statements"),
+        (9, "postgres-no-transformed-uuid-predicates"),
+    ];
+    // `IN $1` does not parse, so no rule may pass its `OFFSET`.
+    expected.extend(BIND_RULES.map(|rule| (70, rule)));
+    expected.extend([5, 6, 23, 30, 35, 43].map(|line| (line, "postgres-no-offset")));
+    assert_bind_findings(
+        "postgres_python_psycopg_binds",
+        "python-psycopg-binds",
+        &expected,
+        52..=62,
+    );
+}
+
+#[test]
+fn postgres_python_psycopg2_binds_check_json_snapshot() {
+    let mut expected = vec![
+        (7, "postgres-explicit-columns"),
+        (8, "postgres-bounded-statements"),
+        (9, "postgres-no-transformed-uuid-predicates"),
+        (11, "postgres-bounded-statements"),
+    ];
+    expected.extend([5, 6, 10, 12, 26, 33, 38, 46].map(|line| (line, "postgres-no-offset")));
+    assert_bind_findings(
+        "postgres_python_psycopg2_binds",
+        "python-psycopg2-binds",
+        &expected,
+        (55..=66).chain(68..=71),
+    );
+}
+
+/// Lookups by key with bind arguments are silent, and the OFFSET beside them is named.
+#[test]
+fn postgres_python_psycopg_binds_lookup_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-no-offset",
+        "fixture",
+        "python-psycopg-binds-lookup",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_python_psycopg_binds_lookup",
+        &[("lookup", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["lookup"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0]["line"], 7);
+    assert_eq!(findings[0]["target"], "offset");
 }

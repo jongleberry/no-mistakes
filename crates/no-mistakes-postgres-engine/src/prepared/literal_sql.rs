@@ -1,5 +1,7 @@
 use crate::embedded::EmbeddedSqlSourcePosition;
+use crate::sql_identifier_syntax::helper_recovery::sql_text::coordinate;
 use crate::EmbeddedSqlCall;
+use std::ops::Range;
 
 pub(super) struct CallCollector<'a> {
     pub(super) source: &'a str,
@@ -60,6 +62,29 @@ impl LiteralSql {
             }
         }
         self.text.push_str(text);
+    }
+
+    /// Replace parts of the finished text and keep every position on the
+    /// character it named. The ranges are sorted and apart, and neither side
+    /// holds a newline.
+    pub(super) fn replace(&mut self, edits: &[(Range<usize>, String)]) {
+        // From the end, so the ranges still ahead keep their offsets.
+        for (range, replacement) in edits.iter().rev() {
+            let (line, column) =
+                coordinate(&self.text, range.start).expect("a range inside the text");
+            let old = self.text[range.clone()].chars().count() as u32;
+            let new = replacement.chars().count() as u32;
+            for position in &mut self.positions {
+                if position.sql_line == line && position.sql_column > column {
+                    position.sql_column = if position.sql_column < column + old {
+                        column
+                    } else {
+                        position.sql_column - old + new
+                    };
+                }
+            }
+            self.text.replace_range(range.clone(), replacement);
+        }
     }
 }
 

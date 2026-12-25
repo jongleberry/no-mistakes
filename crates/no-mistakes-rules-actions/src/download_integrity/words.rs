@@ -61,6 +61,7 @@ pub(crate) use scan::case_patterns;
 mod script_quotes;
 pub use script_quotes::ScriptQuotes;
 mod shell_syntax;
+mod tree;
 
 pub struct HeredocBody {
     pub range: Range<usize>,
@@ -94,6 +95,13 @@ pub fn parse(script: &str) -> Parse {
 pub fn parse_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
     let dialect = Dialect::Plain { literal: false };
     scan::run(script, strict, collect_skips, false, dialect)
+}
+
+/// Reads a Bourne shell script via `tree-sitter-bash`, falling back to
+/// `parse_ordered` when GitHub expressions are unclosed or the grammar
+/// reports syntax errors.
+pub(crate) fn parse_bourne_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
+    tree::parse_ordered(script, strict, collect_skips)
 }
 
 /// `parse_ordered` for a rule that also reads nested commands.

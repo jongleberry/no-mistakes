@@ -91,12 +91,17 @@ fn merge_check_graph_plan(
     }
 }
 
-fn build_check_legacy_graph_if_needed(
+/// The graph the check needs when the traversal graph covers other files.
+fn build_check_graph_if_needed(
     context: &SharedCheckContext,
     facts: &no_mistakes::codebase::check_facts::CheckFactMap,
     session: std::sync::Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
 ) -> Option<std::sync::Arc<no_mistakes::codebase::dependencies::graph::DepGraph>> {
-    if context.plan.legacy_ownerless_helper_paths.is_empty() {
+    // These consumers run before the domain checks could build their own.
+    let follows_imports = context.prepared.config.rule_configured(
+        no_mistakes::codebase::rules::REACT_NO_NESTED_BUTTONS_AND_LINKS,
+    );
+    if context.plan.legacy_ownerless_helper_paths.is_empty() && !follows_imports {
         return None;
     }
     no_mistakes::check_ratchet::build_legacy_ownerless_graph(

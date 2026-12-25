@@ -169,6 +169,34 @@ This baseline has no cursor tables, but the catalog contains `search_cursors`.
 }
 ```
 
+### Statements that moved
+
+`sql-shape` and `sql-unanalyzable` keys are positions
+(`queries/report.sql:3#2`), and an edit above a statement changes its key. These
+selectors are compared per file:
+
+- A file whose count did not change is not listed, even when its keys differ or
+  one statement replaced another. Its old baseline keys stay valid.
+  This holds also when the count of another file rises.
+- In a file without a key in the baseline, every statement is new and is listed
+  under `added objects`.
+- In any other file whose count rose, the message reads `queries/insert.sql rose
+  from 3 to 4 (not in the baseline: queries/insert.sql:7#4; a new statement can
+  also be at another line, usually just above)`. The keys are in line order.
+  Compare the file with its last reviewed version to find the new statement: one
+  inserted directly above another of the same shape often takes its key, and the
+  message then lists only the old one, which moved down.
+
+A falling count lists `removed objects` for a file that has no statement left,
+and otherwise the keys that are `only in the baseline`, with their old positions.
+A statement moved to another file is listed as added there.
+
+To accept a rise with only `added objects`, add those keys to the baseline. When
+the message says that a file `rose from` one count to another, replace that
+file's keys with its current ones: set the shape's array to `[]` for one run, and
+the finding lists every current key. Keys of files that the message does not name can stay, unless
+the next run reports that one of those counts fell.
+
 ## Suppression
 
 For migration-backed checks, place SQL suppression directives on the defining
@@ -177,8 +205,11 @@ line or immediately before it. Use `-- no-mistakes-disable-line postgres-catalog
 suppresses findings anchored to that migration.
 
 An increased count points to an added object's defining migration line when
-available. A count change with no added object points to line 1 of the first
-migration. Use the reported line for a line directive. Prefer a targeted `exclude` for a
+available. For SQL statements it points to a key under `added objects`, or else to
+the first key, in line order, that the baseline lacks in a file whose count rose,
+which can be a statement that moved. A count change with no added object points to
+line 1 of the first migration. A baseline shape that is no longer configured is
+reported at its line in the baseline file. Use the reported line for a line directive. Prefer a targeted `exclude` for a
 generated object family that should stay outside the count.
 
 ## Analysis

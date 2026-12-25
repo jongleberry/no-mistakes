@@ -1258,10 +1258,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows",
-          "line": 1,
+          "file": "forms/merge-other-rules.yml",
+          "line": 5,
           "message": "Vitest project `default` test include paths are not mapped to any CI path filter; configure options.projectFilters.default",
           "rule": "vitest-ci-path-coverage",
+          "sourceLine": "- rule: vitest-ci-path-coverage",
           "target": "default"
         }
       ],

@@ -1,0 +1,10 @@
+services:
+  web:
+    environment:
+      - CONTENT_SECURITY_POLICY=default-src 'self'; script-src 'sha256-RFWPLDbv2BY+rCkDzsE+0fr8ylGr2R2faWMhq4lfEQc='; img-src https://cdn.example.com
+    labels:
+      - "traefik.http.middlewares.site.headers.contentsecuritypolicy=default-src 'self'; img-src https://cdn.example.com"
+      - "traefik.http.middlewares.site.headers.contentsecuritypolicyreportonly=default-src 'self'; img-src 'self'"
+  next:
+    labels:
+      traefik.http.middlewares.next.headers.contentsecuritypolicyreportonly: default-src 'self'; img-src 'self'

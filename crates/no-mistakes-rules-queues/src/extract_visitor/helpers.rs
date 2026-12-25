@@ -69,12 +69,8 @@ impl QueueVisitor<'_> {
     }
 
     pub(super) fn stamp_worker(&mut self, recorded: usize) {
-        let Some(index) = self.worker_stack.last().copied() else {
-            return;
-        };
-        for producer in &mut self.facts.producers[recorded..] {
-            producer.worker_index = Some(index);
-        }
+        let end = self.facts.producers.len();
+        self.workers.own_producers(recorded..end);
     }
 
     /// `ns.q.add`: the root is an import, so the member call is a producer even
@@ -121,7 +117,7 @@ impl QueueVisitor<'_> {
 
 impl QueueVisitor<'_> {
     pub(crate) fn enter_worker(&mut self, span: oxc_span::Span) -> bool {
-        let Some(index) = self
+        let Some(worker) = self
             .processor_spans
             .iter()
             .filter(|record| span.start >= record.0 && span.end <= record.1)
@@ -130,7 +126,7 @@ impl QueueVisitor<'_> {
         else {
             return false;
         };
-        self.worker_stack.push(index);
+        self.workers.enter(worker);
         true
     }
 }

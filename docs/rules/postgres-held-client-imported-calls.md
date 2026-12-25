@@ -227,6 +227,12 @@ function that takes its pool as an argument can exhaust it in the same way as
 one that imports it. Each such parameter is its own pool: the rule does not
 guess that two parameters receive the same one.
 
+A pool kept in a class field, such as `this.pool` or `this.#pool`, is a pool for
+the same reason: a repository class that queries its own pool while it holds a
+client from that pool can exhaust it. Creating the pool only when the field is
+still empty, with `??=`, `||=` or `if (!this.pool)`, never replaces a pool that is
+held, so it does not hide the query.
+
 ## Counterexample
 
 ```ts
@@ -347,8 +353,11 @@ Configuration, options, fix steps, suppression syntax, and effort behavior live 
 
 An `allowModules` entry is used when it suppresses a proven external-call
 finding while a pooled client is held, including calls reached through a helper.
+Calls in Go, C#, Swift, Python and Rust files count too. In the first four, an entry
+is also used when it silences a call that gets the held pool.
 Calls outside the held window leave the entry unused. A complete check reports
-stale entries as `unused-allow-entry`.
+stale entries as `unused-allow-entry`. A file in scope that cannot be read leaves
+them unreported.
 
 ## Rust SQLx
 

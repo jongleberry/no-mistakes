@@ -64,6 +64,8 @@ fn component(name: &str, file: &str) -> ComponentFacts {
         children: Vec::new(),
         returns_only_null: false,
         rendered: Vec::new(),
+        followed: Default::default(),
+        locals: Default::default(),
         import_specifiers: Default::default(),
         inherited_from_children: None,
     }
@@ -248,6 +250,6 @@ fn run_analyze_inner_with_facts_covers_fallback_missing_cache_and_errors() {
     )
     .unwrap();
     assert!(unread.items.is_empty());
-    assert_eq!(unread.unread_targets, ["app/components/Child.tsx"]);
+    assert_eq!(unread.unjudged_files, ["app/components/Child.tsx"]);
     assert_eq!(unread.incomplete_files[0].message, "syntax error");
 }

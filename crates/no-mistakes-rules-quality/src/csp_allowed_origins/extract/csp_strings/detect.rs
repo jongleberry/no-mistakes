@@ -1,4 +1,5 @@
 use super::super::super::CspDirective;
+pub(super) use super::super::header_name::{is_csp_header_name, is_report_only_header_name};
 use super::eval::eval_static_string;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -27,6 +28,12 @@ pub(in super::super) fn is_csp_identifier(name: &str) -> bool {
             .any(|win| win == ["content", "security", "policy"])
 }
 
+pub(in super::super) fn is_header_identifier(name: &str) -> bool {
+    split_identifier_words(name)
+        .iter()
+        .any(|word| word == "header" || word == "headers")
+}
+
 fn split_identifier_words(name: &str) -> Vec<String> {
     let mut words = Vec::new();
     let mut current = String::new();
@@ -51,7 +58,7 @@ fn split_identifier_words(name: &str) -> Vec<String> {
     words
 }
 
-fn property_key_text<'a>(key: &'a PropertyKey<'a>) -> Option<std::borrow::Cow<'a, str>> {
+pub(super) fn property_key_text<'a>(key: &'a PropertyKey<'a>) -> Option<std::borrow::Cow<'a, str>> {
     match key {
         PropertyKey::StaticStringLiteral(lit) => Some(no_mistakes_ts_facts::ast::js_literal(lit)),
         PropertyKey::StaticIdentifier(ident) => {
@@ -59,10 +66,6 @@ fn property_key_text<'a>(key: &'a PropertyKey<'a>) -> Option<std::borrow::Cow<'a
         }
         _ => None,
     }
-}
-
-pub(super) fn is_csp_header_name(raw: &str) -> bool {
-    raw.trim().eq_ignore_ascii_case("content-security-policy")
 }
 
 pub(super) fn object_is_csp_source_map(obj: &ObjectExpression<'_>) -> bool {
@@ -113,6 +116,20 @@ pub(super) fn call_has_csp_callee(call: &CallExpression<'_>) -> bool {
             is_csp_identifier(member.property.name.as_str())
         }
         _ => false,
+    }
+}
+
+/// The array of `[...].join(...)`, and whether all of its elements are joined.
+pub(super) fn joined_array<'a>(
+    call: &'a CallExpression<'a>,
+) -> Option<(&'a ArrayExpression<'a>, bool)> {
+    match unwrap_ts_wrappers(&call.callee) {
+        Expression::StaticMemberExpression(member)
+            if !member.optional && member.property.name.as_str() == "join" =>
+        {
+            unwrap_join_array_target(&member.object)
+        }
+        _ => None,
     }
 }
 

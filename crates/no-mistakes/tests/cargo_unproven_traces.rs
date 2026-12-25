@@ -3,7 +3,7 @@ use crate::common::{run, stdout};
 use serde_json::Value;
 use std::path::PathBuf;
 
-fn plan(fixture: &str, changed: &str) -> (Vec<String>, Option<String>) {
+pub(crate) fn plan(fixture: &str, changed: &str) -> (Vec<String>, Option<String>) {
     plan_with(fixture, changed, &[])
 }
 

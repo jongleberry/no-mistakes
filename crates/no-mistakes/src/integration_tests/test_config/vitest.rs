@@ -6,6 +6,8 @@ use anyhow::Result;
 use oxc_ast::ast::Program;
 use std::path::Path;
 
+#[cfg(test)]
+mod conditional_spread_tests;
 mod json_projects;
 mod merge;
 mod options;

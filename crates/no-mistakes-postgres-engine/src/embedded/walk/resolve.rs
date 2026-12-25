@@ -149,5 +149,8 @@ fn record_variable_declaration(
     for declarator in &declaration.declarations {
         vars::record_declarator(declarator, is_const, false, visitor);
         visitor.bind_object_text(declarator, false);
+        if is_const {
+            visitor.bind_unread_chain(declarator);
+        }
     }
 }

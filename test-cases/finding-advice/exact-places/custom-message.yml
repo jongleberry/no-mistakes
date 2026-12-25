@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include: ['src/domain/**']
+    message: Keep the changed files covered.
+    options:
+      max: 30
+      lcovFiles: [coverage.lcov]
+      scope:
+        kind: file
+        paths: [src/domain/files.ts, src/domain/gone.ts, src/domain/moved.ts, src/domain/gone.ts]

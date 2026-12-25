@@ -1,10 +1,33 @@
 use super::{NoMistakesConfig, Options, Path};
 use crate::codebase::rules::{
     allow_audit::{is_literal_file, missing_file_findings_with_inferred},
-    RuleFinding,
+    config_diagnostic, RuleFinding,
 };
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::schema::RuleDef;
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
+
+/// The config lines of the opt-outs, which also accept their snake_case option names.
+pub(super) fn config_entries(
+    root: &Path,
+    config: &NoMistakesConfig,
+    sources: &SourceStore,
+    rule: &RuleDef,
+) -> ConfigEntries {
+    let entries = config_diagnostic::config_entries(root, config, sources, rule);
+    let snake_case = [
+        ("allowFiles", "allow_files"),
+        ("allowComponents", "allow_components"),
+    ]
+    .map(|(option, alias)| (option, alias, rule.options.get(option).is_none()));
+    ConfigEntries::new(move |option, entry| {
+        let authored = snake_case
+            .iter()
+            .find(|(name, _, aliased)| *aliased && *name == option)
+            .map_or(option, |(_, alias, _)| *alias);
+        entries.location(authored, entry)
+    })
+}
 
 pub(super) fn missing_findings(
     root: &Path,

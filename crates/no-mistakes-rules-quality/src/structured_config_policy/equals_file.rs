@@ -1,9 +1,13 @@
 use super::keys::Selector;
 use super::paths::contained_in_root;
-use super::value_assertions::selector::{any_groups, values_at_selector};
+use super::value_assertions::{
+    on_line,
+    selector::{any_groups, values_at_selector},
+};
 use super::{MatchMode, ValueAssertion, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::normalize_path;
+use no_mistakes_rule_kernel::validate_options::ConfigPath;
 use no_mistakes_rule_kernel::{paths::relative_slash_path, source_access::RuleSources};
 use no_mistakes_workflow_topology::structured_value::parse_structured_value_located;
 use serde_yaml::Value;
@@ -15,6 +19,7 @@ pub(super) fn check_equals_file(
     sources: &impl RuleSources,
     value: &Value,
     assertion: &ValueAssertion,
+    key_line: &dyn Fn(&ConfigPath) -> Option<usize>,
     uncertainty: &mut Vec<RuleFinding>,
 ) -> Vec<RuleFinding> {
     let (Some(selector), Some(from)) = (assertion.selector(), assertion.comparison_selector())
@@ -78,12 +83,16 @@ pub(super) fn check_equals_file(
     if values_match(value, other, assertion.match_mode, selector, from) {
         return Vec::new();
     }
+    let line = on_line(
+        differing_key(value, other, assertion.match_mode, selector, from)
+            .and_then(|key| key_line(&key)),
+    );
     vec![finding(
         rel,
         assertion,
         assertion.message.clone().unwrap_or_else(|| {
             format!(
-                "{rel}: config value `{label}` must equal `{from_label}` from `{}`",
+                "{rel}: config value `{label}`{line} must equal `{from_label}` from `{}`",
                 assertion.file
             )
         }),
@@ -102,12 +111,36 @@ fn values_match(
         return false;
     }
     if match_mode == MatchMode::Any {
-        return !any_groups(left, selector)
-            .into_iter()
-            .any(|group| !group.iter().any(|value| expected.values.contains(value)));
+        return !any_groups(left, selector).into_iter().any(|group| {
+            !group.iter().any(|value| {
+                expected
+                    .values
+                    .iter()
+                    .any(|expected| expected.value == *value)
+            })
+        });
     }
     let actual = values_at_selector(left, selector);
     !actual.has_missing && actual.values == expected.values
+}
+
+/// The first value to change: the one that differs from its counterpart. Nothing when a
+/// value is missing, or when any entry of a list may match.
+fn differing_key(
+    left: &Value,
+    right: &Value,
+    match_mode: MatchMode,
+    selector: Selector<'_>,
+    from: Selector<'_>,
+) -> Option<ConfigPath> {
+    let actual = values_at_selector(left, selector);
+    if match_mode == MatchMode::Any || actual.has_missing {
+        return None;
+    }
+    let expected = values_at_selector(right, from).values;
+    let differs = |(index, value)| expected.get(index) != Some(value);
+    let index = actual.values.iter().enumerate().position(differs)?;
+    actual.values.into_iter().nth(index).map(|value| value.at)
 }
 
 fn finding(file: &str, assertion: &ValueAssertion, message: String) -> RuleFinding {

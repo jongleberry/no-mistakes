@@ -188,6 +188,10 @@ fn expr_is_external_receiver(
         ArgExpr::Call(offset) => {
             call_is_external_package(project, file_id, matcher, *offset, active_callables)
         }
-        ArgExpr::Array | ArgExpr::Object(_) | ArgExpr::Callable(_) | ArgExpr::Unknown => false,
+        ArgExpr::Array
+        | ArgExpr::Object(_)
+        | ArgExpr::Callable(_)
+        | ArgExpr::Field { .. }
+        | ArgExpr::Unknown => false,
     }
 }

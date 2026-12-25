@@ -3,11 +3,10 @@ use super::super::{
 };
 use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
-use sqlparser::ast::{CopySource, Query, SetExpr, Spanned, Statement, Visit, Visitor};
+use sqlparser::ast::{CopySource, CreateTable, Query, SetExpr, Spanned, Statement, Visit, Visitor};
 use std::ops::ControlFlow;
 
-/// Project TABLE query arms without changing their AST, which the bound and source
-/// projections use to retain their established TABLE-specific behavior.
+/// Project TABLE query arms without changing the AST other projections read.
 pub(in crate::statements) fn collect(
     statement: &Statement,
     cursor: Option<&mut TableTokenCursor>,
@@ -23,11 +22,9 @@ pub(in crate::statements) fn collect(
         }
         Statement::Update(_) | Statement::Delete(_) => nested(statement, &[], false, cursor, out),
         Statement::CreateView(view) => query_arms(&view.query, &[], false, false, cursor, out),
-        Statement::CreateTable(table) => {
-            if let Some(query) = table.query.as_deref() {
-                query_arms(query, &[], false, false, cursor, out);
-            }
-        }
+        Statement::CreateTable(CreateTable {
+            query: Some(query), ..
+        }) => query_arms(query, &[], false, false, cursor, out),
         Statement::Copy {
             source: CopySource::Query(query),
             ..
@@ -100,6 +97,7 @@ fn set_arms(
                     join_alias_columns: None,
                     inner_scope_predicates: None,
                     uncertain_unqualified_columns: Vec::new(),
+                    write: None,
                     line,
                 }],
                 in_insert_select,

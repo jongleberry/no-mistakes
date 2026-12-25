@@ -3,13 +3,14 @@ use super::{
 };
 use crate::held_client::local_sites::CallbackRun;
 use crate::held_client::model::PoolId;
+use crate::held_client::pool_use::{PoolUse, Reach};
 use crate::held_client::pools::PoolResolver;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(in crate::held_client) struct CallableSummary {
     pub(in crate::held_client) queried_params: FxHashSet<usize>,
-    pub(in crate::held_client) queried_pools: FxHashSet<PoolId>,
+    pub(in crate::held_client) queried_pools: FxHashSet<PoolUse>,
     pub(in crate::held_client) has_external_call: bool,
     pub(in crate::held_client) allowed_external_calls: FxHashSet<usize>,
 }
@@ -17,6 +18,20 @@ pub(in crate::held_client) struct CallableSummary {
 use crate::held_client::external::{allowed_external_calls, is_direct_external_call};
 
 impl CallableSummary {
+    /// The pools queried here that the caller knows as `held`, by their names here.
+    pub(in crate::held_client) fn queries<'s>(
+        &'s self,
+        pools: &'s PoolResolver<'_>,
+        reach: Reach,
+        held: PoolId,
+    ) -> impl Iterator<Item = PoolId> + 's {
+        let known = move |used| pools.reached(reach, used).map(|used| used.pool);
+        self.queried_pools
+            .iter()
+            .filter(move |used| known(**used) == Some(held))
+            .map(|used| used.pool)
+    }
+
     pub(super) fn record_external(
         &mut self,
         project: &ProjectProjection,

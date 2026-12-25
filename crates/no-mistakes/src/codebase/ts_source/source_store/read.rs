@@ -119,6 +119,14 @@ impl no_mistakes_rule_kernel::source_access::RuleSources for SourceStore {
     fn read_source_path(&self, path: &Path) -> SourceReadOutcome {
         self.read_source_path(path)
     }
+
+    fn key_line(
+        &self,
+        path: &Path,
+        key: &no_mistakes_rule_kernel::validate_options::ConfigPath,
+    ) -> Option<usize> {
+        self.config_locations(path)?.line(key)
+    }
 }
 
 impl no_mistakes_ts_analysis::source_access::SourceAccess for SourceStore {

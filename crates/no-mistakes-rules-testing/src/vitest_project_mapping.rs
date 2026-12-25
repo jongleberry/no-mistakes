@@ -80,6 +80,8 @@ pub fn scan_projects(
             [_one] => {}
             // An unread config can own it, and the rule reports that config.
             [] if possible => {}
+            // Without a project to ask, a file under `__tests__/` can also be a helper.
+            [] if !has_test_name(&rel, &test_extensions) => {}
             [] => findings.push(RuleFinding {
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),
@@ -117,10 +119,14 @@ fn test_extensions(opts: &Options) -> Vec<&str> {
     }
 }
 
-fn is_test_file(rel: &str, test_extensions: &[&str], default_extensions: bool) -> bool {
+fn has_test_name(rel: &str, test_extensions: &[&str]) -> bool {
     test_extensions
         .iter()
         .any(|extension| rel.ends_with(extension))
+}
+
+fn is_test_file(rel: &str, test_extensions: &[&str], default_extensions: bool) -> bool {
+    has_test_name(rel, test_extensions)
         || (default_extensions
             && (rel.starts_with("__tests__/") || rel.contains("/__tests__/"))
             && DEFAULT_TEST_DIR_EXTENSIONS

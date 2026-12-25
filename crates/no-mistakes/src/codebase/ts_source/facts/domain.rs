@@ -1,9 +1,7 @@
 use super::call_sites::CallSiteFact;
 use super::TsFactPlan;
 use crate::codebase::ts_http_calls::HttpCall;
-use crate::codebase::ts_process_spawn::{
-    extract_spawn_edges_from_program, extract_spawn_edges_from_program_from_visible, SpawnEdge,
-};
+use crate::codebase::ts_process_spawn::{extract_spawn_facts_from_program, LaunchGap, SpawnEdge};
 use crate::codebase::ts_routes::defs_backend::extract_backend_routes_from_program;
 use crate::codebase::ts_routes::refs::{
     extract_route_ref_facts_from_program, RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef,
@@ -41,6 +39,7 @@ pub(crate) struct DomainFacts {
     pub http_calls: Vec<HttpCall>,
     pub project_http_calls: Vec<ProjectHttpCall>,
     pub process_spawns: Vec<SpawnEdge>,
+    pub process_spawn_gaps: Vec<LaunchGap>,
     pub server_routes: Option<super::react_analysis::server::FileFacts>,
     pub rsc_environment: Option<RscEnvironmentFact>,
     pub trpc_procedures: crate::codebase::ts_trpc::router::RouterModule,
@@ -96,19 +95,11 @@ pub(crate) fn collect_domain_facts(
     let http_prefixes: Vec<&str> = context.http_prefixes.iter().map(String::as_str).collect();
     let fused =
         domain_walk::collect_fused_domain_calls(program, source, plan, &http_prefixes, scoping);
-    let process_spawns = if plan.process_spawns {
-        match context.visible_files.as_deref() {
-            Some(visible) => extract_spawn_edges_from_program_from_visible(
-                program,
-                source,
-                path,
-                &context.root,
-                visible,
-            ),
-            None => extract_spawn_edges_from_program(program, source, path, &context.root),
-        }
+    let spawns = if plan.process_spawns {
+        let visible = context.visible_files.as_deref().map(|files| files as _);
+        extract_spawn_facts_from_program(program, source, path, &context.root, visible)
     } else {
-        Vec::new()
+        Default::default()
     };
     let server_routes = (plan.server_routes && context.matches_server_route(path))
         .then(|| (super::react_analysis::hooks().extract_server_routes)(path, source, program));
@@ -133,7 +124,8 @@ pub(crate) fn collect_domain_facts(
         } else {
             Vec::new()
         },
-        process_spawns,
+        process_spawns: spawns.edges,
+        process_spawn_gaps: spawns.gaps,
         server_routes,
         rsc_environment,
         trpc_procedures,

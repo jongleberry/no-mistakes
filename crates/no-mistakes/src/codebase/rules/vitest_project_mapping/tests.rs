@@ -33,6 +33,15 @@ fn load_config(root: &Path) -> NoMistakesConfig {
     config
 }
 
+fn map_tests_directories_twice(config: &mut NoMistakesConfig) {
+    for name in ["directory-a", "directory-b"] {
+        config.tests.vitest.projects.insert(
+            name.to_string(),
+            serde_yaml::from_str("include: [src/__tests__/*]\n").unwrap(),
+        );
+    }
+}
+
 #[test]
 fn reports_unmapped_and_ambiguous_vitest_tests() {
     let root = fixture_root("fixture");
@@ -107,7 +116,8 @@ fn default_extensions_include_commonjs_typescript_test_files() {
 #[test]
 fn default_extensions_include_all_vitest_parser_variants() {
     let root = fixture_root("fixture");
-    let config = load_config(&root);
+    let mut config = load_config(&root);
+    map_tests_directories_twice(&mut config);
     let files = vec![
         root.join("src/unmapped.test.mtsx"),
         root.join("src/__tests__/widget.mjsx"),
@@ -116,18 +126,25 @@ fn default_extensions_include_all_vitest_parser_variants() {
 
     assert_eq!(findings.len(), 2);
     assert_eq!(findings[0].file, "src/__tests__/widget.mjsx");
+    assert!(findings[0].message.contains("multiple Vitest projects"));
     assert_eq!(findings[1].file, "src/unmapped.test.mtsx");
 }
 
 #[test]
 fn default_extensions_include_tests_directory_files() {
     let root = fixture_root("fixture");
-    let config = load_config(&root);
+    let mut config = load_config(&root);
     let files = vec![root.join("src/__tests__/routes.ts")];
-    let findings = check_with_files(&root, &config, &files).unwrap();
 
+    // Without a project, the file can be a helper of the tests beside it.
+    let findings = check_with_files(&root, &config, &files).unwrap();
+    assert!(findings.is_empty(), "unexpected findings: {findings:?}");
+
+    map_tests_directories_twice(&mut config);
+    let findings = check_with_files(&root, &config, &files).unwrap();
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].file, "src/__tests__/routes.ts");
+    assert!(findings[0].message.contains("multiple Vitest projects"));
 }
 
 #[test]

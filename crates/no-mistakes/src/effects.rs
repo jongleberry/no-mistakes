@@ -1,6 +1,6 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 use clap::Args;
-use no_mistakes::cli::{resolve_root, Format};
+use no_mistakes::cli::Format;
 use no_mistakes::effects_query::{self, EffectsReport};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -50,9 +50,7 @@ pub(crate) fn run(args: EffectsArgs) -> Result<ExitCode> {
         format,
         json,
     } = args;
-    let effective_format = if json { Format::Json } else { format };
-    let cwd = std::env::current_dir().context("cwd must be accessible")?;
-    let root = resolve_root(&root, &cwd);
+    let (root, effective_format) = super::query_render::query_inputs(&root, format, json)?;
     let report = effects_query::run(
         &root,
         config.as_deref(),

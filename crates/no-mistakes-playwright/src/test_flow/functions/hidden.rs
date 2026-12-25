@@ -9,7 +9,7 @@ use oxc_semantic::ScopeFlags;
 
 /// Refuses a body whose lowering would leave out code that can run: a hoisted
 /// declaration after a `return`, a pattern default that makes a call, a
-/// thrown expression that cannot be lowered, or `arguments`.
+/// thrown expression that makes a call and cannot be lowered, or `arguments`.
 pub(super) fn reject_hidden_code<'ast>(
     syntax: &Syntax<'_, 'ast>,
     statements: &[Statement<'ast>],

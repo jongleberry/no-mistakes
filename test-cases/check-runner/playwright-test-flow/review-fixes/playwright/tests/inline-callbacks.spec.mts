@@ -224,3 +224,30 @@ test('callback reading url on backgroundPages stays clean', async ({ page }) => 
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+declare function withSession(fn: (open: (path: string) => Promise<void>) => Promise<void>): Promise<void>;
+
+test('callback clicking on parameter stays incomplete', async ({ browser, page }) => {
+  await withUser(browser, async (p) => {
+    await p.getByRole('button').click();
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+});
+
+test('callback calling parameter directly', async ({ page }) => {
+  await withSession(async (open) => {
+    await open('/admin');
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('standalone const-bound callback returning helper call', async ({ browser, page }) => {
+  const open = (p: Page) => openAdmin(p);
+  await withUser(browser, open);
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

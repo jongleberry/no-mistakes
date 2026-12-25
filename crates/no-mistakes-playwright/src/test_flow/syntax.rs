@@ -159,7 +159,7 @@ impl Syntax<'_, '_> {
             Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
                 Value::Callback(
                     super::containers::collect(self, expression, Trial::Absent).references,
-                    callback::uses_own_param(expression, self.semantic, false),
+                    callback::uses_own_param(expression, self.semantic, true),
                 )
             }
             Expression::ObjectExpression(object) => {

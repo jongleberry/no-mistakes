@@ -72,7 +72,6 @@ fn is_console_call(call: &CallExpression<'_>) -> bool {
 fn is_safe_callback_method(name: &str) -> bool {
     ROUTE_METHODS.contains(&name)
         || crate::test_flow::LOCATORS.contains(&name)
-        || crate::test_flow::ACTIONS.contains(&name)
         || crate::test_flow::containers::is_state_read(name)
         || crate::test_flow::evaluate::handles::is_handle_producer(name)
 }
@@ -88,9 +87,10 @@ struct CallbackParamFinder<'a, 'ast> {
 }
 
 impl CallbackParamFinder<'_, '_> {
-    fn member_call_may_navigate(&self, call: &CallExpression<'_>, may_be_async: bool) -> bool {
-        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
-            return false;
+    fn callee_may_navigate(&self, call: &CallExpression<'_>, may_be_async: bool) -> bool {
+        let callee = call.callee.get_inner_expression();
+        let Expression::StaticMemberExpression(member) = callee else {
+            return may_be_async && self.expr_tracks_handle(callee);
         };
         let name = member.property.name.as_str();
         self.expr_tracks_handle(&member.object)
@@ -142,7 +142,7 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
         let may_be_async = self.await_depth > 0
             || (self.is_async && !is_console_call(call))
             || (self.call_awaited && self.return_depth > 0);
-        if self.member_call_may_navigate(call, may_be_async)
+        if self.callee_may_navigate(call, may_be_async)
             || (may_be_async && self.args_track_handle(&call.arguments))
         {
             self.found = true;

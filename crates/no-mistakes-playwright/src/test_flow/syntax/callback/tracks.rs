@@ -43,7 +43,9 @@ impl CallbackParamFinder<'_, '_> {
         let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
             return false;
         };
-        crate::test_flow::evaluate::handles::is_handle_producer(member.property.name.as_str())
+        let name = member.property.name.as_str();
+        (crate::test_flow::LOCATORS.contains(&name)
+            || crate::test_flow::evaluate::handles::is_handle_producer(name))
             && self.expr_tracks_handle(&member.object)
     }
 

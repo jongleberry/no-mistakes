@@ -45,8 +45,15 @@ fn review_fixes_matrix_matches_under_default_and_nav_configs() {
         let callbacks = parse_incomplete_lines(&incomplete, "inline-callbacks.spec.mts");
         assert_eq!(
             callbacks,
-            vec![11, 20, 29, 38, 47, 65, 74, 81, 91, 121, 139, 149, 168, 186, 197, 208],
+            vec![11, 20, 29, 38, 47, 65, 74, 81, 91, 121, 139, 149, 168, 186, 197, 208, 230, 238, 247],
             "{config_name}: expected listener/own-param/helper/newPage/page-object callbacks incomplete, route/map/reads clean; got: {incomplete:?}"
+        );
+        let awaited_locator_calls =
+            parse_incomplete_lines(&incomplete, "awaited-locator-calls.spec.mts");
+        assert_eq!(
+            awaited_locator_calls,
+            vec![3, 11, 18],
+            "{config_name}: expected awaited locator-named fixture calls in condition/template/array incomplete, non-awaited clean; got: {incomplete:?}"
         );
         let helper_returns = parse_incomplete_lines(&incomplete, "helper-returns.spec.mts");
         assert_eq!(

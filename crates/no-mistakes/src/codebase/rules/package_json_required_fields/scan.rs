@@ -1,6 +1,8 @@
 use super::{pkg_rel, Options};
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::source_access::RuleSources;
+use no_mistakes_rule_kernel::validate_options::ConfigPath;
 use no_mistakes_rules_quality::package_json_required_fields::{check_package, finding};
 use std::path::{Path, PathBuf};
 
@@ -35,14 +37,16 @@ pub(super) fn scan(
         if let Some(audit) = audit {
             audit.checked(path);
         }
-        findings.extend(check_package(
-            &rel,
-            path,
-            all_files,
-            opts,
-            &json,
-            audit.map(|a| &a.audit.usage),
-        ));
+        let usage = audit.map(|a| &a.audit.usage);
+        for mut finding in check_package(&rel, path, all_files, opts, &json, usage) {
+            // A missing field has no line of its own.
+            finding.line = finding
+                .target
+                .as_deref()
+                .and_then(|field| sources.key_line(path, &ConfigPath::default().key(field)))
+                .unwrap_or(1);
+            findings.push(finding);
+        }
     }
     findings
 }

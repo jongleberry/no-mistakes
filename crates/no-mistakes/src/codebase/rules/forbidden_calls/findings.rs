@@ -1,5 +1,6 @@
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use super::config::{names_global, Options, Target, UnknownArguments, UnknownCalls};
+use super::text::{describe_target, next_step};
 use super::RULE_ID;
 use crate::codebase::dependencies::graph::{DepGraph, KnownCallTargetRef, ResolvedCallSite};
 use crate::codebase::ts_source::relative_slash_path;
@@ -35,14 +36,17 @@ pub(super) fn render(
     site: &ResolvedCallSite,
     target: String,
 ) -> RuleFinding {
-    let message = application.message.as_deref().unwrap_or("forbidden call");
+    let (message, fix) = match application.message.as_deref() {
+        Some(message) => (message, ""),
+        None => ("forbidden call", next_step(&target)),
+    };
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, &site.file),
         line: site.line as usize,
-        message: format!("{message} ({application_label}): {target}"),
+        message: format!("{message} ({application_label}): {target}{fix}"),
         import: Some(site.source_callee.clone()),
         target: Some(target),
     }
@@ -154,22 +158,6 @@ fn terminal_name(target: KnownCallTargetRef<'_>) -> &str {
         }
     }
 }
-fn describe_target(selector: &Target) -> String {
-    match selector {
-        Target::Global(selector) => format!("global `{}`", selector.global),
-        Target::Exact(selector) => format!("exact `{}`", selector.exact),
-        Target::Terminal(selector) => format!("terminal `{}`", selector.terminal),
-        Target::ModuleExport(selector) => format!(
-            "module export `{}#{}`",
-            selector.module_export.module, selector.module_export.export
-        ),
-        Target::Function(selector) => format!(
-            "repository function `{}#{}`",
-            selector.function.file, selector.function.symbol
-        ),
-    }
-}
-
 pub(super) fn finish(findings: Vec<(u32, RuleFinding)>) -> Vec<RuleFinding> {
     let mut totals = BTreeMap::new();
     for (_, finding) in &findings {

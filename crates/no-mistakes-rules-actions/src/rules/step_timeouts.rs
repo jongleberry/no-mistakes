@@ -1,7 +1,7 @@
 use super::file_matching::FileMatcher;
 use super::host::{ActionsRuleHost, FileSelection, SelectedRuleFiles};
 use crate::step_timeouts::{
-    compile_options, selector_file, yaml::finding, CompiledOptions, Options, DEFAULT_INCLUDE,
+    compile_options, duplicate_allow, selector_file, CompiledOptions, Options, DEFAULT_INCLUDE,
     RULE_ID,
 };
 use anyhow::Result;
@@ -58,7 +58,8 @@ pub fn diagnostics_with_files_and_sources(
             .collect();
         let missing = host.missing_file_findings(rule, "allow", &entries);
         let unanalyzable = resolve_unanalyzable(host, rule)?;
-        let compiled = compile_options(raw, unanalyzable, defer_suppression)?;
+        let mut compiled = compile_options(raw, unanalyzable, defer_suppression)?;
+        compiled.config = host.config_entries(rule);
         let files = matcher.select(&selected);
         let mut chunk = scan_files(host, &compiled, &files);
         chunk.findings.extend(missing);
@@ -89,11 +90,9 @@ fn scan_files(
         .collect();
     for key in opts.allow.keys() {
         if selector_file(key).is_none() {
-            output.findings.push(finding(
+            output.findings.push(opts.allow_finding(
                 key,
-                1,
-                format!("{key}: malformed {RULE_ID} allow selector; expected file#job#step"),
-                Some(key),
+                format!("malformed {RULE_ID} allow selector: {key}; expected file#job#step"),
             ));
         }
     }
@@ -102,12 +101,7 @@ fn scan_files(
             continue;
         };
         if !present.contains(path) {
-            output.findings.push(finding(
-                path,
-                1,
-                format!("{path}: duplicate {RULE_ID} allow entry `{key}`"),
-                Some(key),
-            ));
+            output.findings.push(duplicate_allow(key, opts));
         }
     }
     output

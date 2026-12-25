@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/Drawer.tsx",
           "line": 2,
-          "message": "selector [data-testid=\"summary\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [data-testid=\"summary\"] is duplicated at src/Panel.tsx:2; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "return <section id=\"summary\" data-testid=\"summary\" />;",
           "target": "data-testid=summary"
@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/Drawer.tsx",
           "line": 2,
-          "message": "selector [id=\"summary\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"summary\"] is duplicated at src/Panel.tsx:2; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "return <section id=\"summary\" data-testid=\"summary\" />;",
           "target": "id=summary"
@@ -30,7 +30,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/Panel.tsx",
           "line": 2,
-          "message": "selector [data-testid=\"summary\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [data-testid=\"summary\"] is duplicated at src/Drawer.tsx:2; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "return <section id=\"summary\" data-testid=\"summary\" />;",
           "target": "data-testid=summary"
@@ -38,7 +38,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/Panel.tsx",
           "line": 2,
-          "message": "selector [id=\"summary\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"summary\"] is duplicated at src/Drawer.tsx:2; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "return <section id=\"summary\" data-testid=\"summary\" />;",
           "target": "id=summary"

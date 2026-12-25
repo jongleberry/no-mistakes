@@ -375,7 +375,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/hidden-lists.mts",
           "line": 28,
-          "message": "src/hidden-lists.mts:28: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/hidden-lists.mts:28: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${localList()} FROM widgets w FOR UPDATE`)",
           "target": "unanalyzable"
@@ -383,7 +383,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/hidden-lists.mts",
           "line": 32,
-          "message": "src/hidden-lists.mts:32: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/hidden-lists.mts:32: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${localListPassedOn()} FROM widgets w FOR UPDATE`)",
           "target": "unanalyzable"
@@ -391,7 +391,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/joined-options.mts",
           "line": 37,
-          "message": "src/joined-options.mts:37: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/joined-options.mts:37: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(buildAfterWords(parts))",
           "target": "unanalyzable"
@@ -399,7 +399,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/joined-options.mts",
           "line": 41,
-          "message": "src/joined-options.mts:41: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/joined-options.mts:41: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(afterWords(parts))",
           "target": "unanalyzable"
@@ -407,7 +407,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/joined-options.mts",
           "line": 49,
-          "message": "src/joined-options.mts:49: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/joined-options.mts:49: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(filteredAfterCsv(sql`label = 'blue'`, parts))",
           "target": "unanalyzable"
@@ -415,7 +415,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open-functions.mts",
           "line": 100,
-          "message": "src/open-functions.mts:100: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open-functions.mts:100: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${EXPORTED.map(name => shadow(name)).join(', ')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -423,7 +423,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open-functions.mts",
           "line": 11,
-          "message": "src/open-functions.mts:11: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open-functions.mts:11: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${OUTER.map(name => outer(name)).join(', ')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -431,7 +431,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open-functions.mts",
           "line": 21,
-          "message": "src/open-functions.mts:21: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open-functions.mts:21: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${CHANGED.map(name => change(name)).join(', ')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -439,7 +439,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open-functions.mts",
           "line": 25,
-          "message": "src/open-functions.mts:25: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open-functions.mts:25: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${CHANGED.join(', ')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -447,7 +447,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open-functions.mts",
           "line": 32,
-          "message": "src/open-functions.mts:32: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open-functions.mts:32: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${RECURSIVE.map(name => recursive(name)).join(', ')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -455,7 +455,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open-functions.mts",
           "line": 39,
-          "message": "src/open-functions.mts:39: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open-functions.mts:39: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${ASYNC.map(name => later(name)).join(', ')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -463,7 +463,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open-functions.mts",
           "line": 45,
-          "message": "src/open-functions.mts:45: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open-functions.mts:45: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${IMPORTED.map(name => imported(name)).join(', ')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -471,7 +471,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open-functions.mts",
           "line": 52,
-          "message": "src/open-functions.mts:52: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open-functions.mts:52: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${METHOD.map(name => upper(name)).join(', ')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -479,7 +479,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open-functions.mts",
           "line": 59,
-          "message": "src/open-functions.mts:59: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open-functions.mts:59: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${DEFAULTED.map(name => defaulted(name)).join(', ')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -487,7 +487,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open-functions.mts",
           "line": 70,
-          "message": "src/open-functions.mts:70: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open-functions.mts:70: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${REPLACED.map(name => replaced(name)).join(', ')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -495,7 +495,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open-functions.mts",
           "line": 77,
-          "message": "src/open-functions.mts:77: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open-functions.mts:77: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${SHADOWED.map(name => shadow(name)).join(', ')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -503,7 +503,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open-functions.mts",
           "line": 87,
-          "message": "src/open-functions.mts:87: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open-functions.mts:87: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${STATEMENTS.map(name => statements(name)).join(', ')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -511,7 +511,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open-functions.mts",
           "line": 94,
-          "message": "src/open-functions.mts:94: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open-functions.mts:94: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${FROM_CALLER.map(name => aliased(alias, name)).join(', ')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -519,7 +519,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 102,
-          "message": "src/open.mts:102: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:102: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${aliased(alias)} FROM widgets w`)",
           "target": "unanalyzable"
@@ -527,7 +527,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 26,
-          "message": "src/open.mts:26: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:26: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${FILTERED} FROM widgets w`)",
           "target": "unanalyzable"
@@ -535,7 +535,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 30,
-          "message": "src/open.mts:30: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:30: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${FROM_CHANGED} FROM widgets w`)",
           "target": "unanalyzable"
@@ -543,7 +543,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 34,
-          "message": "src/open.mts:34: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:34: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${FROM_HANDED_ON} FROM widgets w`)",
           "target": "unanalyzable"
@@ -551,7 +551,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 38,
-          "message": "src/open.mts:38: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:38: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${FROM_UNKNOWN_VALUE} FROM widgets w`)",
           "target": "unanalyzable"
@@ -559,7 +559,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 42,
-          "message": "src/open.mts:42: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:42: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${FROM_NUMBERS} FROM widgets w`)",
           "target": "unanalyzable"
@@ -567,7 +567,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 46,
-          "message": "src/open.mts:46: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:46: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${FROM_NUMBER_KEYS} FROM widgets w`)",
           "target": "unanalyzable"
@@ -575,7 +575,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 50,
-          "message": "src/open.mts:50: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:50: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${extended()} FROM widgets w`)",
           "target": "unanalyzable"
@@ -583,7 +583,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 54,
-          "message": "src/open.mts:54: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:54: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${extendedList('w')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -591,7 +591,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 58,
-          "message": "src/open.mts:58: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:58: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${keptList('w')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -599,7 +599,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 62,
-          "message": "src/open.mts:62: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:62: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${argumentsList('w')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -607,7 +607,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 66,
-          "message": "src/open.mts:66: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:66: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${pushed('w')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -615,7 +615,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 70,
-          "message": "src/open.mts:70: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:70: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${fromExported('w')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -623,7 +623,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 74,
-          "message": "src/open.mts:74: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:74: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${callsInCallback('w')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -631,7 +631,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 78,
-          "message": "src/open.mts:78: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:78: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${withIndex('w')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -639,7 +639,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 82,
-          "message": "src/open.mts:82: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:82: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${blockBody('w')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -647,7 +647,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 86,
-          "message": "src/open.mts:86: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:86: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${namedCallback()} FROM widgets w`)",
           "target": "unanalyzable"
@@ -655,7 +655,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 90,
-          "message": "src/open.mts:90: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:90: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${givenNames(names, 'w')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -663,7 +663,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 94,
-          "message": "src/open.mts:94: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:94: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${shadowed('id')} FROM widgets w`)",
           "target": "unanalyzable"
@@ -671,7 +671,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/open.mts",
           "line": 98,
-          "message": "src/open.mts:98: executed SQL is not statically recoverable for explicit columns",
+          "message": "src/open.mts:98: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${unknownSeparator(separator)} FROM widgets w`)",
           "target": "unanalyzable"

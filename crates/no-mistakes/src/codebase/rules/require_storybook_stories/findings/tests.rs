@@ -4,6 +4,7 @@ use super::super::types;
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use crate::codebase::storybook::StorybookFileFacts;
 use crate::codebase::ts_resolver::normalize_path;
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use std::collections::HashSet;
 
 #[test]
@@ -69,13 +70,12 @@ fn namespace_and_allow_findings_cover_non_matching_edges() {
         "covered elsewhere".to_string(),
     );
     opts.allow_files.insert("blank".to_string(), "".to_string());
-    let allow_files = types::GlobMatcher::new(opts.allow_files.keys()).unwrap();
     let findings = stale_or_blank_allow_findings(
         &root,
         project_root,
         &opts,
         &HashSet::new(),
-        &allow_files,
+        (&ConfigEntries::default(), &|_| true),
         &shared,
         None,
     );

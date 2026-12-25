@@ -53,6 +53,29 @@ pub(crate) fn application(
     ))
 }
 
+/// Apply the comments of one checked file to the findings on that file only.
+///
+/// Findings on config entries keep the comments of the config, and are dropped when the
+/// checked file is disabled for the rule: nothing was checked that could use the entry.
+pub(crate) fn suppress_checked_file(
+    host: &impl ActionsRuleHost,
+    (path, rel): (&Path, &str),
+    disabled: bool,
+    defer_suppression: bool,
+    findings: &mut Vec<RuleFinding>,
+) {
+    let (mut own, entries): (Vec<_>, Vec<_>) = std::mem::take(findings)
+        .into_iter()
+        .partition(|finding| finding.file == rel);
+    if !defer_suppression {
+        host.suppress_for_path(path, &mut own);
+    }
+    findings.extend(own);
+    if !disabled {
+        findings.extend(entries);
+    }
+}
+
 pub(crate) fn run_rule_applications(
     host: &impl ActionsRuleHost,
     rule_id: &str,

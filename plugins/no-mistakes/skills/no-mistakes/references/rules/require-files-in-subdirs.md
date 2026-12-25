@@ -73,8 +73,15 @@ Following recall over precision, nothing is silently treated as clean; this rule
 
 ## Suppression
 
-Use the rule application's include/exclude scope for intentional exceptions;
-use a file directive only when a single selected file is the policy boundary.
+Findings are on a directory, so no comment can suppress them. Leave the
+directory out with the rule entry's `exclude`, which stands beside `options`:
+
+```yaml
+rules:
+  - rule: require-files-in-subdirs
+    scope: repository
+    exclude: ["packages/api/**"]
+```
 
 ## Related rules
 

@@ -122,6 +122,8 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         )
     };
     incomplete |= catalog_sources.failed();
+    let in_scope = |file: &str| rule_filter.is_match(&crate::config::resolve(root, file.as_ref()));
+    findings.retain(|finding| in_scope(&finding.file));
     findings.extend(super::allow::missing_findings(
         root,
         project_root,
@@ -137,7 +139,10 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         project_root,
         &opts,
         &suppression_filtered_component_keys,
-        &allow_files,
+        (
+            &super::allow::config_entries(root, config, sources, rule),
+            &in_scope,
+        ),
         shared,
         Some((&scope, &selected_sources, &catalog_sources)),
     ));
@@ -174,10 +179,6 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         }
         wrapped.report(component, &mut findings, &mut unanalyzable);
     }
-    findings.retain(|finding| {
-        finding.rule == crate::codebase::rules::allow_audit::RULE_ID
-            || rule_filter.is_match(&crate::config::resolve(root, finding.file.as_ref()))
-    });
     let mut diagnostics = AnalysisDiagnostics {
         findings,
         ..Default::default()

@@ -7,13 +7,17 @@ use std::{
     path::{Path, PathBuf},
 };
 mod comparison;
+mod unparsed;
 mod workspace;
 use comparison::{check_manifest, CheckContext};
+pub use unparsed::{unparsed_findings, UnparsedManifest};
 pub use workspace::normalize_entry;
 
 pub trait WorkspaceInputs {
     fn entries(&self, path: &Path) -> Vec<String>;
     fn line(&self, path: &Path) -> usize;
+    /// The line of one `workspaces` entry, given in its normalized form.
+    fn entry_line(&self, path: &Path, entry: &str) -> usize;
     fn matching_dependencies(
         &self,
         manifest: &Manifest,

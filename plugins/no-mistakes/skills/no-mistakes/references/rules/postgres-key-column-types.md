@@ -168,8 +168,8 @@ renamed or removed constraint makes the entry stale and reports it.
 supporting indexes. [`postgres-array-columns`](postgres-array-columns.md) checks
 array-valued columns.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. When a checked primary or foreign key has an unresolved column type, the
+A stale allow entry is reported at its own line in the config file, with the
+severity of the rule. Remove the entry to clear the finding. When a checked primary or foreign key has an unresolved column type, the
 rule warns and defers the allowance audit for that constraint. With a complete
 inventory, an unrelated type gap does not protect a stale allowance.
 For other in-scope constraints, every allow

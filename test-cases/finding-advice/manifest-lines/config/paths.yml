@@ -1,0 +1,8 @@
+paths:
+  entry: config/gone-entry.yml
+  required:
+    - config/paths.yml
+    - config/gone.json
+
+regions: []
+zones: []

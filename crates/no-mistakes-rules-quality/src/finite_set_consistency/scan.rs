@@ -109,7 +109,7 @@ fn enforce_min_size(spec: &super::SetSpec, set: &mut ExtractedSet) {
     }
     set.issues.push(ExtractionIssue {
         file: set.file.clone(),
-        line: 1,
+        line: set.line,
         message: format!(
             "finite set '{}' extracted {} values but minSize is {}",
             spec.name,

@@ -8,6 +8,7 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 mod baseline_audit;
+mod missing_test;
 pub(super) use no_mistakes_rules_testing::test_correspondence::Baselines;
 mod profiles;
 mod subject;
@@ -64,7 +65,7 @@ pub(super) fn check(
         let language_roots: PathSet = profiles::package_roots(options.language, root, config, graph).into_iter().collect();
         if options.language.frontend_layout().is_some() && language_roots.is_empty() {
             anyhow::bail!(
-                "test-correspondence language `{}` has no package roots, so it would report nothing; configure `{}` in the tests section of the config (docs/rules/test-correspondence.md)",
+                "test-correspondence language `{}` has no package roots, so it would report nothing; configure `{}` in the tests section of the config",
                 options.language.name(),
                 options.language.roots_key(),
             );
@@ -142,7 +143,7 @@ impl Application<'_> {
             for &file in &self.inventory {
                 if !tests.contains_key(file) && !covered.contains_key(file) && self.package(file).is_some()
                     && !self.graph.rust_test_facts.failed.contains(file) {
-                    findings.push(self.finding(file, 1, FindingKind::SourceLocation, messages::SOURCE_LOCATION, None));
+                    findings.push(self.finding(file, 1, FindingKind::SourceLocation, &self.missing_test(file), None));
                 }
             }
         }

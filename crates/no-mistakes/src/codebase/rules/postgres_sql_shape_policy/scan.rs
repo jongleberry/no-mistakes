@@ -73,12 +73,7 @@ pub(super) fn scan(
                     fragment,
                     SqlFactSite::Origin,
                     source,
-                    finding(
-                        &rel,
-                        fragment.line.max(1) as usize,
-                        "builder SQL is not statically recoverable for shape policy",
-                        opts.shapes.unanalyzable_target(),
-                    ),
+                    unknown::builder(&rel, fragment.line, opts),
                 );
                 continue;
             }

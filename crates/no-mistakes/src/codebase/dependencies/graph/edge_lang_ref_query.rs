@@ -99,7 +99,7 @@ fn lang_name_files(
         if file.path == declaration || !file.references.iter().any(|item| item == name) {
             continue;
         }
-        if reference_target_allowed(kind, facts, file, target, name)
+        if reference_target_allowed(kind, facts, file, target, name, (&[], &[]))
             || rust_name_is_open(kind, facts, file, target, name)
         {
             sources.insert(file.path.clone());

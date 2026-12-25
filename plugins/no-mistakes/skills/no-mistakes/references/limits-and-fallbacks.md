@@ -142,10 +142,15 @@ be proven, and Go needs an import. Between two connected Rust crates a name
 links only along what the file writes: see
 [Names that repeat](docs/graph-edges.md#names-that-repeat). A Go folder with no `go.mod` at or
 above it, or whose nearest one names no module, is matched by the end of the
-import path, so it can be linked by an import that only shares that end. An
-`include!` that cannot be followed and whose literals end in no file name, in a
-listed package or not, makes names match across all packages. If an expected edge
-is missing, check that each Rust crate under `tests.rust.packages` has its
+import path, so it can be linked by an import that only shares that end.
+
+A Rust package that compiles a file of another package, through `include!`,
+`#[path]` or a manifest target, keeps its links to that file. When the path or
+a re-export that the file uses cannot be followed, there is no edge: look for `unread-rust-include` in
+`diagnostics`, for `uncertain: true` in `dead-exports`, and for `unread-include`
+in `call-sites` and in the warnings of `signature-impact`, and open the file they
+name. Do not delete an uncertain export before that. If an expected edge is
+missing, check that each Rust crate under `tests.rust.packages` has its
 `Cargo.toml` and lists the dependency; the dependency itself need not be listed
 there. See [Names that repeat](docs/graph-edges.md#names-that-repeat).
 

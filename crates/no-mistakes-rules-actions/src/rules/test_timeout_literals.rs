@@ -1,3 +1,4 @@
+use super::file_diagnostics::suppress_checked_file;
 use super::file_matching::FileMatcher;
 use super::host::{ActionsRuleHost, FileSelection, SelectedRuleFiles};
 use crate::test_timeout_literals::{
@@ -63,7 +64,8 @@ pub fn check_with_files_and_sources(
             })
             .collect();
         let missing = host.missing_file_findings(rule, "allow", &entries);
-        let opts = compile_allow(&raw.allow);
+        let mut opts = compile_allow(&raw.allow);
+        opts.config = host.config_entries(rule);
         findings.extend(missing);
         let files = matcher.select(&selected);
         findings.extend(scan_files(host, &opts, &files, defer_suppression));
@@ -104,13 +106,13 @@ fn check_file(
     let Some(source) = read_language_source(host, path) else {
         return Vec::new();
     };
-    if !defer_suppression && host.file_disabled(path, RULE_ID) {
+    let disabled = host.file_disabled(path, RULE_ID);
+    if !defer_suppression && disabled {
         return Vec::new();
     }
     let rel = relative_slash_path(host.root(), path);
     let mut findings = check_source(&rel, &source, opts);
-    if !defer_suppression {
-        host.suppress_for_path(path, &mut findings);
-    }
+    let file = (path, rel.as_str());
+    suppress_checked_file(host, file, disabled, defer_suppression, &mut findings);
     findings
 }

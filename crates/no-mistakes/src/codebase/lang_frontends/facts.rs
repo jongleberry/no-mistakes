@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 #[path = "module_paths.rs"]
 mod module_paths;
+use crate::codebase::dependencies::graph::rust_test_facts::UnreadInclude;
 pub(crate) use module_paths::{module_from_path, rust_module_from_path};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LangFileFacts {
@@ -30,19 +31,7 @@ pub(crate) struct LangFileFacts {
     pub queue_workers: Vec<String>,
     pub mods: Vec<String>,
 }
-/// What a Rust file says about names whose file cannot be read off directly: the
-/// names it calls on values, the members of its inherent `impl` blocks, and the
-/// names it writes on a path into a dependency.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct RustMembers {
-    pub method_calls: BTreeSet<String>,
-    /// `(member, type)` pairs.
-    pub impl_members: BTreeSet<(String, String)>,
-    /// Every dotted path written, also inside macros.
-    pub paths: BTreeSet<String>,
-    /// Names after the first segment of a path that starts in a dependency.
-    pub dependency_names: BTreeSet<String>,
-}
+pub(crate) use super::rust_members::RustMembers;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SubjectSymbols {
@@ -81,10 +70,15 @@ pub(crate) struct LangFactMap {
     /// Configured files the extractor skipped because the source could not be read.
     pub unread_files: BTreeSet<PathBuf>,
     /// Rust files without a loaded package manifest or a parsed syntax tree, and
-    /// files that another package compiles: through a manifest target,
-    /// `#[path]` or `include!`. A shared name involving one is not judged by its
-    /// package.
+    /// files that code in no package compiles. A shared name involving one is not
+    /// judged by its package.
     pub unbound_files: BTreeSet<PathBuf>,
+    /// The other packages that compile a Rust file: through a manifest target,
+    /// `#[path]` or `include!`.
+    /// Each name comes with the folder of the package.
+    pub compiled_by: BTreeMap<PathBuf, BTreeMap<String, PathBuf>>,
+    /// Rust code that compiles a file which cannot be told.
+    pub unread_includes: Vec<UnreadInclude>,
     /// For each Rust package with a proven dependency closure, the other
     /// packages in it.
     pub crate_reach: BTreeMap<String, BTreeSet<String>>,

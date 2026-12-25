@@ -2,6 +2,7 @@ use super::inputs::{active_names, cooldown, lockfile_keys};
 use super::policy::{check_with_complete_names, ExcludeEntry, FileKind, Issue, Snapshot};
 use super::{rel, ClassifiedFinding, Options, RULE_ID};
 use crate::codebase::ts_source::SourceStore;
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::Value as Yaml;
 use std::collections::{HashMap, HashSet};
@@ -12,11 +13,13 @@ pub(super) fn scan(
     opts: &Options,
     files: &[PathBuf],
     sources: &SourceStore,
+    entries: &ConfigEntries,
 ) -> Vec<ClassifiedFinding> {
     let by_rel: HashMap<String, &PathBuf> =
         files.iter().map(|path| (rel(root, path), path)).collect();
     if let Some(bunfig_rel) = opts.bunfig_path() {
-        return super::bunfig::scan_bunfig(root, opts, bunfig_rel, files, &by_rel, sources);
+        let inputs = (&by_rel, sources, entries);
+        return super::bunfig::scan_bunfig(root, opts, bunfig_rel, files, inputs);
     }
     let Some(workspace) = by_rel.get(opts.workspace_yaml()) else {
         return Vec::new();
@@ -62,8 +65,7 @@ pub(super) fn scan(
     finish_scan(
         root,
         opts,
-        &by_rel,
-        sources,
+        (&by_rel, sources, entries),
         ScanInputs {
             exclude,
             manifest_names,
@@ -85,8 +87,7 @@ pub(super) struct ScanInputs {
 pub(super) fn finish_scan(
     root: &Path,
     opts: &Options,
-    by_rel: &HashMap<String, &PathBuf>,
-    sources: &SourceStore,
+    (by_rel, sources, entries): (&HashMap<String, &PathBuf>, &SourceStore, &ConfigEntries),
     inputs: ScanInputs,
 ) -> Vec<ClassifiedFinding> {
     let ScanInputs {
@@ -96,7 +97,8 @@ pub(super) fn finish_scan(
         complete_names,
         mut findings,
     } = inputs;
-    let cooldown = match by_rel.get(opts.dependabot_path()) {
+    let dependabot_path = super::dependabot_path::dependabot_scan_path(opts, by_rel);
+    let cooldown = match by_rel.get(&dependabot_path) {
         Some(path) => match cooldown(sources, path) {
             Ok(value) => value,
             Err(error) => {
@@ -117,7 +119,10 @@ pub(super) fn finish_scan(
     findings.extend(
         check_with_complete_names(opts, &snapshot, complete_names)
             .into_iter()
-            .map(|issue| ClassifiedFinding::Definite(issue_finding(root, opts, by_rel, issue))),
+            .map(|issue| {
+                let inputs = (by_rel, dependabot_path.as_str(), entries);
+                ClassifiedFinding::Definite(issue_finding(root, opts, inputs, issue))
+            }),
     );
     findings
 }
@@ -138,13 +143,19 @@ fn exclude_entries(yaml: &Yaml) -> Vec<ExcludeEntry> {
 fn issue_finding(
     root: &Path,
     opts: &Options,
-    by_rel: &HashMap<String, &PathBuf>,
+    (by_rel, dependabot_path, entries): (&HashMap<String, &PathBuf>, &str, &ConfigEntries),
     issue: Issue,
 ) -> RuleFinding {
     let rel_path = match issue.file {
         FileKind::Workspace => opts.source_path().to_string(),
-        FileKind::Dependabot => opts.dependabot_path().to_string(),
+        FileKind::Dependabot => dependabot_path.to_string(),
         FileKind::Lockfile => opts.lockfile_path().to_string(),
+        FileKind::Config(option, index) => {
+            let mut finding =
+                entries.finding(RULE_ID, (option, index), issue.message, issue.target);
+            finding.message = format!("{}: {}", finding.file, finding.message);
+            return finding;
+        }
     };
     let file = by_rel
         .get(&rel_path)

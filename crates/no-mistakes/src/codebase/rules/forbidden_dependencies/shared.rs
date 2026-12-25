@@ -13,6 +13,7 @@ pub(super) struct ApplicationScope<'a> {
     pub(super) inferred_roots: Option<&'a crate::codebase::config::InferredRoots>,
     pub(super) file_universe: Option<&'a crate::fx::PathSet>,
     pub(super) sources: Option<&'a SourceStore>,
+    pub(super) facts: Option<&'a crate::codebase::check_facts::CheckFactMap>,
 }
 
 pub(super) fn application_scope<'a>(
@@ -20,7 +21,7 @@ pub(super) fn application_scope<'a>(
     file_universe: Option<&'a crate::fx::PathSet>,
     sources: Option<&'a SourceStore>,
 ) -> ApplicationScope<'a> {
-    ApplicationScope { inferred_roots, file_universe, sources }
+    ApplicationScope { inferred_roots, file_universe, sources, facts: None }
 }
 
 pub(super) fn union_allowed_set(opts_list: &[Options]) -> Option<HashSet<EdgeKind>> {

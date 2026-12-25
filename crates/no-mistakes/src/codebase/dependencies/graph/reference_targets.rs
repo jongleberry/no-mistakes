@@ -3,7 +3,7 @@
 struct ReferenceTargets<'a> {
     facts: &'a LangFactMap,
     files: Vec<&'a LangFileFacts>,
-    crate_bound: Vec<bool>,
+    packages: Vec<Option<Vec<&'a str>>>,
     nodes: Vec<NodeId>,
     declarations: crate::fx::FxHashMap<&'a str, Vec<usize>>,
     modules: crate::fx::FxHashMap<&'a str, Vec<usize>>,
@@ -15,7 +15,7 @@ impl<'a> ReferenceTargets<'a> {
         let mut index = Self {
             facts,
             files: Vec::new(),
-            crate_bound: Vec::new(),
+            packages: Vec::new(),
             nodes: Vec::new(),
             declarations: crate::fx::fx_map(),
             modules: crate::fx::fx_map(),
@@ -25,7 +25,8 @@ impl<'a> ReferenceTargets<'a> {
         for (id, (path, file)) in facts.files.iter().enumerate() {
             ids.insert(path, id);
             index.files.push(file);
-            index.crate_bound.push(crate_bound(kind, facts, file));
+            let packages = compiling_packages(kind, facts, file, &[]);
+            index.packages.push(packages);
             index.nodes.push(NodeId::file_in(interner, path));
             if let Some(module) = file.module.as_deref() {
                 index.modules.entry(module).or_default().push(id);
@@ -82,7 +83,6 @@ impl ReferenceEmitter<'_> {
         let imports = ReferenceImports::for_kind(self.kind, file, self.targets.facts);
         self.targets
             .mark_modules(file, &imports, &mut self.visible, source);
-        let reach = closure_of(self.targets.facts, file);
         let written = Written::new(self.targets.facts, file);
         for reference in &file.references {
             let Some(targets) = self.targets.declarations.get(reference.as_str()) else {
@@ -95,14 +95,13 @@ impl ReferenceEmitter<'_> {
                     continue;
                 }
                 let other = self.targets.files[target];
-                let bound = self.targets.crate_bound[source] && self.targets.crate_bound[target];
-                let matched = name_match(bound, reach, file, other);
-                let Some(by_name) = (match matched {
-                    NameMatch::Open => Some(exact),
-                    NameMatch::Module | NameMatch::Reached => Some(false),
-                    NameMatch::Never => None,
-                }) else {
-                    continue;
+                let packages = &self.targets.packages;
+                let (from, to) = (packages[source].as_deref(), packages[target].as_deref());
+                let matched = name_match(self.targets.facts, from, to);
+                let by_name = match matched {
+                    NameMatch::Open => exact,
+                    NameMatch::Module | NameMatch::Reached => false,
+                    NameMatch::Never => continue,
                 };
                 let stem_visible = self.visible[target] == source
                     || (package && same_lang_package(file, other))

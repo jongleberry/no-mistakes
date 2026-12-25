@@ -67,7 +67,7 @@ allow:\n  - {object: 'table:public.order_items', reason: kept}\n";
     expect(
         yaml,
         serde_json::json!({"tables": {"public.order_items": {"indexes": {"idx_order_items__id": {}}}}}),
-        "schema.json: stale postgres-object-naming allow entry: table:public.order_items",
+        "stale postgres-object-naming allow entry: table:public.order_items; nothing needs it, so remove the entry",
     );
 }
 
@@ -290,12 +290,12 @@ allow:\n  - {object: 'table:widgets', reason: core}\n  - {object: 'table:retired
     let found = findings(yaml, table("widgets"));
     assert_eq!(found.len(), 1, "{found:#?}");
     assert_eq!(found[0].rule, "postgres-object-naming");
-    assert_eq!(found[0].file, "schema.json");
+    assert_eq!(found[0].file, ".no-mistakes.yml");
     assert_eq!(found[0].line, 1);
     assert_eq!(found[0].target.as_deref(), Some("table:retired"));
     assert_eq!(
         found[0].message,
-        "schema.json: stale postgres-object-naming allow entry: table:retired"
+        "stale postgres-object-naming allow entry: table:retired; nothing needs it, so remove the entry"
     );
     let again = findings(yaml, table("widgets"));
     assert_eq!(found, again);

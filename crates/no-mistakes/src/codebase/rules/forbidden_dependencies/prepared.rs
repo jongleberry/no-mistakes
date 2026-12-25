@@ -3,7 +3,7 @@ use super::application::application_diagnostics;
 use super::options::Options;
 use super::shared::{
     application_scope, report_dotnet_diagnostics, union_allowed_set, validate_shared_graph_plan,
-    PreparedConfig,
+    ApplicationScope, PreparedConfig,
 };
 use super::RULE_ID;
 use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
@@ -46,7 +46,10 @@ pub(crate) fn diagnostics_with_prepared_facts_and_graph(
             rule,
             opts,
             graph,
-            application_scope(inferred_roots, Some(&file_universe), prepared.sources),
+            ApplicationScope {
+                facts: Some(shared),
+                ..application_scope(inferred_roots, Some(&file_universe), prepared.sources)
+            },
         )?;
         diagnostics.append(app);
         dotnet_diagnostics.extend(app_diags);

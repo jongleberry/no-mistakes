@@ -3,6 +3,7 @@ use super::Options;
 use std::collections::HashSet;
 
 mod checks;
+mod dependabot;
 mod package_glob;
 mod registry;
 pub(super) mod validation;
@@ -18,13 +19,22 @@ pub enum FileKind {
     Workspace,
     Dependabot,
     Lockfile,
+    /// One item of an option list in the no-mistakes config.
+    Config(&'static str, usize),
 }
 
+#[derive(Default)]
 pub struct Snapshot {
     pub exclude: Vec<ExcludeEntry>,
-    pub cooldown: Option<Vec<CooldownEntry>>,
+    pub cooldown: Option<Vec<CooldownPolicy>>,
     pub manifest_names: HashSet<String>,
     pub lockfile_keys: Option<Vec<String>>,
+}
+
+pub struct CooldownPolicy {
+    pub entries: Vec<CooldownEntry>,
+    pub include: Vec<CooldownEntry>,
+    pub update_index: usize,
 }
 
 pub enum ExcludeEntry {
@@ -63,8 +73,16 @@ pub fn check_with_complete_names(
         &registry,
         opts.exclude_key(),
     );
-    if let Some(cooldown) = &snapshot.cooldown {
-        checks::dependabot(&mut issues, cooldown, &registry);
+    if let Some(cooldowns) = &snapshot.cooldown {
+        let multiple = cooldowns.len() > 1;
+        for cooldown in cooldowns {
+            dependabot::dependabot(
+                &mut issues,
+                cooldown,
+                &registry,
+                multiple.then_some(cooldown.update_index),
+            );
+        }
     }
     checks::graph(
         &mut issues,

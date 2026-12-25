@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@agents/*": ["../../backend/agents/*"],
+      "@agents/stray/*": ["../../backend/other/*"]
+    }
+  }
+}

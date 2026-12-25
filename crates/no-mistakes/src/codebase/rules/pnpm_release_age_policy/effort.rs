@@ -61,5 +61,6 @@ fn evaluate_rule(
             files.push(path);
         }
     }
-    Ok(scan::scan(root, &opts, &files, sources))
+    let entries = super::super::config_diagnostic::config_entries(root, config, sources, rule);
+    Ok(scan::scan(root, &opts, &files, sources, &entries))
 }

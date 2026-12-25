@@ -9,6 +9,7 @@ pub fn check_parsed(rel: &str, value: &Value, doc: Option<&Document>) -> Vec<Rul
             rel,
             1,
             "(workflow root is not a YAML mapping)".into(),
+            "Write the workflow as a mapping with an `on` key",
         )];
     };
     let Some(triggers) = root_map.get("on") else {
@@ -17,6 +18,7 @@ pub fn check_parsed(rel: &str, value: &Value, doc: Option<&Document>) -> Vec<Rul
                 rel,
                 1,
                 "(unrecognised or merged key in workflow root)".into(),
+                "Write the keys out in the workflow root instead of merging them with `<<`",
             )]
         } else {
             Vec::new()
@@ -32,6 +34,7 @@ pub fn check_parsed(rel: &str, value: &Value, doc: Option<&Document>) -> Vec<Rul
                     rel,
                     on_line(doc),
                     "(unrecognised `on` sequence entry)".into(),
+                    "List only event names under `on`",
                 )]
             }
         }
@@ -40,6 +43,7 @@ pub fn check_parsed(rel: &str, value: &Value, doc: Option<&Document>) -> Vec<Rul
             rel,
             on_line(doc),
             "(unrecognised `on` trigger shape)".into(),
+            "Write `on` as an event name, a list of event names or a mapping",
         )],
     }
 }
@@ -55,6 +59,7 @@ fn check_on_mapping(
             rel,
             on_line(doc),
             "(unrecognised or merged key in `on` mapping)".into(),
+            "Write the events out under `on` instead of merging them with `<<`",
         ));
     }
     for event in ["pull_request", "pull_request_target"] {
@@ -83,6 +88,9 @@ fn check_on_mapping(
                         rel,
                         event_line(doc, event),
                         format!("(unrecognised or merged key in `on.{event}`)"),
+                        &format!(
+                            "Write the keys out under `on.{event}` instead of merging them with `<<`"
+                        ),
                     ));
                 }
             }
@@ -90,6 +98,7 @@ fn check_on_mapping(
                 rel,
                 event_line(doc, event),
                 format!("(unrecognised `on.{event}` trigger shape)"),
+                &format!("Write `on.{event}` as a mapping or leave it empty"),
             )),
         }
     }
@@ -136,14 +145,13 @@ fn filter_line(doc: Option<&Document>, event: &str, key: &str) -> usize {
     .unwrap_or(1)
 }
 
-pub fn unanalyzable(rel: &str, line: usize, detail: String) -> RuleFinding {
+/// The YAML parsed, but its shape hides the filters. `fix` is a sentence without its period.
+pub fn unanalyzable(rel: &str, line: usize, detail: String, fix: &str) -> RuleFinding {
     finding(
         rel,
         line,
         "unanalyzable",
-        format!(
-            "Cannot inspect PR trigger filters for {rel} {detail}. Repair the workflow YAML and run the check again."
-        ),
+        format!("Cannot inspect PR trigger filters for {rel} {detail}. {fix}."),
     )
 }
 

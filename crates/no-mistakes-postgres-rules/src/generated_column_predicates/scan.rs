@@ -1,7 +1,7 @@
 use super::{CompiledOptions, RULE_ID};
 use no_mistakes_postgres_engine::{
-    statements::SqlFactSite, EmbeddedSqlFileFacts, SqlBranchJudgment, SqlObligationVerdict,
-    SqlSchemaFileFacts, SqlStatementFileFacts,
+    rule_options::unrecoverable_sql, statements::SqlFactSite, EmbeddedSqlFileFacts,
+    SqlBranchJudgment, SqlObligationVerdict, SqlSchemaFileFacts, SqlStatementFileFacts,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::{collections::BTreeMap, path::Path};
@@ -92,7 +92,7 @@ impl<'a> Evaluation<'a> {
                 emit(sql_finding(
                     rel,
                     call.line.max(1) as usize,
-                    "executed SQL is not statically recoverable for generated column predicates",
+                    &unrecoverable_sql("executed SQL is not statically recoverable for generated column predicates"),
                     "unanalyzable",
                 ));
             }

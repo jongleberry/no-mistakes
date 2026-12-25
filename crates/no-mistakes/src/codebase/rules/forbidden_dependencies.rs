@@ -8,6 +8,7 @@ use std::path::Path;
 
 mod application;
 mod config_check;
+mod first_import;
 mod helpers;
 mod prepared;
 mod shared;

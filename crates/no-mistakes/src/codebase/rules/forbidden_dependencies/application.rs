@@ -2,7 +2,7 @@
 use super::helpers::{self, edge_kind_str, effective_allowed_edges, repro_command};
 use super::options::Options;
 use super::shared::{self, ApplicationScope};
-use super::{selectors, supplemental, undecided, RULE_ID};
+use super::{first_import, selectors, supplemental, undecided, RULE_ID};
 use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use crate::codebase::rules::allow_audit::MissingFiles;
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
@@ -59,6 +59,7 @@ pub(super) fn application_diagnostics(
     };
     let mut checked = Vec::new();
     let mut reached_files = crate::fx::fx_set();
+    let mut first_import = first_import::FirstImport::new(graph, scope.facts, allowed.as_ref());
     for (resolved_path, root_str) in selectors.select(graph, scope.file_universe) {
         if !source_filter.is_match(&resolved_path) {
             continue;
@@ -99,9 +100,10 @@ pub(super) fn application_diagnostics(
                 file: file.clone(),
                 line: 1,
                 message: format!(
-                    "{root_str} reaches forbidden {kind} '{target_name}' via {}. \
+                    "{root_str} reaches forbidden {kind} '{target_name}' via {}{}. \
                      Reproduce: {repro}",
                     via.join(","),
+                    first_import.describe(&resolved_path, &entry.node),
                 ),
                 import: Some(via.join(",")),
                 target: Some(target_name),
@@ -120,6 +122,7 @@ pub(super) fn application_diagnostics(
                 file_matcher: file_matcher.as_ref(),
                 selectors: &selectors,
             },
+            &mut first_import,
             &mut findings,
         );
         let walk = undecided::Walk {

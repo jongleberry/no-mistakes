@@ -18,7 +18,7 @@ impl Options {
         let raw = relation_suffix_name(name);
         if !raw.contains(['.', '"']) && catalog_name_key(&raw) == name {
             let legacy = format!("{table}.{raw}");
-            if self.allowed_indexes.contains(&legacy) {
+            if self.allowed_indexes.contains_key(&legacy) {
                 used.insert(legacy);
                 matched = true;
             }

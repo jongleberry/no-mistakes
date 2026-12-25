@@ -37,6 +37,7 @@ mod php;
 pub(crate) mod pytest;
 mod python;
 mod ruby;
+mod rust_members;
 mod rustlang;
 pub(crate) mod scoped_binding_index;
 mod syntax_mask;
@@ -101,7 +102,9 @@ pub(crate) use kotlin::collect_kotlin_facts;
 pub(crate) use php::collect_php_facts;
 pub(crate) use python::collect_python_facts;
 pub(crate) use ruby::collect_ruby_facts;
-pub(crate) use rustlang::{collect_rust_facts, extract_rust_routes_from_file};
+pub(crate) use rustlang::{
+    collect_compiled_files, collect_rust_facts, extract_rust_routes_from_file,
+};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub(crate) struct LangFrontendConfig {

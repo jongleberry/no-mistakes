@@ -46,10 +46,9 @@ pub(crate) fn rust_name_gaps(facts: &LangFactMap) -> Vec<NameGap> {
 }
 
 fn file_name_gaps(kind: EdgeKind, facts: &LangFactMap, file: &LangFileFacts) -> Vec<NameGap> {
-    let reach = closure_of(facts, file);
-    if reach.is_none() || !crate_bound(kind, facts, file) {
+    let Some(packages) = compiling_packages(kind, facts, file, &[]) else {
         return Vec::new();
-    }
+    };
     let imports = ReferenceImports::for_kind(kind, file, facts);
     let written = Written::new(facts, file);
     let mut linked: BTreeSet<&Path> = file
@@ -64,8 +63,7 @@ fn file_name_gaps(kind: EdgeKind, facts: &LangFactMap, file: &LangFileFacts) -> 
             let Some(other) = facts.files.get(target) else {
                 continue;
             };
-            let bound = crate_bound(kind, facts, other);
-            if name_match(bound, reach, file, other) != NameMatch::Reached {
+            if !reaches_package(kind, facts, &packages, other) {
                 continue;
             }
             if written.links(facts, file, other, &imports, reference) {
@@ -85,6 +83,17 @@ fn file_name_gaps(kind: EdgeKind, facts: &LangFactMap, file: &LangFileFacts) -> 
         .collect()
 }
 
+/// `other` is in another package, one that `packages` can use.
+fn reaches_package(
+    kind: EdgeKind,
+    facts: &LangFactMap,
+    packages: &[&str],
+    other: &LangFileFacts,
+) -> bool {
+    let target = compiling_packages(kind, facts, other, &[]);
+    name_match(facts, Some(packages), target.as_deref()) == NameMatch::Reached
+}
+
 /// Whether `name` in `file` is one that may or may not be the one `target` declares.
 fn rust_name_is_open(
     kind: EdgeKind,
@@ -93,10 +102,8 @@ fn rust_name_is_open(
     target: &LangFileFacts,
     name: &str,
 ) -> bool {
-    let reach = closure_of(facts, file);
-    let bound = crate_bound(kind, facts, file) && crate_bound(kind, facts, target);
-    reach.is_some()
-        && name_match(bound, reach, file, target) == NameMatch::Reached
+    compiling_packages(kind, facts, file, &[])
+        .is_some_and(|packages| reaches_package(kind, facts, &packages, target))
         && undecided(
             facts,
             file,

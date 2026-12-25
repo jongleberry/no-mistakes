@@ -40,6 +40,8 @@ pub struct DepGraph {
     unresolved_playwright_projects:
         Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
+    browser_setting_warnings:
+        Vec<no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingWarning>,
     pub(crate) import_targets: ImportTargetMap,
 }
 

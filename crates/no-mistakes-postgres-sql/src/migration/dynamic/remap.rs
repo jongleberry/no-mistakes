@@ -128,6 +128,7 @@ pub(in super::super) fn remap_fact_lines(
     }
     for key in &mut facts.foreign_keys {
         key.line = dynamic.source_line(key.line);
+        key.table_line = key.table_line.map(|line| dynamic.source_line(line));
         key.replay_line = dynamic.source_line(key.replay_line);
     }
     for column in &mut facts.add_columns {

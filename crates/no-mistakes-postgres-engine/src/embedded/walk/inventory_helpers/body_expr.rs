@@ -102,9 +102,7 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
         if let Some(super::body::ScopeBinding::Options(built)) =
             self.lookup_binding(id.name.as_str()).cloned()
         {
-            for (_, binding) in built.fields {
-                self.mark_unresolved(binding.origin, id.span);
-            }
+            self.mark_built_unresolved(&built, id.span);
         }
         if let Some(binding @ super::body::ScopeBinding::Statement(_)) = self
             .scopes

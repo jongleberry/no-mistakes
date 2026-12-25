@@ -11,10 +11,14 @@ use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 #[derive(Clone)]
 pub(super) struct Built {
     pub fields: Vec<(String, TrackedBinding)>,
+    /// Tracked spreads with the keys overwritten after each spread.
+    pub spreads: Vec<(TrackedBinding, Vec<String>)>,
+    pub properties: Vec<Property>,
     /// Nothing but the transaction and literals.
     pub plain: bool,
 }
 
+#[derive(Clone)]
 pub(super) enum Value {
     /// Text, a number, a boolean or `null`: a key or a label.
     Literal,
@@ -25,6 +29,7 @@ pub(super) enum Value {
     Other,
 }
 
+#[derive(Clone)]
 pub(super) enum Property {
     /// `None` is a computed key or a method.
     Keyed(Option<String>, Value),
@@ -44,28 +49,63 @@ pub(super) enum Query {
 
 impl Literal {
     pub(super) fn of(walker: &BodyWalker<'_, '_>, object: &ObjectExpression<'_>) -> Self {
-        let properties = object.properties.iter().map(|property| match property {
-            ObjectPropertyKind::ObjectProperty(p) => {
-                let key = p.key.static_name().filter(|_| !p.key.is_computed());
-                let key = key.and_then(|key| key.as_str().map(str::to_owned));
-                Property::Keyed(key, value(walker, &p.value))
+        let mut properties = Vec::new();
+        for property in &object.properties {
+            match property {
+                ObjectPropertyKind::ObjectProperty(p) => {
+                    let key = p.key.static_name().filter(|_| !p.key.is_computed());
+                    let key = key.and_then(|key| key.as_str().map(str::to_owned));
+                    properties.push(Property::Keyed(key, value(walker, &p.value)));
+                }
+                ObjectPropertyKind::SpreadProperty(spread) => {
+                    if let Some(inner) = built(walker, &spread.argument) {
+                        properties.extend(inner.properties.iter().cloned());
+                    } else {
+                        properties.push(Property::Spread(resolve_tracked_expr(
+                            walker,
+                            &spread.argument,
+                        )));
+                    }
+                }
+                ObjectPropertyKind::MethodProperty(_) => {
+                    properties.push(Property::Keyed(None, Value::Other));
+                }
             }
-            ObjectPropertyKind::SpreadProperty(spread) => {
-                Property::Spread(resolve_tracked_expr(walker, &spread.argument))
-            }
-            ObjectPropertyKind::MethodProperty(_) => Property::Keyed(None, Value::Other),
-        });
-        Self(properties.collect())
+        }
+        Self(properties)
     }
 
     /// The later property wins; a spread after the winner may override it.
     pub(super) fn query(&self) -> Query {
         let mut found = Vec::new();
-        for property in self.0.iter().rev() {
+        let mut iter = self.0.iter().rev();
+        while let Some(property) = iter.next() {
             match property {
                 Property::Keyed(Some(key), value) if key == "query" => {
                     if let Value::Executor { binding, .. } = value {
                         found.push(binding.clone());
+                    } else if found.is_empty() {
+                        // A later non-executor `query` overrides earlier tracked ones,
+                        // so mark the overridden executors unresolved instead of dropping them.
+                        for earlier in iter {
+                            match earlier {
+                                Property::Keyed(Some(k), Value::Executor { binding, .. })
+                                    if k == "query" =>
+                                {
+                                    found.push(binding.clone());
+                                }
+                                Property::Spread(Some(binding))
+                                    if !matches!(&binding.origin, ExecutorOrigin::Rest(_, taken)
+                                        if taken.iter().any(|k| k == "query")) =>
+                                {
+                                    found.push(query_of(binding.clone()));
+                                }
+                                _ => {}
+                            }
+                        }
+                        if !found.is_empty() {
+                            return Query::Many(found);
+                        }
                     }
                     break;
                 }
@@ -134,14 +174,18 @@ pub(super) fn literal(walker: &BodyWalker<'_, '_>, value: &Expression<'_>) -> Op
         return Some(Literal::of(walker, object));
     }
     let built = built(walker, value).filter(|built| built.plain)?;
-    let fields = built.fields.iter().map(|(key, binding)| {
-        let value = Value::Executor {
-            binding: binding.clone(),
-            member: false,
-        };
-        Property::Keyed(Some(key.clone()), value)
-    });
-    Some(Literal(fields.collect()))
+    Some(Literal(built.properties.clone()))
+}
+
+/// The literal a value is for `transaction(options, cb)`, including non-plain built objects.
+pub(super) fn transaction_literal(
+    walker: &BodyWalker<'_, '_>,
+    value: &Expression<'_>,
+) -> Option<Literal> {
+    if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) {
+        return Some(Literal::of(walker, object));
+    }
+    built(walker, value).map(|built| Literal(built.properties.clone()))
 }
 
 /// The `query` of an options parameter passed whole.

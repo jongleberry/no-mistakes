@@ -57,11 +57,12 @@ impl<'a> ScopeVisitor<'a> {
             if let Some(argument) = call.arguments.first() {
                 let sql_text = resolve::appended_builder_fragment(call, self);
                 if sql_text.is_some() || resolve::is_builder_append(call, self) {
+                    let line = no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
+                        self.source,
+                        argument.span().start as usize,
+                    );
                     self.push_fragment(
-                        no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
-                            self.source,
-                            argument.span().start as usize,
-                        ),
+                        line,
                         sql_text,
                         argument.as_expression(),
                         Some(call.span.start),
@@ -94,12 +95,15 @@ impl<'a> ScopeVisitor<'a> {
         let mut binds = super::lock_helpers::arguments::ProjectedBinds::default();
         let ended_transactions = self.record_lock_helper_call(call, &mut binds);
         let invs = first_inv..self.inventory_helper_invocations.len();
-        let helpers = first_helper..self.imported_lock_helpers.len();
         let before = (self.calls.len(), self.pending_calls.len());
-        self.record_configured_call(call);
+        if self.record_configured_call(call) {
+            self.imported_lock_helpers.truncate(first_helper);
+        }
+        let helpers = first_helper..self.imported_lock_helpers.len();
         let span = (call.span.start, call.span.end);
         if before.0 == self.calls.len() && self.inventory_helpers.queries.contains_key(&span) {
-            let query = self.helper_query(call);
+            let mut query = self.helper_query(call);
+            query.execution_range = span;
             self.inventory_helpers.queries.insert(span, query);
         }
         let after = (self.calls.len(), self.pending_calls.len());

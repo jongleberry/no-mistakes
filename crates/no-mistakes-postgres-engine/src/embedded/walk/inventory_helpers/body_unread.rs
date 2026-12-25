@@ -9,6 +9,21 @@ use oxc_ast::ast::{ArrayExpressionElement, CallExpression, Expression, ObjectPro
 use oxc_span::{GetSpan, Span};
 
 impl<'a> BodyWalker<'a, '_> {
+    pub(super) fn mark_built_unresolved(
+        &mut self,
+        built: &super::library_built::Built,
+        span: Span,
+    ) {
+        for origin in built
+            .fields
+            .iter()
+            .map(|(_, b)| b.origin.clone())
+            .chain(built.spreads.iter().map(|(b, _)| b.origin.clone()))
+        {
+            self.mark_unresolved(origin, span);
+        }
+    }
+
     /// A method call without arguments, such as `tx.client()`: what it gives
     /// back can run any SQL.
     pub(super) fn record_method_use(&mut self, call: &CallExpression<'a>, origin: ExecutorOrigin) {
@@ -82,9 +97,43 @@ impl<'a> BodyWalker<'a, '_> {
                             .fields
                             .iter()
                             .map(|(_, binding)| binding.origin.clone())
+                            .chain(
+                                built
+                                    .spreads
+                                    .iter()
+                                    .map(|(binding, _)| binding.origin.clone()),
+                            )
                             .collect(),
                         _ => self.tracked_origins(value),
                     },
+                    Expression::StaticMemberExpression(member) => {
+                        let Expression::Identifier(id) = unwrap_ts_wrappers(&member.object) else {
+                            out.extend(
+                                self.tracked_origins(value)
+                                    .into_iter()
+                                    .map(|origin| (origin, value.span())),
+                            );
+                            return;
+                        };
+                        match self.lookup_binding(id.name.as_str()) {
+                            Some(ScopeBinding::Options(built)) => {
+                                let key = member.property.name.as_str();
+                                if let Some((_, binding)) =
+                                    built.fields.iter().find(|(k, _)| k == key)
+                                {
+                                    vec![binding.origin.clone()]
+                                } else {
+                                    built
+                                        .spreads
+                                        .iter()
+                                        .filter(|(_, excluded)| !excluded.iter().any(|k| k == key))
+                                        .map(|(binding, _)| binding.origin.clone())
+                                        .collect()
+                                }
+                            }
+                            _ => self.tracked_origins(value),
+                        }
+                    }
                     _ => self.tracked_origins(value),
                 };
                 out.extend(origins.into_iter().map(|origin| (origin, value.span())));

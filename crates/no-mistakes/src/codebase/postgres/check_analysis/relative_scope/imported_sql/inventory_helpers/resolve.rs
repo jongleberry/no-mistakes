@@ -40,6 +40,14 @@ pub(super) fn walk_helper(
         ctx.gaps.push(ctx.route.clone());
         return;
     }
+    if let HelperCallee::CollectionMethod(name, _) = callee {
+        if slot.arg_index() != 0 || !super::imports::is_collection(shared, from, ctx.options, name)
+        {
+            *ctx.receiver_escaped = true;
+            ctx.gaps.push(ctx.route.clone());
+        }
+        return;
+    }
     let (target_path, key, helper, embedded) =
         match lookup_helper(shared, from, callee, ctx.options) {
             Some(found) => found,
@@ -87,7 +95,7 @@ pub(super) fn walk_helper(
         match resolution {
             EffectResolution::Unrelated => {}
             EffectResolution::DirectSql { call_span } => {
-                record_direct_sql(embedded, &target_path, call_span, ctx);
+                super::deferred::record_direct_sql(embedded, &target_path, call_span, ctx);
             }
             EffectResolution::ForwardCall {
                 callee: next_callee,
@@ -145,6 +153,7 @@ fn lookup_helper<'a>(
             let (origin, local) = shared.find(from, ns, Some(prop))?;
             (origin, HelperKey::Top(local))
         }
+        HelperCallee::CollectionMethod(..) => return None,
     };
     let file = shared.files.get(&target_path)?;
     if file.ts.parse_error.is_some() || file.ts.operational_error.is_some() {
@@ -160,35 +169,4 @@ fn lookup_helper<'a>(
         HelperKey::Scoped(start) => embedded.inventory_helpers.scoped.get(start)?,
     };
     Some((target_path, key, helper, embedded))
-}
-
-fn record_direct_sql(
-    embedded: &EmbeddedSqlFileFacts,
-    target_path: &Path,
-    call_span: (u32, u32),
-    ctx: &mut ResolveCtx<'_>,
-) {
-    if !ctx.seen_sql.insert((target_path.to_path_buf(), call_span)) {
-        return;
-    }
-    let direct = super::recorded_call(embedded, call_span);
-    let query_span = embedded
-        .inventory_helpers
-        .repeated
-        .get(&call_span)
-        .unwrap_or(&call_span);
-    if let Some(call) = direct.or_else(|| embedded.inventory_helpers.queries.get(query_span)) {
-        if call.is_unanalyzable() && call.variants.is_empty() {
-            ctx.gaps.push(ctx.route.clone());
-            return;
-        }
-        ctx.out.push(InventoryHelperCall {
-            call: super::anchor_call(call, ctx.template),
-            origin_file: direct.map(|_| target_path.to_path_buf()),
-            sql_file: target_path.to_path_buf(),
-        });
-    } else {
-        *ctx.receiver_escaped = true;
-        ctx.gaps.push(ctx.route.clone());
-    }
 }

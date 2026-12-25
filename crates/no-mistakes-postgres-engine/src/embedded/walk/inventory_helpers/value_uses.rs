@@ -1,129 +1,110 @@
 //! Arguments that only hand over a value, so no SQL can run with them.
 //!
-//! A name counts only when the file binds it once, so no parameter or local can
-//! stand in for the import or collection it names.
+//! Bindings are tracked lexically so a local name or parameter never hides or
+//! impersonates an import, a global constructor, or a collection.
 
+use super::value_uses_scan::Scan;
 use crate::fx::{FxHashMap, FxHashSet};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    BindingIdentifier, CallExpression, Expression, ImportDeclaration, ImportDeclarationSpecifier,
-    Program, VariableDeclaration, VariableDeclarationKind,
+    AssignmentTarget, BindingPattern, FormalParameters, Program, SimpleAssignmentTarget, TSType,
+    TSTypeName, UpdateExpression,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_span::GetSpan;
 
-const ASSERT_MODULES: [&str; 5] = [
-    "assert",
-    "assert/strict",
-    "node:assert",
-    "node:assert/strict",
-    "http-assert",
+const TYPED_COLLECTIONS: [&str; 6] = [
+    "Map",
+    "Set",
+    "WeakMap",
+    "WeakSet",
+    "ReadonlyMap",
+    "ReadonlySet",
 ];
-const COLLECTIONS: [&str; 4] = ["Map", "Set", "WeakMap", "WeakSet"];
-/// Methods whose first argument is only compared as a key.
-const KEYED: [&str; 4] = ["get", "has", "set", "delete"];
 
-/// Receiver, method and the argument spans of a call.
-type Call = (String, Option<String>, Vec<(u32, u32)>);
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum BindingKind {
+    Assert,
+    Collection,
+    Shadowed,
+}
 
 #[derive(Default)]
-struct Scan {
-    bound: FxHashMap<String, usize>,
-    asserts: FxHashSet<String>,
-    /// Each `const` built by a collection constructor, with that constructor.
-    collections: FxHashMap<String, &'static str>,
-    calls: Vec<Call>,
+struct Reassigned(FxHashSet<String>);
+
+impl<'a> Visit<'a> for Reassigned {
+    fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
+        if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
+            self.0.insert(id.name.to_string());
+        }
+        walk::walk_assignment_target(self, target);
+    }
+
+    fn visit_update_expression(&mut self, expr: &UpdateExpression<'a>) {
+        if let SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = &expr.argument {
+            self.0.insert(id.name.to_string());
+        }
+        walk::walk_update_expression(self, expr);
+    }
 }
 
-pub(super) fn value_uses(program: &Program<'_>) -> FxHashSet<(u32, u32)> {
-    let mut scan = Scan::default();
+pub(super) fn value_uses(program: &Program<'_>) -> (FxHashSet<(u32, u32)>, FxHashSet<String>) {
+    let mut reassigned = Reassigned::default();
+    reassigned.visit_program(program);
+    let mut scan = Scan::new(&reassigned.0);
     scan.visit_program(program);
-    let once = |name: &str| scan.bound.get(name) == Some(&1);
-    let mut out = FxHashSet::default();
-    for (name, method, arguments) in &scan.calls {
-        if scan.asserts.contains(name)
-            && once(name)
-            && method.as_deref().is_none_or(|method| method == "ok")
-        {
-            out.extend(arguments);
-        } else if once(name)
-            && method.as_deref().is_some_and(|m| KEYED.contains(&m))
-            && scan
-                .collections
-                .get(name)
-                .is_some_and(|made| !scan.bound.contains_key(*made))
-        {
-            out.extend(arguments.first());
-        }
-    }
-    out
+    scan.finish()
 }
 
-impl<'a> Visit<'a> for Scan {
-    fn visit_binding_identifier(&mut self, id: &BindingIdentifier<'a>) {
-        *self.bound.entry(id.name.to_string()).or_default() += 1;
+impl Scan<'_> {
+    pub(super) fn lookup(&self, name: &str) -> Option<BindingKind> {
+        self.scopes
+            .iter()
+            .rev()
+            .find_map(|scope| scope.get(name).copied())
     }
 
-    fn visit_import_declaration(&mut self, decl: &ImportDeclaration<'a>) {
-        let module = no_mistakes_ts_facts::ast::js_literal(&decl.source);
-        if ASSERT_MODULES.contains(&module.as_ref()) {
-            for specifier in decl.specifiers.iter().flatten() {
-                let asserts = match specifier {
-                    ImportDeclarationSpecifier::ImportSpecifier(named) => {
-                        matches!(named.imported.name().as_ref(), "ok" | "strict")
-                    }
-                    _ => true,
-                };
-                if asserts {
-                    self.asserts.insert(specifier.local().name.to_string());
-                }
-            }
+    pub(super) fn bind(&mut self, name: String, kind: BindingKind) {
+        if let Some(scope) = self.scopes.last_mut() {
+            scope.insert(name, kind);
         }
-        walk::walk_import_declaration(self, decl);
     }
 
-    fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
-        if decl.kind == VariableDeclarationKind::Const {
-            for declarator in &decl.declarations {
-                let (Some(id), Some(Expression::NewExpression(made))) = (
-                    declarator.id.get_binding_identifier(),
-                    declarator.init.as_ref().map(unwrap_ts_wrappers),
-                ) else {
-                    continue;
-                };
-                let Expression::Identifier(constructor) = &made.callee else {
-                    continue;
-                };
-                if let Some(kind) = COLLECTIONS.iter().find(|kind| constructor.name == **kind) {
-                    self.collections.insert(id.name.to_string(), kind);
+    pub(super) fn shadow_pattern(&mut self, pattern: &BindingPattern<'_>) {
+        super::super::resolve::for_each_bound_name(pattern, &mut |name| {
+            self.bind(name.to_owned(), BindingKind::Shadowed);
+        });
+    }
+
+    pub(super) fn push_params(&mut self, params: &FormalParameters<'_>) {
+        self.scopes.push(FxHashMap::default());
+        for item in &params.items {
+            let kind = match &item.pattern {
+                BindingPattern::BindingIdentifier(id)
+                    if !self.reassigned.contains(id.name.as_str())
+                        && item
+                            .type_annotation
+                            .as_ref()
+                            .is_some_and(|ann| self.is_collection_type(&ann.type_annotation)) =>
+                {
+                    BindingKind::Collection
                 }
-            }
+                _ => BindingKind::Shadowed,
+            };
+            super::super::resolve::for_each_bound_name(&item.pattern, &mut |name| {
+                self.bind(name.to_owned(), kind);
+            });
         }
-        walk::walk_variable_declaration(self, decl);
+        if let Some(rest) = &params.rest {
+            self.shadow_pattern(&rest.rest.argument);
+        }
     }
 
-    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let callee = match unwrap_ts_wrappers(&call.callee) {
-            Expression::Identifier(id) => Some((id.name.to_string(), None)),
-            Expression::StaticMemberExpression(member) => {
-                match unwrap_ts_wrappers(&member.object) {
-                    Expression::Identifier(id) => {
-                        Some((id.name.to_string(), Some(member.property.name.to_string())))
-                    }
-                    _ => None,
-                }
-            }
-            _ => None,
+    fn is_collection_type(&self, ty: &TSType<'_>) -> bool {
+        let TSType::TSTypeReference(reference) = ty else {
+            return false;
         };
-        if let Some((name, method)) = callee {
-            let arguments = call
-                .arguments
-                .iter()
-                .filter_map(|argument| argument.as_expression())
-                .map(|argument| (argument.span().start, argument.span().end))
-                .collect();
-            self.calls.push((name, method, arguments));
-        }
-        walk::walk_call_expression(self, call);
+        let TSTypeName::IdentifierReference(id) = &reference.type_name else {
+            return false;
+        };
+        TYPED_COLLECTIONS.contains(&id.name.as_str()) && self.lookup(id.name.as_str()).is_none()
     }
 }

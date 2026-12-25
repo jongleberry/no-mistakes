@@ -37,11 +37,11 @@ pub fn collect(
     facts: FileFacts<'_>,
     ts_comments: &mut TsComments<'_>,
     out: &mut FileOutcome,
-    mut record_gap: impl FnMut((u32, u32), &EmbeddedSqlCall),
+    record_gap: impl FnMut((u32, u32), &EmbeddedSqlCall),
 ) {
     let FileFacts {
         embedded,
-        mut statements,
+        statements,
         followed,
     } = facts;
     push_undeclared_executors(
@@ -49,6 +49,31 @@ pub fn collect(
         &embedded.undeclared_executor_types,
         &mut out.rule_local_gaps,
     );
+    check_call_list(
+        options,
+        rel,
+        &embedded.calls,
+        &embedded.call_spans,
+        statements,
+        followed,
+        ts_comments,
+        out,
+        record_gap,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn check_call_list(
+    options: &Policy,
+    rel: &str,
+    calls: &[EmbeddedSqlCall],
+    call_spans: &[(u32, u32)],
+    mut statements: &[SqlStatementFileFacts],
+    followed: Option<HandOffs<'_>>,
+    ts_comments: &mut TsComments<'_>,
+    out: &mut FileOutcome,
+    mut record_gap: impl FnMut((u32, u32), &EmbeddedSqlCall),
+) {
     let mut ctx = EmbeddedCtx {
         options,
         rel,
@@ -56,8 +81,8 @@ pub fn collect(
         out,
     };
     let mut transactions = transaction::Isolation::default();
-    let mut prepared_calls = Vec::with_capacity(embedded.calls.len());
-    for (call, &span) in embedded.calls.iter().zip(&embedded.call_spans) {
+    let mut prepared_calls = Vec::with_capacity(calls.len());
+    for (call, &span) in calls.iter().zip(call_spans) {
         let (versions, remaining) = statements.split_at(variant_count(call));
         statements = remaining;
         let unresolved = is_unresolved_call(call);

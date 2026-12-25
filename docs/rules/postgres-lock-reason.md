@@ -182,15 +182,28 @@ value given to it that can be SQL keeps the advisory. A declared function is
 read when it is imported from `importSpecifier` or a subpath of it, not from a
 local file that re-exports it.
 
-An object built by a `const` that holds the transaction, without a spread, and is
-given to the transaction function with a missing or unread callback is reported
-as not resolved, plain or not: `{ query, label }` and
-`{ query: options.query }` included.
+An object built by a `const` that holds the transaction (including spreads such
+as `{ ...options, query }`, `{ ...opts, query }` where `opts = options ?? {}`,
+and `{ query, client: query.client }`) is followed through helpers and into
+`transaction(next, callback)`. A built object given to the transaction function
+with a missing or unread callback (including through a namespace such as
+`db.transaction(next, runClaim)`) is reported as not resolved, and returning the
+object or its `.query` member (`return next`, `return next.query`) keeps the
+advisory.
 
 Some uses of a transaction cannot lock, so they raise nothing where the code
-proves what receives it: `assert` or `ok` imported from `node:assert`, `assert`
-or `http-assert`, the key given to a `Map`, `Set`, `WeakMap` or `WeakSet` that
-a `const` of the file builds, and an error built in a `throw`.
+proves what receives it: `assert` or `ok` imported from `node:assert`, `assert`,
+`assert/strict`, `node:assert/strict` or `http-assert`; the key argument of
+`get`, `has`, `set` or `delete` on a `Map`, `Set`, `WeakMap` or `WeakSet` built
+by a `const` (in the same file or imported from another file in scope) or on a
+non-reassigned parameter typed as `Map`, `Set`, `WeakMap`, `WeakSet`,
+`ReadonlyMap` or `ReadonlySet`; and an error built in a `throw`. Package
+`assert` and `throw new Error(query)` also preserve proof for later
+`query.query(...)` calls.
+
+A recursive helper whose own lock is already judged where its SQL is written
+(including one with a complete `lock-reason:` comment) is judged once instead of
+repeating an advisory at the recursive call.
 
 Each call is judged, also a later one in the same transaction. A call keeps an
 advisory when some of that SQL is judged nowhere else:
@@ -249,18 +262,17 @@ What is still not seen:
   namespace. The inventory records no gap for these.
 - A declared function imported from a local file that re-exports it.
 - Inside a helper, declared SQL given by the name of a constant.
-- An object built by a `const` is followed into the library only in its plain
-  form: the transaction by name and, besides it, strings, numbers and booleans.
-  A spread, another built object, a property value, `null` and a template literal
-  are judged where the object is built.
-- A plain object built by a `const` that is returned by one of its members
-  (`return next.query`), put inside another object, or given to the transaction
-  function through a namespace (`db.transaction(next, runClaim)`).
+- An object built by a `const` is followed into a declared `libraryFunctions`
+  statement check only in its plain form: the transaction by name and, besides
+  it, strings, numbers and booleans. A spread, another built object, a property
+  value, `null` and a template literal are judged where the object is built.
+- A plain object built by a `const` put inside another object.
 - A callback given to a library function is judged by what it runs, not by text
   it returns.
 - A rest parameter, `arguments` or `this` used other than by spread.
 - A property read that gives back a client, as in `return tx.client`.
-- An executor put in a local object and read back from it.
+- An executor put in a mutated or non-`const` local object and read back from
+  it.
 - A method without arguments that runs SQL itself and whose result is dropped or
   tested. It belongs to the transaction type of the configured library, which is
   trusted.

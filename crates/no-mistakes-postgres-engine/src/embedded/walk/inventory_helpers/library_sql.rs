@@ -4,37 +4,11 @@
 use super::body::{BodyWalker, TrackedBinding};
 use super::library_built::{is_literal, literal, query_of, value as single};
 use super::library_built::{Literal, Property, Value};
+use super::library_statements::other_values;
 use super::model::ExecutorOrigin;
 use crate::embedded::walk::{resolve, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind};
-
-/// The values besides the statement, or `None` when one is a spread or an
-/// object the analyzer cannot list.
-fn other_values<'a, 'b>(
-    call: &'b CallExpression<'a>,
-    statement: usize,
-) -> Option<Vec<&'b Expression<'a>>> {
-    let mut out = Vec::new();
-    for (position, argument) in call.arguments.iter().enumerate() {
-        let value = unwrap_ts_wrappers(argument.as_expression()?);
-        if position == statement {
-            continue;
-        }
-        match value {
-            Expression::ObjectExpression(object) => {
-                for property in &object.properties {
-                    let ObjectPropertyKind::ObjectProperty(property) = property else {
-                        return None;
-                    };
-                    out.push(unwrap_ts_wrappers(&property.value));
-                }
-            }
-            value => out.push(value),
-        }
-    }
-    Some(out)
-}
+use oxc_ast::ast::{CallExpression, Expression};
 
 /// Where the caller puts the transaction that this value holds.
 fn supplied(binding: TrackedBinding, member: bool) -> ExecutorOrigin {
@@ -163,23 +137,27 @@ impl ScopeVisitor<'_> {
     }
 
     /// Where the transaction is proven: records the SQL as an executor call.
-    pub(in crate::embedded::walk) fn record_library_sql(&mut self, call: &CallExpression<'_>) {
+    /// Returns `true` when a confirmed call was recorded.
+    pub(in crate::embedded::walk) fn record_library_sql(
+        &mut self,
+        call: &CallExpression<'_>,
+    ) -> bool {
         let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) else {
-            return;
+            return false;
         };
         let name = id.name.to_string();
         let Some(&Some(statement)) = self.inventory_helpers.library_statements.get(&name) else {
-            return;
+            return false;
         };
         if self.binding(&name).is_some() || self.proven_executor(&call.callee) {
-            return;
+            return false;
         }
         let Some(sql) = call
             .arguments
             .get(statement)
             .and_then(|a| a.as_expression())
         else {
-            return;
+            return false;
         };
         let only_transaction = other_values(call, statement).is_some_and(|values| {
             values.iter().any(|value| self.is_transaction_value(value))
@@ -188,11 +166,13 @@ impl ScopeVisitor<'_> {
                     .all(|value| is_literal(value) || self.is_transaction_value(value))
         });
         if self.is_transaction_value(sql) || !only_transaction {
-            return;
+            return false;
         }
         let query = resolve::executor_call_at(self, call, name.clone(), statement);
         if !query.is_unanalyzable() {
             resolve::push_confirmed_at(self, call, name, statement);
+            return true;
         }
+        false
     }
 }

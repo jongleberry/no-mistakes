@@ -34,8 +34,31 @@ pub(super) fn note_inventory_object(
     let mut entries: Vec<(super::Captured, String)> = Vec::new();
     for prop in &object.properties {
         match prop {
-            ObjectPropertyKind::SpreadProperty(_) => {
-                entries.clear();
+            ObjectPropertyKind::SpreadProperty(spread) => {
+                let arg = crate::embedded::walk::inventory_helpers::unwrap_empty_object_fallback(
+                    &spread.argument,
+                );
+                let inner = match arg {
+                    Expression::Identifier(id) => visitor
+                        .lookup(id.name.as_str())
+                        .and_then(|binding| binding.value_identity)
+                        .and_then(|inner_id| {
+                            visitor
+                                .transaction_options
+                                .inventory_objects
+                                .get(&inner_id)
+                                .cloned()
+                        }),
+                    _ => None,
+                };
+                if let Some(inner) = inner {
+                    for (captured, key) in inner {
+                        entries.retain(|(_, existing)| existing != &key);
+                        entries.push((captured, key));
+                    }
+                } else {
+                    entries.clear();
+                }
             }
             ObjectPropertyKind::ObjectProperty(prop) => {
                 let Some(key) = prop
@@ -48,7 +71,7 @@ pub(super) fn note_inventory_object(
                     continue;
                 };
                 entries.retain(|(_, existing)| existing != &key);
-                if let Some(captured) = super::value_receiver(visitor, &prop.value)
+                if let Some(captured) = inventory_value_receiver(visitor, &prop.value)
                     .and_then(|value| super::captured(visitor, value))
                 {
                     entries.push((captured.0, key));
@@ -73,6 +96,22 @@ pub(super) fn note_inventory_object(
             .transaction_options
             .inventory_objects
             .insert(identity, entries);
+    }
+}
+
+fn inventory_value_receiver<'a>(
+    visitor: &ScopeVisitor<'_>,
+    expression: &'a Expression<'a>,
+) -> Option<&'a Expression<'a>> {
+    let value = unwrap_ts_wrappers(expression);
+    match value {
+        Expression::Identifier(_) => Some(value),
+        Expression::StaticMemberExpression(member)
+            if !member.optional && matches!(member.property.name.as_str(), "query" | "client") =>
+        {
+            (!callable(visitor, &member.object)).then(|| unwrap_ts_wrappers(&member.object))
+        }
+        _ => None,
     }
 }
 

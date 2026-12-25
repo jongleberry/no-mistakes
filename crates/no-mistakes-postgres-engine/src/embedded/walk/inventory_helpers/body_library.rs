@@ -2,7 +2,7 @@
 
 use super::body::{BodyWalker, ScopeBinding};
 use super::body_alias::resolve_tracked_expr;
-use super::library_built::{built, literal, query_of, Query};
+use super::library_built::{built, query_of, transaction_literal, Query};
 use super::model::InventoryEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -33,7 +33,7 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
             });
             if let Some((id, body)) = parts {
                 read = true;
-                let query = match literal(walker, arg) {
+                let query = match transaction_literal(walker, arg) {
                     Some(literal) => literal.query(),
                     None => resolve_tracked_expr(walker, arg)
                         .map_or(Query::Missing, |found| Query::One(query_of(found))),
@@ -68,14 +68,37 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
     }
     // Only a transaction whose callback is not read can run SQL nothing sees.
     let unread = !read
-        && matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id)
-            if walker.ctx.openers.contains(id.name.as_str()));
+        && match unwrap_ts_wrappers(&call.callee) {
+            Expression::Identifier(id) => walker.ctx.openers.contains(id.name.as_str()),
+            Expression::StaticMemberExpression(member) if !member.optional => {
+                matches!(unwrap_ts_wrappers(&member.object), Expression::Identifier(ns)
+                    if walker.ctx.openers.contains(&format!("{}.{}", ns.name, member.property.name)))
+            }
+            _ => false,
+        };
     for arg in &call.arguments {
         if let Some(expr) = arg.as_expression() {
             if unread {
-                let fields = built(walker, expr).map(|built| built.fields.clone());
-                for (_, binding) in fields.unwrap_or_default() {
-                    walker.mark_unresolved(binding.origin, call.span);
+                if let Some(built) = built(walker, expr).cloned() {
+                    for (_, binding) in built.fields {
+                        walker.mark_unresolved(binding.origin, call.span);
+                    }
+                    for (binding, _) in built.spreads {
+                        walker.mark_unresolved(binding.origin, call.span);
+                    }
+                } else if let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(expr) {
+                    for prop in &obj.properties {
+                        if let ObjectPropertyKind::SpreadProperty(spread) = prop {
+                            if let Some(inner) = built(walker, &spread.argument).cloned() {
+                                for (_, binding) in inner.fields {
+                                    walker.mark_unresolved(binding.origin, call.span);
+                                }
+                                for (binding, _) in inner.spreads {
+                                    walker.mark_unresolved(binding.origin, call.span);
+                                }
+                            }
+                        }
+                    }
                 }
             }
             walker.visit_quiet(expr);

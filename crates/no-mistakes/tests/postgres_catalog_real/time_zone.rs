@@ -30,5 +30,7 @@ fn timestamptz_index_expressions_are_identical_across_session_time_zones() {
         utc,
         std::fs::read_to_string(fixture.join("schema.json")).unwrap()
     );
-    assert!(load_catalog(&fixture, "schema.json").table("events").is_some());
+    assert!(load_catalog(&fixture, "schema.json")
+        .table("events")
+        .is_some());
 }

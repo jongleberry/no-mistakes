@@ -42,7 +42,7 @@ impl ScopeVisitor<'_> {
                 self.push_inventory_invocation(call, callee.clone(), slot, fact);
                 continue;
             }
-            if let Expression::Identifier(id) = unwrap_ts_wrappers(expression) {
+            if let Expression::Identifier(id) = super::unwrap_empty_object_fallback(expression) {
                 let vars = super::super::transaction::options::option_vars(self, id);
                 if !vars.is_empty() {
                     for (mut fact, prop) in vars {
@@ -97,8 +97,24 @@ impl ScopeVisitor<'_> {
         callee_name: &str,
         arg_index: usize,
     ) -> Option<EmbeddedSqlCall> {
-        self.lock_helper_access(expression)?;
-        let receiver = self.lock_helper_receiver(expression);
+        let client_receiver = match unwrap_ts_wrappers(expression) {
+            Expression::StaticMemberExpression(member)
+                if !member.optional
+                    && member.property.name == "client"
+                    && !super::super::transaction::options::callable(self, &member.object)
+                    && self.lock_helper_access(&member.object).is_some() =>
+            {
+                Some(self.lock_helper_receiver(&member.object))
+            }
+            _ => None,
+        };
+        let receiver = match client_receiver {
+            Some(receiver) => receiver,
+            None => {
+                self.lock_helper_access(expression)?;
+                self.lock_helper_receiver(expression)
+            }
+        };
         let mut fact = EmbeddedSqlCall::default();
         super::super::transaction::annotate_receiver(self, receiver, call.span.start, &mut fact);
         super::super::transaction::annotate_pending_receiver(self, receiver, &mut fact);

@@ -11,7 +11,10 @@ pub(super) type AggregateReceivers = FxHashMap<u32, FxHashMap<String, Rc<Receive
 
 pub(super) fn is_plain_object(object: &ObjectExpression<'_>) -> bool {
     object.properties.iter().all(|property| {
-        matches!(property, ObjectPropertyKind::ObjectProperty(prop) if !prop.key.is_computed())
+        matches!(
+            property,
+            ObjectPropertyKind::ObjectProperty(prop) if !prop.key.is_computed()
+        ) || matches!(property, ObjectPropertyKind::SpreadProperty(_))
     })
 }
 
@@ -23,18 +26,35 @@ impl ScopeVisitor<'_> {
     ) {
         let fields = match unwrap_ts_wrappers(initializer) {
             Expression::ObjectExpression(object) => {
-                let fields = object
-                    .properties
-                    .iter()
-                    .filter_map(|property| {
-                        let ObjectPropertyKind::ObjectProperty(property) = property else {
-                            return None;
-                        };
-                        let key = static_property_key_name(&property.key)?;
-                        let origins = self.receiver_origins(&property.value);
-                        (!origins.is_empty()).then(|| (key.to_string(), origins))
-                    })
-                    .collect::<ReceiverFields>();
+                let mut fields = ReceiverFields::default();
+                let mut spread_origins = Vec::new();
+                for property in &object.properties {
+                    match property {
+                        ObjectPropertyKind::ObjectProperty(property) => {
+                            if let Some(key) = static_property_key_name(&property.key) {
+                                let origins = self.receiver_origins(&property.value);
+                                if !origins.is_empty() {
+                                    fields.insert(key.to_string(), origins);
+                                }
+                            }
+                        }
+                        ObjectPropertyKind::SpreadProperty(spread) => {
+                            for origin in self
+                                .receiver_origins(&spread.argument)
+                                .into_iter()
+                                .chain(self.aggregate_all_origins(&spread.argument))
+                            {
+                                if !spread_origins.contains(&origin) {
+                                    spread_origins.push(origin);
+                                }
+                            }
+                        }
+                        ObjectPropertyKind::MethodProperty(_) => {}
+                    }
+                }
+                if !spread_origins.is_empty() {
+                    fields.insert(String::new(), spread_origins);
+                }
                 (!fields.is_empty()).then(|| Rc::new(fields))
             }
             Expression::Identifier(binding) => {

@@ -251,12 +251,18 @@ fn sql_skipped_statements_check_json_snapshot() {
     );
     let snapshot = super::check_json_snapshot::assert_saved_fixture_checked(
         "postgres_sql_skipped_statements",
-        &[("advisory_and_skip", root.clone(), root.join(".no-mistakes.yml"))],
+        &[(
+            "advisory_and_skip",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
         &[],
         false,
         &["--include-sql-verdicts"],
         &mut |document| {
-            let report = document["advisory_and_skip"]["report"].as_object_mut().unwrap();
+            let report = document["advisory_and_skip"]["report"]
+                .as_object_mut()
+                .unwrap();
             let verdicts = report.remove("sqlVerdicts").unwrap();
             assert!(verdicts.as_array().unwrap().iter().any(|verdict| {
                 verdict["advisory"] == true
@@ -269,9 +275,13 @@ fn sql_skipped_statements_check_json_snapshot() {
         report["sqlSkippedStatements"],
         serde_json::json!({"postgres-explicit-columns": 1})
     );
-    assert!(report["advisories"].as_array().unwrap().iter().any(|advisory| {
-        advisory["sourceLine"] == r#"query("SELECT * FROM missing_relation");"#
-    }));
+    assert!(report["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|advisory| {
+            advisory["sourceLine"] == r#"query("SELECT * FROM missing_relation");"#
+        }));
 }
 
 #[test]

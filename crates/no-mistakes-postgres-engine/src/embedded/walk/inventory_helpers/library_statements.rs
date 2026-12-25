@@ -4,9 +4,38 @@
 
 use crate::embedded::scoped_bindings::from_configured_module;
 use crate::fx::{FxHashMap, FxHashSet};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    Argument, CallExpression, ImportDeclaration, ImportDeclarationSpecifier, Program, Statement,
+    Argument, CallExpression, Expression, ImportDeclaration, ImportDeclarationSpecifier,
+    ObjectPropertyKind, Program, Statement,
 };
+
+/// The values besides the statement, or `None` when one is a spread or an
+/// object the analyzer cannot list.
+pub(super) fn other_values<'a, 'b>(
+    call: &'b CallExpression<'a>,
+    statement: usize,
+) -> Option<Vec<&'b Expression<'a>>> {
+    let mut out = Vec::new();
+    for (position, argument) in call.arguments.iter().enumerate() {
+        let value = unwrap_ts_wrappers(argument.as_expression()?);
+        if position == statement {
+            continue;
+        }
+        match value {
+            Expression::ObjectExpression(object) => {
+                for property in &object.properties {
+                    let ObjectPropertyKind::ObjectProperty(property) = property else {
+                        return None;
+                    };
+                    out.push(unwrap_ts_wrappers(&property.value));
+                }
+            }
+            value => out.push(value),
+        }
+    }
+    Some(out)
+}
 
 /// By local name: the position of the statement, or `None` for no statement.
 pub type LibraryStatements = FxHashMap<String, Option<usize>>;
@@ -67,16 +96,24 @@ pub(super) fn openers(
             continue;
         }
         for specifier in import.specifiers.iter().flatten() {
-            let ImportDeclarationSpecifier::ImportSpecifier(specifier) = specifier else {
-                continue;
-            };
-            let imported = no_mistakes_ts_facts::ast::module_export_name(&specifier.imported);
-            if options
-                .executor_factory_names
-                .iter()
-                .any(|name| *name == imported)
-            {
-                out.insert(specifier.local.name.to_string());
+            match specifier {
+                ImportDeclarationSpecifier::ImportSpecifier(specifier) => {
+                    let imported =
+                        no_mistakes_ts_facts::ast::module_export_name(&specifier.imported);
+                    if options
+                        .executor_factory_names
+                        .iter()
+                        .any(|name| *name == imported)
+                    {
+                        out.insert(specifier.local.name.to_string());
+                    }
+                }
+                ImportDeclarationSpecifier::ImportNamespaceSpecifier(specifier) => {
+                    for name in &options.executor_factory_names {
+                        out.insert(format!("{}.{name}", specifier.local.name));
+                    }
+                }
+                ImportDeclarationSpecifier::ImportDefaultSpecifier(_) => {}
             }
         }
     }

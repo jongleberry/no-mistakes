@@ -275,18 +275,19 @@ Inside a helper, `options ?? {}` and `options || {}` are read as `options`, and
 `{ query, client: query.client }` written at the call is followed when `query` is
 a parameter of its own.
 
-An object built once by a `const` is followed into the library (the transaction
-function, or a declared function) only in its plain form: an object literal that
-holds the transaction by name and, besides it, only strings, numbers and
-booleans. Every other form is not followed, so write the object at the call to
-have it followed. Not plain: a spread
-(`{ ...options, query }`), another built object inside it, a property value
-(`{ query: options.query }`), `null` and a template literal.
+An object built once by a `const` is followed into a declared
+`libraryFunctions` statement check only in its plain form: an object literal
+that holds the transaction by name and, besides it, only strings, numbers and
+booleans. Spreads (`{ ...options, query }`), `options ?? {}`, and
+`{ query, client: query.client }` are followed into followed helpers and into
+`transaction(next, callback)`.
 
-Any object built by a `const` that holds the transaction, without a spread, and
-given to the transaction function (one of `executorFactoryNames`, imported by
-name) with a missing or unread callback is reported as not resolved, plain or
-not: `{ query, label }` and `{ query: options.query }` included.
+Any object built by a `const` that holds the transaction (with or without a
+spread) and given to the transaction function (one of `executorFactoryNames`,
+imported by name or through a library namespace such as `db.transaction`) with a
+missing or unread callback is reported as not resolved, plain or not:
+`{ query, label }` and `{ query: options.query }` included. Returning the object
+or its `.query` member (`return next`, `return next.query`) is also reported.
 
 In the options written at the call of the transaction function, a later `query`
 wins over an earlier spread, and where two or more properties can supply
@@ -294,12 +295,21 @@ wins over an earlier spread, and where two or more properties can supply
 took `query` out, as in `{ query, ...rest }`, does not supply it.
 
 These uses of a transaction raise nothing: any argument of `assert` or `ok`
-imported from `node:assert`, `assert` or `http-assert`; the first argument of
-`get`, `has`, `set` or `delete` on a `Map`, `Set`, `WeakMap` or `WeakSet` built
-by a `const` in the same file; and the arguments of the constructor in
-`throw new X(query)`. The import or collection name must be bound only once in
-the file, so rename a parameter or local that reuses it. A transaction stored as
-a map value or added to a set keeps its advisory.
+imported from `node:assert`, `node:assert/strict`, `assert`, `assert/strict` or
+`http-assert`; the first argument of `get`, `has`, `set` or `delete` on a `Map`,
+`Set`, `WeakMap` or `WeakSet` built by a `const` (in the same file or imported
+from another file in scope) or on a non-reassigned parameter typed as `Map`,
+`Set`, `WeakMap`, `WeakSet`, `ReadonlyMap` or `ReadonlySet`; and the arguments
+of the constructor in `throw new X(query)`. Bindings are tracked lexically, so
+reusing a local name in another function does not disable tracking; a local
+parameter or variable that shadows the import or collection still reports.
+Package `assert` and `throw new Error(query)` also preserve proof for later
+`query.query(...)` calls. A transaction stored as a map value or added to a set
+keeps its advisory.
+
+A recursive helper whose own lock is already judged where its SQL is written
+(including one with a complete `lock-reason:` comment) is judged once instead of
+repeating an advisory at the recursive call.
 
 A helper in a file outside `include` is silent at the call, even when its SQL
 cannot be read or takes a lock. `postgres-lock-inventory` differs: it counts such
@@ -363,9 +373,7 @@ What is still not seen:
   interpolated template. No lock site and no "incomplete" entry is recorded.
 - Inside a helper, declared SQL given by the name of a constant. The advisory
   stays.
-- A plain object built by a `const` that is returned by one of its members
-  (`return next.query`), put inside another object, or given to the transaction
-  function through a namespace (`db.transaction(next, runClaim)`).
+- A plain object built by a `const` put inside another object.
 - A lock run through `const run = options.query` with no caller that passes a
   transaction. Give the parameter a destructured `{ query }` to have it read.
 - A local helper that runs SQL it receives as a parameter keeps its advisory
@@ -375,7 +383,8 @@ What is still not seen:
   it returns.
 - A rest parameter, `arguments` or `this` used other than by spread.
 - A property read that gives back a client, as in `return tx.client`.
-- An executor put in a local object and read back from it.
+- An executor put in a mutated or non-`const` local object and read back from
+  it.
 - A method without arguments that runs SQL itself and whose result is dropped or
   tested. It belongs to the transaction type of the configured library, which is
   trusted.

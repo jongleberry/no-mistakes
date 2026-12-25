@@ -95,13 +95,16 @@ impl<'a> ScopeVisitor<'a> {
     }
 
     pub(super) fn walk_closed_new(&mut self, expression: &ast::NewExpression<'a>) {
+        let thrown = std::mem::replace(&mut self.member_query_proof.in_thrown_new, false);
         let reads = self.literal_objects.read_spans.len();
         let members = self.literal_objects.member_uses.len();
         self.exempt_closed_set_input(expression);
         walk::walk_new_expression(self, expression);
         self.literal_objects.read_spans.truncate(reads);
         self.literal_objects.member_uses.truncate(members);
-        self.revoke_namespace_arguments(&expression.callee, &expression.arguments, &[]);
+        if !thrown {
+            self.revoke_namespace_arguments(&expression.callee, &expression.arguments, &[]);
+        }
     }
 
     pub(super) fn walk_runtime_export(&mut self, declaration: &ast::ExportNamedDeclaration<'a>) {

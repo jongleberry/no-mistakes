@@ -96,6 +96,15 @@ impl ScopeVisitor<'_> {
                 _ => argument.as_expression(),
             };
             if let Some(expression) = expression {
+                let span = oxc_span::GetSpan::span(expression);
+                if self.executor_options.preserve_sql_receiver_identity
+                    && self
+                        .inventory_helpers
+                        .value_uses
+                        .contains(&(span.start, span.end))
+                {
+                    continue;
+                }
                 if self.executor_options.track_transaction_helpers
                     && !deferred_transactions.contains(&index)
                 {

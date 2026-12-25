@@ -59,6 +59,7 @@ pub enum HelperCallee {
     Imported(String, String),
     Name(String),
     Member(String, String),
+    CollectionMethod(String, String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

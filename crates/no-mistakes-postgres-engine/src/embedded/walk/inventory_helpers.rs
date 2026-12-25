@@ -10,7 +10,7 @@ impl HelperCallee {
     pub fn library(&self, names: &crate::fx::FxHashSet<String>) -> bool {
         match self {
             Self::Name(name) | Self::Member(name, _) => names.contains(name),
-            Self::LocalFn(_) | Self::Imported(..) => false,
+            Self::LocalFn(_) | Self::Imported(..) | Self::CollectionMethod(..) => false,
         }
     }
 }
@@ -22,6 +22,7 @@ mod body_dropped;
 mod body_expr;
 mod body_library;
 mod body_options;
+mod body_options_build;
 mod body_scan;
 mod body_stmts;
 mod body_unread;
@@ -40,7 +41,9 @@ mod sql_scan;
 mod sql_summary;
 mod sql_text;
 mod value_uses;
+mod value_uses_scan;
 
+pub(in crate::embedded::walk) use body_options_build::unwrap_empty_object_fallback;
 pub(in crate::embedded::walk) use collect::collect;
 pub use model::{EffectResolution, ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 pub use sql_summary::{NameRef, SqlNames, SqlSummary};
@@ -84,6 +87,8 @@ pub struct InventoryHelpers {
     pub sql_names: SqlNames,
     /// Spans of the arguments that only hand over a value.
     pub value_uses: FxHashSet<(u32, u32)>,
+    /// Top-level `const` bindings initialized to unshadowed `Map`/`WeakMap`/`Set`/`WeakSet`.
+    pub collections: FxHashSet<String>,
     /// Line of each followed call, by span.
     pub call_lines: FxHashMap<(u32, u32), u32>,
     pub queries: std::collections::BTreeMap<(u32, u32), EmbeddedSqlCall>,
@@ -117,4 +122,6 @@ pub struct InventoryHelperCall {
     /// File the helper's SQL is written in, also when no executor call there
     /// holds it (`origin_file` is `None`).
     pub sql_file: PathBuf,
+    /// Span of the SQL call inside `sql_file`'s `inventory_helpers.queries`.
+    pub sql_span: (u32, u32),
 }

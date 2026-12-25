@@ -1,0 +1,21 @@
+version: 2
+projects:
+  jobs:
+    type: server
+    root: .
+    queues:
+      enqueues: ["src/**/*.ts"]
+      workers: ["src/**/*.ts"]
+queues:
+  unboundedJobRetention: true
+  jobStateAsRecord: true
+  factories:
+    enqueue:
+      - callee: enqueueConfigured
+        queue: 0
+        job: 1
+        options: 2
+      - callee: makeReturnedEnqueue
+        queue: 0
+        job: 1
+        optionsOnReturnedCall: 1

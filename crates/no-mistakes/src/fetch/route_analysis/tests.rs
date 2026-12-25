@@ -107,9 +107,7 @@ fn visible_fetch_analysis_skips_unlisted_and_already_visited_files() {
 }
 
 #[test]
-fn visible_fetch_analysis_propagates_imported_fact_load_errors() {
-    // A prepared parent can list a visible import whose facts failed to load.
-    // The recursive `?` must surface that cached error instead of skipping it.
+fn visible_fetch_analysis_names_an_import_whose_facts_failed_to_load() {
     let root = PathBuf::from("/repo");
     let parent = crate::codebase::ts_resolver::normalize_path(&root.join("page.tsx"));
     let child = crate::codebase::ts_resolver::normalize_path(&root.join("child.ts"));
@@ -132,12 +130,15 @@ fn visible_fetch_analysis_propagates_imported_fact_load_errors() {
             used_imports: vec!["./child".to_string()],
         },
     );
-    parsed_files.insert_error(child.clone(), "child source unreadable".to_string());
+    parsed_files.insert_failure(
+        child.clone(),
+        no_mistakes_ts_facts::unread::Unread::source("child source unreadable"),
+    );
     let visible: crate::fx::PathSet = paths.iter().cloned().collect();
     let mut visited = HashSet::new();
     let mut fetches = Vec::new();
 
-    let error = analyze_file_from_visible_with_facts(
+    analyze_file_from_visible_with_facts(
         &parent,
         (false, false),
         &mut VisibleFileAnalysis {
@@ -151,9 +152,10 @@ fn visible_fetch_analysis_propagates_imported_fact_load_errors() {
             lookup: &lookup,
         },
     )
-    .expect_err("imported fact load errors must surface");
-    assert!(
-        error.to_string().contains("child source unreadable"),
-        "{error}"
-    );
+    .expect("the parent is still analyzed");
+    let incomplete = parsed_files.incomplete_files(&root);
+    assert_eq!(incomplete.len(), 1);
+    assert_eq!(incomplete[0].file, "child.ts");
+    assert_eq!(incomplete[0].reason, "operational-error");
+    assert_eq!(incomplete[0].message, "child source unreadable");
 }

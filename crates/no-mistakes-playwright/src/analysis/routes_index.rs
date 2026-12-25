@@ -61,6 +61,19 @@ impl RouteIndex {
         candidates
     }
 
+    /// Every route whose pattern accepts the path of `url`.
+    pub fn matching(&self, url: &str) -> Vec<&RouteTarget> {
+        let segments = matcher::reference_segments(url);
+        self.candidates(&segments)
+            .into_iter()
+            .filter(|route| matcher::matches_segments(&segments, &route.segments))
+            .collect()
+    }
+
+    pub fn can_open(&self, url: &str) -> bool {
+        !self.matching(url).is_empty() || !self.unlinked(url).is_empty()
+    }
+
     /// The routes a URL with unknown parts can open but is not linked to. A more
     /// specific linked route takes every URL from a route of the same length.
     pub fn unlinked<'a>(&'a self, url: &str) -> Vec<&'a RouteTarget> {

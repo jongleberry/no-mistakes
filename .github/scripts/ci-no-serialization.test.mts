@@ -15,13 +15,9 @@ test("Tests with coverage waits directly for the JavaScript and Linux API shards
   assert.ok(ci.jobs["tests-gate"].needs.includes("linux-api-tests"));
 });
 
-test("a Linux retention sweep follows the Linux producers before the native ones finish", () => {
+test("a Linux retention sweep does not wait for the slower coverage producer", () => {
   const sweep = ci.jobs["retain-caches-linux"];
-  assert.deepEqual(sweep.needs, [
-    "linux-runtime",
-    "rust-coverage-build",
-    "rust-tests-merge-group-build",
-  ]);
+  assert.deepEqual(sweep.needs, ["linux-runtime", "rust-tests-merge-group-build"]);
   assert.equal(sweep.uses, "./.github/workflows/cache-retention.yml");
   assert.equal(sweep.with.best_effort, true);
   assert.match(sweep.if, /github.event_name == 'push' && github.ref == 'refs\/heads\/main'/);
@@ -201,7 +197,8 @@ test("Linux API shards consume both binaries built in the same run and keep the 
   assert.equal(
     cargo,
     step(build, "Build Linux CLI").run +
-      " -p no-mistakes-napi --lib --config .github/ci-analysis-cli.toml",
+      " -p no-mistakes-napi --lib --config .github/ci-analysis-cli.toml" +
+      ' --message-format=json-render-diagnostics > "$RUNNER_TEMP/linux-cargo-messages.jsonl"',
   );
   assert.ok(step(build, "Build Linux N-API addon").run.includes(copy), copy);
   const upload = step(build, "Upload Linux runtime");

@@ -97,13 +97,8 @@ impl<'a> Visitor<'a> for Bindings {
     }
 
     fn visit_pattern(&mut self, node: &'a Pattern) {
-        let name = match node {
-            Pattern::MatchAs(pattern) => pattern.name.as_ref(),
-            Pattern::MatchStar(pattern) => pattern.name.as_ref(),
-            Pattern::MatchMapping(pattern) => pattern.rest.as_ref(),
-            _ => None,
-        };
-        self.names.extend(name.map(ToString::to_string));
+        self.names
+            .extend(node.capture_name().map(ToString::to_string));
         walk_pattern(self, node);
     }
 

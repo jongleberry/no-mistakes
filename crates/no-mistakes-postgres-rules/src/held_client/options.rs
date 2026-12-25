@@ -66,6 +66,7 @@ pub struct CompiledOptions {
     pub pool_modules: FxHashSet<String>,
     pub external_modules: FxHashSet<String>,
     pub(super) bun_redis_external: bool,
+    pub(super) allow_modules: Vec<String>,
     pub(super) exempt_external_modules: Vec<Option<ExemptExternal>>,
 }
 
@@ -176,6 +177,11 @@ pub fn compile_options(options: &Options) -> Result<CompiledOptions> {
         pool_modules,
         external_modules,
         bun_redis_external,
+        allow_modules: options
+            .allow_modules
+            .iter()
+            .map(|module| module.trim().to_owned())
+            .collect(),
         exempt_external_modules,
     })
 }

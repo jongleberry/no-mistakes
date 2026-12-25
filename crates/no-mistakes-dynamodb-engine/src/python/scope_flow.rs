@@ -43,23 +43,12 @@ pub fn hide_target<T>(target: &Expr, scope: &mut BTreeMap<String, T>) {
 }
 
 pub fn collect_pattern_names(pattern: &Pattern, out: &mut HashSet<String>) {
-    let mut push = |n: &Option<ruff_python_ast::Identifier>| {
-        if let Some(id) = n {
-            out.insert(id.to_string());
-        }
-    };
+    out.extend(pattern.capture_name().map(ToString::to_string));
     match pattern {
-        Pattern::MatchAs(p) => {
-            push(&p.name);
-            p.pattern.iter().for_each(|s| collect_pattern_names(s, out));
-        }
-        Pattern::MatchStar(p) => push(&p.name),
-        Pattern::MatchMapping(p) => {
-            push(&p.rest);
-            p.patterns
-                .iter()
-                .for_each(|s| collect_pattern_names(s, out));
-        }
+        Pattern::MatchAs(p) => p.pattern.iter().for_each(|s| collect_pattern_names(s, out)),
+        Pattern::MatchMapping(p) => p
+            .key_pattern_pairs()
+            .for_each(|(_, s)| collect_pattern_names(s, out)),
         Pattern::MatchSequence(p) => p
             .patterns
             .iter()
@@ -70,11 +59,10 @@ pub fn collect_pattern_names(pattern: &Pattern, out: &mut HashSet<String>) {
             .for_each(|s| collect_pattern_names(s, out)),
         Pattern::MatchClass(p) => p
             .arguments
-            .patterns
+            .items
             .iter()
-            .chain(p.arguments.keywords.iter().map(|k| &k.pattern))
-            .for_each(|s| collect_pattern_names(s, out)),
-        Pattern::MatchValue(_) | Pattern::MatchSingleton(_) => {}
+            .for_each(|item| collect_pattern_names(item.pattern(), out)),
+        Pattern::MatchStar(_) | Pattern::MatchValue(_) | Pattern::MatchSingleton(_) => {}
     }
 }
 

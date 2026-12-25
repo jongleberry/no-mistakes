@@ -171,18 +171,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "brackets.json",
-          "line": 1,
+          "line": 4,
           "message": "stale baseline entry for `page` in `src/routes/[id]/page.ts`: function no longer exists; remove it from the complexity baseline",
           "rule": "complexity",
-          "sourceLine": "{",
+          "sourceLine": "{\"file\": \"src/routes/[id]/page.ts\", \"symbol\": \"page\", \"max\": 20},",
           "target": "stale-baseline"
         },
         {
           "file": "brackets.json",
-          "line": 1,
+          "line": 4,
           "message": "stale baseline entry for `page` in `src/routes/[id]/page.ts`: function no longer exists; remove the entry",
           "rule": "crap",
-          "sourceLine": "{",
+          "sourceLine": "{\"file\": \"src/routes/[id]/page.ts\", \"symbol\": \"page\", \"max\": 20},",
           "target": "stale-baseline"
         },
         {

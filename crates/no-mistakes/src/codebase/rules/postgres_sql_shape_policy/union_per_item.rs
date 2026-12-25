@@ -3,6 +3,7 @@ use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::embedded::CallSqlFragment;
 use crate::codebase::postgres::{EmbeddedSqlFileFacts, SqlObligationVerdict, SqlVerdictStatus};
 use crate::codebase::rules::PostgresFindings;
+use no_mistakes_postgres_engine::rule_options::unrecoverable_sql;
 use no_mistakes_postgres_engine::sql_shape_policy::union::{executor_lines, union_all_arm};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -80,7 +81,12 @@ fn has_union(sql: &str) -> bool {
 
 fn record_hidden(file: &str, line: usize, opts: &CompiledOptions, findings: &mut PostgresFindings) {
     if opts.fail_unanalyzable {
-        findings.push(finding(file, line, UNKNOWN, UNION_ARM_PER_ITEM));
+        findings.push(finding(
+            file,
+            line,
+            &unrecoverable_sql(UNKNOWN),
+            UNION_ARM_PER_ITEM,
+        ));
     }
 }
 
@@ -92,7 +98,7 @@ fn record_unknown(
     context: &dyn SqlFactContext,
     findings: &mut PostgresFindings,
 ) {
-    let reason = UNKNOWN;
+    let reason = &unrecoverable_sql(UNKNOWN);
     if opts.fail_unanalyzable {
         findings.push(finding(file, line, reason, UNION_ARM_PER_ITEM));
     }
@@ -109,7 +115,7 @@ fn record_unknown(
             evidence: None,
             known_prefix: None,
             helper_lines: Vec::new(),
-            residual_reasons: vec![reason.into()],
+            residual_reasons: vec![UNKNOWN.into()],
         });
     }
 }

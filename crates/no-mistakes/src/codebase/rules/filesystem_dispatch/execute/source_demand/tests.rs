@@ -109,7 +109,7 @@ fn demand_validation_failure_retains_independent_filesystem_findings() {
     let facts = crate::codebase::check_facts::CheckFactMap::default();
     let findings = super::super::outcomes::run_filesystem_rules_with_config_snapshot_catalog_sources_facts_suppression_and_session(
         &root, &config, &files,
-        super::super::PreparedFilesystemRuleInputs { session: Some(&session), next_config_resolver: None, snapshot: &snapshot, vitest_catalog: None, sources, workflow_documents: None, tsconfig_gate_project_inputs: None, config_path: None },
+        super::super::PreparedFilesystemRuleInputs { dependency_graph: None, session: Some(&session), next_config_resolver: None, snapshot: &snapshot, vitest_catalog: None, sources, workflow_documents: None, tsconfig_gate_project_inputs: None, config_path: None },
         Some(&facts), &session,
     ).unwrap();
     assert!(findings

@@ -59,7 +59,7 @@ fn load_base(
     }
     if raw.starts_with(CONFIG_DIR) {
         eprintln!(
-            "warning: {} extends '{raw}', which is not followed; its path aliases are not used",
+            "warning: {} extends '{raw}', but TypeScript does not expand ${{configDir}} in extends",
             path.display()
         );
         return Ok(None);

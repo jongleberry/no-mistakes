@@ -17,6 +17,7 @@ use crate::fx::FxHashMap;
 use std::path::{Path, PathBuf};
 mod frame;
 mod frozen;
+mod given;
 mod text;
 use frame::Frame;
 use text::{clause_text, hole_text};
@@ -36,7 +37,7 @@ type Key = (usize, PathBuf, PathBuf, String, Vec<SiteArg>, bool);
 pub(super) struct Shared<'a, R> {
     pub(super) files: &'a FileIdMap<CheckFileFacts>,
     pub(super) locator: Locator<'a, R>,
-    cache: FxHashMap<Key, (Option<Vec<Outcome>>, FailedSqlSources)>,
+    cache: FxHashMap<Key, (Option<Vec<Outcome>>, FailedSqlSources, bool)>,
     pub(super) failures: FailedSqlSources,
     pub(super) record_poison: super::constants::RecordPoison,
     /// Whether helpers run strictly (see [`run_helper_program`]).
@@ -178,9 +179,7 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
         for outcome in outcomes {
             let text = match site.kind {
                 SiteKind::Sql => hole_text(outcome, builder, site.value_used)?,
-                SiteKind::PlainClause | SiteKind::ParameterizedMember | SiteKind::ConstRecord => {
-                    clause_text(outcome)?
-                }
+                _ => clause_text(outcome)?,
             };
             if !texts.contains(&text) {
                 texts.push(text);

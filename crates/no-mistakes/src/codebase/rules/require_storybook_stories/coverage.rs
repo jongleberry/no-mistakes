@@ -2,7 +2,6 @@ use super::types::{component_key, GlobMatcher, Resolvers};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
 use crate::codebase::ts_source::relative_slash_path;
-use crate::codebase::ts_symbols::ExportKind;
 use std::collections::{BTreeSet, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 

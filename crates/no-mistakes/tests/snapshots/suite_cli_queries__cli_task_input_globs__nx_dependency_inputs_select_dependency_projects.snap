@@ -343,7 +343,7 @@ examples/demo/src/a.ts
   projects-unknown-tag
   projects-unreadable
 warnings
-  Nx also infers project dependencies from source imports, which are not followed, so this selection can be incomplete; declare them in `implicitDependencies` or `package.json`
+  Nx also infers project dependencies from source imports, which task inputs never follow, so this selection can be incomplete; add the project's source files to the check's `entrypoints`, which follows imports, or declare the dependencies in `implicitDependencies` or `package.json`
   Nx does not read other projects from inside a named input in `apps/web/project.json`; selecting every file
   Nx ignores `projects` next to `fileset` in `apps/web/project.json`
   Nx input `default` in `apps/web/project.json` names no project

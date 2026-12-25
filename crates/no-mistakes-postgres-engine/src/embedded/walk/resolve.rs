@@ -111,6 +111,7 @@ fn record_function_declaration(function: &Function<'_>, visitor: &mut ScopeVisit
                 builder_effect_revision: 0,
                 condition_key: None,
                 variants: None,
+                variants_limit: false,
                 sql: None,
                 kind: EmbeddedSqlKind::Dynamic,
                 line,

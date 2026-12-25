@@ -1,5 +1,7 @@
 pub mod cache;
 pub mod cache_opts;
+mod deferred_body;
+mod deferred_callee;
 pub mod helper_url;
 pub(crate) mod helper_url_normalize;
 pub mod helpers;

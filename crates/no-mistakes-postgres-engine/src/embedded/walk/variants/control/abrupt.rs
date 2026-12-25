@@ -1,7 +1,68 @@
 use super::{select, ScopeVisitor, Snapshot};
 use crate::embedded::walk::transaction_flow::exits;
-use oxc_ast::ast::{BreakStatement, ContinueStatement, Statement};
+use oxc_ast::ast::{BlockStatement, BreakStatement, ContinueStatement, Statement};
 use oxc_ast_visit::Visit;
+
+#[path = "abrupt_throw.rs"]
+mod abrupt_throw;
+use abrupt_throw::return_expr_can_throw;
+pub(in crate::embedded::walk::variants) use abrupt_throw::{
+    statement_throws_after, statements_throws_after,
+};
+
+/// How a branch leaves its enclosing statement or function for `given` texts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(in crate::embedded::walk) struct GivenExits {
+    pub(in crate::embedded::walk) throw: bool,
+    pub(in crate::embedded::walk) ret: bool,
+    pub(in crate::embedded::walk) brk: bool,
+    pub(in crate::embedded::walk) cont: bool,
+}
+
+impl GivenExits {
+    const THROW: Self = Self {
+        throw: true,
+        ret: false,
+        brk: false,
+        cont: false,
+    };
+    const BREAK: Self = Self {
+        throw: false,
+        ret: false,
+        brk: true,
+        cont: false,
+    };
+    const CONTINUE: Self = Self {
+        throw: false,
+        ret: false,
+        brk: false,
+        cont: true,
+    };
+
+    pub(in crate::embedded::walk) fn any(self) -> bool {
+        self.throw || self.ret || self.brk || self.cont
+    }
+
+    pub(in crate::embedded::walk) fn union(self, other: Self) -> Self {
+        Self {
+            throw: self.throw || other.throw,
+            ret: self.ret || other.ret,
+            brk: self.brk || other.brk,
+            cont: self.cont || other.cont,
+        }
+    }
+
+    pub(in crate::embedded::walk) fn reaches_after_try(self) -> bool {
+        self.brk || self.cont
+    }
+
+    pub(in crate::embedded::walk) fn past_catch(self) -> Self {
+        Self {
+            throw: false,
+            ..self
+        }
+    }
+}
 
 /// Only a branch whose sole statement throws is unreachable at the join.
 /// The walk still visits its expression; try/catch invalidates the joined facts.
@@ -15,24 +76,38 @@ pub(super) fn throws(statement: &Statement<'_>) -> bool {
     }
 }
 
-/// Whether the code after `statement` never runs for a `given` text. A `break`
-/// counts when `ends_loop`: one in a `switch` only leaves that.
-pub(in crate::embedded::walk::variants) fn leaves_given(
+/// How `statement` leaves without falling through, judged for a block by its last statement only:
+/// earlier exits are not included. Every `continue` counts; a `break` counts only when
+/// `break_ends_loop` and unlabeled.
+pub(in crate::embedded::walk::variants) fn given_exits(
     statement: &Statement<'_>,
-    ends_loop: bool,
-) -> bool {
-    let leaves = |statement: &Statement<'_>| leaves_given(statement, ends_loop);
+    break_ends_loop: bool,
+) -> Option<GivenExits> {
     match statement {
-        Statement::ReturnStatement(_)
-        | Statement::ThrowStatement(_)
-        | Statement::ContinueStatement(_) => true,
-        Statement::BreakStatement(statement) => ends_loop && statement.label.is_none(),
-        Statement::BlockStatement(block) => block.body.last().is_some_and(leaves),
-        Statement::IfStatement(statement) => {
-            leaves(&statement.consequent) && statement.alternate.as_ref().is_some_and(leaves)
+        Statement::ThrowStatement(_) => Some(GivenExits::THROW),
+        Statement::ReturnStatement(ret) => Some(GivenExits {
+            ret: true,
+            throw: ret.argument.as_ref().is_some_and(return_expr_can_throw),
+            ..GivenExits::default()
+        }),
+        Statement::ContinueStatement(_) => Some(GivenExits::CONTINUE),
+        Statement::BreakStatement(brk) => {
+            (break_ends_loop && brk.label.is_none()).then_some(GivenExits::BREAK)
         }
-        _ => false,
+        Statement::BlockStatement(block) => block_given_exits(block, break_ends_loop),
+        Statement::IfStatement(if_stmt) => Some(
+            given_exits(&if_stmt.consequent, break_ends_loop)?
+                .union(given_exits(if_stmt.alternate.as_ref()?, break_ends_loop)?),
+        ),
+        _ => None,
     }
+}
+
+pub(in crate::embedded::walk) fn block_given_exits(
+    block: &BlockStatement<'_>,
+    break_ends_loop: bool,
+) -> Option<GivenExits> {
+    given_exits(block.body.last()?, break_ends_loop)
 }
 
 /// A branch that always leaves the function. A `break` or `continue` inside

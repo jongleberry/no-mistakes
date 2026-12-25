@@ -252,7 +252,7 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
 A call may be given the statement that a helper returned, inside a helper or beside
 the query (`const s = orderById(id); log(s); await query(s);`). The call is
 followed when its body can be read: a lock that it appends is listed, also when
-only one branch makes the call. `console.*` and global `JSON.stringify(s)` (without a replacer function)
+only one branch makes the call. Global `console.*` and global `JSON.stringify(s)` (without a replacer function)
 change nothing, and neither does a sync or `async` function in the repository
 that only reads the statement — including calling string/array methods or chains
 on `statement.text`, `statement.sql`, or `statement.values`, keeping them in
@@ -280,7 +280,7 @@ mutating or builder-returning callback, and a call that appends in a callback or
 in a loop that starts after the statement was made. Note that
 `postgres-explain-write-rollback`, `postgres-json-relation-ids`, and any rule
 with `unanalyzableSql: ignore` drop findings for queries that become unresolved.
-Helpers that return a string, direct aliases, `.append(...)`, `.text`/`.sql`/`.values` reads,
+Helpers that return a string, direct aliases, `.append(...)` on a known builder, `.text`/`.sql`/`.values` reads,
 SQL template holes, and executors remain read.
 Make the call beside the query and pass it `statement.text`, or make it after the
 query. A helper itself is only read past such a call when the call gets plain

@@ -15,7 +15,7 @@ pub(crate) fn unreadable(key: &'static str, ctx: &Ctx<'_, '_>, offset: usize) ->
     unreadable_with(key, ctx, offset, Vec::new())
 }
 
-fn unreadable_with(
+pub(super) fn unreadable_with(
     key: &'static str,
     ctx: &Ctx<'_, '_>,
     offset: usize,

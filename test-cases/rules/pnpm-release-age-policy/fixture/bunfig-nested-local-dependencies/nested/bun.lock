@@ -1,0 +1,12 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": { "name": "@acme/nested-root" },
+    "apps/web": { "name": "@acme/web", "version": "0.0.0" },
+    "packages/ui": { "name": "@acme/ui", "version": "0.0.0" }
+  },
+  "packages": {
+    "@acme/registry": ["@acme/registry@1.0.0", "", {}, "sha512-aaa"],
+    "@acme/ui": ["@acme/ui@workspace:packages/ui"]
+  }
+}

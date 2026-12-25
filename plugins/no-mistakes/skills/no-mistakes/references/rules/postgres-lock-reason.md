@@ -287,7 +287,11 @@ call to have it followed. Not plain: a transaction beside a spread
 Any object built by a `const` that holds the transaction, without a spread, and
 given to the transaction function (one of `executorFactoryNames`, imported by
 name) with a missing or unread callback is reported as not resolved, plain or
-not: `{ query, label }` and `{ query: options.query }` included.
+not: `{ query, label }` and `{ query: options.query }` included. A transaction
+callback passed to a configured executor factory is followed when it is passed
+by name or takes a destructured `{ query }` parameter, and reported as not
+resolved when it cannot
+be read; non-opener hooks such as `onCommit` stay quiet.
 
 In the options written at the call of the transaction function, a later `query`
 wins over an earlier spread, and where two or more properties can supply

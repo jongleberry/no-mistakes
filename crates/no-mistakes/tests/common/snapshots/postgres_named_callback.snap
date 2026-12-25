@@ -1,0 +1,351 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "lock_inventory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/callbacks.ts",
+          "line": 108,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await beginTransaction({ query: tx }, cb);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 113,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await beginTransaction(tx, cb);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 118,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await beginTransaction({ query: tx }, getCallback());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 124,
+          "message": "new PostgreSQL lock site (for-update, 2362411fe75877ca644cb2f7047c8dc9#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(\"SELECT id FROM items FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 138,
+          "message": "new PostgreSQL lock site (for-update, 2362411fe75877ca644cb2f7047c8dc9#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await run(\"SELECT id FROM items FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 152,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(buildSql(id));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 159,
+          "message": "new PostgreSQL lock site (for-update, a1159831ca505c0ef139a89545609589#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { query });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 160,
+          "message": "new PostgreSQL lock site (for-update, a1159831ca505c0ef139a89545609589#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockByPos(id, query);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 186,
+          "message": "new PostgreSQL lock site (for-update, e2246fbc6e1e87a9461c91fd6a06350b#7). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinDestructured(tx);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 196,
+          "message": "new PostgreSQL lock site (for-update, e2246fbc6e1e87a9461c91fd6a06350b#8). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await beginTransaction({ query: tx }, importedLockDestructured);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 207,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await run(\"SELECT id FROM items FOR UPDATE\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 213,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await beginTransaction({ query: tx }, async ([inner]: any) => {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 220,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await beginTransaction({ query: tx }, async ({ query: { run } }: any) => {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 32,
+          "message": "new PostgreSQL lock site (for-update, e2246fbc6e1e87a9461c91fd6a06350b#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await beginTransaction({ query: tx }, lockCallback);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 42,
+          "message": "new PostgreSQL lock site (for-update, e2246fbc6e1e87a9461c91fd6a06350b#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await beginTransaction(tx, lockCallback);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 53,
+          "message": "new PostgreSQL lock site (for-update, e2246fbc6e1e87a9461c91fd6a06350b#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await beginTransaction({ ...settings }, lockCallback);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 64,
+          "message": "new PostgreSQL lock site (for-update, e2246fbc6e1e87a9461c91fd6a06350b#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await beginTransaction({ query: tx }, importedLockCallback);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 77,
+          "message": "new PostgreSQL lock site (for-update, e2246fbc6e1e87a9461c91fd6a06350b#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await beginTransaction({ query: tx }, run);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 98,
+          "message": "new PostgreSQL lock site (for-update, e2246fbc6e1e87a9461c91fd6a06350b#6). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinByName(tx);",
+          "target": "for-update"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "lock_reason": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "lib/callbacks.ts",
+          "line": 20,
+          "message": "lib/callbacks.ts:20: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id], options);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 108,
+          "message": "src/callbacks.ts:108: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await beginTransaction({ query: tx }, cb);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 113,
+          "message": "src/callbacks.ts:113: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await beginTransaction(tx, cb);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 118,
+          "message": "src/callbacks.ts:118: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await beginTransaction({ query: tx }, getCallback());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 124,
+          "message": "src/callbacks.ts:124: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(\"SELECT id FROM items FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 138,
+          "message": "src/callbacks.ts:138: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await run(\"SELECT id FROM items FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 152,
+          "message": "src/callbacks.ts:152: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(buildSql(id));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 160,
+          "message": "src/callbacks.ts:160: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await lockByPos(id, query);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 186,
+          "message": "src/callbacks.ts:186: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinDestructured(tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 196,
+          "message": "src/callbacks.ts:196: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await beginTransaction({ query: tx }, importedLockDestructured);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 207,
+          "message": "src/callbacks.ts:207: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await run(\"SELECT id FROM items FOR UPDATE\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 213,
+          "message": "src/callbacks.ts:213: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await beginTransaction({ query: tx }, async ([inner]: any) => {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 220,
+          "message": "src/callbacks.ts:220: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await beginTransaction({ query: tx }, async ({ query: { run } }: any) => {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 32,
+          "message": "src/callbacks.ts:32: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await beginTransaction({ query: tx }, lockCallback);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 42,
+          "message": "src/callbacks.ts:42: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await beginTransaction(tx, lockCallback);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 53,
+          "message": "src/callbacks.ts:53: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await beginTransaction({ ...settings }, lockCallback);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 64,
+          "message": "src/callbacks.ts:64: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await beginTransaction({ query: tx }, importedLockCallback);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 77,
+          "message": "src/callbacks.ts:77: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await beginTransaction({ query: tx }, run);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callbacks.ts",
+          "line": 98,
+          "message": "src/callbacks.ts:98: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinByName(tx);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

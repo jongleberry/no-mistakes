@@ -55,7 +55,10 @@ options object, `const next = { ...settings }`, is followed into a transaction c
 declared SQL argument in a helper. In the function that opens the transaction it leaves a gap. A project can
 declare which argument of a library function is SQL, so the locks written there
 are listed and a key or a label is never read as a statement. Queries in a
-visible transaction callback still count.
+visible transaction callback still count, including a callback passed by name
+or one taking a destructured `{ query }` parameter. A callback passed to a configured
+executor factory that cannot be read leaves a gap instead; non-opener hooks such
+as `onCommit` stay quiet.
 
 When a partially parsed SQL file contains a recovered routine or procedural
 statement, the check also reports top-level locks and configured helper calls

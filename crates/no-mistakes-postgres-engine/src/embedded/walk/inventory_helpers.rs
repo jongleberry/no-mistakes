@@ -33,6 +33,7 @@ mod collect;
 mod invocation;
 mod invocation_callee;
 mod library_built;
+mod library_callback;
 mod library_copy;
 mod library_sql;
 mod library_statements;
@@ -40,6 +41,7 @@ mod model;
 mod model_slot;
 mod object_changes;
 mod opened;
+mod opened_callbacks;
 mod opened_calls;
 mod opened_derived;
 mod sql_class;
@@ -108,6 +110,9 @@ pub struct InventoryHelpers {
     /// Slots of a call whose executor a later entry of the object may replace, with
     /// `true` when it does.
     pub left_slots: FxHashMap<((u32, u32), ExecutorSlot), bool>,
+    /// Direct SQL calls inside destructured `{ query }` callbacks of transactions
+    /// opened in this file.
+    pub(in crate::embedded::walk) opened_destructured_sql: FxHashSet<(u32, u32)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

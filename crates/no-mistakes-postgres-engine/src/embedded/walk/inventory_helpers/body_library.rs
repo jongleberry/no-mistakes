@@ -1,91 +1,24 @@
 //! A call into the configured library, inside a helper body.
 
-use super::body::{BodyWalker, ScopeBinding};
-use super::body_alias::resolve_tracked_expr;
-use super::library_built::{built, literal, query_of, Built, Query};
+use super::body::BodyWalker;
+use super::library_callback::{is_opener, mark_unread_opener, try_callback};
 use super::library_copy::copied;
 use super::model::InventoryEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    Argument, ArrowFunctionBody, BindingPattern, CallExpression, Expression, ObjectPropertyKind,
-};
+use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectPropertyKind};
 use oxc_ast_visit::Visit;
 
 pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
     record_sql_passed(walker, call);
-    let mut read = false;
-    if let [first, second] = call.arguments.as_slice() {
-        if let (Some(arg), Some(callback)) = (first.as_expression(), second.as_expression()) {
-            let parts = match callback {
-                Expression::ArrowFunctionExpression(arrow) => {
-                    Some((&arrow.params, Ok(&arrow.body)))
-                }
-                Expression::FunctionExpression(function) => function
-                    .body
-                    .as_ref()
-                    .map(|body| (&function.params, Err(body))),
-                _ => None,
-            };
-            let parts = parts.and_then(|(params, body)| {
-                match params.items.iter().map(|p| &p.pattern).collect::<Vec<_>>()[..] {
-                    [BindingPattern::BindingIdentifier(id)] => Some((id, body)),
-                    _ => None,
-                }
-            });
-            if let Some((id, body)) = parts {
-                read = true;
-                let query = match literal(walker, arg) {
-                    Some(literal) => literal.query(),
-                    None => resolve_tracked_expr(walker, arg)
-                        .map_or(Query::Missing, |found| Query::One(query_of(found))),
-                };
-                // The rules read no SQL behind a copy in the function that opens the
-                // transaction, so there a copy is a gap.
-                let copies = copied(walker, arg);
-                match query {
-                    Query::One(binding) if copies.is_empty() || walker.ctx.opened.is_empty() => {
-                        visit_options(walker, arg);
-                        walker.push_scope();
-                        walker.bind_in_scope(id.name.to_string(), ScopeBinding::Tracked(binding));
-                        match body {
-                            Ok(body) => {
-                                if let Some(expr) = body.as_expression() {
-                                    walker.visit_quiet(expr);
-                                } else if let ArrowFunctionBody::FunctionBody(block) = body {
-                                    walker.walk_statements(&block.statements);
-                                }
-                            }
-                            Err(block) => walker.walk_statements(&block.statements),
-                        }
-                        walker.pop_scope();
-                        return;
-                    }
-                    Query::Many(bindings) => {
-                        for binding in bindings {
-                            walker.mark_unresolved(binding, call.span);
-                        }
-                    }
-                    Query::One(_) | Query::Missing => {
-                        for binding in copies {
-                            walker.mark_unresolved(binding, call.span);
-                        }
-                    }
-                }
-            }
-        }
+    let opener = is_opener(walker, call);
+    if try_callback(walker, call, opener) {
+        return;
     }
-    // Only a transaction whose callback is not read can run SQL nothing sees.
-    let unread = !read
-        && matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id)
-            if walker.ctx.openers.contains(id.name.as_str()));
+    if opener {
+        mark_unread_opener(walker, call);
+    }
     for arg in &call.arguments {
         if let Some(expr) = arg.as_expression() {
-            if unread {
-                let built = built(walker, expr).cloned();
-                for (_, binding) in built.iter().flat_map(Built::executors) {
-                    walker.mark_unresolved(binding.clone(), call.span);
-                }
-            }
             walker.visit_quiet(expr);
         } else {
             walker.visit_argument(arg);
@@ -94,7 +27,7 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
 }
 
 /// The other options are still code the helper runs.
-fn visit_options<'a>(walker: &mut BodyWalker<'a, '_>, options: &Expression<'a>) {
+pub(super) fn visit_options<'a>(walker: &mut BodyWalker<'a, '_>, options: &Expression<'a>) {
     let Expression::ObjectExpression(object) = unwrap_ts_wrappers(options) else {
         return;
     };
@@ -120,8 +53,8 @@ fn record_sql_passed<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<
         .ctx
         .sql_names
         .open(&passed, |name| match walker.lookup_binding(name) {
-            Some(ScopeBinding::Tracked(_)) => true,
-            Some(ScopeBinding::Options(built)) => built.executors().next().is_some(),
+            Some(super::body::ScopeBinding::Tracked(_)) => true,
+            Some(super::body::ScopeBinding::Options(built)) => built.executors().next().is_some(),
             _ => false,
         });
     if !open.possible && open.names.is_empty() {

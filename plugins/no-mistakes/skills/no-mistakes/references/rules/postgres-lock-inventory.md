@@ -140,7 +140,10 @@ libraryFunctions:
 That SQL, with only the transaction and literal values beside it, is read like
 executor SQL, so its locks are listed. An undeclared function is not read, and
 passing it a value adds no gap. Queries in a visible transaction callback still
-count.
+count, including a callback passed by name or one taking a destructured
+`{ query }` parameter.
+A callback passed to a configured executor factory that cannot be read leaves a
+gap instead; non-opener hooks such as `onCommit` stay quiet.
 
 Some declared SQL is left out with no gap, so a missing lock site is not proof
 that there is no lock. See "What is still not seen" in

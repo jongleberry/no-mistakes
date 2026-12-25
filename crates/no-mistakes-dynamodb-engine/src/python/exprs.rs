@@ -4,7 +4,7 @@ use super::scope_flow::{as_comprehension, classify_expr, ExprKind};
 use super::{syntax, uncertain, Walker};
 
 use ruff_python_ast::{Comprehension, Expr, ExprCall, ExprContext};
-use ruff_text_size::Ranged;
+use ruff_text_size::{Ranged, TextSize};
 
 pub(super) fn walk_expr(walker: &mut Walker<'_>, expr: &Expr, scope: &Scope) {
     inspect_expr(walker, expr, &mut scope.clone(), false);
@@ -41,7 +41,8 @@ impl ExprWalker<'_, '_> {
         match classify_expr(expr) {
             ExprKind::Comprehension => {
                 if let Some((gens, key, value)) = as_comprehension(expr) {
-                    self.walk_comprehension(gens, key.into_iter().chain([value]));
+                    let later = self.walker.last_writes.deferred(expr);
+                    self.walk_comprehension(gens, key.into_iter().chain([value]), later);
                 }
             }
             ExprKind::Lambda => {
@@ -80,11 +81,7 @@ impl ExprWalker<'_, '_> {
 impl ExprWalker<'_, '_> {
     fn walk_lambda(&mut self, lam: &ruff_python_ast::ExprLambda) {
         let mut inner = self.scope.clone();
-        super::rebound::forget_nones_written_later(
-            &mut inner,
-            &self.walker.last_writes,
-            lam.start(),
-        );
+        (self.walker.last_writes).forget_nones(&mut inner, lam.start());
         if let Some(params) = &lam.parameters {
             for default in params
                 .iter_non_variadic_params()
@@ -102,6 +99,7 @@ impl ExprWalker<'_, '_> {
         &mut self,
         generators: &'a [Comprehension],
         elts: impl IntoIterator<Item = &'a Expr>,
+        later: Option<TextSize>,
     ) {
         let prev = self.walker.loop_state;
         let mut inner = self.scope.clone();
@@ -110,6 +108,10 @@ impl ExprWalker<'_, '_> {
                 self.walker.loop_state = LoopState::For;
             }
             walk_expr(self.walker, &gen.iter, &inner);
+            // Only the first source is read where a generator is written.
+            if let Some(start) = later.filter(|_| idx == 0) {
+                self.walker.last_writes.forget_nones(&mut inner, start);
+            }
             bindings::hide_target(&gen.target, &mut inner);
             self.walker.loop_state = LoopState::For;
             for cond in &gen.ifs {

@@ -24,6 +24,7 @@ pub enum HeldNote {
     DebounceAbstention(usize),
 }
 
-/// The export name of a default import that a field or `const` holds. Lookup
-/// follows `export default <name>` for it, which other imports do not.
+/// Key for `export default new Queue(...)`, which has no binding, and for a
+/// default import held by a field or `const`. `export default <name>` is also
+/// recorded under `"default"` so a direct default import finds the same queue.
 pub const BOUND_DEFAULT: &str = "bound:default";

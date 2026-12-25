@@ -24,6 +24,16 @@ impl FiniteSetInputs for TestInputs {
             .map_err(|error| error.to_string())
     }
 
+    fn parse_json_path(&self, path: &Path) -> Result<Arc<serde_json::Value>, String> {
+        let source = FileSources
+            .read_path(path)
+            .map_err(|error| error.to_string())?;
+        let text = source.strip_prefix('\u{FEFF}').unwrap_or(&source);
+        serde_json::from_str(text)
+            .map(Arc::new)
+            .map_err(|error| error.to_string())
+    }
+
     fn calls(&self, _: &Path) -> Option<CallFacts<'_>> {
         None
     }
@@ -356,5 +366,45 @@ fn strip_prefix_and_exclude_prefix_compose_in_that_order() {
     assert_eq!(
         set("@acme/", "c"),
         BTreeSet::from(["api".to_string(), "web".to_string()])
+    );
+}
+
+#[test]
+fn json_files_with_long_keys_parse_as_json_and_malformed_json_reports_json_error() {
+    let root = fixture_root("sources");
+    let expected = BTreeSet::from(["alpha".to_string(), "beta".to_string()]);
+    for (kind, key, wanted) in [
+        ("yaml-sequence", "items", &expected),
+        ("yaml-string-selector", "items.[]", &expected),
+        (
+            "yaml-string-selector",
+            "items.0",
+            &BTreeSet::from(["alpha".to_string()]),
+        ),
+    ] {
+        let spec = SetSpec {
+            name: "items".to_string(),
+            file: "data-long-key.json".to_string(),
+            kind: kind.to_string(),
+            key: key.to_string(),
+            ..Default::default()
+        };
+        let extracted = extract_set(&root, &spec, &[], &[]).unwrap();
+        assert_eq!(&extracted.values, wanted, "{kind} {key}");
+    }
+
+    let broken = SetSpec {
+        name: "brokenJson".to_string(),
+        file: "data-malformed.json".to_string(),
+        kind: "yaml-string-selector".to_string(),
+        key: "items.[]".to_string(),
+        ..Default::default()
+    };
+    let error = extract_set(&root, &broken, &[], &[])
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("could not parse data-malformed.json as JSON"),
+        "{error}"
     );
 }

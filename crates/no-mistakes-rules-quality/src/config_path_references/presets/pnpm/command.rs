@@ -121,7 +121,7 @@ pub(super) struct Selector<'a> {
     pub(super) text: &'a str,
     /// Whether the shell or GitHub puts in a part of the text.
     pub(super) dynamic: bool,
-    /// Whether the word contains an unquoted `{` (outside `${...}`).
+    /// Whether the word contains an unquoted `{` that does not directly follow `$` or `${`.
     pub(super) unquoted_brace: bool,
     /// First dynamic word before this selector while no command was known.
     pub(super) after_dynamic: Option<&'a str>,

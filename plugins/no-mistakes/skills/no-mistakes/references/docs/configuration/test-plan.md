@@ -444,14 +444,16 @@ changes seed the owning package. Local package dependencies propagate that
 impact to downstream configured packages; target names are resolved within
 their owning package rather than globally.
 
-A changed name, path, URL or version in `Package.swift` is static only when the
-whole value is string literals. A variable, `"Core\(edition)"`,
-`"Core" + edition` or `.branch(name)` gives the
+In `Package.swift`, a changed name, path, URL or version in `.package(...)` or
+in a `dependencies` or `plugins` list written inside a target is static only
+when the whole value is string literals. A variable, `"Core\(edition)"`,
+`"Core" + edition` or `.branch(name)` there gives the
 `swift-manifest-unsupported-dynamic` warning. The plan then keeps the tests of
 the package and of the packages that depend on it. It selects the full suite
 only when a `fullSuiteTriggers` pattern matches the manifest or
-`globalConfigFallback` is on. To fix the warning, write the values as string
-literals.
+`globalConfigFallback` is on. A target's own name, or a list given as a
+variable (`dependencies: shared`), is not checked and does not give that
+warning. To fix the warning, write the values as string literals.
 
 If the configured package graph cannot trace a native source/project change but
 native tests are discoverable, the plan falls back to the framework-scoped

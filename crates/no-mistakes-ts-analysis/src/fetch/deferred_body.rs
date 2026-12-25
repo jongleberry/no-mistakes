@@ -48,7 +48,7 @@ fn first_param<'a>(params: &'a FormalParameters<'a>) -> Option<&'a str> {
     }
 }
 
-/// A return of the argument, or of a function which calls that argument.
+/// A return of the argument, or of a function which calls or returns it.
 /// Returning a call of the argument runs it while the module loads.
 fn returns_deferred(statements: &[Statement<'_>], param: &str) -> bool {
     let mut returned = false;

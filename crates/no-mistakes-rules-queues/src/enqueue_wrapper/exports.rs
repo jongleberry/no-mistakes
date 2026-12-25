@@ -42,21 +42,28 @@ pub(crate) fn collect_exports<'a>(visitor: &mut QueueVisitor<'a>, program: &'a P
         .facts
         .explicit_enqueue_exports
         .extend(visitor.facts.export_from.keys().cloned());
+    let is_imported = |local: &str| {
+        visitor.facts.string_imports.contains_key(local)
+            || visitor
+                .facts
+                .imports
+                .iter()
+                .any(|binding| binding.local == local)
+    };
     for (local, exported) in &aliases {
-        if visitor.facts.string_imports.contains_key(local) {
-            if visitor.wrapper_mutations.stable_import(local) {
-                for name in exported {
-                    visitor
-                        .facts
-                        .enqueue_export_aliases
-                        .insert(name.clone(), local.clone());
-                }
-            } else {
-                visitor
-                    .facts
-                    .blocked_enqueue_exports
-                    .extend(exported.iter().cloned());
-            }
+        if is_imported(local) && !visitor.wrapper_mutations.stable_import(local) {
+            visitor
+                .facts
+                .blocked_enqueue_exports
+                .extend(exported.iter().cloned());
+        }
+    }
+    if let Some(local) = visitor.facts.default_export_alias.as_deref() {
+        if is_imported(local) && !visitor.wrapper_mutations.stable_import(local) {
+            visitor
+                .facts
+                .blocked_enqueue_exports
+                .insert("default".to_string());
         }
     }
     for statement in &program.body {

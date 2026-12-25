@@ -1,0 +1,73 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "next.config.ts",
+          "line": 1,
+          "message": "next.config.ts: nextjs-redirect-destinations extraction is incomplete: delegated config specifier 'example-next-preset' could not be resolved; restore the local module or correct its relative path or TypeScript paths mapping so redirect and rewrite destinations can be checked.",
+          "rule": "nextjs-redirect-destinations",
+          "sourceLine": "export { default } from \"example-next-preset\";"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "next.config.ts",
+          "line": 1,
+          "message": "next.config.ts: nextjs-redirect-destinations extraction is incomplete: delegated config specifier 'example-next-preset' could not be resolved; restore the local module or correct its relative path or TypeScript paths mapping so redirect and rewrite destinations can be checked.",
+          "rule": "nextjs-redirect-destinations",
+          "sourceLine": "export { default } from \"example-next-preset\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-redirect-destinations"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

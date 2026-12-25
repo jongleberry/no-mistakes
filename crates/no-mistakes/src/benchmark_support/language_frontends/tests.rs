@@ -1,8 +1,8 @@
 use super::*;
 
 // In `expected.json`:
-// - `imports` (66): the renamed self::mail::Welcome and its re-export share one source path.
-// - `edges` (481): the raw count repeats a Go use that both the package link and name match report.
+// - `imports`: the renamed self::mail::Welcome and its re-export share one source path.
+// - `edges`: the raw count repeats a Go use that both the package link and name match report.
 
 #[test]
 fn language_frontend_adapters_drive_production_collectors() {

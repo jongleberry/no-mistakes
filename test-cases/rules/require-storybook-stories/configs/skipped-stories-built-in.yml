@@ -1,0 +1,9 @@
+version: 2
+projects:
+  ui:
+    root: docs
+rules:
+  - rule: require-storybook-stories
+    projects: [ui]
+    options:
+      includeAllReactNamedExports: true

@@ -3,8 +3,9 @@ mod helpers;
 
 pub(crate) use extract::collect_local_vars;
 use extract::{extract_default_export, extract_named_declaration, extract_named_export};
-pub(crate) use helpers::is_class_component;
-pub(crate) use helpers::is_component_expr;
+pub(crate) use helpers::{
+    is_class_component, is_component_expr, is_react_wrapper_callee, react_callee_name,
+};
 use oxc_ast::ast::{Program, Statement};
 use oxc_span::Span;
 

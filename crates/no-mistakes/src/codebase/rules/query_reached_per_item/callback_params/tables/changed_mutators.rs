@@ -29,18 +29,14 @@ fn builtin_mutator_target_path(
     let ValueExpression::Member(base, method) = &call.callee else {
         return None;
     };
-    let target_call = matches!(
-        base.as_ref(),
-        ValueExpression::Named { name: obj, scope: None, .. }
-            if (obj == "Object"
-                && matches!(
-                    method.as_str(),
-                    "assign" | "defineProperty" | "defineProperties" | "setPrototypeOf"
-                ))
-                || (obj == "Reflect"
-                    && matches!(method.as_str(), "set" | "defineProperty" | "setPrototypeOf"))
-    );
-    if !target_call {
+    let ValueExpression::Named { name: obj, scope: None, .. } = base.as_ref() else {
+        return None;
+    };
+    if !matches!(
+        (obj.as_str(), method.as_str()),
+        ("Object", "assign" | "defineProperty" | "defineProperties" | "setPrototypeOf")
+            | ("Reflect", "set" | "defineProperty" | "setPrototypeOf")
+    ) {
         return None;
     }
     let mut expr = call.arguments.first()?;
@@ -140,7 +136,7 @@ fn history_writes_member(
     }
 }
 
-pub(super) fn path_prefix(prefix: &[Option<String>], path: &[Option<&str>]) -> bool {
+fn path_prefix(prefix: &[Option<String>], path: &[Option<&str>]) -> bool {
     prefix.len() <= path.len()
         && prefix
             .iter()
@@ -176,4 +172,29 @@ fn collect_extended_paths(
         collect_extended_paths(child, prefix, out);
         prefix.pop();
     }
+}
+
+fn namespace_member_paths(
+    ts: &TsFileFacts,
+    local: &str,
+    member: &str,
+    writes: &NamespaceWrites,
+) -> Vec<ExtendedWrite> {
+    let mut paths = writes.dynamic.clone();
+    for history in histories(ts, local, 0) {
+        if let Some(child) = history.members.get(member) {
+            collect_extended_paths(child, &mut Vec::new(), &mut paths);
+        }
+        if history.has_non_data_assignment && assigned_touches(history, Some(member)) {
+            paths.push((Vec::new(), None));
+        }
+    }
+    for (target, key) in &writes.builtins {
+        if target.first().and_then(Option::as_deref) == Some(member) {
+            paths.push((target[1..].to_vec(), key.clone()));
+        } else if target.is_empty() && key.as_deref() == Some(member) {
+            paths.push((Vec::new(), None));
+        }
+    }
+    paths
 }

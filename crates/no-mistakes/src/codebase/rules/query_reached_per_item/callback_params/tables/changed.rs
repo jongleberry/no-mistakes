@@ -80,6 +80,12 @@ pub(in super::super) fn record_export_mutations(
     }
 }
 
+struct NamespaceWrites {
+    names: std::collections::BTreeSet<String>,
+    dynamic: Vec<ExtendedWrite>,
+    builtins: Vec<ExtendedWrite>,
+}
+
 fn record_namespace_mutations(
     graph: &DepGraph,
     facts: &CheckFactMap,
@@ -88,18 +94,39 @@ fn record_namespace_mutations(
     local: &str,
     mutated: &mut MutatedExports,
 ) {
+    let mut writes = collect_namespace_writes(ts, local);
+    if !writes.dynamic.is_empty() {
+        if let Some(target_ts) = usable_ts(facts, target) {
+            writes
+                .names
+                .extend(target_ts.exported_bindings.iter().map(|b| b.exported.clone()));
+        }
+    }
+    for member in &writes.names {
+        let Some(canon) = resolve_exported_value(graph, facts, target, member, 0) else {
+            continue;
+        };
+        let paths = namespace_member_paths(ts, local, member, &writes);
+        if !paths.is_empty() {
+            mutated.namespace_changed.insert(canon.clone());
+            mutated.extended.entry(canon).or_default().extend(paths);
+        }
+    }
+}
+
+fn collect_namespace_writes(ts: &TsFileFacts, local: &str) -> NamespaceWrites {
     let mut names = std::collections::BTreeSet::new();
-    let mut dynamic_paths: Vec<ExtendedWrite> = Vec::new();
+    let mut dynamic = Vec::new();
     for history in histories(ts, local, 0) {
         names.extend(history.members.keys().cloned());
         if let Some(own) = history.assigned.as_deref() {
             names.extend(own.members.keys().cloned());
             if history.has_non_data_assignment && own.dynamic.is_some() {
-                dynamic_paths.push((Vec::new(), None));
+                dynamic.push((Vec::new(), None));
             }
         }
         if let Some(child) = history.dynamic.as_deref() {
-            collect_extended_paths(child, &mut Vec::new(), &mut dynamic_paths);
+            collect_extended_paths(child, &mut Vec::new(), &mut dynamic);
         }
     }
     let builtins: Vec<_> = builtin_mutator_writes(ts, local, 0).collect();
@@ -108,40 +135,14 @@ fn record_namespace_mutations(
             (Some(Some(member)), _) | (None, Some(member)) => {
                 names.insert(member.to_string());
             }
-            (None, None) => dynamic_paths.push((Vec::new(), None)),
-            (Some(None), _) => dynamic_paths.push((target[1..].to_vec(), key.clone())),
+            (None, None) => dynamic.push((Vec::new(), None)),
+            (Some(None), _) => dynamic.push((target[1..].to_vec(), key.clone())),
         }
     }
-    if !dynamic_paths.is_empty() {
-        if let Some(target_ts) = usable_ts(facts, target) {
-            names.extend(target_ts.exported_bindings.iter().map(|b| b.exported.clone()));
-        }
-    }
-    for member in names {
-        let Some(canon) = resolve_exported_value(graph, facts, target, &member, 0) else {
-            continue;
-        };
-        let mut paths: Vec<ExtendedWrite> = Vec::new();
-        for history in histories(ts, local, 0) {
-            if let Some(child) = history.members.get(&member) {
-                collect_extended_paths(child, &mut Vec::new(), &mut paths);
-            }
-            if history.has_non_data_assignment && assigned_touches(history, Some(&member)) {
-                paths.push((Vec::new(), None));
-            }
-        }
-        paths.extend(dynamic_paths.iter().cloned());
-        for (target, key) in &builtins {
-            if target.first().and_then(Option::as_deref) == Some(member.as_str()) {
-                paths.push((target[1..].to_vec(), key.clone()));
-            } else if target.is_empty() && key.as_deref() == Some(member.as_str()) {
-                paths.push((Vec::new(), None));
-            }
-        }
-        if !paths.is_empty() {
-            mutated.namespace_changed.insert(canon.clone());
-            mutated.extended.entry(canon).or_default().extend(paths);
-        }
+    NamespaceWrites {
+        names,
+        dynamic,
+        builtins,
     }
 }
 

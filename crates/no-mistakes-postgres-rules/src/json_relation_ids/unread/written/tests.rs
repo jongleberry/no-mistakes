@@ -180,3 +180,28 @@ fn a_name_that_two_schemas_share_is_not_known() {
     assert!(columns.table_has_none("public.entries"));
     assert!(!columns.table_has_none("audit.entries"));
 }
+
+#[test]
+fn a_column_that_the_catalog_leaves_out_may_hold_json() {
+    use no_mistakes_postgres_engine::catalog::supplement::{
+        supplement_from_value, CatalogTreatment,
+    };
+    let sql = "CREATE TABLE notes (id bigint, body text);";
+    let facts = no_mistakes_postgres_sql::extract_migration_facts(sql);
+    let state = no_mistakes_postgres_engine::SchemaState::from_named_files(&[("db/1.sql", &facts)]);
+    for (observed, none) in [("text", true), ("jsonb", false)] {
+        let database = serde_json::json!({
+            "formatVersion": 2, "coverage": "complete", "schema": "public",
+            "tables": {"notes": {"indexes": {}, "columns": {
+                "id": {"dataType": "bigint", "nullable": true, "ordinalPosition": 1},
+                "body": {"dataType": observed, "nullable": true, "ordinalPosition": 2}
+            }}}
+        });
+        let supplement = supplement_from_value(&state, Some("public"), database).unwrap();
+        let catalog = supplement.project(CatalogTreatment::Skip).unwrap();
+        assert_eq!(catalog.skipped().omits_columns(), !none, "{observed}");
+        assert!(catalog.has_column_inventory("notes"), "{observed}");
+        let columns = JsonColumns::new(Some(&catalog));
+        assert_eq!(columns.table_has_none("notes"), none, "{observed}");
+    }
+}

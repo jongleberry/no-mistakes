@@ -1,5 +1,6 @@
 //! The start of a text that a method builds from known text.
 use super::super::super::ScopeVisitor;
+use super::{unread, MAX_JOINED};
 use crate::embedded::{placeholders, unpublished_sql_text, QueryStart};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, LogicalOperator};
@@ -36,6 +37,12 @@ impl ScopeVisitor<'_> {
                 for part in rest {
                     after.push_str(&separator);
                     after.push_str(&self.joined_part(part.as_expression(), depth));
+                    if after.len() > MAX_JOINED {
+                        return Some(vec![unread()]);
+                    }
+                }
+                if starts.iter().any(|start| start.sql.len() > MAX_JOINED) {
+                    return Some(vec![unread()]);
                 }
                 // Behind a `;` any part may start another statement, and the next
                 // part starts the text when the first is empty.

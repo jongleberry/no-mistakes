@@ -2,7 +2,7 @@
 use super::super::super::ScopeVisitor;
 use super::super::inline_append::call_has_sentinel;
 use super::super::BuilderTrace;
-use super::{whole_starts, DEPTH};
+use super::{merged, whole_starts, DEPTH};
 use crate::embedded::{placeholders, EmbeddedSqlCall, QueryStart};
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -85,11 +85,7 @@ impl ScopeVisitor<'_> {
             return;
         };
         let known = self.query_starts.returns.entry(owner.clone()).or_default();
-        for start in starts {
-            if !known.contains(&start) {
-                known.push(start);
-            }
-        }
+        *known = merged(std::mem::take(known).into_iter().chain(starts));
     }
 
     pub(in crate::embedded::walk) fn note_query_start(

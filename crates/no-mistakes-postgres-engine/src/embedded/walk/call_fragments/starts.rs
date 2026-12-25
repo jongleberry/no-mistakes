@@ -13,6 +13,10 @@ mod notes;
 pub(in crate::embedded::walk) use notes::QueryStarts;
 
 const DEPTH: u8 = 8;
+/// More ways than this to write one query are not kept.
+const MAX_STARTS: usize = 64;
+/// A longer text that is joined from parts is not kept.
+const MAX_JOINED: usize = 64 * 1024;
 
 /// A text of which nothing is read.
 fn unread() -> QueryStart {
@@ -22,20 +26,36 @@ fn unread() -> QueryStart {
     }
 }
 
+/// Each way once. A constant can choose between two uses of the one before it, so
+/// the list could double at every declaration. Over the limit nothing is known.
+fn merged(starts: impl IntoIterator<Item = QueryStart>) -> Vec<QueryStart> {
+    let mut merged = Vec::new();
+    for start in starts {
+        if merged.contains(&start) {
+            continue;
+        }
+        if merged.len() == MAX_STARTS {
+            return vec![unread()];
+        }
+        merged.push(start);
+    }
+    merged
+}
+
 impl ScopeVisitor<'_> {
     /// Every way the text of `expr` can be written, or `None` when one is not known.
     fn composed_start(&self, expr: &Expression<'_>, depth: u8) -> Option<Vec<QueryStart>> {
         let depth = depth.checked_sub(1)?;
         match unwrap_ts_wrappers(expr) {
             Expression::ConditionalExpression(choice) => {
-                let mut starts = self.arm_start(&choice.consequent, depth);
-                starts.extend(self.arm_start(&choice.alternate, depth));
-                Some(starts)
+                let first = self.arm_start(&choice.consequent, depth).into_iter();
+                Some(merged(
+                    first.chain(self.arm_start(&choice.alternate, depth)),
+                ))
             }
             Expression::LogicalExpression(logic) if logic.operator != LogicalOperator::And => {
-                let mut starts = self.arm_start(&logic.left, depth);
-                starts.extend(self.arm_start(&logic.right, depth));
-                Some(starts)
+                let first = self.arm_start(&logic.left, depth).into_iter();
+                Some(merged(first.chain(self.arm_start(&logic.right, depth))))
             }
             Expression::Identifier(id) => {
                 let key = (self.lookup_scope(&id.name)?, id.name.to_string());
@@ -124,3 +144,6 @@ fn whole_starts(pieces: &[CallSqlFragment], open: bool) -> Option<Vec<QueryStart
         .collect();
     (!starts.is_empty()).then_some(starts)
 }
+
+#[cfg(test)]
+mod tests;

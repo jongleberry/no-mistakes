@@ -199,6 +199,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/chained-advised.mts",
+          "line": 33,
+          "message": "src/chained-advised.mts:33: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(q25);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/chained-advised.mts",
+          "line": 34,
+          "message": "src/chained-advised.mts:34: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: q25, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/chained-advised.mts",
+          "line": 48,
+          "message": "src/chained-advised.mts:48: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(q8);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/chained-advised.mts",
+          "line": 49,
+          "message": "src/chained-advised.mts:49: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: q8, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/wrapped-advised.mts",
           "line": 11,
           "message": "src/wrapped-advised.mts:11: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
@@ -633,6 +665,70 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/advised.mts:94: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(statement);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/chained-advised.mts",
+          "line": 33,
+          "message": "src/chained-advised.mts:33: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(q25);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/chained-advised.mts",
+          "line": 34,
+          "message": "src/chained-advised.mts:34: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: q25, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/chained-advised.mts",
+          "line": 48,
+          "message": "src/chained-advised.mts:48: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(q8);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/chained-advised.mts",
+          "line": 49,
+          "message": "src/chained-advised.mts:49: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: q8, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/chained-quiet.mts",
+          "line": 31,
+          "message": "src/chained-quiet.mts:31: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(q25);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/chained-quiet.mts",
+          "line": 32,
+          "message": "src/chained-quiet.mts:32: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: q25, values: [] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/chained-quiet.mts",
+          "line": 42,
+          "message": "src/chained-quiet.mts:42: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(q5);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/chained-quiet.mts",
+          "line": 43,
+          "message": "src/chained-quiet.mts:43: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text: q5, values: [] });",
           "target": "unanalyzable"
         },
         {

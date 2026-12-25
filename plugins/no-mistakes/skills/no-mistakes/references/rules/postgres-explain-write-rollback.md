@@ -216,7 +216,8 @@ is known already starts another statement:
 
 When a part of the `text` in a `{ text, values }` query is unknown, the start of
 the `text` is the start of the query, and a builder's is the start of each
-version that was read. A written `EXPLAIN` in an appended piece or in one arm of
+version that was read. A query that can be written in more than 64 ways counts as
+not read. A written `EXPLAIN` in an appended piece or in one arm of
 a ternary still counts. No finding is added when a write was already read from
 the call.
 

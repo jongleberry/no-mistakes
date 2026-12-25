@@ -28,7 +28,11 @@ impl<'a> JsonColumns<'a> {
     pub(super) fn table_has_none(&self, table: &str) -> bool {
         self.table(table).is_some_and(|found| {
             !found.columns.is_empty()
-                && (self.catalog).is_some_and(|catalog| catalog.has_column_inventory(&found.name))
+                && (self.catalog).is_some_and(|catalog| {
+                    catalog.has_column_inventory(&found.name)
+                        // Migrations and the database disagree about such a column.
+                        && catalog.skipped().columns(&found.name).is_none()
+                })
                 && (found.columns.iter()).all(|column| !self.is_json(column))
         })
     }

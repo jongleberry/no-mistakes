@@ -124,7 +124,9 @@ when two schemas have one, set `postgresCatalog.schema`. An unread part in the
 place of a value counts as a value. Each arm of a ternary, `||` or `??` and each
 `return` of a local function is judged, and so is each statement after a `;`. One
 that may write JSON, or that is not read, is enough. It makes no difference
-whether the text is written in the call, in a variable, or in `{ text }`.
+whether the text is written in the call, in a variable, or in `{ text }`. A query
+that can be written in more than 64 ways counts as not read. A column whose type
+is different in the migrations and in the database counts as unknown.
 
 A `{ text, values }` query is read like the same text passed plainly: a literal,
 a variable built with `+=`, a member of a constant record, or a declared object,

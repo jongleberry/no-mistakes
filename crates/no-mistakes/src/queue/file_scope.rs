@@ -110,7 +110,7 @@ impl QueueFileScope {
         config: &NoMistakesConfig,
         session: &AnalysisSession,
     ) -> Self {
-        if super::globs::configured(config) {
+        if config.queue_topology_configured() {
             Self::new(root, config, &session.dataset(root).paths_for(root))
         } else {
             Self::new(root, config, &[])

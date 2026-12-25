@@ -121,7 +121,7 @@ pub struct LocalCheck {
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
     pub imports: Vec<ImportBinding>,
-    pub namespace_import_sources: Vec<String>,
+    pub namespace_imports: HashMap<String, String>,
     pub enqueue_wrappers: Vec<wrapper::WrapperSite>,
     pub stable_exported_strings: HashMap<String, String>,
     pub explicit_enqueue_exports: HashSet<String>,

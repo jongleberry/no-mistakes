@@ -19,14 +19,6 @@ pub(crate) struct UnmatchedGlob {
     pub(crate) message: String,
 }
 
-/// Whether a project has a queue glob, which opts into every queue finding. An
-/// empty list has none.
-pub(crate) fn configured(config: &NoMistakesConfig) -> bool {
-    config.projects.values().any(|project| {
-        !project.queues.enqueue_globs().is_empty() || !project.queues.worker_globs().is_empty()
-    })
-}
-
 /// Judge every queue glob against all visible files of the request, the list
 /// that language queue analysis reads. The TypeScript source list and `--filter`
 /// are narrower and would make a correct glob look empty.
@@ -37,7 +29,7 @@ pub(super) fn record_unmatched_globs(
     facts: &mut HashMap<PathBuf, FileFacts>,
 ) {
     // Return before asking for the file list, so discovery does not start.
-    if !configured(config) {
+    if !config.queue_topology_configured() {
         return;
     }
     let dataset = session.dataset(root);
@@ -75,7 +67,7 @@ pub(crate) fn unmatched_globs(
     files: &[PathBuf],
 ) -> Vec<UnmatchedGlob> {
     let mut unmatched = Vec::new();
-    if !configured(config) {
+    if !config.queue_topology_configured() {
         return unmatched;
     }
     let relative = files

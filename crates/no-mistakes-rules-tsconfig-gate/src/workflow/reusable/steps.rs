@@ -6,8 +6,8 @@ use std::collections::BTreeSet;
 use super::super::conditions::{
     continue_on_error_value, EnvironmentState, InputState, StaticBool, StaticValue, StepOutcomes,
 };
-use super::validation::action_step_inputs_valid_for_state;
 
+mod action;
 mod checkout;
 mod configuration;
 mod local_action;
@@ -99,45 +99,26 @@ pub(super) fn scan_job_steps(
                 break;
             }
         };
-        let uses_action = step.get("uses").is_some();
-        if uses_action && !action_step_inputs_valid_for_state(step, inputs, &environment) {
-            if continue_on_error {
-                continue;
-            }
-            if condition == StaticBool::True {
-                step_outcomes.record(step, StaticValue::String("failure".to_string()));
-            }
-            failed |= condition == StaticBool::True;
-            break;
-        }
-        checkout.observe(step, condition, inputs, &environment);
-        if continue_on_error && uses_action {
-            record_tolerated_step(&mut step_outcomes, step, condition);
-            continue;
-        }
-        if uses_action && condition == StaticBool::True {
-            step_outcomes.record(step, StaticValue::String("success".to_string()));
-        } else if uses_action && condition_uncertain_from_step {
-            record_uncertain_conditional_step(&mut step_outcomes, step);
-        }
-        if let Some(available) = local_action::available(
-            step,
-            &checkout,
-            context.local_actions,
-            environment.runner_os().function_string().as_deref(),
-        ) {
-            if !available {
-                if condition == StaticBool::True {
-                    step_outcomes.record(step, StaticValue::String("failure".to_string()));
-                    failed = true;
-                } else {
-                    indeterminate = true;
-                }
+        if step.get("uses").is_some() {
+            if action::action_step_stops_job(
+                step,
+                &action::ActionStepConfiguration {
+                    inputs,
+                    environment: &environment,
+                    context,
+                    condition,
+                    condition_uncertain_from_step,
+                    continue_on_error,
+                },
+                &mut action::ActionStepState {
+                    step_outcomes: &mut step_outcomes,
+                    checkout: &mut checkout,
+                    failed: &mut failed,
+                    indeterminate: &mut indeterminate,
+                },
+            ) {
                 break;
             }
-            continue;
-        }
-        if uses_action {
             continue;
         }
         if condition_uncertain_from_step && !continue_on_error {

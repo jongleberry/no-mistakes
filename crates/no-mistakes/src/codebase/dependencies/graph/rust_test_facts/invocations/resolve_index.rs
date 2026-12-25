@@ -62,28 +62,34 @@ impl<'a> RustCallIndex<'a> {
         index
     }
 
-    /// The module that `name` names in `module`, by a `mod` item.
-    pub(super) fn child_module(
+    /// Every module that `name` names in `module`, by a `mod` item. More than
+    /// one file can appear when `#[cfg]` alternatives share a module name.
+    pub(super) fn child_modules(
         &self,
         file: &Path,
         mod_path: &[String],
         name: &str,
-    ) -> Option<Module> {
+    ) -> Vec<Module> {
         let key = (file.to_path_buf(), mod_path.to_vec(), name.to_string());
-        if let Some(child_file) = self.child_mod_files.get(&key) {
-            return Some((child_file.clone(), Vec::new()));
-        }
-        let inline = self
-            .files
-            .get(file)?
-            .inline_mods
-            .iter()
-            .any(|(parent, child, _)| parent == mod_path && child == name);
-        inline.then(|| {
+        let mut found: Vec<Module> = self
+            .child_mod_files
+            .get(&key)
+            .into_iter()
+            .flatten()
+            .map(|child_file| (child_file.clone(), Vec::new()))
+            .collect();
+        let inline = self.files.get(file).is_some_and(|parsed| {
+            parsed
+                .inline_mods
+                .iter()
+                .any(|(parent, child, _)| parent == mod_path && child == name)
+        });
+        if inline {
             let mut child_path = mod_path.to_vec();
             child_path.push(name.to_string());
-            (file.to_path_buf(), child_path)
-        })
+            found.push((file.to_path_buf(), child_path));
+        }
+        found
     }
 
     /// Every module that declares this one. A file that several files declare

@@ -61,11 +61,13 @@ impl RustCallIndex<'_> {
                     self.resolve_anchors(scope.file, scope.mod_path, head, rest);
                 return self.agreed_type(here, &anchors, suffix, depth, state);
             }
-            let local_module = self.child_module(scope.file, scope.mod_path, head);
+            let has_local_module = !self
+                .child_modules(scope.file, scope.mod_path, head)
+                .is_empty();
             if let Some(binding) = self.use_around(scope, head) {
                 // A local module shadows an import of the same path, as in
                 // `mod config; use config::config;`.
-                match decide_use_head(binding, head, true, local_module.is_some()) {
+                match decide_use_head(binding, head, true, has_local_module) {
                     UseHeadDecision::Collision => return TypeLookup::Undecided,
                     UseHeadDecision::PreferLocal => {}
                     UseHeadDecision::Expand => {
@@ -84,7 +86,7 @@ impl RustCallIndex<'_> {
                     .iter()
                     .any(|(m, n, _)| m == scope.mod_path && n == head)
             });
-            if local_module.is_some() || local_type {
+            if has_local_module || local_type {
                 return self.type_in_module(here, segments, depth, state);
             }
         }
@@ -135,7 +137,7 @@ impl RustCallIndex<'_> {
 
     /// Resolve the rest of a path from each module it can start at. They have
     /// to agree: a file of two crates has two answers for `crate`.
-    fn agreed_type(
+    pub(super) fn agreed_type(
         &self,
         input: ModuleLookupInput<'_>,
         anchors: &[Module],

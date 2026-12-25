@@ -2,7 +2,7 @@ use super::resolve::TargetPair;
 use super::resolve_helpers::{match_decl, RustDeclLookup};
 use super::resolve_index::{Module, RustCallIndex};
 use super::resolve_state::ResolveState;
-use super::resolve_target::named_functions;
+use super::resolve_target::{named_functions, same_target};
 use super::resolve_visibility::{ModuleLookup, ModuleLookupInput, RustVisibilityCheck};
 use super::types::{ResolveScope, RustUseBinding};
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
@@ -24,9 +24,28 @@ impl RustCallIndex<'_> {
             // The last segment names a function, and a module of the same name
             // does not shadow it.
             if idx + 1 < segments.len() {
-                if let Some(child) = self.child_module(&current.0, &current.1, name) {
-                    current = child;
-                    continue;
+                let children = self.child_modules(&current.0, &current.1, name);
+                match children.as_slice() {
+                    [] => {}
+                    [child] => {
+                        current = child.clone();
+                        continue;
+                    }
+                    many => {
+                        let rest = &segments[idx + 1..];
+                        let lookups = many
+                            .iter()
+                            .map(|(file, mod_path)| {
+                                let child_input = ModuleLookupInput {
+                                    file,
+                                    mod_path,
+                                    ..input
+                                };
+                                self.lookup_in_module(child_input, rest, depth, state)
+                            })
+                            .collect();
+                        return merge_module_lookups(lookups);
+                    }
                 }
             }
             let here = ModuleLookupInput {
@@ -123,4 +142,32 @@ impl RustCallIndex<'_> {
         };
         self.resolve_path_inner(scope, &expanded, binding.absolute, depth - 1, state)
     }
+}
+
+fn merge_module_lookups(mut lookups: Vec<ModuleLookup>) -> ModuleLookup {
+    if lookups
+        .iter()
+        .all(|lookup| matches!(lookup, ModuleLookup::Empty))
+    {
+        return ModuleLookup::Empty;
+    }
+    let all_agree = lookups
+        .iter()
+        .all(|lookup| matches!(lookup, ModuleLookup::Found(_)))
+        && lookups.windows(2).all(|pair| match (&pair[0], &pair[1]) {
+            (ModuleLookup::Found(left), ModuleLookup::Found(right)) => same_target(left, right),
+            _ => false,
+        });
+    if all_agree {
+        return lookups.pop().unwrap_or(ModuleLookup::Empty);
+    }
+    let candidates = lookups
+        .into_iter()
+        .flat_map(|lookup| match lookup {
+            ModuleLookup::Found(pair) => named_functions(&pair),
+            ModuleLookup::Undecided(candidates) => candidates,
+            ModuleLookup::Empty => Vec::new(),
+        })
+        .collect();
+    ModuleLookup::Undecided(candidates)
 }

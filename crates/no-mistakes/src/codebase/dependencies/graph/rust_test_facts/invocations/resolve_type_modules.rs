@@ -17,9 +17,16 @@ impl RustCallIndex<'_> {
         }
         let mut current: Module = (input.file.to_path_buf(), input.mod_path.to_vec());
         for (idx, name) in segments.iter().enumerate() {
-            if let Some(child) = self.child_module(&current.0, &current.1, name) {
-                current = child;
-                continue;
+            let children = self.child_modules(&current.0, &current.1, name);
+            match children.as_slice() {
+                [] => {}
+                [child] => {
+                    current = child.clone();
+                    continue;
+                }
+                many => {
+                    return self.agreed_type(input, many, &segments[idx + 1..], depth, state);
+                }
             }
             let here = ModuleLookupInput {
                 file: &current.0,

@@ -86,7 +86,9 @@ pub(super) fn is_external_crate_head(
     })
 }
 
-pub(super) type ChildModMap = FxHashMap<(PathBuf, Vec<String>, String), PathBuf>;
+/// Maps `(declaring file, inline mod path, child name)` to every resolved
+/// module file in path order. `#[cfg]` alternatives under one name are kept.
+pub(super) type ChildModMap = FxHashMap<(PathBuf, Vec<String>, String), Vec<PathBuf>>;
 /// Maps a module file to every module that declares it, in path order. `mod
 /// common;` in each test file gives `common` one parent per test crate.
 pub(super) type ParentModMap = FxHashMap<PathBuf, Vec<Module>>;
@@ -97,7 +99,7 @@ pub(super) fn build_mod_links(
     files: &FxHashMap<PathBuf, RustFileInvocations>,
     target_roots: &FxHashMap<PathBuf, String>,
 ) -> (ChildModMap, ParentModMap) {
-    let mut children = fx_map();
+    let mut children: ChildModMap = fx_map();
     let mut parents: ParentModMap = fx_map();
     for (file, parsed) in files {
         let Some(dir) = file.parent() else { continue };
@@ -135,14 +137,18 @@ pub(super) fn build_mod_links(
                 }
             };
             if let Some(target) = target {
-                children.insert(
-                    (file.clone(), ext.mod_path.clone(), ext.name.clone()),
-                    target.clone(),
-                );
+                children
+                    .entry((file.clone(), ext.mod_path.clone(), ext.name.clone()))
+                    .or_default()
+                    .push(target.clone());
                 let link = (file.clone(), ext.mod_path.clone());
                 parents.entry(target).or_default().push(link);
             }
         }
+    }
+    for targets in children.values_mut() {
+        targets.sort();
+        targets.dedup();
     }
     for declaring in parents.values_mut() {
         declaring.sort();

@@ -43,9 +43,9 @@ impl RustCallIndex<'_> {
             return false;
         };
         self.parent_modules(file, mod_path).iter().any(|parent| {
-            let declared = self.child_module(&parent.0, &parent.1, name);
+            let declared = self.child_modules(&parent.0, &parent.1, name);
             let top = self.parent_modules(&parent.0, &parent.1).is_empty();
-            declared.is_some_and(|child| child == (file.clone(), mod_path.clone()))
+            declared.contains(&(file.clone(), mod_path.clone()))
                 && (top || self.can_be_named(parent, above))
         }) || self.is_unrooted_file(file, mod_path, name)
     }

@@ -52,7 +52,7 @@ impl<'a> RustCallIndex<'a> {
         mod_path: &[String],
         head: &str,
     ) -> bool {
-        self.child_module(file, mod_path, head).is_some()
+        !self.child_modules(file, mod_path, head).is_empty()
             || parsed
                 .types
                 .iter()

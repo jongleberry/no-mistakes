@@ -1,0 +1,273 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog_views": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/unbounded.ts",
+          "line": 10,
+          "message": "src/unbounded.ts:10: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_many v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);",
+          "target": "table:items"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 11,
+          "message": "src/unbounded.ts:11: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_unnest v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);",
+          "target": "table:items"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 12,
+          "message": "src/unbounded.ts:12: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_set_function v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);",
+          "target": "table:items"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 13,
+          "message": "src/unbounded.ts:13: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_unknown v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);",
+          "target": "table:items"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 14,
+          "message": "src/unbounded.ts:14: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_aggregate v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);",
+          "target": "table:items"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 15,
+          "message": "src/unbounded.ts:15: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_cross v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);",
+          "target": "table:items"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 16,
+          "message": "src/unbounded.ts:16: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_or v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);",
+          "target": "table:items"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 17,
+          "message": "src/unbounded.ts:17: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_inherited v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);",
+          "target": "table:items"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 4,
+          "message": "src/unbounded.ts:4: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_sub v JOIN items root ON root.id = v.root_id`);",
+          "target": "table:items"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 5,
+          "message": "src/unbounded.ts:5: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_join v JOIN items root ON root.id = v.root_id`);",
+          "target": "table:items"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 6,
+          "message": "src/unbounded.ts:6: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_left_column v JOIN items root ON root.id = v.root_id`);",
+          "target": "table:items"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 7,
+          "message": "src/unbounded.ts:7: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_computed v JOIN items root ON root.id = v.root_id`);",
+          "target": "table:items"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 8,
+          "message": "src/unbounded.ts:8: SELECT can return every row of tags; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_sub v JOIN tags root ON root.item_id = v.root_id WHERE v.id = ANY($1::uuid[])`);",
+          "target": "table:tags"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 9,
+          "message": "src/unbounded.ts:9: SELECT can return every row of tags; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_join v JOIN tags root ON root.item_id = v.root_id WHERE v.id = ANY($1::uuid[])`);",
+          "target": "table:tags"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "sql_views": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "q/unbounded.sql",
+          "line": 1,
+          "message": "q/unbounded.sql:1: SELECT can return every row of public.items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_sub v JOIN items root ON root.id = v.root_id;",
+          "target": "table:public.items"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 10,
+          "message": "q/unbounded.sql:10: SELECT can return every row of public.items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_unknown v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);",
+          "target": "table:public.items"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 11,
+          "message": "q/unbounded.sql:11: SELECT can return every row of public.items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_aggregate v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);",
+          "target": "table:public.items"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 12,
+          "message": "q/unbounded.sql:12: SELECT can return every row of public.items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_cross v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);",
+          "target": "table:public.items"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 13,
+          "message": "q/unbounded.sql:13: SELECT can return every row of public.items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_or v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);",
+          "target": "table:public.items"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 14,
+          "message": "q/unbounded.sql:14: SELECT can return every row of public.items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_inherited v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);",
+          "target": "table:public.items"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 2,
+          "message": "q/unbounded.sql:2: SELECT can return every row of public.items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_join v JOIN items root ON root.id = v.root_id;",
+          "target": "table:public.items"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 3,
+          "message": "q/unbounded.sql:3: SELECT can return every row of public.items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_left_column v JOIN items root ON root.id = v.root_id;",
+          "target": "table:public.items"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 4,
+          "message": "q/unbounded.sql:4: SELECT can return every row of public.items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_computed v JOIN items root ON root.id = v.root_id;",
+          "target": "table:public.items"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 5,
+          "message": "q/unbounded.sql:5: SELECT can return every row of public.tags; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_sub v JOIN tags root ON root.item_id = v.root_id WHERE v.id = ANY($1::uuid[]);",
+          "target": "table:public.tags"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 6,
+          "message": "q/unbounded.sql:6: SELECT can return every row of public.tags; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_join v JOIN tags root ON root.item_id = v.root_id WHERE v.id = ANY($1::uuid[]);",
+          "target": "table:public.tags"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 7,
+          "message": "q/unbounded.sql:7: SELECT can return every row of public.items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_many v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);",
+          "target": "table:public.items"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 8,
+          "message": "q/unbounded.sql:8: SELECT can return every row of public.items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_unnest v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);",
+          "target": "table:public.items"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 9,
+          "message": "q/unbounded.sql:9: SELECT can return every row of public.items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_set_function v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);",
+          "target": "table:public.items"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.v_set_function (db/schema.sql:25), public.v_unknown (db/schema.sql:26) because migrations were uncertain"
+      ]
+    }
+  }
+}

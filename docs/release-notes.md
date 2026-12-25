@@ -1272,6 +1272,11 @@ findings are held back. See the
 
 ## Migration notes
 
+- [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) keeps a
+  view's primary key through scalar items and inner joins, so some key lookups and
+  joins through a view are no longer findings. Delete the disable comment of such a
+  finding. It is now an `unused-disable-directive` advisory, and it makes `check`
+  fail with `baselineRatchet` or `reportUnusedDisableDirectives: report`.
 - `dead-exports` now counts `import()` and whole-module `require()`, so it can
   exit 0 where it exited 1, and `exports-of` lists more importers.
 - `dead-exports`, `exports-of`, `importers` and `call-sites` now report

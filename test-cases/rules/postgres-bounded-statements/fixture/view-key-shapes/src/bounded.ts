@@ -1,0 +1,22 @@
+import { query } from "@example/db";
+
+export async function boundedReads() {
+  await query(`SELECT v.id FROM v_plain v JOIN items root ON root.id = v.id WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_plain v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_plain v JOIN items root ON root.id = COALESCE(v.root_id, v.id) WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_sub v JOIN items root ON root.id = v.id WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_sub v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_sub v JOIN items root ON root.id = COALESCE(v.root_id, v.id) WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_join v JOIN items root ON root.id = v.id WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_join v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_join v JOIN items root ON root.id = COALESCE(v.root_id, v.id) WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_left v JOIN items root ON root.id = v.id WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_left v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_left v JOIN items root ON root.id = COALESCE(v.root_id, v.id) WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_join_column v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_left_column v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_partitioned v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_computed v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_chain v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_composite v JOIN items root ON root.id = v.root_id WHERE v.tenant = $1 AND v.id = ANY($2::uuid[])`);
+}

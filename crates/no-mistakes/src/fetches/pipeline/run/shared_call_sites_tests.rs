@@ -27,7 +27,7 @@ fn side_name(side: &FetchSide) -> &'static str {
 }
 
 fn routes() -> Vec<&'static str> {
-    "/1-way /2-way /3-way /a /all-ways /b /bound-action /bound-once /bound-sides /bound-twice /c /cycle-left /cycle-right /twice-a /twice-b /twice-both"
+    "/1-way /2-way /3-way /a /all-ways /b /bound-action /bound-first /bound-once /bound-sides /bound-twice /c /cycle-left /cycle-right /twice-a /twice-b /twice-both"
         .split_whitespace()
         .collect()
 }
@@ -39,7 +39,7 @@ fn expected_calls(route: &str) -> Vec<String> {
             vec![call_line("/api/ways", "src/ways/Shared.tsx", 2, "server")]
         }
         "/bound-action" => vec![call_line("/api/save", "src/bound/actions.ts", 4, "server")],
-        "/bound-once" => vec![call_line(
+        "/bound-first" | "/bound-once" => vec![call_line(
             "/api/search",
             "src/bound/Search.tsx",
             4,

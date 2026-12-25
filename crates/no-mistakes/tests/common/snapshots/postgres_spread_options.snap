@@ -12,6 +12,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/copied.ts",
+          "line": 14,
+          "message": "new PostgreSQL lock site (for-update, ff1302752ce21f7fadc57932c2ad5ddc#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinCopy({ query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/copied.ts",
+          "line": 29,
+          "message": "new PostgreSQL lock site (for-update, 9a41e20806ea7854e1d63f1e63096c49#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await buildInner(tx);",
+          "target": "for-update"
+        },
+        {
           "file": "src/derived.ts",
           "line": 101,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
@@ -548,6 +564,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await input.queryOptions.client.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
+          "file": "src/copied.ts",
+          "line": 18,
+          "receiver": "input.queryOptions",
+          "sourceLine": "await input.queryOptions.query(\"SELECT id FROM items WHERE name = 'inner' FOR UPDATE\");"
+        },
+        {
           "file": "src/gaps.ts",
           "line": 50,
           "receiver": "quiet",
@@ -560,7 +582,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
         }
       ],
-      "unprovenMemberQuerySql": 3,
+      "unprovenMemberQuerySql": 4,
       "warnings": []
     }
   },
@@ -574,6 +596,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/copied.ts",
+          "line": 14,
+          "message": "new PostgreSQL lock site (for-update, ff1302752ce21f7fadc57932c2ad5ddc#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await joinCopy({ query: tx });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/copied.ts",
+          "line": 29,
+          "message": "new PostgreSQL lock site (for-update, 9a41e20806ea7854e1d63f1e63096c49#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await buildInner(tx);",
+          "target": "for-update"
+        },
+        {
           "file": "src/derived.ts",
           "line": 101,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
@@ -1110,6 +1148,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await input.queryOptions.client.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
+          "file": "src/copied.ts",
+          "line": 18,
+          "receiver": "input.queryOptions",
+          "sourceLine": "await input.queryOptions.query(\"SELECT id FROM items WHERE name = 'inner' FOR UPDATE\");"
+        },
+        {
           "file": "src/gaps.ts",
           "line": 50,
           "receiver": "quiet",
@@ -1122,7 +1166,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
         }
       ],
-      "unprovenMemberQuerySql": 3,
+      "unprovenMemberQuerySql": 4,
       "warnings": []
     }
   },
@@ -1137,6 +1181,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "await query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id], options);",
           "target": "for-update"
+        },
+        {
+          "file": "src/copied.ts",
+          "line": 14,
+          "message": "src/copied.ts:14: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await joinCopy({ query: tx });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/copied.ts",
+          "line": 29,
+          "message": "src/copied.ts:29: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await buildInner(tx);",
+          "target": "unanalyzable"
         },
         {
           "file": "src/derived.ts",
@@ -1376,6 +1436,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await input.queryOptions.client.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
+          "file": "src/copied.ts",
+          "line": 18,
+          "receiver": "input.queryOptions",
+          "sourceLine": "await input.queryOptions.query(\"SELECT id FROM items WHERE name = 'inner' FOR UPDATE\");"
+        },
+        {
           "file": "src/gaps.ts",
           "line": 50,
           "receiver": "quiet",
@@ -1388,7 +1454,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
         }
       ],
-      "unprovenMemberQuerySql": 3,
+      "unprovenMemberQuerySql": 4,
       "warnings": []
     }
   },

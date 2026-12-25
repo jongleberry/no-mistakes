@@ -278,8 +278,9 @@ a parameter of its own.
 An object built once by a `const` is followed into the library (the transaction
 function, or a declared function) only in its plain form: an object literal that
 holds the transaction by name and, besides it, only strings, numbers and
-booleans. Every other form is not followed, so write the object at the call to
-have it followed. Not plain: a spread
+booleans. A copy of an options parameter, such as `{ ...options, label: 'a' }`,
+is followed too. Every other form is not followed, so write the object at the
+call to have it followed. Not plain: a transaction beside a spread
 (`{ ...options, query }`), another built object inside it, a property value
 (`{ query: options.query }`), `null` and a template literal.
 
@@ -356,8 +357,8 @@ What is still not seen:
 - Inside a helper, declared SQL given by the name of a constant. The advisory
   stays.
 - A plain object built by a `const` that is returned by one of its members
-  (`return next.query`), put inside another object, or given to the transaction
-  function through a namespace (`db.transaction(next, runClaim)`).
+  (`return next.query`) or given to the transaction function through a namespace
+  (`db.transaction(next, runClaim)`).
 - A lock run through `const run = options.query` with no caller that passes a
   transaction. Give the parameter a destructured `{ query }` to have it read.
 - A local helper that runs SQL it receives as a parameter keeps its advisory

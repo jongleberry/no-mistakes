@@ -317,8 +317,20 @@ creates, where it recorded only the first.
 [Forbidden dependencies](rules/forbidden-dependencies.md) follows queue edges
 when `relationships` is omitted, so `check` can exit 1 where it exited 0. It now
 reports real dependencies that used to be missed: through the later queues of a
-file, through `addBulk(ids.map(...))`, and through a second processors module
-in one worker file.
+file, through a queue created in `export default`, through
+`addBulk(ids.map(...))`, and through a second processors module in one worker
+file, also when a call adds that module to a member of a registry, as in
+`Object.assign(registry.jobs, sms)`. It also reads a queue that is wrapped in
+`satisfies`, parentheses or `<T>`, which gave no queue edge before. For such a
+real dependency, remove it, or allow it with a reason: an `exceptions` entry of
+the rule, or `no-mistakes-disable-file forbidden-dependencies -- <reason>` in
+the file the finding starts from.
+
+`check` can also exit 0 where it exited 1, because a wrong link between a queue
+and a worker is gone. A queue created in `export default` was not recorded, so
+its producer counted for the other queues of the file and reached their workers.
+It now reaches its own worker only, and none when its name cannot be read, as in
+`createQueue(NAMES.emails)`.
 
 It can also report a module that the producer never runs. An import that does
 not show which queue it is, such as a `let` or a wrapped queue, counts for every
@@ -327,6 +339,18 @@ such as an imported one, counts for every processors module of its file. Import
 a `const` queue that the definition file exports,
 define the queues in separate files, or set `relationships` on the rule to a
 list without `queue`, such as `[import]`.
+
+A module that a call gets, or that the called function uses, also counts for a
+worker whose handler uses a member the call gets: after
+`startPolling(sms, context.redis)`, or `connectSms(context.redis)` where
+`connectSms` uses `sms`, a handler that uses `context.redis` is linked to `sms`.
+When `context` is not a `const` object literal, so is a handler that uses any
+member of it. This needs a handler that already shows a processors module of its
+own. Separate queue files do not change this. Put those workers in separate
+files, or leave `queue` out of `relationships`.
+
+A wrapped factory call that is passed to another call, as in
+`traced(createQueue("emails") as Queue)`, is still not read.
 
 The id of a job node changes in one case: two queues of one file both add and
 handle a job of the same name. Each queue then has its own job node. Its id
@@ -747,13 +771,18 @@ findings are held back. See the
   `unanalyzable: report` can now fail on the EXPLAIN rule; the JSON rule stays
   advisory. Set `unanalyzable: ignore` on either rule to turn them off. The
   EXPLAIN rule stays quiet when the known start is another statement, and the
-  JSON rule when it cannot write a column. Both rules now also check a
-  `{ text, values }` query like the same text passed plainly, so an identifier
-  or a plan in one can be a new finding. The saved
-  [EXPLAIN](../test-cases/rules/postgres-explain-write-rollback/fixture/unread/src/use.mts)
-  and
-  [JSON](../test-cases/rules/postgres-json-relation-ids/fixture/unread/src/use.mts)
-  examples show both sides.
+  JSON rule when the unread part cannot put JSON into a column. It takes the
+  column types from the schema catalog, so set `postgresCatalog.sqlInclude`
+  before you judge its advisories. Both rules judge each arm of a ternary, `||`
+  or `??`, and an arm that is not read counts as unknown. Both rules now also
+  check a `{ text, values }` query like the same text passed plainly, so an
+  identifier or a plan in one can be a new finding. The saved EXPLAIN
+  [examples](../test-cases/rules/postgres-explain-write-rollback/fixture/unread/src/use.mts)
+  show both sides, and the JSON examples have a file with
+  [advised](../test-cases/rules/postgres-json-relation-ids/fixture/unread-columns/src/advised.mts)
+  and one with
+  [quiet](../test-cases/rules/postgres-json-relation-ids/fixture/unread-columns/src/quiet.mts)
+  queries.
 - The EXPLAIN rule stops reporting a query or script that cannot be parsed when
   `explain` is only in a comment, a string or a name, such as the body of a
   function. A query with a `DO` block that may run an `EXPLAIN` is still

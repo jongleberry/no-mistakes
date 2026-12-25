@@ -407,22 +407,32 @@ fn domain_queue_factory_facts_walks_once() {
     }
 }
 
-#[test]
-fn every_queue_of_a_file_is_recorded_in_source_order() {
-    let source = queue_fixture_source("factory-several-queues.ts");
+fn fixture_queues(name: &str) -> Vec<QueueDefinition> {
+    let source = queue_fixture_source(name);
     let allocator = oxc_allocator::Allocator::default();
     let parsed = no_mistakes_ts_facts::ast::parse(
-        std::path::Path::new("factory-several-queues.ts"),
+        std::path::Path::new(name),
         &allocator,
         &source,
         oxc_span::SourceType::ts(),
     );
-    let queues = find_queue_definitions_from_program(
-        &parsed.program,
-        &source,
-        "@factory/pkg",
-        "createQueue",
-    );
+    find_queue_definitions_from_program(&parsed.program, &source, "@factory/pkg", "createQueue")
+}
+
+/// Each queue of a fixture with the names it is exported by.
+fn exported_queues(name: &str) -> Vec<(String, String)> {
+    let queues = fixture_queues(name).into_iter();
+    queues
+        .map(|queue| {
+            let name = queue.name.unwrap_or_else(|| "?".to_string());
+            (name, queue.exported.join(" "))
+        })
+        .collect()
+}
+
+#[test]
+fn every_queue_of_a_file_is_recorded_in_source_order() {
+    let queues = fixture_queues("factory-several-queues.ts");
     let queues: Vec<_> = queues
         .iter()
         .map(|queue| (queue.line, queue.name.as_deref()))
@@ -441,29 +451,6 @@ fn every_queue_of_a_file_is_recorded_in_source_order() {
 
 #[test]
 fn a_queue_records_the_names_it_is_exported_by() {
-    let source = queue_fixture_source("factory-exported-queues.ts");
-    let allocator = oxc_allocator::Allocator::default();
-    let parsed = no_mistakes_ts_facts::ast::parse(
-        std::path::Path::new("factory-exported-queues.ts"),
-        &allocator,
-        &source,
-        oxc_span::SourceType::ts(),
-    );
-    let queues = find_queue_definitions_from_program(
-        &parsed.program,
-        &source,
-        "@factory/pkg",
-        "createQueue",
-    );
-    let exported: Vec<_> = queues
-        .iter()
-        .map(|queue| {
-            (
-                queue.name.as_deref().unwrap_or("?"),
-                queue.exported.join(" "),
-            )
-        })
-        .collect();
     let expected = [
         ("direct", "direct alsoDirect"),
         ("renamed", "mail"),
@@ -474,5 +461,24 @@ fn a_queue_records_the_names_it_is_exported_by() {
         ("?", "wrapped"),
         ("statement", ""),
     ];
-    assert_eq!(exported, expected.map(|(name, by)| (name, by.to_string())));
+    let expected = expected.map(|(name, by)| (name.to_string(), by.to_string()));
+    assert_eq!(exported_queues("factory-exported-queues.ts"), expected);
+}
+
+#[test]
+fn a_queue_created_in_export_default_is_exported_as_the_default() {
+    let (emails, sms) = (("emails", "default"), ("sms", "smsQueue"));
+    for (fixture, expected) in [
+        ("factory-default-queue.ts", &[emails, sms][..]),
+        ("factory-default-queue-typed.ts", &[sms, emails]),
+        ("factory-default-queue-wrapped.ts", &[("?", "default"), sms]),
+        // Each call of the function creates a queue, so the file has none here.
+        ("factory-default-function.ts", &[sms]),
+    ] {
+        let expected = expected.iter();
+        let expected: Vec<_> = expected
+            .map(|(name, by)| (name.to_string(), by.to_string()))
+            .collect();
+        assert_eq!(exported_queues(fixture), expected, "{fixture}");
+    }
 }

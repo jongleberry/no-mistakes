@@ -74,6 +74,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-retries",
           "sourceLine": "mode === \"ci\" ? { test: { retry: 3 } } : { test: {} },",
           "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/unreadable.config.ts",
+          "line": 4,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(({ mode }) => shared);",
+          "target": "unanalyzable"
         }
       ],
       "skills": [
@@ -417,6 +425,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ retries: 2 }, shared);",
           "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/base-last.config.ts",
+          "line": 4,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ retries: 2 }, shared);",
+          "target": "unanalyzable"
         },
         {
           "file": "playwright/late.config.ts",

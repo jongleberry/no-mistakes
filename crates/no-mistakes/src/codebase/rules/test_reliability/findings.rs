@@ -1,4 +1,5 @@
-use super::{Allowlist, Inputs, Shape, SourceDemand, TEST_NO_RETRIES};
+use super::unread::Unread;
+use super::{Allowlist, Inputs, Location, Shape, SourceDemand, TEST_NO_RETRIES};
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
 use crate::codebase::ts_source::has_disable_file_comment;
 use crate::fx::FxHashSet;
@@ -14,6 +15,7 @@ pub(super) struct RuleContext<'a> {
     pub(super) allowlist: &'a Allowlist,
     pub(super) audit: &'a super::super::allow_audit::ExceptionAudit,
     pub(super) fixtures: &'a FxHashSet<(String, String)>,
+    pub(super) unread: Unread<'a>,
 }
 
 impl RuleContext<'_> {
@@ -24,6 +26,20 @@ impl RuleContext<'_> {
                 .iter()
                 .map(|entry| entry.matches(relative, project)),
         )
+    }
+
+    fn unread_finding(&self, relative: &str, location: &Location) -> Option<RuleFinding> {
+        let excused = self.suppress(relative, location.project.as_deref());
+        if excused || !self.unread.fails() {
+            return None;
+        }
+        self.unread.finding(relative, location, self.max_retries)
+    }
+
+    /// Whether `options.fixtures` names the export that `location` calls.
+    fn configures(&self, location: &Location) -> bool {
+        let mut exports = location.resolved_playwright_exports.iter();
+        exports.any(|(m, e)| self.fixtures.contains(&(m.clone(), e.to_string())))
     }
 }
 
@@ -50,6 +66,14 @@ pub(super) fn source_findings(
         .iter()
         .filter(|location| demand.includes(location.origin))
     {
+        if let Shape::UnreadRetry(_) = location.shape {
+            if !ctx.unread.judged_elsewhere(location) {
+                // The part may hold a project that an allowlist entry names.
+                complete = false;
+                findings.extend(ctx.unread_finding(relative, location));
+            }
+            continue;
+        }
         let detail = finding_details(location, id, ctx.max_retries);
         let malformed = location.malformed_playwright_fixture.is_some();
         let uncertain_retry = (malformed || location.unresolved_reason.is_some())
@@ -58,10 +82,7 @@ pub(super) fn source_findings(
         if detail.is_none() && !uncertain_retry {
             continue;
         }
-        let configured = location
-            .resolved_playwright_exports
-            .iter()
-            .any(|(m, e)| ctx.fixtures.contains(&(m.clone(), e.to_string())));
+        let configured = ctx.configures(location);
         if !malformed
             && location.unresolved_reason.is_some()
             && location.playwright_candidates.is_empty()

@@ -1,4 +1,7 @@
 use oxc_ast::ast::{Expression, FunctionBody, IfStatement, Statement, TryStatement};
+use oxc_ast::AstKind;
+use oxc_semantic::AstNodes;
+use oxc_span::{GetSpan, Span};
 
 /// One `return` of a callback.
 pub(super) struct Returned<'ast> {
@@ -7,22 +10,30 @@ pub(super) struct Returned<'ast> {
     pub(super) path: Vec<(&'ast Expression<'ast>, bool)>,
 }
 
-/// Every `return` value of one callback body, through the statements that an
-/// ordinary config chooses with. Expressions are never entered, so the returns
-/// of a nested function stay with it. A loop or a label is not entered either.
-pub(super) fn collect_returns<'ast>(body: &'ast FunctionBody<'ast>) -> Vec<Returned<'ast>> {
-    let mut returns = Returns::default();
+/// Every `return` value of one function body. The returns of a nested function
+/// stay with it.
+pub(super) fn collect_returns<'ast>(
+    body: &'ast FunctionBody<'ast>,
+    nodes: &AstNodes<'ast>,
+) -> Vec<Returned<'ast>> {
+    let mut returns = Returns {
+        nodes,
+        body: body.span,
+        path: Vec::new(),
+        found: Vec::new(),
+    };
     returns.statements(&body.statements);
     returns.found
 }
 
-#[derive(Default)]
-struct Returns<'ast> {
+struct Returns<'nodes, 'ast> {
+    nodes: &'nodes AstNodes<'ast>,
+    body: Span,
     path: Vec<(&'ast Expression<'ast>, bool)>,
     found: Vec<Returned<'ast>>,
 }
 
-impl<'ast> Returns<'ast> {
+impl<'ast> Returns<'_, 'ast> {
     fn statements(&mut self, statements: &'ast [Statement<'ast>]) {
         for statement in statements {
             self.statement(statement);
@@ -40,7 +51,29 @@ impl<'ast> Returns<'ast> {
                     self.statements(&case.consequent);
                 }
             }
+            Statement::ForStatement(_)
+            | Statement::ForInStatement(_)
+            | Statement::ForOfStatement(_)
+            | Statement::WhileStatement(_)
+            | Statement::DoWhileStatement(_)
+            | Statement::LabeledStatement(_) => self.inside(statement.span()),
             _ => {}
+        }
+    }
+
+    /// Every `return` of this body in a loop, whatever leads to it.
+    fn inside(&mut self, statement: Span) {
+        for node in self.nodes.iter() {
+            if let AstKind::ReturnStatement(returned) = node.kind() {
+                let mut around = self.nodes.ancestor_kinds(node.id());
+                let owner = around.find_map(|kind| match kind {
+                    AstKind::FunctionBody(body) => Some(body.span),
+                    _ => None,
+                });
+                if statement.contains_inclusive(returned.span) && owner == Some(self.body) {
+                    self.returned(returned.argument.as_ref());
+                }
+            }
         }
     }
 

@@ -1,0 +1,48 @@
+tests:
+  playwright:
+    configs:
+      - playwright/factory-clean.config.ts
+      - playwright/factory-unread.config.ts
+      - playwright/function.config.ts
+      - playwright/imported-clean.config.ts
+      - playwright/imported.config.ts
+      - playwright/project-exempt-clean.config.ts
+      - playwright/projects-choice-clean.config.ts
+      - playwright/projects-choice.config.ts
+      - playwright/projects-unread.config.ts
+      - playwright/suppressed-clean.config.ts
+  vitest:
+    configs:
+      - vitest/base.config.ts
+      - vitest/call-clean.config.ts
+      - vitest/call.config.ts
+      - vitest/callback-clean.config.ts
+      - vitest/callback.config.ts
+      - vitest/loop-clean.config.ts
+      - vitest/loop.config.ts
+      - vitest/no-export.config.ts
+      - vitest/on-base-clean.config.ts
+      - vitest/projects-choice-clean.config.ts
+      - vitest/projects-choice.config.ts
+      - vitest/projects-doubled.config.ts
+      - vitest/projects-unread.config.ts
+      - vitest/spread-choice-clean.config.ts
+      - vitest/spread-choice.config.ts
+      - vitest/spread-last.config.ts
+      - vitest/test-choice-clean.config.ts
+      - vitest/test-choice-unread.config.ts
+      - vitest/test-choice.config.ts
+      - vitest/test-options-clean.config.ts
+      - vitest/test-options.config.ts
+      - vitest/wrapper-clean.config.ts
+      - vitest/wrapper.config.ts
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options:
+      files: [config/factories.ts]
+      allowlist:
+        - project: remote-grid
+          reason: External test grid can temporarily reject a browser session
+  - rule: playwright-no-serial
+    scope: repository

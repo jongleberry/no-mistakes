@@ -31,7 +31,8 @@ rules:
 | --- | --- | --- |
 | `maxRetries` | `0` | Nonnegative integer cap on additional attempts. |
 | `testCommands` | `[]` | Literal argument prefixes that identify test commands in workflow scripts. For `[pnpm, test:unit]`, `pnpm test:unit -- --changed` matches. An empty list disables shell loop matching. |
-| `files` | `[]` | Repository-relative globs for Playwright config factory modules in the rule's scope. The rule checks object literals returned directly by functions declared in an export, including inline projects. |
+| `files` | `[]` | Repository-relative globs for Playwright config factory modules in the rule's scope. The rule checks what the exported functions return, including each branch of a conditional and inline projects. |
+| `unanalyzable` | `report` | What to do with a part of a runner config that the rule cannot read. `report` and `error` fail the check, `advise` lists it without failing, `ignore` drops it. |
 | `fixtures` | `[]` | Repository-relative `{ module, export }` entries treated as Playwright's `test` when a local fixture module wraps `test` in a helper the static analysis cannot follow. |
 | `allowlist` | `[]` | Exceptions with exactly one of `path` (repository-relative glob) and `project` (literal runner project name). Each entry requires a nonempty `reason`. Use a path for a test file, workflow, or whole config. |
 
@@ -97,14 +98,15 @@ constant, every argument of `defineConfig` and Vitest's `mergeConfig`, and the
 object a Vitest configuration callback returns: an arrow or a function, also
 `export default function`, with a concise body or a `return` in a block. A
 callback passed by name is read only when the name is a `const` that holds an
-arrow or function expression, not a function declaration, `let` or `var`. A
-`return` inside `if`, `switch` or `try` is read, but not one inside a loop. As in the
+arrow or function expression, not a function declaration, `let` or `var`. Every
+`return` of the function is read. It also reads a spread of an object it can
+read, such as `...(process.env.CI ? { retry: 2 } : {})` or
+`...(ci && { retry: 2 })`. As in the
 runner, a later argument wins, so a later `retries: 0` clears an earlier count,
-and Playwright projects with the same name are one project. An argument that the
-rule cannot read, such as an imported base, is skipped, so its settings need a
-separate review.
+and Playwright projects with the same name are one project.
 
-A conditional between two configs, and each `return` of a callback, is a choice.
+A conditional between two configs, two `test` blocks, two `projects` lists or
+two spread objects, and each `return` of a callback, is a choice.
 The rule judges every configuration that the choices combine to, and reports a
 retry that applies in at least one of them. Set `retry: 0` in every branch, or
 in a later argument, to clear it. Conditions with the same text count as one
@@ -115,6 +117,37 @@ When the choices combine to more than 64 configurations, the rule reports a
 count above the cap as an unverified retry count if a choice may replace it: use
 fewer conditions, or put the count in the last argument. A count that no choice
 may replace is still reported as it is. The rule also reports a recognized retry setting whose count it cannot verify.
+
+## Parts that cannot be read
+
+A retry count can also hide in a part that the config file does not show. The
+rule reports that part with the target `unanalyzable`, unless something later in
+the config sets the count:
+
+| Form | Example |
+| --- | --- |
+| Imported or built config | `export default makeConfig()`, `mergeConfig(shared, ...)` |
+| Callback that returns one | `defineConfig(() => shared)` |
+| `defineConfig` behind a local wrapper | `withDefaults({ ... })` |
+| `test` block or `projects` from elsewhere | `{ test: testOptions }`, `projects: [...sharedProjects]` |
+| No default export | `export const config = { ... }` |
+
+To fix one, do the first that applies:
+
+1. Set the count after the unread part: `mergeConfig(shared, defineConfig({ test:
+   { retry: 0 } }))` or `{ ...shared, retries: 0 }`. This does not cover projects
+   that the unread part adds.
+2. Write the settings in the config file as an object literal.
+3. For a Playwright factory, name its module in `options.files`.
+4. For a config that another config extends, list the base in
+   `tests.vitest.configs` or `tests.playwright.configs`. The rule then judges its
+   default export there, and stays quiet where it is imported.
+5. Accept it with an `allowlist` entry, a disable comment, or
+   `unanalyzable: advise`.
+
+When an unread config may add projects, the rule reports only the config itself,
+not each project. An `allowlist` entry is not reported as unused while a file
+has an unread part.
 
 Set `options.files` for modules that return literal Playwright configuration,
 such as `config/browser-options.ts` when the config calls

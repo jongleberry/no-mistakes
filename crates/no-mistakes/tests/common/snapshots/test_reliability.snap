@@ -1280,6 +1280,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "playwright.config.ts",
+          "line": 4,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(createBrowserOptions());",
+          "target": "unanalyzable"
+        },
+        {
           "file": "tests/local.spec.ts",
           "line": 19,
           "message": "Playwright test.describe.serial limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
@@ -1602,12 +1610,84 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "Playwright retries"
         },
         {
+          "file": "config/destructured.ts",
+          "line": 3,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default settings;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "config/external.ts",
+          "line": 1,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default injectedSettings;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "config/missing-export.ts",
+          "line": 1,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export const settings = { retries: 99, fullyParallel: false };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "config/missing-test/vitest.config.ts",
+          "line": 1,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default { test: makeTestOptions(), retry: 99 };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "config/mutable.ts",
+          "line": 2,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default settings;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "config/opaque-export/vitest.config.ts",
+          "line": 1,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default settingsFromRunner({ test: { retry: 99 } });",
+          "target": "unanalyzable"
+        },
+        {
           "file": "config/opaque-projects/vitest.config.ts",
           "line": 1,
           "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 1 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "export default { test: { retry: 2, projects: loadProjects() } };",
           "target": "Vitest test.retry"
+        },
+        {
+          "file": "config/opaque-projects/vitest.config.ts",
+          "line": 1,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default { test: { retry: 2, projects: loadProjects() } };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "config/shadowed.cjs",
+          "line": 1,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "const module = {};",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "config/wrapper.ts",
+          "line": 3,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ fullyParallel: false, retries: 99 });",
+          "target": "unanalyzable"
         },
         {
           "file": "scripts/quality.ts",
@@ -1632,6 +1712,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-retries",
           "sourceLine": "bunCase(\"retry failed requests\", () => {}, { retry: 3 });",
           "target": "Bun retry"
+        },
+        {
+          "file": "vite.config.ts",
+          "line": 13,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "injectedProject({ test: { retry: 99 } }),",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vite.config.ts",
+          "line": 15,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "vitest.defineProject(...runtimeProjects),",
+          "target": "unanalyzable"
         },
         {
           "file": "vite.config.ts",

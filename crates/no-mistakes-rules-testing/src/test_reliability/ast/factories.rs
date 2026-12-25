@@ -1,11 +1,9 @@
-use super::{configs::project_name, literal_object, property, Collector, Origin};
+use super::{bindings::Runner, configs::Configs, Collector, Origin, Shape};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    Declaration, ExportDefaultDeclarationKind, Expression, Function, FunctionBody,
-    ObjectExpression, Program, ReturnStatement, Statement,
+    Declaration, ExportDefaultDeclarationKind, Expression, Function, Program, Statement,
 };
-use oxc_ast_visit::Visit;
-use oxc_syntax::scope::ScopeFlags;
+use oxc_span::Span;
 
 impl<'ast> Collector<'_, 'ast> {
     pub(super) fn collect_playwright_factory(&mut self, program: &'ast Program<'ast>) {
@@ -14,14 +12,16 @@ impl<'ast> Collector<'_, 'ast> {
             match statement {
                 Statement::ExportDeclaration(export) => match &export.declaration {
                     Declaration::FunctionDeclaration(function) => {
-                        self.factory_function(function);
+                        let name = function.name().map_or("", |name| name.as_str());
+                        self.factory_function(name, function);
                     }
                     Declaration::VariableDeclaration(declaration)
                         if declaration.kind.is_const() =>
                     {
                         for binding in &declaration.declarations {
-                            if let Some(init) = &binding.init {
-                                self.factory_expression(init);
+                            let name = binding.id.get_identifier_name();
+                            if let Some((name, init)) = name.zip(binding.init.as_ref()) {
+                                self.factory_expression(name.as_str(), init);
                             }
                         }
                     }
@@ -31,9 +31,9 @@ impl<'ast> Collector<'_, 'ast> {
                     if let ExportDefaultDeclarationKind::FunctionDeclaration(function) =
                         &export.declaration
                     {
-                        self.factory_function(function);
+                        self.factory_function("default", function);
                     } else if let Some(expression) = export.declaration.as_expression() {
-                        self.factory_expression(expression);
+                        self.factory_expression("default", expression);
                     }
                 }
                 _ => {}
@@ -44,68 +44,40 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    fn factory_expression(&mut self, expression: &'ast Expression<'ast>) {
+    fn factory_expression(&mut self, name: &str, expression: &'ast Expression<'ast>) {
         match unwrap_ts_wrappers(expression) {
             Expression::ArrowFunctionExpression(arrow) => {
-                if let Some(expression) = arrow.get_expression() {
-                    self.factory_return(expression);
-                } else if let Some(body) = arrow.get_function_body() {
-                    self.factory_body(body);
-                }
+                let configs = match arrow.get_expression() {
+                    Some(value) => self.configs(value, Runner::Playwright),
+                    None => self.returned_configs(arrow.get_function_body(), Runner::Playwright),
+                };
+                self.factory(name, &configs);
             }
-            Expression::FunctionExpression(function) => self.factory_function(function),
+            Expression::FunctionExpression(function) => self.factory_function(name, function),
             _ => {}
         }
     }
 
-    fn factory_function(&mut self, function: &'ast Function<'ast>) {
-        if let Some(body) = &function.body {
-            self.factory_body(body);
+    fn factory_function(&mut self, name: &str, function: &'ast Function<'ast>) {
+        let configs = self.returned_configs(function.body.as_deref(), Runner::Playwright);
+        self.factory(name, &configs);
+    }
+
+    /// Records what the function sets. An unread part is reported where a config
+    /// calls the function, because the module may export other functions too.
+    fn factory(&mut self, name: &str, configs: &Configs<'ast>) {
+        let start = self.locations.len();
+        self.playwright_config(configs);
+        let found = self.locations.split_off(start);
+        let all = found.len();
+        let read = found
+            .into_iter()
+            .filter(|location| !matches!(location.shape, Shape::UnreadRetry(_)));
+        self.locations.extend(read);
+        if self.locations.len() == start + all {
+            let mut whole = self.location(Shape::ReadFactory, Span::default(), None);
+            whole.factory = Some(name.into());
+            self.locations.push(whole);
         }
-    }
-
-    fn factory_body(&mut self, body: &'ast FunctionBody<'ast>) {
-        FactoryReturns(self).visit_function_body(body);
-    }
-
-    fn factory_return(&mut self, expression: &Expression<'ast>) {
-        let Some(config) = literal_object(expression) else {
-            return;
-        };
-        self.factory_retry(config, None);
-        let Some(Expression::ArrayExpression(projects)) = property(config, "projects")
-            .and_then(|property| property.value)
-            .map(unwrap_ts_wrappers)
-        else {
-            return;
-        };
-        for project in projects
-            .elements
-            .iter()
-            .filter_map(|entry| literal_object(entry.as_expression()?))
-        {
-            self.factory_retry(project, project_name(project).as_deref());
-        }
-    }
-
-    fn factory_retry(&mut self, config: &ObjectExpression<'_>, project: Option<&str>) {
-        if let Some(retries) = property(config, "retries") {
-            self.property_retry("Playwright retries", retries, project);
-        }
-    }
-}
-
-struct FactoryReturns<'a, 'scope, 'ast>(&'a mut Collector<'scope, 'ast>);
-
-impl<'ast> Visit<'ast> for FactoryReturns<'_, '_, 'ast> {
-    fn visit_return_statement(&mut self, statement: &ReturnStatement<'ast>) {
-        if let Some(expression) = &statement.argument {
-            self.0.factory_return(expression);
-        }
-    }
-
-    fn visit_function(&mut self, _: &Function<'ast>, _: ScopeFlags) {}
-
-    fn visit_arrow_function_expression(&mut self, _: &oxc_ast::ast::ArrowFunctionExpression<'ast>) {
     }
 }

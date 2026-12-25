@@ -1,0 +1,444 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "unread": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "config/factories.ts",
+          "line": 4,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "return process.env.CI ? { retries: 2, workers: 1 } : { retries: 0 };",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/factory-unread.config.ts",
+          "line": 4,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(createPart());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "playwright/function.config.ts",
+          "line": 4,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default function config() {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "playwright/imported.config.ts",
+          "line": 4,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(baseOptions, { workers: 4 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "playwright/projects-choice.config.ts",
+          "line": 4,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "projects: process.env.CI ? [{ name: \"desktop\", retries: 2, workers: 1 }] : [],",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/projects-choice.config.ts",
+          "line": 4,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "projects: process.env.CI ? [{ name: \"desktop\", retries: 2, workers: 1 }] : [],",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "playwright/projects-unread.config.ts",
+          "line": 4,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ retries: 0, projects: [{ name: \"desktop\" }, ...devices] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/base.config.ts",
+          "line": 4,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: { retry: 2 } });",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/call.config.ts",
+          "line": 3,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default makeConfig();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/callback.config.ts",
+          "line": 4,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(({ mode }) => shared);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/loop.config.ts",
+          "line": 7,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "if (process.env.RUNNER === runner) return { test: { name: runner, retry: 2 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/no-export.config.ts",
+          "line": 1,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export const config = { test: { retry: 2 } };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/projects-choice.config.ts",
+          "line": 4,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test: { projects: process.env.CI ? [{ test: { name: \"unit\", retry: 3 } }] : [] },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/projects-doubled.config.ts",
+          "line": 14,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "const k = [...j, ...j];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/projects-doubled.config.ts",
+          "line": 5,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "const b = [...a, ...a];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/projects-doubled.config.ts",
+          "line": 7,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "const d = [...c, ...c];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/projects-doubled.config.ts",
+          "line": 8,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "const e = [...d, ...d];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/projects-unread.config.ts",
+          "line": 4,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: { projects: [\"packages/*\", ...sharedProjects] } });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/spread-choice.config.ts",
+          "line": 5,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: { retry: 0, ...(env.CI && { retry: 2 }) } });",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/spread-last.config.ts",
+          "line": 5,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: { retry: 0, ...testOptions } });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/test-choice-unread.config.ts",
+          "line": 4,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: process.env.CI ? testOptions : { retry: 0 } });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/test-choice.config.ts",
+          "line": 3,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: process.env.CI ? { retry: 2 } : { retry: 0 } });",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/test-options.config.ts",
+          "line": 4,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: testOptions });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/wrapper.config.ts",
+          "line": 5,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default withDefaults({ test: { retry: 2 } });",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-no-serial"
+          ]
+        },
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unread-advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "playwright/factory-unread.config.ts",
+          "line": 4,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(createPart());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "playwright/function.config.ts",
+          "line": 4,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default function config() {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "playwright/imported.config.ts",
+          "line": 4,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(baseOptions, { workers: 4 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "playwright/projects-unread.config.ts",
+          "line": 4,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ retries: 0, projects: [{ name: \"desktop\" }, ...devices] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/call.config.ts",
+          "line": 3,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default makeConfig();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/callback.config.ts",
+          "line": 4,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(({ mode }) => shared);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/no-export.config.ts",
+          "line": 1,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export const config = { test: { retry: 2 } };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/projects-doubled.config.ts",
+          "line": 14,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "const k = [...j, ...j];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/projects-doubled.config.ts",
+          "line": 5,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "const b = [...a, ...a];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/projects-doubled.config.ts",
+          "line": 7,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "const d = [...c, ...c];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/projects-doubled.config.ts",
+          "line": 8,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "const e = [...d, ...d];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/projects-unread.config.ts",
+          "line": 4,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: { projects: [\"packages/*\", ...sharedProjects] } });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/spread-last.config.ts",
+          "line": 5,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: { retry: 0, ...testOptions } });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/test-choice-unread.config.ts",
+          "line": 4,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: process.env.CI ? testOptions : { retry: 0 } });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/test-options.config.ts",
+          "line": 4,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: testOptions });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/wrapper.config.ts",
+          "line": 5,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count in a later entry or argument.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default withDefaults({ test: { retry: 2 } });",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "config/factories.ts",
+          "line": 4,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "return process.env.CI ? { retries: 2, workers: 1 } : { retries: 0 };",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/projects-choice.config.ts",
+          "line": 4,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "projects: process.env.CI ? [{ name: \"desktop\", retries: 2, workers: 1 }] : [],",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/projects-choice.config.ts",
+          "line": 4,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "projects: process.env.CI ? [{ name: \"desktop\", retries: 2, workers: 1 }] : [],",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "vitest/base.config.ts",
+          "line": 4,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: { retry: 2 } });",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/loop.config.ts",
+          "line": 7,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "if (process.env.RUNNER === runner) return { test: { name: runner, retry: 2 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/projects-choice.config.ts",
+          "line": 4,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test: { projects: process.env.CI ? [{ test: { name: \"unit\", retry: 3 } }] : [] },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/spread-choice.config.ts",
+          "line": 5,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: { retry: 0, ...(env.CI && { retry: 2 }) } });",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/test-choice.config.ts",
+          "line": 3,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ test: process.env.CI ? { retry: 2 } : { retry: 0 } });",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-no-serial"
+          ]
+        },
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

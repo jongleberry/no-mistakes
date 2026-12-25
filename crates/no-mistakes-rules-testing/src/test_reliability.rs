@@ -1,16 +1,18 @@
 pub mod ast;
+mod messages;
 pub mod native;
 pub mod options;
 pub mod playwright_provenance;
 pub mod workflow;
 
+pub use messages::{finding_details, unresolved_binding_message};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub use options::{
     compile_fixtures, validate_playwright_no_serial, validate_test_commands,
     validate_test_no_retries, AllowEntry, Allowlist, FixtureExportEntry, RetryOptions,
     SerialOptions,
 };
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
 pub const RULE_ID: &str = "test-no-retries";
 pub use RULE_ID as TEST_NO_RETRIES;
@@ -28,6 +30,18 @@ pub struct Location {
     pub malformed_playwright_fixture: Option<String>,
     pub resolved_playwright_exports: Vec<(String, Arc<str>)>,
     pub unresolved_reason: Option<&'static str>,
+    /// The import that an unread part of a configuration comes from.
+    pub settings_import: Option<SettingsImport>,
+    /// The export of a factory module that `Shape::ReadFactory` stands for.
+    pub factory: Option<Arc<str>>,
+}
+
+pub struct SettingsImport {
+    pub import: playwright_provenance::ImportRef,
+    /// The configuration takes what the import returns.
+    pub called: bool,
+    /// The module, once the request's import resolver has found it.
+    pub module: Option<PathBuf>,
 }
 
 #[derive(Clone, Copy)]
@@ -39,6 +53,10 @@ pub enum Shape {
     Serial(&'static str),
     /// A serial setting that another value of the configuration may replace.
     ReplaceableSerial(&'static str),
+    /// A part of the configuration that may set a count out of sight.
+    UnreadRetry(&'static str),
+    /// A factory function whose configurations are all read.
+    ReadFactory,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -115,80 +133,4 @@ pub fn findings_for<'a>(
             })
         })
         .collect()
-}
-
-pub fn finding_details(
-    location: &Location,
-    id: &str,
-    max_retries: u64,
-) -> Option<(&'static str, String)> {
-    match location.shape {
-        Shape::Retry(target, count) | Shape::ReplaceableRetry(target, count)
-            if id == TEST_NO_RETRIES && count.is_none_or(|count| count > max_retries) =>
-        {
-            let proven = count.filter(|_| matches!(location.shape, Shape::Retry(..)));
-            let count = proven.map_or_else(
-                || "an unverified retry count".to_string(),
-                |count| format!("a retry count of {count}"),
-            );
-            Some((
-                target,
-                format!(
-                    "{target} configures {count}. Keep retries at or below {max_retries} and fix the underlying test failure."
-                ),
-            ))
-        }
-        Shape::Serial(target) if id == PLAYWRIGHT_NO_SERIAL => Some((
-            target,
-            format!(
-                "{target} limits test parallelism. Isolate test state and let Playwright run tests in parallel."
-            ),
-        )),
-        Shape::ReplaceableSerial(target) if id == PLAYWRIGHT_NO_SERIAL => Some((
-            target,
-            format!(
-                "{target} is unverified: a conditional config may replace it. Clear it in the last config, and let Playwright run tests in parallel."
-            ),
-        )),
-        _ => None,
-    }
-}
-
-pub fn unresolved_binding_message(relative: &str, id: &str, location: &Location) -> String {
-    let binding = location.playwright_binding.as_deref().unwrap_or("test");
-    if let Some(module) = &location.malformed_playwright_fixture {
-        return format!(
-            "{relative}:{}: cannot verify whether `{binding}` is Playwright's `test` because fixture module `{module}` could not be parsed; repair the fixture module",
-            location.line
-        );
-    }
-    if let Some((module, export)) = location
-        .resolved_playwright_exports
-        .first()
-        .filter(|_| location.playwright_import.is_some() || location.unresolved_reason.is_none())
-    {
-        let reason = location
-            .unresolved_reason
-            .map_or_else(String::new, |reason| format!(" ({reason})"));
-        return format!(
-            r#"{relative}:{}: cannot verify whether imported binding `{binding}` (from `{module}` export `{export}`) is Playwright's `test`{reason}; if it is a Playwright fixture, add `{{ module: "{module}", export: "{export}" }}` to `{id}` `options.fixtures`"#,
-            location.line
-        );
-    }
-    if let Some(reason) = location.unresolved_reason {
-        return format!(
-            "{relative}:{}: cannot verify whether `{binding}` is Playwright's `test` ({reason}); bind it with a direct `const` chain from Playwright or suppress with `no-mistakes-disable-next-line {id}`",
-            location.line
-        );
-    }
-    let (specifier, export) = location
-        .playwright_import
-        .as_ref()
-        .map_or(("<unknown>", "test"), |import| {
-            (import.specifier.as_ref(), import.name.as_ref())
-        });
-    format!(
-        "{relative}:{}: cannot verify whether imported binding `{binding}` (from `{specifier}` export `{export}`) is Playwright's `test`; if it is a Playwright fixture, add its repository-relative module and export to `{id}` `options.fixtures`",
-        location.line
-    )
 }

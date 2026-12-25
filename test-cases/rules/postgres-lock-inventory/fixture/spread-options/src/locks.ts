@@ -76,3 +76,19 @@ export async function throughRest(id: string) {
 async function forwardRest(id: string, { label, ...options }: any) {
   await lockItem(id, { ...options, notify: label });
 }
+
+// A spread that sets nothing leaves the transaction in place.
+export async function namedThenUndefined(id: string, notify: boolean) {
+  await using tx = await beginTransaction();
+  await lockItem(id, { query: tx, ...(notify ? { notify } : undefined) });
+}
+
+export async function namedThenNull(id: string, notify: boolean) {
+  await using tx = await beginTransaction();
+  await lockItem(id, { query: tx, ...(notify ? { notify } : null) });
+}
+
+export async function namedThenFlag(id: string, notify: boolean) {
+  await using tx = await beginTransaction();
+  await lockItem(id, { query: tx, ...(notify && { notify }) });
+}

@@ -165,14 +165,12 @@ impl<'a> BodyWalker<'a, '_> {
 
     fn spread_sets(&self, value: &Expression<'a>, key: &str) -> Later {
         // `const { query, ...rest } = options` leaves no `query` in `rest`.
-        if let Some(ExecutorOrigin::Rest(_, taken)) =
-            resolve_tracked_expr(self, value).map(|rest| rest.origin)
-        {
-            if taken.iter().any(|name| name == key) {
-                return Later::Keeps;
-            }
+        let rest = resolve_tracked_expr(self, value).map(|rest| rest.origin);
+        if matches!(&rest, Some(ExecutorOrigin::Rest(_, keys)) if keys.iter().any(|k| k == key)) {
+            return Later::Keeps;
         }
         match unwrap_ts_wrappers(value) {
+            value if self.nothing(value) => Later::Keeps,
             Expression::ObjectExpression(object) => self.later(&object.properties, key),
             Expression::ConditionalExpression(choice) => self
                 .spread_sets(&choice.consequent, key)

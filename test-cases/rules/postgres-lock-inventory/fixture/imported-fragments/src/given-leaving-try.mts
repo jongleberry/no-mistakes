@@ -673,3 +673,44 @@ export async function queryAfterCatchFallthroughReturnTemplate(id: string, x: bo
   } catch {}
   await query(s); // CLEAN
 }
+
+export async function nestedTryInnerCatchIntoOuterCatch(id: string, x: boolean) {
+  const s = orderById(id);
+  try {
+    try {
+      if (x) {
+        lockRows(s);
+        throw new Error("stop");
+      }
+    } catch {
+      return;
+    }
+  } catch {}
+  await query(s); // CLEAN
+}
+
+export async function queryAfterCatchFallthroughNestedSafeBeforeReturn(
+  id: string,
+  x: boolean,
+  audit: () => Promise<void>,
+) {
+  const s = orderById(id);
+  try {
+    if (x) {
+      lockRows(s);
+      const later = () => audit();
+      function deferred() {
+        return audit();
+      }
+      try {
+        await audit();
+      } catch {
+      } finally {
+        void later;
+        void deferred;
+      }
+      return;
+    }
+  } catch {}
+  await query(s); // CLEAN
+}

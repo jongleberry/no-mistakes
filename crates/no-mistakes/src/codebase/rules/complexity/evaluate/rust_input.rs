@@ -1,5 +1,6 @@
 use super::{unanalyzable_source, FileComplexityInput, Path, RULE_ID};
 use no_mistakes_metrics::RustComplexityReport;
+use no_mistakes_rule_kernel::source_access::input_failure;
 
 pub(super) fn rust_input(
     root: &Path,
@@ -13,11 +14,12 @@ pub(super) fn rust_input(
                 .opaque_macro_locations
                 .into_iter()
                 .map(|(line, column)| {
-                    let mut finding = unanalyzable_source(
+                    let mut finding = input_failure(
                         root,
                         path,
                         RULE_ID,
                         format!("could not analyze Rust macro arguments on line {line}, column {column}"),
+                        "the file is valid Rust, so move the branches out of the macro, or add a suppression with a reason,",
                     );
                     finding.line = line;
                     finding

@@ -1,6 +1,11 @@
-use super::shared::{application_scope, report_dotnet_diagnostics, union_allowed_set};
+use super::shared::{
+    application_scope, report_dotnet_diagnostics, union_allowed_set, ApplicationScope,
+};
 use super::{check_rule_application, Options, RULE_ID};
-use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, GraphFiles};
+use crate::codebase::check_facts::{collect_check_facts, CheckFactPlan};
+use crate::codebase::dependencies::graph::{
+    ts_fact_plan_and_context_for_plan_with_config, DepGraph, GraphBuildPlan, GraphFiles,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_resolver::TsConfig;
 use crate::config::v2::NoMistakesConfig;
@@ -45,8 +50,25 @@ fn check_with_config_tsconfig_and_files(
         .collect::<Result<_>>()?;
     let union_allowed = union_allowed_set(&opts_list);
     let plan = GraphBuildPlan::from_allowed(union_allowed.as_ref());
-    let graph =
-        DepGraph::build_with_plan_and_files_config(root, tsconfig, plan, graph_files, config_path)?;
+    let (fact_plan, graph_context) =
+        ts_fact_plan_and_context_for_plan_with_config(root, plan, config_path);
+    let facts = collect_check_facts(
+        root,
+        graph_files.all().to_vec(),
+        CheckFactPlan {
+            graph: fact_plan,
+            graph_context,
+            ..Default::default()
+        },
+    );
+    let graph = DepGraph::build_with_plan_files_config_and_facts(
+        root,
+        tsconfig,
+        plan,
+        graph_files,
+        config_path,
+        Some(&facts),
+    )?;
     let mut findings = Vec::new();
     let mut dotnet_diagnostics = Vec::new();
     for (rule, opts) in applications.iter().zip(opts_list.iter()) {
@@ -56,7 +78,10 @@ fn check_with_config_tsconfig_and_files(
             rule,
             opts,
             &graph,
-            application_scope(None, None, None),
+            ApplicationScope {
+                facts: Some(&facts),
+                ..application_scope(None, None, None)
+            },
         )?;
         findings.extend(app_findings);
         dotnet_diagnostics.extend(app_diags);

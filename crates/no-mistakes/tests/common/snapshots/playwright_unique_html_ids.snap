@@ -31,7 +31,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/literal-a.tsx",
           "line": 6,
-          "message": "selector [id=\"literal-duplicate\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-b.tsx:6; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<section id=\"literal-duplicate\">First literal owner</section>",
           "target": "id=literal-duplicate"
@@ -39,7 +39,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/literal-b.tsx",
           "line": 6,
-          "message": "selector [id=\"literal-duplicate\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-a.tsx:6; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<aside id=\"literal-duplicate\">Second literal owner</aside>",
           "target": "id=literal-duplicate"
@@ -93,7 +93,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/derived-a.tsx",
           "line": 3,
-          "message": "selector [id=\"recovered-duplicate\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"recovered-duplicate\"] is duplicated at web/app/derived-b.tsx:4; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "return <section id={LOCAL_ID}>Local const owner</section>; // EXPECT_LOW_UNANALYZABLE_LOCAL",
           "target": "id=recovered-duplicate"
@@ -101,7 +101,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/derived-b.tsx",
           "line": 4,
-          "message": "selector [id=\"recovered-duplicate\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"recovered-duplicate\"] is duplicated at web/app/derived-a.tsx:3; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "return <aside id={IMPORTED_ID}>Imported const owner</aside>; // EXPECT_LOW_UNANALYZABLE_IMPORTED",
           "target": "id=recovered-duplicate"
@@ -109,7 +109,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/literal-a.tsx",
           "line": 6,
-          "message": "selector [id=\"literal-duplicate\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-b.tsx:6; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<section id=\"literal-duplicate\">First literal owner</section>",
           "target": "id=literal-duplicate"
@@ -117,7 +117,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/literal-b.tsx",
           "line": 6,
-          "message": "selector [id=\"literal-duplicate\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-a.tsx:6; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<aside id=\"literal-duplicate\">Second literal owner</aside>",
           "target": "id=literal-duplicate"
@@ -171,7 +171,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/literal-a.tsx",
           "line": 6,
-          "message": "selector [id=\"literal-duplicate\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-b.tsx:6; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<section id=\"literal-duplicate\">First literal owner</section>",
           "target": "id=literal-duplicate"
@@ -179,7 +179,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/literal-b.tsx",
           "line": 6,
-          "message": "selector [id=\"literal-duplicate\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-a.tsx:6; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<aside id=\"literal-duplicate\">Second literal owner</aside>",
           "target": "id=literal-duplicate"
@@ -224,7 +224,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/literal-a.tsx",
           "line": 6,
-          "message": "selector [id=\"literal-duplicate\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-b.tsx:6; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<section id=\"literal-duplicate\">First literal owner</section>",
           "target": "id=literal-duplicate"
@@ -232,7 +232,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/literal-a.tsx",
           "line": 7,
-          "message": "selector [data-testid=\"recovered-test-control\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [data-testid=\"recovered-test-control\"] is duplicated at web/app/literal-b.tsx:7; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={TEST_CONTROL_ID}>First test-ID owner</button>",
           "target": "data-testid=recovered-test-control"
@@ -240,7 +240,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/literal-b.tsx",
           "line": 6,
-          "message": "selector [id=\"literal-duplicate\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-a.tsx:6; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<aside id=\"literal-duplicate\">Second literal owner</aside>",
           "target": "id=literal-duplicate"
@@ -248,7 +248,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/literal-b.tsx",
           "line": 7,
-          "message": "selector [data-testid=\"recovered-test-control\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [data-testid=\"recovered-test-control\"] is duplicated at web/app/literal-a.tsx:7; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={TEST_CONTROL_ID}>Second test-ID owner</button>",
           "target": "data-testid=recovered-test-control"
@@ -294,7 +294,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/literal-a.tsx",
           "line": 6,
-          "message": "selector [id=\"literal-duplicate\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-b.tsx:6; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<section id=\"literal-duplicate\">First literal owner</section>",
           "target": "id=literal-duplicate"
@@ -302,7 +302,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/literal-b.tsx",
           "line": 6,
-          "message": "selector [id=\"literal-duplicate\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"literal-duplicate\"] is duplicated at web/app/literal-a.tsx:6; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<aside id=\"literal-duplicate\">Second literal owner</aside>",
           "target": "id=literal-duplicate"

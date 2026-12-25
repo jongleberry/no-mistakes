@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "provenance": {
+    "checkout_revision": "0000000000000000000000000000000000000000",
+    "source_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+    "scope_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "granularity": "per-test-file",
+  "suite": "full",
+  "complete": true,
+  "tests": []
+}

@@ -82,7 +82,7 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Eva
         .allow
         .clone()
         .bind_catalog_columns(catalog)
-        .apply_objects(path, scan.findings);
+        .apply_objects(scan.findings);
     sort_findings(&mut findings);
     Evaluation {
         findings,

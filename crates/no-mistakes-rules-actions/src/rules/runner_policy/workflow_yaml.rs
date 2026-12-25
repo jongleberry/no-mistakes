@@ -2,7 +2,7 @@ use super::super::host::ActionsRuleHost;
 use super::RULE_ID;
 use crate::yaml_document::{Document, SingleDocumentError};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::source_access::{read_failure, unanalyzable_source};
+use no_mistakes_rule_kernel::source_access::{input_failure, read_failure, unanalyzable_source};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -17,11 +17,12 @@ pub(super) fn load(
     match host.workflow_in_root(path) {
         Ok(true) => {}
         Ok(false) => {
-            return Err(Box::new(unanalyzable_source(
+            return Err(Box::new(input_failure(
                 root,
                 path,
                 RULE_ID,
-                format_args!("workflow resolves outside the checkout"),
+                "workflow resolves outside the checkout",
+                "keep the workflow file inside the repository",
             )));
         }
         Err(error) => {
@@ -34,11 +35,12 @@ pub(super) fn load(
     host.parse_loaded_positional_yaml(path, &source)
         .map_err(|error| {
             let mut finding = match error {
-                SingleDocumentError::Empty => unanalyzable_source(
+                SingleDocumentError::Empty => input_failure(
                     root,
                     path,
                     RULE_ID,
-                    format_args!("workflow document is empty"),
+                    "workflow document is empty",
+                    "write the workflow or delete the file",
                 ),
                 _ => unanalyzable_source(
                     root,

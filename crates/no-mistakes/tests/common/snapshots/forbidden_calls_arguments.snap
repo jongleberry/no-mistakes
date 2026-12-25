@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repro.mjs",
           "import": "processes.execFile",
           "line": 15,
-          "message": "forbidden call (no-live-analyzer-from-tests, application #1): module export `node:child_process#execFile`",
+          "message": "forbidden call (no-live-analyzer-from-tests, application #1): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "processes.execFile(process.execPath, [cli, 'check'], { cwd: repository }, () => {})",
           "target": "module export `node:child_process#execFile`"
@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repro.mjs",
           "import": "run",
           "line": 14,
-          "message": "forbidden call (no-live-analyzer-from-tests, application #1): module export `node:child_process#execFile`",
+          "message": "forbidden call (no-live-analyzer-from-tests, application #1): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "run(process.execPath, liveArgs, liveOptions, () => {})",
           "target": "module export `node:child_process#execFile`"
@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "destructuring.mjs",
           "import": "execute",
           "line": 4,
-          "message": "forbidden call (destructuring-policy, application #1): unknown arguments for exact `execute`",
+          "message": "forbidden call (destructuring-policy, application #1): unknown arguments for exact `execute`; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "execute(argv, cwd);",
           "target": "unknown arguments for exact `execute`"
@@ -80,7 +80,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repro.mjs",
           "import": "processes.execFile",
           "line": 15,
-          "message": "forbidden call (documented-argument-policy, application #1): module export `node:child_process#execFile`",
+          "message": "forbidden call (documented-argument-policy, application #1): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "processes.execFile(process.execPath, [cli, 'check'], { cwd: repository }, () => {})",
           "target": "module export `node:child_process#execFile`"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repro.mjs",
           "import": "run",
           "line": 14,
-          "message": "forbidden call (documented-argument-policy, application #1): module export `node:child_process#execFile`",
+          "message": "forbidden call (documented-argument-policy, application #1): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "run(process.execPath, liveArgs, liveOptions, () => {})",
           "target": "module export `node:child_process#execFile`"
@@ -111,7 +111,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "escape.mjs",
           "import": "execute",
           "line": 5,
-          "message": "forbidden call (escape-policy, application #1): unknown arguments for exact `execute`",
+          "message": "forbidden call (escape-policy, application #1): unknown arguments for exact `execute`; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "export function invoke() { execute(command, argv, options); }",
           "target": "unknown arguments for exact `execute`"
@@ -145,7 +145,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repro.mjs",
           "import": "processes.execFile",
           "line": 15,
-          "message": "forbidden call (application #1): module export `node:child_process#execFile`",
+          "message": "forbidden call (application #1): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "processes.execFile(process.execPath, [cli, 'check'], { cwd: repository }, () => {})",
           "target": "module export `node:child_process#execFile`"
@@ -154,7 +154,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repro.mjs",
           "import": "run",
           "line": 13,
-          "message": "forbidden call (application #1): module export `node:child_process#execFile`",
+          "message": "forbidden call (application #1): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "run(process.execPath, fixtureArgs, { cwd: fixtureRoot }, () => {})",
           "target": "module export `node:child_process#execFile`"
@@ -163,7 +163,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repro.mjs",
           "import": "run",
           "line": 14,
-          "message": "forbidden call (application #1): module export `node:child_process#execFile`",
+          "message": "forbidden call (application #1): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "run(process.execPath, liveArgs, liveOptions, () => {})",
           "target": "module export `node:child_process#execFile`"
@@ -172,7 +172,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repro.mjs",
           "import": "run",
           "line": 16,
-          "message": "forbidden call (application #1): module export `node:child_process#execFile`",
+          "message": "forbidden call (application #1): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "run(process.execPath, [cli, 'check', '--root', fixtureRoot], { cwd: repository }, () => {})",
           "target": "module export `node:child_process#execFile`"
@@ -194,7 +194,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repeated.mjs",
           "import": "execute",
           "line": 4,
-          "message": "forbidden call (repeated-policy, application #1): unknown arguments for exact `execute`",
+          "message": "forbidden call (repeated-policy, application #1): unknown arguments for exact `execute`; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "export function repeat() { execute(captured); }",
           "target": "unknown arguments for exact `execute`"
@@ -203,7 +203,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repeated.mjs",
           "import": "execute",
           "line": 6,
-          "message": "forbidden call (repeated-policy, application #1): unknown arguments for exact `execute`",
+          "message": "forbidden call (repeated-policy, application #1): unknown arguments for exact `execute`; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "for (let i = 0; i < 2; i++) { execute(looped); }",
           "target": "unknown arguments for exact `execute`"
@@ -212,7 +212,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repeated.mjs",
           "import": "execute",
           "line": 7,
-          "message": "forbidden call (repeated-policy, application #1): exact `execute`",
+          "message": "forbidden call (repeated-policy, application #1): exact `execute`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function fresh() { const local = ['--root']; execute(local); }",
           "target": "exact `execute`"
@@ -221,7 +221,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repeated.mjs",
           "import": "execute",
           "line": 8,
-          "message": "forbidden call (repeated-policy, application #1): unknown arguments for exact `execute`",
+          "message": "forbidden call (repeated-policy, application #1): unknown arguments for exact `execute`; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "class RepeatedInstance { value = execute(captured); }",
           "target": "unknown arguments for exact `execute`"
@@ -243,7 +243,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repeated.mjs",
           "import": "execute",
           "line": 7,
-          "message": "forbidden call (repeated-policy, application #1): exact `execute`",
+          "message": "forbidden call (repeated-policy, application #1): exact `execute`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function fresh() { const local = ['--root']; execute(local); }",
           "target": "exact `execute`"
@@ -265,7 +265,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repro.mjs",
           "import": "processes.execFile",
           "line": 15,
-          "message": "forbidden call (application #1): module export `node:child_process#execFile`",
+          "message": "forbidden call (application #1): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "processes.execFile(process.execPath, [cli, 'check'], { cwd: repository }, () => {})",
           "target": "module export `node:child_process#execFile`"
@@ -274,7 +274,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repro.mjs",
           "import": "run",
           "line": 13,
-          "message": "forbidden call (application #1): module export `node:child_process#execFile`",
+          "message": "forbidden call (application #1): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "run(process.execPath, fixtureArgs, { cwd: fixtureRoot }, () => {})",
           "target": "module export `node:child_process#execFile`"
@@ -283,7 +283,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repro.mjs",
           "import": "run",
           "line": 14,
-          "message": "forbidden call (application #1): module export `node:child_process#execFile`",
+          "message": "forbidden call (application #1): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "run(process.execPath, liveArgs, liveOptions, () => {})",
           "target": "module export `node:child_process#execFile`"
@@ -292,7 +292,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "repro.mjs",
           "import": "run",
           "line": 16,
-          "message": "forbidden call (application #1): module export `node:child_process#execFile`",
+          "message": "forbidden call (application #1): module export `node:child_process#execFile`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "run(process.execPath, [cli, 'check', '--root', fixtureRoot], { cwd: repository }, () => {})",
           "target": "module export `node:child_process#execFile`"

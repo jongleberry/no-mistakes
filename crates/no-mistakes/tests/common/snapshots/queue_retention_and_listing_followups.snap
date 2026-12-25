@@ -64,7 +64,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "known-missing",
           "kind": "unbounded-job-retention",
           "line": 5,
-          "message": "unbounded job retention: removeOnFail unset",
+          "message": "unbounded job retention: removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "enqueue.ts",
           "queueName": "bare",
           "sourceLine": "bare.add(\"known-missing\", {});"
@@ -74,7 +74,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "welcome",
           "kind": "unbounded-job-retention",
           "line": 9,
-          "message": "unbounded job retention: removeOnFail kept without a bound",
+          "message": "unbounded job retention: removeOnFail kept without a bound; set a count or an age on this call",
           "queueFile": "queue:opaque",
           "queueName": "opaque",
           "sourceLine": "enqueue({}, { removeOnFail: false });"

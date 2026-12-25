@@ -113,6 +113,7 @@ pub(super) fn spawn<'scope>(
                 config,
                 candidates.candidates(MARKDOWN_REACHABILITY),
                 facts,
+                sources,
             )
         },
     );
@@ -128,6 +129,7 @@ pub(super) fn spawn<'scope>(
                 config,
                 candidates.candidates(MARKDOWN_STRUCTURE_BUDGET),
                 facts,
+                sources,
             )
         },
     );

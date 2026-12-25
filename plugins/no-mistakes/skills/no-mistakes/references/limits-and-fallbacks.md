@@ -28,6 +28,10 @@ A Markdown, C# or MSBuild file does not have to be UTF-8 to be in the graph:
 | The same, in UTF-16 with a byte order mark | Decoded                                                      |
 | Swift, `Cargo.toml`                        | Unread, because the Swift compiler and Cargo reject the file |
 
+A Markdown page that still cannot be read (locked, gone, or broken UTF-16) loses its
+links. `dependents` and `dependencies` name it in `diagnostics` as
+`unreadable-markdown`, and test plans select the tests that depend on it.
+
 A rule that reads C# source itself does not decode UTF-16. Save such a file as
 UTF-8 when a rule has to check it.
 

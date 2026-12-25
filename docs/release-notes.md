@@ -336,6 +336,14 @@ names the queue, as in `queues.ts#emails:cleanup`, and its JSON entry in
 [saved example](../test-cases/codebase-analysis/queue-worker-processors/shared-job-both-queues)
 shows the case.
 
+### An unread Markdown page can make a baseline row stale
+
+[`forbidden-dependencies`](rules/forbidden-dependencies.md) no longer calls an
+exception unused when the rule follows `md` links and reached a Markdown page that
+cannot be read. Where `baselineRatchet` holds a row for that advisory, the row is
+stale and `check` exits 1. Run `no-mistakes check --write-baseline` and commit the
+result, or repair the page.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it
@@ -1566,3 +1574,11 @@ findings are held back. See the
 - [Migration replay](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md#postgresql-schema-supplements) can leave
   a domain cast unresolved after an unqualified call that could invoke an
   overload. Use the `pg_catalog.` qualifier for intended built-ins.
+- `dependents`, `dependencies` and their Node reports now name a Markdown page
+  that is locked, gone or invalid UTF-16 in `diagnostics`, as
+  `unreadable-markdown`. Its links were missing without a word before. The exit
+  code does not change.
+- `tests plan`, `tests impact` and `impacted-checks` now select the tests that
+  depend on such a page and add an `unreadable-markdown` warning, because the
+  page could link to a changed file. With `--format paths` or `commands` the
+  warning is on stderr. Repair the page to narrow the plan again.

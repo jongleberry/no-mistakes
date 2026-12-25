@@ -42,6 +42,12 @@ An unreadable or malformed Go file appears in `diagnostics` with kind
 A process launch from a folder that cannot be read appears there with kind
 `unreadable-launch-folder` when it can change the answer.
 
+A Markdown page that cannot be read has unknown links. `dependencies()` and
+`dependents()` name it in `diagnostics` with kind `unreadable-markdown`, so a
+missing page link is not taken for a page without links. `testsPlan()`,
+`testsImpact()` and `impactedChecks()` select the tests that depend on such a
+page and say so in `warnings`.
+
 A shared project analysis can answer several questions about the same source
 snapshot. For example, an editor can show the consumers of a changed file
 alongside the tests affected by that change. Each result retains the scope

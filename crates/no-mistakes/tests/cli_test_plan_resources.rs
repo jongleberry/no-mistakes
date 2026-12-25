@@ -364,3 +364,99 @@ fn a_catalog_read_in_a_test_body_is_not_narrowed_by_key() {
     assert_eq!(selected(&unread), ["src/unread-harbor.test.ts"], "{unread:#}");
     assert_eq!(unread["warnings"], json!([]));
 }
+
+/// An unread page can link to any changed file, so the tests behind it run. The
+/// changed file stays unaccounted for, which keeps the configured fallback.
+#[test]
+fn a_page_with_unknown_links_selects_the_tests_that_read_it() {
+    let fixture = gitignore_fixture::materialize_saved(
+        "../../test-cases/codebase-analysis/markdown-unread/fixture",
+    );
+    let run = |args: &[&str]| run(fixture.path(), args);
+    let warnings = json!([{
+        "type": "unreadable-markdown",
+        "message": "cannot read this Markdown page, so its links are missing: \
+                    it starts as UTF-16 but is not valid UTF-16. \
+                    The tests that depend on the page are selected.",
+        "file": "docs/broken.md",
+    }]);
+    for args in [
+        &["tests", "plan", "vitest", "--changed-file", "docs/setup.md"][..],
+        &["tests", "plan", "--changed-file", "docs/setup.md"],
+        &["tests", "impact", "docs/setup.md"],
+    ] {
+        let plan = run(args);
+        assert_eq!(
+            selected(&plan),
+            ["src/broken.test.ts", "src/guide.test.ts"],
+            "{args:?}: {plan:#}"
+        );
+        assert_eq!(plan["warnings"], warnings, "{args:?}: {plan:#}");
+        let reason = &plan["selected_tests"][0]["reasons"][0];
+        assert_eq!(reason["changed_file"], "docs/broken.md", "{args:?}");
+        assert_eq!(
+            reason["path"],
+            json!(["docs/broken.md", "src/broken.test.ts"]),
+            "{args:?}"
+        );
+    }
+
+    let other = run(&["tests", "plan", "vitest", "--changed-file", "docs/index.md"]);
+    assert_eq!(selected(&other), ["src/broken.test.ts"], "{other:#}");
+    assert_eq!(
+        other["unaccounted_changed_files"],
+        json!(["docs/index.md"]),
+        "{other:#}"
+    );
+}
+
+#[test]
+fn cargo_plans_and_explanations_reach_a_test_through_an_unread_page() {
+    let fixture = gitignore_fixture::materialize_saved(
+        "../../test-cases/codebase-analysis/markdown-unread/cargo-fixture",
+    );
+    let plan = plan_change(fixture.path(), "cargo", "docs/setup.md");
+    assert_eq!(selected(&plan), ["tests/page.rs"], "{plan:#}");
+    assert_eq!(plan["warnings"][0]["type"], "unreadable-markdown");
+
+    let output = Command::new(bin())
+        .args(["tests", "why", "tests/page.rs", "--framework", "cargo"])
+        .args(["--changed", "docs/setup.md", "--format", "json", "--root"])
+        .arg(fixture.path())
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let why: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(why["docs/broken.md"][0]["node"], "docs/broken.md", "{why:#}");
+    assert_eq!(why["docs/broken.md"][1]["node"], "tests/page.rs", "{why:#}");
+}
+
+/// Paths and commands have no `warnings` field, so stderr says why more tests run.
+#[test]
+fn plain_output_names_the_unread_page_on_stderr() {
+    let fixture = gitignore_fixture::materialize_saved(
+        "../../test-cases/codebase-analysis/markdown-unread/fixture",
+    );
+    for args in [
+        &["tests", "plan", "vitest", "--changed-file", "docs/setup.md", "--format", "paths"][..],
+        &["tests", "plan", "vitest", "--changed-file", "docs/setup.md", "--format", "commands"],
+        &["impacted-checks", "docs/setup.md", "--format", "paths"],
+    ] {
+        let output = Command::new(bin())
+            .args(args)
+            .arg("--root")
+            .arg(fixture.path())
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{args:?}: {stderr}");
+        assert!(
+            stderr.contains("warning: docs/broken.md: cannot read this Markdown page"),
+            "{args:?}: {stderr}"
+        );
+        assert!(
+            String::from_utf8_lossy(&output.stdout).contains("src/broken.test.ts"),
+            "{args:?}: {output:?}"
+        );
+    }
+}

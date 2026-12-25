@@ -21,6 +21,7 @@ pub enum TsConfigDiagnosticKind {
     UnanalyzableGoSource,
     UnreadableLaunchFolder,
     DotnetMsbuildFallback,
+    UnreadableMarkdown,
 }
 
 impl TsConfigDiagnostic {

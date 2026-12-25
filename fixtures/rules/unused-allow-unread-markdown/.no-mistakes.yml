@@ -1,0 +1,21 @@
+rules:
+  # The page this file reads has unknown links, so its entry cannot be called stale.
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [src/reads-broken.ts]
+      relationships: [resource, md]
+      forbiddenFiles: [src/clean.ts]
+      exceptions:
+        - roots: [src/reads-broken.ts]
+          allowedFiles: [src/clean.ts]
+  # `notes.md` was read and links to nothing, so this entry is certainly stale.
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [src/reads-notes.ts]
+      relationships: [resource, md]
+      forbiddenFiles: [src/clean.ts]
+      exceptions:
+        - roots: [src/reads-notes.ts]
+          allowedFiles: [src/clean.ts]

@@ -1,6 +1,7 @@
 use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
-use super::body_options::{forward_known, walk_options_object};
+use super::body_holder::forward_known;
+use super::body_options::walk_options_object;
 use super::model::{ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -34,7 +35,7 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
         if let Some(first) = repeated_statement(walker, call, &tracked.origin) {
             walker.out.repeated.insert(span, first);
         }
-        walker.record_direct(&call.callee, tracked.origin.clone(), call.span);
+        walker.record_direct(&call.callee, tracked.clone(), call.span);
     }
     if is_builtin_boolean_test(walker, call) {
         if let Some(expr) = call.arguments[0].as_expression() {
@@ -87,7 +88,7 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
             }
         }
         let target = (index, !saw_spread && !call.optional);
-        if forward_known(walker, expr, &[], target, call, &callee) {
+        if forward_known(walker, expr, None, target, call, &callee) {
             continue;
         }
         if let Some(tracked) = resolve_tracked_expr(walker, expr) {
@@ -95,6 +96,7 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
                 let passthrough_options = !tracked.callable_only;
                 walker.helper.effects.push(InventoryEffect::ForwardCall {
                     origin: tracked.origin,
+                    gap: tracked.gap,
                     call_span: (call.span.start, call.span.end),
                     callee: callee.clone(),
                     target_slot: ExecutorSlot::Positional(index),
@@ -102,7 +104,7 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
                 });
                 continue;
             }
-            walker.mark_unresolved(tracked.origin, call.span);
+            walker.mark_unresolved(tracked, call.span);
             continue;
         }
         if let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(expr) {

@@ -8,6 +8,7 @@ fn tracked(origin: ExecutorOrigin) -> ScopeBinding {
     ScopeBinding::Tracked(TrackedBinding {
         origin,
         callable_only: false,
+        gap: None,
     })
 }
 
@@ -90,6 +91,7 @@ pub(super) fn resolve_tracked_expr(
         return Some(TrackedBinding {
             origin,
             callable_only,
+            gap: base.gap,
         });
     }
     match unwrap_ts_wrappers(expr) {
@@ -151,7 +153,7 @@ impl<'a> BodyWalker<'a, '_> {
         match pattern {
             BindingPattern::BindingIdentifier(id) => {
                 if let Expression::ObjectExpression(obj) = init {
-                    return self.bind_object(id.name.as_str(), obj, init);
+                    return self.bind_object(id, obj, init);
                 }
                 let Some(tracked) = resolve_tracked_expr(self, init) else {
                     return false;

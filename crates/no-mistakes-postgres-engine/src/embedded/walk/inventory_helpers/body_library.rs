@@ -58,7 +58,7 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
                     }
                     Query::Many(bindings) => {
                         for binding in bindings {
-                            walker.mark_unresolved(binding.origin, call.span);
+                            walker.mark_unresolved(binding, call.span);
                         }
                     }
                     Query::Missing => {}
@@ -75,7 +75,7 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
             if unread {
                 let built = built(walker, expr).cloned();
                 for (_, binding) in built.iter().flat_map(Built::executors) {
-                    walker.mark_unresolved(binding.origin.clone(), call.span);
+                    walker.mark_unresolved(binding.clone(), call.span);
                 }
             }
             walker.visit_quiet(expr);

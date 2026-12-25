@@ -9,8 +9,8 @@ use super::opened::property;
 use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    Declaration, Expression, ObjectExpression, ObjectPropertyKind, Program, Statement,
-    VariableDeclaration, VariableDeclarationKind,
+    BindingIdentifier, Declaration, Expression, ObjectExpression, ObjectPropertyKind, Program,
+    Statement, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::walk;
 use oxc_span::GetSpan;
@@ -85,30 +85,34 @@ impl<'a> BodyWalker<'a, '_> {
     /// options parameter that it copies.
     pub(super) fn bind_object(
         &mut self,
-        name: &str,
+        id: &BindingIdentifier<'a>,
         object: &ObjectExpression<'a>,
         init: &Expression<'a>,
     ) -> bool {
-        let binding = if let Some(fields) = self.object_fields(object) {
-            let built = Built::new(object, fields);
+        let declared = id.span.start;
+        let settled = self.ctx.object_changes.settled(declared);
+        let binding = if let Some(fields) = self.object_fields(object, settled) {
+            let built = Built::new(declared, object, fields);
             if built.executors().next().is_none() {
                 self.visit_other_fields(init);
             }
             ScopeBinding::Options(built)
-        } else if let Some(copy) = self.copy_parameter(object) {
+        } else if let Some(copy) = self.copy_parameter(object, settled) {
             ScopeBinding::Tracked(copy)
         } else {
             return false;
         };
-        self.bind_in_scope(name.to_owned(), binding);
+        self.bind_in_scope(id.name.to_string(), binding);
         true
     }
 
     /// `const quiet = { ...options, notify: false }` in a helper: what `quiet`
-    /// holds of the parameter. The other properties are walked like any other use.
+    /// holds of the parameter. The other properties are walked like any other use,
+    /// and replace nothing in a copy that is changed later.
     pub(super) fn copy_parameter(
         &mut self,
         object: &ObjectExpression<'a>,
+        settled: bool,
     ) -> Option<TrackedBinding> {
         if !self.ctx.opened.is_empty() {
             return None;
@@ -129,9 +133,11 @@ impl<'a> BodyWalker<'a, '_> {
             if copied.is_some() || !whole {
                 return None;
             }
-            copied = Some((index, self.without_replaced(source.origin, rest)));
+            let source = source.passed_by(&spread.argument);
+            let origin = self.without_replaced(source.origin, rest, settled);
+            copied = Some((index, origin, source.gap));
         }
-        let (at, origin) = copied?;
+        let (at, origin, gap) = copied?;
         for (index, item) in object.properties.iter().enumerate() {
             if index != at {
                 walk::walk_object_property_kind(self, item);
@@ -140,6 +146,7 @@ impl<'a> BodyWalker<'a, '_> {
         Some(TrackedBinding {
             origin,
             callable_only: false,
+            gap,
         })
     }
 
@@ -152,6 +159,7 @@ impl<'a> BodyWalker<'a, '_> {
         let Some(TrackedBinding {
             origin: origin @ ExecutorOrigin::ParamProp(..),
             callable_only: false,
+            ..
         }) = resolve_tracked_expr(self, member.object())
         else {
             return false;

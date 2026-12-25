@@ -37,6 +37,7 @@ mod library_sql;
 mod library_statements;
 mod model;
 mod model_slot;
+mod object_changes;
 mod opened;
 mod opened_calls;
 mod opened_derived;
@@ -75,9 +76,10 @@ pub struct InventoryHelpers {
     pub library_statements: library_statements::LibraryStatements,
     pub sql_names: SqlNames,
     pub module_objects: ModuleObjects,
+    pub object_changes: object_changes::ObjectChanges,
     /// Spans of the arguments that only hand over a value.
     pub value_uses: FxHashSet<(u32, u32)>,
-    /// Line of each followed call, by span.
+    /// Line of each followed call and of each other place of its gaps, by span.
     pub call_lines: FxHashMap<(u32, u32), u32>,
     pub queries: std::collections::BTreeMap<(u32, u32), EmbeddedSqlCall>,
     pub repeated: FxHashMap<(u32, u32), (u32, u32)>,
@@ -95,6 +97,8 @@ pub struct InventoryHelperInvocation {
     pub relative_owners: Vec<u32>,
     pub call: EmbeddedSqlCall,
     pub span: (u32, u32),
+    /// Where a gap is reported when that is not the call, see `TrackedBinding`.
+    pub gap: Option<(u32, u32)>,
     /// What the arguments can hold, apart from executors.
     pub sql: SqlSummary,
 }

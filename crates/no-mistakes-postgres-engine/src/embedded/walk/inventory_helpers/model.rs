@@ -82,6 +82,8 @@ pub enum InventoryEffect {
     ForwardCall {
         origin: ExecutorOrigin,
         call_span: (u32, u32),
+        /// Where a gap is reported when that is not the call.
+        gap: Option<(u32, u32)>,
         callee: Option<HelperCallee>,
         target_slot: ExecutorSlot,
         /// True when the value itself was forwarded and not its `.query`, so an

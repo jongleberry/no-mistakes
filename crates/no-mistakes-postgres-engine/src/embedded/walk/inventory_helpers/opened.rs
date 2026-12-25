@@ -50,6 +50,7 @@ impl ScopeVisitor<'_> {
             library: &self.inventory_helpers.library,
             opened: &opened,
             module_objects: &self.inventory_helpers.module_objects,
+            object_changes: &self.inventory_helpers.object_changes,
             derived: &derived,
             unused_results: &unused_results,
             sql_names: &self.inventory_helpers.sql_names,
@@ -75,14 +76,14 @@ impl ScopeVisitor<'_> {
         let mut recorded = listed.clone();
         recorded.extend(self.inventory_helper_invocations.iter().map(|i| i.span));
         for effect in effects {
-            if let Some((span, callee, slot)) = option_call(&effect) {
-                if !listed.contains(&span) && !self.records_slot(span, slot) {
+            if let Some((span, gap, callee, slot)) = option_call(&effect) {
+                if !listed.contains(&span) && !self.records_slot(span, slot, gap) {
                     recorded.insert(span);
-                    self.push_opened(span, callee.clone(), Some(slot.clone()));
+                    self.push_opened(span, gap, callee.clone(), Some(slot.clone()));
                 }
             } else if let Some(span) = gap_span(&effect) {
                 if recorded.insert(span) {
-                    self.push_opened(span, None, None);
+                    self.push_opened(span, None, None, None);
                 }
             }
         }
@@ -135,6 +136,7 @@ impl<'a> BodyWalker<'a, '_> {
             ScopeBinding::Tracked(TrackedBinding {
                 origin: ExecutorOrigin::Param(0),
                 callable_only: false,
+                gap: None,
             }),
         );
         true
@@ -166,7 +168,7 @@ impl<'a> BodyWalker<'a, '_> {
     pub(super) fn record_direct(
         &mut self,
         callee: &Expression<'a>,
-        origin: ExecutorOrigin,
+        held: TrackedBinding,
         span: Span,
     ) {
         let mut root = unwrap_ts_wrappers(callee);
@@ -174,10 +176,10 @@ impl<'a> BodyWalker<'a, '_> {
             root = unwrap_ts_wrappers(&member.object);
         }
         if self.known_fields(root).is_some() {
-            self.mark_unresolved(origin, span);
+            self.mark_unresolved(held, span);
         } else {
             self.helper.effects.push(InventoryEffect::DirectSql {
-                origin,
+                origin: held.origin,
                 call_span: (span.start, span.end),
             });
         }

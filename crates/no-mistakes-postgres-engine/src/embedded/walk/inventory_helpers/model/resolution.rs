@@ -18,6 +18,26 @@ pub enum EffectResolution<'a> {
 }
 
 impl InventoryEffect {
+    /// Where the effect is reported. SQL that is read belongs to the call that runs
+    /// it, and a gap to the copy that handed the executor on.
+    pub fn place(&self, resolution: &EffectResolution<'_>) -> (u32, u32) {
+        match self {
+            Self::ForwardCall {
+                call_span,
+                gap: Some(gap),
+                ..
+            } => match resolution {
+                EffectResolution::DirectSql { .. } => *call_span,
+                _ => *gap,
+            },
+            Self::ForwardCall { call_span, .. }
+            | Self::DirectSql { call_span, .. }
+            | Self::Unresolved { call_span, .. }
+            | Self::MemberRead { call_span, .. }
+            | Self::UnreadUse { call_span, .. } => *call_span,
+        }
+    }
+
     pub fn resolve_for_slot(&self, slot: &ExecutorSlot, recorded: bool) -> EffectResolution<'_> {
         let origin = match self {
             Self::DirectSql { origin, .. }

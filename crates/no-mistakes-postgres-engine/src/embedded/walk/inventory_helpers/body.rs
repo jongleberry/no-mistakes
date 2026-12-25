@@ -1,5 +1,5 @@
 use super::body_alias::bind_parameter;
-use super::{ExecutorOrigin, InventoryEffect, InventoryHelper, InventoryHelpers};
+use super::{ExecutorOrigin, InventoryHelper, InventoryHelpers};
 use crate::fx::FxHashMap;
 use oxc_ast::ast::{BindingPattern, Expression, FormalParameters, Statement};
 use oxc_ast_visit::Visit;
@@ -21,6 +21,7 @@ pub(super) struct ModuleContext<'a> {
     /// Declaration starts of the transactions to track, empty for helper summaries.
     pub opened: &'a crate::fx::FxHashSet<u32>,
     pub module_objects: &'a super::ModuleObjects,
+    pub object_changes: &'a super::object_changes::ObjectChanges,
     /// Names that do not prove that a parameter is another executor.
     pub derived: &'a crate::fx::FxHashSet<String>,
     pub unused_results: &'a crate::fx::FxHashSet<(u32, u32)>,
@@ -32,6 +33,9 @@ pub(super) struct ModuleContext<'a> {
 pub(super) struct TrackedBinding {
     pub origin: ExecutorOrigin,
     pub callable_only: bool,
+    /// The place in a copy, `{ ...options }`, that hands the executor on. A gap
+    /// is reported there, so that it has one place however the copy is used.
+    pub gap: Option<(u32, u32)>,
 }
 
 #[derive(Clone)]
@@ -188,12 +192,5 @@ impl BodyWalker<'_, '_> {
                 .iter()
                 .skip(self.own_scope_index + 1)
                 .any(|scope| scope.contains_key(name))
-    }
-
-    pub(super) fn mark_unresolved(&mut self, origin: ExecutorOrigin, span: oxc_span::Span) {
-        self.helper.effects.push(InventoryEffect::Unresolved {
-            origin,
-            call_span: (span.start, span.end),
-        });
     }
 }

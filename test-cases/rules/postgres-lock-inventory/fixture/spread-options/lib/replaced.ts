@@ -45,6 +45,19 @@ export async function lockReassigned(id: string, options: QueryOptions, other: a
   await lockItem(id, { ...options, query: other });
 }
 
+// The copy gets the caller's executor back after its declaration.
+export async function lockSetLater(id: string, options: any) {
+  const next: any = { ...options, query: undefined };
+  next.query = getExecutor(options);
+  await lockItem(id, next);
+}
+
+export async function lockMerged(id: string, options: any) {
+  const next: any = { ...options, query: undefined };
+  Object.assign(next, options);
+  await lockItem(id, next);
+}
+
 // The caller decides whether `other` is another executor.
 export async function lockWith(id: string, options: QueryOptions, other: any) {
   await lockItem(id, { ...options, query: other });

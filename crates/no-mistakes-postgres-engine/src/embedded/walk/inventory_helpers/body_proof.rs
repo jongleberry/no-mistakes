@@ -11,6 +11,7 @@ use super::body_spread::Later;
 use super::opened::property;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
+use oxc_span::GetSpan;
 
 /// What a property of an options object holds.
 #[derive(Clone)]
@@ -21,6 +22,15 @@ pub(super) enum Held {
     /// Known to be no transaction that the walk follows.
     Another,
     Unread,
+}
+
+impl TrackedBinding {
+    /// The same executor, handed on by `value`.
+    pub(super) fn passed_by(mut self, value: &Expression<'_>) -> Self {
+        let span = unwrap_ts_wrappers(value).span();
+        self.gap.get_or_insert((span.start, span.end));
+        self
+    }
 }
 
 impl Held {

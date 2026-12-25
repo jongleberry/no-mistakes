@@ -1,14 +1,22 @@
 //! Uses of a tracked executor that leave a helper with no SQL to read.
 //!
-//! Only `postgres-lock-reason` reads these, to keep the advisory at the caller.
+//! Only `postgres-lock-reason` reads an `UnreadUse`, to keep the advisory at the
+//! caller.
 
-use super::body::{BodyWalker, ScopeBinding};
+use super::body::{BodyWalker, ScopeBinding, TrackedBinding};
 use super::model::{ExecutorOrigin, InventoryEffect};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind};
 use oxc_span::{GetSpan, Span};
 
 impl<'a> BodyWalker<'a, '_> {
+    pub(super) fn mark_unresolved(&mut self, held: TrackedBinding, span: Span) {
+        self.helper.effects.push(InventoryEffect::Unresolved {
+            origin: held.origin,
+            call_span: held.gap.unwrap_or((span.start, span.end)),
+        });
+    }
+
     /// A method call without arguments, such as `tx.client()`: what it gives
     /// back can run any SQL.
     pub(super) fn record_method_use(&mut self, call: &CallExpression<'a>, origin: ExecutorOrigin) {

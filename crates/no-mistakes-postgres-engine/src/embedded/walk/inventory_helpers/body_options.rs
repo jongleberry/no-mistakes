@@ -1,6 +1,6 @@
 use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
-use super::body_proof::Held;
+use super::body_holder::forward_known;
 use super::body_spread::{static_name, Later};
 use super::model::{ExecutorSlot, HelperCallee, InventoryEffect};
 use super::opened::property;
@@ -9,7 +9,6 @@ use oxc_ast::ast::{
     CallExpression, Expression, MemberExpression, ObjectExpression, ObjectPropertyKind,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_span::GetSpan;
 
 pub(super) fn walk_options_object<'a>(
     walker: &mut BodyWalker<'a, '_>,
@@ -19,9 +18,10 @@ pub(super) fn walk_options_object<'a>(
     call: &CallExpression<'a>,
     callee: &Option<HelperCallee>,
 ) {
-    let forward = |origin, target_slot, passthrough_options| InventoryEffect::ForwardCall {
+    let forward = |origin, gap, target_slot, passthrough_options| InventoryEffect::ForwardCall {
         origin,
         call_span: (call.span.start, call.span.end),
+        gap,
         callee: callee.clone(),
         target_slot,
         passthrough_options,
@@ -36,17 +36,18 @@ pub(super) fn walk_options_object<'a>(
                 if property(&tracked.origin).is_some()
                     && walker.later(rest, "query") != Later::Keeps
                 {
-                    walker.mark_unresolved(tracked.origin, call.span);
+                    walker.mark_unresolved(tracked, call.span);
                     continue;
                 }
                 walker.helper.effects.push(forward(
-                    walker.without_replaced(tracked.origin, rest),
+                    walker.without_replaced(tracked.origin, rest, true),
+                    tracked.gap,
                     ExecutorSlot::Positional(arg_index),
                     true,
                 ));
                 continue;
             }
-            if forward_known(walker, &spread.argument, rest, target, call, callee) {
+            if forward_known(walker, &spread.argument, Some(rest), target, call, callee) {
                 continue;
             }
         }
@@ -57,6 +58,7 @@ pub(super) fn walk_options_object<'a>(
                     let slot = ExecutorSlot::OptionProperty(arg_index, key);
                     walker.helper.effects.push(forward(
                         tracked.origin,
+                        tracked.gap,
                         slot,
                         !tracked.callable_only,
                     ));
@@ -65,7 +67,7 @@ pub(super) fn walk_options_object<'a>(
                 if prop.key.is_computed() {
                     walker.visit_property_key(&prop.key);
                 }
-                walker.mark_unresolved(tracked.origin, call.span);
+                walker.mark_unresolved(tracked, call.span);
                 continue;
             }
             if let (Some(key), Some(held)) = (key, walker.query_holder(&prop.value)) {
@@ -73,54 +75,13 @@ pub(super) fn walk_options_object<'a>(
                 walker
                     .helper
                     .effects
-                    .push(forward(held.origin, slot, false));
+                    .push(forward(held.origin, held.gap, slot, false));
                 walker.visit_other_fields(&prop.value);
                 continue;
             }
         }
         walk::walk_object_property_kind(walker, prop);
     }
-}
-
-/// Forward each executor that `value`, an options object with known properties,
-/// passes to `call`, unless one of the properties in `rest` replaces it.
-pub(super) fn forward_known<'a>(
-    walker: &mut BodyWalker<'a, '_>,
-    value: &Expression<'a>,
-    rest: &[ObjectPropertyKind<'a>],
-    (arg_index, positioned): (usize, bool),
-    call: &CallExpression<'a>,
-    callee: &Option<HelperCallee>,
-) -> bool {
-    let Some(fields) = walker.known_fields(value).cloned() else {
-        return false;
-    };
-    for (key, held) in fields {
-        let (origin, slot) = match held {
-            Held::Executor(binding) => (
-                binding.origin,
-                ExecutorSlot::OptionProperty(arg_index, key.clone()),
-            ),
-            Held::Holder(binding) => (
-                binding.origin,
-                ExecutorSlot::OptionHolder(arg_index, key.clone()),
-            ),
-            Held::Another | Held::Unread => continue,
-        };
-        match walker.later(rest, &key) {
-            Later::Replaces => {}
-            Later::Unread => walker.mark_unresolved(origin, value.span()),
-            Later::Keeps if !positioned => walker.mark_unresolved(origin, call.span),
-            Later::Keeps => walker.helper.effects.push(InventoryEffect::ForwardCall {
-                origin,
-                call_span: (call.span.start, call.span.end),
-                callee: callee.clone(),
-                target_slot: slot,
-                passthrough_options: false,
-            }),
-        }
-    }
-    true
 }
 
 pub(super) fn bind_import(

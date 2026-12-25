@@ -1,4 +1,4 @@
-import { beginTransaction, query } from "@example/db";
+import { beginTransaction, query, strip } from "@example/db";
 import { archiveItem, lockItem } from "../lib/items";
 import { lockOutside } from "../lib/replaced";
 
@@ -55,6 +55,16 @@ export async function replacedInCopy(id: string, { other }: { other: any }) {
   const options = { query: tx };
   const copy = { ...options, query: other };
   await lockItem(id, copy);
+}
+
+// Reading `last`, or handing it over after the spread, changes nothing before it.
+export async function replacedThenUsed(id: string, other: any) {
+  await using tx = await beginTransaction();
+  const options = { query: tx };
+  const last: any = { query: other, notify: false };
+  if (last.notify) return;
+  await lockItem(id, { ...options, ...last });
+  strip(last);
 }
 
 export async function replacedByExecutor(id: string) {

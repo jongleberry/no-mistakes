@@ -48,7 +48,7 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
             | Expression::StaticMemberExpression(_)
             | Expression::ChainExpression(_) => {
                 if let Some(binding) = resolve_tracked_expr(self, expr) {
-                    self.mark_unresolved(binding.origin, expr.span());
+                    self.mark_unresolved(binding, expr.span());
                 } else if !self.record_member_read(expr) {
                     walk::walk_expression(self, expr);
                 }
@@ -101,7 +101,7 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
             self.lookup_binding(id.name.as_str()).cloned()
         {
             for (_, binding) in built.executors() {
-                self.mark_unresolved(binding.origin.clone(), id.span);
+                self.mark_unresolved(binding.clone(), id.span);
             }
         }
         if let Some(binding @ super::body::ScopeBinding::Statement(_)) = self
@@ -120,7 +120,7 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
 
     fn visit_tagged_template_expression(&mut self, tagged: &TaggedTemplateExpression<'a>) {
         if let Some(tracked) = resolve_tracked_expr(self, &tagged.tag) {
-            self.record_direct(&tagged.tag, tracked.origin, tagged.span);
+            self.record_direct(&tagged.tag, tracked, tagged.span);
         } else {
             self.visit_expression(&tagged.tag);
         }

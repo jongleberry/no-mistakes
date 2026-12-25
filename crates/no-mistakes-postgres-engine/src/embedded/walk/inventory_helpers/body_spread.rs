@@ -7,6 +7,7 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     Expression, LogicalOperator, ObjectExpression, ObjectPropertyKind, PropertyKey,
 };
+use oxc_span::GetSpan;
 
 /// Each property of an options object, with what it holds.
 pub(super) type Fields = Vec<(String, Held)>;
@@ -46,15 +47,35 @@ impl<'a> BodyWalker<'a, '_> {
         built(self, value).map(|built| &built.fields)
     }
 
+    /// What a spread of `value` sets. A property of an object that may have changed
+    /// before the spread no longer proves that another executor is in it.
+    fn spread_fields(&self, value: &Expression<'a>) -> Option<Fields> {
+        let built = built(self, value)?;
+        let at = unwrap_ts_wrappers(value).span().start;
+        let settled = self.ctx.object_changes.settled_at(built.declared, at);
+        let fields = built.fields.iter().cloned().map(|(key, held)| match held {
+            Held::Another if !settled => (key, Held::Unread),
+            Held::Executor(held) => (key, Held::Executor(held.passed_by(value))),
+            Held::Holder(held) => (key, Held::Holder(held.passed_by(value))),
+            held => (key, held),
+        });
+        Some(fields.collect())
+    }
+
     /// The properties of an object literal, `None` when one cannot be read or when
-    /// an unread value takes the place of an executor.
-    pub(super) fn object_fields(&self, object: &ObjectExpression<'a>) -> Option<Fields> {
+    /// an unread value takes the place of an executor. So does any other value in an
+    /// object that is not `settled`, as it may hold the executor again later.
+    pub(super) fn object_fields(
+        &self,
+        object: &ObjectExpression<'a>,
+        settled: bool,
+    ) -> Option<Fields> {
         let mut fields = Fields::new();
         for property in &object.properties {
             let added = match property {
                 ObjectPropertyKind::SpreadProperty(spread) => {
-                    if let Some(known) = self.known_fields(&spread.argument) {
-                        known.clone()
+                    if let Some(known) = self.spread_fields(&spread.argument) {
+                        known
                     } else {
                         let names = self.module_object(&spread.argument)?;
                         names
@@ -71,7 +92,12 @@ impl<'a> BodyWalker<'a, '_> {
             for (key, held) in &added {
                 let executor =
                     |(name, old): &(String, Held)| name == key && old.any_executor().is_some();
-                if matches!(held, Held::Holder(_) | Held::Unread) && fields.iter().any(executor) {
+                let unread = match held {
+                    Held::Holder(_) | Held::Unread => true,
+                    Held::Another => !settled,
+                    Held::Executor(_) => false,
+                };
+                if unread && fields.iter().any(executor) {
                     return None;
                 }
             }
@@ -125,7 +151,7 @@ impl<'a> BodyWalker<'a, '_> {
             Expression::LogicalExpression(logical) if logical.operator == LogicalOperator::And => {
                 Later::Keeps.either(self.spread_sets(&logical.right, key))
             }
-            value => match self.known_fields(value) {
+            value => match self.spread_fields(value) {
                 Some(fields) => fields
                     .iter()
                     .find(|(name, _)| name == key)

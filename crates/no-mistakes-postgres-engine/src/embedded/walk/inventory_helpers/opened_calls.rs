@@ -7,18 +7,37 @@ use crate::embedded::EmbeddedSqlCall;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 
 impl ScopeVisitor<'_> {
-    /// Whether the call at `span` already reports what it passes in `slot`.
-    pub(super) fn records_slot(&self, span: (u32, u32), slot: &ExecutorSlot) -> bool {
-        self.inventory_helper_invocations
-            .iter()
-            .filter(|invocation| invocation.span == span)
-            .any(|invocation| invocation.slot.as_ref().is_none_or(|own| own == slot))
+    /// Whether the call at `span` already reports what it passes in `slot`. The
+    /// recorder does not know the copy that a gap belongs to, so that is added.
+    pub(super) fn records_slot(
+        &mut self,
+        span: (u32, u32),
+        slot: &ExecutorSlot,
+        gap: Option<(u32, u32)>,
+    ) -> bool {
+        self.note_gap_line(gap);
+        let mut recorded = false;
+        for invocation in &mut self.inventory_helper_invocations {
+            if invocation.span == span && invocation.slot.as_ref().is_none_or(|own| own == slot) {
+                invocation.gap = invocation.gap.or(gap);
+                recorded = true;
+            }
+        }
+        recorded
+    }
+
+    fn note_gap_line(&mut self, gap: Option<(u32, u32)>) {
+        if let Some(span) = gap {
+            let line = byte_offset_to_line(self.source, span.0 as usize);
+            self.inventory_helpers.call_lines.insert(span, line);
+        }
     }
 
     // An invocation without a callee or a slot resolves to a gap at its span.
     pub(super) fn push_opened(
         &mut self,
         span: (u32, u32),
+        gap: Option<(u32, u32)>,
         callee: Option<HelperCallee>,
         slot: Option<ExecutorSlot>,
     ) {
@@ -46,8 +65,10 @@ impl ScopeVisitor<'_> {
                 ..Default::default()
             },
             span,
+            gap,
             sql: Default::default(),
         };
+        self.note_gap_line(gap);
         // The invocations of one call are resolved together, so they stay adjacent.
         let same_call = self
             .inventory_helper_invocations
@@ -60,18 +81,28 @@ impl ScopeVisitor<'_> {
 
 // The call recorder reads an options variable only by its configured property
 // names, in the function that declares it, and not through a spread.
+#[expect(
+    clippy::type_complexity,
+    reason = "the parts of one effect, taken apart at once"
+)]
 pub(super) fn option_call(
     effect: &InventoryEffect,
-) -> Option<((u32, u32), &Option<HelperCallee>, &ExecutorSlot)> {
+) -> Option<(
+    (u32, u32),
+    Option<(u32, u32)>,
+    &Option<HelperCallee>,
+    &ExecutorSlot,
+)> {
     match effect {
         InventoryEffect::ForwardCall {
             origin,
             call_span,
+            gap,
             callee,
             target_slot: slot @ (ExecutorSlot::OptionProperty(..) | ExecutorSlot::OptionHolder(..)),
             ..
         } if property(origin).is_none_or(|property| property == "query") => {
-            Some((*call_span, callee, slot))
+            Some((*call_span, *gap, callee, slot))
         }
         _ => None,
     }

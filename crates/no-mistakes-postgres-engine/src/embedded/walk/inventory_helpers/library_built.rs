@@ -16,10 +16,12 @@ pub(super) struct Built {
     /// Nothing but the transaction by name and literals: only then is the object
     /// followed into the library.
     pub plain: bool,
+    /// Where its name is declared.
+    pub declared: u32,
 }
 
 impl Built {
-    pub(super) fn new(object: &ObjectExpression<'_>, fields: Fields) -> Self {
+    pub(super) fn new(declared: u32, object: &ObjectExpression<'_>, fields: Fields) -> Self {
         let written = |property: &ObjectPropertyKind<'_>| match property {
             ObjectPropertyKind::ObjectProperty(p) => match unwrap_ts_wrappers(&p.value) {
                 Expression::Identifier(_) => static_name(&p.key).is_some_and(|key| {
@@ -35,7 +37,11 @@ impl Built {
             _ => false,
         };
         let plain = object.properties.iter().all(written);
-        let mut built = Self { fields, plain };
+        let mut built = Self {
+            fields,
+            plain,
+            declared,
+        };
         let holds = built.executors().next().is_some();
         built.plain &= holds;
         built

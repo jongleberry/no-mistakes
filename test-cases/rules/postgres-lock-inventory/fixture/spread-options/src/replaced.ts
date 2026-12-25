@@ -6,10 +6,12 @@ import {
   lockCallbackSettings,
   lockJoined,
   lockJoinedQuery,
+  lockMerged,
   lockReassigned,
   lockResolved,
   lockResolvedInline,
   lockSame,
+  lockSetLater,
   lockWith,
 } from "../lib/replaced";
 
@@ -51,6 +53,16 @@ export async function same(id: string) {
 export async function reassigned(id: string) {
   await using tx = await beginTransaction();
   await lockReassigned(id, { query: tx }, query);
+}
+
+export async function setLater(id: string) {
+  await using tx = await beginTransaction();
+  await lockSetLater(id, { query: tx });
+}
+
+export async function merged(id: string) {
+  await using tx = await beginTransaction();
+  await lockMerged(id, { query: tx });
 }
 
 export async function savepointArgument(id: string) {

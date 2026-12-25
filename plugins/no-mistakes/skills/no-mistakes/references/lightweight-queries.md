@@ -47,7 +47,8 @@ and the root package scope rather than dropping the load.
 Reverse query JSON includes `partial` and `incompleteFiles`; each file has a
 root-relative `file`, `reason`, and `message`. Reasons are `operational-error`,
 `parse-error`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, `computed-import`, and `incomplete-cjs-exports`. Check these before
+`computed-created-require`, `computed-import`, `unresolved-glob`, and
+`incomplete-cjs-exports`. Check these before
 treating an empty caller/importer
 list as proof that an export is unused. Failed source
 facts can hide imports, so warnings include candidate files with unknown
@@ -88,7 +89,9 @@ names). Exits non-zero when any are dead. Works before or after deleting the
 export. For TS/JS, static imports, re-exports, and `import()` or whole-module
 `require()` loads count: by the names read, or every export when the module is
 passed on whole. A load read with a computed or string key counts for every
-export. Inline types count: `import("./x").Name` for `Name`, and
+export. An `import.meta.glob` counts for every export of each file it matches,
+whatever the file reads from it; with `{ import: "name" }` only that export
+counts. Inline types count: `import("./x").Name` for `Name`, and
 `typeof import("./x")` for every export. A preload that reads nothing, a Vitest
 mock that names a module with `import()`, a `typeof import("./x")` that only
 types a mocked module (on its `mock` or `doMock` call, or inside the factory),
@@ -98,7 +101,9 @@ a template that starts with `./` or `../` may name files under that fixed start,
 and any other computed path may name any file. An `import.meta.glob` call that cannot be read
 (a non-literal argument or option, an extglob group, or a pattern that starts with `**`) does the
 same, with its own message. A literal pattern that ends in another extension, such as a `**` pattern over Markdown files
-for a `.ts` file, leaves the report certain. `importActual` and `requireActual` calls
+for a `.ts` file, leaves the report certain. A glob whose pattern, exclusion or `base`
+uses an alias that no tsconfig `paths` entry names is judged by its extension too, with the
+reason `unresolved-glob`. `importActual` and `requireActual` calls
 are not counted either; outside a factory, a `typeof import("./x")` type argument
 on one counts for every export.
 `exports-of` lists the same importers. `dependents file#symbol` and symbol test

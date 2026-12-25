@@ -82,6 +82,7 @@ require("./postgres-clause-policy-api.test.js");
 require("./postgres-key-column-types-api.test.js");
 require("./postgres-unique-index-bounds-api.test.js");
 require("./postgres-catalog-bounds-api.test.js");
+require("./api-tests/catalog-growth-consumer-native");
 require("./postgres-grouped-findings-api.test.js");
 require("./production-exports-test-only-api.test.js");
 require("./postgres-column-check-constraints-api.test.js");

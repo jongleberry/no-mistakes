@@ -307,7 +307,7 @@ test("Linux CLI and addon share one build profile and publish separate artifacts
   assert.match(build, /if: \$\{\{ steps.build-artifact-source.outputs.reuse != 'true' \}\}/);
   assert.match(
     build,
-    /cargo build --locked -p no-mistakes --bin no-mistakes -p no-mistakes-napi --lib --config \.github\/ci-analysis-cli\.toml\s+cp target\/debug\/libno_mistakes_napi\.so target\/debug\/no-mistakes\.node/,
+    /cargo build --locked -p no-mistakes --bin no-mistakes -p no-mistakes-napi --lib --config \.github\/ci-analysis-cli\.toml --message-format=json-render-diagnostics > "\$RUNNER_TEMP\/linux-cargo-messages\.jsonl"\s+cp target\/debug\/libno_mistakes_napi\.so target\/debug\/no-mistakes\.node/,
   );
   assert.equal([...body.matchAll(/cargo build/g)].length, 1);
   assert.doesNotMatch(body, /NO_MISTAKES_BUILD_NAPI/);

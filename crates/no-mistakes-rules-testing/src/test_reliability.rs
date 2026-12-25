@@ -30,6 +30,7 @@ pub struct Location {
     pub unresolved_reason: Option<&'static str>,
 }
 
+#[derive(Clone, Copy)]
 pub enum Shape {
     Retry(&'static str, Option<u64>),
     /// A count that another value of the configuration may replace. Only one

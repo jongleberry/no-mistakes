@@ -1140,7 +1140,8 @@ findings are held back. See the
   `defineConfig` argument, so a setting in a later one is reported and a later
   reset is quiet. Both also read a conditional between two configs, in Vitest
   and Playwright, and judge each branch: a retry or a serial setting in one
-  branch is reported even when the other branch clears it. Saved examples show
+  branch is reported even when the other branch clears it. Conditions with the
+  same text count as one condition. Saved examples show
   the [layers](../test-cases/rules/test-no-retries/fixture/layers) and the
   [choices](../test-cases/rules/test-no-retries/fixture/choices).
 - [`test-no-live-repository-scan`](rules/test-no-live-repository-scan.md) can

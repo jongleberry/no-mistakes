@@ -1,7 +1,6 @@
 use super::super::{literal_object, property, ConfigProperty};
+use super::choices::{Choice, Choices};
 use oxc_ast::ast::{Expression, ObjectExpression};
-use oxc_span::ContentEq;
-use oxc_syntax::operator::UnaryOperator;
 
 /// How many configurations the choices of one config may combine to. Six
 /// independent choices reach it. Past it, the layers are joined instead.
@@ -22,20 +21,13 @@ pub(super) struct Setting<'ast> {
     pub(super) certain: bool,
 }
 
-/// The branch of a condition that a configuration belongs to.
-#[derive(Clone, Copy)]
-struct Choice<'ast> {
-    test: &'ast Expression<'ast>,
-    taken: bool,
-}
-
 /// One configuration that a config can evaluate to: its objects in order. A
 /// later one wins. Objects that cannot be read, such as an imported base, are
 /// left out.
 #[derive(Clone, Default)]
 pub(super) struct Config<'ast> {
     pub(super) layers: Vec<Layer<'ast>>,
-    choices: Vec<Choice<'ast>>,
+    pub(super) choices: Choices<'ast>,
 }
 
 impl<'ast> Config<'ast> {
@@ -43,7 +35,8 @@ impl<'ast> Config<'ast> {
     pub(super) fn settings(&self, name: &str) -> Vec<Setting<'ast>> {
         let mut found: Vec<Setting<'ast>> = Vec::new();
         for layer in self.layers.iter().rev() {
-            if let Some(property) = property(layer.object, name) {
+            if let Some(mut property) = property(layer.object, name) {
+                property.value = property.value.map(|value| self.choices.branch(value));
                 let certain = layer.certain && found.is_empty();
                 found.push(Setting { property, certain });
                 if layer.certain {
@@ -57,7 +50,8 @@ impl<'ast> Config<'ast> {
     /// The literal objects that the layers have under `name`.
     pub(super) fn nested(&self, name: &str) -> Self {
         let nested = |layer: &Layer<'ast>| {
-            let object = literal_object(property(layer.object, name)?.value?)?;
+            let value = property(layer.object, name)?.value?;
+            let object = literal_object(self.choices.branch(value))?;
             Some(Layer { object, ..*layer })
         };
         Self {
@@ -66,27 +60,23 @@ impl<'ast> Config<'ast> {
         }
     }
 
+    /// None also when joined layers give more than one name: an exception for
+    /// one of them must not cover the settings of another.
     pub(super) fn project_name(&self) -> Option<String> {
-        let mut layers = self.layers.iter().rev();
-        let layer = layers.find(|layer| property(layer.object, "name").is_some())?;
-        super::project_name(layer.object).map(std::borrow::Cow::into_owned)
-    }
-
-    fn contradicts(&self, choice: Choice<'ast>) -> bool {
-        self.choices
-            .iter()
-            .any(|known| known.taken != choice.taken && known.test.content_eq(choice.test))
+        let settings = self.settings("name").into_iter();
+        let mut names = settings.map(|name| super::literal_name(name.property.value?));
+        let first = names.next()??;
+        names
+            .all(|name| name.as_ref() == Some(&first))
+            .then(|| first.into_owned())
     }
 
     /// This configuration with `later` on top, unless they belong to opposite
     /// branches of the same condition.
     fn under(&self, later: &Self) -> Option<Self> {
-        if later.choices.iter().any(|choice| self.contradicts(*choice)) {
-            return None;
-        }
-        Some(Self {
-            layers: [self.layers.as_slice(), &later.layers].concat(),
-            choices: [self.choices.as_slice(), &later.choices].concat(),
+        self.choices.allow(&later.choices).then(|| Self {
+            layers: stacked([self.layers.as_slice(), &later.layers].concat()),
+            choices: self.choices.and(&later.choices),
         })
     }
 }
@@ -107,33 +97,27 @@ impl<'ast> Configs<'ast> {
                 object,
                 certain: true,
             }],
-            choices: Vec::new(),
+            choices: Choices::default(),
         }])
     }
 
-    /// The configurations of several branches, of which one applies.
+    /// The configurations of several branches, of which one applies. Past the
+    /// bound, their layers are joined.
     pub(super) fn either(branches: impl IntoIterator<Item = Self>) -> Self {
         let configs: Vec<_> = branches.into_iter().flat_map(|branch| branch.0).collect();
         if configs.is_empty() {
             return Self::unread();
+        }
+        if configs.len() > MAX_CONFIGURATIONS {
+            return Self::joined_parts(vec![Self(configs)]);
         }
         Self(configs)
     }
 
     /// These configurations as the branch of `test` that is `taken`.
     pub(super) fn when(mut self, test: &'ast Expression<'ast>, taken: bool) -> Self {
-        let mut choice = Choice { test, taken };
-        while let Expression::UnaryExpression(unary) = choice.test.get_inner_expression() {
-            if unary.operator != UnaryOperator::LogicalNot {
-                break;
-            }
-            choice = Choice {
-                test: &unary.argument,
-                taken: !choice.taken,
-            };
-        }
-        choice.test = choice.test.get_inner_expression();
-        self.0.retain(|config| !config.contradicts(choice));
+        let choice = Choice::new(test, taken);
+        self.0.retain(|config| !config.choices.contradict(choice));
         for config in &mut self.0 {
             config.choices.push(choice);
         }
@@ -147,10 +131,7 @@ impl<'ast> Configs<'ast> {
         for part in &parts {
             let pairs = combined.0.len() * part.0.len();
             if pairs > MAX_CONFIGURATIONS && combined.0.len() > 1 && part.0.len() > 1 {
-                return Self(vec![Config {
-                    layers: parts.into_iter().flat_map(Self::joined).collect(),
-                    choices: Vec::new(),
-                }]);
+                return Self::joined_parts(parts);
             }
             combined = Self::either(combined.0.iter().map(|earlier| {
                 Self(
@@ -164,24 +145,54 @@ impl<'ast> Configs<'ast> {
         combined
     }
 
+    /// These configurations as part of `parent`: the ones it leaves possible.
+    pub(super) fn within(mut self, parent: &Config<'ast>) -> Self {
+        self.0
+            .retain(|config| parent.choices.allow(&config.choices));
+        for config in &mut self.0 {
+            config.choices = parent.choices.and(&config.choices);
+        }
+        self
+    }
+
+    /// One configuration with the layers of all parts.
+    fn joined_parts(parts: Vec<Self>) -> Self {
+        Self(vec![Config {
+            layers: stacked(parts.into_iter().flat_map(Self::joined).collect()),
+            choices: Choices::default(),
+        }])
+    }
+
     /// The layers of every branch. They are certain only without a choice.
     fn joined(mut self) -> Vec<Layer<'ast>> {
         if self.0.len() == 1 {
             return self.0.remove(0).layers;
         }
-        let mut layers: Vec<Layer<'ast>> = Vec::new();
-        for Layer { object, .. } in self.0.into_iter().flat_map(|config| config.layers) {
-            // The order says nothing between branches, so one of each is enough.
-            if !layers
-                .iter()
-                .any(|known| std::ptr::eq(known.object, object))
-            {
-                layers.push(Layer {
+        let layers = self.0.into_iter().flat_map(|config| config.layers);
+        stacked(
+            layers
+                .map(|Layer { object, .. }| Layer {
                     object,
                     certain: false,
-                });
-            }
-        }
-        layers
+                })
+                .collect(),
+        )
     }
+}
+
+/// Leaves out an object that the same object replaces later, so that a config
+/// which uses a constant many times keeps a short list. A certain layer stays
+/// under an uncertain copy, because it clears what is below it.
+fn stacked(layers: Vec<Layer<'_>>) -> Vec<Layer<'_>> {
+    let mut kept: Vec<Layer<'_>> = Vec::new();
+    for layer in layers.into_iter().rev() {
+        let replaced = kept.iter().any(|later| {
+            std::ptr::eq(later.object, layer.object) && (later.certain || !layer.certain)
+        });
+        if !replaced {
+            kept.push(layer);
+        }
+    }
+    kept.reverse();
+    kept
 }

@@ -10,11 +10,19 @@ use oxc_ast::ast::{
 };
 use oxc_syntax::operator::AssignmentOperator;
 
+mod choices;
 mod layers;
 mod read;
 mod returns;
 
 use layers::{Config, Configs, Setting};
+
+/// The configurations of constants that were read before. A constant that names
+/// another one twice would double the work at each step.
+#[derive(Default)]
+pub(super) struct ReadConstants<'ast>(
+    std::cell::RefCell<rustc_hash::FxHashMap<(usize, bool), Configs<'ast>>>,
+);
 
 /// What a config file exports.
 enum Export<'ast> {
@@ -174,7 +182,11 @@ impl<'ast> Collector<'_, 'ast> {
 pub(super) fn project_name<'a>(
     object: &'a ObjectExpression<'a>,
 ) -> Option<std::borrow::Cow<'a, str>> {
-    match unwrap_ts_wrappers(property(object, "name")?.value?) {
+    literal_name(property(object, "name")?.value?)
+}
+
+fn literal_name<'a>(value: &'a Expression<'a>) -> Option<std::borrow::Cow<'a, str>> {
+    match unwrap_ts_wrappers(value) {
         Expression::StringLiteral(name) => Some(js_literal(name)),
         _ => None,
     }

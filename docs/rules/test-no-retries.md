@@ -62,7 +62,9 @@ Reruns inside external scripts can escape detection.
 
 A config that chooses between settings, such as retries in CI and none locally,
 is judged once for each branch. Retries in one branch hide a flaky test there,
-so another branch without them does not excuse the config. The
+so another branch without them does not excuse the config. Conditions with the
+same text count as one condition, so a condition that changes between two reads
+is not covered. The
 [saved example](../../test-cases/rules/test-no-retries/fixture/choices) shows
 the forms.
 

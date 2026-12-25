@@ -90,7 +90,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "choices": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/choices.yml",
+          "import": "test-no-retries",
+          "line": 40,
+          "message": "stale test-no-retries allowlist entry `project: remote-grid` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- project: remote-grid",
+          "target": "project: remote-grid"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -137,6 +147,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "Playwright workers: 1"
         },
         {
+          "file": "playwright/joined-names.config.ts",
+          "line": 14,
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "env.GRID ? { name: \"local\", retries: 2 } : { name: \"remote-grid\", retries: 0 },",
+          "target": "Playwright retries"
+        },
+        {
           "file": "playwright/many-choices.config.ts",
           "line": 6,
           "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
@@ -158,6 +176,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "const flaky = { retries: 2 };",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/project-branches.config.ts",
+          "line": 7,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ projects: [env.CI ? { name: \"phone\", retries: 2 } : { name: \"desktop\", retries: 3 }] },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/project-branches.config.ts",
+          "line": 7,
+          "message": "Playwright retries configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ projects: [env.CI ? { name: \"phone\", retries: 2 } : { name: \"desktop\", retries: 3 }] },",
           "target": "Playwright retries"
         },
         {
@@ -193,6 +227,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "Playwright retries"
         },
         {
+          "file": "vitest/alias-chain.config.ts",
+          "line": 3,
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const step0 = { test: { retry: 3 } };",
+          "target": "Vitest test.retry"
+        },
+        {
           "file": "vitest/base-then-choice.config.ts",
           "line": 3,
           "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
@@ -206,6 +248,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "return mergeConfig({ mode }, { test: { retry: 3 } });",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/direct-or-merged.config.ts",
+          "line": 5,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const base = { test: { retry: 2 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/finally.config.ts",
+          "line": 5,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "return { test: { retry: 2 } };",
           "target": "Vitest test.retry"
         },
         {
@@ -230,6 +288,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "return { test: { retry: 3 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/setting-choice.config.ts",
+          "line": 3,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default env.CI ? { test: { retry: env.NIGHTLY ? 3 : 0 } } : { test: { retry: 0 } };",
           "target": "Vitest test.retry"
         },
         {

@@ -45,6 +45,8 @@ argument wins, and projects with the same name are one project. An argument that
 the rule cannot read, such as an imported base, is skipped, so its settings need
 a separate review. A conditional between two configs is judged once for each
 branch, because a suite that is serial only in CI still hides conflicts there.
+Conditions with the same text count as one condition, so a condition that changes
+between two reads is not covered.
 The rule also reads statically identifiable calls to Playwright's `test`. Local imports, re-exports, static `test.extend()` chains, repository-local
 wrapper functions that return their argument or its `.extend(...)` result, and
 repository-local factory functions that return Playwright's `test` or its

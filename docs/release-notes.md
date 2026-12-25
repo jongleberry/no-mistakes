@@ -552,16 +552,36 @@ tool upgrade together.
 
 ### `extends` packages give their path aliases
 
-`check` and `queues check` can exit 1 where they exited 0. A `tsconfig.json` that
-extends an installed npm package now gets the package's `paths` and `baseUrl`
-with `--tsconfig`, and in `server routes`, Playwright analysis, test discovery
-and `tsconfig-alias-folder-mapping`. So more imports resolve and more can be
-checked. Import resolution without `--tsconfig` already read such a package. New
-there are a linked package, a package's `exports` map and a dot in the name
+`check`, `queues check`, `resolve-check` and `playwright check` can exit 1 where
+they exited 0. A `tsconfig.json` that extends an installed npm package now gets
+the package's `paths` and `baseUrl`:
+
+- with `--tsconfig`;
+- without it in `resolve-check`, `exports-of` (the target of a re-export), the
+  `server` commands, Playwright analysis with its selector wrappers, test
+  discovery, `tsconfig-alias-folder-mapping`, and the Postgres rules when
+  `importSpecifier` is an alias.
+
+So more imports resolve and more can be checked. The import graph, as in
+`dependencies`, already read such a package without `--tsconfig`. New there are a
+linked package, a package's `exports` map and a dot in the name
 (`expo/tsconfig.base`).
 
+`resolve-check` now judges imports through the package's aliases. When the package
+has `"@app/*": ["${configDir}/src/*"]` and `src/gone.ts` does not exist, an import
+of `@app/gone` was `external` and is now `MISSING`. The command then exits 1, and
+`resolveCheck()` and the `resolveCheckDependencies` report return
+`allResolve: false`. Restore the file or correct the import. A catch-all alias
+(`"*"`) in the package makes installed packages such as `react` `MISSING` too, as
+it already did in the project's own config. Write `paths` without it in the
+project; they replace the package's.
+
 With `--tsconfig` and in the analyses named above, an alias can also stop
-resolving, as in TypeScript. The link then goes away without a message:
+resolving, as in TypeScript. Most reports then leave the link out without a
+message. `resolve-check` shows the import: as `MISSING`, with exit 1, when an alias
+still matches it, and otherwise as `external`. `playwright check` can exit 1,
+because a selector that a test uses only through a lost wrapper counts as
+uncovered. Two things cause this:
 
 - **A later package replaces your `paths`.** In an `extends` array, a package
   with `paths` replaces those of the entries before it. With

@@ -1,0 +1,7 @@
+{
+  "name": "acme",
+  "private": true,
+  "devDependencies": {
+    "@nx/js": "21.0.0"
+  }
+}

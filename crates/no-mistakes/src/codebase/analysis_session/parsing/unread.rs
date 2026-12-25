@@ -9,10 +9,10 @@ use std::any::{Any, TypeId};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-/// What second parses gave, by file, root and type of result. Many reports of
-/// one request ask for the same file.
+/// What second parses gave, by file, root, type of result and settings. Many
+/// reports of one request ask for the same file.
 pub(in crate::codebase::analysis_session) type JsxReads =
-    DashMap<(PathBuf, PathBuf, TypeId), Arc<OnceLock<Box<dyn Any + Send + Sync>>>>;
+    DashMap<(PathBuf, PathBuf, TypeId, String), Arc<OnceLock<Box<dyn Any + Send + Sync>>>>;
 
 impl AnalysisSession {
     /// What `collect` takes from `file`, or why the file is unread. A `.js`,
@@ -52,10 +52,24 @@ impl AnalysisSession {
         failure: &Unread,
         collect: impl for<'a> Fn(&Program<'a>, &str) -> T,
     ) -> Result<T, Unread> {
+        self.reread_program_with(root, file, failure, "", collect)
+    }
+
+    /// [`Self::reread_program`] for a `collect` that depends on the configuration.
+    /// `settings` holds all of it that `collect` uses: the reports of a request can
+    /// name different configurations, and only equal `settings` share an answer.
+    pub(crate) fn reread_program_with<T: Clone + Send + Sync + 'static>(
+        &self,
+        root: &Path,
+        file: &Path,
+        failure: &Unread,
+        settings: &str,
+        collect: impl for<'a> Fn(&Program<'a>, &str) -> T,
+    ) -> Result<T, Unread> {
         if !failure.is_syntax() || !may_hide_jsx(file) {
             return Err(failure.clone());
         }
-        self.keep_read(root, file, || {
+        self.keep_read_with(root, file, settings, || {
             self.read_source(file)
                 .map_err(|error| Unread::source(error.to_string()))
                 .and_then(|source| {
@@ -73,7 +87,22 @@ impl AnalysisSession {
         file: &Path,
         read: impl FnOnce() -> T,
     ) -> Option<T> {
-        let key = (normalize_path(file), root.to_path_buf(), TypeId::of::<T>());
+        self.keep_read_with(root, file, "", read)
+    }
+
+    fn keep_read_with<T: Clone + Send + Sync + 'static>(
+        &self,
+        root: &Path,
+        file: &Path,
+        settings: &str,
+        read: impl FnOnce() -> T,
+    ) -> Option<T> {
+        let key = (
+            normalize_path(file),
+            root.to_path_buf(),
+            TypeId::of::<T>(),
+            settings.to_string(),
+        );
         // The map is unlocked again before the file is parsed.
         let kept = Arc::clone(&self.jsx_reads.entry(key).or_default());
         let kept = kept.get_or_init(|| Box::new(read()));

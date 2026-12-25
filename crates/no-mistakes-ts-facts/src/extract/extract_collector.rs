@@ -1,18 +1,3 @@
-#[derive(Clone, Copy, Default)]
-struct DecoratorApplications {
-    member: bool,
-    any: bool,
-    static_started: bool,
-}
-struct AggregateAliasCandidate {
-    binding_scope: usize,
-    lexical_scope_depth: usize,
-    local: String,
-    target: String,
-    declared_at: u32,
-    owner: Option<String>,
-    owner_id: Option<CallableId>,
-}
 #[derive(Default)]
 struct ImportCollector {
     transparent_receiver_writes: std::sync::Arc<FxHashSet<u32>>,

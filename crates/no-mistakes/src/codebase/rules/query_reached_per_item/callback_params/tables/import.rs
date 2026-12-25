@@ -83,16 +83,20 @@ pub(super) fn required(origin: Origin<'_>, start: u32, end: u32) -> Option<Impor
 }
 
 /// What `value` names, through `const` names of the same file.
-pub(super) fn import_value<'a>(origin: Origin<'a>, value: &ValueExpression) -> Option<Import<'a>> {
+pub(super) fn import_value<'a>(
+    scope: &TableScope<'_>,
+    origin: Origin<'a>,
+    value: &ValueExpression,
+) -> Option<Import<'a>> {
     match value {
-        ValueExpression::Named { name, scope, .. } => {
-            import_of(origin, name, *scope).or_else(|| {
-                let value = declared_value(origin, name, (*scope)?)?;
-                import_value(origin.deeper()?, value)
+        ValueExpression::Named { name, scope: binding, .. } => {
+            import_of(origin, name, *binding).or_else(|| {
+                let value = declared_value(scope, origin, name, (*binding)?)?;
+                import_value(scope, origin.deeper()?, value)
             })
         }
         ValueExpression::Call(start, end) => required(origin, *start, *end),
-        ValueExpression::Member(base, key) => Some(import_value(origin, base)?.member(key)),
+        ValueExpression::Member(base, key) => Some(import_value(scope, origin, base)?.member(key)),
         _ => None,
     }
 }

@@ -16,6 +16,10 @@ export async function reaching(ids: string[], kind: string) {
   await helpers.options({ tasks: [load] }); // finding
   await helpers.hooks([{ trim }, { load }], kind); // finding
   await helpers.named({ first: { load } }, kind); // finding
+  await helpers.inline([{ load }], kind); // finding
+  await helpers.copiedPushClean([load]); // finding
+  await helpers.pluginHandlers([{ handlers: { load } }], kind); // finding
+  await helpers.restWithLimit(5, trim, load); // finding
   await helpers.member(ids, load, "run"); // finding
   await helpers.entries([load]);
   await helpers.pair({ load }, kind);
@@ -36,6 +40,10 @@ export async function clean(ids: string[], kind: string) {
   await helpers.others({ trim }, ids, kind);
   await helpers.hooks([{ trim }], kind);
   await helpers.named({ first: { trim } }, kind);
+  await helpers.inline([{ trim }], kind);
+  await helpers.copiedPushClean([trim]);
+  await helpers.pluginHandlers([{ handlers: { trim } }], kind);
+  await helpers.restWithLimit(5, trim);
   await helpers.member(ids, trim, "run");
   await helpers.byStore(ids, { user: { load: trim } }, kind);
   await helpers.saveAll(await rows());

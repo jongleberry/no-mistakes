@@ -56,7 +56,7 @@ pub(super) fn judge_named(
         }
         return;
     }
-    match bound_value(origin, name, binding).zip(origin.deeper()) {
+    match bound_value(scope, origin, name, binding).zip(origin.deeper()) {
         Some((value, origin)) => judge_value(scope, origin, value, mode, out),
         None => out.unread = true,
     }
@@ -70,7 +70,7 @@ pub(super) fn judge_import_member(
     key: &str,
     out: &mut Choices,
 ) -> bool {
-    let Some(object) = import_value(origin, table) else {
+    let Some(object) = import_value(scope, origin, table) else {
         return false;
     };
     let whole = object.export.is_none();

@@ -75,7 +75,7 @@ fn visit_each<'a>(
     let (base, picked) = match table {
         ValueExpression::OpaqueMember(base) => (base, None),
         ValueExpression::Member(base, name) => {
-            if import_value(origin, base).is_some_and(|module| module.export.is_none()) {
+            if import_value(scope, origin, base).is_some_and(|module| module.export.is_none()) {
                 return false;
             }
             (base, Some(name.as_str()))

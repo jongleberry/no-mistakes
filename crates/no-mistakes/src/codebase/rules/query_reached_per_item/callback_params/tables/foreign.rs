@@ -59,7 +59,7 @@ fn judge_package(
             if let Some(module) = required(origin, *start, *end) {
                 return judge_import(scope, origin, &module, rev_path, out);
             }
-            let Some(call) = call_at(origin, *start, *end) else {
+            let Some(call) = call_at(scope, origin, *start, *end) else {
                 return false;
             };
             let foreign = judge_package(scope, origin, &call.callee, &mut Vec::new(), out);
@@ -90,7 +90,7 @@ fn judge_named(
     }
     match (import_of(origin, name, binding), binding) {
         (Some(import), _) => judge_import(scope, origin, &import, rev_path, out),
-        (None, Some(binding)) => declared_value(origin, name, binding)
+        (None, Some(binding)) => declared_value(scope, origin, name, binding)
             .is_some_and(|value| judge_package(scope, origin, value, rev_path, out)),
         (None, None) => false,
     }
@@ -164,7 +164,7 @@ fn judge_received(
     out: &mut Choices,
 ) -> bool {
     if let ValueExpression::Call(start, end) = value {
-        if let Some(call) = call_at(origin, *start, *end) {
+        if let Some(call) = call_at(scope, origin, *start, *end) {
             judge_arguments(scope, origin, call, out);
         }
         return true;

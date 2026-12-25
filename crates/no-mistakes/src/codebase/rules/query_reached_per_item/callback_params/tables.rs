@@ -9,10 +9,14 @@ use super::{usable_ts, PerItemParamIndex};
 use crate::codebase::dependencies::extract::PerItemTableCall;
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::config::v2::schema::EffectKindConfig;
-use std::path::Path;
+use crate::fx::FxHashMap;
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 mod argument;
 mod bound;
+mod bound_index;
 mod callers;
 mod changed;
 mod emit;
@@ -24,6 +28,7 @@ mod module;
 mod named;
 mod parts;
 mod passed;
+mod passed_inline;
 mod read;
 
 pub(in super::super) use callers::Receivers;
@@ -100,9 +105,20 @@ pub(in super::super) struct TableScope<'a> {
     pub sinks: &'a Sinks<'a>,
     pub effect: &'a EffectKindConfig,
     pub excluded: &'a [NodeId],
+    pub file_indexes: RefCell<FxHashMap<PathBuf, Rc<bound_index::FileTableIndex>>>,
 }
 
 impl TableScope<'_> {
+    fn file_index(&self, origin: judge::Origin<'_>) -> Rc<bound_index::FileTableIndex> {
+        let mut indexes = self.file_indexes.borrow_mut();
+        if let Some(found) = indexes.get(origin.file) {
+            return Rc::clone(found);
+        }
+        let built = Rc::new(bound_index::FileTableIndex::build(origin.ts));
+        indexes.insert(origin.file.to_path_buf(), Rc::clone(&built));
+        built
+    }
+
     /// The calls to report where they stand, and by place in `calls` what the
     /// callers of a helper pass to it.
     pub(in super::super) fn candidates<'c>(

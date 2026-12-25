@@ -1,8 +1,9 @@
 //! A table that a function receives. Only the calls that pass it can say what it
 //! holds, so the rule judges those, as it does for a callback parameter.
-use super::bound::{call_at, declared_value, same_members};
-use super::judge::{judge_value, Origin};
+use super::bound::{declared_value, same_members};
+use super::judge::Origin;
 use super::member::MemberMode;
+use super::passed_inline;
 use super::{Choices, TableScope};
 use crate::codebase::dependencies::extract::{CallableId, ValueExpression, ValueProjection};
 use std::path::PathBuf;
@@ -35,14 +36,15 @@ impl Passed {
     }
 }
 
-fn pick(table: &ValueExpression, steps: &[Step]) -> ValueExpression {
+pub(super) fn pick(table: &ValueExpression, steps: &[Step]) -> ValueExpression {
     steps.iter().fold(table.clone(), |value, step| match step {
         Step::Key(key) => ValueExpression::Member(Arc::new(value), key.clone()),
         Step::Any => ValueExpression::OpaqueMember(Arc::new(value)),
     })
 }
 
-/// Note what `value` picks from a parameter. False when it is not from one.
+/// Note what `value` picks from a parameter. False when it is not from one or
+/// cannot be followed to any caller.
 pub(super) fn record(
     scope: &TableScope<'_>,
     origin: Origin<'_>,
@@ -52,45 +54,37 @@ pub(super) fn record(
 ) -> bool {
     // Outermost step first, so the first one to run is the last.
     let mut steps = Vec::new();
-    let Some((origin, name, binding)) = root(origin, value, &mut steps) else {
+    let Some((origin, name, binding)) = root(scope, origin, value, &mut steps, mode, out) else {
         return false;
     };
     steps.reverse();
-    let flow = &origin.ts.value_flow;
-    let mut parameters = flow.parameters.iter();
-    let place = match parameters.find(|param| param.scope == binding && param.name == name) {
+    let file_index = scope.file_index(origin);
+    let place = match file_index.parameter(origin.ts, binding, &name) {
         Some(param) => {
-            let own: Vec<_> = param.projection.iter().map(key_of).collect();
-            for (at, projection) in param.projection.iter().enumerate() {
-                let ValueProjection::Default(default, _) = projection else {
-                    continue;
-                };
-                // `{ tasks = own }` is known here. It cannot be read less than
-                // the argument that replaces it, so it is never unread.
-                let later = own[at..].iter().flatten().chain(&steps);
-                let default = pick(default, &later.cloned().collect::<Vec<_>>());
-                let unread = out.unread;
-                judge_value(scope, origin, &default, mode, out);
-                out.unread = unread;
-            }
-            steps.splice(0..0, own.into_iter().flatten());
+            passed_inline::judge_defaults(scope, origin, &param.projection, &steps, mode, out);
+            steps.splice(0..0, param.projection.iter().filter_map(key_of));
             Some((param.owner, param.index, false))
         }
-        None => {
-            let others = &origin.ts.table_calls.other_parameters;
-            let place = others.get(&(binding, name)).copied().flatten();
-            place.map(|(owner, index)| (owner, index, true))
-        }
+        None => origin
+            .ts
+            .table_calls
+            .other_parameters
+            .get(&binding)
+            .and_then(|map| map.get(&name))
+            .copied()
+            .flatten()
+            .map(|(owner, index)| (owner, index, true)),
     };
-    if let Some((owner, index, rest)) = place.filter(|_| steps.len() <= MAX_STEPS) {
-        out.passed.push(Passed {
-            file: origin.file.to_path_buf(),
-            owner,
-            index,
-            rest,
-            steps,
-        });
-    }
+    let Some((owner, index, rest)) = place.filter(|_| steps.len() <= MAX_STEPS) else {
+        return false;
+    };
+    out.passed.push(Passed {
+        file: origin.file.to_path_buf(),
+        owner,
+        index,
+        rest,
+        steps,
+    });
     true
 }
 
@@ -103,63 +97,92 @@ fn key_of(projection: &ValueProjection) -> Option<Step> {
     }
 }
 
-/// The parameter that `value` starts from, through `const` names, copies and
-/// `for..of` of the same function.
+/// The parameter that `value` starts from, through `const` names, copies,
+/// inline array iterators, and `for..of` of the same function.
 fn root<'a>(
+    scope: &TableScope<'_>,
     origin: Origin<'a>,
     value: &ValueExpression,
     steps: &mut Vec<Step>,
+    mode: MemberMode,
+    out: &mut Choices,
 ) -> Option<(Origin<'a>, String, usize)> {
     let origin = origin.deeper()?;
     match value {
         ValueExpression::Member(base, key) => {
             steps.push(Step::Key(key.clone()));
-            root(origin, base, steps)
+            root(scope, origin, base, steps, mode, out)
         }
         ValueExpression::OpaqueMember(base) => {
             steps.push(Step::Any);
-            root(origin, base, steps)
+            root(scope, origin, base, steps, mode, out)
         }
-        ValueExpression::Awaited(inner) => root(origin, inner, steps),
-        ValueExpression::Call(start, end) => root(origin, same_members(origin, *start, *end)?, steps),
+        ValueExpression::Awaited(inner) => root(scope, origin, inner, steps, mode, out),
+        ValueExpression::Call(start, end) => {
+            root(scope, origin, same_members(scope, origin, *start, *end)?, steps, mode, out)
+        }
         ValueExpression::Named {
             name,
             scope: Some(binding),
             ..
         } => {
-            let flow = &origin.ts.value_flow;
-            let known = (*binding, name.clone());
-            if origin.ts.table_calls.other_parameters.contains_key(&known)
-                || flow
-                    .parameters
-                    .iter()
-                    .any(|param| param.scope == *binding && param.name == *name)
-            {
-                return Some((origin, name.clone(), *binding));
-            }
-            if let Some(value) = declared_value(origin, name, *binding) {
-                return root(origin, value, steps);
-            }
-            let mut loops = flow.iteration_bindings.iter();
-            let list = loops.find(|bound| bound.scope == *binding && bound.name == *name)?;
-            steps.push(Step::Any);
-            root(origin, entries_of(origin, &list.value), steps)
+            let steps_len = steps.len();
+            let found = root_named(scope, origin, name, *binding, steps, mode, out)?;
+            // Only record writes once this binding is proven to trace back to a parameter.
+            passed_inline::note_local_writes(scope, origin, name, *binding, &steps[..steps_len], out);
+            Some(found)
         }
         _ => None,
     }
 }
 
-/// The table behind `Object.entries(table)` and `table.entries()`.
-fn entries_of<'v>(origin: Origin<'v>, list: &'v ValueExpression) -> &'v ValueExpression {
-    let ValueExpression::Call(start, end) = list else {
-        return list;
-    };
-    let Some(call) = call_at(origin, *start, *end) else {
-        return list;
-    };
-    match (&call.callee, call.arguments.first()) {
-        (ValueExpression::Member(_, method), Some(table)) if method == "entries" => table,
-        (ValueExpression::Member(table, method), None) if method == "entries" => table,
-        _ => list,
+fn root_named<'a>(
+    scope: &TableScope<'_>,
+    origin: Origin<'a>,
+    name: &str,
+    binding: usize,
+    steps: &mut Vec<Step>,
+    mode: MemberMode,
+    out: &mut Choices,
+) -> Option<(Origin<'a>, String, usize)> {
+    let file_index = scope.file_index(origin);
+    if let Some(param) = file_index.parameter(origin.ts, binding, name) {
+        if passed_inline::is_anonymous_callable(origin.ts, param.owner) {
+            let receiver =
+                passed_inline::inline_iterator_source(scope, origin, param.owner, param.index)?;
+            let ordered: Vec<_> = steps.iter().rev().cloned().collect();
+            passed_inline::judge_defaults(scope, origin, &param.projection, &ordered, mode, out);
+            steps.extend(param.projection.iter().rev().filter_map(key_of));
+            steps.push(Step::Any);
+            return root(scope, origin, receiver, steps, mode, out);
+        }
+        return Some((origin, name.to_string(), binding));
     }
+    if origin
+        .ts
+        .table_calls
+        .other_parameters
+        .get(&binding)
+        .is_some_and(|map| map.contains_key(name))
+    {
+        return Some((origin, name.to_string(), binding));
+    }
+    if let Some(value) = declared_value(scope, origin, name, binding) {
+        return root(scope, origin, value, steps, mode, out);
+    }
+    let list = file_index.iteration(origin.ts, binding, name)?;
+    match origin
+        .ts
+        .table_calls
+        .loop_paths
+        .get(&binding)
+        .and_then(|map| map.get(name))
+    {
+        Some(None) => return None,
+        Some(Some(keys)) => steps.extend(keys.iter().rev().map(|k| Step::Key(k.clone()))),
+        None => {}
+    }
+    steps.push(Step::Any);
+    let entries = passed_inline::entries_of(scope, origin, &list.value);
+    root(scope, origin, entries, steps, mode, out)
 }

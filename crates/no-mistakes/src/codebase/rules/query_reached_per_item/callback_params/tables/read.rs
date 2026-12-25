@@ -5,8 +5,9 @@ use super::changed::{has_member_mutation, is_changed};
 use super::import::{import_of, import_value, required};
 use super::judge::Origin;
 use super::module::imported;
+use super::passed_inline;
 use super::TableScope;
-use crate::codebase::dependencies::extract::ValueExpression;
+use crate::codebase::dependencies::extract::{ValueExpression, ValueProjection};
 
 /// The key of a member whose own key is computed.
 pub(super) const ANY_KEY: &str = "*";
@@ -57,7 +58,7 @@ pub(super) fn members<'a>(
             Some(module) => imported(scope, origin, &module),
             None => match mapped(scope, origin, *start, *end) {
                 Some(elements) => Some(unnamed(origin, elements)),
-                None => members(scope, origin, same_members(origin, *start, *end)?),
+                None => members(scope, origin, same_members(scope, origin, *start, *end)?),
             },
         },
         ValueExpression::Named {
@@ -81,7 +82,7 @@ fn nested<'a>(
     key: Option<&String>,
 ) -> Option<Vec<Member<'a>>> {
     let module = key.and_then(|key| {
-        let module = import_value(origin, base).filter(|module| module.export.is_none())?;
+        let module = import_value(scope, origin, base).filter(|module| module.export.is_none())?;
         Some((key, module.member(key)))
     });
     if let Some((key, import)) = module {
@@ -143,10 +144,38 @@ pub(super) fn local<'a>(
     if is_changed(scope, origin, name, binding) {
         return None;
     }
-    let added = grown_by(origin, name, binding)?;
-    let mut found = members(scope, origin, bound_value(origin, name, binding)?)?;
+    let added = grown_by(scope, origin, name, binding)?;
+    let Some(value) = bound_value(scope, origin, name, binding) else {
+        let (receiver, projection) =
+            passed_inline::inline_iterator_param(scope, origin, name, binding)?;
+        return projected_members(scope, origin, receiver, projection);
+    };
+    let mut found = members(scope, origin, value)?;
     found.extend(unnamed(origin, added));
     Some(found)
+}
+
+fn projected_members<'a>(
+    scope: &TableScope<'a>,
+    origin: Origin<'a>,
+    receiver: &'a ValueExpression,
+    projection: &'a [ValueProjection],
+) -> Option<Vec<Member<'a>>> {
+    let mut current = nested(scope, origin, receiver, None)?;
+    for step in projection {
+        let key = match step {
+            ValueProjection::Member(key) | ValueProjection::Element(key) => key.as_str(),
+            ValueProjection::Default(..) => return None,
+        };
+        let mut next = Vec::new();
+        for member in current {
+            if member.key == key || member.key == ANY_KEY {
+                next.extend(members(scope, member.origin, &member.value)?);
+            }
+        }
+        current = next;
+    }
+    Some(current)
 }
 
 fn unnamed<'a>(origin: Origin<'a>, values: Vec<&ValueExpression>) -> Vec<Member<'a>> {

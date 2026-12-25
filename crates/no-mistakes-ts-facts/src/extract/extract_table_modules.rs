@@ -1,4 +1,30 @@
 impl ImportCollector {
+    fn push_table_call(
+        &mut self,
+        (offset, label, construct, is_callback): (u32, String, String, bool),
+        callee: ValueExpression,
+        possible_data: bool,
+    ) {
+        let call = PerItemCall {
+            offset,
+            line: import_line_at(&self.line_starts, offset as usize),
+            callee: label,
+            caller_id: self.current_function_id(),
+            construct,
+            is_callback,
+            capped_cursor_page_read: self.capped_cursor_calls.contains(&offset),
+            keyset_page_read: false,
+            bounded_batch: false,
+        };
+        let function = self.current_function();
+        self.table_calls.facts.calls.push(PerItemTableCall {
+            call,
+            caller: function,
+            callee,
+            possible_data,
+        });
+    }
+
     /// `require("pg")`, wherever the call stands.
     fn record_table_require(&mut self, call: &CallExpression<'_>) {
         let global = is_require_callee(call.callee.get_inner_expression())
@@ -65,16 +91,29 @@ impl ImportCollector {
             return;
         };
         let rhs = self.table_callee(&assignment.right);
-        let key = (scope, id.name.to_string());
-        if let Some(existing) = self.table_calls.aliases.remove(&key) {
+        let name = id.name.as_str();
+        let existing = self
+            .table_calls
+            .aliases
+            .get_mut(&scope)
+            .and_then(|map| map.remove(name));
+        if let Some(existing) = existing {
             let other = rhs.unwrap_or_else(|| self.value_expression(&assignment.right));
             let combined = ValueExpression::Either(
                 std::sync::Arc::new(existing),
                 std::sync::Arc::new(other),
             );
-            self.table_calls.aliases.insert(key, combined);
+            self.table_calls
+                .aliases
+                .entry(scope)
+                .or_default()
+                .insert(name.to_string(), combined);
         } else if let Some(callee) = rhs {
-            self.table_calls.aliases.insert(key, callee);
+            self.table_calls
+                .aliases
+                .entry(scope)
+                .or_default()
+                .insert(name.to_string(), callee);
         }
     }
 

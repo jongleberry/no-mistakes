@@ -15,7 +15,11 @@ impl ImportCollector {
             return;
         };
         if let Some(scope) = self.callee_binding_scope(name) {
-            self.table_calls.arrays.insert((scope, name.to_string()));
+            self.table_calls
+                .arrays
+                .entry(scope)
+                .or_default()
+                .insert(name.to_string());
         }
     }
 
@@ -58,7 +62,9 @@ impl ImportCollector {
             }
             self.table_calls
                 .aliases
-                .insert((scope, name.to_string()), callee);
+                .entry(scope)
+                .or_default()
+                .insert(name.to_string(), callee);
         }
     }
 
@@ -144,7 +150,20 @@ fn mark_field(
     true
 }
 
-/// The callee as the code writes it, for reports and `allow` entries.
+fn object_getters<'a>(object: &'a ObjectExpression<'a>) -> impl Iterator<Item = CallableId> + 'a {
+    object
+        .properties
+        .iter()
+        .filter_map(|property| match property {
+            ObjectPropertyKind::MethodProperty(method) if method.kind == ObjectMethodKind::Get => {
+                Some(CallableId(method.value.span.start))
+            }
+            _ => None,
+        })
+}
+
+/// The callee as the code writes it (unsupported sub-expressions print as
+/// `<expression>`), for reports and `allow` entries.
 fn table_label(expr: &Expression<'_>) -> String {
     match crate::syntax_helpers::unwrap_ts_wrappers(expr) {
         Expression::Identifier(id) => id.name.to_string(),

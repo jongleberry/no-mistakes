@@ -9,17 +9,71 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "nestedOptions",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 23,
+              "sourceLine": "await nestedOptions({ queue: { tasks: makeTasks(ids) } }); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "nestedOptions",
+          "line": 23,
+          "message": "per-item callback argument to `nestedOptions` has an unresolved target via nestedOptions → given.queue.tasks[at] (src/helpers.ts:164)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await nestedOptions({ queue: { tasks: makeTasks(ids) } }); // advisory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "options",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 22,
+              "sourceLine": "await options({ tasks: makeTasks(ids), limit: 5 }); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "options",
+          "line": 22,
+          "message": "per-item callback argument to `options` has an unresolved target via options → given.tasks[at] (src/helpers.ts:44)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await options({ tasks: makeTasks(ids), limit: 5 }); // advisory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "options",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 24,
+              "sourceLine": "await options({ ...extraOptions, tasks: makeTasks(ids) }); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "options",
+          "line": 24,
+          "message": "per-item callback argument to `options` has an unresolved target via options → given.tasks[at] (src/helpers.ts:44)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await options({ ...extraOptions, tasks: makeTasks(ids) }); // advisory"
+        },
+        {
+          "causes": [
+            {
               "callee": "repeated",
               "detail": "a possible callback target could not be resolved",
               "file": "src/unknown.ts",
               "kind": "unresolved-dispatch",
-              "line": 16,
+              "line": 19,
               "sourceLine": "await repeated(makeTask(\"a\"), 5); // advisory"
             }
           ],
           "file": "src/unknown.ts",
           "import": "repeated",
-          "line": 16,
+          "line": 19,
           "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18)",
           "rule": "query-reached-per-item",
           "sourceLine": "await repeated(makeTask(\"a\"), 5); // advisory"
@@ -31,16 +85,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "a possible callback target could not be resolved",
               "file": "src/unknown.ts",
               "kind": "unresolved-dispatch",
-              "line": 22,
+              "line": 32,
               "sourceLine": "await repeated(...pair); // advisory"
             }
           ],
           "file": "src/unknown.ts",
           "import": "repeated",
-          "line": 22,
+          "line": 32,
           "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18)",
           "rule": "query-reached-per-item",
           "sourceLine": "await repeated(...pair); // advisory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "restWithLimit",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 34,
+              "sourceLine": "await restWithLimit(...withLimit); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "restWithLimit",
+          "line": 34,
+          "message": "per-item callback argument to `restWithLimit` has an unresolved target via restWithLimit → tasks[at] (src/helpers.ts:171)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await restWithLimit(...withLimit); // advisory"
         },
         {
           "causes": [
@@ -49,13 +121,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "a possible callback target could not be resolved",
               "file": "src/unknown.ts",
               "kind": "unresolved-dispatch",
-              "line": 17,
+              "line": 20,
               "sourceLine": "await withConcurrency(makeTasks(ids), 5); // advisory"
             }
           ],
           "file": "src/unknown.ts",
           "import": "withConcurrency",
-          "line": 17,
+          "line": 20,
           "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
           "rule": "query-reached-per-item",
           "sourceLine": "await withConcurrency(makeTasks(ids), 5); // advisory"
@@ -67,13 +139,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "a possible callback target could not be resolved",
               "file": "src/unknown.ts",
               "kind": "unresolved-dispatch",
-              "line": 18,
+              "line": 21,
               "sourceLine": "await withConcurrency(ids.map((id) => makeTask(id)), 5); // advisory"
             }
           ],
           "file": "src/unknown.ts",
           "import": "withConcurrency",
-          "line": 18,
+          "line": 21,
           "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
           "rule": "query-reached-per-item",
           "sourceLine": "await withConcurrency(ids.map((id) => makeTask(id)), 5); // advisory"
@@ -85,13 +157,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "a possible callback target could not be resolved",
               "file": "src/unknown.ts",
               "kind": "unresolved-dispatch",
-              "line": 23,
+              "line": 33,
               "sourceLine": "await withConcurrency(...pool); // advisory"
             }
           ],
           "file": "src/unknown.ts",
           "import": "withConcurrency",
-          "line": 23,
+          "line": 33,
           "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
           "rule": "query-reached-per-item",
           "sourceLine": "await withConcurrency(...pool); // advisory"
@@ -114,7 +186,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/helper-callers.ts",
           "import": "helpers.byStore",
-          "line": 22,
+          "line": 26,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.byStore` reaches `store` via reaching → helpers.byStore → stores[kind].load (src/helpers.ts:78) → load → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await helpers.byStore(ids, { user: { load } }, kind); // finding",
@@ -128,6 +200,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await helpers.copied([load]); // finding",
           "target": "store: reaching → helpers.copied → queue[at] (src/helpers.ts:26) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.copiedPushClean",
+          "line": 20,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.copiedPushClean` reaches `store` via reaching → helpers.copiedPushClean → queue[at] (src/helpers.ts:131) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.copiedPushClean([load]); // finding",
+          "target": "store: reaching → helpers.copiedPushClean → queue[at] (src/helpers.ts:131) → load → read"
         },
         {
           "file": "src/helper-callers.ts",
@@ -149,8 +230,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/helper-callers.ts",
-          "import": "helpers.member",
+          "import": "helpers.inline",
           "line": 19,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.inline` reaches `store` via reaching → helpers.inline → plugin[hook] (src/helpers.ts:61) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.inline([{ load }], kind); // finding",
+          "target": "store: reaching → helpers.inline → plugin[hook] (src/helpers.ts:61) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.member",
+          "line": 23,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.member` reaches `store` via reaching → helpers.member → table[kind] (src/helpers.ts:74) → load → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await helpers.member(ids, load, \"run\"); // finding",
@@ -194,6 +284,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/helper-callers.ts",
+          "import": "helpers.pluginHandlers",
+          "line": 21,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.pluginHandlers` reaches `store` via reaching → helpers.pluginHandlers → handlers[hook] (src/helpers.ts:151) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.pluginHandlers([{ handlers: { load } }], kind); // finding",
+          "target": "store: reaching → helpers.pluginHandlers → handlers[hook] (src/helpers.ts:151) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
           "import": "helpers.rest",
           "line": 10,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.rest` reaches `store` via reaching → helpers.rest → tasks[at] (src/helpers.ts:21) → load → read",
@@ -209,6 +308,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await helpers.rest(...[trim, load]); // finding",
           "target": "store: reaching → helpers.rest → tasks[at] (src/helpers.ts:21) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.restWithLimit",
+          "line": 22,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.restWithLimit` reaches `store` via reaching → helpers.restWithLimit → tasks[at] (src/helpers.ts:171) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.restWithLimit(5, trim, load); // finding",
+          "target": "store: reaching → helpers.restWithLimit → tasks[at] (src/helpers.ts:171) → load → read"
         },
         {
           "file": "src/helper-callers.ts",
@@ -320,17 +428,71 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "nestedOptions",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 23,
+              "sourceLine": "await nestedOptions({ queue: { tasks: makeTasks(ids) } }); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "nestedOptions",
+          "line": 23,
+          "message": "per-item callback argument to `nestedOptions` has an unresolved target via nestedOptions → given.queue.tasks[at] (src/helpers.ts:164)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await nestedOptions({ queue: { tasks: makeTasks(ids) } }); // advisory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "options",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 22,
+              "sourceLine": "await options({ tasks: makeTasks(ids), limit: 5 }); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "options",
+          "line": 22,
+          "message": "per-item callback argument to `options` has an unresolved target via options → given.tasks[at] (src/helpers.ts:44)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await options({ tasks: makeTasks(ids), limit: 5 }); // advisory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "options",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 24,
+              "sourceLine": "await options({ ...extraOptions, tasks: makeTasks(ids) }); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "options",
+          "line": 24,
+          "message": "per-item callback argument to `options` has an unresolved target via options → given.tasks[at] (src/helpers.ts:44)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await options({ ...extraOptions, tasks: makeTasks(ids) }); // advisory"
+        },
+        {
+          "causes": [
+            {
               "callee": "repeated",
               "detail": "a possible callback target could not be resolved",
               "file": "src/unknown.ts",
               "kind": "unresolved-dispatch",
-              "line": 16,
+              "line": 19,
               "sourceLine": "await repeated(makeTask(\"a\"), 5); // advisory"
             }
           ],
           "file": "src/unknown.ts",
           "import": "repeated",
-          "line": 16,
+          "line": 19,
           "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18)",
           "rule": "query-reached-per-item",
           "sourceLine": "await repeated(makeTask(\"a\"), 5); // advisory"
@@ -342,16 +504,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "a possible callback target could not be resolved",
               "file": "src/unknown.ts",
               "kind": "unresolved-dispatch",
-              "line": 22,
+              "line": 32,
               "sourceLine": "await repeated(...pair); // advisory"
             }
           ],
           "file": "src/unknown.ts",
           "import": "repeated",
-          "line": 22,
+          "line": 32,
           "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18)",
           "rule": "query-reached-per-item",
           "sourceLine": "await repeated(...pair); // advisory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "restWithLimit",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/unknown.ts",
+              "kind": "unresolved-dispatch",
+              "line": 34,
+              "sourceLine": "await restWithLimit(...withLimit); // advisory"
+            }
+          ],
+          "file": "src/unknown.ts",
+          "import": "restWithLimit",
+          "line": 34,
+          "message": "per-item callback argument to `restWithLimit` has an unresolved target via restWithLimit → tasks[at] (src/helpers.ts:171)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await restWithLimit(...withLimit); // advisory"
         },
         {
           "causes": [
@@ -360,13 +540,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "a possible callback target could not be resolved",
               "file": "src/unknown.ts",
               "kind": "unresolved-dispatch",
-              "line": 17,
+              "line": 20,
               "sourceLine": "await withConcurrency(makeTasks(ids), 5); // advisory"
             }
           ],
           "file": "src/unknown.ts",
           "import": "withConcurrency",
-          "line": 17,
+          "line": 20,
           "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
           "rule": "query-reached-per-item",
           "sourceLine": "await withConcurrency(makeTasks(ids), 5); // advisory"
@@ -378,13 +558,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "a possible callback target could not be resolved",
               "file": "src/unknown.ts",
               "kind": "unresolved-dispatch",
-              "line": 18,
+              "line": 21,
               "sourceLine": "await withConcurrency(ids.map((id) => makeTask(id)), 5); // advisory"
             }
           ],
           "file": "src/unknown.ts",
           "import": "withConcurrency",
-          "line": 18,
+          "line": 21,
           "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
           "rule": "query-reached-per-item",
           "sourceLine": "await withConcurrency(ids.map((id) => makeTask(id)), 5); // advisory"
@@ -396,13 +576,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "a possible callback target could not be resolved",
               "file": "src/unknown.ts",
               "kind": "unresolved-dispatch",
-              "line": 23,
+              "line": 33,
               "sourceLine": "await withConcurrency(...pool); // advisory"
             }
           ],
           "file": "src/unknown.ts",
           "import": "withConcurrency",
-          "line": 23,
+          "line": 33,
           "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
           "rule": "query-reached-per-item",
           "sourceLine": "await withConcurrency(...pool); // advisory"
@@ -425,7 +605,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/helper-callers.ts",
           "import": "helpers.byStore",
-          "line": 22,
+          "line": 26,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.byStore` reaches `store` via reaching → helpers.byStore → stores[kind].load (src/helpers.ts:78) → load → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await helpers.byStore(ids, { user: { load } }, kind); // finding",
@@ -439,6 +619,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await helpers.copied([load]); // finding",
           "target": "store: reaching → helpers.copied → queue[at] (src/helpers.ts:26) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.copiedPushClean",
+          "line": 20,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.copiedPushClean` reaches `store` via reaching → helpers.copiedPushClean → queue[at] (src/helpers.ts:131) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.copiedPushClean([load]); // finding",
+          "target": "store: reaching → helpers.copiedPushClean → queue[at] (src/helpers.ts:131) → load → read"
         },
         {
           "file": "src/helper-callers.ts",
@@ -460,8 +649,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/helper-callers.ts",
-          "import": "helpers.member",
+          "import": "helpers.inline",
           "line": 19,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.inline` reaches `store` via reaching → helpers.inline → plugin[hook] (src/helpers.ts:61) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.inline([{ load }], kind); // finding",
+          "target": "store: reaching → helpers.inline → plugin[hook] (src/helpers.ts:61) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
+          "import": "helpers.member",
+          "line": 23,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.member` reaches `store` via reaching → helpers.member → table[kind] (src/helpers.ts:74) → load → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await helpers.member(ids, load, \"run\"); // finding",
@@ -505,6 +703,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/helper-callers.ts",
+          "import": "helpers.pluginHandlers",
+          "line": 21,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.pluginHandlers` reaches `store` via reaching → helpers.pluginHandlers → handlers[hook] (src/helpers.ts:151) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.pluginHandlers([{ handlers: { load } }], kind); // finding",
+          "target": "store: reaching → helpers.pluginHandlers → handlers[hook] (src/helpers.ts:151) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
           "import": "helpers.rest",
           "line": 10,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.rest` reaches `store` via reaching → helpers.rest → tasks[at] (src/helpers.ts:21) → load → read",
@@ -523,6 +730,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/helper-callers.ts",
+          "import": "helpers.restWithLimit",
+          "line": 22,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.restWithLimit` reaches `store` via reaching → helpers.restWithLimit → tasks[at] (src/helpers.ts:171) → load → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await helpers.restWithLimit(5, trim, load); // finding",
+          "target": "store: reaching → helpers.restWithLimit → tasks[at] (src/helpers.ts:171) → load → read"
+        },
+        {
+          "file": "src/helper-callers.ts",
           "import": "helpers.values",
           "line": 13,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `helpers.values` reaches `store` via reaching → helpers.values → all[at] (src/helpers.ts:31) → load → read",
@@ -538,6 +754,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await helpers.withDefault(ids, kind); // finding",
           "target": "store: reaching → helpers.withDefault → table[kind] (src/helpers.ts:17) → load → read"
+        },
+        {
+          "file": "src/helpers.ts",
+          "import": "plugin[hook]",
+          "line": 100,
+          "message": "per-item call is unanalyzable: map callback `plugin[hook]` picks its function at run time, and one of its choices reaches `store` via load → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return plugin[hook]?.(\"a\"); // unanalyzable"
+        },
+        {
+          "file": "src/helpers.ts",
+          "import": "plugin[hook]",
+          "line": 113,
+          "message": "per-item call is unanalyzable: reduce callback `plugin[hook]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return plugin[hook]?.(String(acc)); // unanalyzable"
+        },
+        {
+          "file": "src/helpers.ts",
+          "import": "queue[at]",
+          "line": 123,
+          "message": "per-item call is unanalyzable: for `queue[at]` picks its function at run time, and one of its choices reaches `store` via load → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await queue[at](\"a\"); // unanalyzable"
+        },
+        {
+          "file": "src/helpers.ts",
+          "import": "rest[hook]",
+          "line": 157,
+          "message": "per-item call is unanalyzable: for-of `rest[hook]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await rest[hook]?.(\"a\"); // unanalyzable"
+        },
+        {
+          "file": "src/helpers.ts",
+          "import": "table[id]",
+          "line": 69,
+          "message": "per-item call is unanalyzable: for-of `table[id]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of [kind, kind.trim()]) await table[id](id); // unanalyzable"
+        },
+        {
+          "file": "src/helpers.ts",
+          "import": "table[kind]",
+          "line": 138,
+          "message": "per-item call is unanalyzable: for-of `table[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await table[kind](id); // unanalyzable"
+        },
+        {
+          "file": "src/helpers.ts",
+          "import": "table[kind]",
+          "line": 145,
+          "message": "per-item call is unanalyzable: for-of `table[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await table[kind](id); // unanalyzable"
+        },
+        {
+          "file": "src/helpers.ts",
+          "import": "table[kind]",
+          "line": 48,
+          "message": "per-item call is unanalyzable: for-of `table[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await table[kind](id); // unanalyzable"
+        },
+        {
+          "file": "src/helpers.ts",
+          "import": "table[kind]",
+          "line": 92,
+          "message": "per-item call is unanalyzable: for-of `table[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await table[kind](id); // unanalyzable"
         },
         {
           "file": "src/pages.ts",

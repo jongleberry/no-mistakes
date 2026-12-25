@@ -91,7 +91,7 @@ fn judge_parts(
             }
             spreads.iter().collect()
         }
-        ValueExpression::Call(start, end) => match same_members(origin, *start, *end) {
+        ValueExpression::Call(start, end) => match same_members(scope, origin, *start, *end) {
             Some(table) => vec![table],
             None => return false,
         },
@@ -100,12 +100,12 @@ fn judge_parts(
             scope: Some(binding),
             ..
         } => {
-            let Some(added) = grown_by(origin, name, *binding)
+            let Some(added) = grown_by(scope, origin, name, *binding)
                 .filter(|_| !is_changed(scope, origin, name, *binding))
             else {
                 return false;
             };
-            let Some(value) = bound_value(origin, name, *binding) else {
+            let Some(value) = bound_value(scope, origin, name, *binding) else {
                 return false;
             };
             for value in &added {

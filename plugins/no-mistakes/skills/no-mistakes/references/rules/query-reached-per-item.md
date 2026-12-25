@@ -773,9 +773,12 @@ member or the table cannot be read. It is never an ordinary finding.
 - Loops over a finite list, chunk loops and keyset pages are exempt here too.
   So are `batchFunctions`, `exemptCappedCursorPageReads` and `allow`.
 
-To fix one, call the function by name in each branch, move the choice out of the
-loop into one batch call, or make the table a `const` object of named functions.
-For `allow`, write the callee as the code does: `callee: loaders[kind]`.
+To fix one, call the function by name in each branch, or move the choice out
+of the loop into one batch call. Making the table a `const` object of named
+functions clears an unreadable table only when none of its members reaches a
+sink. For `allow`, write the printed callee label (for example
+`callee: loaders[kind]`); unsupported sub-expressions such as `next++` or a call
+print as `<expression>`.
 
 #### A table as a parameter
 
@@ -783,7 +786,10 @@ For `allow`, write the callee as the code does: `callee: loaders[kind]`.
 async function withConcurrency(tasks: (() => Promise<unknown>)[], limit: number) {
   let next = 0;
   async function worker() {
-    while (next < tasks.length) await tasks[next++]();
+    while (next < tasks.length) {
+      const index = next++;
+      await tasks[index]();
+    }
   }
   await Promise.all(Array.from({ length: limit }, worker));
 }
@@ -795,7 +801,7 @@ The helper itself is not reported. Each call that passes the table gets the answ
 a [callback argument](#what-it-catchesrequires) gets:
 
 - An ordinary finding when a function of the table reaches a sink. It names the
-  path, `withConcurrency → tasks[next] (src/pool.ts:4) → load → read`. As for a
+  path, `withConcurrency → tasks[index] (src/pool.ts:6) → load → read`. As for a
   callback, `options.unanalyzable` does not change it.
 - An `unresolved-dispatch` advisory when a call made the table or one of its
   functions, `withConcurrency(makeTasks(ids), 5)`, or a spread hides the argument.
@@ -803,9 +809,14 @@ a [callback argument](#what-it-catchesrequires) gets:
   field or a changed table. One function that is passed this way is quiet too.
 
 A helper that only passes the table on is not reported either: its callers are. A
-rest parameter, a destructured one, a default, a copy, `{ ...table, own }` and
-`for (const plugin of plugins) plugin[hook]()` are followed in the same way. A
-justified directive at `tasks[next]()` covers the callers. `allow` matches the
+rest parameter, a destructured one, a default, a copy, `{ ...table, own }`,
+`for (const plugin of plugins) plugin[hook]()`, and
+`plugins.map((plugin) => plugin[hook]())` are followed in the same way. A
+parameter form that cannot be followed (an object rest `{ first, ...table }`, a
+destructured rest, a computed key, or an inline callback outside built-in array
+iterators) and helper-owned writes (`table ??= ...`, `table.extra = ...`, or a
+reaching `.push()` on a copy) route through `options.unanalyzable`. A
+justified directive at `tasks[index]()` covers the callers. `allow` matches the
 call that passes the table, `callee: withConcurrency`. A call in a file that the
 rule does not check, such as an excluded test, is not judged.
 

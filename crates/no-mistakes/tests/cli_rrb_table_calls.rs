@@ -196,6 +196,12 @@ fn query_reached_per_item_passed_tables_check_json_snapshot() {
             ),
         ),
         (
+            "src/helpers.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/passed/src/helpers.ts"
+            ),
+        ),
+        (
             "src/pages.ts",
             include_str!(
                 "../../../test-cases/rules/query-reached-per-item/table-calls/passed/src/pages.ts"
@@ -214,10 +220,16 @@ fn query_reached_per_item_passed_tables_check_json_snapshot() {
             ),
         ),
     ];
-    // `unanalyzable` changes nothing here, as for a callback parameter.
+    let mut expected_report = marked(&sources, "// finding");
+    expected_report.extend(marked(&sources, "// unanalyzable"));
+    expected_report.sort();
+    assert_eq!(places(&result["report"]["report"], "rules"), expected_report);
+    assert_eq!(
+        places(&result["ignore"]["report"], "rules"),
+        marked(&sources, "// finding")
+    );
     for policy in ["report", "ignore"] {
         let report = &result[policy]["report"];
-        assert_eq!(places(report, "rules"), marked(&sources, "// finding"));
         assert_eq!(
             places(report, "advisories"),
             marked(&sources, "// advisory")

@@ -45,7 +45,7 @@ export async function options(given: { tasks: Run[] }) {
 }
 
 export async function others({ first, ...table }: Table, ids: string[], kind: string) {
-  for (const id of ids) await table[kind](id);
+  for (const id of ids) await table[kind](id); // unanalyzable
   return first;
 }
 
@@ -66,7 +66,7 @@ export async function entries(tasks: Run[]) {
 }
 
 export async function pair(...[table, kind]: [Table, string]) {
-  for (const id of [kind, kind.trim()]) await table[id](id);
+  for (const id of [kind, kind.trim()]) await table[id](id); // unanalyzable
 }
 
 export async function member(ids: string[], run: Run, kind: "run") {
@@ -85,4 +85,89 @@ export async function saveAll(rows: { save(): Promise<void> }[]) {
 export async function nested(tree: { run: Run[]; children: (typeof tree)[] }, at: number): Promise<void> {
   for (const child of tree.children) await child.run[at]("a");
   for (const child of tree.children) await nested(child, at);
+}
+
+export async function computedKey(key: string, { [key]: table }: Record<string, Table>, ids: string[], kind: string) {
+  for (const id of ids) {
+    await table[kind](id); // unanalyzable
+  }
+}
+
+export async function localInline(hook: string) {
+  const plugins: Table[] = [{ load }];
+  return Promise.all(
+    plugins.map((plugin) => {
+      return plugin[hook]?.("a"); // unanalyzable
+    }),
+  );
+}
+
+export async function localInlineClean(hook: string) {
+  const plugins: Table[] = [{ trim }];
+  return Promise.all(plugins.map((plugin) => plugin[hook]?.("a")));
+}
+
+export async function unknownInline(plugins: Table[], hook: string) {
+  return plugins.reduce<unknown>(
+    (acc, plugin) => {
+      return plugin[hook]?.(String(acc)); // unanalyzable
+    },
+    "",
+  );
+}
+
+export async function copiedPush(tasks: Run[]) {
+  const queue = tasks.slice();
+  queue.push(load);
+  for (let at = 0; at < queue.length; at += 1) {
+    await queue[at]("a"); // unanalyzable
+  }
+}
+
+export async function copiedPushClean(tasks: Run[]) {
+  const queue = tasks.slice();
+  queue.push(trim);
+  for (let at = 0; at < queue.length; at += 1) {
+    await queue[at]("a");
+  }
+}
+
+export async function defaultAssign(ids: string[], kind: string, table?: Table) {
+  table ??= { load };
+  for (const id of ids) {
+    await table[kind](id); // unanalyzable
+  }
+}
+
+export async function memberWrite(ids: string[], table: Table, kind: string) {
+  table.extra = load;
+  for (const id of ids) {
+    await table[kind](id); // unanalyzable
+  }
+}
+
+export async function pluginHandlers(plugins: { handlers: Table }[], hook: string) {
+  for (const { handlers } of plugins) {
+    await handlers[hook]?.("a");
+  }
+}
+
+export async function pluginRest(plugins: { first: Run; [k: string]: Run }[], hook: string) {
+  for (const { first, ...rest } of plugins) {
+    await rest[hook]?.("a"); // unanalyzable
+    void first;
+  }
+}
+
+export async function nestedOptions(given: { queue: { tasks: Run[] } }) {
+  for (let at = 0; at < given.queue.tasks.length; at += 1) {
+    await given.queue.tasks[at]("a");
+  }
+}
+
+export async function restWithLimit(limit: number, ...tasks: Run[]) {
+  void limit;
+  for (let at = 0; at < tasks.length; at += 1) {
+    await tasks[at]("a");
+  }
 }

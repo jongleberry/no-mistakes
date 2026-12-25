@@ -2,20 +2,32 @@
 
 ## Breaking
 
-### Unified `fetch()` HTTP method extraction reports `"unknown"` instead of `"GET"`
+### Unified `fetch()` HTTP method extraction changes reported methods and route links
 
-`fetches`, `server contracts`, and route/HTTP graph analyses now share one
-`fetch()` method extractor:
+`fetches`, `react analyze`, Playwright fetch rows, `server contracts`, and
+route/HTTP graph analyses now share one `fetch()` method and `new Request()`
+extractor:
 
-- `fetches --format json` (and `fetches()` in Node) now normalizes statically
-  known methods to upper case (for example `"POST"` instead of `"post"`) and
-  reports `"unknown"` instead of `"GET"` when `fetch()` options cannot be read,
-  a spread may set `method`, or `method` is not a closed static value. Duplicate
-  keys reflect the normalized method.
-- `server contracts --format json` (and `serverContracts()` in Node) reports a
-  definite mismatch for an unknown-method `fetch()` only when every route
-  matching that path lacks the query parameter, and lists method-dependent
-  parameters in the new optional `unjudged` array (`reason: "unknown-fetch-method"`).
+- `fetches --format json` (`fetches()`), `react analyze` (`reactAnalyze()`,
+  fetch strings `"<method> <path>"`), and Playwright fetch rows
+  (`fetchApis[].method` in `playwright coverage` and related commands) now
+  normalize statically known methods to upper case (for example `"POST"` instead
+  of `"post"`), read methods from local `const` bindings (for example
+  `const M = "DELETE"` instead of falling back to `"GET"`), and report
+  `"unknown"` (for example `unknown /api/x`) instead of `"GET"` when `fetch()`
+  options cannot be read, a spread may set `method`, or `method` is not a closed
+  static value. Duplicate keys in `fetches` reflect the normalized method.
+- `fetch(new Request("/api/x", ...))` and local `const req = new Request(...)`
+  now resolve both the URL and method, so `fetches`, `react analyze`,
+  Playwright fetch rows, `server contracts`, and graph links can include paths
+  that were previously omitted.
+- Graph output (`dependencies`, `dependents`, `tests plan`) now links an
+  unknown-method `fetch()` to handlers of every HTTP method on that path rather
+  than only `GET`, and links local `const` methods to their resolved method.
+- `server contracts --format json` (`serverContracts()`) reports a definite
+  mismatch for an unknown-method `fetch()` only when every route matching that
+  path lacks the query parameter, and lists method-dependent parameters in the
+  new optional `unjudged` array (`reason: "unknown-fetch-method"`).
 
 ### A path in `filesystem.skipDirectories` now applies to `complexity` and `unique-exports`
 

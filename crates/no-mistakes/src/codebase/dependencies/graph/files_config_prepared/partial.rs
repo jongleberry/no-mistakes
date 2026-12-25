@@ -4,7 +4,9 @@ impl PreparedGraphConfig {
     ) -> Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject> {
         self.unresolved_projects.lock().unwrap().iter().cloned().collect()
     }
-    fn playwright_scope(&self) -> crate::codebase::playwright_hooks::PlaywrightGraphScope<'_> {
+    pub(crate) fn playwright_scope(
+        &self,
+    ) -> crate::codebase::playwright_hooks::PlaywrightGraphScope<'_> {
         crate::codebase::playwright_hooks::PlaywrightGraphScope {
             settings: &self.playwright_settings,
             unresolved: Some(&self.unresolved_projects),
@@ -40,6 +42,7 @@ impl PreparedGraphConfig {
             self.disable_playwright();
         }
         if let Some(plan) = merged.as_mut() {
+            plan.navigation_closure = self.navigation_closure;
             plan.configure_module_resolution(
                 std::sync::Arc::new(tsconfig.clone()),
                 std::sync::Arc::clone(&self.workspace),

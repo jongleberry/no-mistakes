@@ -1,6 +1,6 @@
 use crate::codebase::dependencies::extract::{
-    ExportedBinding, ExtractedImport, FunctionCall, ImportedBinding, UnknownCall,
-    UnreachableCallRange,
+    CallableId, ExportedBinding, ExtractedImport, FunctionCall, ImportedBinding, InvocationKind,
+    UnknownCall, UnreachableCallRange,
 };
 use crate::codebase::ts_http_calls::HttpCall;
 use crate::codebase::ts_process_spawn::{LaunchGap, SpawnEdge};
@@ -78,10 +78,7 @@ pub struct TsFileFacts {
     pub callback_arguments: Vec<u32>,
     /// Sorted offsets of anonymous closures proved uncalled and non-escaping.
     pub uncalled_closures: Vec<u32>,
-    pub immediate_calls: Vec<(
-        Option<crate::codebase::dependencies::extract::CallableId>,
-        crate::codebase::dependencies::extract::CallableId,
-    )>,
+    pub immediate_calls: Vec<(Option<CallableId>, CallableId)>,
     pub eager_require_specifiers: Vec<String>,
     pub imported_bindings: Vec<ImportedBinding>,
     pub exported_bindings: Vec<ExportedBinding>,
@@ -105,48 +102,26 @@ pub struct TsFileFacts {
     pub exported_resource_roots: Vec<String>,
     pub exported_resource_scopes: Vec<String>,
     pub known_function_scopes: Vec<String>,
-    pub callable_scope_ids: Vec<(crate::codebase::dependencies::extract::CallableId, String)>,
-    pub callable_bindings: Vec<(
-        usize,
-        String,
-        crate::codebase::dependencies::extract::CallableId,
-    )>,
+    pub callable_scope_ids: Vec<(CallableId, String)>,
+    pub callable_bindings: Vec<(usize, String, CallableId)>,
     pub callable_binding_declared_at: Vec<(usize, String, u32)>,
-    pub class_member_callable_ids: Vec<(
-        crate::codebase::dependencies::extract::CallableId,
-        String,
-        crate::codebase::dependencies::extract::CallableId,
-    )>,
-    pub static_getter_callable_ids: Vec<(
-        crate::codebase::dependencies::extract::CallableId,
-        String,
-        crate::codebase::dependencies::extract::CallableId,
-    )>,
-    pub static_setter_callable_ids: Vec<(
-        crate::codebase::dependencies::extract::CallableId,
-        String,
-        crate::codebase::dependencies::extract::CallableId,
-    )>,
+    pub class_member_callable_ids: Vec<(CallableId, String, CallableId)>,
+    pub static_getter_callable_ids: Vec<(CallableId, String, CallableId)>,
+    pub static_setter_callable_ids: Vec<(CallableId, String, CallableId)>,
     pub lexical_scope_parents: Vec<(usize, Option<usize>)>,
     pub callable_scopes: Vec<String>,
     pub class_scopes: Vec<String>,
     /// Exact class shapes and constructor display spans from the shared AST.
     #[doc(hidden)]
     pub ancestry: ancestry::AncestryFacts,
-    pub abstract_classes: Vec<crate::codebase::dependencies::extract::CallableId>,
+    pub abstract_classes: Vec<CallableId>,
     pub receiver_dispatch: crate::codebase::dependencies::extract::ReceiverDispatch,
-    pub private_instance_methods: Vec<crate::codebase::dependencies::extract::CallableId>,
-    pub initialized_fields: Vec<(crate::codebase::dependencies::extract::CallableId, String)>,
-    pub instance_members: Vec<(
-        crate::codebase::dependencies::extract::CallableId,
-        (
-            crate::codebase::dependencies::extract::CallableId,
-            crate::codebase::dependencies::extract::InvocationKind,
-        ),
-    )>,
-    pub private_constructor_classes: Vec<crate::codebase::dependencies::extract::CallableId>,
+    pub private_instance_methods: Vec<CallableId>,
+    pub initialized_fields: Vec<(CallableId, String)>,
+    pub instance_members: Vec<(CallableId, (CallableId, InvocationKind))>,
+    pub private_constructor_classes: Vec<CallableId>,
     /// One-based declaration line of each class with a static or dynamic base.
-    pub class_declaration_lines: Vec<(crate::codebase::dependencies::extract::CallableId, u32)>,
+    pub class_declaration_lines: Vec<(CallableId, u32)>,
     /// Namespace declarations, the uses of their names, and ambient classes.
     pub namespaces: crate::codebase::dependencies::extract::NamespaceFacts,
     pub has_unknown_top_level_call: bool,

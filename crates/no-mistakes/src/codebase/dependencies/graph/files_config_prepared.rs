@@ -9,6 +9,7 @@ pub struct PreparedGraphConfig {
     playwright_preparation_failures: Vec<PlaywrightPreparationFailure>,
     playwright_settings: Vec<crate::codebase::playwright_facts::Settings>,
     no_page_specs: bool,
+    navigation_closure: bool,
     workspace: std::sync::Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
     workflow_documents: Option<std::sync::Arc<crate::codebase::ci_workflows::ParsedWorkflowSet>>,
     workflow_inputs:
@@ -63,6 +64,7 @@ impl PreparedGraphConfig {
             catalog.map(std::sync::Arc::as_ref),
         )?;
         if let Some(plan) = merged.as_mut() {
+            plan.navigation_closure = self.navigation_closure;
             let workspace = std::sync::Arc::clone(&self.workspace);
             if let Some(catalog) = catalog {
                 plan.configure_module_resolution_with_catalog(
@@ -163,6 +165,7 @@ fn prepare_graph_config_inner(
         playwright_preparation_failures,
         playwright_settings,
         no_page_specs,
+        navigation_closure: plan.playwright_routes && !no_page_specs,
         workspace: workspace.unwrap_or_else(|| {
             std::sync::Arc::new(
                 crate::codebase::package_analysis::load_indexed_from_source_store(

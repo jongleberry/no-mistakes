@@ -6,6 +6,9 @@ use crate::codebase::ts_source::FileIdMap;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+#[path = "nav_closure.rs"]
+mod nav_closure;
+
 pub(super) fn collect_partitions(
     session: crate::codebase::check_facts::FactRequest<'_>,
     root: &Path,
@@ -40,14 +43,29 @@ pub(super) fn collect_partitions(
             .cloned()
             .collect::<Vec<_>>()
     });
+    let collect_nav_closure = (plan.graph.playwright_navigation || playwright.navigation_closure)
+        && playwright.paths().next().is_some();
+    let with_nav = |mut partition_plan: CheckFactPlan| {
+        if collect_nav_closure {
+            partition_plan.graph.playwright_navigation = true;
+            partition_plan.graph.module_initialization = plan.graph.module_initialization;
+        }
+        partition_plan
+    };
     let test_partitions = [
-        (&partitions.scoped_tests, with_imports(plan.clone())),
-        (&partitions.graph_tests, with_imports(graph_plan(plan))),
+        (
+            &partitions.scoped_tests,
+            with_nav(with_imports(plan.clone())),
+        ),
+        (
+            &partitions.graph_tests,
+            with_nav(with_imports(graph_plan(plan))),
+        ),
         (
             ordinary_tests
                 .as_ref()
                 .unwrap_or(&partitions.playwright_only_tests),
-            with_imports(CheckFactPlan {
+            with_nav(with_imports(CheckFactPlan {
                 postgres_importer_evidence: plan.needs_sql_importers(),
                 nested_control_paths: plan.nested_control_paths.clone(),
                 vitest_default_exclude_paths: plan.vitest_default_exclude_paths.clone(),
@@ -59,7 +77,7 @@ pub(super) fn collect_partitions(
                 playwright_fixture_support: plan.playwright_fixture_support,
                 playwright_test_flow: plan.playwright_test_flow,
                 ..CheckFactPlan::default()
-            }),
+            })),
         ),
     ];
     for (files, partition_plan) in test_partitions {
@@ -88,6 +106,7 @@ pub(super) fn collect_partitions(
             ..CheckFactPlan::default()
         });
         call_plan.graph.call_sites = true;
+        let call_plan = with_nav(call_plan);
         collect_test_partition(
             session,
             root,
@@ -105,6 +124,11 @@ pub(super) fn collect_partitions(
     if playwright.demands_text_imports(&playwright_facts) {
         plan.graph
             .include(crate::codebase::ts_source::facts::TsFactPlan::imports());
+    }
+    if collect_nav_closure {
+        nav_closure::collect_spec_import_closure(
+            session, root, partitions, plan, playwright, sources, facts,
+        );
     }
     let source_partitions = [
         (&partitions.scoped_sources, plan.clone()),

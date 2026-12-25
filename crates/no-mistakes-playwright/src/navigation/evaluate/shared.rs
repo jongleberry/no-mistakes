@@ -176,3 +176,6 @@ impl NavigationModules for SharedModules<'_> {
             .or_insert(unparsed)
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -7,9 +7,6 @@ pub mod facts;
 pub mod matcher;
 pub mod navigation;
 #[cfg(test)]
-#[path = "tests/navigation_shared_tests.rs"]
-mod navigation_shared_tests;
-#[cfg(test)]
 #[path = "tests/navigation_tests.rs"]
 mod navigation_tests;
 pub mod nextjs_no_api_routes;

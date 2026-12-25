@@ -22,6 +22,10 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         && module_initialization::is_inert(program);
     let has_type_only_export =
         inert_module_body && module_initialization::has_type_only_export(program);
+    let playwright_navigation = parse_error
+        .is_none()
+        .then(|| domain::collect_playwright_navigation(plan, program, source))
+        .flatten();
     let needs_semantic = semantic.is_none();
     let (record_waits, build_queue_semantic) =
         super::queue_semantic_demand(path, context, source, plan.queue_project, needs_semantic);
@@ -189,6 +193,6 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         rsc_environment: domain.rsc_environment,
         trpc_procedures: domain.trpc_procedures,
         trpc_calls: domain.trpc_calls,
-        playwright_navigation: domain::collect_playwright_navigation(plan, program, source),
+        playwright_navigation,
     }
 }

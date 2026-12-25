@@ -18,6 +18,7 @@ mod loops;
 pub(crate) mod ops;
 mod outcome;
 mod sql;
+mod sql_eval;
 mod stmt;
 mod val;
 

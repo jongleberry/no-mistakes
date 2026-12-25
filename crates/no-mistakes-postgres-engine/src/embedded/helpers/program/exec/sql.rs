@@ -65,7 +65,7 @@ impl Machine<'_> {
     }
 
     /// The text a value contributes when appended or inlined as SQL.
-    fn fragment(&self, value: &Val, path: &Path, mark: Mark) -> Option<RecoveredSql> {
+    pub(super) fn fragment(&self, value: &Val, path: &Path, mark: Mark) -> Option<RecoveredSql> {
         match value {
             Val::Str(Text {
                 prov: Some(prov), ..
@@ -115,7 +115,7 @@ impl Machine<'_> {
     }
 
     /// Interleaves `pieces` with `parts`; `None` unless counts line up.
-    fn weave(&self, pieces: &[RecoveredSql], parts: Vec<RecoveredSql>) -> Option<RecoveredSql> {
+    pub(super) fn weave(&self, pieces: &[RecoveredSql], parts: Vec<RecoveredSql>) -> Option<RecoveredSql> {
         let mut woven = Vec::with_capacity(pieces.len() * 2);
         let mut parts = parts.into_iter();
         for (index, piece) in pieces.iter().enumerate() {
@@ -125,31 +125,6 @@ impl Machine<'_> {
             woven.push(self.stamped(piece));
         }
         Some(compose(woven).unwrap_or_else(empty_sql))
-    }
-
-    /// An untagged template: each interpolation must be a literal string.
-    pub(super) fn eval_template(
-        &mut self,
-        pieces: &[RecoveredSql],
-        holes: &[(Expr, Mark)],
-        path: Path,
-    ) -> Option<Vec<(Path, Val)>> {
-        let exprs: Vec<&Expr> = holes.iter().map(|(expr, _)| expr).collect();
-        let mut out = Vec::new();
-        for (path, values) in self.eval_all(&exprs, path)? {
-            let mut parts = Vec::with_capacity(values.len());
-            for (value, (_, mark)) in values.iter().zip(holes) {
-                let Val::Str(text) = value else { return None };
-                parts.push(self.plain_text(&text.value, *mark)?);
-            }
-            let text = self.weave(pieces, parts)?;
-            let value = Val::Str(Text {
-                value: text.sql.clone(),
-                prov: Some(text),
-            });
-            out.push((path, value));
-        }
-        Some(out)
     }
 
     /// A trusted-tag template: scalars bind, builders inline.
@@ -228,31 +203,6 @@ impl Machine<'_> {
             let text = self.weave(pieces, parts)?;
             let value = path.new_builder(text, None);
             out.push((path, value));
-        }
-        Some(out)
-    }
-
-    /// `target.append(arg)`: raw text or an inlined fragment, in place.
-    pub(super) fn eval_append(
-        &mut self,
-        target: &Expr,
-        arg: &Expr,
-        mark: Mark,
-        path: Path,
-    ) -> Option<Vec<(Path, Val)>> {
-        let mut out = Vec::new();
-        for (path, values) in self.eval_all(&[target, arg], path)? {
-            let [Val::Sql(id), value] = values.as_slice() else {
-                return None;
-            };
-            if path.heap[*id].lent {
-                return None;
-            }
-            let part = self.fragment(value, &path, mark)?;
-            let mut path = path;
-            let base = std::mem::replace(&mut path.heap[*id].text, empty_sql());
-            path.heap[*id].text = compose([base, part]).unwrap_or_else(empty_sql);
-            out.push((path, Val::Sql(*id)));
         }
         Some(out)
     }

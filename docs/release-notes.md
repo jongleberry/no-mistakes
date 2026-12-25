@@ -685,18 +685,6 @@ them relative to that folder, or with `${configDir}`.
 When you upgrade: install the dependencies before the check, then fix what it
 reports.
 
-### `${configDir}` in `extends` is followed
-
-The commands and rules named under
-[packages in `extends`](#extends-packages-give-their-path-aliases) skipped a base
-such as `"extends": "${configDir}/tsconfig.base.json"` with a warning. They now
-read it, as the import graph already did without `--tsconfig`. So an import
-through an alias of that base is judged: `resolve-check` can exit 1 for a file that
-does not exist, and `tsconfig-alias-folder-mapping` can report a wrong target. A
-base that does not exist is an error, as for `./tsconfig.base.json`.
-
-When you upgrade: correct the import, the alias or the path of the base.
-
 ### Some findings move to the line a comment can suppress
 
 These findings used to name a line where the documented suppression comment
@@ -950,16 +938,6 @@ findings are held back. See the
   error, because the file may be valid. Update a baseline or script that matches
   the old text. See
   [what to do with such a file](../plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md#swift-files-that-cannot-be-parsed).
-- [Unmocked dynamic imports](rules/test-no-unmocked-dynamic-imports.md) now
-  reports a Jest `testMatch` or `testRegex` that is not a literal pattern or a
-  list of literal patterns, or that is assigned (`config.testMatch = [...]`), so a
-  check that passes today can fail at the default `unanalyzable: report`. An
-  entry with `projects` reads a config when its `rootDir`, or without one its folder, is inside a project root or contains
-  one, and also when `rootDir` cannot be read. An entry with `include` reports
-  only a config that names setup files. Write the patterns as a literal list in
-  the config object, or set `unanalyzable: advise`. The
-  [saved example](../test-cases/rules/test-no-unmocked-dynamic-imports/fixture/computed-matcher)
-  holds a computed matcher.
 - [Forbidden dependencies](rules/forbidden-dependencies.md) in a batched
   `analyzeProject()` check can now report a read of an untracked file that Git
   does not ignore, as `check()` and the CLI already did. In the
@@ -1762,11 +1740,6 @@ findings are held back. See the
   that emits it: a change to either one selects the tests.
   `dependencies`, `dependents` and `tests impact` show the same files on
   `resource` edges.
-- With `globalConfigFallback: true`, two edits to the no-mistakes config no longer
-  select the full suite: one to a `test-no-unmocked-dynamic-imports` entry, and one
-  to a project that only this rule names. The rule chooses which tests `check`
-  reads, not which tests a runner runs. An edit to `tests.vitest` or
-  `tests.playwright` still selects the full suite of its own framework.
 
 ## Migration notes
 

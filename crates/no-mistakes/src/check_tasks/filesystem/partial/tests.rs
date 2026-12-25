@@ -38,6 +38,7 @@ fn partial_dispatch_retains_runner_policy_containment_for_reusable_workflow_perm
         let mut facts = CheckFactMap::default();
         facts.stats.parse_errors = usize::from(partial_mode);
         let inputs = PreparedFilesystemRuleInputs {
+            dependency_graph: None,
             session: Some(&session),
             snapshot: &snapshot,
             next_config_resolver: None,

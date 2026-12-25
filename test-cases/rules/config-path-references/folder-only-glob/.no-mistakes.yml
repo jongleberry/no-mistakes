@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: config-path-references
+    scope: repository
+    options:
+      presets: [no-mistakes]
+  - rule: doc-consistency
+    scope: repository
+    options:
+      bannedPatterns:
+        - pattern: OldName
+          files: ["packages/*/docs"]
+          message: Use the new name.

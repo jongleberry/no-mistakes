@@ -48,6 +48,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "queueFile": "src/orders.ts",
           "queueName": "orders",
           "sourceLine": "export const placeOrder = (id: string) => ordersQueue.add(\"place\", { id });"
+        },
+        {
+          "file": "src/shipping.ts",
+          "job": "ship",
+          "kind": "missing-job-option",
+          "line": 6,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "await queues.parcels.add(\"ship\", { id });"
         }
       ],
       "react": [],

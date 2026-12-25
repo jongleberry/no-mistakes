@@ -96,6 +96,7 @@ impl ImportCollector {
         let Some(owner) = self.current_function_id() else {
             return;
         };
+        let followed = self.value_flow.parameters.len();
         for (index, param) in params.items.iter().enumerate() {
             let first = self.value_flow.parameters.len();
             let (pattern, default, has_default) = match &param.pattern {
@@ -140,6 +141,7 @@ impl ImportCollector {
                 }
             }
         }
+        self.record_table_parameters(params, owner, followed);
     }
     pub(in super::super) fn record_value_call(&mut self, call: &CallExpression<'_>) {
         if !self.collect_value_flow {

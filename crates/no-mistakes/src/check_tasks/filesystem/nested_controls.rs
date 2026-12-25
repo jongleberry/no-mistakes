@@ -15,11 +15,11 @@ pub(super) fn run<'a>(
     }
     let diagnostics =
         no_mistakes::perf_trace::filesystem_rule(rules::REACT_NO_NESTED_BUTTONS_AND_LINKS, || {
-            rules::nested_controls::diagnostics_prepared(
+            rules::nested_controls::diagnostics_with_graph(
                 root,
                 config,
                 files,
-                facts,
+                (facts, prepared.dependency_graph),
                 &prepared.sources,
                 prepared.session,
                 defer_suppression,

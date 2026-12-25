@@ -19,6 +19,7 @@ static TESTING_HOOKS: Hooks = Hooks {
     dynamic_imports_rule_id: test_no_unmocked_dynamic_imports::RULE_ID,
     needs_playwright_configs: dynamic_config::needs_playwright_configs,
     needs_vitest_configs: dynamic_config::needs_vitest_configs,
+    jest_config_paths: dynamic_config::jest_config_paths,
     vitest_roots_configured: test_no_live_repository_scan::vitest_roots_configured,
     collect_reliability: test_reliability::ast::collect,
     collect_fixture_initializers: test_reliability::ast::fixture_initializers,

@@ -7,13 +7,21 @@ use std::path::{Path, PathBuf};
 pub(in super::super) struct PreparedConfig {
     test_filter: TestFilter,
     setup_data: Vec<ConfigSetupData>,
-    unreadable_matchers: Vec<crate::codebase::rules::RuleFinding>,
+    unreadable: super::unreadable_matchers::Unreadable,
     unresolved_vitest: BTreeMap<PathBuf, u32>,
 }
 
 impl PreparedConfig {
     pub(in super::super) fn unreadable_matchers(&self) -> &[crate::codebase::rules::RuleFinding] {
-        &self.unreadable_matchers
+        &self.unreadable.findings
+    }
+
+    /// Whether the setup files of a test may be those of a Jest config that is reported
+    /// as unread. Its imports are not judged then, because their mocks are not known.
+    pub(in super::super) fn setups_unknown(&self, root: &Path, file: &Path) -> bool {
+        let rel = crate::codebase::ts_source::relative_slash_path(root, file);
+        self.unreadable.unjudged.iter().any(|tests| tests.may_name(file, &rel))
+            && !self.setup_data.iter().any(|data| data.filter.is_match(&rel))
     }
 
     pub(in super::super) fn test_filter(&self) -> &TestFilter {
@@ -74,32 +82,47 @@ pub(super) fn prepare_inner(
         &visible_files,
     )?);
     setup_data.extend(targets.playwright_setup_data()?);
+    // The parser has read the Jest configs, so only the others are left to the text reader.
+    let (jest, others): (Vec<_>, Vec<_>) = config_files
+        .into_iter()
+        .partition(|file| file.runner == super::discovery::Runner::Jest && facts.is_some());
+    let jest = jest.iter().map(|file| file.path.as_path()).collect::<Vec<_>>();
+    let mut unreadable = facts.map_or_else(
+        || Ok(Default::default()),
+        |facts| {
+            let visible = &visible_files;
+            super::unreadable_matchers::find(root, config, &jest, visible, facts, sources)
+        },
+    )?;
+    setup_data.append(&mut unreadable.setup_data);
     // A test that a config only can own is not judged, so its patterns add none.
     let adds_candidates = |data: &&ConfigSetupData| {
         !data.unproven
             && (data.workspace
                 || data.explicit_project
                 || data.runner == super::discovery::Runner::Vitest
-                || data.runner == super::discovery::Runner::Playwright)
+                || data.runner == super::discovery::Runner::Playwright
+                || (data.runner == super::discovery::Runner::Jest && facts.is_some()))
     };
     let candidates = setup_data
         .iter()
         .filter(adds_candidates)
         .map(|data| data.filter.clone())
         .collect();
-    let test_filter =
-        super::filter::rule_filter(root, &config_files, Some(sources), &targets, candidates)?;
-    let unreadable_matchers = super::unreadable_matchers::findings(
+    let default_names =
+        !facts.is_some_and(|facts| super::jest_projects::name_their_tests(&jest, facts));
+    let test_filter = super::filter::rule_filter(
         root,
-        config,
-        &config_files,
-        &visible_files,
-        sources,
+        &others,
+        Some(sources),
+        &targets,
+        candidates,
+        default_names,
     )?;
     Ok(PreparedConfig {
         test_filter,
         setup_data,
-        unreadable_matchers,
+        unreadable,
         unresolved_vitest,
     })
 }

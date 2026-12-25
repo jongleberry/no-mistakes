@@ -17,6 +17,7 @@ fn project(
         scope: scope.map(str::to_string),
         include: include.iter().map(|item| item.to_string()).collect(),
         exclude: exclude.iter().map(|item| item.to_string()).collect(),
+        jest: None,
         directory_fallback: None,
         declared_deadlines: Default::default(),
         unproven_include: Vec::new(),

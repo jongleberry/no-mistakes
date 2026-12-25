@@ -60,12 +60,23 @@ impl GraphFiles {
         self.skipped.withheld_build_output_mask
     }
 
-    pub(crate) fn skipped_skip_directories(&self) -> &[String] {
+    pub(crate) fn materialize_withheld_build_output_files(&self) -> crate::fx::PathSet {
+        let mask = self.skipped.withheld_build_output_mask;
+        if mask == 0 {
+            return crate::fx::PathSet::default();
+        }
         match &self.skipped.source {
+            SkippedCandidateSource::Empty => crate::fx::PathSet::default(),
             SkippedCandidateSource::Deferred {
-                skip_directories, ..
-            } => skip_directories.as_ref(),
-            SkippedCandidateSource::Empty => &[],
+                visible_paths,
+                skip_directories,
+                ..
+            } => crate::codebase::ts_source::discover_withheld_build_output_files(
+                &self.skipped.root,
+                skip_directories,
+                mask,
+                visible_paths,
+            ),
         }
     }
 }

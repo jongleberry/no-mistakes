@@ -191,3 +191,94 @@ fn dependencies_and_dependents_warn_when_build_output_is_skipped() {
     assert_eq!(dead_json["anyDead"], false);
     assert_eq!(dead_json["partial"], false);
 }
+
+fn fixture_repo(name: &str) -> (tempfile::TempDir, std::path::PathBuf) {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis")
+        .join(name)
+        .join("fixture");
+    let copy = crate::saved_fixture::materialize_path(&source);
+    let root = copy.path().canonicalize().unwrap();
+    assert!(run("git", &root, &["init", "-q"]).status.success());
+    assert!(run("git", &root, &["add", "-A"]).status.success());
+    (copy, root)
+}
+
+#[test]
+fn file_inside_build_folder_counts_omitted_tracked_sibling_import() {
+    let (_copy, root) = fixture_repo("imported-skipped-files-build-sibling");
+
+    let off = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &root,
+        &["dependencies", "src/build/index.ts", "--format", "json"],
+    );
+    assert!(off.status.success());
+    let stderr = String::from_utf8_lossy(&off.stderr);
+    assert!(stderr.contains("filesystem.followBuildOutput: true"), "{stderr}");
+    let off_json: serde_json::Value = serde_json::from_slice(&off.stdout).unwrap();
+    assert_eq!(off_json["files"], serde_json::json!([]));
+    assert_eq!(
+        off_json["diagnostics"][0]["kind"],
+        "build-output-imports-skipped"
+    );
+    let detail = off_json["diagnostics"][0]["detail"].as_str().unwrap();
+    assert!(detail.starts_with("1 import "), "{detail}");
+
+    let clean = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &root,
+        &["dependencies", "src/build/clean.ts", "--format", "json"],
+    );
+    assert!(clean.status.success());
+    let clean_json: serde_json::Value = serde_json::from_slice(&clean.stdout).unwrap();
+    let clean_paths: Vec<&str> = clean_json["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["path"].as_str())
+        .collect();
+    assert_eq!(clean_paths, vec!["src/shared.ts"]);
+    assert_eq!(clean_json["diagnostics"], serde_json::json!([]));
+}
+
+#[test]
+fn missing_and_gitignored_build_output_targets_are_not_counted() {
+    let (_copy, root) = fixture_repo("imported-skipped-files-untracked-targets");
+
+    for entry in ["src/missing-targets.ts", "src/ignored-targets.ts"] {
+        let output = run(
+            env!("CARGO_BIN_EXE_no-mistakes"),
+            &root,
+            &["dependencies", entry, "--format", "json"],
+        );
+        assert!(output.status.success());
+        let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let paths: Vec<&str> = json["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|item| item["path"].as_str())
+            .collect();
+        assert!(paths.is_empty(), "{entry}: {paths:?}");
+        assert_eq!(json["diagnostics"], serde_json::json!([]), "{entry}");
+    }
+
+    let tracked = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &root,
+        &["dependencies", "src/tracked-targets.ts", "--format", "json"],
+    );
+    assert!(tracked.status.success());
+    let json: serde_json::Value = serde_json::from_slice(&tracked.stdout).unwrap();
+    let paths: Vec<&str> = json["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["path"].as_str())
+        .collect();
+    assert!(paths.is_empty(), "{paths:?}");
+    assert_eq!(json["diagnostics"][0]["kind"], "build-output-imports-skipped");
+    let detail = json["diagnostics"][0]["detail"].as_str().unwrap();
+    assert!(detail.starts_with("4 imports "), "{detail}");
+}

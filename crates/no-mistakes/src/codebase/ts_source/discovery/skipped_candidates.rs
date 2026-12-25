@@ -105,6 +105,44 @@ pub(crate) fn skipped_import_candidate_dir_masks(
     masks
 }
 
+/// The visible TS/JS files withheld by `mask` (build-output folders while
+/// `filesystem.followBuildOutput` is `false`), excluding `NEVER_ADMITTED_DIRS`
+/// and `skip_directories`, with no file reads.
+pub(crate) fn discover_withheld_build_output_files(
+    root: &Path,
+    skip_directories: &[String],
+    mask: u8,
+    visible_paths: &[PathBuf],
+) -> crate::fx::PathSet {
+    let root = normalize_discovery_path(root);
+    let matcher = SkipDirMatcher::from_slice(skip_directories);
+    visible_paths
+        .iter()
+        .take_while(|_| crate::invocation::check_timeout().is_ok())
+        .filter(|path| {
+            path.extension()
+                .and_then(|extension| extension.to_str())
+                .is_some_and(|extension| TS_JS_EXTENSIONS.contains(&extension))
+        })
+        .map(|path| normalized_visible_path(path))
+        .filter(|path| {
+            path.strip_prefix(&root).is_ok_and(|relative| {
+                let mut dir_bits = 0u8;
+                for component in relative.components() {
+                    if let Some(name) = component.as_os_str().to_str() {
+                        if NEVER_ADMITTED_DIRS.contains(&name) {
+                            return false;
+                        }
+                        dir_bits |= admittable_dir_bit(name);
+                    }
+                }
+                (dir_bits & mask) != 0
+                    && (skip_directories.is_empty() || !matcher.matches(&root, path, false))
+            })
+        })
+        .collect()
+}
+
 /// The visible source files that discovery leaves out only because of a
 /// built-in skipped folder. An import with no other target may admit one.
 /// `skip_directories` entries are never candidates. When

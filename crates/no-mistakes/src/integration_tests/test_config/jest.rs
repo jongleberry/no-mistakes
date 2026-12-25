@@ -1,9 +1,7 @@
 use crate::fx::PathSet;
 use crate::integration_tests::project_config::ConfigProjectInput;
 use crate::integration_tests::runner_config::record_jest_gap;
-use crate::integration_tests::types::{
-    ConfigProject, DeclaredDeadlines, JestGap, UnreadJestOption, VitestSetupDependency,
-};
+use crate::integration_tests::types::{ConfigProject, JestGap};
 use anyhow::Result;
 use std::path::Path;
 
@@ -20,6 +18,7 @@ mod matchers;
 mod materialize;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod matrix_tests;
+mod options;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod precision_tests;
 mod project_paths;
@@ -28,47 +27,11 @@ mod projects;
 mod spelling_tests;
 mod test_match;
 mod test_match_ordered;
-
 mod test_match_syntax;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
-#[derive(Default, Clone)]
-pub(super) struct JestRawOptions {
-    pub(super) display_name: Option<String>,
-    pub(super) root_dir: Option<String>,
-    pub(super) roots: Option<Vec<String>>,
-    pub(super) test_match: Option<Vec<String>>,
-    pub(super) test_match_has_dynamic: bool,
-    pub(super) test_regex_has_dynamic: bool,
-    pub(super) test_regex: Option<Vec<String>>,
-    pub(super) test_path_ignore_patterns: Option<Vec<String>>,
-    pub(super) setup_files: Vec<VitestSetupDependency>,
-    pub(super) global_setup: Vec<VitestSetupDependency>,
-    pub(super) module_name_mapper: Vec<(String, Vec<String>)>,
-    pub(super) deadlines: DeclaredDeadlines,
-    pub(super) projects: Option<Vec<JestProjectEntry>>,
-    pub(super) unread: Vec<UnreadJestOption>,
-}
-
-impl JestRawOptions {
-    /// A later value of an option replaces an earlier one that could not be read.
-    fn set_unread(&mut self, key: &'static str, at: Option<(&Path, u32)>) {
-        self.unread.retain(|unread| unread.key != key);
-        self.unread.extend(at.map(|(path, line)| UnreadJestOption {
-            key,
-            path: path.to_path_buf(),
-            line,
-        }));
-    }
-}
-
-#[derive(Clone)]
-pub(super) enum JestProjectEntry {
-    Inline(Box<JestRawOptions>),
-    Path(String),
-    Dynamic { line: u32 },
-}
+pub(super) use options::{JestProjectEntry, JestRawOptions};
 
 pub(in crate::integration_tests) fn parse_config_input(
     input: &ConfigProjectInput<'_>,

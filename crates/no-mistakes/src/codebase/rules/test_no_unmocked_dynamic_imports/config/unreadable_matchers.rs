@@ -54,7 +54,7 @@ fn finding(root: &Path, file: &Path, at: (&str, usize), lost: &str) -> RuleFindi
     let (name, fix) = match key {
         "config" => ("config".to_string(), "correct its syntax"),
         "rootDir" => ("`rootDir`".to_string(), "write it as a literal string"),
-        _ => (format!("`{key}`"), "write the patterns as literals in the config"),
+        _ => (format!("`{key}`"), "write the patterns as a literal list in the config object"),
     };
     RuleFinding {
         causes: Vec::new(),

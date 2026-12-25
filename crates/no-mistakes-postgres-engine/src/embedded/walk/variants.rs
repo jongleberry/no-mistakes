@@ -12,7 +12,7 @@ mod effects;
 pub(super) mod escape_effects;
 mod expression;
 mod given_calls;
-pub(in crate::embedded::walk) use given_calls::GivenTexts;
+pub(in crate::embedded::walk) use given_calls::{BreakTarget, GivenTexts, TryLeaving};
 mod guarded;
 mod helper;
 mod helper_alias;

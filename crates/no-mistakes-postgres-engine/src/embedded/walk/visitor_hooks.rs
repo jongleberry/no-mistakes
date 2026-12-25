@@ -130,7 +130,7 @@ impl<'a> ScopeVisitor<'a> {
         self.exempt_literal_read(&member.object);
         let key = matches!(unwrap_ts_wrappers(&member.expression), ast::Expression::StringLiteral(name) if matches!(name.value.as_str(), Some("text" | "sql" | "values")));
         self.with_builder_receiver(&member.object, key, |v| {
-            walk::walk_computed_member_expression(v, member)
+            walk::walk_computed_member_expression(v, member);
         });
         self.literal_objects.read_spans.truncate(reads);
         self.literal_objects.member_uses.truncate(members);
@@ -155,7 +155,7 @@ impl<'a> ScopeVisitor<'a> {
         self.exempt_literal_read(&member.object);
         let key = matches!(member.property.name.as_str(), "text" | "sql" | "values");
         self.with_builder_receiver(&member.object, key, |v| {
-            walk::walk_static_member_expression(v, member)
+            walk::walk_static_member_expression(v, member);
         });
         self.literal_objects.read_spans.truncate(reads);
         self.literal_objects.member_uses.truncate(members);

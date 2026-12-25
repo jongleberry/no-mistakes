@@ -189,7 +189,7 @@ fn judged_nowhere(
     };
     let outcome = input.check_calls(
         &options.policy(),
-        &helper.sql_file.to_string_lossy(),
+        "",
         std::slice::from_ref(orig),
         &[helper.sql_span],
         &statements,

@@ -70,7 +70,7 @@ impl<'a> Visit<'a> for Derived<'_> {
             self.names.insert(name.to_owned());
         });
         self.names.extend(References::of(|scan| {
-            scan.visit_expression(&assignment.right)
+            scan.visit_expression(&assignment.right);
         }));
         walk::walk_assignment_expression(self, assignment);
     }
@@ -84,7 +84,7 @@ impl<'a> Visit<'a> for Derived<'_> {
             .any(|start| span.start <= *start && *start < span.end)
         {
             self.names.extend(References::of(|scan| {
-                walk::walk_call_expression(scan, call)
+                walk::walk_call_expression(scan, call);
             }));
         }
         walk::walk_call_expression(self, call);

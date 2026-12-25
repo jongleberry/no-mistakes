@@ -1,3 +1,4 @@
+use super::SharedModules;
 use crate::navigation::{self, FileNavigation, NavigationModules};
 use no_mistakes_ts_facts::ast::with_program;
 use std::collections::BTreeMap;
@@ -168,6 +169,12 @@ fn unresolved_star_export_preserves_unreadable_warning_across_multiple_specs() {
     let expected = navigation::evaluate(&specs[0], &single);
 
     let batch = MemoryModules::from_sources(&sources, &[]);
+    let shared = SharedModules::new(&batch, specs.iter().cloned().collect());
+    let barrel = Path::new("/mem/kit/index.ts");
+    let barrel_facts = batch.facts(barrel).unwrap();
+    let index = shared.star_export_index(barrel, &barrel_facts).unwrap();
+    assert!(index.should_visit(0, "url"));
+
     let actual = navigation::evaluate_specs(&specs, &batch);
     assert_eq!(actual[0], expected);
     assert!(

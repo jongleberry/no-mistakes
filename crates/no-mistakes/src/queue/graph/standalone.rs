@@ -132,8 +132,7 @@ fn analyze_project_inner<T>(
         &workspace,
         &visible_set,
     );
-    let (lang_producers, lang_workers) =
-        crate::queue::lang::language_queue_sites(root, &session, &config, filter.as_ref())?;
+    let lang = crate::queue::lang::language_queue_sites(root, &session, &config, filter.as_ref())?;
     let test_scope = ConfiguredTestScope::from_session(root, &config, &visible_paths, &session);
     Ok(resolve_queue_relationships_with_resolver(
         root,
@@ -141,8 +140,8 @@ fn analyze_project_inner<T>(
         &resolver,
         &test_scope,
         |root, mut producers, mut workers, facts| {
-            producers.extend(lang_producers);
-            workers.extend(lang_workers);
+            producers.extend(lang.producers);
+            workers.extend(lang.workers);
             builder(root, producers, workers, facts, &test_scope)
         },
     ))

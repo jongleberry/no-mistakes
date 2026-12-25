@@ -1,4 +1,6 @@
-use super::extract_model::{FileFacts, RequiredJobOptions};
+use super::extract_model::{
+    FileFacts, JobOptionSite, RequiredJobOptions, RetentionValue, UnboundedRetentionPolicy,
+};
 use super::graph_model::CheckFinding;
 use super::source::relative_string;
 use no_mistakes_rule_kernel::config::queues::QueuesTopLevelConfig;
@@ -55,6 +57,21 @@ pub fn stamp(facts: &mut HashMap<PathBuf, FileFacts>, queues: &QueuesTopLevelCon
         file.unbounded_job_retention.clone_from(&retention);
     }
     super::job_state::stamp(facts, queues);
+}
+
+/// The `unbounded-job-retention` message for the values that the enqueue itself
+/// leaves unbounded, whatever the defaults of its queue are.
+pub fn unbounded_on_call(
+    site: &JobOptionSite,
+    policy: &UnboundedRetentionPolicy,
+) -> Option<String> {
+    let unbounded = policy
+        .require
+        .iter()
+        .copied()
+        .filter(|&key| site.evidence.retention.get(key) == Some(RetentionValue::Unbounded))
+        .collect::<Vec<_>>();
+    (!unbounded.is_empty()).then(|| retention::format_producer_message(&unbounded, &[]))
 }
 
 pub(super) fn local_checks(

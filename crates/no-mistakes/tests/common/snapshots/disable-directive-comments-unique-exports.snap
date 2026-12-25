@@ -8,6 +8,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [],
       "codebase": [
         {
+          "exportKind": "type",
+          "exportName": "MergedShape",
+          "file": "src/d.ts",
+          "line": 1,
+          "message": "type export `MergedShape` is already exported from src/c.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export interface MergedShape {"
+        },
+        {
           "exportKind": "value",
           "exportName": "label",
           "file": "src/b.ts",
@@ -27,6 +36,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "directive for `unique-exports` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
           "rule": "unused-disable-directive",
           "sourceLine": "export const own = 1; // no-mistakes-disable-line unique-exports: no other file has it",
+          "target": "unique-exports"
+        },
+        {
+          "file": "src/d.ts",
+          "line": 4,
+          "message": "directive for `unique-exports` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line unique-exports",
           "target": "unique-exports"
         }
       ],

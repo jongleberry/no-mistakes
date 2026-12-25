@@ -1,0 +1,82 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "forms": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "queues",
+          "file": "src/legacy/copied.ts",
+          "message": "failed to parse src/legacy/copied.ts: parsing src/legacy/copied.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "queues",
+          "file": "src/legacy/default.ts",
+          "message": "failed to parse src/legacy/default.ts: parsing src/legacy/default.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "queues",
+          "file": "src/legacy/held-default.ts",
+          "message": "failed to parse src/legacy/held-default.ts: parsing src/legacy/held-default.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "queues",
+          "file": "src/legacy/listed.ts",
+          "message": "failed to parse src/legacy/listed.ts: parsing src/legacy/listed.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "queues",
+          "file": "src/legacy/namespace.ts",
+          "message": "failed to parse src/legacy/namespace.ts: parsing src/legacy/namespace.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "queues",
+          "file": "src/legacy/queue-name.ts",
+          "message": "failed to parse src/legacy/queue-name.ts: parsing src/legacy/queue-name.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "queues",
+          "file": "src/legacy/star.ts",
+          "message": "failed to parse src/legacy/star.ts: parsing src/legacy/star.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "queues",
+          "file": "src/legacy/worker-name.ts",
+          "message": "failed to parse src/legacy/worker-name.ts: parsing src/legacy/worker-name.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/invoices.ts",
+          "job": "bill",
+          "kind": "missing-job-option",
+          "line": 6,
+          "message": "job options missing attempts",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "export const bill = (id: string) => invoiceQueue.add(\"bill\", { id });"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing attempts",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: src/legacy/unused.ts:1 the queue checks skipped this file because it does not parse. No link to a queue was found in its text, so the other files are judged without it. This file itself is not checked until it parses."
+      ]
+    }
+  }
+}

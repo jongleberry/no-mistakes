@@ -123,9 +123,10 @@ A `package.json` of a reported root, or below one, that cannot be read or parsed
 
 ## Suppression
 
-`package.json` allows no comments, so no directive can suppress these findings.
-For an intentional exception in `workspaces`, leave out the root with `exclude`,
-or narrow `roots`, `dependencyNamePrefixes`, or `dependencyFields`.
+Directives are read as text, so a `//` directive in the file can still hide a
+finding even though `package.json` allows no comments. For an intentional
+exception in `workspaces`, leave out the root with `exclude`, or narrow
+`roots`, `dependencyNamePrefixes`, or `dependencyFields`.
 
 Leave out a template that is not JSON yet with the rule entry's `exclude`, which
 stands beside `options`:
@@ -142,4 +143,4 @@ rules:
 
 ## Invalid UTF-8
 
-The `workspaces` line number is taken from a lossy decode, so a stray byte does not hide that line. Package manifests are still parsed as strict JSON, so an invalid UTF-8 `package.json` in or below a configured root is reported as one that cannot be parsed.
+The `workspaces` line number is taken from a lossy decode, so a stray byte does not hide that line. Package manifests are still parsed as strict JSON, so an invalid UTF-8 `package.json` in or below a reported root is reported as one that cannot be parsed. `include`, `exclude` and `projects` can leave a root out.

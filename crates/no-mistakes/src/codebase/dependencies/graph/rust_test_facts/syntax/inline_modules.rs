@@ -1,3 +1,4 @@
+use super::conditional::conditional;
 use super::module_attributes::{conditional_paths, uncertain_cfg_attr};
 use super::unexpanded::nested;
 use super::{cfg_test, module_path, Inline, Module, Parsed, Spot};
@@ -75,6 +76,10 @@ impl Parsed {
             visit::visit_item_mod(self, module);
             self.scope.pop();
             return;
+        }
+        if conditional(&module.attrs) {
+            self.conditional_modules
+                .push((self.scope.clone(), name.clone()));
         }
         if module.content.is_none() {
             self.modules.push(Module {

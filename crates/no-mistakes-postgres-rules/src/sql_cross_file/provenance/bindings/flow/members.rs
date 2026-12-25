@@ -35,8 +35,8 @@ impl Bindings<'_> {
                     .get(*key)
                     .is_some_and(|field| self.read_unbounded(file, field, rest, seen))
             }),
-            // A property written after every spread decides the key; otherwise
-            // each spread that can hold the member counts.
+            // A written property carries the later spreads that can override
+            // it. A key with no write can come from any spread.
             ValueExpression::OpenObject(fields, spreads, _) => {
                 path.split_first().is_some_and(|(key, rest)| {
                     if let Some(field) = fields.get(*key) {

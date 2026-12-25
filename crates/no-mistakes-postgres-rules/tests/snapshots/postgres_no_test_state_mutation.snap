@@ -68,7 +68,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/malformed.test.ts",
           "line": 3,
-          "message": "tests/malformed.test.ts:3: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "message": "tests/malformed.test.ts:3: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('SELECT FROM');",
           "target": "unanalyzable-sql"
@@ -134,7 +134,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/analyze.test.ts",
           "line": 11,
-          "message": "tests/analyze.test.ts:11: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "message": "tests/analyze.test.ts:11: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('ANALYZE households,');",
           "target": "unanalyzable-sql"
@@ -142,7 +142,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/analyze.test.ts",
           "line": 12,
-          "message": "tests/analyze.test.ts:12: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "message": "tests/analyze.test.ts:12: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('ANALYZE VERBOSE households(), users');",
           "target": "unanalyzable-sql"
@@ -150,7 +150,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/analyze.test.ts",
           "line": 13,
-          "message": "tests/analyze.test.ts:13: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "message": "tests/analyze.test.ts:13: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('ANALYZE households(id), users DROP TABLE users');",
           "target": "unanalyzable-sql"
@@ -158,7 +158,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/analyze.test.ts",
           "line": 14,
-          "message": "tests/analyze.test.ts:14: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "message": "tests/analyze.test.ts:14: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('ANALYZE (UNKNOWN_OPTION) households, users');",
           "target": "unanalyzable-sql"
@@ -166,7 +166,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/analyze.test.ts",
           "line": 15,
-          "message": "tests/analyze.test.ts:15: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "message": "tests/analyze.test.ts:15: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('ANALYZE (VERBOSE) households, users');",
           "target": "unanalyzable-sql"

@@ -1,0 +1,9 @@
+version: 2
+postgresCatalog:
+  sqlInclude: ["db/*.sql"]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["q/*.sql"]

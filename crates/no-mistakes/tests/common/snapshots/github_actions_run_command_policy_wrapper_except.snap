@@ -219,7 +219,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/actions/probe/action.yml",
           "line": 64,
-          "message": ".github/actions/probe/action.yml:64: composite step 7 runs `\"$DIR/timeout\"` outside `timeout`. Run it under `timeout`, or list `timeout` in `requireWrapper.except`.",
+          "message": ".github/actions/probe/action.yml:64: composite step 7 runs `\"$DIR/timeout\"` outside `timeout`. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "\"$DIR/timeout\" 5 curl -f x",
           "target": "\"$DIR/timeout\""
@@ -227,7 +227,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/actions/probe/action.yml",
           "line": 65,
-          "message": ".github/actions/probe/action.yml:65: composite step 7 runs `/opt/$VERSION/timeout` outside `timeout`. Run it under `timeout`, or list `timeout` in `requireWrapper.except`.",
+          "message": ".github/actions/probe/action.yml:65: composite step 7 runs `/opt/$VERSION/timeout` outside `timeout`. Run it under `timeout`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "/opt/$VERSION/timeout 5 curl -f x",
           "target": "/opt/$VERSION/timeout"

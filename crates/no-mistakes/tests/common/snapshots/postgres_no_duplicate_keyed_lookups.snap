@@ -791,7 +791,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/check.sql",
           "line": 2,
-          "message": "queries/check.sql:2: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: advise or ignore",
+          "message": "queries/check.sql:2: SQL could not be parsed, so duplicate keyed lookups cannot be checked; rewrite it as parseable SQL, or set unanalyzable: advise or ignore",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "INSERT INTO current_posts SELECT DISTINCT id FROM posts WHERE id::text COLLATE \"C\" =;",
           "target": "unanalyzable"

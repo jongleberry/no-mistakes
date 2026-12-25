@@ -40,7 +40,7 @@ impl CommentIndex {
     }
 
     /// The start of the innermost TypeScript statement containing `offset`,
-    /// unless another function starts between the two.
+    /// unless a function other than a sole-value arrow starts between the two.
     pub(super) fn statement_head(&self, offset: u32) -> Option<u32> {
         let upto = self
             .statement_heads

@@ -114,6 +114,10 @@ fn column_single(items: &[SqlBoundItem], item: usize, column: &str, depth: usize
                 .get(*index)
                 .map(String::as_str)
                 .or(output.name.as_deref())
+                .or(output
+                    .source_column
+                    .as_ref()
+                    .map(|(_, source)| source.as_str()))
                 == Some(column)
         })
         .map(|(_, output)| output)

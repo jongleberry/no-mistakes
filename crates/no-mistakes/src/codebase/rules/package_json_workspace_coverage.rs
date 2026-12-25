@@ -17,8 +17,7 @@ pub(crate) fn check_with_files(
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
 ) -> Result<Vec<RuleFinding>> {
-    let sources = super::source_store_for_files(all_files);
-    check_with_files_and_sources(root, config, all_files, &sources)
+    super::check_with_borrowed_source_store(root, config, all_files, check_with_files_and_sources)
 }
 
 pub(crate) fn check_with_files_and_sources(
@@ -113,14 +112,39 @@ fn scan(
     let mut packages = Vec::new();
 
     for path in files {
+        if path.file_name().and_then(|name| name.to_str()) != Some("package.json") {
+            continue;
+        }
+        use crate::codebase::ts_source::JsonLoadError;
+        let (manifest, unparsed) = if opts.require_named_package {
+            match sources.parse_json_path(path) {
+                Ok(value) => (Some(value), None),
+                // Git can still list a file that is gone from disk.
+                Err(JsonLoadError::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
+                    (None, None)
+                }
+                Err(error) => {
+                    let line = match &error {
+                        JsonLoadError::Syntax(error) => error.line().max(1),
+                        JsonLoadError::Io(_) => 1,
+                    };
+                    (None, Some((line, error.to_string())))
+                }
+            }
+        } else {
+            (None, None)
+        };
         packages.extend(package_findings(
             root,
             opts,
             path,
-            || sources.parse_json_path(path).ok(),
-            &allowlist,
-            &workspace_dirs,
-            &covered_workspace_dirs,
+            || manifest.clone(),
+            unparsed,
+            &no_mistakes_rules_quality::package_json_workspace_coverage::CoverageSets {
+                allowlist: &allowlist,
+                workspace_dirs: &workspace_dirs,
+                covered_workspace_dirs: &covered_workspace_dirs,
+            },
         ));
     }
     Ok(Scan {

@@ -1,0 +1,6 @@
+name: Middle
+on:
+  workflow_call:
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml

@@ -50,6 +50,9 @@ impl Link<'_> {
 
     /// Modules other than `from` sharing the most trailing path segments with `specifier`.
     fn tail_matches(&self, from: &Path, specifier: &str) -> Vec<PathBuf> {
+        let Some(root) = self.root else {
+            return Vec::new();
+        };
         let mut segments = specifier.split('/').rev().filter(|part| !part.is_empty());
         let last = without_source_extension(segments.next().unwrap_or_default());
         let bare = last.trim_start_matches(ALIAS_MARKS);
@@ -60,10 +63,7 @@ impl Link<'_> {
             if candidate == from || self.file(candidate).is_none() {
                 continue;
             }
-            let rel = match self.root {
-                Some(root) => relative_slash_path(root, candidate),
-                None => candidate.to_string_lossy().replace('\\', "/"),
-            };
+            let rel = relative_slash_path(root, candidate);
             let mut file_segments = rel.rsplit('/');
             let stem = without_source_extension(file_segments.next().unwrap_or_default());
             let file_parents: Vec<&str> = file_segments.collect();

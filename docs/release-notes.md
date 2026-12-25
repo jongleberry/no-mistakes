@@ -381,7 +381,8 @@ the config file or the baseline file that holds it:
   `postgres-required-comments`, `postgres-required-predicates`,
   `postgres-status-with-lifecycle-timestamps` and `postgres-table-shape`
 - `crap`: a `scope.paths` entry that matches no file, which was reported at the
-  missing file
+  missing file. A custom `message` now stands before the problem and no longer
+  replaces it
 - `postgres-catalog-counts`: a baseline shape that is no longer configured, now
   at its line in the baseline file
 - `pnpm-release-age-policy`: a selector in `temporaryGroups`, at its own line and

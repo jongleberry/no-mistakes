@@ -1,0 +1,350 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "allow_conditional": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Tests/Unknown.swift",
+          "line": 14,
+          "message": "Cannot tell if `IndirectTests` is an XCTest class: its base `Vendor.PlainHelper` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `Vendor.PlainHelper` to `include`. If it is in another package, review `IndirectTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "final class IndirectTests: MiddleCase {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Tests/Unknown.swift",
+          "line": 18,
+          "message": "Cannot tell if `SharedNameTests` is an XCTest class: its base `SharedCase` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `SharedCase` to `include`. If it is in another package, review `SharedNameTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "final class SharedNameTests: SharedCase {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Tests/Unknown.swift",
+          "line": 3,
+          "message": "Cannot tell if `OutsideTests` is an XCTest class: its base `VendorCase` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `VendorCase` to `include`. If it is in another package, review `OutsideTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "final class OutsideTests: VendorCase {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Tests/Unknown.swift",
+          "line": 8,
+          "message": "Cannot tell if `VendorTests` is an XCTest class: it is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `VendorTests` to `include`. If it is in another package, review `VendorTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "extension VendorTests {",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 12,
+          "message": "Remove the skip.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testItems() throws { throw XCTSkip(\"generic base\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 16,
+          "message": "Remove the skip.",
+          "rule": "test-no-skips",
+          "sourceLine": "override func setUpWithError() throws { throw XCTSkip(\"alias base\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 20,
+          "message": "Remove the skip.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testInExtension() throws { throw XCTSkip(\"extension\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 4,
+          "message": "Remove the skip.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testDirect() throws { throw XCTSkip(\"direct\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 8,
+          "message": "Remove the skip.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testOrders() throws { throw XCTSkip(\"subclass\") }",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Other/SharedCaseB.swift",
+          "line": 11,
+          "message": "Cannot tell if `LoopTests` is an XCTest class: its base `Core.LoopCase` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `Core.LoopCase` to `include`. If it is in another package, review `LoopTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "final class LoopTests: LoopCase {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Tests/Unknown.swift",
+          "line": 14,
+          "message": "Cannot tell if `IndirectTests` is an XCTest class: its base `Vendor.PlainHelper` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `Vendor.PlainHelper` to `include`. If it is in another package, review `IndirectTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "final class IndirectTests: MiddleCase {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Tests/Unknown.swift",
+          "line": 18,
+          "message": "Cannot tell if `SharedNameTests` is an XCTest class: the files that this rule checks declare different types named `SharedCase`. Skips in its test methods are not reported. Give the types named `SharedCase` different names, or review `SharedNameTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "final class SharedNameTests: SharedCase {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Tests/Unknown.swift",
+          "line": 27,
+          "message": "Cannot tell if `ConditionalTests` is an XCTest class: its base `VendorCase` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `VendorCase` to `include`. If it is in another package, review `ConditionalTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "final class ConditionalTests: VendorCase {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Tests/Unknown.swift",
+          "line": 3,
+          "message": "Cannot tell if `OutsideTests` is an XCTest class: its base `VendorCase` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `VendorCase` to `include`. If it is in another package, review `OutsideTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "final class OutsideTests: VendorCase {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Tests/Unknown.swift",
+          "line": 8,
+          "message": "Cannot tell if `VendorTests` is an XCTest class: it is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `VendorTests` to `include`. If it is in another package, review `VendorTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "extension VendorTests {",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Other/SharedCaseA.swift",
+          "line": 6,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testOwn() throws { throw XCTSkip(\"the type in this file is the base\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/ExtensionOnly.swift",
+          "line": 2,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testRefunds() throws { throw XCTSkip(\"extension in its own file\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 12,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testItems() throws { throw XCTSkip(\"generic base\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 16,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "override func setUpWithError() throws { throw XCTSkip(\"alias base\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 20,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testInExtension() throws { throw XCTSkip(\"extension\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 4,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testDirect() throws { throw XCTSkip(\"direct\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 8,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testOrders() throws { throw XCTSkip(\"subclass\") }",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Other/SharedCaseA.swift",
+          "line": 6,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testOwn() throws { throw XCTSkip(\"the type in this file is the base\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Other/SharedCaseB.swift",
+          "line": 11,
+          "message": "Cannot tell if `LoopTests` is an XCTest class: its base `Core.LoopCase` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `Core.LoopCase` to `include`. If it is in another package, review `LoopTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "final class LoopTests: LoopCase {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Tests/ExtensionOnly.swift",
+          "line": 2,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testRefunds() throws { throw XCTSkip(\"extension in its own file\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 12,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testItems() throws { throw XCTSkip(\"generic base\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 16,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "override func setUpWithError() throws { throw XCTSkip(\"alias base\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 20,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testInExtension() throws { throw XCTSkip(\"extension\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 4,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testDirect() throws { throw XCTSkip(\"direct\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Subclasses.swift",
+          "line": 8,
+          "message": "XCTest `XCTSkip(...)` skips test execution.",
+          "rule": "test-no-skips",
+          "sourceLine": "func testOrders() throws { throw XCTSkip(\"subclass\") }",
+          "target": "skip"
+        },
+        {
+          "file": "Tests/Unknown.swift",
+          "line": 14,
+          "message": "Cannot tell if `IndirectTests` is an XCTest class: its base `Vendor.PlainHelper` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `Vendor.PlainHelper` to `include`. If it is in another package, review `IndirectTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "final class IndirectTests: MiddleCase {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Tests/Unknown.swift",
+          "line": 18,
+          "message": "Cannot tell if `SharedNameTests` is an XCTest class: the files that this rule checks declare different types named `SharedCase`. Skips in its test methods are not reported. Give the types named `SharedCase` different names, or review `SharedNameTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "final class SharedNameTests: SharedCase {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Tests/Unknown.swift",
+          "line": 27,
+          "message": "Cannot tell if `ConditionalTests` is an XCTest class: its base `VendorCase` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `VendorCase` to `include`. If it is in another package, review `ConditionalTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "final class ConditionalTests: VendorCase {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Tests/Unknown.swift",
+          "line": 3,
+          "message": "Cannot tell if `OutsideTests` is an XCTest class: its base `VendorCase` is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `VendorCase` to `include`. If it is in another package, review `OutsideTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "final class OutsideTests: VendorCase {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Tests/Unknown.swift",
+          "line": 8,
+          "message": "Cannot tell if `VendorTests` is an XCTest class: it is not declared in the files that this rule checks. Skips in its test methods are not reported. Add the file that declares `VendorTests` to `include`. If it is in another package, review `VendorTests` by hand and disable this line with a reason.",
+          "rule": "test-no-skips",
+          "sourceLine": "extension VendorTests {",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

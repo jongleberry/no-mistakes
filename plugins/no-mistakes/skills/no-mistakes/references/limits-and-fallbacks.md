@@ -24,9 +24,9 @@ A source that is not UTF-8 is read the way its compiler or renderer reads it:
 
 | Source | A byte that is not UTF-8 |
 | --- | --- |
-| Markdown, C#, MSBuild, PHP, Ruby, Java, Kotlin, Dart | Replaced with U+FFFD; the file keeps its edges |
+| Markdown, C#, MSBuild, PHP, Ruby, Java, Kotlin, Dart, `go.mod` | Replaced with U+FFFD; the file keeps its edges |
 | Python | The same when a comment on line 1 or 2 names another encoding (`# -*- coding: latin-1 -*-`); otherwise unread |
-| Go, Rust, Swift, Elixir, `Cargo.toml`, `composer.json`, YAML | Unread |
+| Go (`.go`), Rust, Swift, Elixir, `Cargo.toml`, `composer.json`, YAML | Unread |
 | UTF-16 with a byte order mark: Markdown, C#, MSBuild | Decoded |
 | UTF-16 in any other of these files | Unread |
 
@@ -48,7 +48,8 @@ An unread file is not named in these cases:
 
 - An unread Swift file is not reported as `unreadable-source` by `dependencies`,
   `dependents`, or plans, and Swift and .NET plans name no unread sources
-  (including queue sources).
+  (including queue sources). An unread `Package.swift` is still named, as
+  `swift-manifest-incomplete`.
 - A plan names only files of its own language and queue sources. A Vitest or
   Playwright plan names none, although a test can reach a page through a backend
   file. Check with `dependents` on the changed file.

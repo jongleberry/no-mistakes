@@ -221,6 +221,45 @@ fn a_go_mod_that_cannot_be_decoded_is_reported() {
 }
 
 #[test]
+fn a_latin1_go_mod_keeps_its_module_edges_without_warning() {
+    let root = fixture("rejected-sources");
+    let report = dependents(&root, REJECTED[0].1, &["--relationship", "go"]);
+    let files = report["files"].as_array().unwrap();
+    assert!(
+        files.iter().any(|file| file["path"] == REJECTED[0].2),
+        "{report}"
+    );
+    assert!(unread(&report).is_empty(), "{report}");
+}
+
+#[test]
+fn a_cargo_plan_and_explanation_name_an_unreadable_manifest() {
+    let root = fixture("rejected-manifests");
+    let plan = plan("cargo", &root, "src/lib.rs");
+    assert_eq!(warned(&plan), ["Cargo.toml"], "{plan}");
+
+    let why = run(&[
+        "tests",
+        "why",
+        "src/lib.rs",
+        "--framework",
+        "cargo",
+        "--changed",
+        "src/lib.rs",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert_eq!(why.status.code(), Some(2), "{why:?}");
+    let error = String::from_utf8_lossy(&why.stderr);
+    assert!(
+        error.contains("cannot explain the test") && error.contains("Cargo.toml"),
+        "{error}"
+    );
+}
+
+#[test]
 fn http_route_and_queue_queries_report_unread_files_of_every_language() {
     let root = fixture("unread-http-callers");
     let both = ["go/latin1_client.go", "python/latin1_client.py"];

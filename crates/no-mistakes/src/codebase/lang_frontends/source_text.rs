@@ -55,6 +55,7 @@ fn compiler_accepts(path: &Path, bytes: &[u8]) -> bool {
     match path.extension().and_then(|extension| extension.to_str()) {
         Some("go" | "rs" | "ex" | "exs" | "json" | "toml" | "yaml" | "yml") => false,
         Some("py") => python_declares_encoding(bytes),
+        // `go.mod` stays lossy: `go list` and `go build` accept non-UTF-8 bytes in it.
         _ => true,
     }
 }

@@ -40,6 +40,7 @@ pub(crate) fn collect_compiled_files(
             Either::Left((path, links))
         });
     let mut facts = LangFactMap::default();
+    facts.unread_files = super::workspace_edges::unread_paths(&workspace, &unread_files, sources);
     let (borrowed, unlisted) = find_borrowed(&workspace, all_files, &listed, sources);
     record_borrowed(root, &workspace, (borrowed, Vec::new()), &mut facts);
     for (path, links) in listed.into_iter().chain(unlisted) {

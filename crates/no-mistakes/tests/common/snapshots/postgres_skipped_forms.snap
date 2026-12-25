@@ -164,6 +164,147 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT id FROM public.posts WHERE id = $1;",
           "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 1,
+          "message": "db/queries/writes.sql:1: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE posts SET views = s.views FROM stats s WHERE posts.id = s.post_id AND s.deleted_at IS NULL;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 10,
+          "message": "db/queries/writes.sql:10: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WITH live AS (SELECT id FROM drafts WHERE deleted_at IS NULL) DELETE FROM posts USING live WHERE live.id = posts.id;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 11,
+          "message": "db/queries/writes.sql:11: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WITH next AS (SELECT id FROM posts WHERE deleted_at IS NULL LIMIT 1) UPDATE posts SET locked_at = now() FROM next WHERE posts.author_id = next.id;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 12,
+          "message": "db/queries/writes.sql:12: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WITH next AS (SELECT a.id FROM authors a JOIN posts p ON p.author_id = a.id WHERE p.deleted_at IS NULL) UPDATE posts SET locked_at = now() WHERE id IN (SELECT id FROM next);",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 13,
+          "message": "db/queries/writes.sql:13: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WITH next AS (SELECT author_id AS id FROM posts WHERE deleted_at IS NULL) UPDATE posts SET locked_at = now() WHERE id = (SELECT id FROM next);",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 14,
+          "message": "db/queries/writes.sql:14: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WITH next AS (SELECT id FROM posts WHERE deleted_at IS NULL LIMIT 1) UPDATE posts SET locked_at = now() FROM next WHERE posts.id = next.id OR posts.id = $1;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 2,
+          "message": "db/queries/writes.sql:2: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM posts USING authors a WHERE posts.author_id = a.id;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 3,
+          "message": "db/queries/writes.sql:3: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE posts SET views = s.views FROM (SELECT post_id, views, deleted_at FROM stats) s WHERE posts.id = s.post_id AND s.deleted_at IS NULL;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 4,
+          "message": "db/queries/writes.sql:4: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE posts SET title = a.name FROM authors a JOIN stats s ON s.author_id = a.id AND deleted_at IS NULL WHERE posts.author_id = a.id;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 5,
+          "message": "db/queries/writes.sql:5: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE posts SET deleted_at = NULL WHERE id = $1 AND archived_at IS NOT NULL;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 6,
+          "message": "db/queries/writes.sql:6: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM posts WHERE created_at < now() - interval '30 days';",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 7,
+          "message": "db/queries/writes.sql:7: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM posts USING stats s WHERE posts.id = s.post_id AND s.deleted_at < now();",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 8,
+          "message": "db/queries/writes.sql:8: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE posts SET title = $2 WHERE id = $1 AND (deleted_at IS NULL OR $3);",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/writes.sql",
+          "line": 9,
+          "message": "db/queries/writes.sql:9: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WITH next AS (SELECT id FROM posts WHERE locked_at IS NULL LIMIT 1) UPDATE posts SET locked_at = now() FROM next WHERE posts.id = next.id;",
+          "target": "posts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "required_predicates_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "db/catalog/writes.sql",
+          "line": 2,
+          "message": "db/catalog/writes.sql:2: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE posts SET id = s.post_id FROM stats s WHERE posts.id = s.post_id AND deleted_at IS NULL;",
+          "target": "posts"
         }
       ],
       "skills": [

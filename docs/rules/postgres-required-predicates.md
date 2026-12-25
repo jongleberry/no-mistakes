@@ -63,7 +63,33 @@ whitespace-normalized substrings.
 reaches the rows the predicate guards. Table names match as they do for
 `requireColumns`, so `posts` and `public.posts` are one table.
 
-An equality never satisfies a `require: ["col IS NULL"]` entry. `col = $1`,
+Many writes are right without the predicate, so for a `col IS NULL` or
+`col IS NOT NULL` entry an `UPDATE` or `DELETE` is also clear in two cases.
+
+- It puts its own condition on the column, such as a restore
+  (`WHERE deleted_at IS NOT NULL`) or a purge (`WHERE deleted_at < $1`). A bare
+  column counts in a `FROM` or `USING` statement too, unless a schema catalog
+  shows that it belongs to another table. A column qualified with another table
+  does not count, and neither does one arm of an `OR`.
+- It takes its rows from a `WITH` item that reads the same table with the
+  predicate, such as a job claim. The statement joins the target to the item on
+  a column of the same name, or compares that column with a subquery on the item.
+
+The rule does not judge what the write's own condition selects, or whether the
+joined column is a key: each is the author's statement that the rows are meant.
+
+```sql
+-- Clear: a restore, and a claim whose WITH item has the predicate.
+UPDATE posts SET deleted_at = NULL WHERE id = $1 AND deleted_at IS NOT NULL;
+WITH next AS (SELECT id FROM posts WHERE deleted_at IS NULL LIMIT 1)
+UPDATE posts SET locked_at = now() FROM next WHERE posts.id = next.id;
+
+-- Reported: the condition is on the other table.
+UPDATE posts SET views = s.views FROM stats s
+WHERE posts.id = s.post_id AND s.deleted_at IS NULL;
+```
+
+In a `SELECT`, an equality never satisfies a `require: ["col IS NULL"]` entry. `col = $1`,
 `col IN (...)`, and `col = ANY(...)` match only rows where `col` is not NULL,
 which are exactly the rows `col IS NULL` excludes (for example soft-deleted or
 archived rows), so accepting them would let a query read the guarded rows.

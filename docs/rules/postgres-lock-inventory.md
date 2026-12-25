@@ -23,6 +23,8 @@ Examples include `let run = tx.query`, `new Repo(tx)` and `tx.execute(sql)`,
 both in a helper and in the function that opens the transaction. So does passing
 `tx.query` or `tx.client` to a call that cannot be followed. In the opening
 function, reading or passing another property, such as `tx.id`, is quiet.
+`tx.client.query(...)` in the opening function is a gap even when its SQL is
+static, because the rule does not read SQL run through `tx.client`.
 Truth, null, `typeof` and `in` tests, sibling option fields, returning the
 handle or options, and no-argument controls such as `commit()` are quiet. The inventory
 follows a transaction through options objects, object spreads and a fallback

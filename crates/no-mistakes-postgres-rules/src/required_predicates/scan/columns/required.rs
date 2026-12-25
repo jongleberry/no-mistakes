@@ -4,6 +4,8 @@ use crate::required_predicates::CompiledRelation;
 use no_mistakes_postgres_sql::SqlNullColumn;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
+mod write_exempt;
+
 /// What one statement filters by: its table instances and its predicate text.
 pub(in super::super) struct Read<'a> {
     relations: &'a [SqlRelationPredicateFact],
@@ -20,10 +22,10 @@ impl<'a> Read<'a> {
 
     /// The relation instances of one `UPDATE` or `DELETE`.
     pub(in super::super) fn write(group: &'a [SqlRelationPredicateFact]) -> Self {
-        let predicate = group.first().and_then(|r| r.write_predicate_sql.as_deref());
+        let write = group.first().and_then(|r| r.write.as_deref());
         Self {
             relations: group,
-            predicate_sql: predicate.unwrap_or_default(),
+            predicate_sql: write.map_or("", |write| &write.predicate_sql),
         }
     }
 }
@@ -88,9 +90,7 @@ pub(in super::super) fn contains_predicate(
     catalog: Option<&SchemaCatalog>,
 ) -> bool {
     let needle = normalize(required);
-    if let Some(column) = needle.strip_suffix(" is null").filter(|name| {
-        !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-    }) {
+    if let Some((column, is_null)) = write_exempt::null_fragment(&needle) {
         let mut matches = read
             .relations
             .iter()
@@ -98,16 +98,23 @@ pub(in super::super) fn contains_predicate(
             .filter(|(_, r)| table_matches(&r.table, table))
             .peekable();
         if matches.peek().is_some() {
-            return matches.all(|(index, relation)| {
-                relation.null_columns.iter().any(|(test, proven)| {
-                    let occurrence = occurrence(read.relations, index, test, catalog);
-                    occurrence.physical_name(&test.name) == Some(column)
-                        && (*proven
-                            || catalog.is_some_and(|catalog| {
-                                owns_column(read.relations, index, test, catalog)
-                            }))
-                })
+            let all = matches.all(|(index, relation)| {
+                let proven_null = || {
+                    relation.null_columns.iter().any(|(test, proven)| {
+                        let occurrence = occurrence(read.relations, index, test, catalog);
+                        occurrence.physical_name(&test.name) == Some(column)
+                            && (*proven
+                                || catalog.is_some_and(|catalog| {
+                                    owns_column(read.relations, index, test, catalog)
+                                }))
+                    })
+                };
+                (is_null && proven_null())
+                    || write_exempt::exempt(read.relations, index, required, column, catalog)
             });
+            if is_null || all {
+                return all;
+            }
         }
     }
     normalize(read.predicate_sql).contains(&needle)

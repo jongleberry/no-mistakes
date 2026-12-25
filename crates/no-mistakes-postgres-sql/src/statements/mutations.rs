@@ -1,3 +1,5 @@
+mod claims;
+mod conditions;
 mod conflict;
 mod factor;
 mod merge;
@@ -12,8 +14,10 @@ use sqlparser::ast::Statement;
 
 type PlaceholderPositions<'a> = super::value::PlaceholderPositions<'a>;
 
-struct Collector<'sql, 'positions, 'out> {
+struct Collector<'sql, 'positions, 'out, 'ast> {
     sql: &'sql str,
+    /// `WITH` items visible to the statement being walked, outermost first.
+    with_items: Vec<&'ast sqlparser::ast::Cte>,
     updates: &'out mut Vec<Vec<SqlRelationPredicateFact>>,
     deletes: &'out mut Vec<Vec<SqlRelationPredicateFact>>,
     selects: &'out mut Vec<SqlSelectFact>,
@@ -32,6 +36,7 @@ pub(super) fn collect(
 ) {
     Collector {
         sql,
+        with_items: Vec::new(),
         updates,
         deletes,
         selects,
@@ -41,8 +46,8 @@ pub(super) fn collect(
     .collect_in_scope(statement, &[]);
 }
 
-impl Collector<'_, '_, '_> {
-    pub(super) fn collect_in_scope(&mut self, statement: &Statement, ctes: &[String]) {
+impl<'ast> Collector<'_, '_, '_, 'ast> {
+    pub(super) fn collect_in_scope(&mut self, statement: &'ast Statement, ctes: &[String]) {
         match statement {
             Statement::Update(update) => {
                 let from = update.from.as_ref().map(from_tables).unwrap_or(&[]);
@@ -61,6 +66,7 @@ impl Collector<'_, '_, '_> {
                     &tables,
                     update.selection.as_ref(),
                     ctes,
+                    &self.with_items,
                     self.positions,
                     self.updates,
                 );
@@ -115,6 +121,7 @@ impl Collector<'_, '_, '_> {
                     &tables,
                     delete.selection.as_ref(),
                     ctes,
+                    &self.with_items,
                     self.positions,
                     self.deletes,
                 );

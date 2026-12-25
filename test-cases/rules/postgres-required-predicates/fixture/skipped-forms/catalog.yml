@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      sqlInclude: ["db/catalog/*.sql"]
+      executorNames: []
+      schemaCatalogPath: catalog.json
+      relations:
+        - table: posts
+          require: ["deleted_at IS NULL"]
+        - table: drafts
+          require: ["deleted_at IS NULL"]

@@ -13,6 +13,7 @@ mod parse_failures;
 mod select;
 mod transformed;
 mod triggers;
+mod write_relation;
 mod writes;
 pub use bounds::{
     SqlBareRead, SqlBareTable, SqlBoundFact, SqlBoundInputMode, SqlBoundItem, SqlBoundItemKind,
@@ -53,6 +54,8 @@ pub use transformed::{
     SqlTransformedColumnClause, SqlTransformedColumnProbeFact, SqlTransformedColumnUseFact,
 };
 pub use triggers::{SqlTriggerEvent, SqlTriggerFact, SqlTriggerPeriod};
+#[doc(hidden)]
+pub use write_relation::{SqlWriteClaim, SqlWriteRelationFact};
 pub use writes::{SqlWriteColumns, SqlWriteFact};
 mod query_shapes;
 #[doc(hidden)]

@@ -97,7 +97,7 @@ fn set_arms(
                     join_alias_columns: None,
                     inner_scope_predicates: None,
                     uncertain_unqualified_columns: Vec::new(),
-                    write_predicate_sql: None,
+                    write: None,
                     line,
                 }],
                 in_insert_select,

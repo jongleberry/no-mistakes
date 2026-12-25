@@ -139,7 +139,27 @@ whitespace-normalized substrings.
 for `requireColumns`: `table: posts` also matches `public.posts` and the
 `posts` table of any other schema.
 
-An equality never satisfies a `require: ["col IS NULL"]` entry. `col = $1`,
+For a `col IS NULL` or `col IS NOT NULL` entry, an `UPDATE` or `DELETE` is also
+clear, with no suppression, in two cases.
+
+- Its `WHERE` puts a condition on the column in a top-level `AND` term: `=`,
+  `<>`, `<`, `>`, `<=`, `>=`, `BETWEEN`, `IN`, `= ANY`, `IS NULL` or
+  `IS NOT NULL` (an `OR` counts when every arm has one). This covers a restore
+  and a purge. Inner `JOIN ... ON` terms count for `FROM` and `USING` tables. The
+  column may be bare or qualified with the written table or its alias. A bare
+  column does not count when `schemaCatalogPath` shows it is another table's.
+- It joins the target to a `WITH` item, `posts.id = next.id`, or compares the
+  column with a subquery on it, `id IN (SELECT id FROM next)`. The item is a
+  `SELECT` that outputs that same-named column of the same table and has the
+  predicate itself. This covers a job claim.
+
+Limits: the rule does not judge which rows the condition selects (`deleted_at =
+$1` clears the write) or whether the joined column is unique. It does not read
+`NOT (...)`, `NOT IN`, a `UNION` or recursive `WITH` item, or an item that takes
+its rows from another item. Those are still findings. Rewrite the condition, or
+suppress the statement with a reason.
+
+In a `SELECT`, an equality never satisfies a `require: ["col IS NULL"]` entry. `col = $1`,
 `col IN (...)`, and `col = ANY(...)` match only rows where `col` is not NULL,
 which are exactly the rows `col IS NULL` excludes (for example soft-deleted or
 archived rows), so accepting them would let a query read the guarded rows.

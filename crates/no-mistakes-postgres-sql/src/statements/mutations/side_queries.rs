@@ -1,6 +1,6 @@
 use super::super::select::StarScope;
-use super::{walk_factor, SqlRelationPredicateFact, SqlSelectFact};
-use sqlparser::ast::{Expr, FromTable, Join, TableWithJoins, UpdateTableFromKind};
+use super::{claims, conditions, walk_factor, SqlRelationPredicateFact, SqlSelectFact};
+use sqlparser::ast::{Cte, Expr, FromTable, Join, TableWithJoins, UpdateTableFromKind};
 
 pub(in crate::statements::mutations) fn from_tables(
     from: &UpdateTableFromKind,
@@ -21,6 +21,7 @@ pub(in crate::statements::mutations) fn push_group(
     tables: &[TableWithJoins],
     selection: Option<&Expr>,
     ctes: &[String],
+    with: &[&Cte],
     positions: super::super::value::PlaceholderPositions<'_>,
     out: &mut Vec<Vec<SqlRelationPredicateFact>>,
 ) {
@@ -28,8 +29,19 @@ pub(in crate::statements::mutations) fn push_group(
         super::super::predicates::write_relations(sql, tables, selection, ctes, positions);
     let predicate: std::sync::Arc<str> =
         super::super::select::where_and_join_text(selection, tables).into();
-    for relation in &mut relations {
-        relation.write_predicate_sql = Some(predicate.clone());
+    for (index, relation) in relations.iter_mut().enumerate() {
+        let target = index == 0;
+        let conditioned_columns = conditions::conditioned(relation, target, selection, tables);
+        let claims = if target {
+            claims::claims(sql, relation, tables, selection, with, positions)
+        } else {
+            Vec::new()
+        };
+        relation.write = Some(Box::new(crate::statements::SqlWriteRelationFact {
+            predicate_sql: predicate.clone(),
+            conditioned_columns,
+            claims,
+        }));
     }
     if !relations.is_empty() {
         out.push(relations);

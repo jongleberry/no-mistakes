@@ -155,9 +155,9 @@ pub struct SqlRelationPredicateFact {
     pub inner_scope_predicates: Option<Box<SqlInnerScopePredicateFact>>,
     #[doc(hidden)]
     pub uncertain_unqualified_columns: Vec<String>,
-    /// WHERE and JOIN ON text of the `UPDATE` or `DELETE` holding this instance.
+    /// Set when an `UPDATE` or `DELETE` holds this instance.
     #[doc(hidden)]
-    pub write_predicate_sql: Option<std::sync::Arc<str>>,
+    pub write: Option<Box<super::SqlWriteRelationFact>>,
     pub line: usize,
 }
 

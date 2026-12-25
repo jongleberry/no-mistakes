@@ -21,7 +21,7 @@ pub mod route_reachability;
 pub mod test_file;
 
 pub use no_mistakes_playwright::analysis::{
-    context, coverage, coverage_edges, duplicates, helper_references, output, routes_index,
-    selectors_index, test_occurrence_edges, tests_report, tests_report_types, text_edges,
-    text_types, types,
+    browser_setting_warnings, context, coverage, coverage_edges, duplicates, helper_references,
+    output, routes_index, selectors_index, test_occurrence_edges, tests_report, tests_report_types,
+    text_edges, text_types, types,
 };

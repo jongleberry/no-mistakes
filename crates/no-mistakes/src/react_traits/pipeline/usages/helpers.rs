@@ -80,23 +80,29 @@ pub(crate) fn filter_importers(files: &BTreeSet<String>, pred: fn(&str) -> bool)
     files.iter().filter(|f| pred(f)).cloned().collect()
 }
 
-/// Exported `interface` / `type` names declared in the target file, or `None`
-/// when it cannot be read as TypeScript.
+/// Exported `interface` / `type` names declared in the target file, also after
+/// an error that the parser recovers from. `None` when nothing could be read.
 pub(crate) fn prop_type_names_with_sources(
     path: &Path,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Option<Vec<String>> {
-    // The caller reads the target again, and names it in the report.
+    // A failed read is not lost: without names, the caller reads the exports of
+    // the target, and that puts it in `incompleteFiles`.
     // ast-grep-ignore: no-discarded-source-read
     let Ok(source) = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
     else {
         return None;
     };
+    declared_prop_type_names(path, &source)
+}
+
+/// [`prop_type_names_with_sources`] for a source that is already read.
+pub(crate) fn declared_prop_type_names(path: &Path, source: &str) -> Option<Vec<String>> {
     let is_tsx = matches!(
         path.extension().and_then(|e| e.to_str()),
         Some("tsx") | Some("jsx")
     );
-    let symbols = extract_symbols_at_path(path, &source, is_tsx).ok()?;
+    let symbols = extract_symbols_at_path(path, source, is_tsx).ok()?;
     Some(prop_type_names_from_symbols(&symbols))
 }
 
@@ -131,8 +137,8 @@ pub(crate) fn same_path(path: &Path, target: &Path) -> bool {
         .is_ok_and(|canonical| canonical == target)
 }
 
-/// The names once more, from the export names the report read itself. A target
-/// without those is in its `incompleteFiles`.
+/// The same names from export names that the report has already read. When it
+/// could not read them, the list is empty and `incompleteFiles` names the target.
 pub(crate) fn prop_type_names_or_unread(symbols: super::link::Symbols) -> Vec<String> {
     symbols
         .map(|symbols| prop_type_names_from_symbols(&symbols))

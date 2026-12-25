@@ -9,6 +9,18 @@ pub(super) fn app_unique_export(stem: &str, name: &str) -> bool {
     }
 }
 
+/// Names Next.js reads from a module in the app root or its `src/`. Other exports of
+/// these modules are ordinary API.
+pub(super) fn root_module_export(stem: &str, name: &str) -> bool {
+    match stem {
+        "middleware" => matches!(name, "middleware" | "config"),
+        "proxy" => matches!(name, "proxy" | "config"),
+        "instrumentation" => matches!(name, "register" | "onRequestError"),
+        "instrumentation-client" => name == "onRouterTransitionStart",
+        _ => false,
+    }
+}
+
 /// Names Next.js reads from an App Router convention file, including `default`.
 pub(super) fn app_consumed_export(stem: &str, name: &str) -> bool {
     match stem {

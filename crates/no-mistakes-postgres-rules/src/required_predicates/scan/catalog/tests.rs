@@ -35,6 +35,7 @@ fn a_missing_catalog_adds_no_partition_findings() {
         join_alias_columns: None,
         inner_scope_predicates: None,
         uncertain_unqualified_columns: Vec::new(),
+        write: None,
         line: 1,
     };
     assert!(super::partition_columns(

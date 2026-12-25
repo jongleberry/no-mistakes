@@ -1,6 +1,7 @@
 mod conflict;
 mod factor;
 mod merge;
+mod named;
 mod query;
 mod returning;
 mod side_queries;
@@ -30,15 +31,18 @@ pub(super) fn collect(
     column_uses: &mut Vec<super::SqlColumnUseFact>,
     positions: PlaceholderPositions<'_>,
 ) {
+    let (first_update, first_delete) = (updates.len(), deletes.len());
     Collector {
         sql,
-        updates,
-        deletes,
+        updates: &mut *updates,
+        deletes: &mut *deletes,
         selects,
         column_uses,
         positions,
     }
     .collect_in_scope(statement, &[]);
+    let groups = updates[first_update..].iter_mut();
+    named::record(statement, groups.chain(&mut deletes[first_delete..]));
 }
 
 impl Collector<'_, '_, '_> {

@@ -536,8 +536,11 @@ summaries are computed once bottom-up and memoized across the request.
 
 An `allowModules` entry is used when it suppresses a proven external-call
 finding while a pooled client is held, including calls reached through a helper.
+Calls in Go, C#, Swift, Python and Rust files count too. In the first four, an entry
+is also used when it silences a call that gets the held pool.
 Calls outside the held window leave the entry unused. A complete check reports
-stale entries as `unused-allow-entry`. Set `reportUnusedAllowEntries: report` to
+stale entries as `unused-allow-entry`. A file in scope that cannot be read leaves
+them unreported. Set `reportUnusedAllowEntries: report` to
 fail the check on stale entries.
 
 ## SQLx

@@ -9,6 +9,7 @@ pub(super) fn audit(
     input: &scan::ScanInput<'_>,
     out: &mut Vec<RuleFinding>,
 ) {
+    let mut stale = Vec::new();
     for (name, member) in &ws.members {
         if !input.source_filter.is_match(&member.path) {
             continue;
@@ -24,8 +25,7 @@ pub(super) fn audit(
             }
             continue;
         };
-        let mut report =
-            |about, message| out.push(finding(root, &member.path, about, message));
+        let mut report = |about, message| out.push(finding(root, &member.path, about, message));
         for (kind, allowed) in [
             ("normal", &allow.normal),
             ("build", &allow.build),
@@ -40,16 +40,23 @@ pub(super) fn audit(
             for dep in actual.difference(allowed) {
                 report(
                     format!("unapproved {kind} dependency: {dep}"),
-                    format!("{name} has an unapproved direct {kind} workspace dependency on {dep}."),
+                    format!(
+                        "{name} has an unapproved direct {kind} workspace dependency on {dep}."
+                    ),
                 );
             }
             if policy.check_stale {
-                for dep in allowed.difference(&actual) {
-                    report(
-                        format!("stale {kind} permission: {dep}"),
-                        format!("Remove stale {kind} permission for {name} -> {dep}."),
-                    );
-                }
+                // The config holds the entries of every member, so the target names the member too.
+                stale.extend(allowed.difference(&actual).map(|dep| {
+                    scan::config_finding_about(
+                        input.anchor,
+                        input
+                            .anchor
+                            .nested_value_line(&["cargo", "allow", name, kind], dep),
+                        format!("stale {kind} permission: {name} -> {dep}"),
+                        &format!("remove stale {kind} permission for {name} -> {dep}"),
+                    )
+                }));
             }
         }
     }
@@ -57,10 +64,11 @@ pub(super) fn audit(
         for name in policy.allow.keys().filter(|n| !ws.members.contains_key(*n)) {
             out.push(scan::config_finding_about(
                 input.anchor,
-                input.anchor.option_line("cargo"),
+                input.anchor.nested_key_line(&["cargo", "allow", name]),
                 format!("stale permissions: {name}"),
                 &format!("remove stale Cargo permissions for {name}"),
             ));
         }
     }
+    out.append(&mut stale);
 }

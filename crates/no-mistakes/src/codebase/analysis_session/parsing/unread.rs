@@ -55,20 +55,29 @@ impl AnalysisSession {
         if !failure.is_syntax() || !may_hide_jsx(file) {
             return Err(failure.clone());
         }
-        let key = (normalize_path(file), root.to_path_buf(), TypeId::of::<T>());
-        // The map is unlocked again before the file is parsed.
-        let kept = Arc::clone(&self.jsx_reads.entry(key).or_default());
-        let read = kept.get_or_init(|| {
-            let read = self
-                .read_source(file)
+        self.keep_read(root, file, || {
+            self.read_source(file)
                 .map_err(|error| Unread::source(error.to_string()))
                 .and_then(|source| {
                     self.parse_with_jsx(file, &source, failure.message().to_string(), collect)
-                });
-            Box::new(read)
-        });
-        read.downcast_ref::<Result<T, Unread>>()
-            .map_or_else(|| Err(failure.clone()), Clone::clone)
+                })
+        })
+        .unwrap_or_else(|| Err(failure.clone()))
+    }
+
+    /// What `read` gives for `file`. It runs once for each `file`, `root` and
+    /// `T`, however many reports of a request ask.
+    pub(crate) fn keep_read<T: Clone + Send + Sync + 'static>(
+        &self,
+        root: &Path,
+        file: &Path,
+        read: impl FnOnce() -> T,
+    ) -> Option<T> {
+        let key = (normalize_path(file), root.to_path_buf(), TypeId::of::<T>());
+        // The map is unlocked again before the file is parsed.
+        let kept = Arc::clone(&self.jsx_reads.entry(key).or_default());
+        let kept = kept.get_or_init(|| Box::new(read()));
+        kept.downcast_ref::<T>().cloned()
     }
 
     fn parse_with_jsx<T>(

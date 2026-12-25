@@ -12,10 +12,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-relational-storage aliases entry: column:dependent.aliased_id",
+          "file": "complete.yml",
+          "line": 11,
+          "message": "stale postgres-relational-storage aliases entry: column:dependent.aliased_id; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
+          "sourceLine": "- object: column:dependent.aliased_id",
           "target": "column:dependent.aliased_id"
         },
         {
@@ -95,11 +96,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "known.sql",
-          "line": 2,
-          "message": "known.sql: stale postgres-relational-storage aliases entry: column:orders.owner_id",
+          "file": "index.yml",
+          "line": 13,
+          "message": "stale postgres-relational-storage aliases entry: column:orders.owner_id; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
-          "sourceLine": "owner_id uuid",
+          "sourceLine": "- object: column:orders.owner_id",
           "target": "column:orders.owner_id"
         }
       ],

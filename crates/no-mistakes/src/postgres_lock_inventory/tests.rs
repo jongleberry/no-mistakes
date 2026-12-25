@@ -230,16 +230,18 @@ fn inventories_only_the_configured_transaction_callback() {
     assert_eq!(site.file, "queries.ts");
     assert_eq!(site.line, 5);
     assert_eq!(site.category, "for-update");
-    assert_eq!(report.unanalyzed.len(), 1);
+    // Line 11 replaces the callback's own query method, which is a gap too.
+    let gaps: Vec<_> = report
+        .unanalyzed
+        .iter()
+        .map(|gap| (gap.file.as_str(), gap.line, gap.reason.as_str()))
+        .collect();
+    let reason = "executor SQL could not be resolved";
     assert_eq!(
-        (
-            report.unanalyzed[0].file.as_str(),
-            report.unanalyzed[0].line,
-            report.unanalyzed[0].reason.as_str(),
-        ),
-        ("queries.ts", 12, "executor SQL could not be resolved")
+        gaps,
+        [("queries.ts", 11, reason), ("queries.ts", 12, reason)]
     );
-    assert!(report.unanalyzed[0].key.is_some());
+    assert!(report.unanalyzed.iter().all(|gap| gap.key.is_some()));
 }
 
 fn git(root: &Path, args: &[&str]) {

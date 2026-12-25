@@ -3,6 +3,7 @@
 pub mod model;
 pub mod options;
 
+mod allow_entries;
 mod analyze;
 mod entry_map;
 mod external;

@@ -3,11 +3,9 @@
         value_flow_metrics::record_replacements(Default::default());
         session.record_work("graph.builds", 1);
         let root = edge_inputs.root;
-        let tsconfig = edge_inputs.tsconfig;
         let plan = edge_inputs.plan;
         let graph_files = edge_inputs.graph_files;
         let config_options = edge_inputs.config_options;
-        let config_path = edge_inputs.config_path;
         let supplied_workspace = edge_inputs.workspace;
         let resolver = graph_import_resolver(&edge_inputs, &session);
         let fact_plan =

@@ -468,6 +468,14 @@ fn a_side_effect_import_of_a_barrel_is_a_dependent_whatever_the_comments_say() {
     }
 }
 
+#[test]
+fn a_glob_that_loads_the_module_is_a_dependent_of_its_symbols() {
+    let found = |symbol| query_in("queries-glob", &["dependents", symbol])["files"].clone();
+    let read = found("lazy/modules/report.ts#summary");
+    assert_eq!(files(&read, "path"), set(&["lazy/loader.ts"]));
+    assert_eq!(found("named/modules/page.ts#unused"), serde_json::json!([]));
+}
+
 /// `binding.ts` loads the symbol's own file, `barrel.ts` a chain of `export *`
 /// and `named-barrel.ts` a named re-export.
 #[test]

@@ -1,0 +1,12 @@
+filesystem:
+  skipDirectories: [gen]
+projects:
+  web:
+    root: web/gen
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [web]
+  # Puts `web/gen` in the shared inventory; a project root alone does not.
+  - rule: complexity
+    scope: repository
+    include: ["web/gen/**"]

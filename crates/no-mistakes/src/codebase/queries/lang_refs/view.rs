@@ -71,7 +71,7 @@ impl View {
         self.as_ref_facts().reverse_adjacency()
     }
 
-    fn as_ref_facts(&self) -> ReferenceFacts<'_> {
+    pub(super) fn as_ref_facts(&self) -> ReferenceFacts<'_> {
         match &self.facts {
             Facts::Lang(facts, project, (import_kind, ref_kind)) => {
                 ReferenceFacts::Lang(project(facts), *import_kind, *ref_kind)

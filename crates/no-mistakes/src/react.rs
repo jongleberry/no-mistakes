@@ -131,31 +131,29 @@ fn print_check(
     format: Format,
 ) -> ExitCode {
     let violations = reported.findings();
-    // Exit 2 also with findings: a file that was asked for is not judged.
-    let exit = match (reported.unread_targets.is_empty(), violations.is_empty()) {
+    // Exit 2 also with findings: another target is not judged.
+    let exit = match (reported.unjudged_files.is_empty(), violations.is_empty()) {
         (false, _) => 2,
         (true, false) => 1,
         (true, true) => 0,
     };
-    if violations.is_empty() {
+    // No empty list beside exit 2: it would read as a checked, clean target.
+    if violations.is_empty() && exit == 2 {
         return ExitCode::from(exit);
     }
     match format {
-        Format::Json => {
-            print_json(violations);
-        }
-        Format::Yml => {
-            println!("{}", no_mistakes::cli::yaml_string(violations));
-        }
+        Format::Json => print_json(&violations),
+        Format::Yml => println!("{}", no_mistakes::cli::yaml_string(&violations)),
+        // Markdown stays silent on an empty list: its printer always emits a
+        // heading, which would report a violation section with no violations.
+        Format::Md if violations.is_empty() => {}
         Format::Md => react_traits::print_violations_md(violations),
         Format::Paths => {
-            for v in violations {
-                println!("{}", v.file);
+            for violation in violations {
+                println!("{}", violation.file);
             }
         }
-        Format::Human => {
-            react_traits::print_violations(violations);
-        }
+        Format::Human => react_traits::print_violations(violations),
     }
     ExitCode::from(exit)
 }

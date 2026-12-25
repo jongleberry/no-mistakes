@@ -25,8 +25,14 @@ fn forbidden_dependencies_json_matches_snapshot() {
     let globs = analysis_root("forbidden-dependencies-globs");
     let suppression = rules_path("forbidden-dependencies", "fixture", "suppression");
     // Both jobs compare project facts. Keep SDK startup out of these parallel snapshots.
+    let cycle = rules_path("forbidden-dependencies", "fixture", "import-cycle");
     let cases = [
         ("basic", basic.clone(), cfg("basic.yml")),
+        (
+            "import_cycle",
+            cycle.clone(),
+            cycle.join(".no-mistakes.yml"),
+        ),
         (
             "suppression",
             suppression.clone(),

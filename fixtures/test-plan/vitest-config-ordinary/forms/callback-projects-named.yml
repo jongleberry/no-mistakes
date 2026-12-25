@@ -1,0 +1,6 @@
+tests:
+  vitest:
+    configs: vitest.callback-projects-named.config.ts
+rules:
+  - rule: vitest-project-mapping
+    scope: repository

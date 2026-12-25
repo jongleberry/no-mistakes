@@ -2,8 +2,8 @@ use super::super::super::{
     import_bindings, root_spreads, shared, top_level_function_bodies, Ctx, ImportBinding,
 };
 use super::super::setup_imports::exported_setup_expression;
-use super::resolve_pattern_expr;
 use super::static_objects::{static_pattern_object, static_property_expression};
+use super::{resolve_pattern_expr, Patterns};
 use anyhow::Result;
 use oxc_ast::ast::Program;
 use std::collections::BTreeSet;
@@ -23,7 +23,7 @@ pub(super) fn resolve_imported_pattern(
     parent: &mut Ctx<'_, '_>,
     name: &str,
     in_spread: bool,
-) -> Result<Option<Vec<String>>> {
+) -> Result<Option<Patterns>> {
     let Some(path) = parent.resolver.resolve(&import.source, parent.path) else {
         return Ok(None);
     };
@@ -55,7 +55,7 @@ fn exported_pattern_expr(
     path: &Path,
     target: ExportedPatternTarget<'_>,
     parent: &mut Ctx<'_, '_>,
-) -> Result<Option<Vec<String>>> {
+) -> Result<Option<Patterns>> {
     let reassigned = shared::reassigned_program_names(program);
     let mut bindings = shared::top_level_object_bindings(program);
     let direct_reassigned = reassigned.contains(target.exported)

@@ -110,7 +110,8 @@ pub fn run(args: ImpactedChecksArgs) -> Result<ExitCode> {
     .map(|()| {
         if matches!(format, Format::Paths) {
             for warning in &report.warnings {
-                if warning.r#type == "dotnet-msbuild-fallback" {
+                let kind = warning.r#type.as_str();
+                if matches!(kind, "dotnet-msbuild-fallback" | "unreadable-launch-folder") {
                     eprintln!("warning: {}: {}", warning.file, warning.message);
                 }
             }

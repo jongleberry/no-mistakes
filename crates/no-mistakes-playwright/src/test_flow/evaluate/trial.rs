@@ -23,10 +23,10 @@ pub(super) fn trial_action(
     args: &[Runtime<'_>],
 ) -> Option<bool> {
     let options = match (receiver, method) {
-        (Runtime::Page(_), "dragAndDrop") => 2,
-        (Runtime::Locator(_), "dragTo") => 1,
-        (Runtime::Page(_), "check" | "click" | "dblclick" | "tap" | "uncheck") => 1,
-        (Runtime::Locator(_), "check" | "click" | "dblclick" | "tap" | "uncheck") => 0,
+        (Runtime::Page(_), "dragAndDrop" | "setChecked") => 2,
+        (Runtime::Locator(_), "dragTo" | "setChecked") => 1,
+        (Runtime::Page(_), "check" | "click" | "dblclick" | "hover" | "tap" | "uncheck") => 1,
+        (Runtime::Locator(_), "check" | "click" | "dblclick" | "hover" | "tap" | "uncheck") => 0,
         _ => return Some(false),
     };
     match args.get(options) {

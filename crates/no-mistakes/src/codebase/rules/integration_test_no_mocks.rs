@@ -15,7 +15,7 @@ mod patterns;
 mod strings;
 mod strip;
 mod test_targets;
-pub(super) use test_targets::{runner_projects, unknown_projects};
+pub(super) use test_targets::{runner_projects, unknown_projects, unread_vitest_configs};
 
 const DEFAULT_FORBIDDEN_MODULES: &[&str] = &["msw", "nock", "sinon"];
 

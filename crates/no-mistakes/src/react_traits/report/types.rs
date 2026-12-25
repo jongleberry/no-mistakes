@@ -1,8 +1,30 @@
+use no_mistakes_ts_facts::unread::IncompleteFile;
 use serde::{Deserialize, Serialize};
 
 pub use crate::codebase::ts_source::facts::react_analysis::component::{
     AggregatedFacts, ComponentFacts, ComponentRef, Environment, FetchCall,
 };
+
+/// One React answer, and what it could not use.
+#[derive(Debug, Clone)]
+pub struct Reported<T> {
+    pub items: Vec<T>,
+    /// Files that could not be read or parsed, sorted.
+    pub incomplete_files: Vec<IncompleteFile>,
+    /// The files among them that leave a target without an answer: the target
+    /// itself, and for a check also a file below a component without a violation.
+    pub unjudged_files: Vec<String>,
+}
+
+impl<T> Reported<T> {
+    pub fn complete(items: Vec<T>) -> Self {
+        Self {
+            items,
+            incomplete_files: Vec::new(),
+            unjudged_files: Vec::new(),
+        }
+    }
+}
 
 /// The component a `react usages` query was run against.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -41,6 +63,10 @@ pub struct UsagesReport {
     pub tests: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub prop_types: Option<Vec<String>>,
+    /// Files whose callsites are unknown, because they could not be read or
+    /// parsed. Left out when there are none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub incomplete_files: Vec<IncompleteFile>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -50,6 +76,9 @@ pub struct Violation {
     pub file: String,
     pub rule: String,
     pub detail: Option<String>,
+    /// The first fetch, for the text report. The JSON shape does not have it.
+    #[serde(skip)]
+    pub fetch: Option<ReactSuppressionTarget>,
 }
 
 #[derive(Debug, Clone)]

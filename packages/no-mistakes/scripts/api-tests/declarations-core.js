@@ -98,7 +98,7 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
   );
   assert.match(
     analyzeProjectDeclarations,
-    /type: "reactAnalyze" \| "reactCheck"; id\?: string \} & Pick<[\s\S]*?"targets" \| "depth" \| "assertNoFetch" \| "effort"/,
+    /type: "reactAnalyze" \| "reactCheck"; id\?: string \} & Pick<[\s\S]*?"targets" \| "depth" \| "assertNoFetch" \| "effort" \| "includeDiagnostics"/,
   );
   assert.match(
     analyzeProjectDeclarations,

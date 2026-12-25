@@ -1,0 +1,11 @@
+diff --git a/src/email-producer.ts b/src/email-producer.ts
+index aaaaaaa..bbbbbbb 100644
+--- a/src/email-producer.ts
++++ b/src/email-producer.ts
+@@ -1,5 +1,5 @@
+ import { emailsQueue } from "./queues";
+
+ export async function welcome(userId: string) {
+-  await emailsQueue.add("sendWelcome", { userId });
++  await emailsQueue.add("sendHello", { userId });
+ }

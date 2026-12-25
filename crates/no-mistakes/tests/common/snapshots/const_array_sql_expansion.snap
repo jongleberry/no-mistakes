@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/property-keys-abstain.mts",
           "line": 21,
-          "message": "src/property-keys-abstain.mts:21: executed SQL is not statically recoverable for statement policy",
+          "message": "src/property-keys-abstain.mts:21: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT ${spec?.digest} FROM ${spec?.table}`, [item.recordId])",
           "target": "unanalyzable-sql"
@@ -38,7 +38,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/property-keys-abstain.mts",
           "line": 30,
-          "message": "src/property-keys-abstain.mts:30: executed SQL is not statically recoverable for statement policy",
+          "message": "src/property-keys-abstain.mts:30: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT ${spec!.digest} FROM ${spec!.table}`, [item.recordId])",
           "target": "unanalyzable-sql"
@@ -54,7 +54,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/property-keys-abstain.mts",
           "line": 41,
-          "message": "src/property-keys-abstain.mts:41: executed SQL is not statically recoverable for statement policy",
+          "message": "src/property-keys-abstain.mts:41: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [item.recordId])",
           "target": "unanalyzable-sql"
@@ -70,7 +70,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/property-keys-abstain.mts",
           "line": 50,
-          "message": "src/property-keys-abstain.mts:50: executed SQL is not statically recoverable for statement policy",
+          "message": "src/property-keys-abstain.mts:50: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [item.recordId])",
           "target": "unanalyzable-sql"
@@ -86,7 +86,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/property-keys-abstain.mts",
           "line": 60,
-          "message": "src/property-keys-abstain.mts:60: executed SQL is not statically recoverable for statement policy",
+          "message": "src/property-keys-abstain.mts:60: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [])",
           "target": "unanalyzable-sql"
@@ -102,7 +102,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/property-keys-abstain.mts",
           "line": 69,
-          "message": "src/property-keys-abstain.mts:69: executed SQL is not statically recoverable for statement policy",
+          "message": "src/property-keys-abstain.mts:69: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [])",
           "target": "unanalyzable-sql"
@@ -118,7 +118,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/property-keys-abstain.mts",
           "line": 79,
-          "message": "src/property-keys-abstain.mts:79: executed SQL is not statically recoverable for statement policy",
+          "message": "src/property-keys-abstain.mts:79: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT ${spec.digest} FROM ${item.kind}`, [item.recordId])",
           "target": "unanalyzable-sql"
@@ -134,7 +134,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/property-keys-abstain.mts",
           "line": 87,
-          "message": "src/property-keys-abstain.mts:87: executed SQL is not statically recoverable for statement policy",
+          "message": "src/property-keys-abstain.mts:87: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT ${spec?.digest} FROM ${spec?.table}`, [recordId])",
           "target": "unanalyzable-sql"
@@ -150,7 +150,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/review-soundness-abstain.mts",
           "line": 110,
-          "message": "src/review-soundness-abstain.mts:110: executed SQL is not statically recoverable for statement policy",
+          "message": "src/review-soundness-abstain.mts:110: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT count(*) FROM ${plan.table}`, [])",
           "target": "unanalyzable-sql"
@@ -166,7 +166,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/review-soundness-abstain.mts",
           "line": 123,
-          "message": "src/review-soundness-abstain.mts:123: executed SQL is not statically recoverable for statement policy",
+          "message": "src/review-soundness-abstain.mts:123: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
           "target": "unanalyzable-sql"
@@ -182,7 +182,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/review-soundness-abstain.mts",
           "line": 129,
-          "message": "src/review-soundness-abstain.mts:129: executed SQL is not statically recoverable for statement policy",
+          "message": "src/review-soundness-abstain.mts:129: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
           "target": "unanalyzable-sql"
@@ -198,7 +198,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/review-soundness-abstain.mts",
           "line": 135,
-          "message": "src/review-soundness-abstain.mts:135: executed SQL is not statically recoverable for statement policy",
+          "message": "src/review-soundness-abstain.mts:135: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
           "target": "unanalyzable-sql"
@@ -214,7 +214,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/review-soundness-abstain.mts",
           "line": 141,
-          "message": "src/review-soundness-abstain.mts:141: executed SQL is not statically recoverable for statement policy",
+          "message": "src/review-soundness-abstain.mts:141: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT count(*) FROM ${table}`, [])",
           "target": "unanalyzable-sql"
@@ -230,7 +230,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/review-soundness-abstain.mts",
           "line": 15,
-          "message": "src/review-soundness-abstain.mts:15: executed SQL is not statically recoverable for statement policy",
+          "message": "src/review-soundness-abstain.mts:15: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT ${selectList} FROM ledgers t`, [])",
           "target": "unanalyzable-sql"
@@ -246,7 +246,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/review-soundness-abstain.mts",
           "line": 20,
-          "message": "src/review-soundness-abstain.mts:20: executed SQL is not statically recoverable for statement policy",
+          "message": "src/review-soundness-abstain.mts:20: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT ${selectList} FROM ledgers s`, [])",
           "target": "unanalyzable-sql"
@@ -262,7 +262,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/review-soundness-abstain.mts",
           "line": 43,
-          "message": "src/review-soundness-abstain.mts:43: executed SQL is not statically recoverable for statement policy",
+          "message": "src/review-soundness-abstain.mts:43: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(",
           "target": "unanalyzable-sql"
@@ -286,7 +286,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/review-soundness-abstain.mts",
           "line": 70,
-          "message": "src/review-soundness-abstain.mts:70: executed SQL is not statically recoverable for statement policy",
+          "message": "src/review-soundness-abstain.mts:70: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(",
           "target": "unanalyzable-sql"
@@ -310,7 +310,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/review-soundness-abstain.mts",
           "line": 84,
-          "message": "src/review-soundness-abstain.mts:84: executed SQL is not statically recoverable for statement policy",
+          "message": "src/review-soundness-abstain.mts:84: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT ${plan.col} FROM ${plan.table}`, [])",
           "target": "unanalyzable-sql"
@@ -326,7 +326,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/review-soundness-abstain.mts",
           "line": 9,
-          "message": "src/review-soundness-abstain.mts:9: executed SQL is not statically recoverable for statement policy",
+          "message": "src/review-soundness-abstain.mts:9: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT ${selectList} FROM ledgers t`, [])",
           "target": "unanalyzable-sql"
@@ -342,7 +342,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/review-soundness-abstain.mts",
           "line": 96,
-          "message": "src/review-soundness-abstain.mts:96: executed SQL is not statically recoverable for statement policy",
+          "message": "src/review-soundness-abstain.mts:96: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
           "target": "unanalyzable-sql"
@@ -358,7 +358,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/template-expansion-abstain.mts",
           "line": 17,
-          "message": "src/template-expansion-abstain.mts:17: executed SQL is not statically recoverable for statement policy",
+          "message": "src/template-expansion-abstain.mts:17: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(",
           "target": "unanalyzable-sql"
@@ -374,7 +374,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/template-expansion-abstain.mts",
           "line": 31,
-          "message": "src/template-expansion-abstain.mts:31: executed SQL is not statically recoverable for statement policy",
+          "message": "src/template-expansion-abstain.mts:31: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(",
           "target": "unanalyzable-sql"
@@ -390,7 +390,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/template-expansion-abstain.mts",
           "line": 46,
-          "message": "src/template-expansion-abstain.mts:46: executed SQL is not statically recoverable for statement policy",
+          "message": "src/template-expansion-abstain.mts:46: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(",
           "target": "unanalyzable-sql"
@@ -406,7 +406,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/template-expansion-abstain.mts",
           "line": 60,
-          "message": "src/template-expansion-abstain.mts:60: executed SQL is not statically recoverable for statement policy",
+          "message": "src/template-expansion-abstain.mts:60: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT ${plan.label} FROM ${plan.table}`, [])",
           "target": "unanalyzable-sql"
@@ -422,7 +422,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/template-expansion-abstain.mts",
           "line": 76,
-          "message": "src/template-expansion-abstain.mts:76: executed SQL is not statically recoverable for statement policy",
+          "message": "src/template-expansion-abstain.mts:76: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT count(*) FROM ${plan.table}`, [])",
           "target": "unanalyzable-sql"
@@ -438,7 +438,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/template-expansion-abstain.mts",
           "line": 84,
-          "message": "src/template-expansion-abstain.mts:84: executed SQL is not statically recoverable for statement policy",
+          "message": "src/template-expansion-abstain.mts:84: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT id FROM ${table} WHERE id = $1 FOR UPDATE`, ['1'])",
           "target": "unanalyzable-sql"

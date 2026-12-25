@@ -11,6 +11,8 @@ pub const FOREIGN_SUBJECT: &str = "test subject lives in another package; move t
 pub const SUBJECT_PARSE_FAILURE: &str = "could not analyze test subject: ";
 pub const TEST_LOCATION: &str = "test has no corresponding source in its expected location";
 pub const SOURCE_LOCATION: &str = "source has no corresponding test";
+/// Follows [`SOURCE_LOCATION`]. A legacy baseline row holds the message without it.
+pub const SOURCE_LOCATION_FIX: &str = "; add one";
 pub const MANIFEST_PARSE_FAILURE: &str = "could not parse Cargo.toml, so its crate is not checked";
 pub const SOURCE_PARSE_FAILURE: &str = "could not parse Rust test correspondence source";
 

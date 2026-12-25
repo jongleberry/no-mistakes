@@ -26,7 +26,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.yml",
           "line": 1,
-          "message": "app.yml: config value `.` must not contain object key `legacy`",
+          "message": "app.yml: config value `.` on line 1 must not contain object key `legacy`",
           "rule": "structured-config-policy",
           "sourceLine": "runtime:",
           "target": "."
@@ -34,7 +34,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.yml",
           "line": 1,
-          "message": "app.yml: config value `runtime.mode` must be an array of strings",
+          "message": "app.yml: config value `runtime.mode` on line 3 must be an array of strings",
           "rule": "structured-config-policy",
           "sourceLine": "runtime:",
           "target": "runtime.mode"

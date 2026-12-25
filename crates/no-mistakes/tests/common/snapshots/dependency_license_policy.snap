@@ -240,6 +240,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "<repo>/test-cases/rules/dependency-license-policy/configs/default.yml",
+          "line": 37,
+          "message": "stale license exception for `SSPL-1.0` (packages [removed-package]) matched no package; remove it from `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "- license: SSPL-1.0",
+          "target": "SSPL-1.0"
+        },
+        {
           "file": "licenses.json",
           "line": 1,
           "message": "licenses.json:1: package `aliased-to-denied@0.5.0` uses denied license expression `GPL-3.0-only` (denied: GPL-3.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
@@ -294,14 +302,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dependency-license-policy",
           "sourceLine": "{",
           "target": "unknown-denied"
-        },
-        {
-          "file": "licenses.json",
-          "line": 1,
-          "message": "licenses.json:1: stale license exception for `SSPL-1.0` (packages [removed-package]) matched no package; remove it from `exceptions`.",
-          "rule": "dependency-license-policy",
-          "sourceLine": "{",
-          "target": "SSPL-1.0"
         }
       ],
       "skills": [
@@ -324,6 +324,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "<repo>/test-cases/rules/dependency-license-policy/configs/requirements.yml",
+          "line": 14,
+          "message": "stale license exception for `MPL-2.0` (packages [plus, with]) matched no package; remove it from `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "- license: MPL-2.0",
+          "target": "MPL-2.0"
+        },
         {
           "file": "licenses.json",
           "line": 1,
@@ -363,14 +371,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dependency-license-policy",
           "sourceLine": "{",
           "target": "with"
-        },
-        {
-          "file": "licenses.json",
-          "line": 1,
-          "message": "licenses.json:1: stale license exception for `MPL-2.0` (packages [plus, with]) matched no package; remove it from `exceptions`.",
-          "rule": "dependency-license-policy",
-          "sourceLine": "{",
-          "target": "MPL-2.0"
         }
       ],
       "skills": [

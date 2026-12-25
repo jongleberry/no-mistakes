@@ -13,6 +13,7 @@ fn line_less_react_findings_are_not_dropped_by_suppression_adapter() {
         component: "Fetcher".to_string(),
         file: "app/Fetcher.tsx".to_string(),
         rule: "assert-no-fetch".to_string(),
+        fetch: None,
         detail: None,
     }];
     let mut suppressed = Vec::new();
@@ -31,6 +32,7 @@ fn aggregate_react_suppression_uses_sidecar_locations_for_public_four_field_find
         component: "Fetcher".to_string(),
         file: "app/Fetcher.tsx".to_string(),
         rule: "assert-no-fetch".to_string(),
+        fetch: None,
         detail: None,
     }];
     let targets = vec![vec![no_mistakes::react_traits::ReactSuppressionTarget {
@@ -54,6 +56,7 @@ fn retained_react_finding_does_not_describe_a_suppressed_first_fetch() {
         component: "Fetcher".to_string(),
         file: "app/Fetcher.tsx".to_string(),
         rule: "assert-no-fetch".to_string(),
+        fetch: None,
         detail: Some("GET /api/first".to_string()),
     }];
     let targets = vec![vec![

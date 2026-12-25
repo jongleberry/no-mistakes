@@ -4,7 +4,8 @@ pub use no_mistakes_rule_kernel::disable_comments::{
     matching_disable_directive, written_disable_directive, DisableDirective,
 };
 use no_mistakes_rule_kernel::disable_comments::{
-    disable_file_directive_line_at, named_rule, next_line_rule_part, scan_file_directives,
+    block_is_alone, disable_file_directive_line_at, listed_rules, named_rule, next_line_rule_part,
+    scan_file_directives,
 };
 
 #[path = "disable_comments/index.rs"]

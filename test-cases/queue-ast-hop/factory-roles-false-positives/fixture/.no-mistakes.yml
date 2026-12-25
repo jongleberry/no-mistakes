@@ -6,6 +6,7 @@ projects:
     queues:
       enqueues:
         - queues/*.mts
+        - workers/*.mts
       workers:
         - workers/*.mts
 queues:

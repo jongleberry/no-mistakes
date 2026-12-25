@@ -4,7 +4,7 @@
 
 use super::resolve::classify_init;
 use super::{BindingState, ScopeVisitor};
-use crate::embedded::{source_positions, unproven::text_of, EmbeddedSqlKind};
+use crate::embedded::{unproven::text_of, EmbeddedSqlKind};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{AssignmentTarget, BindingPattern, Expression, VariableDeclarator};
 use oxc_span::GetSpan;
@@ -58,9 +58,9 @@ impl ScopeVisitor<'_> {
             Expression::Identifier(source) => self.captured(source.name.as_str(), line),
             _ => {
                 let (sql, kind) = classify_init(text, true, self);
-                let sql_source_positions = source_positions::for_rendered_expression(
+                let sql_source_positions = super::resolve::compose::expression_source_positions(
                     text,
-                    self.source,
+                    self,
                     start as usize,
                     line,
                     sql.as_deref(),

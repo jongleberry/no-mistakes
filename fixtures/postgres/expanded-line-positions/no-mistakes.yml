@@ -1,0 +1,9 @@
+rules:
+  - name: expanded-line-positions
+    rule: postgres-no-offset
+    scope: repository
+    severity: error
+    include: ['src/*.mts']
+    options:
+      importSpecifier: '@db/client'
+      executorTypeNames: [TxQuery]

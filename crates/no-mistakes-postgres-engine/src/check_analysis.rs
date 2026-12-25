@@ -84,12 +84,14 @@ pub fn skipped_statements(verdicts: &[SqlObligationVerdict]) -> BTreeMap<String,
                     "postgres-explicit-columns" | "postgres-sql-shape-policy" => {
                         verdict.residual_reasons.iter().any(|reason| {
                             matches!(
-                                reason.as_str(),
-                                "unresolved-sql-fragment"
-                                    | "missing-prepared-sql-facts"
-                                    | "invalid-sql"
-                                    | "sql-variants-truncated"
-                                    | "opaque-sql-tail"
+                                crate::SqlResidualReason::parse_code(reason),
+                                Some(
+                                    crate::SqlResidualReason::UnresolvedSqlFragment
+                                        | crate::SqlResidualReason::MissingPreparedSqlFacts
+                                        | crate::SqlResidualReason::InvalidSql
+                                        | crate::SqlResidualReason::SqlVariantsTruncated
+                                        | crate::SqlResidualReason::OpaqueSqlTail
+                                )
                             )
                         })
                     }

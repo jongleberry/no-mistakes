@@ -311,6 +311,12 @@ const QUIET: &[Quiet] = &[
         "its table is appended on a later line",
     ),
     (
+        "block-appends.ts",
+        "template",
+        &[4, 11, 21, 33, 52, 63, 71],
+        "a comment or `SELECT 1`; its table is appended",
+    ),
+    (
         "ddl.ts",
         "template",
         &[17, 18],

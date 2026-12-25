@@ -512,7 +512,7 @@ fn immutable_local_alias_calls_keep_target_function_imports_reachable() {
         .iter()
         .any(|scope| scope == "target"));
     assert!(file_facts
-        .function_calls
+        .function_calls()
         .iter()
         .any(|call| call.caller.is_none() && call.callee == "invoke"));
     let reachable = reachable_function_scopes(file_facts);

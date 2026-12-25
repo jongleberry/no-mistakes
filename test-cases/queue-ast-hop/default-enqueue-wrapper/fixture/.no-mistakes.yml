@@ -1,0 +1,12 @@
+queues:
+  requiredJobOptions: [attempts]
+  factories:
+    enqueue:
+      - callee: enqueueCfg
+        queue: { arg: 0, property: queue }
+        job: { arg: 0, property: job }
+        options: 1
+      - callee: enqueueName
+        queueName: orders
+        job: 0
+        options: 1

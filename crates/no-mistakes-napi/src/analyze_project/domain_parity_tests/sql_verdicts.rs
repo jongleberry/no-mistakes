@@ -73,3 +73,48 @@ fn assembled_fragment_skip_counts_match_standalone_check() {
     );
     assert_eq!(aggregate["reports"][0]["result"], standalone);
 }
+
+#[test]
+fn readable_sql_advisories_keep_raw_verdict_codes_in_node_api() {
+    let root = repo_fixture(&[
+        "test-cases",
+        "rules",
+        "postgres-sql-verdicts",
+        "fixture",
+        "readable-advisories",
+    ]);
+    let report = parse_json(
+        crate::check_json_impl(crate::options::test_json_arg(json!({
+            "root": root,
+            "config": ".no-mistakes.yml",
+            "includeSqlVerdicts": true
+        })))
+        .unwrap(),
+    );
+    let advisories = report["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 8);
+    for advisory in advisories {
+        let message = advisory["message"].as_str().unwrap();
+        for forbidden in [
+            "application #0",
+            "opaque-sql-tail",
+            "invalid-sql",
+            "sql_placeholder_",
+        ] {
+            assert!(
+                !message.contains(forbidden),
+                "{forbidden} leaked in {message}"
+            );
+        }
+    }
+    assert!(advisories.iter().any(|row| {
+        row["rule"] == "postgres-no-offset"
+            && row["message"].as_str().unwrap().contains("${\u{2026}}")
+    }));
+    let verdicts = report["sqlVerdicts"].as_array().unwrap();
+    assert!(verdicts.iter().any(|row| {
+        row["rule"] == "postgres-no-offset"
+            && row["application"]["index"] == 0
+            && row["residualReasons"] == json!(["opaque-sql-tail"])
+    }));
+}

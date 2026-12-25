@@ -26,7 +26,7 @@ pub fn classify_content(content: &str, ext: &str) -> ContentKind {
 
     match ext {
         "ts" | "mts" | "cts" | "tsx" | "js" | "jsx" | "mjs" | "cjs" => {
-            kind(has_real_content_block(content, "//"))
+            kind(has_real_content_block(strip_shebang(content), "//"))
         }
         "sql" => kind(has_real_content_block(content, "--")),
         "rs" | "css" | "scss" => kind(has_real_content_block(content, "//")),
@@ -44,6 +44,14 @@ fn kind(has_content: bool) -> ContentKind {
         ContentKind::HasContent
     } else {
         ContentKind::CommentsOnly
+    }
+}
+
+fn strip_shebang(content: &str) -> &str {
+    if content.starts_with("#!") {
+        content.split_once('\n').map_or("", |(_, rest)| rest)
+    } else {
+        content
     }
 }
 

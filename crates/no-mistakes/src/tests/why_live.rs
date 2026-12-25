@@ -42,10 +42,14 @@ fn run_live_analysis(
         let plan = generate_plan_with_prepared(prepared.args(), &prepared, None)?;
         Ok((plan, prepared))
     })?;
+    // An unread page only adds tests, and the path that it adds starts at the page.
     let warnings: Vec<_> = plan
         .warnings
         .iter()
-        .filter(|warning| warning.r#type != "unreadable-source")
+        .filter(|warning| {
+            warning.r#type != "unreadable-source"
+                && warning.r#type != super::unread_markdown::WARNING_TYPE
+        })
         .collect();
     if args.framework.is_some() && (!warnings.is_empty() || !plan.incomplete.is_empty()) {
         anyhow::bail!(

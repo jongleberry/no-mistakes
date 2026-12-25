@@ -32,7 +32,7 @@ fn nested_aggregate_callable_members_reach_only_invoked_bodies_and_imports() {
                 .iter()
                 .any(|(id, candidate)| candidate == scope && reachable.contains(id)),
             "{scope} must be reached from its invoked aggregate member: {:#?}",
-            file_facts.function_calls
+            file_facts.function_calls()
         );
     }
     let graph =

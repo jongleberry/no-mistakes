@@ -1,0 +1,3 @@
+{
+  "extends": ["${configDir}/base.json", "./local.json"]
+}

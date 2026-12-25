@@ -1,4 +1,4 @@
-use super::config::{ArgumentConditions, ArgumentPredicate, Literal};
+use super::config::{ArgumentConditions, ArgumentPredicate, Condition, Literal};
 pub(crate) use super::super::call_policy::call_argument_values as for_call;
 use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, ArgumentValues};
 
@@ -32,14 +32,16 @@ pub(super) fn matches(
 }
 
 fn one(predicate: &ArgumentPredicate, arguments: &ArgumentValues) -> Match {
-    let (position, property) = predicate.selector();
-    if arguments.spread_from.is_some_and(|start| position >= start) {
+    if arguments
+        .spread_from
+        .is_some_and(|start| predicate.position >= start)
+    {
         return Match::Unknown;
     }
-    let Some(mut value) = arguments.values.get(position) else {
+    let Some(mut value) = arguments.values.get(predicate.position) else {
         return Match::No;
     };
-    if let Some(property) = property {
+    if let Some(property) = &predicate.property {
         match value {
             ArgumentValue::Object(values) => {
                 let Some(selected) = values.get(property) else {
@@ -51,10 +53,10 @@ fn one(predicate: &ArgumentPredicate, arguments: &ArgumentValues) -> Match {
             _ => return Match::No,
         }
     }
-    match predicate {
-        ArgumentPredicate::Equals(p) => literal(&p.equals, value),
-        ArgumentPredicate::Includes(p) => includes(&p.includes, value),
-        ArgumentPredicate::Excludes(p) => match includes(&p.excludes, value) {
+    match &predicate.condition {
+        Condition::Equals(expected) => literal(expected, value),
+        Condition::Includes(expected) => includes(expected, value),
+        Condition::Excludes(expected) => match includes(expected, value) {
             Match::Yes => Match::No,
             Match::No if matches!(value, ArgumentValue::Array(_)) => Match::Yes,
             result => result,

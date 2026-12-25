@@ -106,10 +106,11 @@ fn impact_graph_connects_final_catalog_setup_alias_to_its_owner() {
     assert_eq!(
         impact
             .graph
-            .dependents_of_node(&NodeId::file(root.join("packages/unit/setup/aliased.ts"),)),
-        Some(&vec![(
+            .dependents_of_node(&NodeId::file(root.join("packages/unit/setup/aliased.ts"),))
+            .unwrap(),
+        vec![(
             NodeId::file(root.join("packages/unit/tests/owner.test.ts")),
             EdgeKind::VitestSetup(VitestSetupField::SetupFiles),
-        )])
+        )]
     );
 }

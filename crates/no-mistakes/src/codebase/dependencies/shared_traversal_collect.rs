@@ -142,6 +142,14 @@ pub fn collect_and_filter_entries_prepared(
     );
     let reached = (roots.as_slice(), entries.as_slice());
     let native_gaps = native_gaps(args, shared, allowed.as_ref(), reached, direction)?;
+    let unread_pages = markdown_traversal_diagnostics(
+        shared,
+        direction,
+        args.depth,
+        allowed.as_ref(),
+        &entrypoints,
+        &entries,
+    );
     crate::invocation::check_timeout()?;
     let reached = reached_before_filters(direction, &entries);
     let entries = apply_filters(
@@ -166,12 +174,15 @@ pub fn collect_and_filter_entries_prepared(
         }));
     }
     runtime_diagnostics.extend(native_gaps);
+    runtime_diagnostics.extend(unread_pages);
     runtime_diagnostics.extend(swift_gaps(args, shared, allowed.as_ref())?);
     if allowed.as_ref().is_none_or(|kinds| kinds.contains(&EdgeKind::ProcessSpawn)) {
         let graph = report_graph(args, shared, allowed.as_ref())?;
         runtime_diagnostics.extend(launch_folder_diagnostics(&graph, direction, [&roots, &reached], &entries));
     }
     runtime_diagnostics.extend(frontend_diagnostics(shared, allowed.as_ref()));
+    let build_plan = graph::GraphBuildPlan::from_allowed(allowed.as_ref());
+    runtime_diagnostics.extend(configuration_diagnostics(shared, build_plan));
     let diagnostics = ordinary_report_diagnostics(shared, runtime_diagnostics, ordinary_excluded.as_ref());
     Ok(TraversalResult {
         entries,

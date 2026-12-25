@@ -23,7 +23,7 @@ impl BodyFinder<'_, '_> {
                     self.saw_destination_property = true;
                     if let Value::String(value) = destination {
                         let line = byte_offset_to_line(self.source, offset as usize) as usize;
-                        self.destinations.entry(value).or_insert(line);
+                        self.destinations.insert((value, line));
                     } else {
                         self.incomplete = true;
                     }

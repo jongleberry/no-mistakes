@@ -103,6 +103,22 @@ test(
 );
 
 test(
+  "async graph reports name the Markdown page they could not read",
+  { skip: !compiled, timeout: 20_000 },
+  async () => {
+    const api = require("../index.js");
+    const pages = await api.dependents({
+      root: join(repository, "test-cases/codebase-analysis/markdown-unread/fixture"),
+      files: ["docs/setup.md"],
+    });
+    assert.deepEqual(
+      pages.diagnostics.map(({ kind, file }) => [kind, file.replaceAll("\\", "/")]),
+      [["unreadable-markdown", "docs/broken.md"]],
+    );
+  },
+);
+
+test(
   "async Go dependents preserve method-set evidence and parse diagnostics",
   { skip: !compiled, timeout: 20_000 },
   async () => {

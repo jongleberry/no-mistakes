@@ -440,7 +440,8 @@ fn default_exported_string_constants_are_spliced() {
         required("default-export-const-sql"),
         expect(&[
             ("src/as-const-table.mts", 1, "orders"),
-            ("src/caller.mts", 1, "orders"),
+            ("src/caller.mts", 22, "orders"),
+            ("src/caller.mts", 34, "orders"),
             ("src/caller.mts", 38, UNANALYZABLE),
             ("src/paren-table.mts", 1, "orders"),
             ("src/string-table.mts", 1, "orders"),

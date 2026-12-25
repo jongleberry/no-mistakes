@@ -37,12 +37,13 @@ pub struct CommandPolicyOption {
     pub message: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(untagged)]
+#[derive(Debug)]
 pub enum ArgOption {
     Single(String),
     Sequence(Vec<String>),
 }
+
+no_mistakes_rule_kernel::option_shapes!(ArgOption, "an argument or a list of arguments that follow each other", string => Single, list => Sequence);
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]

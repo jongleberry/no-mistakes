@@ -57,6 +57,15 @@ impl GivenStep {
             Self::Either(left, right) => left.iter().chain(right).find_map(Self::first_location),
         }
     }
+
+    /// The earliest end offset (or escape offset) of any call or escape in this step.
+    pub(crate) fn first_end(&self) -> Option<u32> {
+        match self {
+            Self::Call(call) => Some(call.span.1),
+            Self::Escaped { at, .. } => Some(*at),
+            Self::Either(left, right) => left.iter().chain(right).filter_map(Self::first_end).min(),
+        }
+    }
 }
 
 impl fmt::Debug for GivenCall {

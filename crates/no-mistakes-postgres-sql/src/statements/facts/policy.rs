@@ -17,7 +17,9 @@ pub(super) fn plan_queries(
         .filter_map(|(i, statement)| {
             let locations = sources.policy.statement_locations?;
             let start = locations.get(i)?;
-            let mut query = query_complexity::extract(start.line as usize, statement, &[])?;
+            let statement_tokens = prepared.plan_statement(*start);
+            let mut query =
+                query_complexity::extract(start.line as usize, statement, statement_tokens, &[])?;
             let tokens = prepared.tokens();
             // Rewritten token streams do not prove where a block comment sat.
             let marker_unproven = !prepared.tokens_preserve_source_positions() || tokens.is_empty();
@@ -29,9 +31,7 @@ pub(super) fn plan_queries(
             Some(crate::statement_facts::SqlPlanQuery {
                 query,
                 column: start.column as usize,
-                key: crate::statement_facts::PlanStatementKey::statement(
-                    prepared.plan_statement(*start),
-                ),
+                key: crate::statement_facts::PlanStatementKey::statement(statement_tokens),
                 marker_unproven,
             })
         })

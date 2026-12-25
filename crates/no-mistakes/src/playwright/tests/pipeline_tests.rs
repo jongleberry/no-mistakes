@@ -334,7 +334,7 @@ fn analyze_surfaces_parser_errors() {
     };
 
     let err = analyze(&root, &settings).err().unwrap();
-    assert!(err.to_string().contains("failed to parse"));
+    assert!(err.to_string().contains("syntax error: "));
 
     let root = fixture_path(&["ast-snippets", "main", "invalid-selector-source"]);
     let settings = Settings {
@@ -364,7 +364,7 @@ fn analyze_surfaces_parser_errors() {
     let err = collect_app_selectors(&root, &settings, &selector_regexes)
         .err()
         .unwrap();
-    assert!(err.to_string().contains("failed to parse"));
+    assert!(err.to_string().contains("syntax error: "));
 }
 
 #[test]

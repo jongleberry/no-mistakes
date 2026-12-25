@@ -54,14 +54,12 @@ pub fn batch_report_from_prepared_facts(
                 anyhow::bail!("{error}");
             }
             if file_facts.fatal_parse_error {
-                anyhow::bail!(
-                    "failed to parse {}: {}",
-                    file.display(),
-                    file_facts
-                        .parse_error
-                        .as_deref()
-                        .unwrap_or("parser panicked without a diagnostic")
-                );
+                let error = file_facts
+                    .parse_error
+                    .as_deref()
+                    .unwrap_or("parser panicked without a diagnostic");
+                let file = super::super::super::shared::rel_str(file, root);
+                anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(file, error));
             }
             // The derived check keeps the same nearest-config selection as a
             // standalone resolve check so both report one import identically.

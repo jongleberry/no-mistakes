@@ -12,6 +12,7 @@ use crate::embedded::{
 };
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, TaggedTemplateExpression};
+use oxc_span::GetSpan;
 
 pub(super) fn text(expr: &Expression<'_>, visitor: &ScopeVisitor<'_>) -> Option<String> {
     if untrusted_tag(expr, visitor) {
@@ -50,6 +51,11 @@ fn splice(visitor: &ScopeVisitor<'_>, tagged: &TaggedTemplateExpression<'_>) -> 
             index > 0 && before.is_empty(),
         ) {
             out.push_str(&piece);
+            visitor
+                .literal_objects
+                .expansions
+                .borrow_mut()
+                .insert(hole.span().start, piece);
         } else if sentinel::in_relation_slot(&out, out.len()) {
             out.push_str(&internal_placeholder(index + 1));
         } else {

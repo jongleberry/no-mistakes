@@ -4,12 +4,18 @@ use std::collections::BTreeSet;
 
 mod branch;
 mod calls;
+mod cleanup;
 mod control;
 mod declare;
 mod deferrals;
 mod exits;
 mod handler_entry;
+mod handoff;
+mod helper_sites;
+mod helper_summary;
+mod loops;
 mod outcome;
+mod package_io;
 mod pool_target;
 mod raised;
 mod scoped;
@@ -17,9 +23,9 @@ mod state;
 mod summary;
 mod summary_state;
 mod try_stmt;
-use calls::{dedup_sites, eval_call, record_pool_conflict};
+use calls::{dedup_sites, record_pool_conflict};
 use control::{eval_block, Engine, FlowOut, Mode, Throws};
-use exits::merge_opt_state;
+use handoff::{eval_handoff, eval_request};
 use scoped::{
     eval_copy, eval_create_closed, eval_open_closed, eval_pool_query, eval_scoped_acquire,
     resolve_acquire_pool, unproven_acquisition,
@@ -41,6 +47,7 @@ pub(super) fn analyze(lang: NativeLang, module: &ModuleIr) -> Vec<Site> {
     for func in &module.funcs {
         let mut st = base.clone();
         st.helpers = summaries.clone();
+        st.handoffs = module.handoffs.clone();
         for name in &func.shadowed_params {
             st.clear_binding(name);
         }
@@ -70,6 +77,13 @@ impl Engine for Direct<'_> {
         &mut self.mode
     }
 
+    fn without_findings<R>(&mut self, run: impl FnOnce(&mut Self) -> R) -> R {
+        let known = self.sites.len();
+        let result = run(self);
+        self.sites.truncate(known);
+        result
+    }
+
     fn step(
         &mut self,
         stmt: &StmtIr,
@@ -91,9 +105,11 @@ impl Engine for Direct<'_> {
             }
             StmtIr::Copy { binding, source } => eval_copy(binding, source, st),
             StmtIr::Clobber { binding } => st.clear_binding(binding),
-            StmtIr::Hide { binding, outer } => {
-                declare::eval_hide(binding, outer.as_deref(), st);
-            }
+            StmtIr::Hide {
+                binding,
+                outer,
+                keeps_pools,
+            } => declare::eval_hide(binding, outer.as_deref(), *keeps_pools, st),
             StmtIr::Declare {
                 binding,
                 source: Some(source),
@@ -114,11 +130,9 @@ impl Engine for Direct<'_> {
                     if let Some(name) = binding {
                         st.clear_binding(name);
                         st.handles.insert(name.clone(), HandleTarget::Exact(id));
-                        if *scoped_to_block {
-                            scoped_checkouts.push(id);
-                        }
+                        scoped_checkouts.extend(scoped_to_block.then_some(id));
                     } else {
-                        st.deferred.unsure.insert(id);
+                        st.deferred.mark_uncertain(id);
                     }
                 } else if st.handles.contains_key(pool) {
                     if let Some(name) = binding {
@@ -149,7 +163,9 @@ impl Engine for Direct<'_> {
                 awaited,
             } => st.release(handle, pool.as_deref(), *awaited),
             StmtIr::ScopedAcquire { .. } => return eval_scoped_acquire(self, stmt, st, throws),
-            StmtIr::Call(call) => eval_call(lang, call, st, sites),
+            StmtIr::Call(call) => eval_handoff(lang, call, st, sites),
+            StmtIr::Handoff { args } => handoff::note_handoff(lang, args, st),
+            StmtIr::PackageIo(call) => eval_request(lang, call, st, sites),
             StmtIr::Unanalyzable { line, callee } if !st.deferred.running => {
                 sites.push(unproven_acquisition(lang, *line, callee, st));
             }
@@ -157,35 +173,5 @@ impl Engine for Direct<'_> {
             _ => {}
         }
         FlowOut::normal()
-    }
-}
-
-impl Direct<'_> {
-    /// Runs the body again when its first run changes what a later iteration starts from.
-    fn eval_loop(
-        &mut self,
-        body: &[StmtIr],
-        st: &mut State,
-        mut throws: Throws<'_, State>,
-    ) -> FlowOut<State> {
-        let mut out = FlowOut::normal();
-        for _ in 0..2 {
-            let entry = st.clone();
-            let mut iteration = entry.clone();
-            let step = eval_block(self, body, &mut iteration, false, throws.as_deref_mut());
-            merge_opt_state(&mut out.returns, step.returns);
-            if !step.fell_through {
-                break;
-            }
-            *st = State::join(entry.clone(), iteration);
-            if st.held == entry.held
-                && st.pools == entry.pools
-                && st.non_pools == entry.non_pools
-                && st.handles == entry.handles
-            {
-                break;
-            }
-        }
-        out
     }
 }

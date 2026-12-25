@@ -20,7 +20,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
     let registry_set = compile_registry_globset(&config.tests.impact.registries);
 
     let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
-    let mut warnings = std::mem::take(&mut impact_graph.source_warnings);
+    let mut warnings = std::mem::take(&mut impact_graph.config_warnings);
     let mut warnings_seen: HashSet<WarningKey> = HashSet::new();
     let mut registry_seen: HashSet<(String, String)> = HashSet::new();
     let mut changed_files = Vec::new();

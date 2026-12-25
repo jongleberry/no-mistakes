@@ -35,6 +35,7 @@ pub(crate) fn generate_plan_with_prepared(
         plan.changed_files = prepared.changed_file_inventory();
         plan.inventory = Some(prepared.plan_inventory());
         append_unique_warnings(&mut plan.warnings, prepared.inventory_warnings());
+        append_unique_warnings(&mut plan.warnings, &prepared.queue_glob_warnings());
         let unread = super::unread_sources::warnings(
             &prepared.root,
             args.framework,

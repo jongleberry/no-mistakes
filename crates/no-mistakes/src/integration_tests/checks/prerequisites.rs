@@ -14,17 +14,14 @@ pub(super) fn accept(
                 consumer: "integration-test-no-mocks".into(),
                 file: Some(file.to_path_buf()),
                 property: None,
-                message: format!(
-                    "failed to parse integration file {}: {message}",
-                    file.display()
-                ),
+                message: no_mistakes_ts_facts::syntax_error::located(file.display(), message),
             });
             Ok(false)
         }
-        _ => anyhow::bail!(
-            "failed to parse integration file {}: {message}",
-            file.display()
-        ),
+        _ => anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
+            file.display(),
+            message
+        )),
     }
 }
 

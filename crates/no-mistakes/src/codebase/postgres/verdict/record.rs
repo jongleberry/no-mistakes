@@ -2,7 +2,7 @@ use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{
     EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlOptions, SqlStatementFileFacts,
 };
-pub use no_mistakes_postgres_engine::verdict::SqlBranchJudgment;
+pub use no_mistakes_postgres_engine::verdict::{SqlBranchJudgment, SqlResidualReason};
 
 /// Prepared inputs shared by the owning rule's per-subcheck judgments.
 pub struct SqlPolicyVerdictContext<'a> {

@@ -14,6 +14,24 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
         if kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
         }
+        if let (crate::codebase::ts_resolver::TsConfigDiagnosticKind::EmptyQueueGlob, Some(config)) =
+            (kind, &diagnostic.config)
+        {
+            crate::diagnostics::print_stderr(format_args!(
+                "warning: {}: {}",
+                config.display(),
+                diagnostic.detail
+            ));
+        }
+        if kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableMarkdown {
+            if let Some(file) = &diagnostic.file {
+                crate::diagnostics::print_stderr(format_args!(
+                    "warning: {}: {}",
+                    file.display(),
+                    diagnostic.detail
+                ));
+            }
+        }
         if matches!(
             kind,
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftManifestIncomplete

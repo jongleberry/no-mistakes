@@ -155,7 +155,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 57,
-          "message": "src/queries.ts:57: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation `unrelated` for RETURNING * in SQL fragment",
+          "message": "src/queries.ts:57: unresolved relation `unrelated` for RETURNING * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "unrelated.*`);",
           "target": "returning-star"

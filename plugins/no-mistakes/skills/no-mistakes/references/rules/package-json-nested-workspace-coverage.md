@@ -123,9 +123,10 @@ A `package.json` of a reported root, or below one, that cannot be read or parsed
 
 ## Suppression
 
-`package.json` allows no comments, so no directive can suppress these findings.
-For an intentional exception in `workspaces`, leave out the root with `exclude`,
-or narrow `roots`, `dependencyNamePrefixes`, or `dependencyFields`.
+Directives are read as text, so a `//` directive in the file can still hide a
+finding even though `package.json` allows no comments. For an intentional
+exception in `workspaces`, leave out the root with `exclude`, or narrow
+`roots`, `dependencyNamePrefixes`, or `dependencyFields`.
 
 Leave out a template that is not JSON yet with the rule entry's `exclude`, which
 stands beside `options`:

@@ -65,11 +65,11 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
   "unanalyzed": [
     {
       "file": "binary.mts",
-      "reason": "parsing <root>/binary.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Invalid Character `\\0`\", labels: [LabeledSpan { label: None, span: Span { start: 0, end: 1 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+      "reason": "1:1: syntax error: Invalid Character `\\u{0}`"
     },
     {
       "file": "unrelated.mts",
-      "reason": "parsing <root>/unrelated.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"File appears to be binary.\", labels: [], help: None, note: None, severity: Error, code: OxcCode { scope: Some(\"TS\"), number: Some(\"1490\") }, url: None } }"
+      "reason": "syntax error: File appears to be binary."
     }
   ]
 }

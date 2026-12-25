@@ -1,0 +1,8 @@
+version: 2
+projects:
+  app:
+    type: server
+    root: .
+    queues:
+      enqueues: ["producers/**"]
+      workers: ["workers/**"]

@@ -95,11 +95,14 @@ fn direct(
                         );
                     }
                     Err(reason) => {
-                        mark_reason(outcome, reason);
-                        if options.fail_unanalyzable && reason != UNOBSERVED_EXPRESSION_INDEX {
+                        mark_reason(outcome, reason.code());
+                        if options.fail_unanalyzable && reason.code() != UNOBSERVED_EXPRESSION_INDEX
+                        {
                             let line = if *suppressed { call_line } else { use_.line };
                             findings.push(super::super::scan::unknown_for_reason(
-                                relative, line, reason,
+                                relative,
+                                line,
+                                reason.code(),
                             ));
                         }
                     }
@@ -109,7 +112,10 @@ fn direct(
         }
         // The whole literal was read and does not parse.
         Some(ProjectedLiteral::Direct(Err(()))) => {
-            mark_reason(outcome, "invalid-sql");
+            mark_reason(
+                outcome,
+                no_mistakes_postgres_engine::SqlResidualReason::InvalidSql.code(),
+            );
             if options.fail_unanalyzable {
                 findings.push(super::super::scan::unparsed(relative, call_line));
             }

@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "negative-retry-cap": {
     "exitCode": 2,
-    "stderr": "error: ../../configs/invalid/negative-retry-cap.yml:5: invalid options for rule `test-no-retries` at options.maxRetries: invalid value: integer `-1`, expected u64\n"
+    "stderr": "error: ../../configs/invalid/negative-retry-cap.yml:5: invalid options for rule `test-no-retries` at options.maxRetries: invalid value: integer `-1`, expected a whole number, 0 or more\n"
   },
   "parent-path": {
     "exitCode": 2,

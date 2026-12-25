@@ -1,0 +1,13 @@
+---
+source: crates/no-mistakes/tests/cli_readable_output.rs
+---
+# no-mistakes check
+## react
+## queues
+## rules
+## integration
+## codebase
+## advisories
+- `benchmarks/orders.sql`:2:11 postgres-explain-write-rollback cannot verify postgres-explain-write-rollback \(EXPLAIN options could not be statically evaluated\)\. Fix the script so its SQL and transaction state can be statically analyzed, suppress with \`-- no-mistakes-disable-next-line postgres-explain-write-rollback\: reason\`, or set options\.unanalyzable to advise or ignore\.
+## Baseline ratchet
+New advisory:postgres-explain-write-rollback at benchmarks/orders.sql:2:11 — cannot verify postgres-explain-write-rollback \(EXPLAIN options could not be statically evaluated\)\. Fix the script so its SQL and transaction state can be statically analyzed, suppress with \`-- no-mistakes-disable-next-line postgres-explain-write-rollback\: reason\`, or set options\.unanalyzable to advise or ignore\.

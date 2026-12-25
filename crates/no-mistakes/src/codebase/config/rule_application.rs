@@ -1,4 +1,5 @@
 use anyhow::Result;
+use no_mistakes_rule_kernel::config::option_shapes::plain_expectation;
 use serde::{de::IntoDeserializer, Deserialize};
 
 #[derive(Debug, Clone, Deserialize, Default, PartialEq)]
@@ -46,7 +47,7 @@ impl RuleApplicationConfig {
             anyhow::anyhow!(
                 "invalid options for rule `{}` at {location}: {}",
                 self.rule,
-                error.inner()
+                plain_expectation(&error.inner().to_string())
             )
         })
     }

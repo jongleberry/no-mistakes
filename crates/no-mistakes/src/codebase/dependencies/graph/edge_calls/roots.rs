@@ -112,7 +112,7 @@ impl DepGraph {
                 .flat_map(|root| self.resolve_display_callable(root))
                 .collect::<Vec<_>>(),
         );
-        let edges = self.traversal_edges().forward();
+        let edges = self.traversal_edges();
         let mut out = Vec::new();
         for root in roots {
             if excluded.contains(&root) { continue; }
@@ -129,10 +129,10 @@ impl DepGraph {
                 if cap.is_some_and(|limit| depth >= limit) {
                     continue;
                 }
-                let Some(neighbors) = edges.get(&node) else {
+                let Some(neighbors) = edges.forward_neighbors(&node) else {
                     continue;
                 };
-                for (neighbor, kind) in &neighbors.neighbors {
+                for (neighbor, kind) in neighbors {
                     if *kind != EdgeKind::Call || excluded.contains(neighbor) {
                         continue;
                     }

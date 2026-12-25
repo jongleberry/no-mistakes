@@ -30,6 +30,10 @@ A source that is not UTF-8 is read the way its compiler or renderer reads it:
 | UTF-16 with a byte order mark: Markdown, C#, MSBuild | Decoded |
 | UTF-16 in any other of these files | Unread |
 
+A Markdown page that still cannot be read (locked, gone, or broken UTF-16) loses its
+links. `dependents` and `dependencies` name it in `diagnostics` as
+`unreadable-markdown`, and test plans select the tests that depend on it.
+
 A rule that reads C# source itself does not decode UTF-16. Save such a file as
 UTF-8 when a rule has to check it.
 
@@ -254,15 +258,16 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   `nodemon`, `tsx`, `esno`, `jiti`, `ts-node`, `ts-node-dev`, `vite-node`, `bun`,
   `bash`, `sh`, `zsh`, `dash`, `ash`, `ksh`, `deno`, `python`, `python3`,
   `ruby`, `perl`, `vitest`, `jest`, `mocha`, `playwright test`, also behind
-  `npx`, `bunx` or `bun x`, `pnpm`, `yarn`, `npm exec`, `uv run` or `env`.
+  `npx`, `bunx` or `bun x`, `pnpm`, `yarn`, `npm exec`, `uv run`, `env`,
+  `cross-env`, `dotenv`, `nice`, `time`, or `timeout`.
 - A subcommand that runs or builds the file counts (`deno serve`,
   `deno compile`, `vitest bench`, `node inspect`); one that only reads it does
   not (`deno lint`, `deno check`).
-- In a `Bun.spawn` array `process.execPath` is Bun. A program that is none of
-  the above and stands in front of a runtime (`cross-env A=1 node x.ts`,
-  `timeout 10 node x.ts`, `c8`, `dotenv --`, `bundle exec ruby`) runs it, and an
+- In a `Bun.spawn` array `process.execPath` is Bun. An unlisted program that
+  stands in front of a runtime (`c8`, `bundle exec ruby`) runs it, and an
   unknown value after a flag (`"--timeout", String(ms)`) is that flag's value.
-  `spawn` and `execFile` arrays read neither.
+  `spawn` and `execFile` arrays read neither (they read only the listed
+  runners and wrappers above).
 - Modules named by `--import`, `--require`, `--loader` or `--preload`, and test
   runner configs, get an edge too. `cwd` is read from the options object.
 - A flag that changes the folder is applied to the files that follow it:
@@ -278,8 +283,22 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   never show the guessed link. Write the folder as a literal relative path to
   drop the guess.
 - In a command string a folder ends at the first shell operator. A folder flag
-  behind another program (`cross-env A=1 pnpm -C app exec node x.mjs`) is
-  neither applied nor reported (#9035), so that link can name the wrong file.
+  behind a wrapper (`cross-env`, `dotenv`, `env`, `npx`, `nice`, `time`,
+  `timeout`, or an unlisted wrapper whose own flags do not take a path-like
+  value, with or without `--`) or in a later command after a shell operator
+  (when no earlier command already names a path-like argument other than `cd`
+  or `pushd`) is applied to the files that follow it, and reported as
+  `unreadable-launch-folder` when the folder cannot be read. `cd` and `pushd`
+  are not followed (inside a `(...)` group they count until the matching `)`
+  closes the group); a later command that launches a script (a known runtime, a
+  script extension, or a directly run relative path, including behind `exec`,
+  `nohup`, `sudo` without flags, or `{ ...; }`) is reported as
+  `unreadable-launch-folder`, while absolute paths (such as `/usr/bin/docker`)
+  and non-script arguments (`cd web && eslint .`,
+  `cd web && eslint --ext .ts .`, `cd web && rm -rf ./dist`,
+  `cd web && cat package.json`) stay silent. `sudo` with flags (such as
+  `sudo -E ./start`) is not read, and `$(...)` / backtick substitutions are
+  read separately without an outer `cd`.
 - A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
 
 No edge: a script that is not a literal, inline code (`-e`, `-p`, Python `-c`),
@@ -288,8 +307,7 @@ flag is a variable, a computed value or an absolute path, a package script or
 task (`bun run build`, `deno task build`), or another program in an array
 (`git`, `eslint`). An unreadable command or a spread before the script also
 gives none for `spawn` and `execFile`; `Bun.spawn` keeps the edge. A script
-behind a program that takes it directly and is not listed, or behind a wrapper
-with no runtime after it (`timeout 10 ./x.sh`), has no edge in an array; name
+behind an unlisted program that takes it directly has no edge in an array; name
 the runtime to get one.
 
 Shell `-c` gives no edge in a `spawn` or `execFile` array. A `Bun.spawn` array

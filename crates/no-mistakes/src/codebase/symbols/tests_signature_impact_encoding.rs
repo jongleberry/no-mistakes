@@ -68,7 +68,10 @@ fn signature_impact_preserves_lossy_callers_and_reports_unrelated_failures() {
     assert!(unanalyzed
         .iter()
         .all(|entry| !entry["reason"].as_str().unwrap().is_empty()));
-    assert!(unanalyzed[1]["reason"].as_str().unwrap().contains("1490"));
+    assert_eq!(
+        unanalyzed[1]["reason"],
+        "syntax error: File appears to be binary."
+    );
     assert!(report["warnings"]
         .as_array()
         .unwrap()

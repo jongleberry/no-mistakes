@@ -212,13 +212,13 @@
       "max": 20
     },
     {
-      "file": "crates/no-mistakes/src/infra.rs",
-      "symbol": "crates/no-mistakes/src/swift.rs#2171558f46c81f32:27e0ca95f677d0b2",
+      "file": "crates/no-mistakes-cli/src/infra.rs",
+      "symbol": "crates/no-mistakes-cli/src/swift.rs#2171558f46c81f32:27e0ca95f677d0b2",
       "max": 28
     },
     {
-      "file": "crates/no-mistakes/src/queues.rs",
-      "symbol": "crates/no-mistakes/src/server.rs#410b1e358ac88da8:10465bf02324db1d",
+      "file": "crates/no-mistakes-cli/src/queues.rs",
+      "symbol": "crates/no-mistakes-cli/src/server.rs#410b1e358ac88da8:10465bf02324db1d",
       "max": 25
     }
   ]

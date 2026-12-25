@@ -1,5 +1,7 @@
 //! Cli postgres integration tests, linked in one harness.
 
+use no_mistakes::postgres_lock_inventory;
+
 include!("cli_postgres_part1.rs");
 
 #[test]
@@ -255,7 +257,6 @@ fn equality_guards_check_json_snapshot() {
 
 #[test]
 fn postgres_lock_reason_order_check_json_snapshot() {
-    use no_mistakes::postgres_lock_inventory::{run, PostgresLockInventoryOptions};
     let root = check_json_snapshot::rules_path("postgres-lock-reason", "fixture", "order");
     let cases = [("order", root.clone(), root.join(".no-mistakes.yml"))];
     let reports = check_json_snapshot::assert_saved_fixture_report(
@@ -268,12 +269,13 @@ fn postgres_lock_reason_order_check_json_snapshot() {
     assert_eq!(findings.len(), 2, "{reports:?}");
     assert_eq!(findings[0]["line"], 4);
     assert_eq!(findings[1]["line"], 6);
-    let report = run(&PostgresLockInventoryOptions {
-        config: Some(root.join("inventory.yml")),
-        root,
-        write_baseline: false,
-    })
-    .unwrap();
+    let report =
+        postgres_lock_inventory::run(&postgres_lock_inventory::PostgresLockInventoryOptions {
+            config: Some(root.join("inventory.yml")),
+            root,
+            write_baseline: false,
+        })
+        .unwrap();
     assert_eq!(report.reason_counts["order"], 3);
     assert_eq!(report.reason_counts["ux"], 1);
     assert_eq!(report.sites[0].other.as_deref(), Some("fn_project"));
@@ -284,7 +286,6 @@ fn postgres_lock_reason_order_check_json_snapshot() {
 
 #[test]
 fn postgres_lock_reason_category_trim_check_json_snapshot() {
-    use no_mistakes::postgres_lock_inventory::{run, PostgresLockInventoryOptions};
     let root = check_json_snapshot::rules_path("postgres-lock-reason", "fixture", "category-trim");
     let cases = [("category-trim", root.clone(), root.join(".no-mistakes.yml"))];
     let reports = check_json_snapshot::assert_saved_fixture_report(
@@ -338,12 +339,13 @@ fn postgres_lock_reason_category_trim_check_json_snapshot() {
         .chain(advisories.iter())
         .all(|entry| entry["file"] != "counter-rejected.sql"));
 
-    let report = run(&PostgresLockInventoryOptions {
-        config: Some(root.join("inventory.yml")),
-        root,
-        write_baseline: false,
-    })
-    .unwrap();
+    let report =
+        postgres_lock_inventory::run(&postgres_lock_inventory::PostgresLockInventoryOptions {
+            config: Some(root.join("inventory.yml")),
+            root,
+            write_baseline: false,
+        })
+        .unwrap();
     assert_eq!(report.counts["for-update"], 13);
     assert_eq!(report.reason_counts["order"], 6);
     assert_eq!(report.reason_counts["ux"], 2);

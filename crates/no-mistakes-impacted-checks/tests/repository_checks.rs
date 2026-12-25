@@ -406,7 +406,7 @@ fn repository_impacted_checks_changes_select_the_crate_and_consumer_contract() {
         ),
         (
             "crates/no-mistakes/src/impacted_checks/mod.rs",
-            vec![arch, contract],
+            vec![contract, arch],
         ),
         (
             "crates/no-mistakes-cli/tests/impacted_checks_contract.rs",

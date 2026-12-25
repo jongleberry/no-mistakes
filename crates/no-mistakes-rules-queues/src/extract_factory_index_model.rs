@@ -1,8 +1,11 @@
-use crate::class_worker::{class_worker, ClassImports, ClassWorker};
 use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_ast::ast::{Argument, BindingIdentifier, Class, Expression, VariableDeclaration};
+use oxc_ast::ast::{BindingIdentifier, VariableDeclaration};
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
+
+#[path = "extract_factory_index_candidates.rs"]
+mod candidates;
+use candidates::Candidate;
 
 #[derive(Clone, Copy)]
 pub(super) enum Binding {
@@ -21,15 +24,21 @@ pub(super) struct Index {
     pub scope: usize,
     pub immutable: bool,
     pub writes: Vec<(usize, String)>,
-    /// Scope, callee, `new`, identifier arguments, and where the declaration starts.
-    pub workers: Vec<(usize, String, bool, Vec<Option<String>>, u32)>,
+    workers: Vec<Candidate>,
 }
 
 impl Index {
     pub(super) fn processor_spans(mut self) -> Vec<(u32, u32, u32)> {
         self.invalidate_writes();
         let mut spans: FxHashMap<(u32, u32), Vec<u32>> = FxHashMap::default();
-        for (scope, callee, constructed, args, start) in &self.workers {
+        for Candidate {
+            scope,
+            callee,
+            constructed,
+            args,
+            start,
+        } in &self.workers
+        {
             let processor = match (
                 self.factories
                     .get(callee)
@@ -84,33 +93,6 @@ impl Index {
         }
     }
 
-    /// `new ns.Worker(...)` is noted without a callee name, like a class worker.
-    pub fn worker(
-        &mut self,
-        callee: &Expression<'_>,
-        args: &[Argument<'_>],
-        constructed: bool,
-        imports: &ClassImports,
-        start: u32,
-    ) {
-        let name = match callee {
-            Expression::Identifier(id) if self.factories.contains_key(id.name.as_str()) => {
-                id.name.to_string()
-            }
-            _ if constructed && imports.is_namespace_worker(callee) => String::new(),
-            _ => return,
-        };
-        let args = args
-            .iter()
-            .map(|arg| match arg.as_expression()?.get_inner_expression() {
-                Expression::Identifier(id) => Some(id.name.to_string()),
-                _ => None,
-            })
-            .collect();
-        self.workers
-            .push((self.scope, name, constructed, args, start));
-    }
-
     pub fn hoist_variables(&mut self, declaration: &VariableDeclaration<'_>) {
         struct Names(Vec<String>);
         impl<'a> Visit<'a> for Names {
@@ -144,40 +126,5 @@ impl Index {
                 scope = self.parents[scope];
             }
         }
-    }
-}
-
-impl Index {
-    /// Counts a class worker where the queue pass records it: before its body.
-    /// It has no callee, and its processor is the second of two arguments.
-    pub fn note_class_worker(&mut self, class: &Class<'_>, imports: &ClassImports) {
-        let shape = class_worker(
-            class,
-            |heritage| match heritage.get_inner_expression() {
-                Expression::Identifier(id) => matches!(
-                    self.factories.get(id.name.as_str()),
-                    Some(Binding::Constructor)
-                ),
-                _ => imports.is_namespace_worker(heritage),
-            },
-            |callee| imports.is_processor(callee),
-        );
-        // Only a `super(...)` call names a processor, and it is where the walk records
-        // the worker.
-        let mut start = class.span.start;
-        let processor = match shape {
-            Some(ClassWorker::Extends { super_call, .. }) => super_call
-                .inspect(|call| start = call.span.start)
-                .and_then(|call| call.arguments.get(1)?.as_expression())
-                .and_then(|arg| match arg.get_inner_expression() {
-                    Expression::Identifier(id) => Some(id.name.to_string()),
-                    _ => None,
-                }),
-            Some(ClassWorker::Processor { .. }) => None,
-            None => return,
-        };
-        let args = vec![None, processor];
-        self.workers
-            .push((self.scope, String::new(), true, args, start));
     }
 }

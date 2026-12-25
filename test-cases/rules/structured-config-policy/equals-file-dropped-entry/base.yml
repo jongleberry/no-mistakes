@@ -1,0 +1,8 @@
+# `web` is missing as a whole, before the end. Port 443 is missing at the end.
+services:
+  - name: worker
+    image: shop:1
+  - name: cron
+    image: tools:4
+ports:
+  - 80

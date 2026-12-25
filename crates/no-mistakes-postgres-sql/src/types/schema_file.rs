@@ -146,7 +146,7 @@ pub struct SqlSchemaFileFacts {
     pub single_statement_transactions: Vec<usize>,
     pub query_marker_tokens_unavailable: bool,
     pub complex_queries: Vec<super::SqlComplexQuery>,
-    pub unanalyzable_sql_lines: Vec<usize>,
+    pub unanalyzable_sql_lines: Vec<(usize, String)>,
     pub catalog_usage: Option<crate::usage::SqlCatalogUsage>,
     pub statement_kinds: Vec<SqlStatementKind>,
     pub setting_uses: Vec<SqlSettingUse>,

@@ -146,10 +146,15 @@ fn swift_local_packages<'a>(
 ) -> impl Iterator<Item = &'a crate::codebase::swift::SwiftPackageFacts> {
     let bindings = source_package.local_package_bindings.iter();
     bindings.filter_map(move |(local, identity)| {
+        if !is_wanted(identity) {
+            return None;
+        }
         let root = source_package.package_root.join(local);
         let key = crate::codebase::ts_resolver::normalize_path(&root);
-        let mut packages = facts.packages.iter().filter(|_| is_wanted(identity));
-        packages.find(|package| package.identity_path() == key)
+        facts
+            .packages
+            .iter()
+            .find(|package| package.identity_path() == key)
     })
 }
 

@@ -4,6 +4,7 @@ use std::{collections::BTreeMap, path::Path};
 
 mod calls;
 mod expressions;
+mod markers;
 mod names;
 mod statements;
 use names::Scope;

@@ -53,6 +53,7 @@ impl ImportCollector {
 
     fn note_top_level_for_await(&mut self, statement: &oxc_ast::ast::ForOfStatement<'_>) {
         if statement.r#await {
+            self.note_interruption(statement.span.start);
             let unconditional = self.is_unconditional_top_level(statement.span.start);
             self.note_top_level_await(statement.right.span().end, unconditional);
         }

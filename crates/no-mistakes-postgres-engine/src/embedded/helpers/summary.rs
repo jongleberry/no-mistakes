@@ -68,6 +68,8 @@ pub enum SiteArg {
     Array(Vec<SiteArg>),
     /// An identifier or number. It never contributes SQL text.
     Scalar,
+    /// Call-site value proven not to be or hold a builder.
+    Plain,
     /// A value that is not known and may be a builder of the helper that makes
     /// the call, or hold one. The callee may carry it around, but has no text.
     Hidden,
@@ -84,6 +86,10 @@ pub enum SiteKind {
     PlainClause,
     ParameterizedMember,
     ConstRecord,
+    /// No helper: the place after a returned statement and what was appended to
+    /// it here. Its text is what [`ImportedSite::given`] adds. Holds the index of
+    /// the helper call that returned the statement.
+    Given(usize),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -103,6 +109,8 @@ pub struct ImportedSite {
     /// `Some(allow_fragment)` reads an exported constant instead of calling a helper.
     /// The flag is true only for `.append`, which may take a tagged fragment.
     pub constant: Option<bool>,
+    /// What later calls did to the statement this site returned, in order.
+    pub given: Vec<super::GivenStep>,
 }
 
 /// Executor SQL that is complete once the holes of `sites` are filled.

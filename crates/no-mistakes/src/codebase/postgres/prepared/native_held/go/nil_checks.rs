@@ -45,9 +45,17 @@ pub(super) fn mark_failed_checkout(
     ctx: &GoCtx<'_>,
     arm: &mut Vec<StmtIr>,
 ) {
-    let Some(condition) = condition else {
-        return;
-    };
+    if let Some(guard) = failed_checkout_guard(condition, node, ctx) {
+        arm.insert(0, guard);
+    }
+}
+
+fn failed_checkout_guard(
+    condition: Option<Node<'_>>,
+    node: Node<'_>,
+    ctx: &GoCtx<'_>,
+) -> Option<StmtIr> {
+    let condition = condition?;
     let is_if = node.kind() == "if_statement";
     let settles = is_if && nil_comparison(condition, ctx).is_some();
     let mut stack = vec![condition];
@@ -55,11 +63,137 @@ pub(super) fn mark_failed_checkout(
         if part.kind() == "identifier" {
             let failing = checkout_failing_with(ctx.text(part), node, ctx);
             if let Some(failing) = failing.filter(|f| !(f.certain && settles)) {
-                let handle = failing.conn;
-                arm.insert(0, StmtIr::MaybeAbsent { handle });
-                return;
+                return Some(StmtIr::MaybeAbsent {
+                    handle: failing.conn,
+                });
             }
         }
         stack.extend(named_children(part));
     }
+    None
+}
+
+/// Computes the checkout guard for each case of a Go `switch` statement.
+pub(super) fn switch_case_guards(
+    node: Node<'_>,
+    switched: Option<Node<'_>>,
+    cases: &[Node<'_>],
+    ctx: &GoCtx<'_>,
+) -> Vec<Option<StmtIr>> {
+    match switched {
+        Some(val) if val.kind() == "identifier" => {
+            let Some(failing) = checkout_failing_with(ctx.text(val), node, ctx) else {
+                return vec![None; cases.len()];
+            };
+            switched_error_guards(failing, cases, ctx)
+        }
+        Some(_) => cases
+            .iter()
+            .map(|case| {
+                failed_checkout_guard(case.child_by_field_name("value").or(switched), node, ctx)
+            })
+            .collect(),
+        None => tagless_error_guards(node, cases, ctx),
+    }
+}
+
+fn switched_error_guards(
+    failing: Failing,
+    cases: &[Node<'_>],
+    ctx: &GoCtx<'_>,
+) -> Vec<Option<StmtIr>> {
+    let mut nil_seen = false;
+    let absent = || StmtIr::Absent {
+        handle: failing.conn.clone(),
+    };
+    let maybe = || StmtIr::MaybeAbsent {
+        handle: failing.conn.clone(),
+    };
+    cases
+        .iter()
+        .map(|case| {
+            let is_type = case.kind() == "type_case";
+            if !is_type && case.kind() != "expression_case" {
+                return (case.kind() == "default_case").then(|| {
+                    if failing.certain && nil_seen {
+                        absent()
+                    } else {
+                        maybe()
+                    }
+                });
+            }
+            let items: Vec<_> = if is_type {
+                named_children(*case)
+                    .into_iter()
+                    .filter(|n| !matches!(n.kind(), "statement_list" | "comment"))
+                    .collect()
+            } else {
+                case.child_by_field_name("value")
+                    .map(named_children)
+                    .unwrap_or_default()
+            };
+            let is_nil =
+                |n: &Node<'_>| n.kind() == "nil" || (is_type && ctx.text(*n).trim() == "nil");
+            let all_nil = !items.is_empty() && items.iter().all(is_nil);
+            let any_nil = items.iter().any(is_nil);
+            nil_seen |= any_nil;
+            if all_nil {
+                None
+            } else if !any_nil && failing.certain && (is_type || nil_seen) {
+                Some(absent())
+            } else {
+                Some(maybe())
+            }
+        })
+        .collect()
+}
+
+fn tagless_error_guards(
+    node: Node<'_>,
+    cases: &[Node<'_>],
+    ctx: &GoCtx<'_>,
+) -> Vec<Option<StmtIr>> {
+    let mut nil_handled: Option<String> = None;
+    cases
+        .iter()
+        .map(|case| match case.kind() {
+            "expression_case" => {
+                let value = case.child_by_field_name("value");
+                let items = value.map(named_children).unwrap_or_default();
+                let cmp = match items[..] {
+                    [expr] => nil_comparison(expr, ctx),
+                    _ => None,
+                };
+                if let Some((name, not_nil)) = cmp {
+                    return match checkout_failing_with(&name, node, ctx) {
+                        Some(Failing {
+                            conn,
+                            certain: true,
+                        }) if not_nil => Some(StmtIr::Absent { handle: conn }),
+                        Some(Failing {
+                            conn,
+                            certain: true,
+                        }) => {
+                            nil_handled = Some(conn);
+                            None
+                        }
+                        Some(Failing { conn, .. }) => {
+                            not_nil.then_some(StmtIr::MaybeAbsent { handle: conn })
+                        }
+                        None => (!not_nil).then_some(StmtIr::Absent { handle: name }),
+                    };
+                }
+                nil_handled
+                    .as_ref()
+                    .map(|conn| StmtIr::Absent {
+                        handle: conn.clone(),
+                    })
+                    .or_else(|| failed_checkout_guard(value, node, ctx))
+            }
+            "default_case" => nil_handled.as_ref().map(|conn| StmtIr::Absent {
+                handle: conn.clone(),
+            }),
+            _ => None,
+        })
+        .collect()
 }

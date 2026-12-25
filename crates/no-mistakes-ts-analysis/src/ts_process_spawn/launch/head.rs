@@ -2,8 +2,10 @@
 
 use super::super::resolve::looks_like_file_path;
 use super::super::runtime::{basename, runtime, Runtime};
-use super::folder::{folder_flag, Folder};
-use super::Element;
+use super::folder::Folder;
+pub(super) use super::runners::{after_runner, is_runner, program};
+use super::words::skip_quoted_tail;
+use super::{argv_launch, runtime_launch, Element, Launch, Unreadable};
 
 pub(super) enum Head<'a> {
     /// A known runtime, its name and where its own arguments start.
@@ -13,75 +15,6 @@ pub(super) enum Head<'a> {
     /// The command cannot be read; the rest starts here.
     Unreadable(usize),
     Nothing,
-}
-
-/// The flags of one package runner that take the next word, as its help says.
-/// `-w` names a workspace for npm and takes nothing for pnpm.
-fn runner_val_flags(runner: &str) -> &'static [&'static str] {
-    match runner {
-        "npm" => &[
-            "--package",
-            "-w",
-            "--workspace",
-            "--prefix",
-            "-C",
-            "--cache",
-            "--userconfig",
-            "--registry",
-            "--loglevel",
-        ],
-        "npx" => &[
-            "-p",
-            "--package",
-            "-w",
-            "--workspace",
-            "--prefix",
-            "--cache",
-            "--userconfig",
-            "--registry",
-            "--loglevel",
-        ],
-        "pnpm" => &[
-            "-F",
-            "--filter",
-            "-C",
-            "--dir",
-            "--env-file",
-            "--package",
-            "--store-dir",
-        ],
-        "yarn" => &["--cwd", "-p", "--package", "--mutex"],
-        "bunx" => &[
-            "-p",
-            "--package",
-            "--cwd",
-            "--env-file",
-            "--minimum-release-age",
-            "--registry",
-            "--ca",
-            "--cafile",
-        ],
-        "uv" => &[
-            "--env-file",
-            "-w",
-            "--with",
-            "--with-editable",
-            "--with-requirements",
-            "-p",
-            "--python",
-            "--package",
-            "--extra",
-            "--group",
-            "--directory",
-            "--project",
-            "--config-file",
-            "--cache-dir",
-            "--index-url",
-            "--color",
-        ],
-        "env" => &["-u", "--unset", "-C", "--chdir", "-a", "--argv0"],
-        _ => &[],
-    }
 }
 
 /// What an array runs, the folder its runners moved to, and where it was found.
@@ -114,7 +47,7 @@ pub(super) fn head<'a>(
             return (head, folder, index);
         }
         behind_runner = true;
-        let (next, own) = after_runner(name, elements, last + 1);
+        let (next, own) = after_runner(name, elements, last + 1, false);
         (index, folder) = (next, folder.then(own));
     }
     (Head::Nothing, folder, index)
@@ -126,62 +59,78 @@ pub(super) fn runner_prefix(
     elements: &[Element],
     is_file: &dyn Fn(&str) -> bool,
 ) -> (usize, Folder) {
-    // `NODE_ENV=test uv run …`
-    let assignments = elements.iter().take_while(|element| {
-        matches!(element, Element::Word(word) if word.contains('=') && !word.starts_with('-'))
-    });
-    let (mut index, mut folder) = (assignments.count(), Folder::Same);
+    // `NODE_ENV=test uv run …` and `MSG="hello world" pnpm -C app …`
+    let (mut index, mut folder) = (0, Folder::Same);
     while let Some(Element::Word(word)) = elements.get(index) {
-        let (name, last) = program(elements, index, word);
-        if !is_runner(name) || (looks_like_file_path(word) && is_file(&folder.path(word))) {
+        if word.contains('=') && !word.starts_with('-') {
+            index = skip_quoted_tail(elements, index + 1, word);
+        } else {
             break;
         }
-        let (next, own) = after_runner(name, elements, last + 1);
+    }
+    while let Some(Element::Word(word)) = elements.get(index) {
+        let clean = word.trim_start_matches('(');
+        let (name, last) = program(elements, index, clean);
+        if !is_runner(name) || (looks_like_file_path(clean) && is_file(&folder.path(clean))) {
+            break;
+        }
+        let (next, own) = after_runner(name, elements, last + 1, true);
         (index, folder) = (next, folder.then(own));
     }
     (index, folder)
 }
 
-/// The program's name and its last word: `bun x` is one program, `bunx`.
-fn program<'a>(elements: &[Element], index: usize, word: &'a str) -> (&'a str, usize) {
-    let name = basename(word);
-    if name == "bun" && matches!(elements.get(index + 1), Some(Element::Word(x)) if x == "x") {
-        ("bunx", index + 1)
-    } else {
-        (name, index)
+/// `c8 node x.ts` and `bundle exec ruby x.rb`: in a `Bun.spawn` array an
+/// unlisted program in front of a known runtime runs what follows it. When
+/// `stop_at_flag` is true (an unreadable head not behind a listed wrapper),
+/// scanning stops at the first flag so flag values such as `--target node` are
+/// never taken as a runtime.
+pub(super) fn wrapped_launch(
+    elements: &[Element],
+    from: usize,
+    unreadable: Unreadable,
+    stop_at_flag: bool,
+    is_file: &dyn Fn(&str) -> bool,
+) -> Option<Launch> {
+    if unreadable != Unreadable::KeepLink {
+        return None;
     }
-}
-
-fn is_runner(name: &str) -> bool {
-    matches!(
-        name,
-        "npx" | "bunx" | "pnpm" | "yarn" | "npm" | "uv" | "env"
-    )
-}
-
-/// Skips a package runner's own flags and verbs, and reads its folder flag.
-/// The last folder flag of one program counts.
-pub(super) fn after_runner(name: &str, elements: &[Element], mut index: usize) -> (usize, Folder) {
-    let mut folder = Folder::Same;
-    while let Some(Element::Word(word)) = elements.get(index) {
-        let word = word.as_str();
-        if let Some(named) = folder_flag(name, word, elements.get(index + 1)) {
-            folder = named;
-        }
-        let verb = match name {
-            "pnpm" | "yarn" => matches!(word, "exec" | "dlx" | "run"),
-            "npm" => matches!(word, "exec" | "dlx"),
-            "uv" => word == "run",
-            _ => false,
+    let mut after_flag = false;
+    for (index, element) in elements.iter().enumerate().skip(from) {
+        let Element::Word(word) = element else {
+            after_flag = false;
+            continue;
         };
-        index +=
-            if runner_val_flags(name).contains(&word) || (name == "yarn" && word == "workspace") {
-                2
-            } else if word.starts_with('-') || verb || (name == "env" && word.contains('=')) {
-                1
-            } else {
-                break;
-            };
+        if word.starts_with('-') {
+            if stop_at_flag {
+                return None;
+            }
+            after_flag = !word.contains('=') && word != "--";
+            continue;
+        }
+        // A runner that changes the folder is read as a whole.
+        let moves = after_runner(basename(word), elements, index + 1, false).1;
+        if !matches!(moves, Folder::Same) && runtime(word).is_none() {
+            return Some(argv_launch(&elements[index..], unreadable, is_file));
+        }
+        if let Some(found) = runtime(word) {
+            let launch = runtime_launch(
+                &elements[index + 1..],
+                found,
+                basename(word),
+                unreadable,
+                is_file,
+            );
+            if launch.script.is_some() || !launch.unreadable.is_empty() {
+                return Some(launch);
+            }
+            after_flag = false;
+            continue;
+        }
+        if (!after_flag && is_file(word)) || (stop_at_flag && looks_like_file_path(word)) {
+            return None;
+        }
+        after_flag = false;
     }
-    (index, folder)
+    None
 }

@@ -1,0 +1,9 @@
+name: CI
+on: pull_request
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm run lint
+  changes:
+    uses: example/shared/.github/workflows/changes.yml@v1

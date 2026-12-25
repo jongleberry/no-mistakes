@@ -46,6 +46,7 @@ pub(super) fn bounded(values: Vec<Recovered>) -> Option<Vec<Recovered>> {
             }
         }
     } else if unique.len() > MAX_EMBEDDED_SQL_VARIANTS {
+        crate::embedded::forms_limit::note();
         return None;
     }
     Some(unique)

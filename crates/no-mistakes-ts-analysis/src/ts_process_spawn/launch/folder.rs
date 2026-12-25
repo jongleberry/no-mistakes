@@ -131,3 +131,54 @@ impl Folder {
         }
     }
 }
+
+/// Tracks `cd` and `pushd` on a flat command line (no `(`, `$(`, or backtick).
+pub(super) struct FlatCd {
+    enabled: bool,
+    pub(super) active: bool,
+    pending: bool,
+    command_start: bool,
+    skip_args: bool,
+}
+
+impl FlatCd {
+    pub(super) fn new(enabled: bool) -> Self {
+        Self {
+            enabled,
+            active: false,
+            pending: false,
+            command_start: true,
+            skip_args: false,
+        }
+    }
+
+    pub(super) fn observe(&mut self, word: &str) -> bool {
+        if !self.enabled {
+            return false;
+        }
+        if self.command_start {
+            let trimmed = word.trim_start_matches('{');
+            if !trimmed.is_empty()
+                && !word.contains('=')
+                && !matches!(
+                    trimmed,
+                    "then" | "do" | "else" | "elif" | "if" | "while" | "until"
+                )
+            {
+                self.command_start = false;
+                if matches!(trimmed, "cd" | "pushd") {
+                    self.pending = true;
+                    self.skip_args = true;
+                }
+            }
+        }
+        self.skip_args
+    }
+
+    pub(super) fn end_command(&mut self) {
+        self.active |= self.pending;
+        self.pending = false;
+        self.command_start = true;
+        self.skip_args = false;
+    }
+}

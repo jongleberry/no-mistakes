@@ -1,9 +1,43 @@
 use super::options::{Kind, Shape};
 use no_mistakes_postgres_engine::{SqlSchemaFileFacts, SqlStatementFileFacts};
-use no_mistakes_postgres_sql::{statement_facts::SqlFactSite, SqlQueryComplexity};
+use no_mistakes_postgres_sql::{
+    parse::fingerprint_text, statement_facts::SqlFactSite, SqlQueryComplexity,
+};
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+
+type GroupedRows = BTreeMap<(PathBuf, usize, usize), BTreeSet<String>>;
+
+pub(super) struct Key<'a> {
+    pub(super) file: &'a str,
+    pub(super) line: usize,
+    pub(super) position: &'a str,
+    pub(super) hash: Option<&'a str>,
+}
+
+pub(super) fn parse_key(object: &str) -> Option<Key<'_>> {
+    let (path_line, tail) = object.rsplit_once('#')?;
+    let (file, line_str) = path_line.rsplit_once(':')?;
+    let line = line_str.parse().ok()?;
+    let (ord, hash) = match tail.split_once('@') {
+        Some((ord, hash)) if !hash.is_empty() && hash.bytes().all(|b| b.is_ascii_hexdigit()) => {
+            (ord, Some(hash))
+        }
+        Some(_) => return None,
+        None => (tail, None),
+    };
+    if ord.is_empty() || !ord.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let position = &object[..path_line.len() + 1 + ord.len()];
+    Some(Key {
+        file,
+        line,
+        position,
+        hash,
+    })
+}
 
 pub(super) fn objects(
     root: &Path,
@@ -11,7 +45,7 @@ pub(super) fn objects(
     embedded_files: &[&SqlStatementFileFacts],
     shape: &Shape,
 ) -> Option<BTreeSet<String>> {
-    let mut rows = Vec::new();
+    let mut rows = GroupedRows::new();
     let mut ordinals = BTreeMap::<PathBuf, usize>::new();
     match shape.kind {
         Kind::SqlShape { shape: kind } => {
@@ -32,7 +66,9 @@ pub(super) fn objects(
                     &mut rows,
                     &mut ordinals,
                     &file.path,
-                    file.unanalyzable_sql_lines.iter().copied(),
+                    file.unanalyzable_sql_lines
+                        .iter()
+                        .map(|(line, hash)| (*line, hash.as_str())),
                 );
             }
         }
@@ -41,7 +77,10 @@ pub(super) fn objects(
     Some(
         occurrences(root, rows)
             .into_iter()
-            .filter(|name| !shape.exclude.iter().any(|pattern| pattern.is_match(name)))
+            .filter(|name| {
+                let pos = parse_key(name).map_or(name.as_str(), |k| k.position);
+                !shape.exclude.iter().any(|pattern| pattern.is_match(pos))
+            })
             .collect(),
     )
 }
@@ -53,7 +92,7 @@ fn next_ordinal(ordinals: &mut BTreeMap<PathBuf, usize>, path: &Path) -> usize {
 }
 
 fn query_rows(
-    rows: &mut Vec<(PathBuf, usize, usize)>,
+    rows: &mut GroupedRows,
     ordinals: &mut BTreeMap<PathBuf, usize>,
     path: &Path,
     queries: &[no_mistakes_postgres_sql::SqlComplexQuery],
@@ -62,13 +101,15 @@ fn query_rows(
     for query in queries {
         let ordinal = next_ordinal(ordinals, path);
         if query.kinds.contains(&kind) {
-            rows.push((path.to_path_buf(), query.line, ordinal));
+            rows.entry((path.to_path_buf(), query.line, ordinal))
+                .or_default()
+                .insert(query.statement_hash.clone());
         }
     }
 }
 
 fn embedded_query_rows(
-    rows: &mut Vec<(PathBuf, usize, usize)>,
+    rows: &mut GroupedRows,
     ordinals: &mut BTreeMap<PathBuf, usize>,
     files: &[&SqlStatementFileFacts],
     kind: SqlQueryComplexity,
@@ -111,35 +152,42 @@ fn embedded_query_rows(
             };
             // Reusing the ordinal lets the result set union matches across variants.
             if plan.query.kinds.contains(&kind) {
-                rows.push((path.clone(), plan.query.line, ordinal));
+                rows.entry((path.clone(), plan.query.line, ordinal))
+                    .or_default()
+                    .insert(plan.query.statement_hash.clone());
             }
         }
     }
 }
 
-fn failure_rows(
-    rows: &mut Vec<(PathBuf, usize, usize)>,
+fn failure_rows<'a>(
+    rows: &mut GroupedRows,
     ordinals: &mut BTreeMap<PathBuf, usize>,
     path: &Path,
-    lines: impl Iterator<Item = usize>,
+    lines: impl Iterator<Item = (usize, &'a str)>,
 ) {
-    for line in lines {
+    for (line, hash) in lines {
         let ordinal = next_ordinal(ordinals, path);
-        rows.push((path.to_path_buf(), line, ordinal));
+        rows.entry((path.to_path_buf(), line, ordinal))
+            .or_default()
+            .insert(hash.to_owned());
     }
 }
 
-fn occurrences(root: &Path, rows: Vec<(PathBuf, usize, usize)>) -> Vec<String> {
+fn occurrences(root: &Path, rows: GroupedRows) -> Vec<String> {
     rows.into_iter()
-        .map(|(path, line, ordinal)| {
+        .map(|((path, line, ordinal), hashes)| {
             let path = relative_slash_path(root, &path);
-            format!("{path}:{line}#{ordinal}")
+            let hash = if hashes.len() == 1 {
+                hashes.into_iter().next().unwrap_or_default()
+            } else {
+                fingerprint_text::short_hash(hashes)
+            };
+            format!("{path}:{line}#{ordinal}@{hash}")
         })
         .collect()
 }
 
 pub(super) fn location(object: &str) -> Option<(String, usize)> {
-    let (path_line, _) = object.rsplit_once('#')?;
-    let (path, line) = path_line.rsplit_once(':')?;
-    Some((path.into(), line.parse().ok()?))
+    parse_key(object).map(|key| (key.file.to_owned(), key.line))
 }

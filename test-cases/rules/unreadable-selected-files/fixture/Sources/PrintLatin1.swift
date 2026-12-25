@@ -1,0 +1,2 @@
+// ÿ
+struct PrintLatin1 {}

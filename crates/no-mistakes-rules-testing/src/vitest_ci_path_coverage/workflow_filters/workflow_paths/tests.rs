@@ -1,5 +1,5 @@
 use super::super::tests::{extract_filters_from_workflow, fixture_root};
-use super::workflow_path_filters;
+use super::{workflow_path_filters, workflow_starts, WorkflowPathFilters};
 
 #[test]
 fn workflow_level_paths_must_allow_the_changed_source_path() {
@@ -164,8 +164,6 @@ jobs:
     assert!(findings.is_empty());
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
-    let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
 }
 
 #[test]
@@ -193,8 +191,6 @@ jobs:
     assert!(findings.is_empty());
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
-    let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
 }
 
 #[test]
@@ -220,8 +216,6 @@ jobs:
     assert!(findings.is_empty());
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
-    let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
 }
 
 #[test]
@@ -248,8 +242,6 @@ jobs:
     assert!(findings.is_empty());
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
-    let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
 }
 
 #[test]
@@ -279,6 +271,41 @@ jobs:
     assert!(findings.is_empty());
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
-    let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
+}
+
+#[test]
+fn limits_name_the_event_option_that_sets_them() {
+    let workflow = serde_yaml::from_str(
+        "on: {pull_request_target: {paths: [docs/**]}, push: {paths-ignore: [src/**]}}",
+    )
+    .unwrap();
+
+    let WorkflowPathFilters::Restricted(limits) = workflow_path_filters(&workflow) else {
+        panic!("both events have a path limit");
+    };
+
+    let options = limits.iter().map(|limit| limit.option.as_str());
+    assert_eq!(
+        options.collect::<Vec<_>>(),
+        ["on.pull_request_target.paths", "on.push.paths-ignore"]
+    );
+}
+
+#[test]
+fn starts_tell_calls_from_other_events() {
+    for (source, by_call, by_event) in [
+        ("on: workflow_call", true, false),
+        ("on: [workflow_call, workflow_dispatch]", true, true),
+        ("on: {workflow_call: {}, schedule: []}", true, true),
+        ("on: pull_request", false, true),
+        ("on: 1", false, true),
+        ("name: No events", false, true),
+    ] {
+        let starts = workflow_starts(&serde_yaml::from_str(source).unwrap());
+        assert_eq!(
+            (starts.by_call, starts.by_event),
+            (by_call, by_event),
+            "{source}"
+        );
+    }
 }

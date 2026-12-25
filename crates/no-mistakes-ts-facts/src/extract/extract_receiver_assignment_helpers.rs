@@ -55,6 +55,11 @@ fn visit_parameter_default_with_execution(
     collector.visit_decorators(&parameter.decorators);
     collector.visit_binding_pattern(&parameter.pattern);
     collector.record_bounded_array_parameter(parameter);
+    collector.record_array_binding(
+        &parameter.pattern,
+        parameter.type_annotation.as_deref(),
+        false,
+    );
     if let Some(annotation) = &parameter.type_annotation {
         collector.visit_ts_type_annotation(annotation);
     }

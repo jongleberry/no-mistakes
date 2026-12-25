@@ -186,3 +186,12 @@ export async function pageCursorOverwritten() {
   page.cursor = undefined;
   return page;
 }
+
+export async function guardedOverwrittenBySpread(overrides) {
+  const res = await client.send(query);
+  let next;
+  if (res.LastEvaluatedKey) {
+    next = { cursor: res.LastEvaluatedKey, ...overrides };
+  }
+  return { items: res.Items, next };
+}

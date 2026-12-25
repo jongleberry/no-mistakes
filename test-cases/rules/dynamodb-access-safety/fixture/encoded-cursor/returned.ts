@@ -280,3 +280,60 @@ export async function twoResponses() {
   const second = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :two" }));
   return { items: first.Items, more: second.Items, next: encode([first.LastEvaluatedKey, second.LastEvaluatedKey]) };
 }
+
+export async function guardedAfterSpread(defaults) {
+  const res = await client.send(query);
+  let next;
+  if (res.LastEvaluatedKey) {
+    next = { ...defaults, cursor: res.LastEvaluatedKey };
+  }
+  return { items: res.Items, next };
+}
+
+// The loops below follow the cursor, but have no page cap.
+export async function loopOfSingleItems() {
+  let cursor;
+  const items = [];
+  do {
+    const res = await client.send(
+      new QueryCommand({
+        TableName: "orders",
+        KeyConditionExpression: "pk = :pk",
+        Limit: 1,
+        ExclusiveStartKey: cursor,
+      }),
+    );
+    items.push(...res.Items);
+    const next = res.LastEvaluatedKey ?? undefined;
+    cursor = next;
+  } while (cursor);
+  return items;
+}
+
+export async function loopThatCounts() {
+  let cursor;
+  let total = 0;
+  do {
+    const res = await client.send(
+      new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }),
+    );
+    total += res.Count;
+    const next = res?.LastEvaluatedKey;
+    cursor = next;
+  } while (cursor);
+  return total;
+}
+
+export async function loopThatCountsByName() {
+  let cursor;
+  let total = 0;
+  do {
+    const res = await client.send(
+      new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }),
+    );
+    total += res.Count;
+    const next = res["LastEvaluatedKey"];
+    cursor = next;
+  } while (cursor);
+  return total;
+}

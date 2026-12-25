@@ -51,7 +51,7 @@ impl FlowIndex {
             return;
         }
         self.returnable_cursor_aliases.insert(position, Some(call));
-        // A copy of the key itself can also resume a loop.
+        // A copy of the key, or of a `const` built from it, can also resume a loop.
         if self.key_call(self.cursor_return_value(value)).is_some() {
             let cursor = self.ts_response_field(call, "LastEvaluatedKey");
             self.bind_value(id.name.to_string(), cursor);

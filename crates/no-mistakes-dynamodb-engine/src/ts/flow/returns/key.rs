@@ -47,8 +47,8 @@ impl FlowIndex {
         }
     }
 
-    // The response that `expr` is the key of, and whether `expr` is a copy
-    // that later writes to the response cannot change.
+    // The response whose key `expr` reads or, as a local, holds or was built
+    // from, and whether later writes to the response cannot change it.
     pub(super) fn key_call(&self, expr: &Expression<'_>) -> Option<(usize, bool)> {
         if let Some(object) = key_object(expr) {
             let Binding::Call(call) = self.binding(&name(object)?)? else {

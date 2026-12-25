@@ -13,6 +13,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const res = await client.send(",
           "target": "per-row-read"
+        },
+        {
+          "file": "returned.ts",
+          "line": 298,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "per-row-read"
+        },
+        {
+          "file": "returned.ts",
+          "line": 317,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "per-row-read"
+        },
+        {
+          "file": "returned.ts",
+          "line": 331,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "per-row-read"
         }
       ],
       "codebase": [],
@@ -166,6 +190,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "dropped.ts",
+          "line": 191,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(query);",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "dropped.ts",
           "line": 22,
           "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
           "rule": "dynamodb-access-safety",
@@ -279,6 +311,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "returned.ts",
           "line": 217,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "returned.ts",
+          "line": 298,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "returned.ts",
+          "line": 317,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "returned.ts",
+          "line": 331,
           "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const res = await client.send(",

@@ -34,6 +34,11 @@ fn dynamodb_encoded_cursor_check_json_snapshot() {
             )
         })
         .collect();
-    // `loopCopiedCursor` follows the cursor, but its loop has no page cap.
-    assert_eq!(kept, [("returned.ts", 217, "unbounded-paginator")]);
+    // These loops follow the cursor, but have no page cap.
+    let loops = [217, 298, 317, 331].map(|line| ("returned.ts", line, "unbounded-paginator"));
+    assert_eq!(kept, loops);
+    let overwritten = findings
+        .iter()
+        .any(|finding| finding["file"] == "dropped.ts" && finding["line"] == 191);
+    assert!(overwritten, "`...overrides` can replace the key");
 }

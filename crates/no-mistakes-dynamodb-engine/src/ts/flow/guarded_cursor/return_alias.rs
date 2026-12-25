@@ -22,7 +22,8 @@ fn cursor_receiver<'s>(expr: &'s Expression<'_>) -> Option<&'s str> {
 }
 
 impl FlowIndex {
-    // A fresh local receives the key when present and stays undefined otherwise.
+    // A fresh local receives the key, or a value built from it, when the key is
+    // present and stays undefined otherwise.
     // Limit the proof to an immediately returned projection with no intervening effects.
     pub(super) fn guarded_return_alias(&mut self, statements: &[Statement<'_>]) -> Option<u32> {
         let [Statement::VariableDeclaration(decl), Statement::IfStatement(branch), Statement::ReturnStatement(ret)] =
@@ -91,7 +92,11 @@ impl FlowIndex {
         };
         // The assigned value may encode the key, but must carry this one.
         let keys = self.carried(&assignment.right);
-        if keys.is_empty() || keys.iter().any(|key| key.call != call) {
+        if keys.is_empty()
+            || keys
+                .iter()
+                .any(|key| key.call != call || key.possibly_stripped)
+        {
             return None;
         }
         let cursor = self.ts_response_field(call, "LastEvaluatedKey")?;

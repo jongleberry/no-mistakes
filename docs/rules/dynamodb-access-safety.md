@@ -190,6 +190,18 @@ right after. A `const` object stops counting when one of its members is assigned
 or deleted directly. A change made through a helper, an alias,
 `Reflect.deleteProperty` or `pop()` is not seen, so the object still counts.
 
+Four rare forms are judged wrongly. This one loses the key and is not reported:
+a spread that adds the key, followed by a property of the same name
+(`...(key && { next: key }), next: undefined`). These return the key and are
+still reported:
+
+- `const next = encode([first.LastEvaluatedKey, second.LastEvaluatedKey])`.
+  Written directly in the returned value, it is accepted.
+- `let next; if (res?.LastEvaluatedKey) next = encode(res.LastEvaluatedKey);`.
+  Test the key without `?.`.
+- `encode(res.LastEvaluatedKey)` when a branch declares `var res` again with the
+  response of another query. The key itself is accepted there.
+
 A recognized command alone cannot establish a DynamoDB operation. For example,
 `logger.send(new ScanCommand(input))` produces an unresolved diagnostic, while
 the same call on a DynamoDB client still counts as a scan. Same-file factories

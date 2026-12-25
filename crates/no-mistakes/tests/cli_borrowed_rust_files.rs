@@ -102,12 +102,22 @@ fn a_plan_selects_the_tests_of_each_package_that_compiles_the_file() {
     assert!(!found.iter().any(unrelated), "{found:?}");
 }
 
+/// `binary.rs` of `odd` is not text. It is saved under another name because
+/// CodeQL panics on a module of a Cargo package that it cannot read.
+pub fn unreadable_fixture() -> tempfile::TempDir {
+    let source = fixture("borrowed-rust-files-unreadable");
+    let copy = crate::saved_fixture::materialize_path(&source);
+    let binary = copy.path().join("crates/odd/src/binary.rs");
+    std::fs::rename(binary.with_extension("rs.fixture"), binary).unwrap();
+    copy
+}
+
 #[test]
 fn a_plan_selects_the_tests_of_a_package_with_an_unreadable_file() {
-    // `binary.rs` of `odd` is not text, so what it compiles is not known.
-    let root = fixture("borrowed-rust-files-unreadable");
+    // What `binary.rs` compiles is not known.
+    let root = unreadable_fixture();
     let odd = "crates/odd/tests/flow.rs".to_string();
-    let found = planned(&root, "crates/kit/src/part.rs");
+    let found = planned(root.path(), "crates/kit/src/part.rs");
     assert!(found.contains(&odd), "{found:?}");
     assert!(!found.contains(&"crates/other/tests/flow.rs".to_string()));
 }

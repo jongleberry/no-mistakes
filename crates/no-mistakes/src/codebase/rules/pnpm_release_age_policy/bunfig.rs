@@ -1,4 +1,4 @@
-use super::inputs::{active_names, bun_lockfile_keys};
+use super::inputs::{active_names, bun_lockfile_keys, Origins};
 use super::policy::ExcludeEntry;
 use super::scan::{finding, finish_scan, ScanInputs};
 use super::{rel, ClassifiedFinding, Options, RULE_ID};
@@ -58,8 +58,9 @@ pub(super) fn scan_bunfig(
 
     let exclude = extract_excludes(install, &file, &mut findings);
 
+    let mut origins = Origins::default();
     let lockfile_keys = match by_rel.get(opts.lockfile_path()) {
-        Some(path) => match bun_lockfile_keys(sources, path) {
+        Some(path) => match bun_lockfile_keys(sources, path, &mut origins) {
             Ok(keys) => Some(keys),
             Err(message) => {
                 findings.push(super::super::manifest_analysis::unavailable(
@@ -72,7 +73,14 @@ pub(super) fn scan_bunfig(
     };
 
     let mut manifest_findings = Vec::new();
-    let manifest_names = active_names(root, files, sources, &mut manifest_findings);
+    let manifest_names = active_names(
+        root,
+        files,
+        sources,
+        &mut manifest_findings,
+        &mut origins,
+        &super::catalogs::bun(root, sources),
+    );
     let complete_names = manifest_findings.is_empty()
         && !findings
             .iter()
@@ -87,6 +95,7 @@ pub(super) fn scan_bunfig(
             exclude,
             manifest_names,
             lockfile_keys,
+            never_downloaded: origins.never_downloaded(),
             complete_names,
             findings,
         },

@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: package-json-nested-workspace-coverage
+    scope: repository
+    include: ["apps/admin/**"]
+    options:
+      roots: ["apps/*"]
+      dependencyNamePrefixes: ['@shared/']
+  - rule: package-json-nested-workspace-coverage
+    scope: repository
+    include: ["apps/store/**"]
+    options:
+      roots: ["apps/*"]
+      dependencyNamePrefixes: ['@shared/']

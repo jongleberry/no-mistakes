@@ -4,6 +4,8 @@ impl GlobClient {
     pub fn new() -> Self {
         Self
     }
+
+    fn hidden_method() {}
 }
 
 impl crate::glob_api::GlobClient {
@@ -13,3 +15,11 @@ impl crate::glob_api::GlobClient {
 }
 
 pub fn helper() {}
+
+pub fn qualified_make() {}
+
+pub(crate) fn crate_visible_helper() {}
+
+pub(super) fn super_visible_helper() {}
+
+pub(self) fn self_visible_helper() {}

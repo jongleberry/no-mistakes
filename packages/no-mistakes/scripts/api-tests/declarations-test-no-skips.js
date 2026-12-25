@@ -8,6 +8,7 @@ test("test-no-skips options expose allow kinds and are re-exported", () => {
   );
   assert.match(types, /export interface TestNoSkipsOptions/);
   assert.match(types, /allow\?: TestNoSkipsAllowKind\[\];/);
+  assert.match(types, /unanalyzable\?: Unanalyzable;/);
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export type \* from "\.\/test-no-skips-types";/,

@@ -1,0 +1,4 @@
+{
+  "name": "@acme/admin",
+  "dependencies": { "@acme/mixed": "^1.0.0" }
+}

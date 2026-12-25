@@ -23,6 +23,12 @@ pub struct ComponentFacts {
     pub children: Vec<ComponentRef>,
     #[serde(skip)]
     pub(crate) rendered: Vec<RenderedChild>,
+    /// Children that only the trait report follows; not in `rendered`.
+    #[serde(skip)]
+    pub(crate) followed: Vec<RenderedChild>,
+    /// The file's components that it does not export, shared by its components.
+    #[serde(skip)]
+    pub(crate) locals: Arc<Vec<ComponentFacts>>,
     /// The specifiers of the file's used runtime imports.
     #[serde(skip)]
     pub(crate) import_specifiers: Arc<Vec<String>>,
@@ -44,6 +50,16 @@ pub struct AggregatedFacts {
     /// is `false` here can still come from one of them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub incomplete_files: Vec<IncompleteFile>,
+}
+
+/// The component `name` among `components`, all of one file: an exported one,
+/// or else one that the file does not export.
+pub(crate) fn find_component<'a>(
+    components: &'a [ComponentFacts],
+    name: &str,
+) -> Option<&'a ComponentFacts> {
+    let hidden = components.first().into_iter().flat_map(|c| c.locals.iter());
+    components.iter().chain(hidden).find(|c| c.name == name)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

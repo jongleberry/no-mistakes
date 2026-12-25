@@ -73,6 +73,9 @@ impl ConfigAnchor {
             let line = match entry {
                 Entry::Item(index) => anchor.option_item_line(option, index),
                 Entry::Key(key) => anchor.option_key_line(option, key),
+                Entry::Nested { index, list, item } => {
+                    anchor.nested_option_item_line(option, index, list, item)
+                }
             };
             (anchor.file.clone(), line)
         })

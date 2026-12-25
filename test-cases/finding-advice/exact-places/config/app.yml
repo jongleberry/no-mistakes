@@ -1,0 +1,5 @@
+runtime:
+  mode: loose
+services:
+  - image: web:1
+  - image: worker:2

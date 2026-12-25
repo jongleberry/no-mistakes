@@ -1,0 +1,11 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+minimumReleaseAgeExclude:
+  - '@acme/registered'
+catalog:
+  '@acme/cataloged': 'workspace:*'
+  '@acme/published': '^1.0.0'
+catalogs:
+  tools:
+    '@acme/named': 'link:../../packages/named'

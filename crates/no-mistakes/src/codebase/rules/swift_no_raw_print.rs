@@ -20,7 +20,7 @@ pub(in crate::codebase::rules) struct CompiledOptions {
     pub(super) message: String,
 }
 
-super::masked_source_rule_entrypoints!(compile_options, is_swift_file, scan::check_file);
+super::masked_diagnostic_rule_entrypoints!(compile_options, is_swift_file, scan::scan);
 
 pub(in crate::codebase::rules) fn compile_options(opts: Options) -> Result<CompiledOptions> {
     Ok(CompiledOptions {

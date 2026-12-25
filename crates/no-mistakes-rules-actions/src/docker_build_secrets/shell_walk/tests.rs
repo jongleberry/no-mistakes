@@ -180,3 +180,45 @@ jobs:
         .count();
     assert_eq!(unknown_hits, 1, "{:?}", out.findings);
 }
+
+#[test]
+fn computed_prefix_and_wrapper_secret_values_are_reported_while_test_values_pass() {
+    let opts = compile_options(&Options {
+        secret_names: vec!["NPM_TOKEN".to_owned()],
+        ..Options::default()
+    })
+    .unwrap();
+    let loader = |_: &str| ActionScriptRef::Missing;
+    for (script, expected) in [
+        (
+            "NPM_TOKEN=$(cat token.txt) docker build --build-arg NPM_TOKEN .",
+            1,
+        ),
+        (
+            "env NPM_TOKEN=$(cat token.txt) docker build --build-arg NPM_TOKEN .",
+            1,
+        ),
+        ("NPM_TOKEN=test docker build --build-arg NPM_TOKEN .", 0),
+        ("env NPM_TOKEN=test docker build --build-arg NPM_TOKEN .", 0),
+        (
+            "env -u \"$DROP\" docker build --build-arg NPM_TOKEN=$SECRET .",
+            1,
+        ),
+    ] {
+        let wf = format!("on: push\njobs:\n  b:\n    steps:\n      - run: |\n          {script}\n");
+        let out = check_workflow_yaml(
+            ".github/workflows/ci.yml",
+            &wf,
+            false,
+            Unanalyzable::Report,
+            &opts,
+            &loader,
+        );
+        let secret_hits = out
+            .findings
+            .iter()
+            .filter(|f| f.message.contains("NPM_TOKEN"))
+            .count();
+        assert_eq!(secret_hits, expected, "{script}: {:?}", out.findings);
+    }
+}

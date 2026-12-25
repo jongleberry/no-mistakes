@@ -176,18 +176,32 @@ fn workspace_current_directory_mounts_with_a_custom_working_directory_are_unknow
 
 #[test]
 fn workspace_opaque_shell_operand_option_forms_are_unknown_or_scanned() {
-    for script in [
-        "bash -cecho docker run -v $PWD:/work image",
-        "bash -cx 'docker run -v $PWD:/work image'",
+    for (script, expected) in [
+        ("bash -cecho docker run -v $PWD:/work image", (0, 1)),
+        ("bash -cx 'docker run -v $PWD:/work image'", (0, 1)),
+        ("zsh --command 'docker run -v $PWD:/work image'", (1, 0)),
+        (
+            "bash -o pipefail -c 'docker run -v $PWD:/work image'",
+            (1, 0),
+        ),
+        ("command -v docker run -v $PWD:/work image", (0, 0)),
+        (
+            "sudo --unknown-flag pw $DOCKER run -v $PWD:/work image",
+            (0, 1),
+        ),
+        (
+            "env -u \"$DROP\" docker run -v \"$PWD:/work\" image",
+            (1, 0),
+        ),
+        (
+            "sudo -D /tmp sh -c 'docker run -v \"$PWD:/work\" image'",
+            (0, 1),
+        ),
+        (
+            "sudo -D /tmp sh -c 'docker run -v \"$GITHUB_WORKSPACE:/work\" image'",
+            (1, 0),
+        ),
     ] {
-        assert_eq!(workspace_check(script), (0, 1), "{script}");
+        assert_eq!(workspace_check(script), expected, "{script}");
     }
-    assert_eq!(
-        workspace_check("zsh --command 'docker run -v $PWD:/work image'"),
-        (1, 0)
-    );
-    assert_eq!(
-        workspace_check("bash -o pipefail -c 'docker run -v $PWD:/work image'"),
-        (1, 0)
-    );
 }

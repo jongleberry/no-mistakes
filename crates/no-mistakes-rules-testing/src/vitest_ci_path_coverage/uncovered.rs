@@ -34,12 +34,12 @@ impl Uncovered {
             self.paths.push(missed_path(matched, unit, path, ""));
             return;
         }
-        let mut unknown = false;
+        let mut known = Vec::new();
         for filter in &selecting {
             let Some(caller) = filter.unknown_caller() else {
+                known.push(*filter);
                 continue;
             };
-            unknown = true;
             let key = (
                 unit.project.clone(),
                 filter.workflow.clone(),
@@ -49,20 +49,14 @@ impl Uncovered {
                 .entry(key)
                 .or_insert_with(|| unknown_caller(filter, unit, caller));
         }
-        if !unknown {
-            self.paths.push(missed_path(
-                matched,
-                unit,
-                path,
-                &trigger_advice(&selecting),
-            ));
+        if !known.is_empty() {
+            self.paths
+                .push(missed_path(matched, unit, path, &trigger_advice(&known)));
         }
     }
 
-    pub(super) fn into_findings(self) -> impl Iterator<Item = RuleFinding> {
-        self.paths
-            .into_iter()
-            .chain(self.unknown_callers.into_values())
+    pub(super) fn into_parts(self) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
+        (self.paths, self.unknown_callers.into_values().collect())
     }
 }
 

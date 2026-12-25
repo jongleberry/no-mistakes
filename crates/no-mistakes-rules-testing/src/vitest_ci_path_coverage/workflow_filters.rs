@@ -41,9 +41,10 @@ impl CiFilter {
         self.triggers.allows(path)
     }
 
-    /// Why it is unknown which file changes start the workflow.
+    /// Why it is unknown which file changes start the workflow, when it has no
+    /// file events of its own.
     pub fn unknown_caller(&self) -> Option<&UnknownCaller> {
-        self.triggers.unknown.as_ref()
+        self.triggers.unknown_caller_only()
     }
 
     /// The edits that let the workflow start for a path that it leaves out.

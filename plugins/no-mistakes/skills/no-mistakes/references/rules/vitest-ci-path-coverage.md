@@ -282,12 +282,15 @@ project input to the files CI really runs.
 - **`a filter selects the path, but its workflow does not start for it`**: leave
   the filter as it is. Change the event that the message names.
 - **``is in a reusable workflow that no workflow calls with `./` or `$/` ``** (or
-  `called through` one, or `whose callers only call each other`): there is one
-  such finding per project and filter. Call the workflow from one with a
-  `pull_request` event, or remove the filter. If a workflow of this repository
-  calls it as `owner/repo/...@ref`, change that call to `./`. If only another
-  repository calls it, suppress the finding. A caller with invalid YAML is not
-  seen; repair it first.
+  `called through` one, or `whose callers only call each other`): when the
+  workflow has no file event of its own, this follows `options.unanalyzable`
+  (one advisory per project and filter by default, a blocking finding under
+  `options.unanalyzable: report`, or omitted under `ignore`). Call the workflow
+  from one with a `pull_request` event, or remove the filter. If a workflow of
+  this repository calls it as `owner/repo/...@ref`, change that call to `./`.
+  If only another repository calls it, suppress the finding. A caller with
+  invalid YAML is not seen; repair it first. When the workflow has its own
+  `pull_request.paths`, per-path findings stay and name that event.
 
 ## Analysis
 
@@ -301,8 +304,10 @@ Unreadable or malformed workflow YAML, unreadable or malformed external
 filter YAML, and invalid filter globs produce ordinary findings. Filter
 values outside the recognized forms are skipped. A Vitest config whose projects
 are not all read makes the check `incomplete`
-([Vitest config forms](../tests.md#vitest-config-forms)). The rule does not use
-`options.unanalyzable`.
+([Vitest config forms](../tests.md#vitest-config-forms)). Reusable workflows
+with no file event of their own and no known local caller (uncalled, called
+through an uncalled workflow, or caller cycles) follow `options.unanalyzable`
+(`advise` by default, `report`, `ignore`).
 
 ## Suppression
 

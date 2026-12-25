@@ -55,6 +55,12 @@ impl CoverageSource {
     }
 }
 
+#[derive(Debug, Default)]
+pub struct UnitDiagnostics {
+    pub findings: Vec<RuleFinding>,
+    pub unanalyzable: Vec<RuleFinding>,
+}
+
 /// `unfiltered` is where to report an unmapped project when no workflow has a
 /// path filter to name.
 pub fn evaluate_units(
@@ -65,7 +71,7 @@ pub fn evaluate_units(
     filters: &[CiFilter],
     unfiltered: (&str, usize),
     units: &[CoverageUnit],
-) -> Result<Vec<RuleFinding>> {
+) -> Result<UnitDiagnostics> {
     let by_name = filters.iter().fold(
         BTreeMap::<&str, Vec<&CiFilter>>::new(),
         |mut map, filter| {
@@ -104,9 +110,14 @@ pub fn evaluate_units(
             }
         }
     }
-    findings.extend(uncovered.into_findings());
+    let (path_findings, mut unanalyzable) = uncovered.into_parts();
+    findings.extend(path_findings);
     sort_by_file_and_message(&mut findings);
-    Ok(findings)
+    sort_by_file_and_message(&mut unanalyzable);
+    Ok(UnitDiagnostics {
+        findings,
+        unanalyzable,
+    })
 }
 
 fn mapped_filters<'a>(

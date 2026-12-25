@@ -32,6 +32,13 @@ impl WorkflowTriggers {
                 .any(|(_, predicate)| predicate.allows(path))
     }
 
+    pub(super) fn unknown_caller_only(&self) -> Option<&UnknownCaller> {
+        self.limits
+            .is_empty()
+            .then_some(self.unknown.as_ref())
+            .flatten()
+    }
+
     /// The edits that let the workflow start for a path that it leaves out.
     pub(super) fn fixes(&self) -> BTreeSet<String> {
         if self.limits.is_empty() {
@@ -43,7 +50,18 @@ impl WorkflowTriggers {
         }
         self.limits
             .iter()
-            .map(|(workflow, predicate)| format!("change `{}` in {workflow}", predicate.option))
+            .map(|(workflow, predicate)| {
+                let note = match &self.unknown {
+                    Some(UnknownCaller::Uncalled(uncalled)) if uncalled == workflow => {
+                        " (no local caller was found)".to_string()
+                    }
+                    Some(UnknownCaller::Uncalled(uncalled)) => {
+                        format!(" (no local caller was found for {uncalled})")
+                    }
+                    _ => String::new(),
+                };
+                format!("change `{}` in {workflow}{note}", predicate.option)
+            })
             .collect()
     }
 }

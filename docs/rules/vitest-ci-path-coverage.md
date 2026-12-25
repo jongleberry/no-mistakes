@@ -18,8 +18,11 @@ is in a reusable workflow, the workflows that call it decide when it runs, so
 their limits count. Without this, a correct filter that several workflows share
 would be reported for every file.
 
-A reusable workflow that no workflow calls gives one finding per project and
-filter. Its filter may never run, and silence would hide that.
+A reusable workflow with no file event of its own that no local workflow
+calls (directly, through another uncalled workflow, or in a cycle) goes
+through `options.unanalyzable` (default `advise`: one advisory per project and
+filter; `report` makes it a blocking finding; `ignore` omits it). Its filter
+may never run, and silence would hide that.
 
 ## Valid example
 

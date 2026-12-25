@@ -1,0 +1,9 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      languages: [typescript, rust]
+      warnings: report
+      tenantKey:
+        attribute: tenantId
+        tables: [receipts]

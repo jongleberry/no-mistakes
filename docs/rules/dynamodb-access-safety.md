@@ -194,13 +194,18 @@ run later. In TypeScript the same holds for an emptied `input.FilterExpression`
 that another function or the next round of a loop sets. Assigning only `undefined`,
 `null` or `None` again does not count.
 
-Not every way of adding a filter on a condition is followed. These are not
-reported: a TypeScript `...(f && { FilterExpression: f })` or
-`if (f) input.FilterExpression = f`, a conditional spread of another field next
-to the filter, and a Rust `match` or `if let ... else` used as a value. A Python
-generator expression counts as code that runs later, but not where a call or a
-`for` loop takes it directly, as in `list(... for key in keys)`: it runs at once
-there in most code.
+A Python generator expression counts as code that runs later, but not where a
+call or a `for` loop takes it directly, as in `list(... for key in keys)`: it
+runs at once there in most code.
+
+An optional filter is usually added on one path only, and that path pays the
+same read cost. In TypeScript the advisory therefore follows a conditional
+spread (`...(filter && { FilterExpression: filter })`) and an assignment inside
+a branch (`if (filter) input.FilterExpression = filter`). In Rust it follows a
+builder that a `match` or an `if ... else` returns as its value. A sort-key
+condition added together with the filter still narrows the read, so that query
+stays quiet. A spread of an object whose keys are unknown, such as
+`...(on && extra)`, could replace any field and proves nothing either way.
 
 On TypeScript reads, inspecting or logging a continuation key still leaves
 the items unpaginated. A returned continuation key or a cursor carried into

@@ -477,6 +477,10 @@ fn vitest_test_correspondence_json_matches_snapshot() {
             correspondence("tsx_missing_test", "tsx-source-missing-test"),
             correspondence("declarations_pass", "declarations-pass"),
             correspondence("folder_index_pass", "folder-index-pass"),
+            correspondence("scope_trailing_slash", "scope-trailing-slash"),
+            correspondence("scope_dot_slash", "scope-dot-slash"),
+            correspondence("scope_plain", "scope-plain"),
+            correspondence("scope_normalized_clean", "scope-normalized-clean"),
         ],
     );
 }

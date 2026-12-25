@@ -61,9 +61,11 @@ A selected file that cannot be read may hold a delegate, so it follows `options.
 
 ## Suppression
 
-Use `no-mistakes-disable-next-line csharp-no-async-void-delegate` on the lambda
-or `no-mistakes-disable-file` for generated code. Prefer a synchronous wrapper
-because suppression leaves unobserved exceptions possible.
+Findings are on the line where the call starts (`new Command(` or
+`BeginInvokeOnMainThread(`), not on the lambda. Put
+`// no-mistakes-disable-next-line csharp-no-async-void-delegate` above that line,
+or use `no-mistakes-disable-file` for generated code. Prefer a synchronous
+wrapper because suppression leaves unobserved exceptions possible.
 
 Comments and escaped, verbatim, raw, and multiline strings are ignored.
 Interpolation format clauses are string content, not comments. An interpolated

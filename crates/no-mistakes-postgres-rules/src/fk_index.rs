@@ -63,7 +63,10 @@ pub fn evaluate(
             reread_source(sources, file)
                 .is_some_and(|source| directive_on_line(&source, line, &opts.allow_directive))
         };
-        let allowed = directive_on(&decision.facts.path, decision.fk.line)
+        let allowed = [Some(decision.fk.line), decision.fk.table_line]
+            .into_iter()
+            .flatten()
+            .any(|line| directive_on(&decision.facts.path, line))
             || matches!(&decision.verdict, IndexVerdict::Missing(Some(at))
                 if directive_on(&root.join(&at.file), at.line));
         findings.extend(scan_fk(

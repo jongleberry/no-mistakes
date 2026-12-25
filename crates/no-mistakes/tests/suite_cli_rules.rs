@@ -446,6 +446,9 @@ mod cli_check_queue_required_options;
 #[path = "cli_check_queue_class_fields.rs"]
 mod cli_check_queue_class_fields;
 
+#[path = "cli_check_queue_worker_declarations.rs"]
+mod cli_check_queue_worker_declarations;
+
 #[path = "cli_check_queue_standalone_policies.rs"]
 mod cli_check_queue_standalone_policies;
 

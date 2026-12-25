@@ -41,6 +41,14 @@ pub(super) fn source_column(expression: &Expr, table: &CatalogTable) -> Option<S
 }
 
 fn function_column(function: &Function, table: &CatalogTable) -> Option<String> {
+    let (_, argument) = function_argument(function)?;
+    let column = bare_column(argument)?;
+    // A non-null range can still have a null bound. See postgres-bounded-statements-proof.md.
+    text_family_column(table, &column).then_some(column)
+}
+
+/// The name and the only argument of a recognized function.
+pub(super) fn function_argument(function: &Function) -> Option<(String, &Expr)> {
     if !plain_call(function) {
         return None;
     }
@@ -57,12 +65,10 @@ fn function_column(function: &Function, table: &CatalogTable) -> Option<String> 
     {
         return None;
     }
-    let column = match arguments.args.first()? {
-        FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) => bare_column(expr)?,
-        _ => return None,
-    };
-    // A non-null range can still have a null bound. See postgres-bounded-statements-proof.md.
-    text_family_column(table, &column).then_some(column)
+    match arguments.args.first()? {
+        FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) => Some((name, expr)),
+        _ => None,
+    }
 }
 
 fn plain_call(function: &Function) -> bool {
@@ -100,7 +106,7 @@ fn cast_column(expr: &Expr, target: &str, table: &CatalogTable) -> Option<String
     (family(target)? == source_family).then_some(column)
 }
 
-fn bare_column(expr: &Expr) -> Option<String> {
+pub(super) fn bare_column(expr: &Expr) -> Option<String> {
     match unwrap_expr(expr) {
         Expr::Identifier(ident) => Some(ident_key(ident)),
         _ => None,

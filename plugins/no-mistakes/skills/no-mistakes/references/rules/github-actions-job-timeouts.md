@@ -249,9 +249,12 @@ requires or bans `with:` inputs for each configured action family.
 
 ## Suppression
 
-Use `no-mistakes-disable-next-line github-actions-job-timeouts` for a one-job
-exception or `no-mistakes-disable-file` for an exceptional workflow. Prefer a
-reasoned `allow` entry when only a known job needs a higher cap.
+Use `# no-mistakes-disable-next-line github-actions-job-timeouts` for a single
+exception or `no-mistakes-disable-file` for an exceptional workflow. Put the
+comment above the line the finding names: the step's `timeout-minutes` for a
+step finding, the job otherwise. For a step that is a YAML alias, that is the
+alias; when all of a job's steps are one alias, it is the job. Prefer a reasoned
+`allow` entry when only a known job needs a higher cap.
 
 A stale allow entry is reported at its own line in the config file, with the
 severity of the rule. Remove the entry to clear the finding. Entries outside the checked scope stay silent;

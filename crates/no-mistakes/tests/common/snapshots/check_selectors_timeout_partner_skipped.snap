@@ -21,10 +21,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/workflows/ci.yml",
-          "line": 6,
+          "line": 9,
           "message": ".github/workflows/ci.yml: job \"test\" step \"step #1\" timeout-minutes is 12, exceeding its job timeout of 10",
           "rule": "github-actions-job-timeouts",
-          "sourceLine": "timeout-minutes: 10",
+          "sourceLine": "timeout-minutes: 12",
           "target": "test"
         }
       ],

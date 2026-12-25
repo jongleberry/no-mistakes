@@ -805,7 +805,8 @@ relation alias. Catalog indexes include plain unique keys such as
 a parameter bound to that literal in the same alternative, and a catalog enum
 parameter when every label hits a pinned unique index whose source rows are
 themselves bounded),
-and matching functional keys such as `LOWER(username) = LOWER($1)`.
+and matching functional keys such as `LOWER(username) = LOWER($1)`,
+`LOWER(username) = ANY($1)` or `LOWER(username) IN ($1, $2)`.
 A strict call also proves the argument is not null when that column's catalog
 type is `text` or `varchar`: `lower(username) = lower($1)` matches
 `UNIQUE (lower(username)) WHERE username IS NOT NULL`. The same holds for
@@ -836,13 +837,17 @@ matches `UNIQUE (lower(username))` for unquoted `lower`, `upper`, and
 one-argument `btrim` when the column type is `text` or `varchar`. Range
 `lower` and `upper` stay unrecognized. A cast matches only inside one equality family
 (`text` with `varchar`, the integer types, `uuid`, or `boolean`).
-`lower(col) = $1` against a unique index on raw `col` still reports.
+`lower(col) = $1` against a unique index on raw `col` still reports, unless a
+validated `CHECK (col = lower(col))` makes the two equal for each row. To clear
+such a finding, add that check, or a unique index on `lower(col)`. The check clears
+it only when the column is `text` or `varchar`, not `citext`, `char` or a domain.
 Redundant predicate parentheses and quoted lowercase identifiers preserve the
 same partial-index proof, including inside scalar closed-range lookups.
 A missing partial predicate or a different expression still reports;
 repeat the predicate and match the indexed expression, equate the underlying
 column when the expression is recognized, or cap the query.
-Each `OR` arm proves `col IS NOT NULL` from its own strict equality or `IN`.
+Each `OR` arm proves `col IS NOT NULL` from its own strict equality, `IN` or
+`= ANY`, also on `lower(col)`, `upper(col)` or `btrim(col)`.
 Another arm does not inherit that proof, and `IS NOT DISTINCT FROM` does not
 supply it.
 Each `OR` arm is proved on its own against the shared conjuncts, so two arms may
@@ -970,7 +975,9 @@ SELECT 1 FROM (
 WHERE binding.id = ANY($1) OR binding.email = ANY($2);
 ```
 
-Declared `columnBounds` follow that push. A predicate on the derived column reaches the base column of each arm that projects it, so a declaration for `owner_placements.owner_id` applies to `b.owner_id = ANY($1::uuid[])` after the arm list is expanded. An arm that projects `NULL` for a column does not have to prove that predicate. With a declaration for each filtered base column, and a primary-key pin on the joined row, the `UNION ALL` scan is bounded. `ORDER BY ... FOR UPDATE OF` that row does not drop the proof. Without the declarations the scan still reports.
+The inner query may write the column as `id`, `a.id` or `a.id AS id`, or use only `SELECT *` or `SELECT a.*` over one table. `SELECT *` with other columns and a CTE that renames the columns of `*` are not followed: name each column. Neither are the fields of `(a.payload).*` and the columns of `RETURNING`. An expression over one output column, such as `lower(q.name) = $1`, follows it too.
+
+Declared `columnBounds` follow that push. A predicate on the derived column reaches the base column of each arm that projects it, so a declaration for `owner_placements.owner_id` applies to `b.owner_id = ANY($1::uuid[])` after the arm list is expanded. An arm that projects `NULL` for a column does not have to prove that predicate, unless it is `IS NOT DISTINCT FROM`. With a declaration for each filtered base column, and a primary-key pin on the joined row, the `UNION ALL` scan is bounded. `ORDER BY ... FOR UPDATE OF` that row does not drop the proof. Without the declarations the scan still reports.
 
 `ANY(ARRAY[one scalar])` is equality with that scalar. A nested `ARRAY[ARRAY[...]]` or a constructor with several elements is not. A bare column such as `id = $1` resolves to the `UPDATE` target when the other items do not project that column and the catalog names a single owner. A derived table's column-alias list is the complete set of names it exposes, so `src(account_id)` does not claim `id`. A positional alias on a base table does hide the catalog columns, and then a bare `id` stays unproven. A wildcard CTE does not prove that either.
 

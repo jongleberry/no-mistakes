@@ -1,3 +1,4 @@
+use crate::playwright::analysis::browser_setting_warnings::one_per_config_line;
 use crate::playwright::analysis::context::TestAnalysisContext;
 pub use crate::playwright::analysis::pipeline_entrypoints::analyze_with_policy_and_facts_from_snapshot;
 pub(crate) use crate::playwright::analysis::pipeline_entrypoints::analyze_with_policy_from_snapshot;
@@ -45,6 +46,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
     let AnalysisOptions {
         require_routes,
         skip_test_file_errors,
+        one_app_of_several,
         facts,
         route_import_candidate,
         graph_file_universe,
@@ -178,6 +180,10 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
     });
     test_analysis.helper_references.sort();
     test_analysis.helper_references.dedup();
+    let mut uses = std::mem::take(&mut test_analysis.browser_setting_uses);
+    // Another app can have the selector that a call did not match here.
+    uses.retain(|setting| !one_app_of_several || setting.warning.key == "baseURL");
+    let lost = one_per_config_line(uses);
     let mut analysis = super::pipeline_finish::finish_analysis(
         root,
         settings,
@@ -188,5 +194,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         (snapshot, session),
     )?;
     analysis.coverage.warnings = std::sync::Arc::unwrap_or_clone(matcher_warnings);
+    analysis.coverage.browser_setting_warnings =
+        lost.iter().map(|warning| warning.message(root)).collect();
     Ok(analysis)
 }

@@ -16,8 +16,9 @@ the configured dependency package inventory. Entries are read from a
 `roots` selects package manifests, `dependencyNamePrefixes` limits dependency
 names, and `dependencyFields` selects manifest fields. `dependencyFields`
 defaults to `dependencies`, `devDependencies`, and `optionalDependencies`;
-the other lists default to empty. Shared rule `include`/`exclude` filters still
-apply.
+the other lists default to empty. The rule entry's `include` and `exclude` limit
+only which manifests are reported as impossible to parse. `roots` selects the
+manifests whose `workspaces` are compared.
 
 ```yaml
 rules:
@@ -97,10 +98,11 @@ package manifests.
 ## Fix
 
 Add the exact POSIX-relative package directory to the root's `workspaces`
-array or `workspaces.packages`, remove a stale matching entry, replace a wildcard with explicit paths,
-or make the dependency target visible. Standard `no-mistakes-disable-file`,
-`no-mistakes-disable-line`, and `no-mistakes-disable-next-line` directives
-apply to the root manifest's `workspaces` field.
+array or `workspaces.packages`, remove a stale matching entry, replace a
+wildcard with explicit paths, or make the dependency target visible. For a
+manifest that cannot be parsed, fix the file: `package.json` allows no comments
+or trailing commas. Leave out a template that is right as it is; see
+[Suppression](#suppression).
 
 ## Analysis
 
@@ -110,13 +112,27 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Nothing is silently treated as clean; this rule has no unanalyzable inputs because it compares parsed package manifests with workspace globs, so `options.unanalyzable` has no effect on it.
+A `package.json` in a directory `roots` selects, or below one, that cannot be read or parsed is an ordinary finding on that file, because its workspaces and dependencies are unknown. One outside every root is not reported by this rule. `options.unanalyzable` has no effect.
 
 ## Suppression
 
-Manifest findings are file-level. Narrow `roots`, dependency fields, or package
-selection for an intentional exception instead of suppressing generated JSON.
+`package.json` allows no comments, so no directive can suppress these findings.
+Narrow `roots`, `dependencyNamePrefixes`, or `dependencyFields` for an
+intentional exception in `workspaces`.
+
+Leave out a template that is not JSON yet with the rule entry's `exclude`, which
+stands beside `options`:
+
+```yaml
+rules:
+  - rule: package-json-nested-workspace-coverage
+    scope: repository
+    exclude: ["apps/templates/**"]
+    options:
+      roots: [apps]
+      dependencyNamePrefixes: ['@shared/']
+```
 
 ## Invalid UTF-8
 
-The `workspaces` line number is taken from a lossy decode, so a stray byte does not hide that line. Package manifests are still parsed as strict JSON, so an invalid UTF-8 `package.json` is not a parsed manifest and `check` does not report this rule for that file.
+The `workspaces` line number is taken from a lossy decode, so a stray byte does not hide that line. Package manifests are still parsed as strict JSON, so an invalid UTF-8 `package.json` in or below a configured root is reported as one that cannot be parsed.

@@ -1617,8 +1617,8 @@ stay as they were, so only a script that compares message text needs an update.
   - the message of the error with which a Node call rejects.
 - **Config errors** name the field that is wrong and what it accepts, also for an
   option with more than one form, such as `queues.factories` or the `roots` and
-  `targets` of `forbidden-calls`. They printed `untagged enum Root`, `struct Project`
-  or `usize` before. The same configs are valid as before.
+  `targets` of `forbidden-calls`. They printed internal type names such as
+  `untagged enum Root` before. The same configs are valid as before.
 - **Human and Markdown output of `check`** shows the location of a finding once, and
   keeps `::` inside a line as written, so `127.0.0.1::5432` can be copied. JSON and
   YAML messages keep the location in front.

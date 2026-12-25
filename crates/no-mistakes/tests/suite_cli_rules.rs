@@ -538,8 +538,6 @@ mod cli_check_selectors;
 mod cli_dynamodb_access_safety_snapshot;
 #[path = "cli_dynamodb_budgets_snapshot.rs"]
 mod cli_dynamodb_budgets_snapshot;
-#[path = "cli_dynamodb_cursor_snapshot.rs"]
-mod cli_dynamodb_cursor_snapshot;
 #[path = "cli_dynamodb_local_clients.rs"]
 mod cli_dynamodb_local_clients;
 #[path = "cli_dynamodb_rust_static_clients.rs"]

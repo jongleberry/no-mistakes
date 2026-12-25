@@ -11,7 +11,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "test-no-duplicate-bodies",
           "file": "broken.test.ts",
-          "message": "2:1: syntax error: Expected `}` but found `EOF`. Repair this file so test-no-duplicate-bodies can compare its tests."
+          "message": "2:1: syntax error: Expected `}` but found `EOF` (Opened here: 1:37). Repair this file so test-no-duplicate-bodies can compare its tests."
         }
       ],
       "integration": [],

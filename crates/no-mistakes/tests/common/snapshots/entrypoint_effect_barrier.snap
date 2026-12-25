@@ -23,7 +23,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "entrypoint-effect-barrier",
           "file": "src/loaders.mts",
-          "message": "5:1: syntax error: Expected `}` but found `EOF`"
+          "message": "5:1: syntax error: Expected `}` but found `EOF` (Opened here: 3:24)"
         }
       ],
       "integration": [],

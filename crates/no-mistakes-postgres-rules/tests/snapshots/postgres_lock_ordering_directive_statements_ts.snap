@@ -11,12 +11,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "postgres-lock-ordering",
           "file": "src/recovered.ts",
-          "message": "7:14: syntax error: Missing initializer in const declaration"
+          "message": "7:14: syntax error: Missing initializer in const declaration (Add an initializer (e.g. ` = undefined`) here)"
         },
         {
           "consumer": "postgres-lock-ordering",
           "file": "src/unrelated.ts",
-          "message": "7:14: syntax error: Missing initializer in const declaration"
+          "message": "7:14: syntax error: Missing initializer in const declaration (Add an initializer (e.g. ` = undefined`) here)"
         }
       ],
       "integration": [],

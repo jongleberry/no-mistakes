@@ -208,7 +208,7 @@ fn collect_file_facts_retains_prepared_runner_config_parse_errors() {
     assert!(facts
         .parse_error
         .as_deref()
-        .is_some_and(|error| error.contains("vitest.syntax-error.mts")));
+        .is_some_and(|error| error.contains(": syntax error: ")));
 
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
     let batched = collect_file_fact_variants_with_session(

@@ -80,7 +80,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "require-storybook-stories",
           "file": "src/widgets/index.ts",
-          "message": "1:17: syntax error: Expected `,` or `}` but found `from`"
+          "message": "1:17: syntax error: Expected `,` or `}` but found `from` (Opened here: 1:8)"
         }
       ],
       "integration": [],

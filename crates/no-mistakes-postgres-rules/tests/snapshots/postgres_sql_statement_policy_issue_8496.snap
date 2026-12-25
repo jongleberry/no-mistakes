@@ -11,7 +11,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "postgres-sql-statement-policy",
           "file": "broken/unparseable.test.ts",
-          "message": "2:10: syntax error: Expected function name"
+          "message": "2:10: syntax error: Expected function name (Function name is required in function declaration or named export)"
         }
       ],
       "integration": [],

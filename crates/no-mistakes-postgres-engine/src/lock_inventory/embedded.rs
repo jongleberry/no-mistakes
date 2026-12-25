@@ -51,7 +51,11 @@ pub fn record_embedded_calls(
         {
             row.gaps.push(Gap {
                 line: call.line as usize,
-                reason: "executor SQL could not be resolved",
+                reason: if call.forms_limit_exceeded {
+                    "executor SQL alternatives exceed the analysis limit"
+                } else {
+                    "executor SQL could not be resolved"
+                },
                 fingerprint: gap_fingerprint,
             });
             continue;

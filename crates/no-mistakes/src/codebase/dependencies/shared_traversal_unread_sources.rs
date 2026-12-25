@@ -59,6 +59,7 @@ fn unread_source_diagnostics(
                 kind: crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableSource,
                 config: None,
                 file: Some(path),
+                line: None,
                 detail: format!("could not read this source: {error}"),
                 candidates: Vec::new(),
             },

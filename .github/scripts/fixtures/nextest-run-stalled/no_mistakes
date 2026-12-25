@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+echo "$$" >> "$NEXTEST_STARTS.listing"
+while echo "suite::case: test"; do :; done

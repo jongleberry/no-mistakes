@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Like nextest-rs/nextest#3444: the first NEXTEST_STALLS starts leave the listing in a full pipe.
+set -eu
+echo start >> "$NEXTEST_STARTS"
+echo "info: using target runner" >&2
+if (( $(wc -l < "$NEXTEST_STARTS") <= NEXTEST_STALLS )); then
+  # Nobody reads this pipe.
+  # shellcheck disable=SC2216
+  "$(dirname "$0")/no_mistakes" --list --format terse | sleep 300
+fi
+if [[ $2 == list ]]; then
+  echo '{"rust-suites":{}}'
+  exit
+fi
+echo "    Starting 1 test across 1 binary" >&2
+echo "        PASS [   0.001s] suite case" >&2

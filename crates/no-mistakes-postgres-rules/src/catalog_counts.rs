@@ -8,6 +8,7 @@ use std::{
 };
 
 mod count;
+mod file_changes;
 pub mod options;
 mod sql_counts;
 
@@ -93,35 +94,31 @@ pub fn compare(inputs: CompareInputs<'_>) -> Result<Vec<RuleFinding>> {
                 count::objects(catalog, &shape)?
             }
         };
+        let surplus = if sql_shape {
+            file_changes::positions
+        } else {
+            file_changes::named
+        };
+        let added = surplus(&after, &before);
         let message = match after.len().cmp(&before.len()) {
             std::cmp::Ordering::Greater => format!(
-                "count increased from {} to {}; added objects: {}",
+                "count increased from {} to {}; {}",
                 before.len(),
                 after.len(),
-                after
-                    .difference(&before)
-                    .cloned()
-                    .collect::<Vec<_>>()
-                    .join(", "),
+                added.added(),
             ),
             std::cmp::Ordering::Less => format!(
-                "count decreased from {} to {}; lower the baseline; removed objects: {}",
+                "count decreased from {} to {}; lower the baseline; {}",
                 before.len(),
                 after.len(),
-                before
-                    .difference(&after)
-                    .cloned()
-                    .collect::<Vec<_>>()
-                    .join(", "),
+                surplus(&before, &after).removed(),
             ),
             std::cmp::Ordering::Equal => continue,
         };
         let location = if sql_shape {
-            after
-                .difference(&before)
-                .find_map(|object| sql_counts::location(object))
+            added.iter().find_map(|object| sql_counts::location(object))
         } else {
-            catalog.and_then(|catalog| count::location(catalog, &shape, after.difference(&before)))
+            catalog.and_then(|catalog| count::location(catalog, &shape, added.iter()))
         };
         let (file, line) = location
             .or_else(|| {

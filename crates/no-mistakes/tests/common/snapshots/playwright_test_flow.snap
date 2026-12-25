@@ -2,6 +2,70 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "actions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/no-action.spec.ts",
+          "line": 10,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"only checks that the selector can be hovered\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/no-action.spec.ts",
+          "line": 16,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"only checks that the box can be set\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/no-action.spec.ts",
+          "line": 22,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"only checks that the selected box can be set\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/no-action.spec.ts",
+          "line": 28,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"only moves the focus and the mouse\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/no-action.spec.ts",
+          "line": 35,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"does not wait for the hover\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/no-action.spec.ts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"only checks that the button can be hovered\", async ({ page }) => {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "app_fanout_graph_only": {
     "exitCode": 1,
     "report": {

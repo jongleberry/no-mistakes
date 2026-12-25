@@ -39,7 +39,8 @@ pub(super) struct SourceFile {
     pub(super) uncounted: HashSet<usize>,
     pub(super) disabled: bool,
     pub(super) defer_suppression: bool,
-    pub(super) is_nextjs_project: bool,
+    /// The path from the nearest Next.js app root, for a file of a Next.js project.
+    pub(super) nextjs_rel: Option<String>,
     pub(super) is_remix_route_module: bool,
 }
 
@@ -103,7 +104,6 @@ pub(super) struct ExportOccurrence {
 #[derive(Debug, Clone)]
 pub(super) struct ExportOrigin {
     pub(super) file: String,
-    pub(super) line: u32,
     pub(super) name: String,
     pub(super) bucket: ExportBucket,
     pub(super) suppressed: bool,
@@ -111,8 +111,10 @@ pub(super) struct ExportOrigin {
 }
 
 impl ExportOrigin {
-    fn identity(&self) -> (&str, u32, &str, ExportBucket) {
-        (&self.file, self.line, &self.name, self.bucket)
+    /// A file publishes a name once, also when a type and a value or several overloads
+    /// share it.
+    fn identity(&self) -> (&str, &str) {
+        (&self.file, &self.name)
     }
 }
 

@@ -197,11 +197,6 @@
       "max": 26
     },
     {
-      "file": "crates/no-mistakes/src/codebase/rules/lockfile_allowlist.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/package_json_workspace_coverage.rs#132a6717c94f9323:132a6717c94f9323",
-      "max": 21
-    },
-    {
       "file": "crates/no-mistakes/src/codebase/rules/no_raw_ephemeral_port.rs",
       "symbol": "crates/no-mistakes/src/codebase/rules/package_json_required_fields.rs#b7b22b83b2c4ad44:09200e889ee88ad8",
       "max": 22

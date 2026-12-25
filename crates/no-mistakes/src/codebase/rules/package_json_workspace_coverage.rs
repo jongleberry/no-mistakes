@@ -17,8 +17,7 @@ pub(crate) fn check_with_files(
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
 ) -> Result<Vec<RuleFinding>> {
-    let sources = super::source_store_for_files(all_files);
-    check_with_files_and_sources(root, config, all_files, &sources)
+    super::check_with_borrowed_source_store(root, config, all_files, check_with_files_and_sources)
 }
 
 pub(crate) fn check_with_files_and_sources(

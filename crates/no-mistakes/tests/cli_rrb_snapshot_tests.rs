@@ -6,6 +6,8 @@ mod duplicate_body_output;
 mod duplicate_body_review;
 #[path = "cli_rrb_snapshot_tests/integration_test_no_mocks.rs"]
 mod integration_test_no_mocks;
+#[path = "cli_rrb_snapshot_tests/vitest_ci_path_callers.rs"]
+mod vitest_ci_path_callers;
 use super::check_json_case::case;
 use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report};
 

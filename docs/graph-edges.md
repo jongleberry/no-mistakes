@@ -1170,14 +1170,23 @@ The file's own module name is not one of these, so two packages that each have
 `tests.rust.packages`: its manifest is read for the closure, and nothing else of
 it is analyzed.
 
-Some names can be neither linked nor ruled out: a method called on a value
-whose type is not written, or an `impl` for a type the file names but does not
-import from that package. Where a match by module name would have linked one,
-the graph draws no edge and reports `unplaced-rust-name` with the two files.
-`tests impact` and other graph test plans follow it, and `dead-exports` and
-`call-sites` count it, because missing a real use costs more there. Rules that
-walk edges do not. `tests plan cargo` follows written paths and Rust names only,
-so none of these matches by name affect it.
+Some names can be neither linked nor ruled out:
+
+- a method that an `impl` declares `pub`, called on a value whose type is not
+  written;
+- a `pub` member of an `impl` for a type the file names but does not import
+  from that package;
+- a name written after `::` on a path that starts in a dependency and leads to
+  no file, as inside `println!` or through a renamed re-export.
+
+Where a match by module name, the file's own or one it writes, would have
+linked one, the graph draws no edge and reports `unplaced-rust-name` with the
+two files. A module below a written one is not such a match. `tests impact` and
+other graph test plans follow the link, and `dead-exports` and `call-sites`
+count it, because missing a real use costs more there.
+[`forbidden-dependencies`](rules/forbidden-dependencies.md) reports it as
+unanalyzable when a forbidden file lies behind it. `tests plan cargo` follows
+written paths and Rust names only, so none of these matches by name affect it.
 
 Names match across all packages, as if nothing were known, where the closure
 cannot be proven:

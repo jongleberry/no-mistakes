@@ -15,13 +15,14 @@ Where a name can be neither linked nor ruled out, as with a method called on
 the result of a function, there is no edge and the report says so with a new
 `unplaced-rust-name` diagnostic. `tests impact` and the other graph test plans
 still follow it, and `dead-exports` and `call-sites` still count it.
-`tests plan cargo` never drew these edges and is unchanged. Go and Python name
-edges are unchanged.
+`forbidden-dependencies` reports a forbidden file behind such a name as
+unanalyzable, so `check` can fail where it passed. `tests plan cargo` never
+drew these edges and is unchanged. Go and Python name edges are unchanged.
 
 - Read `diagnostics` in `dependencies` and `dependents` before treating a Rust
   file as unrelated.
-- A rule that walks edges, such as `forbidden-dependencies`, does not follow an
-  undecided name and does not report it.
+- For a new `cannot verify` finding, import the type or write the full path, or
+  set `options.unanalyzable` to `advise` or `ignore`.
 
 See [Names that repeat](graph-edges.md#names-that-repeat).
 

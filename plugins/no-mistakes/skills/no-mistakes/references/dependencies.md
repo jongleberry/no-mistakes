@@ -149,7 +149,8 @@ stderr. It appears when the launching file is a root or in the result. Write the
 
 `diagnostics` holds `unplaced-rust-name` when a name in one crate may or may not
 be one that a file in another crate declares: a method on a value whose type the
-file does not write, such as `make().limit()`. `file` uses the name, `candidates`
+file does not write, such as `make().limit()`, or a path into a dependency that
+leads to no file, as inside `println!`. `file` uses the name, `candidates`
 holds the declaring file, and no edge is drawn. It is also printed on stderr.
 Treat the two files as possibly related. Import the type (`use tally::Ledger;`)
 to get the edge.

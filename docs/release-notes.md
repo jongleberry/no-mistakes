@@ -1221,6 +1221,23 @@ findings are held back. See the
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
+- [`postgres-catalog-counts`](rules/postgres-catalog-counts.md) no longer names
+  SQL statements of a file whose count did not change, and no longer points at
+  one. Counts and the format of `baselineFile` stay the same, but the message and
+  the place of a finding can change, so `check` can go from exit 0 to exit 1:
+  - A disable comment on a statement that only moved no longer hides the finding.
+    Review the finding, then move the comment to the reported line.
+  - Where the rule is advisory and uses `baselineRatchet`, the finding at its new
+    place is a new entry and its old row is stale. Read what changed first, then
+    run `no-mistakes check --write-baseline --allow-growth`. It accepts every
+    other new entry too, and `--write-baseline` alone still exits 1.
+
+  In a file that already had statements, the message now says that the new one can
+  be at another line than those it lists. When one statement goes and another
+  comes in a file, its count stays equal, and the new one is no longer named when
+  the count of another file rises. The
+  [saved example](../test-cases/rules/postgres-catalog-counts/moved) shows the
+  messages for moved, inserted and removed statements.
 
 ## Comments that are now read
 

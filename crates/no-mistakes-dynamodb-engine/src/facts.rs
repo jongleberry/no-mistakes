@@ -69,6 +69,9 @@ pub struct DynamoOperationFact {
     pub transaction_branches_truncated: bool,
     pub written_attributes: StaticValue<BTreeSet<String>>,
     pub written_string_attributes: BTreeMap<String, String>,
+    /// Literals that only some of the joined paths write, by attribute.
+    #[serde(skip)]
+    pub path_string_attributes: BTreeMap<String, BTreeSet<String>>,
     pub partition_key_literal: Option<String>,
     pub in_loop: bool,
     #[serde(skip)]
@@ -108,6 +111,15 @@ impl DynamoOperationFact {
             operation,
             ..Self::default()
         }
+    }
+
+    /// Every literal that the attribute can have when the operation is sent.
+    pub(crate) fn string_values(&self, attribute: &str) -> impl Iterator<Item = &String> {
+        let on_some_paths = self.path_string_attributes.get(attribute);
+        self.written_string_attributes
+            .get(attribute)
+            .into_iter()
+            .chain(on_some_paths.into_iter().flatten())
     }
 }
 

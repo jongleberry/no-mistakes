@@ -42,6 +42,30 @@ fn is_absent(value: &StaticExpr) -> bool {
     matches!(value, StaticExpr::Undefined | StaticExpr::Null)
 }
 
+fn absent_keys<'e>(entries: &'e [ObjectEntry], keys: &mut Vec<&'e str>) {
+    for entry in entries {
+        match entry {
+            ObjectEntry::Prop(key, value) if is_absent(value) => keys.push(key),
+            ObjectEntry::Choice(paths) => paths.iter().for_each(|path| absent_keys(path, keys)),
+            _ => {}
+        }
+    }
+}
+
+fn forget_keys(entries: &mut [ObjectEntry], keys: &[String]) {
+    for entry in entries {
+        match entry {
+            ObjectEntry::Prop(key, value) if is_absent(value) && keys.contains(key) => {
+                *value = maybe_written(value.clone());
+            }
+            ObjectEntry::Choice(paths) => {
+                paths.iter_mut().for_each(|path| forget_keys(path, keys));
+            }
+            _ => {}
+        }
+    }
+}
+
 impl TsCollector<'_> {
     /// A deferred function that starts at `start` may run after its owner sets a
     /// name or a member again, so an absent value from before the function proves
@@ -81,19 +105,17 @@ impl TsCollector<'_> {
             let Some(binding) = self.lookup_client_slot(name).binding else {
                 continue;
             };
-            for (index, entry) in entries.iter().enumerate() {
-                if matches!(entry, ObjectEntry::Prop(key, value) if is_absent(value)
-                    && writes.sets_member(binding, key, |write| seen(write.at)))
-                {
-                    forgotten.push((name.clone(), index));
-                }
+            let mut keys = Vec::new();
+            absent_keys(entries, &mut keys);
+            keys.retain(|key| writes.sets_member(binding, key, |write| seen(write.at)));
+            if !keys.is_empty() {
+                let keys: Vec<String> = keys.into_iter().map(str::to_owned).collect();
+                forgotten.push((name.clone(), keys));
             }
         }
-        for (name, index) in forgotten {
+        for (name, keys) in forgotten {
             if let Some(StaticExpr::Object { entries, .. }) = self.consts.get_mut(&name) {
-                if let Some(ObjectEntry::Prop(_, value)) = entries.get_mut(index) {
-                    *value = maybe_written(value.clone());
-                }
+                forget_keys(entries, &keys);
             }
         }
     }

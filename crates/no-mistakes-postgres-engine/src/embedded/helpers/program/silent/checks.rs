@@ -15,7 +15,12 @@ impl<'a> Reader<'a> {
         true
     }
 
-    pub(super) fn scoped_for_of(&mut self, name: &'a str, iterable: &'a Expr, body: &'a [Stmt]) -> bool {
+    pub(super) fn scoped_for_of(
+        &mut self,
+        name: &'a str,
+        iterable: &'a Expr,
+        body: &'a [Stmt],
+    ) -> bool {
         if !self.harmless(iterable) {
             return false;
         }
@@ -36,25 +41,6 @@ impl<'a> Reader<'a> {
             return;
         }
         self.extra_bound.push((name, safe_callback));
-    }
-
-    fn external_value(&mut self, value: &'a Expr) -> bool {
-        let Some(helper) = self.helper else {
-            return false;
-        };
-        if self.callable_plain(value) {
-            return true;
-        }
-        match value {
-            Expr::Ident(name) => !self.is_bound(helper, name),
-            Expr::Member(object, _) | Expr::Await(object) => self.external_value(object),
-            Expr::ComputedMember(object, key) => self.external_value(object) && self.harmless(key),
-            Expr::And(l, r) | Expr::Or(l, r) | Expr::Nullish(l, r) | Expr::Cond(_, l, r) => {
-                self.external_value(l) && self.external_value(r)
-            }
-            Expr::Array(items) => items.iter().all(|item| self.external_value(item)),
-            _ => false,
-        }
     }
 
     pub(super) fn scoped_try(
@@ -112,7 +98,11 @@ impl<'a> Reader<'a> {
     }
 
     fn with_scope<R>(&mut self, body: impl FnOnce(&mut Self) -> R) -> R {
-        let marks = (self.plain_locals.len(), self.data_locals.len(), self.extra_bound.len());
+        let marks = (
+            self.plain_locals.len(),
+            self.data_locals.len(),
+            self.extra_bound.len(),
+        );
         let out = body(self);
         self.plain_locals.truncate(marks.0);
         self.data_locals.truncate(marks.1);

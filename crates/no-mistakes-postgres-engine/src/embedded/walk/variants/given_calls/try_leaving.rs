@@ -38,11 +38,18 @@ impl ScopeVisitor<'_> {
                         if before_root != after_root {
                             return None;
                         }
-                        before_steps.iter().zip(&after_steps).take_while(|(a, b)| a == b).count()
+                        before_steps
+                            .iter()
+                            .zip(&after_steps)
+                            .take_while(|(a, b)| a == b)
+                            .count()
                     }
                     None => 0,
                 };
-                after_steps[shared..].iter().filter_map(step_end).min()
+                after_steps[shared..]
+                    .iter()
+                    .filter_map(GivenStep::first_end)
+                    .min()
             })
             .min()
     }
@@ -175,14 +182,6 @@ impl ScopeVisitor<'_> {
         let mut steps = base_split.1;
         steps.extend_from_slice(delta);
         Some(self.imported_sites.borrow_mut().after(&base_split.0, steps))
-    }
-}
-
-fn step_end(step: &GivenStep) -> Option<u32> {
-    match step {
-        GivenStep::Call(call) => Some(call.span.1),
-        GivenStep::Escaped { at, .. } => Some(*at),
-        GivenStep::Either(left, right) => left.iter().chain(right).filter_map(step_end).min(),
     }
 }
 

@@ -258,3 +258,119 @@ async fn lent_before_return_of_bare_loop(client: &aws_sdk_dynamodb::Client, mut 
     }
     cursor
 }
+
+async fn raised_before_labeled_break_of_bare_loop(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor, mut total: usize) -> Cursor {
+    let mut n = 0;
+    'pages: while cursor.is_some() && n < total {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        n += 1;
+        loop {
+            if failed() {
+                total += 1;
+                break 'pages;
+            }
+            if done() { break; }
+        }
+    }
+    cursor
+}
+
+async fn raised_before_labeled_break_of_while(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor, mut total: usize) -> Cursor {
+    let mut n = 0;
+    'pages: while cursor.is_some() && n < total {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        n += 1;
+        while !done() {
+            if failed() {
+                total += 1;
+                break 'pages;
+            }
+        }
+    }
+    cursor
+}
+
+async fn lent_before_labeled_break_of_for(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor, mut total: usize) -> Cursor {
+    let mut n = 0;
+    'pages: while cursor.is_some() && n < total {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        n += 1;
+        for _ in 0..3 {
+            if failed() {
+                grow(&mut total);
+                break 'pages;
+            }
+        }
+    }
+    cursor
+}
+
+async fn raised_before_labeled_break_of_middle_loop(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor, mut total: usize) -> Cursor {
+    let mut n = 0;
+    while cursor.is_some() && n < total {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        n += 1;
+        'rows: loop {
+            loop {
+                if failed() {
+                    total += 1;
+                    break 'rows;
+                }
+                if done() { break; }
+            }
+            if done() { break; }
+        }
+    }
+    cursor
+}
+
+async fn raised_before_break_of_labeled_block(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor, mut total: usize) -> Cursor {
+    let mut n = 0;
+    while cursor.is_some() && n < total {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        n += 1;
+        'step: {
+            if failed() {
+                total += 1;
+                break 'step;
+            }
+        }
+    }
+    cursor
+}
+
+async fn lent_in_break_value(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor) -> Report {
+    let mut n = 0;
+    loop {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        n += 1;
+        match checked(&page) {
+            Ok(rows) => note(rows),
+            Err(e) => break fail(&mut n, e),
+        }
+        if cursor.is_none() || n >= 5 { break Report::done(); }
+    }
+}
+
+async fn lent_in_break_value_of_inner_loop(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor, mut total: usize) -> Cursor {
+    let mut n = 0;
+    while cursor.is_some() && n < total {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        n += 1;
+        let grown = loop {
+            match next() {
+                Some(_) => note(n),
+                None => break grow(&mut total),
+            }
+        };
+        note(grown);
+    }
+    cursor
+}

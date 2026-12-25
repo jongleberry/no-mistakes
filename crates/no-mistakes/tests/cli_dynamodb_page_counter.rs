@@ -29,7 +29,9 @@ fn dynamodb_page_counter_check_json_snapshot() {
     // limit. Its writes to captured names are, and so are the writes of a pattern.
     // `limits.rs` moves the limit in a bare `loop`, with each assigning operator
     // and through `&mut`. A loop keeps its limit when the write is in a block that
-    // leaves it, unless a `continue` passes through the finalizer that writes.
+    // leaves it, also by `break 'pages` or in the value of a `break`, unless a
+    // `continue` passes through the finalizer that writes. A `break` that ends only
+    // an inner loop or a labeled block does not leave it.
     assert_eq!(
         unbounded,
         [
@@ -41,7 +43,10 @@ fn dynamodb_page_counter_check_json_snapshot() {
             ("src/limits.rs", 159),
             ("src/limits.rs", 18),
             ("src/limits.rs", 218),
+            ("src/limits.rs", 314),
+            ("src/limits.rs", 334),
             ("src/limits.rs", 34),
+            ("src/limits.rs", 364),
             ("src/limits.rs", 4),
             ("src/limits.rs", 48),
             ("src/limits.rs", 62),
@@ -99,6 +104,8 @@ fn dynamodb_page_counter_check_json_snapshot() {
         batches,
         [
             ("src/batches.rs", 103, "unbounded-retry-loop"),
+            ("src/batches.rs", 143, "unbounded-retry-loop"),
+            ("src/batches.rs", 157, "unbounded-retry-loop"),
             ("src/batches.rs", 25, "unbounded-retry-loop"),
             ("src/batches.rs", 4, "immediate-retry"),
             ("src/batches.rs", 73, "unbounded-retry-loop"),

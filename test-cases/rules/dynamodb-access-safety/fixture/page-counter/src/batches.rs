@@ -137,3 +137,28 @@ async fn waits_with_jitter(client: &aws_sdk_dynamodb::Client, mut items: Items) 
     }
     items
 }
+
+async fn full_batch_cleared_before_labeled_break(client: &aws_sdk_dynamodb::Client, mut items: Items) {
+    'retry: for _ in 0..5 {
+        let r = client.batch_write_item().set_request_items(items.clone()).send().await.unwrap();
+        loop {
+            if r.unprocessed_items().is_none() {
+                items.clear();
+                break 'retry;
+            }
+            if ready() { break; }
+        }
+        tokio::time::sleep(PAUSE).await;
+    }
+}
+
+async fn full_batch_cleared_in_closure_after_success(client: &aws_sdk_dynamodb::Client, mut items: Items, ids: &[Id]) {
+    for _ in 0..5 {
+        let r = client.batch_write_item().set_request_items(items.clone()).send().await.unwrap();
+        if r.unprocessed_items().is_none() {
+            ids.iter().for_each(|_| items.clear());
+            break;
+        }
+        tokio::time::sleep(PAUSE).await;
+    }
+}

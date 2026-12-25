@@ -17,7 +17,8 @@ impl Loop {
 impl FlowIndex {
     /// Walks a callback. Its parameters and locals are its own names. A write to
     /// a captured name counts for the loop around the callback, but not when or
-    /// how often it runs.
+    /// how often it runs. In a block that leaves that loop it does not count
+    /// there (see `record_untracked`).
     pub fn in_callback(&mut self, walk: impl FnOnce(&mut Self)) {
         let current = self.current.take();
         let callback = Callback {

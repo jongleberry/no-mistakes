@@ -6,7 +6,11 @@ use syn::{Expr, ExprBlock};
 impl FlowIndex {
     pub(super) fn visit_batch_break(&mut self, node: &syn::ExprBreak) {
         if let Some(value) = &node.expr {
-            self.visit_expr(value);
+            let left = super::bounds::left_loop(self, node);
+            self.with_exit(left.is_some(), |flow| {
+                flow.visit_expr(value);
+                flow.record_break(left);
+            });
         }
         let label = node.label.as_ref().map(|label| label.ident.to_string());
         if let Some(paths) = self.batch_paths() {

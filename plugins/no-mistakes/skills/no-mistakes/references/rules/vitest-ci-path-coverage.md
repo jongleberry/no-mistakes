@@ -84,10 +84,8 @@ Options:
   and `stepId`. It selects where filters are read. The callers of a selected
   reusable workflow are found without being listed.
 
-Suppression caveat: findings report line 1 of the workflow file, so the
-practical opt-out is a top-of-file `no-mistakes-disable-file
-vitest-ci-path-coverage` directive. Prefer fixing the filter unless coverage is
-intentionally enforced elsewhere.
+Prefer fixing the filter unless coverage is intentionally enforced elsewhere;
+see [Suppression](#suppression).
 
 ## Why and when
 
@@ -308,9 +306,13 @@ are not all read makes the check `incomplete`
 
 ## Suppression
 
-Findings point to workflow line 1, so use a top-of-file
-`no-mistakes-disable-file vitest-ci-path-coverage` directive only when another
-CI gate intentionally owns the coverage.
+Use a top-of-file `# no-mistakes-disable-file vitest-ci-path-coverage` comment
+only when another CI gate intentionally owns the coverage. Put it in the file
+the finding names:
+
+- the workflow, at line 1, when a selected workflow has a path filter;
+- the no-mistakes config file when none has one. A `.no-mistakes.json` allows no
+  comments: use a YAML or `.jsonc` config (`//` instead of `#` there).
 
 ## Limitations
 

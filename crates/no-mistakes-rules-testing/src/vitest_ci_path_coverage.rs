@@ -55,13 +55,15 @@ impl CoverageSource {
     }
 }
 
+/// `unfiltered` is where to report an unmapped project when no workflow has a
+/// path filter to name.
 pub fn evaluate_units(
     root: &Path,
     opts: &Options,
     files: &[PathBuf],
     all_files: &[PathBuf],
     filters: &[CiFilter],
-    mut findings: Vec<RuleFinding>,
+    unfiltered: (&str, usize),
     units: &[CoverageUnit],
 ) -> Result<Vec<RuleFinding>> {
     let by_name = filters.iter().fold(
@@ -71,10 +73,10 @@ pub fn evaluate_units(
             map
         },
     );
-    let fallback = filters
+    let (missing_file, missing_line) = filters
         .first()
-        .map(|filter| filter.workflow.as_str())
-        .unwrap_or(".github/workflows");
+        .map_or(unfiltered, |filter| (filter.workflow.as_str(), 1));
+    let mut findings = Vec::new();
     let mut uncovered = Uncovered::default();
     for unit in units {
         let paths = coverage_paths(
@@ -89,7 +91,7 @@ pub fn evaluate_units(
         let matched = mapped_filters(opts, &unit.project, &by_name);
         if matched.is_empty() {
             if !paths.is_empty() {
-                findings.push(missing_mapping_finding(fallback, unit));
+                findings.push(missing_mapping_finding(missing_file, missing_line, unit));
             }
             continue;
         }
@@ -126,12 +128,12 @@ pub fn mapped_filter_names(opts: &Options, project: &str) -> Vec<String> {
         .unwrap_or_else(|| vec![project.to_string()])
 }
 
-pub fn missing_mapping_finding(file: &str, unit: &CoverageUnit) -> RuleFinding {
+pub fn missing_mapping_finding(file: &str, line: usize, unit: &CoverageUnit) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         rule: RULE_ID.to_string(),
         file: file.to_string(),
-        line: 1,
+        line,
         message: format!(
             "Vitest project `{}` {} paths are not mapped to any CI path filter; configure options.projectFilters.{}",
             unit.project,

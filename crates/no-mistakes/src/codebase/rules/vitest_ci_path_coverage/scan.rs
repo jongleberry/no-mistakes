@@ -1,6 +1,7 @@
 use super::{projects::coverage_units_with_catalog, Options, RULE_ID};
 use crate::codebase::ci_workflows::ParsedWorkflowSet;
-use crate::config::v2::schema::NoMistakesConfig;
+use crate::codebase::rules::config_diagnostic::ConfigAnchor;
+use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_testing::vitest_ci_path_coverage::{
@@ -11,6 +12,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct ScanInputs<'a> {
     pub(super) root: &'a Path,
     pub(super) config: &'a NoMistakesConfig,
+    pub(super) rule: &'a RuleDef,
     pub(super) opts: &'a Options,
     pub(super) files: &'a [PathBuf],
     pub(super) all_files: &'a [PathBuf],
@@ -78,6 +80,7 @@ pub(crate) fn check_with_files_from_snapshot_catalog_sources_and_workflows(
         scan(ScanInputs {
             root,
             config,
+            rule,
             opts: &opts,
             files: &files,
             all_files,
@@ -93,6 +96,7 @@ pub(super) fn scan(inputs: ScanInputs<'_>) -> Result<Vec<RuleFinding>> {
     let ScanInputs {
         root,
         config,
+        rule,
         opts,
         files,
         all_files,
@@ -114,8 +118,18 @@ pub(super) fn scan(inputs: ScanInputs<'_>) -> Result<Vec<RuleFinding>> {
             &loaded
         }
     };
-    let (filters, findings) =
+    let (filters, mut findings) =
         ci_filters_from_parsed_with_sources(root, &opts.workflows, workflows, sources);
     let units = coverage_units_with_catalog(root, config, opts, catalog)?;
-    evaluate_units(root, opts, files, all_files, &filters, findings, &units)
+    // Reads the config source, so only when there is no workflow to report on.
+    let anchor = if filters.is_empty() {
+        ConfigAnchor::resolve(root, config, Some(sources), rule)
+    } else {
+        ConfigAnchor::fallback()
+    };
+    let unfiltered = (anchor.file(), anchor.option_line("projectFilters"));
+    findings.extend(evaluate_units(
+        root, opts, files, all_files, &filters, unfiltered, &units,
+    )?);
+    Ok(findings)
 }

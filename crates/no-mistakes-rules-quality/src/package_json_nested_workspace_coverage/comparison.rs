@@ -155,7 +155,7 @@ fn report_difference(
 }
 
 /// `about` keeps two findings on the `workspaces` line apart.
-fn finding(file: &str, line: usize, about: String, message: String) -> RuleFinding {
+pub(super) fn finding(file: &str, line: usize, about: String, message: String) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),

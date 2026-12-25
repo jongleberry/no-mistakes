@@ -1,4 +1,16 @@
 use super::{ConfigAnchor, ConfigPath, Path, SourceStore};
+use no_mistakes_rules_quality::complexity::BaselineRows;
+use std::sync::Arc;
+
+/// The row lines of a committed baseline file, for a rule crate that cannot read them.
+pub(crate) fn baseline_rows(
+    root: &Path,
+    file: Option<&str>,
+    sources: &SourceStore,
+) -> Option<BaselineRows> {
+    let anchor = ConfigAnchor::baseline(root, file?, sources);
+    Some(Arc::new(move |list, index| anchor.row_line(list, index)))
+}
 
 impl ConfigAnchor {
     /// A committed baseline file, whose rows have their own lines.

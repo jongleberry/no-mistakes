@@ -319,3 +319,49 @@ fn automatic_root_catalog_reuses_one_resolver_without_becoming_forced() {
     );
     assert_eq!(resolver.resolve("@root/value", &external), None);
 }
+
+#[test]
+fn only_a_module_url_that_is_not_relative_selects_a_tsconfig() {
+    use crate::codebase::ts_resources::{
+        ResourceCall, ResourceCallKind, ResourcePath, ResourcePathBase,
+    };
+    let root = workspace_tsconfig_fixture();
+    let web = root.join("apps/web");
+    let importer = web.join("src/entry.ts");
+    let visible = [
+        root.join("tsconfig.json"),
+        root.join("tsconfig.base.json"),
+        web.join("tsconfig.json"),
+        importer.clone(),
+        root.join("packages/shared/tsconfig.json"),
+    ];
+    let catalog = TsConfigCatalog::from_visible(&root, &[root.clone(), web.clone()], &visible);
+    let visible = visible.into_iter().collect::<crate::fx::PathSet>();
+    let resolver = ScopedImportResolver::new(&catalog, &visible);
+    let workspace = Default::default();
+    let wrapped = WorkspaceFallbackResolver::new(&resolver, &workspace, &visible);
+    let candidates = |path: &str| {
+        let call = ResourceCall {
+            kind: ResourceCallKind::ModuleUrl,
+            path: ResourcePath {
+                value: path.to_string(),
+                base: ResourcePathBase::SourceModule,
+            },
+            cwd: None,
+            line: 1,
+            function_scope: None,
+            function_scope_id: None,
+        };
+        module_url_candidates(&call, &importer, &wrapped, &workspace)
+    };
+    assert_eq!(candidates("./logo.svg"), [web.join("src/logo.svg")]);
+    assert_eq!(resolver.importer_selection_build_count(), 0);
+    for _ in 0..2 {
+        let paths = candidates("@runtime/value.ts");
+        assert!(
+            paths.contains(&web.join("src/runtime/value.ts")),
+            "{paths:?}"
+        );
+        assert_eq!(resolver.importer_selection_build_count(), 1);
+    }
+}

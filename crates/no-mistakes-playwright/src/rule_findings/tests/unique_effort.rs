@@ -7,6 +7,7 @@ use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 fn low_effort_emits_unanalyzable_for_non_literal_exact_selectors() {
     let report = CoverageReport {
         warnings: Vec::new(),
+        browser_setting_warnings: Vec::new(),
         summary: Summary {
             total_routes: 0,
             covered_routes: 0,
@@ -78,6 +79,7 @@ fn low_effort_emits_unanalyzable_for_non_literal_exact_selectors() {
 fn low_effort_skips_html_ids_when_the_html_rule_is_enabled() {
     let report = CoverageReport {
         warnings: Vec::new(),
+        browser_setting_warnings: Vec::new(),
         summary: Summary {
             total_routes: 0,
             covered_routes: 0,

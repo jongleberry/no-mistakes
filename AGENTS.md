@@ -78,7 +78,7 @@ graph. Details:
 - Keep Rust source files within 200 physical lines and test files within 500.
   Audit with `wc -l`; `rust-max-lines-per-file` counts code lines, so passing it
   does not establish this. See the [rule](docs/rules/rust-max-lines-per-file.md).
-- Run `rustup update stable` before validation.
+- Don't run `rustup update`: it breaks parallel builds; machine maintenance does it.
 - Continuously add test fixtures for cases you find. Which tree (`test-cases/` or `fixtures/`) a suite loads is in [Contributing](CONTRIBUTING.md); add to the tree its loader reads.
 - Do NOT create fixtures inline in test code (`fs::write`, `std::fs::write`,
   `create_dir_all`, `File::create`, or `OpenOptions` `.create`). Save the files

@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "derived-choice-unsafe.ts",
           "line": 6,
-          "message": "derived-choice-unsafe.ts:6: executed SQL is not statically recoverable for bounded statements",
+          "message": "derived-choice-unsafe.ts:6: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT 1 FROM ${config.table} FOR UPDATE`);",
           "target": "unanalyzable"
@@ -110,7 +110,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "derived-find-unsafe.ts",
           "line": 7,
-          "message": "derived-find-unsafe.ts:7: executed SQL is not statically recoverable for bounded statements",
+          "message": "derived-find-unsafe.ts:7: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(`SELECT 1 FROM ${c.table} FOR UPDATE`);",
           "target": "unanalyzable"
@@ -246,7 +246,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "derived-union-65.ts",
           "line": 5,
-          "message": "derived-union-65.ts:5: executed SQL is not statically recoverable for bounded statements",
+          "message": "derived-union-65.ts:5: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(`DELETE FROM ${table}`);",
           "target": "unanalyzable"

@@ -16,7 +16,7 @@ pub(super) fn scan(
     let tsconfigs = tracked_tsconfigs(root, inventory);
     let candidates = typescript_candidates(root, candidate_files);
     let mut findings =
-        super::lists::list_findings(root, opts, &tsconfigs, &candidates, inventory, sources);
+        super::lists::list_findings(root, opts, &tsconfigs, inventory, sources);
     if tsconfigs.is_empty() {
         return findings;
     }

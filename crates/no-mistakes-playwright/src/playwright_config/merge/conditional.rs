@@ -32,6 +32,7 @@ pub fn omitted_spread_starts<'a>(
                 bindings,
                 &BTreeSet::new(),
                 devices,
+                true,
                 &mut seen,
             ) {
                 missing.insert(spread.span.start);
@@ -41,12 +42,16 @@ pub fn omitted_spread_starts<'a>(
     missing
 }
 
+/// Whether spreading `expression` cannot define `key`. With `any_value` only the
+/// names decide, because a value never adds a name. Without it, the value beside
+/// another name must be a plain read too.
 pub fn spread_omits_key<'a>(
     expression: &'a Expression<'a>,
     key: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     reassigned: &BTreeSet<String>,
     devices: &DeviceNames,
+    any_value: bool,
     seen: &mut BTreeSet<String>,
 ) -> bool {
     let mut pending = vec![expression];
@@ -76,7 +81,7 @@ pub fn spread_omits_key<'a>(
                     return false;
                 }
                 let ok = bindings.get(name).is_some_and(|bound| {
-                    spread_omits_key(bound, key, bindings, reassigned, devices, seen)
+                    spread_omits_key(bound, key, bindings, reassigned, devices, any_value, seen)
                 });
                 seen.remove(name);
                 if !ok {
@@ -84,7 +89,7 @@ pub fn spread_omits_key<'a>(
                 }
             }
             Expression::ObjectExpression(object) => {
-                if !object_omits_key(object, key, &mut pending) {
+                if !object_omits_key(object, key, any_value, &mut pending) {
                     return false;
                 }
             }
@@ -130,6 +135,7 @@ fn property_key_name(key: &PropertyKey<'_>) -> Option<String> {
 fn object_omits_key<'a>(
     object: &'a ObjectExpression<'a>,
     key: &str,
+    any_value: bool,
     pending: &mut Vec<&'a Expression<'a>>,
 ) -> bool {
     for property in &object.properties {
@@ -138,7 +144,7 @@ fn object_omits_key<'a>(
                 let Some(name) = property_key_name(&p.key) else {
                     return false;
                 };
-                if name == key || !is_pure_read(&p.value) {
+                if name == key || !(any_value || is_pure_read(&p.value)) {
                     return false;
                 }
             }

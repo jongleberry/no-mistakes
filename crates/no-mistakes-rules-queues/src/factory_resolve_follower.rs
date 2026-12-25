@@ -1,4 +1,5 @@
 use super::{FileFacts, ImportResolverFacade, Want};
+use crate::facts::class_fields::BOUND_DEFAULT;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -57,6 +58,15 @@ impl<'a, R: ImportResolverFacade> Follow<'a, R> {
     }
 
     fn export_named(&mut self, path: &Path, imported: &str, want: Want<'_>) -> Option<String> {
+        if imported == BOUND_DEFAULT {
+            // `export default new Queue("name")` has no binding to follow.
+            if let Some(name) = self.facts.get(path)?.queue_exports.get(imported).cloned() {
+                return Some(name);
+            }
+            let alias = self.facts.get(path)?.default_export_alias.as_deref();
+            let name = alias.unwrap_or("default");
+            return self.export_named(path, name, want);
+        }
         let other = self.facts.get(path)?;
         let direct = match want {
             Want::Definition => self.local_definition(path, other, imported),

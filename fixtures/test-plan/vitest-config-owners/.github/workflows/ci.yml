@@ -1,0 +1,19 @@
+name: CI
+on: pull_request
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            unit:
+              - 'src/**'
+              - 'client/**'
+              - 'packages/**'
+            browser:
+              - 'e2e/**'
+            client:
+              - 'src/**'
+              - 'client/**'
+              - 'packages/**'

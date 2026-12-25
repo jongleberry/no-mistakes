@@ -1,0 +1,7 @@
+- rule: github-actions-job-timeouts
+  scope: repository
+  options:
+    maxMinutes: 30
+    allow:
+      - job: .github/workflows/ci.yml#removed
+        maxMinutes: 60

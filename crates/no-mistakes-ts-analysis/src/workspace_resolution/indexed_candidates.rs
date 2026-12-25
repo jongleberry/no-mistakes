@@ -1,4 +1,27 @@
 impl IndexedWorkspaceMap {
+    /// The paths that `specifier` names in a workspace package, best first, without
+    /// the extensions and index files that an import may leave out.
+    pub(crate) fn named_paths(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+        conditions: &[String],
+    ) -> Vec<PathBuf> {
+        let mut paths = Vec::new();
+        self.resolve_specifier_matching(
+            specifier,
+            Some(importing_file),
+            |base| {
+                paths.push(base.to_path_buf());
+                None
+            },
+            WorkspaceLoadKind::Import,
+            false,
+            conditions,
+        );
+        paths
+    }
+
     pub(crate) fn resolution_candidates(
         &self,
         specifier: &str,

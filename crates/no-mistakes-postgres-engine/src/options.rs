@@ -1,7 +1,11 @@
 use serde::{Deserialize, Serialize};
 
 mod executor_selection;
+mod identifier_assertion;
+mod library_function;
 mod syntax;
+pub use identifier_assertion::SqlIdentifierAssertion;
+pub use library_function::LibraryFunction;
 pub use syntax::ExecutorSyntax;
 
 const DEFAULT_EXECUTOR_NAMES: &[&str] = &["query", "read", "write"];
@@ -15,14 +19,6 @@ const DEFAULT_EXECUTOR_NAMES: &[&str] = &["query", "read", "write"];
 pub struct TrustedSqlTag {
     pub module: String,
     pub name: String,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct SqlIdentifierAssertion {
-    pub module: String,
-    pub name: String,
-    pub allowlist_argument: usize,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -61,6 +57,8 @@ pub struct EmbeddedSqlOptions {
     /// Exact module#export identities of annotation-only literal wrappers.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub sql_literal_helpers: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub library_functions: Vec<LibraryFunction>,
     #[serde(skip)]
     pub track_transaction_helpers: bool,
     #[doc(hidden)]
@@ -168,13 +166,6 @@ impl EmbeddedSqlOptions {
     /// Configure annotation-only wrappers; argument syntax is checked separately.
     pub fn with_sql_literal_helpers(mut self, helpers: &[String]) -> Self {
         self.sql_literal_helpers = sorted_unique(helpers);
-        self
-    }
-
-    pub fn with_sql_identifier_assertions(mut self, assertions: &[SqlIdentifierAssertion]) -> Self {
-        self.sql_identifier_assertions = assertions.to_vec();
-        self.sql_identifier_assertions.sort();
-        self.sql_identifier_assertions.dedup();
         self
     }
 

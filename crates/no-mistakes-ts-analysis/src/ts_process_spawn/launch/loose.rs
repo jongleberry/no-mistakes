@@ -1,6 +1,6 @@
 //! Reading words that any program may stand in front of.
 
-use super::super::resolve::looks_like_file_path;
+use super::super::resolve::{has_script_extension, looks_like_file_path};
 use super::super::runtime::{basename, runtime, Runtime};
 use super::flag::{consume_flag, is_force};
 use super::folder::{FlatCd, Folder};
@@ -16,7 +16,7 @@ pub(in super::super) fn shell_launch(
 ) -> Launch {
     let has_nesting = elements.iter().any(|element| match element {
         Element::Substitution(_) => true,
-        Element::Word(word) => word.contains(['(', ')', '`']),
+        Element::Word(word) => word.contains(['(', '`']),
         _ => false,
     });
     let (substitutions, outer): (Vec<_>, Vec<_>) = elements
@@ -121,15 +121,20 @@ pub(super) fn loose_launch(
             index = next;
             continue;
         }
+        if is_command_prefix(direct, word) {
+            after_flag = false;
+            continue;
+        }
         after_flag = false;
-        installing |= current == Some(Runtime::Deno) && word == "install";
-        let found = runtime(basename(word));
-        let path = outer.path(&launch.folder.path(word));
-        if is_launchable(cd.active, current, direct, word)
-            && looks_like_file_path(word)
+        let token = unquoted_token(word, quoted, quote);
+        installing |= current == Some(Runtime::Deno) && token == "install";
+        let found = runtime(basename(token));
+        let path = outer.path(&launch.folder.path(token));
+        if is_launchable(cd.active, current, direct, token)
+            && looks_like_file_path(token)
             && (found.is_none() || is_file(&path))
         {
-            launch.script = Some(word.to_string());
+            launch.script = Some(token.to_string());
             break;
         }
         direct = false;
@@ -164,30 +169,20 @@ fn finish_command(mut launch: Launch, outer: &Folder, saw_cd: bool) -> Launch {
     launch.moved(outer)
 }
 
-fn is_launchable(cd_active: bool, current: Option<Runtime>, direct: bool, word: &str) -> bool {
-    !cd_active || current.is_some() || direct || has_script_extension(word)
+fn is_command_prefix(direct: bool, word: &str) -> bool {
+    direct && matches!(word, "exec" | "nohup" | "sudo" | "{")
 }
 
-fn has_script_extension(word: &str) -> bool {
-    let Some((_, ext)) = word.rsplit_once('.') else {
-        return false;
-    };
-    matches!(
-        ext,
-        "js" | "mjs"
-            | "cjs"
-            | "ts"
-            | "mts"
-            | "cts"
-            | "jsx"
-            | "tsx"
-            | "sh"
-            | "bash"
-            | "zsh"
-            | "py"
-            | "rb"
-            | "pl"
-    )
+fn unquoted_token(word: &str, was_quoted: bool, quote: Option<char>) -> &str {
+    if was_quoted || quote.is_some() {
+        word
+    } else {
+        word.trim_end_matches(')')
+    }
+}
+
+fn is_launchable(cd_active: bool, current: Option<Runtime>, direct: bool, word: &str) -> bool {
+    !cd_active || current.is_some() || direct || has_script_extension(word)
 }
 
 fn is_substitution(word: &str) -> bool {

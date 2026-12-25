@@ -105,6 +105,26 @@ fn wrapped_folder_flags_link_moved_file_and_twins_link_root_file() {
     assert!(linked_paths(&cd_non_script).is_empty());
     assert!(unreadable_diagnostics(&cd_non_script).is_empty());
 
+    let cd_eslint_ext = process_deps_json("cd-eslint-ext.mts");
+    assert!(linked_paths(&cd_eslint_ext).is_empty());
+    assert!(unreadable_diagnostics(&cd_eslint_ext).is_empty());
+
+    let cd_exec_start = process_deps_json("cd-exec-start.mts");
+    assert!(linked_paths(&cd_exec_start).is_empty());
+    assert_eq!(unreadable_diagnostics(&cd_exec_start).len(), 4);
+
+    let cd_subshell = process_deps_json("cd-subshell-server.mts");
+    assert_eq!(linked_paths(&cd_subshell), vec!["server.mjs"]);
+    assert!(unreadable_diagnostics(&cd_subshell).is_empty());
+
+    let cd_after_rparen = process_deps_json("cd-after-rparen-string.mts");
+    assert!(linked_paths(&cd_after_rparen).is_empty());
+    assert_eq!(unreadable_diagnostics(&cd_after_rparen).len(), 1);
+
+    let unlisted_no_dashdash = process_deps_json("wrapped-unlisted-no-dashdash.mts");
+    assert_eq!(linked_paths(&unlisted_no_dashdash), vec!["app/server.mjs"]);
+    assert!(unreadable_diagnostics(&unlisted_no_dashdash).is_empty());
+
     let quoted_env = process_deps_json("wrapped-quoted-env-space.mts");
     assert_eq!(linked_paths(&quoted_env), vec!["app/server.mjs"]);
     assert!(unreadable_diagnostics(&quoted_env).is_empty());

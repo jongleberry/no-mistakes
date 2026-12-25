@@ -254,15 +254,17 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   drop the guess.
 - In a command string a folder ends at the first shell operator. A folder flag
   behind a wrapper (`cross-env`, `dotenv`, `env`, `npx`, `nice`, `time`,
-  `timeout`, or an unlisted `--`-delimited wrapper whose own flags do not take
-  a path-like value) or in a later command after a shell operator (when no
-  earlier command already names a path-like argument other than `cd` or
-  `pushd`) is applied to the files that follow it, and reported as
+  `timeout`, or an unlisted wrapper whose own flags do not take a path-like
+  value, with or without `--`) or in a later command after a shell operator
+  (when no earlier command already names a path-like argument other than `cd`
+  or `pushd`) is applied to the files that follow it, and reported as
   `unreadable-launch-folder` when the folder cannot be read. On a flat command
-  line (no `(`, `$(`, or backtick), `cd` and `pushd` are not followed; a later
-  command that launches a script (a known runtime, a script extension, or a
-  directly run path) is reported as `unreadable-launch-folder`, while
-  non-script arguments (`cd web && eslint .`, `cd web && rm -rf ./dist`,
+  line (no `(`, `$(`, or backtick; a lone `)` in a string does not count),
+  `cd` and `pushd` are not followed; a later command that launches a script (a
+  known runtime, a script extension, or a directly run path, including behind
+  `exec`, `nohup`, `sudo`, or `{ ...; }`) is reported as
+  `unreadable-launch-folder`, while non-script arguments (`cd web && eslint .`,
+  `cd web && eslint --ext .ts .`, `cd web && rm -rf ./dist`,
   `cd web && cat package.json`) stay silent. Command lines with `(`, `$(`, or a
   backtick do not track `cd` or `pushd`.
 - A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.

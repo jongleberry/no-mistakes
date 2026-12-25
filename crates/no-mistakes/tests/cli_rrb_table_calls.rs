@@ -100,6 +100,12 @@ fn query_reached_per_item_table_shapes_check_json_snapshot() {
     );
     let sources = [
         (
+            "src/created.mjs",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/created.mjs"
+            ),
+        ),
+        (
             "src/equals.ts",
             include_str!(
                 "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/equals.ts"

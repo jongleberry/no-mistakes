@@ -42,27 +42,8 @@ pub(super) fn members<'a>(
             }));
             Some(found)
         }
-        ValueExpression::Member(base, key) => {
-            if let Some(module) = import_value(origin, base).filter(|it| it.export.is_none()) {
-                return imported(scope, origin, &module.member(key));
-            }
-            let mut found = Vec::new();
-            let mut known = false;
-            for member in members(scope, origin, base)? {
-                if member.key == *key || member.key == ANY_KEY {
-                    known = true;
-                    found.extend(members(scope, member.origin, &member.value)?);
-                }
-            }
-            known.then_some(found)
-        }
-        ValueExpression::OpaqueMember(base) => {
-            let mut found = Vec::new();
-            for member in members(scope, origin, base)? {
-                found.extend(members(scope, member.origin, &member.value)?);
-            }
-            Some(found)
-        }
+        ValueExpression::Member(base, key) => nested(scope, origin, base, Some(key)),
+        ValueExpression::OpaqueMember(base) => nested(scope, origin, base, None),
         ValueExpression::Default(left, right)
         | ValueExpression::Either(left, right)
         | ValueExpression::Nullish(left, right)
@@ -87,6 +68,31 @@ pub(super) fn members<'a>(
         },
         _ => None,
     }
+}
+
+/// The members of `base.key`, or of every member of `base` without a key.
+fn nested<'a>(
+    scope: &TableScope<'a>,
+    origin: Origin<'a>,
+    base: &ValueExpression,
+    key: Option<&String>,
+) -> Option<Vec<Member<'a>>> {
+    let module = key.and_then(|key| {
+        let module = import_value(origin, base).filter(|module| module.export.is_none())?;
+        Some(module.member(key))
+    });
+    if let Some(import) = module {
+        return imported(scope, origin, &import);
+    }
+    let mut found = Vec::new();
+    let mut known = key.is_none();
+    for member in members(scope, origin, base)? {
+        if key.is_none_or(|key| member.key == *key || member.key == ANY_KEY) {
+            known = true;
+            found.extend(members(scope, member.origin, &member.value)?);
+        }
+    }
+    known.then_some(found)
 }
 
 /// `{ ...first, ...second }`

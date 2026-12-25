@@ -750,7 +750,8 @@ member or the table cannot be read. It is never an ordinary finding.
 - A package's own object is no table: `app[route.method](path, run)` with
   `const app = express()`, or `logger[level](text)` with `const logger = pino()`.
   This covers an `import` or a `require(..)`, and what a call or `new` of it
-  returns to a `const`, here or in another file of the repository. The call is still reported
+  returns to a `const`, here or in another file of the repository, but not a
+  `require` that `createRequire` made. The call is still reported
   when the package received a table with a function that reaches a sink,
   `wrap({ item: read })`, or when an effect selector names the package's module.
   It is also reported when code gives the object a member of its own,

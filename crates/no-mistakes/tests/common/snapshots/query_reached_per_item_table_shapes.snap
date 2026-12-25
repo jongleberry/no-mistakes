@@ -12,6 +12,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/created.mjs",
+          "import": "loaders[kind]",
+          "line": 10,
+          "message": "per-item call is unanalyzable: for-of `loaders[kind]` picks its function at run time, and one of its choices reaches `store` via read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await loaders[kind](id); // reported"
+        },
+        {
+          "file": "src/created.mjs",
+          "import": "log[kind]",
+          "line": 9,
+          "message": "per-item call is unanalyzable: for-of `log[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "log[kind](id); // reported"
+        },
+        {
           "file": "src/equals.ts",
           "import": "member[kind]",
           "line": 12,
@@ -206,15 +222,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/picked.ts",
           "import": "deep[kind].items.load",
-          "line": 32,
+          "line": 37,
           "message": "per-item call is unanalyzable: for-of `deep[kind].items.load` picks its function at run time, and one of its choices reaches `store` via load → read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "await deep[kind].items.load(id); // reported"
         },
         {
           "file": "src/picked.ts",
+          "import": "given[kind].query",
+          "line": 34,
+          "message": "per-item call is unanalyzable: for-of `given[kind].query` picks its function at run time, and one of its choices reaches `store` via query; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await given[kind].query(id); // reported"
+        },
+        {
+          "file": "src/picked.ts",
           "import": "load",
-          "line": 29,
+          "line": 31,
           "message": "per-item call is unanalyzable: for-of `load` picks its function at run time, and one of its choices reaches `store` via load → read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "await load(id); // reported"
@@ -222,7 +246,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/picked.ts",
           "import": "made[kind].load",
-          "line": 33,
+          "line": 38,
           "message": "per-item call is unanalyzable: for-of `made[kind].load` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "await made[kind].load(id); // reported"
@@ -230,7 +254,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/picked.ts",
           "import": "mixed[kind].load",
-          "line": 31,
+          "line": 36,
           "message": "per-item call is unanalyzable: for-of `mixed[kind].load` picks its function at run time, and one of its choices reaches `store` via load → read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "await mixed[kind].load(id); // reported"
@@ -238,15 +262,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/picked.ts",
           "import": "modules[kind].read",
-          "line": 30,
+          "line": 35,
           "message": "per-item call is unanalyzable: for-of `modules[kind].read` picks its function at run time, and one of its choices reaches `store` via db.read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "await modules[kind].read(id); // reported"
         },
         {
           "file": "src/picked.ts",
+          "import": "optional",
+          "line": 32,
+          "message": "per-item call is unanalyzable: for-of `optional` picks its function at run time, and one of its choices reaches `store` via load → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await optional(id); // reported"
+        },
+        {
+          "file": "src/picked.ts",
           "import": "services[kind].item",
-          "line": 34,
+          "line": 39,
           "message": "per-item call is unanalyzable: for-of `services[kind].item` picks its function at run time, and one of its choices reaches `store` via appRoutes/item → read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "await services[kind].item(id); // reported"
@@ -254,7 +286,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/picked.ts",
           "import": "store.load",
-          "line": 28,
+          "line": 30,
           "message": "per-item call is unanalyzable: for-of `store.load` picks its function at run time, and one of its choices reaches `store` via load → read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "await store.load(id); // reported"
@@ -262,7 +294,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/picked.ts",
           "import": "stores[kind].load",
-          "line": 26,
+          "line": 28,
           "message": "per-item call is unanalyzable: for-of `stores[kind].load` picks its function at run time, and one of its choices reaches `store` via load → read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "await stores[kind].load(id); // reported"
@@ -270,7 +302,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/picked.ts",
           "import": "stores[kind].load",
-          "line": 27,
+          "line": 29,
           "message": "per-item call is unanalyzable: for-of `stores[kind].load` picks its function at run time, and one of its choices reaches `store` via load → read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "await stores[kind]?.load(id); // reported"
@@ -278,10 +310,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/picked.ts",
           "import": "stores[kind].load",
-          "line": 36,
+          "line": 41,
           "message": "per-item call is unanalyzable: map callback `stores[kind].load` picks its function at run time, and one of its choices reaches `store` via load → read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return ids.map(stores[kind].load); // reported"
+        },
+        {
+          "file": "src/picked.ts",
+          "import": "stores[live ? \"user\" : \"team\"].load",
+          "line": 33,
+          "message": "per-item call is unanalyzable: for-of `stores[live ? \"user\" : \"team\"].load` picks its function at run time, and one of its choices reaches `store` via load → read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stores[live ? \"user\" : \"team\"].load(id); // reported"
         },
         {
           "file": "src/setup.ts",

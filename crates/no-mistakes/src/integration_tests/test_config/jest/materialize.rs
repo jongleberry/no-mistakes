@@ -89,10 +89,11 @@ pub(super) fn materialize_project(
         ctx.visible_files,
         &mut compiler,
     )?;
-    let unproven_include = options
-        .widen_for_plan
-        .then(|| super::test_match::widen_roots_globs(ctx.root, &effective_roots))
-        .unwrap_or_default();
+    let unproven_include = if options.widen_for_plan {
+        super::test_match::widen_roots_globs(ctx.root, &effective_roots)
+    } else {
+        Vec::new()
+    };
 
     let for_rules = written.map_or_else(|| options.clone(), |written| *written);
 

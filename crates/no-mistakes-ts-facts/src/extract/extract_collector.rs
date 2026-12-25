@@ -136,17 +136,15 @@ struct ImportCollector {
     /// The object of the member expression whose reference was recorded last.
     reference_object: Option<oxc_span::Span>,
     namespace: NamespaceState,
-    /// Depth of TypeScript module blocks (`namespace`, `declare module`,
-    /// `declare global`) the visitor is inside. Balanced around every block.
+    /// Balanced depth inside TS `namespace` / `declare module` / `declare global`.
     module_block_depth: usize,
     syntactic_caller_stack: Vec<String>,
     local_stack: Vec<FxHashSet<String>>,
     /// Stable identities parallel to `local_stack`. Scope depth alone is not
     /// an identity: sibling/nested blocks can reuse a depth while shadowing.
     lexical_scope_ids: Vec<usize>,
-    /// Lexical parent for each stable scope identity. Alias resolution needs
-    /// this rather than display scope strings: sibling functions can share a
-    /// display name while still binding different outer aliases.
+    /// Lexical parent per stable scope identity (avoids display-name collisions
+    /// when resolving outer aliases across sibling functions).
     lexical_scope_parents: FxHashMap<usize, Option<usize>>,
     next_lexical_scope_id: usize,
     type_local_stack: Vec<FxHashSet<String>>,

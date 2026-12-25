@@ -12,12 +12,14 @@ fn nested_label_controls_recurse_through_elements_and_fragments() {
 
     let (element_control, fragment_control) =
         crate::ast::with_program(&path, &source, |program, source| {
+            let values = crate::selectors::FileValues::new(&path, program);
+            let scoped_defaults = ScopedDefaults::collect(&values);
             let app = AppTextVisitor {
                 root,
                 path: &path,
                 source,
                 settings: &settings,
-                scoped_static_identifier_defaults: &[],
+                scoped_defaults: &scoped_defaults,
                 targets: Vec::new(),
                 controls_by_id: HashMap::new(),
                 pending_labels: Vec::new(),
@@ -38,13 +40,13 @@ fn nested_label_controls_recurse_through_elements_and_fragments() {
     assert!(fragment_control);
 }
 
-struct NestedLabelVisitor<'app, 'source> {
-    app: &'app AppTextVisitor<'source>,
+struct NestedLabelVisitor<'app, 'v, 's, 'a> {
+    app: &'app AppTextVisitor<'v, 's, 'a>,
     element_control: bool,
     fragment_control: bool,
 }
 
-impl<'a> Visit<'a> for NestedLabelVisitor<'_, '_> {
+impl<'a> Visit<'a> for NestedLabelVisitor<'_, '_, '_, '_> {
     fn visit_jsx_element(&mut self, element: &oxc_ast::ast::JSXElement<'a>) {
         if jsx_element_name(&element.opening_element.name) == Some("label") {
             if let Some(control) = self.app.nested_label_control(&element.children, false) {

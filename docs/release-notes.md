@@ -402,8 +402,10 @@ unused to the new line of the finding. For an entry in the config, put
 `no-mistakes-disable-next-line <rule>` above the entry, or remove the entry.
 JSON takes no comment. For `complexity`, `crap`, `markdown-reachability` and
 `markdown-structure-budget`, a `no-mistakes-disable-file` comment in the file
-that an entry names still hides its stale entry. Then run the same check with
-`--write-baseline`, review the diff and commit it.
+that an entry names still hides its stale entry. It does not hide the
+`scope.paths` finding of `crap`: correct or remove that path, or put
+`no-mistakes-disable-next-line crap` above it in the config. Then run the same
+check with `--write-baseline`, review the diff and commit it.
 
 Code that reads the JSON or N-API report must also handle these changes:
 

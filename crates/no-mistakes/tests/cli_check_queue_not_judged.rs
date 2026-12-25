@@ -253,28 +253,41 @@ fn queue_factory_body_forms_check_json_snapshot() {
     }
 }
 
-/// A factory can take one object with the name and the options. `quiet.ts` sets
-/// the option in each form, and `reported.ts` does not, or not where it can be read.
+/// `one-object`: a factory can take one object with the name and the options.
+/// `options-object`: each kind of property in the options of the body. In both,
+/// `quiet.ts` sets the option and `reported.ts` does not, or not where it can be read.
 #[test]
-fn queue_factory_one_object_check_json_snapshot() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/check/queue-factory-body-defaults/one-object");
-    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
-        "queue_factory_one_object",
-        &[("one-object", root, PathBuf::new())],
-        &[],
-        &[],
-    );
-    let report = &reports["one-object"]["report"];
-    for (key, expected) in [
-        ("queues", vec![16, 17, 18]),
-        ("advisories", vec![19, 20, 21, 22]),
+fn queue_factory_objects_check_json_snapshot() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/queue-factory-body-defaults");
+    for (name, snapshot, findings, advisories) in [
+        (
+            "one-object",
+            "queue_factory_one_object",
+            vec![16, 17, 18],
+            vec![19, 20, 21, 22],
+        ),
+        (
+            "options-object",
+            "queue_factory_options_object",
+            vec![20, 21],
+            vec![18, 19, 22],
+        ),
     ] {
-        let rows = report[key].as_array().unwrap();
-        assert!(rows.iter().all(|row| row["file"] == "reported.ts"));
-        let lines: Vec<_> = rows.iter().map(|row| row["line"].as_u64()).collect();
-        let expected: Vec<_> = expected.into_iter().map(Some).collect();
-        assert_eq!(lines, expected, "{key}: {report}");
+        let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+            snapshot,
+            &[(name, base.join(name), PathBuf::new())],
+            &[],
+            &[],
+        );
+        let report = &reports[name]["report"];
+        for (key, expected) in [("queues", findings), ("advisories", advisories)] {
+            let rows = report[key].as_array().unwrap();
+            assert!(rows.iter().all(|row| row["file"] == "reported.ts"));
+            let lines: Vec<_> = rows.iter().map(|row| row["line"].as_u64()).collect();
+            let expected: Vec<_> = expected.into_iter().map(Some).collect();
+            assert_eq!(lines, expected, "{name} {key}: {report}");
+        }
     }
 }
 

@@ -15,63 +15,74 @@ pub(super) fn inspect_options_object(
     object: &ObjectExpression<'_>,
     params: &Params,
 ) -> FactoryBodyDefaults {
-    let mut evidence: Option<JobOptionEvidence> = None;
-    let mut passthrough: Option<Passthrough> = None;
+    let mut read = OptionsObject {
+        visitor,
+        params,
+        evidence: JobOptionEvidence::default(),
+        passthrough: None,
+    };
     for property in &object.properties {
         match property {
-            ObjectPropertyKind::ObjectProperty(prop) => match property_key_name(&prop.key) {
-                Some(key) if key == "defaultJobOptions" => {
-                    let (ev, merged) = read_default_member(visitor, &prop.value, params);
-                    evidence = Some(ev);
-                    passthrough = merged;
-                }
-                Some(_) => {}
-                None => {
-                    evidence = Some(JobOptionEvidence::open());
-                    passthrough = None;
-                }
-            },
-            ObjectPropertyKind::MethodProperty(prop) => match property_key_name(&prop.key) {
-                Some(key) if key == "defaultJobOptions" => {
-                    evidence = Some(JobOptionEvidence::open());
-                    passthrough = None;
-                }
-                Some(_) => {}
-                None => {
-                    evidence = Some(JobOptionEvidence::open());
-                    passthrough = None;
-                }
-            },
+            ObjectPropertyKind::ObjectProperty(prop) => {
+                read.member(property_key_name(&prop.key).as_deref(), Some(&prop.value));
+            }
+            ObjectPropertyKind::MethodProperty(prop) => {
+                read.member(property_key_name(&prop.key).as_deref(), None);
+            }
             ObjectPropertyKind::SpreadProperty(spread) => {
-                let inner = unwrap_ts_wrappers(&spread.argument);
-                if params.is_rest(inner) {
-                    continue;
-                }
-                if let Some(found) = params.options(inner) {
-                    // Only one parameter is followed to the call.
-                    let index = found.index;
-                    if passthrough.is_some_and(|earlier| earlier.index != index) {
-                        evidence = Some(JobOptionEvidence::open());
-                        passthrough = None;
-                    } else {
-                        passthrough = Some(found);
-                    }
-                    continue;
-                }
-                if cannot_set_defaults(inner, &visitor.object_bindings) {
-                    continue;
-                }
-                let (sets, ev) = queue_defaults_with_flag(inner, &visitor.object_bindings);
-                if sets {
-                    evidence = Some(ev);
-                    passthrough = None;
-                }
+                read.spread(unwrap_ts_wrappers(&spread.argument));
             }
         }
     }
     FactoryBodyDefaults {
-        evidence: evidence.unwrap_or_default(),
-        passthrough,
+        evidence: read.evidence,
+        passthrough: read.passthrough,
+    }
+}
+
+/// The defaults after each property in source order. A later one replaces them.
+struct OptionsObject<'a, 'b> {
+    visitor: &'b QueueVisitor<'a>,
+    params: &'b Params,
+    evidence: JobOptionEvidence,
+    passthrough: Option<Passthrough>,
+}
+
+impl OptionsObject<'_, '_> {
+    /// A member without a value is a method. Without a key, it is computed.
+    fn member(&mut self, key: Option<&str>, value: Option<&Expression<'_>>) {
+        if key.is_some_and(|key| key != "defaultJobOptions") {
+            return;
+        }
+        (self.evidence, self.passthrough) = match value.filter(|_| key.is_some()) {
+            Some(value) => read_default_member(self.visitor, value, self.params),
+            None => (JobOptionEvidence::open(), None),
+        };
+    }
+
+    fn spread(&mut self, value: &Expression<'_>) {
+        let bindings = &self.visitor.object_bindings;
+        if self.params.is_rest(value) {
+            return;
+        }
+        if let Some(found) = self.params.options(value) {
+            self.spread_parameter(found);
+        } else if !cannot_set_defaults(value, bindings) {
+            let (sets, evidence) = queue_defaults_with_flag(value, bindings);
+            if sets {
+                (self.evidence, self.passthrough) = (evidence, None);
+            }
+        }
+    }
+
+    /// Only one parameter is followed to the call.
+    fn spread_parameter(&mut self, found: Passthrough) {
+        let earlier = self.passthrough.as_ref();
+        if earlier.is_some_and(|earlier| earlier.index != found.index) {
+            (self.evidence, self.passthrough) = (JobOptionEvidence::open(), None);
+        } else {
+            self.passthrough = Some(found);
+        }
     }
 }
 

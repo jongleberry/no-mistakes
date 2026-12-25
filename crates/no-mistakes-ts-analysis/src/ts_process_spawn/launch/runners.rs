@@ -6,7 +6,7 @@ use super::Element;
 
 /// The flags of one runner or wrapper that take the next word.
 /// `-w` names a workspace for npm and takes nothing for pnpm.
-fn runner_val_flags(runner: &str) -> &'static [&'static str] {
+pub(super) fn runner_val_flags(runner: &str) -> &'static [&'static str] {
     match runner {
         "npm" => &[
             "--package",
@@ -127,11 +127,16 @@ pub(super) fn after_runner(name: &str, elements: &[Element], mut index: usize) -
         let takes_value =
             runner_val_flags(name).contains(&word) || (name == "yarn" && word == "workspace");
         if takes_value {
-            index += if matches!(elements.get(index + 1), Some(Element::Operator)) {
-                1
-            } else {
-                2
+            let next = elements.get(index + 1);
+            let skip_value = match (name, word) {
+                ("nice", "-n" | "--adjustment") => is_nice_adjustment(next),
+                ("timeout", "-k" | "--kill-after") => is_timeout_duration(next),
+                ("dotenv", "-c" | "--cascade") => {
+                    matches!(next, Some(Element::Word(w)) if !w.starts_with('-'))
+                }
+                _ => !matches!(next, None | Some(Element::Operator)),
             };
+            index += if skip_value { 2 } else { 1 };
         } else if word.starts_with('-')
             || verb
             || (matches!(name, "env" | "cross-env") && word.contains('='))
@@ -141,13 +146,39 @@ pub(super) fn after_runner(name: &str, elements: &[Element], mut index: usize) -
             break;
         }
     }
-    if name == "timeout"
-        && matches!(
-            elements.get(index),
-            Some(Element::Word(_) | Element::Unknown)
-        )
-    {
+    if name == "timeout" && is_timeout_duration(elements.get(index)) {
         index += 1;
     }
     (index, folder)
+}
+
+fn is_timeout_duration(element: Option<&Element>) -> bool {
+    match element {
+        Some(Element::Unknown) => true,
+        Some(Element::Word(word)) => {
+            let bytes = word.trim_matches(['"', '\'']).as_bytes();
+            bytes
+                .first()
+                .is_some_and(|b| b.is_ascii_digit() || *b == b'$')
+                || (bytes.first() == Some(&b'.') && bytes.get(1).is_some_and(u8::is_ascii_digit))
+        }
+        _ => false,
+    }
+}
+
+fn is_nice_adjustment(element: Option<&Element>) -> bool {
+    match element {
+        Some(Element::Unknown) => true,
+        Some(Element::Word(word)) => {
+            let bytes = word.trim_matches(['"', '\'']).as_bytes();
+            bytes
+                .first()
+                .is_some_and(|b| b.is_ascii_digit() || *b == b'$')
+                || (matches!(bytes.first(), Some(b'+' | b'-'))
+                    && bytes
+                        .get(1)
+                        .is_some_and(|b| b.is_ascii_digit() || *b == b'$'))
+        }
+        _ => false,
+    }
 }

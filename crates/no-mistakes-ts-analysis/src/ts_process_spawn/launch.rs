@@ -71,12 +71,16 @@ pub(super) fn argv_launch(
         Head::Script(script) => wrapped()
             .filter(|_| !is_file(script))
             .unwrap_or_else(|| Launch::script(Some(script.to_string()))),
-        Head::Unreadable(start) if unreadable == Unreadable::KeepLink => loose_launch(
-            &elements[start..],
-            Some(Runtime::Node),
-            Folder::Same,
-            &is_file,
-        ),
+        Head::Unreadable(start) if unreadable == Unreadable::KeepLink => {
+            wrapped_launch(elements, start, unreadable, &is_file).unwrap_or_else(|| {
+                loose_launch(
+                    &elements[start..],
+                    Some(Runtime::Node),
+                    Folder::Same,
+                    &is_file,
+                )
+            })
+        }
         Head::Nothing => wrapped().unwrap_or_default(),
         Head::Unreadable(_) => Launch::default(),
     };
@@ -92,8 +96,8 @@ impl Launch {
     }
 }
 
-/// `cross-env A=1 node x.ts` and `timeout 10 node x.ts`: in a `Bun.spawn`
-/// array an unknown program in front of a known runtime runs what follows it.
+/// `c8 node x.ts` and `bundle exec ruby x.rb`: in a `Bun.spawn` array an
+/// unlisted program in front of a known runtime runs what follows it.
 fn wrapped_launch(
     elements: &[Element],
     from: usize,

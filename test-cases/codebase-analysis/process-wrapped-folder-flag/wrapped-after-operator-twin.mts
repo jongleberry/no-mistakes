@@ -1,3 +1,3 @@
 import { execSync } from "node:child_process";
 
-execSync("cd other && node server.mjs");
+execSync("echo ok && node server.mjs");

@@ -5,6 +5,7 @@ use super::super::runtime::{basename, runtime, Runtime};
 use super::flag::{is_env_file_value, is_force, Flag};
 use super::folder::{folder_flag, Folder};
 use super::head::{after_runner, is_runner, program, runner_prefix};
+use super::words::update_quote;
 use super::{Element, Launch};
 
 /// The files run by a shell command string. Any program may name the script,
@@ -38,16 +39,19 @@ pub(super) fn loose_launch(
     let mut done = Launch::default();
     let mut launch = Launch::default();
     let (mut index, mut after_flag, mut installing) = (0, false, false);
+    let (mut quote, mut saw_cd, mut command_start) = (None, false, true);
     while let Some(element) = elements.get(index) {
         index += 1;
         let word = match element {
             Element::Word(word) => word.as_str(),
             Element::Spread => continue,
             Element::Operator => {
-                done.add(std::mem::take(&mut launch).moved(&outer));
+                done.add(finish_command(launch, &outer, saw_cd));
+                launch = Launch::default();
                 let (skip, next_outer) = runner_prefix(&elements[index..], is_file);
                 index += skip;
-                (outer, after_flag, installing) = (next_outer, false, false);
+                (outer, after_flag, installing, quote, command_start) =
+                    (next_outer, false, false, None, true);
                 current = None;
                 continue;
             }
@@ -57,6 +61,12 @@ pub(super) fn loose_launch(
             }
             Element::Unknown | Element::Substitution(_) => break,
         };
+        let quoted = quote.is_some();
+        update_quote(&mut quote, word);
+        if command_start {
+            saw_cd |= word == "cd";
+            command_start = false;
+        }
         if current.is_some_and(|runtime| is_force(runtime, installing, word)) {
             continue;
         }
@@ -90,7 +100,7 @@ pub(super) fn loose_launch(
             continue;
         }
         let word_index = index - 1;
-        if current.is_none() && !after_flag {
+        if current.is_none() && !after_flag && !quoted && quote.is_none() {
             let (name, last) = program(elements, word_index, word);
             let candidate = outer.path(&launch.folder.path(word));
             if is_runner(name) && !(looks_like_file_path(word) && is_file(&candidate)) {
@@ -110,8 +120,16 @@ pub(super) fn loose_launch(
         }
         current = found.or(current);
     }
-    done.add(launch.moved(&outer));
+    done.add(finish_command(launch, &outer, saw_cd));
     done
+}
+
+/// A folder flag after `cd` cannot be resolved without following `cd`.
+fn finish_command(mut launch: Launch, outer: &Folder, saw_cd: bool) -> Launch {
+    if saw_cd && (!matches!(outer, Folder::Same) || !matches!(launch.folder, Folder::Same)) {
+        launch.folder = Folder::Unreadable;
+    }
+    launch.moved(outer)
 }
 
 /// Whether the whole word is a `$(…)` or backtick substitution.

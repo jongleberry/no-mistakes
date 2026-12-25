@@ -272,8 +272,8 @@ fn wrappers_and_later_commands_apply_folder_flags_and_report_unreadable() {
             "doppler run -- pnpm -C $DIR exec node server.mjs",
         ),
         (
-            "cd other && env -C app node server.mjs",
-            "cd other && env -C $DIR node server.mjs",
+            "echo ok && env -C app node server.mjs",
+            "echo ok && env -C $DIR node server.mjs",
         ),
         (
             "echo ok && cross-env A=1 pnpm -C app exec node server.mjs",
@@ -305,6 +305,130 @@ fn wrappers_and_later_commands_apply_folder_flags_and_report_unreadable() {
                 Some("app/server.mjs"),
                 "{readable}"
             );
+        }
+    }
+}
+
+#[test]
+fn dropped_wrapper_values_and_quoted_runners_keep_the_script() {
+    let is_file = |token: &str| {
+        matches!(
+            token,
+            "server.mjs" | "./server.mjs" | "app/server.mjs" | ".env" | "./setup.cjs"
+        )
+    };
+    for command in [
+        "timeout  node --env-file .env server.mjs",
+        "nice -n  node --env-file .env server.mjs",
+        "timeout  ./server.mjs",
+        "concurrently \"cross-env PORT=1 pnpm -C app dev\" \"node server.mjs --port 3000\"",
+        "concurrently \"cross-env PORT=1 pnpm -C app\" \"node server.mjs --port 3000\"",
+    ] {
+        let launch = shell_launch(ShellWords::of(command), &is_file);
+        let expected = if command.contains("./server.mjs") {
+            "./server.mjs"
+        } else {
+            "server.mjs"
+        };
+        assert_eq!(launch.script.as_deref(), Some(expected), "{command}");
+        assert!(launch.unreadable.is_empty(), "{command}");
+    }
+    let preload = shell_launch(
+        ShellWords::of("timeout  node --require ./setup.cjs server.mjs"),
+        &is_file,
+    );
+    assert_eq!(
+        files(&preload),
+        BTreeSet::from(["./setup.cjs", "server.mjs"])
+    );
+}
+
+#[test]
+fn computed_wrapper_value_and_dotenv_cascade_keep_script_and_folder() {
+    let is_file = |token: &str| matches!(token, "server.mjs" | "app/server.mjs" | ".env");
+    // `Bun.spawn(["cross-env", extraEnv, "pnpm", "-C", "app", "exec", "node", "server.mjs"])`
+    let elements = vec![
+        Element::Word("cross-env".to_string()),
+        Element::Unknown,
+        Element::Word("pnpm".to_string()),
+        Element::Word("-C".to_string()),
+        Element::Word("app".to_string()),
+        Element::Word("exec".to_string()),
+        Element::Word("node".to_string()),
+        Element::Word("server.mjs".to_string()),
+    ];
+    let launch = argv_launch(&elements, Unreadable::KeepLink, &is_file);
+    assert_eq!(launch.script.as_deref(), Some("app/server.mjs"));
+    assert!(launch.unreadable.is_empty());
+
+    // `dotenv -c -e .env -- node server.mjs` in both array and command-string forms.
+    let cascade = "dotenv -c -e .env -- node server.mjs";
+    let array_elements: Vec<_> = cascade
+        .split(' ')
+        .map(|w| Element::Word(w.to_string()))
+        .collect();
+    for mode in [Unreadable::Quiet, Unreadable::KeepLink] {
+        let array = argv_launch(&array_elements, mode, &is_file);
+        assert_eq!(array.script.as_deref(), Some("server.mjs"));
+    }
+    let string = shell_launch(ShellWords::of(cascade), &is_file);
+    assert_eq!(string.script.as_deref(), Some("server.mjs"));
+
+    // A folder flag after `cd` reports `unreadable-launch-folder` instead of linking the wrong folder.
+    for after_cd in [
+        "cd other && env -C app node server.mjs",
+        "cd \"$DIR\" && env -C app node server.mjs",
+        "cd other && doppler run -- pnpm -C app exec node server.mjs",
+    ] {
+        let launch = shell_launch(ShellWords::of(after_cd), &is_file);
+        assert_eq!(launch.script, None, "{after_cd}");
+        assert_eq!(launch.unreadable, ["server.mjs"], "{after_cd}");
+    }
+
+    // `spawn` / `execFile` arrays (`Unreadable::Quiet`) behind listed wrappers.
+    let quiet_is_file = |token: &str| matches!(token, "x.ts" | "./x.sh" | "server.mjs");
+    for (words, expected) in [
+        (&["cross-env", "A=1", "node", "x.ts"][..], Some("x.ts")),
+        (&["timeout", "10", "./x.sh"][..], Some("./x.sh")),
+    ] {
+        let elements: Vec<_> = words
+            .iter()
+            .map(|w| Element::Word((*w).to_string()))
+            .collect();
+        let launch = argv_launch(&elements, Unreadable::Quiet, &quiet_is_file);
+        assert_eq!(launch.script.as_deref(), expected, "{words:?}");
+    }
+    let unknown_quiet = argv_launch(
+        &[
+            Element::Word("cross-env".to_string()),
+            Element::Unknown,
+            Element::Word("node".to_string()),
+            Element::Word("x.ts".to_string()),
+        ],
+        Unreadable::Quiet,
+        &quiet_is_file,
+    );
+    assert_eq!(unknown_quiet.script, None);
+
+    // Every runner value flag at the end of a command string does not panic.
+    for runner in [
+        "npm",
+        "npx",
+        "pnpm",
+        "yarn",
+        "bunx",
+        "uv",
+        "env",
+        "cross-env",
+        "dotenv",
+        "nice",
+        "time",
+        "timeout",
+    ] {
+        for flag in super::runners::runner_val_flags(runner) {
+            let cmd = format!("{runner} {flag}");
+            let launch = shell_launch(ShellWords::of(&cmd), &is_file);
+            assert_eq!(launch.script, None, "{cmd}");
         }
     }
 }

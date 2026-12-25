@@ -90,4 +90,21 @@ fn wrapped_folder_flags_link_moved_file_and_twins_link_root_file() {
     let unlisted_unreadable = process_deps_json("wrapped-unlisted-unreadable.mts");
     assert!(linked_paths(&unlisted_unreadable).is_empty());
     assert_eq!(unreadable_diagnostics(&unlisted_unreadable).len(), 1);
+
+    let after_cd = process_deps_json("wrapped-after-cd.mts");
+    assert!(linked_paths(&after_cd).is_empty());
+    assert_eq!(unreadable_diagnostics(&after_cd).len(), 1);
+}
+
+#[test]
+fn interpolated_wrapper_values_and_quoted_runners_keep_root_script() {
+    for file in [
+        "wrapped-timeout-template.mts",
+        "wrapped-nice-template.mts",
+        "wrapped-concurrently-quoted.mts",
+    ] {
+        let deps = process_deps_json(file);
+        assert_eq!(linked_paths(&deps), vec!["server.mjs"], "{file}");
+        assert!(unreadable_diagnostics(&deps).is_empty(), "{file}");
+    }
 }

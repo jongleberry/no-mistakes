@@ -92,6 +92,7 @@ fn report_json_with_cache(
             literal_test_ids_only: false,
             literal_html_ids_only: false,
         },
+        options.app.is_some(),
         &snapshot,
     );
     let analysis = analysis?;

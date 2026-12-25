@@ -32,10 +32,21 @@ pub(super) fn kind_violation(
         AssertionKind::Equals => assertion
             .value
             .as_ref()
-            .is_some_and(|expected| expected != value)
-            .then(|| "must equal the configured value".to_string()),
+            .filter(|expected| *expected != value)
+            .map(|expected| format!("must equal {}, found {}", shown(expected), shown(value))),
         AssertionKind::EqualsFile | AssertionKind::AncestorOverrideSubset => None,
         AssertionKind::ObjectShape => object_shape_violation(value, assertion),
+    }
+}
+
+/// A value as one line of JSON. A long value keeps its start.
+fn shown(value: &Value) -> String {
+    const LIMIT: usize = 80;
+    let text =
+        serde_json::to_string(value).unwrap_or_else(|_| "a value that JSON cannot show".into());
+    match text.char_indices().nth(LIMIT) {
+        Some((end, _)) => format!("{}…", &text[..end]),
+        None => text,
     }
 }
 
@@ -105,7 +116,13 @@ fn object_shape_violation(value: &Value, assertion: &ValueAssertion) -> Option<S
     for ((label, found), expected) in values.chain(value_paths) {
         match found {
             Some(actual) if actual == expected => {}
-            Some(_) => return Some(format!("must contain `{label}` with the configured value")),
+            Some(actual) => {
+                return Some(format!(
+                    "must contain `{label}` with the value {}, found {}",
+                    shown(expected),
+                    shown(actual)
+                ))
+            }
             None => return Some(format!("must contain object key `{label}`")),
         }
     }

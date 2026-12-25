@@ -32,7 +32,9 @@ impl Evaluator<'_> {
                 };
                 let values = self.call_functions(&arguments.from(0), &fixtures);
                 if let Some(test) = test {
-                    self.run_automatic_fixtures(test);
+                    if self.ran_auto_fixtures.insert(test) {
+                        self.run_automatic_fixtures(test);
+                    }
                 }
                 values
             }
@@ -49,7 +51,13 @@ impl Evaluator<'_> {
             let Value::Object(object) = object else {
                 continue;
             };
-            for &(key, value) in self.properties(object) {
+            let crate::navigation::ir::Expr::Object(properties) =
+                self.facts(object.0).expressions[object.1 as usize]
+            else {
+                continue;
+            };
+            for i in properties.start as usize..properties.end as usize {
+                let (key, value) = self.facts(object.0).properties[i];
                 let value = (object.0, value);
                 match key {
                     Key::Named(name) => found.push((self.text_id(object.0, name), value)),

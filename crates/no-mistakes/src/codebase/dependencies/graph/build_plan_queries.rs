@@ -59,7 +59,7 @@ impl GraphBuildPlan {
             scoped_transaction_handles: self.scoped_transaction_handles,
             held_client_facts: self.held_client_facts,
             resources: self.resources,
-            module_initialization: self.barrel_reexport_selectors,
+            module_initialization: self.barrel_reexport_selectors || self.playwright_routes,
             symbols: self.symbols
                 || self.symbol_import_selectors
                 || self.barrel_reexport_selectors
@@ -78,7 +78,7 @@ impl GraphBuildPlan {
             process_spawns: self.process,
             trpc_router: self.trpc,
             trpc_calls: self.trpc,
-            playwright_navigation: self.playwright_routes,
+            playwright_navigation: false,
             ..TsFactPlan::default()
         }
     }

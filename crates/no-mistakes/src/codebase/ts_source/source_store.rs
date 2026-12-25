@@ -14,6 +14,7 @@ mod go;
 mod msbuild;
 pub(crate) use msbuild::MsbuildError;
 mod optional;
+mod playwright_navigation;
 mod ports;
 mod positional_yaml;
 mod python;
@@ -45,6 +46,7 @@ pub struct SourceStore {
         OnceLock<crate::codebase::rules::test_no_live_repository_scan::rust::RustScans>,
     rust_test_skips: OnceLock<rust_parses::TestSkipSlots>,
     msbuild: OnceLock<msbuild::Slots>,
+    playwright_navigations: OnceLock<playwright_navigation::Slots>,
     ports: OnceLock<ports::Slots>,
     go: OnceLock<go::Slots>,
     python: OnceLock<python::Slots>,
@@ -91,6 +93,7 @@ impl SourceStore {
             rust_scans: OnceLock::new(),
             rust_test_skips: OnceLock::new(),
             msbuild: OnceLock::new(),
+            playwright_navigations: OnceLock::new(),
             ports: OnceLock::new(),
             go: OnceLock::new(),
             python: OnceLock::new(),

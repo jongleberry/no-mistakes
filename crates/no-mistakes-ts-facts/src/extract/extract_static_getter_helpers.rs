@@ -3,6 +3,9 @@ fn visit_static_member_expression_with_getters(
     member: &StaticMemberExpression<'_>,
     reads_value: bool,
 ) {
+    if member.property.name.as_str() == "goto" {
+        collector.has_goto_member = true;
+    }
     collector.note_sql_fragment_member(&member.object, Some(member.property.name.as_str()));
     collector.mark_member_object_registry(&member.object);
     collector.note_selected_member(&member.object, member.property.name.as_str());

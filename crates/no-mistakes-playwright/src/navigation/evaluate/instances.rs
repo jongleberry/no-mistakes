@@ -8,6 +8,7 @@ use super::state::MISSING;
 use super::{Evaluator, File, FileId, PathBuf, Receiver, Site};
 use crate::navigation::ir::{ClassId, FileNavigation, FunctionId, VariableId};
 use no_mistakes_ts_facts::fx::{fx_map, FxHashMap};
+use std::sync::Arc;
 
 pub(super) type InstanceId = u32;
 
@@ -15,7 +16,7 @@ pub(super) type InstanceId = u32;
 /// longer told apart by the instance that creates them.
 const LIMIT: usize = 256;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Instances {
     /// The class of each instance and the `new` expression that creates it.
     /// Instances that only unknown code creates have no such expression.
@@ -24,9 +25,10 @@ pub(super) struct Instances {
     copies: FxHashMap<(FileId, InstanceId), FileId>,
 }
 
-impl<'m> File<'m> {
+impl File {
     /// A file without a path, imports or texts. Copies use those of `origin`.
-    pub(super) fn new(origin: FileId, facts: &'m FileNavigation) -> Self {
+    pub(super) fn new(origin: FileId, facts: Arc<FileNavigation>) -> Self {
+        let expressions = facts.expressions.len();
         Self {
             path: PathBuf::new(),
             facts,
@@ -34,7 +36,8 @@ impl<'m> File<'m> {
             owner: None,
             imports: fx_map(),
             texts: Vec::new(),
-            results: vec![MISSING; facts.expressions.len()],
+            results: vec![MISSING; expressions],
+            star_index: None,
         }
     }
 }
@@ -116,9 +119,10 @@ impl Evaluator<'_> {
             return *copy;
         }
         let copy = self.files.len() as FileId;
+        let facts = Arc::clone(&self.files[file as usize].facts);
         self.files.push(File {
             owner: Some(instance),
-            ..File::new(file, self.facts(file))
+            ..File::new(file, facts)
         });
         self.instances.copies.insert((file, instance), copy);
         copy
@@ -126,9 +130,15 @@ impl Evaluator<'_> {
 
     /// The file that holds a variable: the original one for the module's own.
     pub(super) fn variable_file(&self, file: FileId, variable: VariableId) -> FileId {
-        let File { origin, facts, .. } = self.files[file as usize];
-        if origin != file && facts.module_variables.binary_search(&variable).is_ok() {
-            origin
+        let entry = &self.files[file as usize];
+        if entry.origin != file
+            && entry
+                .facts
+                .module_variables
+                .binary_search(&variable)
+                .is_ok()
+        {
+            entry.origin
         } else {
             file
         }

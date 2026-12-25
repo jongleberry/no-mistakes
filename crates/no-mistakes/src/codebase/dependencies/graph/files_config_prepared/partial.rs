@@ -9,6 +9,7 @@ impl PreparedGraphConfig {
             settings: &self.playwright_settings,
             unresolved: Some(&self.unresolved_projects),
             imports: None,
+            navigation_lowering: None,
             no_page_specs: self.no_page_specs,
         }
     }

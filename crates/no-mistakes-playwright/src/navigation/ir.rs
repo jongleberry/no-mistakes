@@ -17,8 +17,8 @@ pub struct FileNavigation {
     characters: String,
     /// Where each text ends in `characters`. It starts where the last one ends.
     text_ends: Vec<u32>,
-    lists: Vec<ExprId>,
-    properties: Vec<(Key, ExprId)>,
+    pub(super) lists: Vec<ExprId>,
+    pub(super) properties: Vec<(Key, ExprId)>,
     pub(super) expressions: Vec<Expr>,
     /// How many parameters each function declares, and its rest parameter.
     pub(super) functions: Vec<(u32, Option<ExprId>)>,
@@ -55,8 +55,8 @@ impl Text {
 /// A run of entries in one of the file's shared buffers.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct List {
-    start: u32,
-    end: u32,
+    pub(super) start: u32,
+    pub(super) end: u32,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -140,6 +140,10 @@ pub(super) enum MemberKind {
 }
 
 impl FileNavigation {
+    pub fn has_goto(&self) -> bool {
+        !self.lines.is_empty()
+    }
+
     pub(super) fn text(&self, Text(id): Text) -> &str {
         let start = match id {
             0 => 0,
@@ -164,10 +168,6 @@ impl FileNavigation {
 
     pub(super) fn push_list(&mut self, items: impl IntoIterator<Item = ExprId>) -> List {
         push_all(&mut self.lists, items)
-    }
-
-    pub(super) fn properties(&self, list: List) -> &[(Key, ExprId)] {
-        &self.properties[list.start as usize..list.end as usize]
     }
 
     pub(super) fn push_properties(

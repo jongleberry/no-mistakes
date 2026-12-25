@@ -1,23 +1,26 @@
+use super::state::entry_range;
 use super::values::TestCall;
 use super::{Arguments, Cell, Evaluator, FileId, Receiver, Site, Value, Values};
-use crate::navigation::ir::{entries, Expr, ExprId, List};
+use crate::navigation::ir::{Expr, ExprId, List};
+use std::sync::Arc;
 
 impl Evaluator<'_> {
     pub(super) fn arguments(&mut self, file: FileId, arguments: List) -> Arguments {
-        let arguments = self.list(file, arguments);
-        let mut given = Vec::with_capacity(arguments.len());
+        let len = (arguments.end - arguments.start) as usize;
+        let mut given = Vec::with_capacity(len);
         let mut missing = Values::one(Value::Undefined);
-        for argument in arguments {
-            if let Expr::Spread(items) = self.expression(file, *argument) {
+        for i in arguments.start as usize..arguments.end as usize {
+            let argument = self.facts(file).lists[i];
+            if let Expr::Spread(items) = self.expression(file, argument) {
                 // Each later position can hold any of the values from here on.
                 let items = self.eval(file, items);
                 missing = missing.defined();
                 missing.insert(Value::Unknown);
                 missing.extend(&self.items(&items));
             } else if missing.contains(Value::Unknown) {
-                missing.extend(&self.eval(file, *argument));
+                missing.extend(&self.eval(file, argument));
             } else {
-                given.push(self.eval(file, *argument));
+                given.push(self.eval(file, argument));
             }
         }
         Arguments { given, missing }
@@ -32,7 +35,7 @@ impl Evaluator<'_> {
     ) -> Values {
         let (file, id) = function;
         self.reach(file, id);
-        let facts = self.facts(file);
+        let (parameters, rest) = self.facts(file).functions[id as usize];
         let this = match receiver {
             Receiver::None => None,
             Receiver::Class(class) => Some(Value::Class(class)),
@@ -45,7 +48,6 @@ impl Evaluator<'_> {
             if let Some(this) = this {
                 self.add(Cell::This((file, id)), &Values::one(this));
             }
-            let (parameters, rest) = facts.functions[id as usize];
             for index in 0..parameters {
                 let values = arguments.get(index as usize);
                 self.add(Cell::Parameter((file, id), index), &values);
@@ -56,11 +58,12 @@ impl Evaluator<'_> {
             }
         }
         let mut values = Values::default();
-        let returns = entries(&facts.returns, id);
-        if returns.len() == 0 {
+        let returns = entry_range(&self.facts(file).returns, id);
+        if returns.is_empty() {
             values.insert(Value::Undefined);
         }
-        for returned in returns {
+        for i in returns {
+            let returned = self.facts(file).returns[i].1;
             values.extend(&self.eval(file, returned));
         }
         values
@@ -69,7 +72,7 @@ impl Evaluator<'_> {
     pub(super) fn call(&mut self, site: Site, callee: ExprId, arguments: List) -> Values {
         let file = site.0;
         let callee_expression = self.expression(file, callee);
-        let url = self.list(file, arguments).first();
+        let url = self.list(file, arguments).first().copied();
         let arguments = self.arguments(file, arguments);
         if let Expr::Super(class, this) = callee_expression {
             self.call_super((file, class), (file, this), &arguments);
@@ -103,7 +106,7 @@ impl Evaluator<'_> {
             // `goto()` and `goto(undefined)` are not navigations. A URL that only
             // turns out to be `undefined` can be one that other code sets.
             let given =
-                url.is_some_and(|url| !matches!(self.expression(file, *url), Expr::Undefined));
+                url.is_some_and(|url| !matches!(self.expression(file, url), Expr::Undefined));
             self.record_navigation(site, open && given, &arguments);
         }
         if open {
@@ -116,13 +119,13 @@ impl Evaluator<'_> {
     /// values on. Any other one can call whatever it is given.
     fn call_unknown(&mut self, site: Site, callee: Expr, arguments: &Arguments) -> Values {
         let file = site.0;
-        let facts = self.facts(file);
         match callee {
-            Expr::Global(name) if matches!(facts.text(name), "require" | "import") => {
+            Expr::Global(name) if matches!(self.facts(file).text(name), "require" | "import") => {
                 return self.require(file, &arguments.get(0));
             }
             Expr::Member(object, name) => {
                 if let Expr::Global(global) = self.expression(file, object) {
+                    let facts = self.facts(file);
                     match (facts.text(global), facts.text(name)) {
                         ("Promise", "all" | "resolve") | ("Object", "freeze") => {
                             return arguments.get(0);
@@ -135,11 +138,11 @@ impl Evaluator<'_> {
                     }
                 }
                 let objects = self.eval(file, object);
-                let built_in = self.call_built_in(site, &objects, facts.text(name), arguments);
-                if let Some(values) = built_in {
+                let name = self.text_id(file, name);
+                let name_text = Arc::clone(&self.texts[name as usize]);
+                if let Some(values) = self.call_built_in(site, &objects, &name_text, arguments) {
                     return values;
                 }
-                let name = self.text_id(file, name);
                 for object in objects.iter() {
                     let object = Values::one(object);
                     // `bind`, `call` and `apply`, or a method of an unknown base class.

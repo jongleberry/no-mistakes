@@ -152,6 +152,7 @@ pub struct TsFileFacts {
     pub has_unknown_top_level_call: bool,
     pub is_pure_reexport_module: bool,
     pub(crate) inert_module_body: bool,
+    pub(crate) navigation_hints: cache_types::NavigationHints,
     pub symbols: Option<Arc<FileSymbols>>,
     pub(crate) cross_module: Option<Arc<cross_module::FileFacts>>,
     pub route_refs: Vec<RouteRef>,

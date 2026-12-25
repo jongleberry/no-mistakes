@@ -20,6 +20,8 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     let inert_module_body = plan.module_initialization
         && parse_error.is_none()
         && module_initialization::is_inert(program);
+    let has_type_only_export =
+        inert_module_body && module_initialization::has_type_only_export(program);
     let needs_semantic = semantic.is_none();
     let (record_waits, build_queue_semantic) =
         super::queue_semantic_demand(path, context, source, plan.queue_project, needs_semantic);
@@ -163,6 +165,10 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         has_unknown_top_level_call: import_facts.has_unknown_top_level_call,
         is_pure_reexport_module,
         inert_module_body,
+        navigation_hints: super::super::cache_types::NavigationHints {
+            has_type_only_export,
+            has_goto_member: import_facts.has_goto_member,
+        },
         symbols,
         cross_module,
         route_refs: domain.route_refs,

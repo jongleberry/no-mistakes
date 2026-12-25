@@ -8,11 +8,19 @@ impl Evaluator<'_> {
         if let Some(id) = self.file_ids.get(&path) {
             return *id;
         }
+        if self
+            .abort_on_specs
+            .is_some_and(|specs| specs.contains(&path))
+        {
+            self.hit_spec = true;
+            return None;
+        }
         let id = self.modules.facts(&path).map(|facts| {
             let id = self.files.len() as FileId;
+            let text_count = facts.text_count();
             self.files.push(File {
                 path: path.clone(),
-                texts: vec![MISSING; facts.text_count()],
+                texts: vec![MISSING; text_count],
                 ..File::new(id, facts)
             });
             id
@@ -23,28 +31,35 @@ impl Evaluator<'_> {
         self.file_ids.insert(path, id);
         if let Some(id) = id {
             self.reach(id, MODULE);
-            for specifier in &self.facts(id).side_effect_imports {
-                let specifier = self.text_id(id, *specifier);
+            let count = self.facts(id).side_effect_imports.len();
+            for i in 0..count {
+                let specifier = self.facts(id).side_effect_imports[i];
+                let specifier = self.text_id(id, specifier);
                 self.resolve(id, specifier);
+                if self.hit_spec {
+                    return None;
+                }
             }
         }
         id
     }
 
     fn resolve(&mut self, importer: FileId, specifier: TextId) -> Option<FileId> {
-        let name = &*self.texts[specifier as usize];
-        if matches!(name, "@playwright/test" | "playwright/test") {
+        let name = self.texts[specifier as usize].clone();
+        if matches!(&*name, "@playwright/test" | "playwright/test") {
             return Some(PLAYWRIGHT);
         }
         let importer = self.files[importer as usize].origin;
-        let file = &self.files[importer as usize];
-        if let Some(target) = file.imports.get(&specifier) {
+        if let Some(target) = self.files[importer as usize].imports.get(&specifier) {
             return *target;
         }
-        let target = self
+        let resolved = self
             .modules
-            .resolve(name, &file.path)
-            .and_then(|path| self.load(path));
+            .resolve(&name, &self.files[importer as usize].path);
+        let target = resolved.and_then(|path| self.load(path));
+        if self.hit_spec {
+            return None;
+        }
         self.files[importer as usize]
             .imports
             .insert(specifier, target);
@@ -102,9 +117,10 @@ impl Evaluator<'_> {
             });
         }
         self.memoized(Memo::Export(file, name), |evaluator| {
-            let facts = evaluator.facts(file);
             let mut values = Values::default();
-            for &(export, value) in &facts.exports {
+            let export_count = evaluator.facts(file).exports.len();
+            for i in 0..export_count {
+                let (export, value) = evaluator.facts(file).exports[i];
                 if evaluator.text_id(file, export) == name {
                     values.extend(&evaluator.eval(file, value));
                 }
@@ -113,14 +129,37 @@ impl Evaluator<'_> {
                 return values;
             }
             if let Some(exports) = evaluator.commonjs(Value::Module(file)) {
-                if evaluator.texts[name as usize] == "default" {
+                if evaluator.texts[name as usize].as_ref() == "default" {
                     return exports;
                 }
                 return evaluator.member(&exports, name);
             }
-            for specifier in &facts.star_exports {
-                let specifier = evaluator.text_id(file, *specifier);
-                values.extend(&evaluator.import(file, specifier, name));
+            let star_count = evaluator.facts(file).star_exports.len();
+            if star_count > 0 {
+                let origin = evaluator.files[file as usize].origin as usize;
+                let star_index = match &evaluator.files[origin].star_index {
+                    Some(cached) => cached.clone(),
+                    None => {
+                        let computed = evaluator.shared.and_then(|shared| {
+                            let path = &evaluator.files[origin].path;
+                            let facts = &evaluator.files[file as usize].facts;
+                            shared.star_export_index(path, facts)
+                        });
+                        evaluator.files[origin].star_index = Some(computed.clone());
+                        computed
+                    }
+                };
+                let export_name = evaluator.texts[name as usize].clone();
+                for position in 0..star_count {
+                    if let Some(index) = &star_index {
+                        if !index.should_visit(position, &export_name) {
+                            continue;
+                        }
+                    }
+                    let specifier = evaluator.facts(file).star_exports[position];
+                    let specifier = evaluator.text_id(file, specifier);
+                    values.extend(&evaluator.import(file, specifier, name));
+                }
             }
             values
         })
@@ -133,12 +172,15 @@ impl Evaluator<'_> {
         if file == PLAYWRIGHT {
             return values;
         }
-        let facts = self.facts(file);
-        for (_, value) in &facts.exports {
-            values.extend(&self.eval(file, *value));
+        let export_count = self.facts(file).exports.len();
+        for i in 0..export_count {
+            let value = self.facts(file).exports[i].1;
+            values.extend(&self.eval(file, value));
         }
-        for specifier in &facts.star_exports {
-            let specifier = self.text_id(file, *specifier);
+        let star_count = self.facts(file).star_exports.len();
+        for i in 0..star_count {
+            let specifier = self.facts(file).star_exports[i];
+            let specifier = self.text_id(file, specifier);
             if let Some(module) = self.resolve(file, specifier) {
                 let module = Values::one(Value::Module(module));
                 values.extend(&self.members_of(&module));

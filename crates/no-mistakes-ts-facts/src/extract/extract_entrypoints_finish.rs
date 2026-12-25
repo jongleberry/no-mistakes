@@ -151,5 +151,6 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         class_declaration_lines,
         namespaces,
         has_unknown_top_level_call: collector.has_unknown_top_level_call,
+        has_goto_member: collector.has_goto_member,
     }
 }

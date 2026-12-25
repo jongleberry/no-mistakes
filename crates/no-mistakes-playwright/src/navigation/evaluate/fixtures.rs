@@ -146,10 +146,10 @@ impl Evaluator<'_> {
             let Some(options) = self.fixture_options(array) else {
                 return false;
             };
-            let auto = self.intern("auto".into());
+            let auto = self.intern("auto");
             self.member(&options, auto).iter().any(|value| match value {
                 Value::Undefined | Value::Falsy => false,
-                Value::Text(text) => self.texts[text as usize] != "false",
+                Value::Text(text) => &*self.texts[text as usize] != "false",
                 _ => true,
             })
         })

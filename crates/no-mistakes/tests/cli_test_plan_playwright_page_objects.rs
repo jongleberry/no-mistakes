@@ -197,16 +197,47 @@ fn specs_and_files_read(config: &[&str]) -> (Vec<String>, Option<String>) {
 
 #[test]
 fn navigations_are_read_only_when_a_spec_can_open_a_page() {
-    // The project list comes through an import alias, so it is not known early.
+    // Only the spec and the page object it loads are lowered, not all 7 TS/JS files.
     let (specs, read) = specs_and_files_read(&[]);
     assert_eq!(specs, ["e2e/settings.spec.ts"]);
-    assert_eq!(read.as_deref(), Some("7"));
+    assert_eq!(read.as_deref(), Some("2"));
 
     for case in ["no-specs", "no-included-specs", "no-pages"] {
         let config = format!("{case}.no-mistakes.yml");
         let read = specs_and_files_read(&["--config", &config]);
         assert_eq!(read, (Vec::new(), None), "{case}");
     }
+}
+
+#[test]
+fn import_only_dependents_never_lowers_playwright_navigations() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/playwright-page-objects");
+    let output = run(&[
+        "dependents",
+        "--root",
+        root.to_str().unwrap(),
+        "--relationship",
+        "import",
+        "--verbose-timings",
+        "--format",
+        "json",
+        "app/settings/page.tsx",
+    ]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    assert!(
+        !stderr.contains("[work] playwright.navigation_files:"),
+        "{stderr}"
+    );
+    assert!(
+        !stderr.contains("[work] playwright.navigation_shared_modules:"),
+        "{stderr}"
+    );
+    assert!(
+        !stderr.contains("[work] playwright.navigation_base_hits:"),
+        "{stderr}"
+    );
 }
 
 #[test]

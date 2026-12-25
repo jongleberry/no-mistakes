@@ -33,6 +33,27 @@ pub(super) fn is_inert(program: &Program<'_>) -> bool {
     })
 }
 
+pub(super) fn has_type_only_export(program: &Program<'_>) -> bool {
+    program.body.iter().any(|statement| match statement {
+        Statement::ExportAllDeclaration(export) => export.export_kind.is_type(),
+        Statement::ExportNamedDeclaration(export) => {
+            export.export_kind.is_type()
+                || export
+                    .specifiers
+                    .iter()
+                    .any(|specifier| specifier.export_kind.is_type())
+        }
+        Statement::ExportFromDeclaration(export) => {
+            export.export_kind.is_type()
+                || export
+                    .specifiers
+                    .iter()
+                    .any(|specifier| specifier.export_kind.is_type())
+        }
+        _ => false,
+    })
+}
+
 fn inert_declaration(declaration: &Declaration<'_>) -> bool {
     match declaration {
         Declaration::FunctionDeclaration(_)

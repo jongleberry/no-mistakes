@@ -20,21 +20,26 @@ impl Evaluator<'_> {
     }
 
     fn array_item(&mut self, array: Site, name: TextId) -> Values {
-        let Expr::Array(items) = self.expression(array.0, array.1) else {
-            return self.items(&Values::one(Value::Array(array)));
+        let (items, spreads) = {
+            let facts = self.facts(array.0);
+            let Expr::Array(items) = facts.expressions[array.1 as usize] else {
+                return self.items(&Values::one(Value::Array(array)));
+            };
+            let spreads = facts
+                .list(items)
+                .iter()
+                .any(|item| matches!(facts.expressions[*item as usize], Expr::Spread(_)));
+            (items, spreads)
         };
-        let items = self.list(array.0, items);
-        let spreads = items
-            .iter()
-            .any(|item| matches!(self.expression(array.0, *item), Expr::Spread(_)));
         let index = self.texts[name as usize].parse::<usize>();
         let Some(index) = index.ok().filter(|_| !spreads) else {
             return self.items(&Values::one(Value::Array(array)));
         };
         // Items that a later write added have no known position.
         let mut values = self.cell(Cell::Items(array));
-        match items.get(index) {
-            Some(item) => values.extend(&self.eval(array.0, *item)),
+        let item = self.facts(array.0).list(items).get(index).copied();
+        match item {
+            Some(item) => values.extend(&self.eval(array.0, item)),
             None => values.insert(Value::Undefined),
         };
         values
@@ -62,14 +67,15 @@ impl Evaluator<'_> {
 
     fn items_of(&mut self, site: Site) -> Values {
         let mut values = self.cell(Cell::Items(site));
-        if let Expr::Array(items) = self.expression(site.0, site.1) {
-            for item in self.list(site.0, items) {
-                values.extend(&match self.expression(site.0, *item) {
+        if let Expr::Array(items) = self.facts(site.0).expressions[site.1 as usize] {
+            for i in items.start as usize..items.end as usize {
+                let item = self.facts(site.0).lists[i];
+                values.extend(&match self.expression(site.0, item) {
                     Expr::Spread(spread) => {
                         let spread = self.eval(site.0, spread);
                         self.items(&spread)
                     }
-                    _ => self.eval(site.0, *item),
+                    _ => self.eval(site.0, item),
                 });
             }
         }
@@ -111,7 +117,11 @@ impl Evaluator<'_> {
 
     fn object_members(&mut self, object: Site) -> Values {
         let mut values = Values::default();
-        for &(key, value) in self.properties(object) {
+        let Expr::Object(properties) = self.facts(object.0).expressions[object.1 as usize] else {
+            return values;
+        };
+        for i in properties.start as usize..properties.end as usize {
+            let (key, value) = self.facts(object.0).properties[i];
             values.extend(&match key {
                 Key::Getter(_) => self.getter(object, value),
                 Key::Spread => {

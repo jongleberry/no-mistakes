@@ -47,112 +47,46 @@ fn kind(has_content: bool) -> ContentKind {
     }
 }
 
-/// Returns `true` if `tail` (text after a `*/`) contains real content.
-/// `line_cmt` is the line-comment prefix (`"//"` or `"--"`).
-/// Handles chained `/* … */` blocks correctly.
-pub(crate) fn block_tail_has_content(mut tail: &str, line_cmt: &str) -> bool {
-    loop {
-        tail = tail.trim_start();
-        if tail.is_empty() || tail.starts_with(line_cmt) {
-            return false;
-        }
-        if tail.starts_with("/*") {
-            if let Some(end) = tail.find("*/") {
-                tail = &tail[end + 2..];
-                continue;
-            }
-            return false;
-        }
-        return true;
-    }
-}
-
-/// Returns `true` if `content` has at least one non-comment, non-whitespace line.
-/// Supports C-style (`//` / `/* */`) and SQL-style (`--` / `/* */`) via `line_cmt`.
+/// C-style (`/* */` with `//`, or SQL's `--`) comments.
 fn has_real_content_block(content: &str, line_cmt: &str) -> bool {
-    let mut in_block = false;
-    for line in content.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        if in_block {
-            if let Some(end) = trimmed.find("*/") {
-                in_block = false;
-                if block_tail_has_content(trimmed[end + 2..].trim(), line_cmt) {
-                    return true;
-                }
-            }
-            continue;
-        }
-        if trimmed.starts_with(line_cmt) {
-            continue;
-        }
-        if trimmed.starts_with("/*") {
-            if let Some(end) = trimmed.find("*/") {
-                let after = trimmed[end + 2..].trim();
-                if block_tail_has_content(after, line_cmt) {
-                    return true;
-                }
-            } else {
-                in_block = true;
-            }
-            continue;
-        }
-        return true;
-    }
-    false
-}
-
-/// Returns `true` if `tail` (text after a `-->`) contains real markdown content.
-/// Handles chained `<!-- … -->` comments correctly.
-pub(crate) fn md_tail_has_content(mut tail: &str) -> bool {
-    loop {
-        tail = tail.trim_start();
-        if tail.is_empty() {
-            return false;
-        }
-        if tail.starts_with("<!--") {
-            if let Some(end) = tail.find("-->") {
-                tail = &tail[end + 3..];
-                continue;
-            }
-            return false;
-        }
-        return true;
-    }
+    has_content_outside_comments(content, Some(line_cmt), "/*", "*/")
 }
 
 fn has_real_content_markdown(content: &str) -> bool {
-    let mut in_comment = false;
-    for line in content.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
+    has_content_outside_comments(content, None, "<!--", "-->")
+}
+
+/// Whether anything but whitespace and comments is in `rest`.
+///
+/// No parser is used: the walk only ever stands between comments, and stops at
+/// the first other character. A string opens with such a character, so a
+/// delimiter inside one is never read, and one walk serves every language here.
+/// An unclosed comment runs to the end of the file. A nested comment (Rust,
+/// SQL) ends at the first close, so the file counts as having content.
+fn has_content_outside_comments(
+    mut rest: &str,
+    line_cmt: Option<&str>,
+    open: &str,
+    close: &str,
+) -> bool {
+    loop {
+        rest = rest.trim_start();
+        if rest.is_empty() {
+            return false;
+        }
+        if line_cmt.is_some_and(|prefix| rest.starts_with(prefix)) {
+            rest = rest.split_once('\n').map_or("", |(_, next)| next);
             continue;
         }
-        if in_comment {
-            if let Some(end) = trimmed.find("-->") {
-                in_comment = false;
-                if md_tail_has_content(trimmed[end + 3..].trim()) {
-                    return true;
-                }
-            }
-            continue;
+        if !rest.starts_with(open) {
+            return true;
         }
-        if trimmed.starts_with("<!--") {
-            if let Some(end) = trimmed.find("-->") {
-                let after = trimmed[end + 3..].trim();
-                if md_tail_has_content(after) {
-                    return true;
-                }
-            } else {
-                in_comment = true;
-            }
-            continue;
+        // From the third byte: `/*/` stays open, and HTML's `<!-->` is closed.
+        match rest[2..].find(close) {
+            Some(end) => rest = &rest[2 + end + close.len()..],
+            None => return false,
         }
-        return true;
     }
-    false
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

@@ -1384,8 +1384,9 @@ findings are held back. See the
     policy when `scopedPrefixes` is the only option. Every active package under
     a prefix is then reported as missing from `permanentPackages`, with or
     without an exclusion list, not counting `workspace:`, `link:` and `file:`
-    dependencies. Listed release-age exclusions are reported as unregistered,
-    and so is an exclusion glob such as `@acme/*`.
+    dependencies, named directly or through a catalog. Listed release-age
+    exclusions are reported as unregistered, and so is an exclusion glob such
+    as `@acme/*`.
   - [`file-extension-policy`](rules/file-extension-policy.md) matches an entry
     with more than one dot, such as `.test.js`.
   - [`banned-renamed-files`](rules/banned-renamed-files.md) matches an entry with

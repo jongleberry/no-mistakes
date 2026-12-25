@@ -39,6 +39,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "﻿"
         },
         {
+          "file": "chained.html",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "<!--"
+        },
+        {
+          "file": "chained.scss",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "/*"
+        },
+        {
           "file": "only.html",
           "line": 1,
           "message": "file contains only comments — add real content or remove it",

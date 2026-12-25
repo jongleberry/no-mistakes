@@ -18,7 +18,8 @@ pub(crate) struct BannedBasename {
     pub(crate) scope: Option<String>,
     pub(crate) message: String,
     /// Match `<name>` followed by one or more extension segments (e.g.
-    /// `webpack.config.prod.js`), with the final extension still in `extensions`.
+    /// `webpack.config.prod.js`), with the final extension in `extensions`.
+    /// Without any list, any final extension matches, and so does `<name>`.
     pub(crate) match_compound_extensions: bool,
     /// Regex matched against the file basename. Authoritative when set: the
     /// `extensions` filter is not applied to entries with a `pattern`.

@@ -6,6 +6,9 @@
     "@acme/local": "file:../../packages/local",
     "@acme/mixed": "workspace:*",
     "@acme/registry": "^1.0.0",
-    "@acme/registered": "workspace:*"
+    "@acme/registered": "workspace:*",
+    "@acme/cataloged": "catalog:",
+    "@acme/named": "catalog:tools",
+    "@acme/published": "catalog:"
   }
 }

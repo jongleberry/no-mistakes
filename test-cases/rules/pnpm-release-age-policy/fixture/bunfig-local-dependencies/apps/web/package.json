@@ -1,4 +1,9 @@
 {
   "name": "@acme/web",
-  "dependencies": { "@acme/ui": "workspace:*", "@acme/registry": "^1.0.0" }
+  "dependencies": {
+    "@acme/ui": "workspace:*",
+    "@acme/registry": "^1.0.0",
+    "@acme/cataloged": "catalog:",
+    "@acme/published": "catalog:"
+  }
 }

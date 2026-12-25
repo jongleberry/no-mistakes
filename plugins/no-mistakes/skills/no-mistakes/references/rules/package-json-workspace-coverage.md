@@ -20,6 +20,8 @@ not match across `/`, so `packages/*` covers `packages/api` and leaves
 own: a pattern that matches a package directory is not "unmatched" when a
 later `!` exclusion removes that directory from the workspace. Negated
 patterns are not reported. An omitted package directory is reported on that package's own `package.json`.
+An entry that leaves the root (`../shared`) is not judged: only packages inside
+the root are listed.
 Unmatched workspace patterns, missing `packageRoots` entries, and a `packages`
 conflict are attached to `pnpm-workspace.yaml` when that file exists in the
 unfiltered file inventory, and otherwise to the root `package.json`. Workspace

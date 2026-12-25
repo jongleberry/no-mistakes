@@ -80,9 +80,10 @@ rules:
 A project `scope` such as `web` is optional. The examples below use repository
 scope so the banned basename is judged wherever it appears.
 
-By default a basename matches only `<name>.<ext>` where `<ext>` is one of
-`extensions`. The last dot is the extension boundary, so `middleware.ts` matches
-`middleware` but `middleware.config.ts` does not.
+When `extensions` is set, a basename matches by default only `<name>.<ext>`
+where `<ext>` is one of them. Without a list it matches the bare `<name>` and
+`<name>` with any single extension. The last dot is the extension boundary, so
+`middleware.ts` matches `middleware` but `middleware.config.ts` does not.
 
 ## Multi-part suffixes (`matchCompoundExtensions`)
 

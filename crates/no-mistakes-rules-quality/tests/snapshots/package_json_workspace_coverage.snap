@@ -364,6 +364,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "outside_root_with_package_roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: workspace pattern \"missing\" does not correspond to a package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:",
+          "target": "missing"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "outside_root_without_package_roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: workspace pattern \"missing\" does not correspond to a package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:",
+          "target": "missing"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "scoped_packages_only": {
     "exitCode": 0,
     "report": {

@@ -73,7 +73,14 @@ pub(super) fn scan_bunfig(
     };
 
     let mut manifest_findings = Vec::new();
-    let manifest_names = active_names(root, files, sources, &mut manifest_findings, &mut origins);
+    let manifest_names = active_names(
+        root,
+        files,
+        sources,
+        &mut manifest_findings,
+        &mut origins,
+        &super::catalogs::bun(root, sources),
+    );
     let complete_names = manifest_findings.is_empty()
         && !findings
             .iter()

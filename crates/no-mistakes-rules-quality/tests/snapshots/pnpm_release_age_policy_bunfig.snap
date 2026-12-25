@@ -112,6 +112,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "bun.lock",
           "line": 1,
+          "message": "bun.lock: \"@acme/published\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "{",
+          "target": "@acme/published"
+        },
+        {
+          "file": "bun.lock",
+          "line": 1,
           "message": "bun.lock: \"@acme/registry\" is an active first-party package missing from permanentPackages",
           "rule": "pnpm-release-age-policy",
           "sourceLine": "{",

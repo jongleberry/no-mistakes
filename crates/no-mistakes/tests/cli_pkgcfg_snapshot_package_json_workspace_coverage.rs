@@ -185,6 +185,16 @@ fn package_json_workspace_coverage_json_matches_snapshot() {
                 config("no-roots.yml"),
             ),
             (
+                "outside_root_without_package_roots",
+                root("outside-root/repo"),
+                config("no-roots.yml"),
+            ),
+            (
+                "outside_root_with_package_roots",
+                root("outside-root/repo"),
+                config("package-roots.yml"),
+            ),
+            (
                 "settings_only_workspace",
                 root("settings-only-workspace"),
                 config("no-roots.yml"),

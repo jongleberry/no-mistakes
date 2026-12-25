@@ -50,7 +50,7 @@ fn private_and_public_field_checkouts_and_queries_are_recorded() {
             .class
             .calls
             .values()
-            .filter_map(|call| call.receiver.as_deref())
+            .filter_map(|call| Some(call.receiver.as_ref()?.name.as_str()))
             .collect();
         receivers.sort_unstable();
         assert_eq!(receivers, [field, field]);
@@ -58,4 +58,41 @@ fn private_and_public_field_checkouts_and_queries_are_recorded() {
         assert_eq!(declared.name, field);
         assert_eq!(declared.type_name.as_deref(), Some("Pool"));
     }
+}
+
+/// A write counts from its own end to the end of its method, and a call of a method of
+/// the class counts as the writes that the method makes, also through another method.
+#[test]
+fn a_write_counts_from_its_end_to_the_end_of_the_method() {
+    let source = "class Repo { \
+        set(next) { this.db = next; } \
+        begin(next) { this.set(next); this.begin(next); } \
+        run(next) { this.begin(next); this.count(); } \
+        swap(next) { [this.db, this.old] = [next, this.db]; } \
+        cast(next) { (this.db as any) = next; } \
+        lazy() { this.db ??= make(); if (!this.db) this.db = make(); } \
+        count() { return this.db; } }";
+    let writes = extract_held_client(source).class.writes;
+    let found: Vec<_> = writes
+        .iter()
+        .map(|write| {
+            let (offset, until) = (write.offset as usize, write.until as usize);
+            assert!(source[..until].ends_with('}'));
+            let before = &source[..offset];
+            let start = before.rfind(['{', ';']).map_or(0, |at| at + 1);
+            (write.name.as_str(), before[start..].trim())
+        })
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("db", "this.db = next"),
+            ("db", "this.set(next)"),
+            ("db", "this.begin(next)"),
+            ("db", "this.begin(next)"),
+            ("db", "[this.db, this.old] = [next, this.db]"),
+            ("old", "[this.db, this.old] = [next, this.db]"),
+            ("db", "(this.db as any) = next"),
+        ]
+    );
 }

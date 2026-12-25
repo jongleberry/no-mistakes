@@ -2,7 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 #[path = "model_types.rs"]
 mod model_types;
-pub use model_types::{ClassField, FieldWrite, TypedParameter};
+pub use model_types::{ClassField, FieldWrite, LocalAlias, TypedParameter};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct FileId(pub u32);
@@ -30,10 +30,11 @@ pub enum ArgExpr {
     Callable(u32),
     Call(u32),
     Member(Box<ArgExpr>, String),
-    /// `this.name` or `this.#name` in an instance of the class at `class`.
+    /// `this.name` or `this.#name`, read at `at` in an instance of the class at `class`.
     Field {
         class: u32,
         name: String,
+        at: u32,
     },
     Unknown,
 }
@@ -119,13 +120,6 @@ pub struct ParamDecl {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LocalAlias {
-    pub scope: usize,
-    pub name: String,
-    pub target: ArgExpr,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CallTarget {
     RepoCallable {
         callee: CallableKey,
@@ -173,6 +167,9 @@ pub struct FileProjection {
     pub closure_guards: Vec<ClosureGuard>,
     pub parameters: Vec<ParamDecl>,
     pub local_aliases: Vec<LocalAlias>,
+    /// Aliases of a value that got a property write, as in `same.options.max = 1`. The
+    /// name keeps its pool, but its methods may be replaced.
+    pub written_aliases: Vec<LocalAlias>,
     pub typed_parameters: Vec<TypedParameter>,
     pub class_fields: Vec<ClassField>,
     pub field_writes: Vec<FieldWrite>,

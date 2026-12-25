@@ -36,10 +36,10 @@ pub(super) fn project_field_writes(flow: &ValueFlowFacts) -> Vec<FieldWrite> {
         .writes
         .iter()
         .map(|write| FieldWrite {
-            owner: write.owner,
             class: write.class,
             name: write.name.clone(),
             offset: write.offset,
+            until: write.until,
         })
         .collect()
 }
@@ -58,27 +58,28 @@ pub(super) fn apply_field_calls(flow: &ValueFlowFacts, sites: &mut [CallSite]) {
         let Some(call) = flow.held_client.class.calls.get(&(site.offset, site.end)) else {
             continue;
         };
-        let field = |name: &String| ArgExpr::Field {
+        let field = |name: &String, at: u32| ArgExpr::Field {
             class: call.class,
             name: name.clone(),
+            at,
         };
         let known = |name: &String| fields.contains(&(call.class, name.as_str()));
-        if let (Some(name), ArgExpr::Member(receiver, member)) =
+        if let (Some(read), ArgExpr::Member(receiver, member)) =
             (&call.receiver, &mut site.callee_expr)
         {
-            if known(name) {
-                **receiver = field(name);
+            if known(&read.name) {
+                **receiver = field(&read.name, read.at);
                 // The callee name has no spelling for a `#private` member.
-                if name.starts_with('#') {
-                    site.source_callee = format!("this.{name}.{member}");
+                if read.name.starts_with('#') {
+                    site.source_callee = format!("this.{}.{member}", read.name);
                 }
             }
         }
-        for (index, name) in &call.arguments {
+        for (index, read) in &call.arguments {
             let at = site.bound_count + index;
-            if known(name) && site.spread_at.is_none_or(|spread| at < spread) {
+            if known(&read.name) && site.spread_at.is_none_or(|spread| at < spread) {
                 if let Some(argument) = site.arguments.get_mut(at) {
-                    *argument = field(name);
+                    *argument = field(&read.name, read.at);
                 }
             }
         }

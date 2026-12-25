@@ -1,26 +1,32 @@
 //! Which field an expression reads, whether an assigned value reads a name of the
 //! constructor, and whether an assignment only fills a field that is still empty.
 
-use super::Members;
+use super::{HeldFieldRead, Members};
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     AssignmentExpression, AssignmentOperator, BinaryOperator, Expression, LogicalOperator,
-    UnaryOperator,
+    SimpleAssignmentTarget, UnaryOperator,
 };
 
 impl Members<'_> {
     /// The field that `expression` reads from this instance, directly or through a `const`.
-    pub(super) fn field(&self, expression: &Expression<'_>) -> Option<String> {
+    pub(super) fn field(&self, expression: &Expression<'_>) -> Option<HeldFieldRead> {
         match unwrap_ts_wrappers(expression) {
             Expression::StaticMemberExpression(member)
                 if matches!(member.object, Expression::ThisExpression(_)) =>
             {
-                Some(member.property.name.to_string())
+                Some(HeldFieldRead {
+                    name: member.property.name.to_string(),
+                    at: member.span.start,
+                })
             }
             Expression::PrivateFieldExpression(member)
                 if matches!(member.object, Expression::ThisExpression(_)) =>
             {
-                Some(format!("#{}", member.field.name))
+                Some(HeldFieldRead {
+                    name: format!("#{}", member.field.name),
+                    at: member.span.start,
+                })
             }
             Expression::Identifier(identifier) => self
                 .aliases
@@ -29,6 +35,24 @@ impl Members<'_> {
                 .find(|(name, _)| name == identifier.name.as_str())
                 .and_then(|(_, field)| field.clone()),
             _ => None,
+        }
+    }
+
+    /// The field that an assignment target writes on this instance.
+    pub(super) fn target(&self, target: &SimpleAssignmentTarget<'_>) -> Option<String> {
+        match target {
+            SimpleAssignmentTarget::StaticMemberExpression(member)
+                if matches!(member.object, Expression::ThisExpression(_)) =>
+            {
+                Some(member.property.name.to_string())
+            }
+            SimpleAssignmentTarget::PrivateFieldExpression(member)
+                if matches!(member.object, Expression::ThisExpression(_)) =>
+            {
+                Some(format!("#{}", member.field.name))
+            }
+            // `(this.pool as Pool) = next`
+            _ => self.field(target.get_expression()?).map(|read| read.name),
         }
     }
 
@@ -53,7 +77,17 @@ impl Members<'_> {
         }
     }
 
-    pub(super) fn bindings(&self, name: &str) -> usize {
+    /// The declared type of the plain constructor parameter that `value` names.
+    pub(super) fn parameter_type(&self, value: &Expression<'_>) -> Option<Option<String>> {
+        let Expression::Identifier(identifier) = value else {
+            return None;
+        };
+        let name = identifier.name.as_str();
+        let (_, type_name) = self.parameters.iter().find(|(param, _)| param == name)?;
+        (self.bindings(name) == 1).then(|| type_name.clone())
+    }
+
+    fn bindings(&self, name: &str) -> usize {
         self.aliases
             .iter()
             .filter(|(alias, _)| alias == name)
@@ -72,7 +106,7 @@ impl Members<'_> {
     pub(super) fn empty_when(&self, test: &Expression<'_>, fields: &mut Vec<String>) {
         match unwrap_ts_wrappers(test) {
             Expression::UnaryExpression(unary) if unary.operator == UnaryOperator::LogicalNot => {
-                fields.extend(self.field(&unary.argument));
+                fields.extend(self.field(&unary.argument).map(|read| read.name));
             }
             Expression::BinaryExpression(binary)
                 if matches!(
@@ -81,9 +115,9 @@ impl Members<'_> {
                 ) =>
             {
                 if nothing(&binary.right) {
-                    fields.extend(self.field(&binary.left));
+                    fields.extend(self.field(&binary.left).map(|read| read.name));
                 } else if nothing(&binary.left) {
-                    fields.extend(self.field(&binary.right));
+                    fields.extend(self.field(&binary.right).map(|read| read.name));
                 }
             }
             Expression::LogicalExpression(logical) if logical.operator == LogicalOperator::And => {

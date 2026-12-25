@@ -224,7 +224,8 @@ fn postgres_held_client_class_field_pools_json_matches_snapshot() {
     assert!(
         findings
             .iter()
-            .all(|finding| finding["file"] != "src/quiet.ts"),
+            .all(|finding| finding["file"] != "src/quiet.ts"
+                && finding["file"] != "src/replaced-quiet.ts"),
         "{reports}"
     );
 }

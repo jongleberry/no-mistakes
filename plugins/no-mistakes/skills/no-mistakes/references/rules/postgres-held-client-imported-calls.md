@@ -197,7 +197,7 @@ A configured `transactionHelpers` entry holds its callback even when the pool
 argument is not known: external calls are reported, pool queries are not. A
 parameter that the function reassigns is the same: its checkout is a hold on no
 particular pool. A write to a property, such as `db.options.max = 1`, is no
-reassignment.
+reassignment, for a parameter, for a `const` alias and for a field.
 
 A configured helper that takes its pool as a typed parameter is not reported
 where it runs its own callback, because each caller's callback is already held.
@@ -217,7 +217,11 @@ still read as passing on the `pg` one.
 A field of a class instance is a pool too: `this.pool` or `this.#pool` with a
 pool type, a constructor parameter property such as
 `constructor(private readonly pool: Pool)`, or a `new Pool()` set by its
-initializer or in the class. A field that starts as a module pool is that pool.
+initializer or in the class. A field that starts as a module pool, and that
+nothing writes later, is that pool. When something may write it, `this.db` still
+counts against a checkout from `this.db`, but no longer against one from the
+module pool. A pool that a factory creates for the constructor
+(`this.db = createPool()`) belongs to the instance.
 `const pool = this.pool` and `this.helper()`, where the helper queries the field,
 are followed. Each other pool field is its own pool, and only the instance
 reaches it: `other.pool` and `other.helper()` are another instance's. In a static
@@ -227,24 +231,31 @@ A field names one pool within a method. A write that only fills an empty field
 is ignored, because it cannot replace a held pool: `??=`, `||=`, or an assignment
 inside an `if` whose test says that the same field is empty (`!this.pool`,
 `this.pool == null`, `=== null` or `=== undefined`). Any other assignment may put
-a new pool in the field. A query on the field is then not reported when the
-method itself assigns it between the checkout and the query, or when a called
-helper itself assigns it before its own query. An assignment one call deeper, as in
-`this.reset(); await this.pool.query(sql)`, is not seen, so that query is reported.
-External calls still are. A lazy getter that returns early, as in
+something else in the field, such as the client: `this.db = client`. A query
+through the field is then reported only when the checkout came through the field
+after that same assignment. A call of a method of the class that assigns the
+field, as in `this.reset(); await this.pool.query(sql)`, counts as an assignment
+too. A query on the module pool itself, and external calls, are still reported.
+The right side runs first: `this.pool = await rebuild(this.pool)` is reported
+when `rebuild` queries its parameter. A lazy getter that returns early, as in
 `if (this.pool) return this.pool;` before the assignment, counts as such an
 assignment. So do `this.pool = this.pool ?? new Pool()` and
 `!this.pool && (this.pool = new Pool())`.
 
 In a constructor, a value that reads a local name of the constructor, or a
 property of one of its parameters, is not followed. The declared type of the
-field can still make it a pool.
+field can still make it a pool. The default of a parameter property is not
+followed either, because a caller can pass another pool:
+`constructor(private readonly db: Pool = pool)` is a pool of its own.
 
 These class cases are not followed: an inherited field, a field of a class
 expression, a field whose type is an alias or an interface, also one that extends
 `Pool`, a pool inside an object field (`this.deps.pool`), a getter that returns
-the pool, `const { pool } = this`, a call through `const self = this`, and a call
-to a `#private` method, as in `this.#count()`.
+the pool, a factory call in a field initializer without a pool type
+(`private db = createPool()`), `const { pool } = this`, a call through
+`const self = this`, a call to a `#private` method, as in `this.#count()`, and an
+arrow that a property wraps in a call, as in
+`handle = asyncHandler(async () => { ... })`.
 
 A same-file helper that releases the closed-over client on every path before
 its pool or `fetch` call is not reported. Passing the held pool into a parameter

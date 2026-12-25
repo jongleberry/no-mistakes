@@ -75,7 +75,7 @@ impl<'a> PoolResolver<'a> {
             for p in &file.parameters {
                 params.insert((file_id, p.scope, p.name.as_str()), (p.owner, p.index));
             }
-            for a in &file.local_aliases {
+            for a in file.local_aliases.iter().chain(&file.written_aliases) {
                 aliases.insert((file_id, a.scope, a.name.as_str()), &a.target);
             }
         }
@@ -144,11 +144,10 @@ impl<'a> PoolResolver<'a> {
                     .map_or(ExprResolution::Other, ExprResolution::Pool)
             }
             ArgExpr::Member(inner, prop) => self.resolve_member_expr(file_id, inner, prop),
-            ArgExpr::Field { class, name } => self
+            ArgExpr::Field { class, name, at } => self
                 .fields
-                .by_name
-                .get(&(file_id, *class, name.as_str()))
-                .map_or(ExprResolution::Other, |&pool| ExprResolution::Pool(pool)),
+                .read(file_id, *class, name, *at)
+                .map_or(ExprResolution::Other, ExprResolution::Pool),
             ArgExpr::Array | ArgExpr::Object(_) | ArgExpr::Callable(_) | ArgExpr::Unknown => {
                 ExprResolution::Other
             }

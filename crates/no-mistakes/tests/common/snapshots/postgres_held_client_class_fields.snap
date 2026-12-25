@@ -165,6 +165,123 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "held-pool-query"
         },
         {
+          "file": "src/replaced-reported.ts",
+          "import": "Promise.all",
+          "line": 62,
+          "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(ids.map(() => this.db.query(\"SELECT 1\")));",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced-reported.ts",
+          "import": "pool.query",
+          "line": 14,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"SELECT 1\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced-reported.ts",
+          "import": "replacement",
+          "line": 123,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "this.db = await replacement(this.db);",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced-reported.ts",
+          "import": "same.query",
+          "line": 131,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await same.query(\"SELECT 1\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced-reported.ts",
+          "import": "this.count",
+          "line": 101,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.count();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced-reported.ts",
+          "import": "this.count",
+          "line": 42,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.count();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced-reported.ts",
+          "import": "this.db.query",
+          "line": 20,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced-reported.ts",
+          "import": "this.db.query",
+          "line": 28,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced-reported.ts",
+          "import": "this.db.query",
+          "line": 35,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced-reported.ts",
+          "import": "this.db.query",
+          "line": 56,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced-reported.ts",
+          "import": "this.db.query",
+          "line": 77,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced-reported.ts",
+          "import": "this.db.query",
+          "line": 95,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced-reported.ts",
+          "import": "this.rows",
+          "line": 116,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.rows();",
+          "target": "held-pool-query"
+        },
+        {
           "file": "src/replaced.ts",
           "import": "this.db.query",
           "line": 114,

@@ -15,6 +15,10 @@ use oxc_ast_visit::Visit;
 mod extract_held_client_field_walk;
 use extract_held_client_field_walk::Members;
 
+#[path = "extract_held_client_field_writes.rs"]
+mod extract_held_client_field_writes;
+use extract_held_client_field_writes::field_writes;
+
 #[cfg(test)]
 #[path = "extract_held_client_fields_tests.rs"]
 mod tests;
@@ -41,21 +45,31 @@ pub struct HeldClassField {
     pub value: Option<ValueExpression>,
 }
 
+/// A read of a field, such as `this.pool`, at its position. A `const` that copies the
+/// field keeps the position of the copy.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeldFieldRead {
+    pub name: String,
+    pub at: u32,
+}
+
 /// The parts of one call that are fields of the current instance.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HeldFieldCall {
     pub class: u32,
-    pub receiver: Option<String>,
-    pub arguments: Vec<(usize, String)>,
+    pub receiver: Option<HeldFieldRead>,
+    pub arguments: Vec<(usize, HeldFieldRead)>,
 }
 
-/// A method or arrow that assigns a field outside the constructor.
+/// A place that may put another value in a field: an assignment, or a call of a method
+/// that assigns it. It counts from `offset`, its end, to `until`, the end of the method.
+/// In a constructor, only a `new X()` or a value that a caller chooses is such a place.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeldFieldWrite {
-    pub owner: u32,
     pub class: u32,
     pub name: String,
     pub offset: u32,
+    pub until: u32,
 }
 
 impl ImportCollector {
@@ -64,6 +78,7 @@ impl ImportCollector {
             return;
         }
         let id = class.span.start;
+        let mut methods = Vec::new();
         for element in &class.body.body {
             match element {
                 ClassElement::PropertyDefinition(property) if !property.r#static => {
@@ -71,9 +86,11 @@ impl ImportCollector {
                         continue;
                     };
                     let type_name = self.field_type(property.type_annotation.as_deref());
-                    self.note_field(id, name, type_name, property.value.as_ref());
+                    self.note_field(id, name.clone(), type_name, property.value.as_ref());
                     if let Some(Expression::ArrowFunctionExpression(arrow)) = &property.value {
-                        Members::new(self, id, false).visit_arrow_function_expression(arrow);
+                        let mut members = Members::new(self, id, false);
+                        members.visit_arrow_function_expression(arrow);
+                        methods.push(members.finish(name, arrow.span.end));
                     }
                 }
                 ClassElement::MethodDefinition(method) if !method.r#static => {
@@ -88,10 +105,14 @@ impl ImportCollector {
                         members.parameters(&method.value.params.items);
                     }
                     members.method(&method.value);
+                    let name = field_name(&method.key).unwrap_or_default();
+                    methods.push(members.finish(name, method.value.span.end));
                 }
                 _ => {}
             }
         }
+        let writes = field_writes(id, &methods);
+        self.value_flow.held_client.class.writes.extend(writes);
     }
 
     pub(super) fn field_type(&self, annotation: Option<&TSTypeAnnotation<'_>>) -> Option<String> {

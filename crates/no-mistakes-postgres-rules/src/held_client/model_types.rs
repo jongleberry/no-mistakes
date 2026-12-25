@@ -1,6 +1,13 @@
-//! What a type annotation or a class tells about a value.
+//! What an alias, a type annotation or a class tells about a value.
 
 use super::{ArgExpr, ConstructSite};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LocalAlias {
+    pub scope: usize,
+    pub name: String,
+    pub target: ArgExpr,
+}
 
 /// A parameter annotated with a type name, such as `db: Pool` or `db: pg.Pool`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,11 +29,12 @@ pub struct ClassField {
     pub value: Option<ArgExpr>,
 }
 
-/// A method that assigns a field outside the constructor.
+/// A place that may put another value in a field. It counts from `offset` to `until`,
+/// the end of the method.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FieldWrite {
-    pub owner: u32,
     pub class: u32,
     pub name: String,
     pub offset: u32,
+    pub until: u32,
 }

@@ -29,7 +29,7 @@ pub(super) fn discover_plan_scope_files(
         no_mistakes::codebase::ts_source::filter_paths_by_configured_skip_directories(
             root,
             &config.filesystem.skip_directories,
-            visible_paths.tracked_paths_for(root).as_ref(),
+            visible_paths.paths_for(root).as_ref(),
         );
     // Include non-skipped deleted resources so reverse impact can follow their phantom nodes.
     resource_candidates.extend(

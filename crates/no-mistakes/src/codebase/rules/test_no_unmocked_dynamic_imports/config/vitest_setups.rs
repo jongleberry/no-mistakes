@@ -45,41 +45,56 @@ pub(super) fn from_facts(
                 .is_some_and(|name| selected.contains(name))
                 || (project.policy_name.is_none() && !selected.is_empty())
         })
-        .map(|project| {
+        .flat_map(|project| {
             // Match test discovery: an explicit named policy owns its universe,
             // while the recovered runner still supplies that project's setups.
-            let (include, exclude) = project
+            let (include, unproven, exclude) = project
                 .policy_name
                 .as_ref()
                 .and_then(|name| config.tests.vitest.projects.get(name))
                 .filter(|policy| !policy.include.is_empty())
-                .map(|policy| (&policy.include, &policy.exclude))
-                .unwrap_or((&project.include, &project.exclude));
-            Ok(ConfigSetupData {
-                workspace: project.workspace,
-                filter: TestFilter {
-                    alternatives: Vec::new(),
-                    include: build_globset(include)?,
-                    include_regex: Vec::new(),
-                    exclude: build_globset(exclude)?,
-                    required: None,
-                },
-                // The runner parser has already applied extends, independent config
-                // files, explicit empty overrides, and project-relative resolution.
-                setup_files: project
-                    .vitest_setup
-                    .into_iter()
-                    .filter(|setup| {
-                        setup.field == VitestSetupField::SetupFiles
-                            && !setup.config_extends_provenance
-                    })
-                    .filter_map(|setup| setup.resolved_path)
-                    .filter(|path| visible.contains(path))
-                    .collect(),
-                explicit_project: false,
-                runner: super::discovery::Runner::Vitest,
-                project_name: project.policy_name,
-            })
+                .map(|policy| (policy.include.clone(), Vec::new(), policy.exclude.clone()))
+                .unwrap_or_else(|| {
+                    (
+                        // Holds only what rules judge, as for the other rules.
+                        project.include.clone(),
+                        project.unproven_include.clone(),
+                        project.exclude.clone(),
+                    )
+                });
+            let name = project.policy_name.clone();
+            // The runner parser has already applied extends, independent config
+            // files, explicit empty overrides, and project-relative resolution.
+            let setup_files = project
+                .vitest_setup
+                .into_iter()
+                .filter(|setup| {
+                    setup.field == VitestSetupField::SetupFiles && !setup.config_extends_provenance
+                })
+                .filter_map(|setup| setup.resolved_path)
+                .filter(|path| visible.contains(path))
+                .collect::<Vec<_>>();
+            let data = move |include: &[String], unproven| {
+                Ok(ConfigSetupData {
+                    workspace: project.workspace,
+                    filter: TestFilter {
+                        alternatives: Vec::new(),
+                        include: build_globset(include)?,
+                        include_regex: Vec::new(),
+                        exclude: build_globset(&exclude)?,
+                        required: None,
+                    },
+                    setup_files: setup_files.clone(),
+                    explicit_project: false,
+                    runner: super::discovery::Runner::Vitest,
+                    project_name: name.clone(),
+                    unproven,
+                })
+            };
+            // A test that only these patterns match is not judged. Next to a declared
+            // project, an import that these setups mock is no finding.
+            let possible = (!unproven.is_empty()).then(|| data(&unproven, true));
+            std::iter::once(data(&include, false)).chain(possible)
         })
         .collect::<Result<Vec<_>>>()
 }

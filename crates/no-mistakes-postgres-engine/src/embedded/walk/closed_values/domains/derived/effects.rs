@@ -1,6 +1,7 @@
 //! Whether a chain's callbacks can write: an assignment, an update, a call or
 //! `new`, `delete`, `throw`, `await` or `yield`, or a callback that is not an arrow.
 //! A rejected chain with none of these only reads, so its root stays closed.
+use no_mistakes_ts_facts::derived_arrays::object_read;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     AssignmentExpression, AwaitExpression, CallExpression, Expression, NewExpression,
@@ -19,8 +20,20 @@ pub(super) const IN_PLACE: [&str; 2] = ["sort", "reverse"];
 const NO_CALLBACK: [&str; 4] = ["slice", "concat", "sort", "reverse"];
 
 pub(in super::super) fn chain_has_effects(spread: &Expression<'_>) -> bool {
+    chain_has_other_effects(spread, &|_| false)
+}
+
+/// Whether the callbacks do more than call functions `known` to have no effects.
+pub(in super::super) fn chain_has_other_effects(
+    spread: &Expression<'_>,
+    known: &dyn Fn(&CallExpression<'_>) -> bool,
+) -> bool {
     let mut current = unwrap_ts_wrappers(spread);
     while let Expression::CallExpression(call) = current {
+        // `Object.keys(o)` and `Object.values(o)` run no callback.
+        if object_read(call).is_some() {
+            return false;
+        }
         if let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) {
             if NO_CALLBACK.contains(&member.property.name.as_str()) {
                 current = unwrap_ts_wrappers(&member.object);
@@ -35,7 +48,7 @@ pub(in super::super) fn chain_has_effects(spread: &Expression<'_>) -> bool {
         else {
             return true;
         };
-        let mut found = Found(arrow.r#async || call.arguments.len() != 1);
+        let mut found = Found(arrow.r#async || call.arguments.len() != 1, known);
         found.visit_arrow_function_expression(arrow);
         if found.0 {
             return true;
@@ -75,8 +88,8 @@ pub(in super::super) fn chain_reaches_receiver(spread: &Expression<'_>) -> bool 
     false
 }
 
-struct Found(bool);
-impl<'a> Visit<'a> for Found {
+struct Found<'k>(bool, &'k dyn Fn(&CallExpression<'_>) -> bool);
+impl<'a> Visit<'a> for Found<'_> {
     fn visit_assignment_expression(&mut self, _: &AssignmentExpression<'a>) {
         self.0 = true;
     }
@@ -87,8 +100,12 @@ impl<'a> Visit<'a> for Found {
     fn visit_throw_statement(&mut self, _: &ThrowStatement<'a>) {
         self.0 = true;
     }
-    fn visit_call_expression(&mut self, _: &CallExpression<'a>) {
-        self.0 = true;
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if (self.1)(call) {
+            walk::walk_call_expression(self, call);
+        } else {
+            self.0 = true;
+        }
     }
     fn visit_new_expression(&mut self, _: &NewExpression<'a>) {
         self.0 = true;

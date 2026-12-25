@@ -249,7 +249,9 @@ project input to the files CI really runs.
 
 Unreadable or malformed workflow YAML, unreadable or malformed external
 filter YAML, and invalid filter globs produce ordinary findings. Filter
-values outside the recognized forms are skipped. The rule does not use
+values outside the recognized forms are skipped. A Vitest config whose projects
+are not all read makes the check `incomplete`
+([Vitest config forms](../tests.md#vitest-config-forms)). The rule does not use
 `options.unanalyzable`.
 
 ## Suppression

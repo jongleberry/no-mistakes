@@ -26,8 +26,9 @@ pub(super) fn merge_property(
     match name.as_deref() {
         Some("name") => options.name = static_project_name(resolved, ctx.source),
         Some("root") => {
-            options.root =
-                shared::optional_string(resolved, ctx.source).map(std::path::PathBuf::from);
+            let root = super::config_root::config_root(value, ctx);
+            options.unread_root = root.is_err();
+            options.root = root.unwrap_or_default();
         }
         Some("extends") => {
             options.extends = match crate::codebase::ts_source::unwrap_ts_wrappers(resolved) {
@@ -51,15 +52,15 @@ pub(super) fn merge_property(
         }
         Some("include") => {
             let include = super::pattern_arrays::resolve_pattern_array(value, ctx, "include")?;
-            if include.is_empty() {
+            if include.values.is_empty() && !include.unread_spread {
                 anyhow::bail!("expected string literal or string array for include");
             }
-            options.include = Some(include);
+            options.unread_include = include.unread_spread;
+            options.include = Some(include.values);
         }
         Some("exclude") => {
-            options.exclude = Some(super::pattern_arrays::resolve_pattern_array(
-                value, ctx, "exclude",
-            )?);
+            let exclude = super::pattern_arrays::resolve_pattern_array(value, ctx, "exclude")?;
+            options.exclude = Some(exclude.values);
         }
         Some("setupFiles") if !nested_test => {
             let setups = setup_dependencies(value, VitestSetupField::SetupFiles, ctx);

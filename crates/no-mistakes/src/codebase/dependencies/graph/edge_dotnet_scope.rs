@@ -46,6 +46,10 @@ fn scoped_dotnet_target_files(
                     project_facts.uncertain_removed_files.contains(*target)
                         || (project_facts.compile_files.contains(*target)
                             && (!project_facts.speculative_files.contains(*target)
+                                // MSBuild evaluated this project but no one
+                                // framework of it, so a doubt about a file must
+                                // not cut its own link to it.
+                                || project_facts.without_framework
                                 || facts
                                     .files
                                     .get(*target)

@@ -78,6 +78,13 @@ fn extract_queue_facts<'a>(
 ) -> QueueVisitor<'a> {
     let scoped_scheduler = scoping.is_some() && needs_scheduler_scoping(source, roles);
     let index = super::extract_factory::queue_index(program, roles);
+    let fields = super::class_fields::FieldQueues::plan(
+        index.class_fields,
+        program,
+        roles,
+        factory_names,
+        &index.object_bindings,
+    );
     let scheduler_factories = if scoped_scheduler {
         super::extract_factory::scheduler_factories(program, roles)
     } else {
@@ -101,7 +108,7 @@ fn extract_queue_facts<'a>(
         queue_classes: HashSet::new(),
         worker_classes: HashSet::new(),
         flow_classes: HashSet::new(),
-        flow_bindings: HashSet::new(),
+        flow_bindings: fields.flows.iter().copied().collect(),
         non_queue_declarations: HashSet::new(),
         configured_factory_names: factory_names,
         roles,
@@ -112,6 +119,7 @@ fn extract_queue_facts<'a>(
         worker_factories: HashMap::new(),
         scheduler_factories,
         object_bindings: index.object_bindings,
+        fields,
         job_frames: Vec::new(),
         record_waits,
         scoping,
@@ -136,6 +144,7 @@ fn extract_queue_facts<'a>(
     };
     super::number_scope::seed_program(&mut visitor, program);
     visitor.visit_program(program);
+    visitor.bind_class_fields();
     super::single_flight::finish(&mut visitor);
     if !visitor.non_queue_declarations.is_empty() {
         // Job options and producer edges must agree on proven non-queue receivers.

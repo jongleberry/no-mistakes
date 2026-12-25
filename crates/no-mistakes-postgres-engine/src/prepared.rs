@@ -46,7 +46,7 @@ pub(crate) fn parse_embedded(
     let tree = parser
         .parse(source, None)
         .ok_or_else(|| format!("failed to parse {label} source"))?;
-    if tree.root_node().has_error() {
+    if no_mistakes_rule_kernel::syntax::has_syntax_error(tree.root_node()) {
         return Err(format!("incomplete or invalid {label} syntax tree"));
     }
     let (calls, syntax_names) = collect(tree.root_node(), source);

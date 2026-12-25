@@ -89,6 +89,14 @@ fn build_globset_rejects_invalid_patterns() {
 }
 
 #[test]
+fn build_config_globset_ignores_a_leading_dot_slash() {
+    let patterns = ["./tests/**/*.spec.ts".to_string()];
+    let globs = crate::playwright::fsutil::build_config_globset(&patterns).unwrap();
+    assert!(globs.is_match("tests/checkout.spec.ts"));
+    assert!(!globs.is_match("src/checkout.spec.ts"));
+}
+
+#[test]
 fn walk_files_returns_files_and_skips_configured_directories() {
     let root = fixture_path(&["ast-snippets", "main", "walk-files"]);
     let files: Vec<String> = walk_files(&root)

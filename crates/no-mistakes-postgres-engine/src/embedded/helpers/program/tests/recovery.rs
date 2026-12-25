@@ -139,8 +139,10 @@ fn nullish_on_a_bound_scalar_stays_a_bind() {
         one(&p, "nullishLocal", &[lit("9")]),
         "sql:SELECT id FROM orders WHERE id > $1"
     );
-    // Known nullish with an unbound fallback cannot invent the constant's text.
-    fails(&p, "nullishOuter", &[SiteArg::Null]);
+    // The constant is a value, so it is bound and its text is not published.
+    assert_eq!(one(&p, "nullishOuter", &[SiteArg::Null]), bound);
+    // Known nullish with an unbound fallback cannot tell what is written.
+    fails(&p, "nullishUnknownName", &[SiteArg::Null]);
     // Free name: Void is not a judged SQL result. The extractor rejects it.
     assert_eq!(exec(&p, "nullishFragment", &[]).unwrap(), ["void"]);
     assert_eq!(

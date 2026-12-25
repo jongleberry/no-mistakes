@@ -71,6 +71,12 @@ impl ResourceCall {
         let directory = importer.parent().filter(|_| is_url)?;
         Some(normalize_path(&directory.join(&self.path.value)))
     }
+
+    /// Whether the path says that it is relative. A bundler may resolve any other
+    /// path, such as `@/worker.ts` or `package/worker.js`, as a module.
+    pub fn names_relative_path(&self) -> bool {
+        self.path.value.starts_with("./") || self.path.value.starts_with("../")
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]

@@ -1,5 +1,6 @@
 //! Lowers a top-level helper's AST to a [`Program`].
 
+mod columns;
 mod compound;
 mod expr;
 mod params;
@@ -48,8 +49,12 @@ pub(super) struct Scope<'c, 'a> {
 }
 
 impl Scope<'_, '_> {
+    pub(super) fn is_declared(&self, name: &str) -> bool {
+        self.declared.iter().any(|declared| declared == name)
+    }
+
     pub(super) fn is_rebound(&self, name: &str) -> bool {
-        self.declared.iter().any(|declared| declared == name) || (self.ctx.rebound)(name)
+        self.is_declared(name) || (self.ctx.rebound)(name)
     }
 
     pub(super) fn mark(&self, span: oxc_span::Span) -> Mark {
@@ -96,5 +101,10 @@ impl Program {
     /// Whether any reachable-looking node can contribute SQL text.
     pub(crate) fn contributes_sql(&self) -> bool {
         self.body.iter().any(stmt::contributes_sql)
+    }
+
+    /// Whether the helper returns a list joined into text.
+    pub(crate) fn returns_join(&self) -> bool {
+        !self.params.iter().any(|param| param.builder) && columns::returned(&self.body)
     }
 }

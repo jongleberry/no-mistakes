@@ -1,0 +1,8 @@
+version: 2
+reportUnusedDisableDirectives: report
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["Sources/**/*.swift"]
+    options:
+      max: 1

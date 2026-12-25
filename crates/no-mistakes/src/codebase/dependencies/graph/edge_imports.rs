@@ -19,8 +19,6 @@ fn collect_import_edges(
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
     interner: &PathInterner,
-    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
-    sources: Option<&SourceStore>,
 ) -> ImportPass {
     let grouped = parsed_imports
         .par_iter()
@@ -57,14 +55,6 @@ fn collect_import_edges(
         workspace,
         graph_files,
         interner,
-        |path| match (session, sources) {
-            (Some(session), Some(sources)) => {
-                crate::codebase::ts_source::facts::extract_function_calls_for_injected(
-                    session, sources, path,
-                )
-            }
-            _ => Vec::new(),
-        },
     );
     pass
 }
@@ -76,7 +66,6 @@ fn project_injected_paths(
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     files: &GraphFiles,
     interner: &PathInterner,
-    load_calls: impl Fn(&Path) -> Vec<FunctionCall>,
 ) {
     let edges = injected_dependencies(
         parsed
@@ -95,7 +84,6 @@ fn project_injected_paths(
                 .and_then(|target| files.visible_path(target))
                 .map(Path::to_owned)
         },
-        load_calls,
     );
     for (path, target) in edges {
         pass.edges.push((

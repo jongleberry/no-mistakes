@@ -103,7 +103,10 @@ pub(crate) fn ts_facts(
         symbol_references: import_facts.symbol_references.into(),
         ..TsFileFacts::default()
     };
-    facts.apply_call_demand(plan.collected_ts_plan());
+    facts.apply_call_demand(
+        plan.collected_ts_plan(),
+        plan.graph_context.injected_require,
+    );
     facts
 }
 

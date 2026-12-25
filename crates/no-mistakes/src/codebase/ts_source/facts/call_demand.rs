@@ -40,6 +40,8 @@ pub(crate) struct ImportReachability {
 pub(crate) struct CallDemandState {
     pub(crate) vitest_import_calls: Vec<VitestImportCallFact>,
     pub(crate) vitest_import_calls_collected: bool,
+    pub(crate) injected_calls: Vec<super::call_demand_injected::InjectedCallFact>,
+    pub(crate) injected_calls_collected: bool,
     pub(crate) import_reachability: Option<Box<ImportReachability>>,
 }
 
@@ -60,12 +62,17 @@ impl TsFileFacts {
         self.function_calls.raw_slice()
     }
 
-    pub(crate) fn apply_call_demand(&mut self, plan: TsFactPlan) {
+    pub(crate) fn apply_call_demand(&mut self, plan: TsFactPlan, injected_require: bool) {
         if plan.imports || plan.function_calls {
             self.call_demand.vitest_import_calls = collect_vitest_import_calls(self);
             self.call_demand.vitest_import_calls_collected = true;
         }
         if !plan.function_calls {
+            if injected_require {
+                self.call_demand.injected_calls =
+                    super::call_demand_injected::collect_injected_calls(self);
+                self.call_demand.injected_calls_collected = true;
+            }
             let reachability = precompute_import_reachability(self, plan);
             self.call_demand.import_reachability = reachability;
             self.function_calls = DemandVec::omitted();

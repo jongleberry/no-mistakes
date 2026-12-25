@@ -189,3 +189,33 @@ fn playwright_plan_parses_each_page_object_once() {
     assert_eq!(counts[&root.join("e2e/settings-page.ts")], 1);
     assert!(counts.values().all(|count| *count == 1), "{counts:#?}");
 }
+
+/// Following injected `require` calls reads the compact record kept on the first parse.
+#[test]
+fn vitest_plan_parses_injected_require_files_once() {
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/json-asset-bindings/injected-origin"),
+    );
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = framework_args(&root, TestFramework::Vitest);
+    args.changed_file = vec![root.join("reader/captions.ts")];
+
+    crate::ast::begin_parse_count(&root);
+    let plan = crate::tests::plan::generate_plan(&args).unwrap();
+    let counts = crate::ast::finish_parse_count(&root);
+
+    let selected: Vec<_> = plan
+        .selected_tests
+        .iter()
+        .map(|test| test.test_file.as_str())
+        .collect();
+    assert_eq!(
+        selected,
+        ["forwarded.test.ts", "imported.test.ts", "star.test.ts"]
+    );
+    assert_eq!(counts[&root.join("shared/load.ts")], 1);
+    assert_eq!(counts[&root.join("imported.test.ts")], 1);
+    assert!(counts.values().all(|count| *count == 1), "{counts:#?}");
+}

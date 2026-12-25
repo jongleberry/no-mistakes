@@ -34,8 +34,6 @@ pub(super) struct ClosureScope<'a> {
     pub(super) lookup: &'a GraphFiles,
     pub(super) explicit_set: &'a PathSet,
     pub(super) excluded_configs: &'a HashSet<PathBuf>,
-    pub(super) session: Option<&'a crate::codebase::analysis_session::AnalysisSession>,
-    pub(super) sources: Option<&'a crate::codebase::ts_source::SourceStore>,
 }
 
 #[derive(Default)]

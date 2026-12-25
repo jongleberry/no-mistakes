@@ -17,7 +17,6 @@ fn collect_independent_core_edges(
     facts: Option<&dyn TsFactLookup>,
     resolver: &dyn ImportResolution,
     session: &crate::codebase::analysis_session::AnalysisSession,
-    sources: &SourceStore,
     parsed_imports: &ParsedImports<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 ) -> CoreIndependentEdges {
@@ -34,8 +33,6 @@ fn collect_independent_core_edges(
                                     parsed_imports,
                                     resolver,
                                     workspace,
-                                    session,
-                                    sources,
                                 )
                             })
                         },

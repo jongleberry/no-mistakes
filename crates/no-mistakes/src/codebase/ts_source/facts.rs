@@ -17,7 +17,6 @@ mod demand_vec;
 pub(crate) use call_demand::{
     classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver, VitestReceiverRef,
 };
-pub(crate) use call_demand_injected::extract_function_calls_for_injected;
 pub use demand_vec::DemandVec;
 pub(crate) mod literal_sets;
 pub(crate) mod sql_relations;

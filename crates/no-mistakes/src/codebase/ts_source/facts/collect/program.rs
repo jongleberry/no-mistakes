@@ -186,6 +186,6 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         playwright_navigation: domain::collect_playwright_navigation(plan, program, source),
         call_demand: Default::default(),
     };
-    facts.apply_call_demand(plan);
+    facts.apply_call_demand(plan, context.injected_require);
     facts
 }

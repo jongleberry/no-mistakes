@@ -42,10 +42,6 @@ impl<T> DemandVec<T> {
         self.0.as_deref().unwrap_or(&[])
     }
 
-    pub(crate) fn into_vec(self) -> Vec<T> {
-        self.0.unwrap_or_default()
-    }
-
     #[cfg(any(test, feature = "test-instrumentation"))]
     pub(crate) fn as_mut_vec(&mut self) -> &mut Vec<T> {
         self.0.get_or_insert_with(Vec::new)

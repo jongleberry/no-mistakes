@@ -50,7 +50,7 @@ fn collect_and_merge_all_edges(
     require_core_edge_facts(edge_inputs.plan, facts)?;
     crate::invocation::check_timeout()?;
     let mut core = collect_independent_core_edges(
-        edge_inputs, facts, resolution.resolver, resolution.session, resolution.sources, parsed_imports, workspace,
+        edge_inputs, facts, resolution.resolver, resolution.session, parsed_imports, workspace,
     );
     selector_import_sites.extend(std::mem::take(&mut core.symbols.1));
     let import_targets = std::mem::take(&mut core.import_targets);
@@ -123,8 +123,6 @@ fn collect_import_edges_for_core(
     parsed_imports: &ParsedImports<'_>,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    session: &crate::codebase::analysis_session::AnalysisSession,
-    sources: &SourceStore,
 ) -> ImportPass {
     if !edge_inputs.plan.imports {
         return ImportPass::default();
@@ -135,8 +133,6 @@ fn collect_import_edges_for_core(
         workspace,
         edge_inputs.graph_files,
         &edge_inputs.interner,
-        Some(session),
-        Some(sources),
     );
     append_glob_edges(edge_inputs, parsed_imports, &mut pass);
     pass

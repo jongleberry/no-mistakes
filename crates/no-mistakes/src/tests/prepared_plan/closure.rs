@@ -118,8 +118,6 @@ fn build_scoped_graph(
         lookup: &discovery_lookup,
         explicit_set: &explicit_set,
         excluded_configs: &request.excluded_configs,
-        session: Some(&session),
-        sources: Some(&request.sources),
     };
     let mut files = ClosureFiles {
         included: request.seed_inventory.seed_files.iter().cloned().collect(),

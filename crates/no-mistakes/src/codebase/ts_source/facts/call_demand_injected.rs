@@ -1,25 +1,41 @@
-use super::{TsFactContext, TsFactPlan};
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::dependencies::extract::FunctionCall;
-use crate::codebase::ts_source::SourceStore;
-use std::path::Path;
+use super::TsFileFacts;
+use crate::codebase::dependencies::extract::{CallTargetIdentity, ImportedBindingKind};
 
-pub(crate) fn extract_function_calls_for_injected(
-    session: &AnalysisSession,
-    sources: &SourceStore,
-    path: &Path,
-) -> Vec<FunctionCall> {
-    let context = TsFactContext {
-        injected_require: true,
-        ..TsFactContext::default()
-    };
-    let plan = TsFactPlan {
-        function_calls: true,
-        ..TsFactPlan::default()
-    };
-    super::collect::collect_file_facts_with_sources_and_session(
-        session, path, plan, &context, sources, false,
-    )
-    .map(|facts| facts.function_calls.into_vec())
-    .unwrap_or_default()
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct InjectedCallFact {
+    pub(crate) callee: String,
+    pub(crate) callee_binding_scope: Option<usize>,
+    pub(crate) offset: u32,
+    pub(crate) is_module_export: bool,
+}
+
+pub(crate) fn collect_injected_calls(facts: &TsFileFacts) -> Vec<InjectedCallFact> {
+    facts
+        .function_calls
+        .raw_slice()
+        .iter()
+        .filter(|call| !call.is_callback)
+        .filter(|call| {
+            if call.target_identity == CallTargetIdentity::ModuleExport {
+                let (head, member) = call.callee.split_once('.').unwrap_or((&call.callee, ""));
+                facts.imported_bindings.iter().any(|binding| {
+                    !binding.is_type_only
+                        && binding.local == head
+                        && (binding.kind == ImportedBindingKind::Namespace || member.is_empty())
+                })
+            } else {
+                facts
+                    .namespaces
+                    .injected_paths
+                    .iter()
+                    .any(|(owner, _, _)| owner == &call.callee)
+            }
+        })
+        .map(|call| InjectedCallFact {
+            callee: call.callee.clone(),
+            callee_binding_scope: call.callee_binding_scope,
+            offset: call.offset,
+            is_module_export: call.target_identity == CallTargetIdentity::ModuleExport,
+        })
+        .collect()
 }

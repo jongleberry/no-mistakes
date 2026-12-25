@@ -5,6 +5,7 @@ tests:
       - playwright/base-then-choice.config.ts
       - playwright/choice-clean.config.ts
       - playwright/choice.config.ts
+      - playwright/direct-or-merged.config.ts
       - playwright/joined-names.config.ts
       - playwright/many-choices.config.ts
       - playwright/nested-choices.config.ts
@@ -20,6 +21,8 @@ tests:
       - vitest/default-function-clean.config.ts
       - vitest/default-function.config.ts
       - vitest/direct-or-merged.config.ts
+      - vitest/catch.config.ts
+      - vitest/else.config.ts
       - vitest/finally-clean.config.ts
       - vitest/finally.config.ts
       - vitest/many-choices-clean.config.ts
@@ -30,7 +33,9 @@ tests:
       - vitest/returns-clean.config.ts
       - vitest/same-condition-clean.config.ts
       - vitest/setting-choice-clean.config.ts
+      - vitest/setting-choice-else-clean.config.ts
       - vitest/setting-choice.config.ts
+      - vitest/switch.config.ts
       - vitest/ternary-ci-first.config.ts
 rules:
   - rule: test-no-retries

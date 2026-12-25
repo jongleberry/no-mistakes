@@ -1,4 +1,4 @@
-use oxc_ast::ast::{Expression, FunctionBody, Statement};
+use oxc_ast::ast::{Expression, FunctionBody, IfStatement, Statement, TryStatement};
 
 /// One `return` of a callback.
 pub(super) struct Returned<'ast> {
@@ -7,9 +7,9 @@ pub(super) struct Returned<'ast> {
     pub(super) path: Vec<(&'ast Expression<'ast>, bool)>,
 }
 
-/// Every `return` value of one callback body, through the control flow an
-/// ordinary config uses. Expressions are never entered, so the returns of a
-/// nested function stay with it.
+/// Every `return` value of one callback body, through the statements that an
+/// ordinary config chooses with. Expressions are never entered, so the returns
+/// of a nested function stay with it. A loop or a label is not entered either.
 pub(super) fn collect_returns<'ast>(body: &'ast FunctionBody<'ast>) -> Vec<Returned<'ast>> {
     let mut returns = Returns::default();
     returns.statements(&body.statements);
@@ -31,38 +31,10 @@ impl<'ast> Returns<'ast> {
 
     fn statement(&mut self, statement: &'ast Statement<'ast>) {
         match statement {
-            Statement::ReturnStatement(statement) => {
-                if let Some(value) = &statement.argument {
-                    let path = self.path.clone();
-                    self.found.push(Returned { value, path });
-                }
-            }
+            Statement::ReturnStatement(statement) => self.returned(statement.argument.as_ref()),
             Statement::BlockStatement(block) => self.statements(&block.body),
-            Statement::IfStatement(branch) => {
-                self.branch(&branch.test, true, &branch.consequent);
-                if let Some(alternate) = &branch.alternate {
-                    self.branch(&branch.test, false, alternate);
-                }
-            }
-            Statement::DoWhileStatement(body) => self.statement(&body.body),
-            Statement::WhileStatement(body) => self.statement(&body.body),
-            Statement::ForStatement(body) => self.statement(&body.body),
-            Statement::ForInStatement(body) => self.statement(&body.body),
-            Statement::ForOfStatement(body) => self.statement(&body.body),
-            Statement::LabeledStatement(labeled) => self.statement(&labeled.body),
-            Statement::TryStatement(attempt) => {
-                let last = attempt.finalizer.as_ref().map(|block| &block.body);
-                // A `return` in `finally` replaces the ones before it.
-                if !last.is_some_and(|last| last.iter().any(returns)) {
-                    self.statements(&attempt.block.body);
-                    if let Some(handler) = &attempt.handler {
-                        self.statements(&handler.body.body);
-                    }
-                }
-                if let Some(last) = last {
-                    self.statements(last);
-                }
-            }
+            Statement::IfStatement(choice) => self.either(choice),
+            Statement::TryStatement(attempt) => self.attempt(attempt),
             Statement::SwitchStatement(switch) => {
                 for case in &switch.cases {
                     self.statements(&case.consequent);
@@ -72,10 +44,39 @@ impl<'ast> Returns<'ast> {
         }
     }
 
-    fn branch(&mut self, test: &'ast Expression<'ast>, taken: bool, body: &'ast Statement<'ast>) {
-        self.path.push((test, taken));
-        self.statement(body);
-        self.path.pop();
+    fn returned(&mut self, value: Option<&'ast Expression<'ast>>) {
+        let path = self.path.clone();
+        self.found
+            .extend(value.map(|value| Returned { value, path }));
+    }
+
+    fn either(&mut self, choice: &'ast IfStatement<'ast>) {
+        let branches = [
+            (true, Some(&choice.consequent)),
+            (false, choice.alternate.as_ref()),
+        ];
+        for (taken, branch) in branches {
+            self.path.push((&choice.test, taken));
+            if let Some(branch) = branch {
+                self.statement(branch);
+            }
+            self.path.pop();
+        }
+    }
+
+    /// A `return` in `finally` replaces the ones before it.
+    fn attempt(&mut self, attempt: &'ast TryStatement<'ast>) {
+        let before = self.found.len();
+        self.statements(&attempt.block.body);
+        if let Some(handler) = &attempt.handler {
+            self.statements(&handler.body.body);
+        }
+        if let Some(last) = &attempt.finalizer {
+            if last.body.iter().any(returns) {
+                self.found.truncate(before);
+            }
+            self.statements(&last.body);
+        }
     }
 }
 

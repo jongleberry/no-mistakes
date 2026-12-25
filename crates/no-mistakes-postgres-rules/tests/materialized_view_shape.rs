@@ -166,7 +166,7 @@ fn large_catalog_benchmark_fixture_is_compliant() {
 fn invalid_configs_fail_during_option_parsing_or_compilation() {
     for (name, expected) in [
         ("invalid-reason", "reason"),
-        ("invalid-min", "expected a whole number, 0 or more"),
+        ("invalid-min", "expected u64"),
         ("invalid-window-name", "windowFunctions"),
         ("invalid-window-target", "windowFunctions"),
         ("duplicate-base-allow", "allowBaseTables"),

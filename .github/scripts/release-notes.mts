@@ -8,6 +8,11 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 
 const REPO = "jongleberry/no-mistakes";
 const MAIN_URL = new RegExp(`https://github\\.com/${REPO}/(blob|tree)/main/`, "g");
+const SECTION_LINE = /^section:/i;
+// GitHub notifies the account that a release text names outside code.
+const MENTION = /(?<![\w./\\`])@[A-Za-z0-9][\w-]*(?:\/[\w-]+(?:\.[\w-]+)*)?/g;
+// Blocks that tools append after the description.
+const APPENDIX = /^<details[^>]*>\s*<summary>\s*(?:Provenance|Shepherd Journal)\b/i;
 // GitHub refuses a longer release text.
 const RELEASE_TEXT_LIMIT = 125_000;
 const USAGE =
@@ -52,6 +57,42 @@ function withoutComments(html) {
   return kept + html.slice(at);
 }
 
+const isNone = (nodes, source) =>
+  nodes.length === 1 &&
+  /^none(?:\.(?:\s[\s\S]*)?)?$/i.test(source(nodes[0]).trim()) &&
+  !source(nodes[0]).split("\n").some((line) => SECTION_LINE.test(line));
+
+function endsSection(node, kept, source) {
+  if (node.type === "thematicBreak") return true;
+  if (node.type === "heading") {
+    if (node.depth > 2) return false;
+    if (source(node).startsWith("#")) return true;
+    const line = node.position.end.line;
+    throw new Error(
+      `line ${line}: "---" or "===" under text makes it a heading, which ends the section; put a blank line before it`,
+    );
+  }
+  if (node.type === "paragraph") {
+    return /^(?:\u{1F916}|https:\/\/claude\.ai\/code\/)/u.test(source(node));
+  }
+  if (node.type !== "html" || !/^<details\b/i.test(node.value)) return false;
+  return APPENDIX.test(node.value) || isNone(kept, source);
+}
+
+// An entry written after the end would be left out without a word.
+function refuseLateEntry(nodes, source) {
+  for (const node of nodes) {
+    if (node.type === "code") continue;
+    const at = source(node)
+      .split("\n")
+      .findIndex((line) => SECTION_LINE.test(line));
+    if (at !== -1) {
+      const line = node.position.start.line + at;
+      throw new Error(`line ${line}: a "Section:" line after the end of the "Release note" section`);
+    }
+  }
+}
+
 /** The blocks of the section, up to the next section or the footer. */
 function sectionNodes(tree, source) {
   const isStart = (node) =>
@@ -62,18 +103,16 @@ function sectionNodes(tree, source) {
   if (starts.length === 0) throw new Error('no "## Release note" section');
   if (starts.length > 1) throw new Error('two "## Release note" sections; keep one');
   const after = tree.children.slice(tree.children.indexOf(starts[0]) + 1);
-  const end = after.findIndex(
-    (node) =>
-      (node.type === "heading" && node.depth <= 2) ||
-      node.type === "thematicBreak" ||
-      (node.type === "paragraph" &&
-        /^(?:\u{1F916}|https:\/\/claude\.ai\/code\/)/u.test(source(node))),
-  );
-  const nodes = end === -1 ? after : after.slice(0, end);
-  return nodes.filter((node) => {
-    if (node.type !== "html" || !node.value.startsWith("<!--")) return true;
-    return withoutComments(node.value).trim() !== "";
-  });
+  const kept = [];
+  for (const [index, node] of after.entries()) {
+    if (endsSection(node, kept, source)) {
+      refuseLateEntry(after.slice(index), source);
+      break;
+    }
+    const comment = node.type === "html" && node.value.startsWith("<!--");
+    if (!comment || withoutComments(node.value).trim() !== "") kept.push(node);
+  }
+  return kept;
 }
 
 /** Splits the section at its "Section:" lines. */
@@ -82,6 +121,10 @@ function groupBySection(nodes, source) {
   const known = [...SECTIONS.keys()].join(", ");
   for (const node of nodes) {
     const lines = node.type === "paragraph" ? source(node).split("\n") : [];
+    const miswritten = lines.find(
+      (line) => SECTION_LINE.test(line) && !line.startsWith("Section:"),
+    );
+    if (miswritten) throw new Error(`write "Section:" with a capital S, not "${miswritten}"`);
     if (lines.slice(1).some((line) => line.startsWith("Section:"))) {
       throw new Error('put a blank line before each "Section:" line');
     }
@@ -145,7 +188,9 @@ function render(nodes, { body, definitions, number, tag }) {
         edits.push([at, end, pin(body.slice(at, end))]);
       } else if (node.type === "html") {
         replace(node, pin(withoutComments(source(node))));
-      } else if (["link", "image", "text"].includes(node.type)) {
+      } else if (node.type === "text") {
+        replace(node, pin(source(node)).replace(MENTION, "`$&`"));
+      } else if (node.type === "link" || node.type === "image") {
         replace(node, pin(source(node)));
       }
     });
@@ -175,7 +220,7 @@ function parseNote(description, number, tag) {
   if (nodes.length === 0) {
     throw new Error('the "## Release note" section is empty; write "None." or an entry');
   }
-  if (nodes.length === 1 && /^None\.?$/.test(source(nodes[0]).trim())) return [];
+  if (isNone(nodes, source)) return [];
   const definitions = new Map();
   walk(tree, (node) => {
     if (node.type === "definition" && !definitions.has(node.identifier)) {
@@ -209,8 +254,11 @@ function gitHubSource(root, run = execFileSync) {
   return {
     log: (range) =>
       run("git", ["log", "--reverse", "--format=%h%x09%s", range, "--"], options),
-    description: (number) =>
-      run("gh", ["api", `repos/${REPO}/pulls/${number}`, "--jq", '.body // ""'], options),
+    description: (number) => {
+      const fields = '{body: (.body // ""), bot: (.user.type == "Bot")}';
+      const args = ["api", `repos/${REPO}/pulls/${number}`, "--jq", fields];
+      return JSON.parse(run("gh", args, options));
+    },
   };
 }
 
@@ -234,11 +282,16 @@ function releaseNotes(argv, source) {
   if (numbers.length === 0) throw new Error(`no pull request merged in ${range}`);
   const entries = [];
   const errors = [];
+  const bots = [];
   for (const number of numbers) {
     // Outside the try: a read that fails stops the run, not only this note.
-    const description = source.description(number);
+    const { body, bot } = source.description(number);
+    if (bot) {
+      bots.push(`#${number}: opened by a bot, counted as None\n`);
+      continue;
+    }
     try {
-      entries.push(...parseNote(description, number, tag));
+      entries.push(...parseNote(body, number, tag));
     } catch (error) {
       errors.push(`#${number}: ${error.message}`);
     }
@@ -260,7 +313,8 @@ function releaseNotes(argv, source) {
   if (size > RELEASE_TEXT_LIMIT) {
     out += `over the ${RELEASE_TEXT_LIMIT} that GitHub takes in a release text: attach the file\n`;
   }
-  const err = unnumbered.map((commit) => `no pull request number, so no note: ${commit}\n`).join("");
+  const missing = unnumbered.map((commit) => `no pull request number, so no note: ${commit}\n`);
+  const err = [...missing, ...bots].join("");
   return { out, err };
 }
 

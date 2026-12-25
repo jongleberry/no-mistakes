@@ -8,9 +8,9 @@ import { gitHubSource, releaseNotes } from "./release-notes.mts";
 
 const FIXTURES = join(import.meta.dirname, "fixtures/release-notes");
 const read = (name) => readFileSync(join(FIXTURES, name), "utf8");
-const saved = (description = (number) => read(`${number}.md`)) => ({
+const saved = (body = (number) => read(`${number}.md`)) => ({
   log: () => read("log.txt"),
-  description,
+  description: (number) => ({ body: body(number), bot: false }),
 });
 
 function outputFile(t) {
@@ -82,7 +82,7 @@ test("lists up to a commit before the tag exists", (t) => {
   const ranges = [];
   const source = {
     log: (range) => (ranges.push(range), read("log.txt")),
-    description: () => "## Release note\nNone.",
+    description: () => ({ body: "## Release note\nNone.", bot: false }),
   };
   const file = outputFile(t);
   releaseNotes(["1.0.0", "1.1.0", file], source);
@@ -100,17 +100,55 @@ test("refuses bad arguments and an empty range", (t) => {
   assert.throws(() => releaseNotes(["1.0.0", "1.1.0", file], empty), /no pull request merged/);
 });
 
+test("counts a bot's pull request as None and says so", (t) => {
+  const file = outputFile(t);
+  const source = {
+    log: () => read("log.txt"),
+    description: () => ({ body: read("bot.md"), bot: true }),
+  };
+  const { err } = releaseNotes(["1.0.0", "1.1.0", file], source);
+  assert.equal(readFileSync(file, "utf8"), "");
+  assert.match(err, /#101: opened by a bot, counted as None\n#102: opened by a bot/);
+});
+
+test("takes None with a reason, and None before an appended block", (t) => {
+  for (const body of JSON.parse(read("none.json"))) {
+    const file = outputFile(t);
+    releaseNotes(
+      ["1.0.0", "1.1.0", file],
+      saved(() => body),
+    );
+    assert.equal(readFileSync(file, "utf8"), "", body);
+  }
+});
+
+test("ends at an appended block, keeps one inside, and quotes mentions", (t) => {
+  const file = outputFile(t);
+  releaseNotes(
+    ["1.0.0", "1.1.0", file],
+    saved((number) => (number === 101 ? read("appendix.md") : "## Release note\nNone.")),
+  );
+  assert.equal(readFileSync(file, "utf8"), read("appendix-page.md"));
+});
+
 test("calls git and gh with argument lists", () => {
   const calls = [];
   const source = gitHubSource("/repo", (command, args, options) => {
     calls.push([command, ...args, options.cwd]);
-    return "";
+    return command === "gh" ? '{"body":"","bot":false}' : "";
   });
   source.log("refs/tags/v1.0.0..refs/tags/v1.1.0");
-  source.description(101);
+  assert.deepEqual(source.description(101), { body: "", bot: false });
   assert.deepEqual(calls, [
     ["git", "log", "--reverse", "--format=%h%x09%s", "refs/tags/v1.0.0..refs/tags/v1.1.0", "--", "/repo"],
-    ["gh", "api", "repos/jongleberry/no-mistakes/pulls/101", "--jq", '.body // ""', "/repo"],
+    [
+      "gh",
+      "api",
+      "repos/jongleberry/no-mistakes/pulls/101",
+      "--jq",
+      '{body: (.body // ""), bot: (.user.type == "Bot")}',
+      "/repo",
+    ],
   ]);
 });
 

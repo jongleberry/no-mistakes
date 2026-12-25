@@ -629,10 +629,15 @@ for that line.
 - Link with full URLs. A relative link does not work in a description. A link to
   `blob/main` becomes a link to the release's tag.
 - When users do not notice the change (CI, tests, the repository's own docs),
-  the section says `None.`
+  the section says `None.`, and may add the reason after it. A bot's pull
+  request needs no section.
+- An `@name` outside code is released as code, so that nobody is notified.
 
-The section ends at the next `#` or `##` heading, at a `---` line, or at a
-`🤖` footer. [The release step](docs/development/change-classes.md#release)
+The section ends at the next `#` or `##` heading, at a `---` line, at a `🤖`
+footer, or at a `<details>` block summed up as "Provenance" or "Shepherd
+Journal" (after `None.`, at any `<details>`). A `Section:` line after the end
+is an error, and so is a `---` or `===` directly under text, which makes it a
+heading. [The release step](docs/development/change-classes.md#release)
 builds the notes from these sections and names each pull request whose section
 is missing or wrong. Edit that description, also after the merge, and run the
 step again.

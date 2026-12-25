@@ -49,7 +49,7 @@ impl BarrelReexportIndex {
                     ) = (from, to)
                     {
                         if !is_pure_barrel(barrel) {
-                            if kind == EdgeKind::SymbolReexport {
+                            if *kind == EdgeKind::SymbolReexport {
                                 mixed_reexports.insert((barrel.clone(), target.clone()));
                                 push_symbol(barrel, from);
                             }
@@ -72,8 +72,6 @@ impl BarrelReexportIndex {
                     }
                 }
                 EdgeKind::HttpCall => {
-                    // `Symbol --HttpCall--> route`: a client module narrowed to
-                    // the exported function that makes the call.
                     if let NodeId::Symbol { file, .. } = from {
                         has_http_owners = true;
                         push_symbol(file, from);

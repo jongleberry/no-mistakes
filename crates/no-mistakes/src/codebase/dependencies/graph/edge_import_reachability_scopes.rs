@@ -65,3 +65,39 @@ fn bare_module_node_in(interner: &PathInterner, specifier: &str) -> Option<NodeI
     }
     Some(NodeId::module_in(interner, specifier))
 }
+
+fn resolve_callee_scope(
+    caller: Option<&str>,
+    target_function: &str,
+    known_scopes: &HashSet<String>,
+) -> String {
+    if known_scopes.contains(target_function) {
+        return target_function.to_string();
+    }
+    // The import extractor records top-level member invocations as `api.load`,
+    // while nested callable scopes use slash-separated names (`api/load`).
+    // Normalize only when that exact canonical scope is known.
+    let dotted = target_function.replace('.', "/");
+    if known_scopes.contains(&dotted) {
+        return dotted;
+    }
+    if let Some(caller) = caller {
+        let nested_member = format!("{caller}/{dotted}");
+        if known_scopes.contains(&nested_member) {
+            return nested_member;
+        }
+        let nested = format!("{caller}/{target_function}");
+        if known_scopes.contains(&nested) {
+            return nested;
+        }
+        let mut parent = caller;
+        while let Some((scope, _)) = parent.rsplit_once('/') {
+            let sibling = format!("{scope}/{target_function}");
+            if known_scopes.contains(&sibling) {
+                return sibling;
+            }
+            parent = scope;
+        }
+    }
+    target_function.to_string()
+}

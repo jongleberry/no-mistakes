@@ -76,7 +76,7 @@ fn lower_from_source(
 ) -> Option<Arc<FileNavigation>> {
     let source = stored
         .cloned()
-        .or_else(|| sources?.read_source_path(path).ok())?;
+        .or_else(|| no_mistakes_rule_kernel::source_access::reread_source(sources?, path))?;
     let lowered = if is_indexable(path) {
         no_mistakes_ts_facts::ast::with_recovered_program_status_observed(
             path,

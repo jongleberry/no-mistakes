@@ -43,6 +43,9 @@ pub(super) fn evaluate_active_specs(
     evaluated
 }
 
+/// Returns indices of specs whose static import closure can reach a `.goto` member,
+/// an unparsed file, a pre-lowered navigation line, or a computed import.
+/// Evaluates every spec when lowering or import facts are unavailable.
 fn specs_reaching_navigation(modules: &Navigations<'_>, specs: &[PathBuf]) -> Vec<usize> {
     let required_facts = crate::codebase::ts_source::facts::TsFactPlan {
         imports: true,

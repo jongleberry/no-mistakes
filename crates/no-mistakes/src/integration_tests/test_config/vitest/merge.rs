@@ -39,6 +39,7 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
             || (root.unread_include && project.include.is_none()),
         proven_only: project.proven_only || (root.proven_only && !project.standalone_config),
         unread_exclude: project.unread_exclude || root.unread_exclude,
+        include_sources: Vec::new(),
         exclude_sources: Vec::new(),
         unread_root: project.unread_root || (root.unread_root && project.moves_with_config()),
         concurrent,

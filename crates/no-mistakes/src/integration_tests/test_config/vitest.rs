@@ -15,7 +15,7 @@ pub(crate) mod setup_resolution;
 pub(in crate::integration_tests) mod tests;
 
 use merge::{default_include, merge_options};
-pub(super) use options::{ExcludeSource, Extends, Options};
+pub(super) use options::{Extends, ListSource, Options};
 use setup_resolution::resolve_setup_dependencies;
 
 pub(in crate::integration_tests) fn parse_program_with_resolver(

@@ -51,11 +51,13 @@ pub(super) fn merge_property(
             }
         }
         Some("include") => {
-            let include = super::pattern_arrays::resolve_pattern_array(value, ctx, "include")?;
+            use super::pattern_arrays::{resolve_pattern_array, sources};
+            let include = resolve_pattern_array(value, ctx, "include")?;
             if include.values.is_empty() && !include.unread_spread {
                 anyhow::bail!("expected string literal or string array for include");
             }
             options.unread_include = include.unread_spread || include.changed;
+            options.include_sources = vec![sources::of_include(value, ctx)];
             options.include = Some(include.values);
         }
         Some("exclude") => {

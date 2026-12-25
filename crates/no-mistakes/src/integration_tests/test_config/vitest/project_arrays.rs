@@ -101,7 +101,7 @@ pub(super) fn workspace_options(
         let mut projects = exports::workspace_default_options(program, ctx)?;
         let changed = config_module::changed_names(program, ctx);
         for project in &mut projects {
-            project.settle_exclude(path, |name| changed.contains(name));
+            project.settle_lists(path, |name| changed.contains(name));
         }
         Ok(finish_project_options(projects))
     })

@@ -43,18 +43,20 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) moved_root: bool,
     /// An unread spread can replace such a field that was read before it.
     pub(in crate::integration_tests::test_config) replaced_fields: bool,
-    /// `include` spreads a list that was not read, so it can match more tests.
+    /// `include` spreads a list that was not read, or uses one that changes after its
+    /// value was read, so it can match more tests.
     pub(in crate::integration_tests::test_config) unread_include: bool,
     /// A list in `exclude` changes after its value was read, so no test is proven to
     /// be left in, and none to be left out by that list.
     pub(in crate::integration_tests::test_config) unread_exclude: bool,
-    /// What `exclude` took from names, until the names that change are known.
-    pub(in crate::integration_tests::test_config) exclude_sources: Vec<ExcludeSource>,
+    /// What each list took from names, until the names that change are known.
+    pub(in crate::integration_tests::test_config) include_sources: Vec<ListSource>,
+    pub(in crate::integration_tests::test_config) exclude_sources: Vec<ListSource>,
     /// `root` is not proven, so the patterns can belong to another folder. A `root`
     /// next to it is the best guess.
     pub(in crate::integration_tests::test_config) unread_root: bool,
-    /// Rules judge only the proven patterns. Without it, an unread `root` counts as
-    /// the config's own folder, which holds for a plain config object only.
+    /// Rules judge only the proven patterns. Without it or `unread_exclude`, an unread
+    /// `root` counts as the config's own folder, which holds for a plain config object only.
     pub(in crate::integration_tests::test_config) proven_only: bool,
 }
 
@@ -86,15 +88,19 @@ impl Options {
                 || self.unread_exclude)
     }
 
-    /// Drops the `exclude` patterns of the names that change in this module.
-    pub(in crate::integration_tests::test_config) fn settle_exclude(
+    /// Drops the `exclude` patterns of the names that change in this module. An `include`
+    /// that uses one keeps its patterns, but it can match more tests.
+    pub(in crate::integration_tests::test_config) fn settle_lists(
         &mut self,
         module: &Path,
         is_changed: impl Fn(&str) -> bool,
     ) {
+        let is_stale = |source: &ListSource| {
+            source.module == module && source.names.iter().any(|name| is_changed(name))
+        };
+        self.unread_include |= self.include_sources.iter().any(is_stale);
         self.exclude_sources.retain(|source| {
-            let changed =
-                source.module == module && source.names.iter().any(|name| is_changed(name));
+            let changed = is_stale(source);
             if changed {
                 self.unread_exclude = true;
                 if let Some(exclude) = &mut self.exclude {
@@ -122,9 +128,9 @@ impl Options {
     }
 }
 
-/// The names of a module that give one `exclude` list its patterns.
+/// The names of a module that give one list its patterns.
 #[derive(Clone)]
-pub(in crate::integration_tests::test_config) struct ExcludeSource {
+pub(in crate::integration_tests::test_config) struct ListSource {
     pub(in crate::integration_tests::test_config) module: PathBuf,
     pub(in crate::integration_tests::test_config) names: BTreeSet<String>,
     pub(in crate::integration_tests::test_config) patterns: Vec<String>,

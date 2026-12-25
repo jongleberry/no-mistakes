@@ -382,7 +382,12 @@ With no change to the repository's configuration:
   tests is not read, the tests that Vitest's default `include` matches stay planned.
   When `root` is not read, also through a base from a package, that includes tests in
   any folder that no project matches. Rules do not report such a test as unmapped, and
-  with an unread base they judge no test of the config.
+  with an unread base they judge no test of the config. An `include` list counts as not
+  read when a later statement changes it, such as `include.push('checks/**')`.
+- A command from `tests plan vitest` can name only tests that its config does not run,
+  because a test in any folder is planned when `root` is not read. Vitest then finds no
+  test file and exits 1, so a CI job can start to fail. Add `--passWithNoTests` to the
+  command, or write `root` in a form that is read, such as `__dirname`.
 - `check` can list a config with inline `projects` under `incomplete`, because Vitest
   resolves the `root` of each entry against the `root` of the config, and that one is
   not read. This happens when:
@@ -396,11 +401,12 @@ With no change to the repository's configuration:
 - `check` can report more, and `tests plan vitest` can select fewer tests, for a config
   that spreads a member of an object with imported presets, such as `...groups.unit` with
   `const groups = { ...presets }`. Its `include` is now read. Before, the default
-  patterns of Vitest were used.
+  patterns of Vitest were used. They are still used when a statement changes the object,
+  such as `groups.unit.include.push('packages/**/*.test.ts')`.
 - `check` can list a config under `incomplete` because a statement changes a list
   that its `exclude` uses, such as `excluded.push('src/private/**')`. Rules then
-  report nothing for the tests of that project. Write the list once, with every
-  pattern in it.
+  report nothing for the tests of that project. This includes a module that imports the
+  list, changes it and exports it again. Write the list once, with every pattern in it.
 - `check` can list a config under `incomplete` because its `include` uses a list that
   another module exports and then changes, such as `included.push('checks/**')`. Write
   that list once too.

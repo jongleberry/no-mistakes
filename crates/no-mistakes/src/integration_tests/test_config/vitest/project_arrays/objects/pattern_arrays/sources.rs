@@ -1,21 +1,58 @@
-//! The names that give an `exclude` list its patterns. The value of a name can be out
-//! of date, and only the reader of the whole module knows which names change.
+//! The names that give an `include` or `exclude` list its patterns. The value of a name
+//! can be out of date, and only the reader of the whole module knows which names change.
 use super::super::super::config_module::changed_names;
+use super::super::super::ImportBinding;
 use super::super::static_members::member_chain;
 use super::super::Ctx;
 use super::{resolve_element_string, resolve_pattern_expr, static_local_member};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use crate::integration_tests::test_config::vitest::ExcludeSource;
+use crate::integration_tests::test_config::vitest::{ListSource, Options};
 use anyhow::Result;
 use oxc_ast::ast::{ArrayExpressionElement, Expression, Program};
 use std::collections::BTreeSet;
 
-/// One source per spread of the list, so a list that changes takes only its own
+mod holders;
+
+/// Adds the objects that gave these fields: a statement such as
+/// `groups.unit.include.push('...')` changes the list behind `...groups.unit`.
+pub(in super::super) fn add_holders(
+    options: &mut Options,
+    value: &Expression<'_>,
+    ctx: &Ctx<'_, '_>,
+) {
+    let names = holders::of_value(value, ctx);
+    if names.is_empty() {
+        return;
+    }
+    let source = |patterns| ListSource {
+        module: ctx.path.to_path_buf(),
+        names: names.clone(),
+        patterns,
+    };
+    if options.include.is_some() {
+        options.include_sources.push(source(Vec::new()));
+    }
+    if let Some(exclude) = options.exclude.clone() {
+        options.exclude_sources.push(source(exclude));
+    }
+}
+
+pub(in super::super) fn of_include(list: &Expression<'_>, ctx: &Ctx<'_, '_>) -> ListSource {
+    let mut names = Names::default();
+    collect(list, ctx, &mut names);
+    ListSource {
+        module: ctx.path.to_path_buf(),
+        names: names.roots,
+        patterns: Vec::new(),
+    }
+}
+
+/// One source per spread of an `exclude` list, so a list that changes takes only its own
 /// patterns away.
 pub(in super::super) fn of_list(
     list: &Expression<'_>,
     ctx: &mut Ctx<'_, '_>,
-) -> Result<Vec<ExcludeSource>> {
+) -> Result<Vec<ListSource>> {
     let Expression::ArrayExpression(array) = unwrap_ts_wrappers(list) else {
         return Ok(of_named(list, &[], ctx)?.into_iter().collect());
     };
@@ -39,7 +76,7 @@ fn of_named(
     value: &Expression<'_>,
     written: &[String],
     ctx: &mut Ctx<'_, '_>,
-) -> Result<Option<ExcludeSource>> {
+) -> Result<Option<ListSource>> {
     let mut names = Names::default();
     collect(value, ctx, &mut names);
     if names.roots.is_empty() {
@@ -48,7 +85,7 @@ fn of_named(
     let read = resolve_pattern_expr(value, ctx, "exclude", true)?;
     let mut patterns = read.unwrap_or_default().values;
     patterns.retain(|pattern| !written.contains(pattern));
-    Ok(Some(ExcludeSource {
+    Ok(Some(ListSource {
         module: ctx.path.to_path_buf(),
         names: names.roots,
         patterns,
@@ -61,6 +98,20 @@ pub(in super::super) fn takes_changed_name(list: &Expression<'_>, ctx: &Ctx<'_, 
     let mut names = Names::default();
     collect(list, ctx, &mut names);
     !names.roots.is_disjoint(&ctx.reassigned)
+}
+
+/// Whether the module changes a list that it takes from another one and exports again.
+pub(super) fn changed_import<'a>(
+    program: &Program<'a>,
+    list: &ImportBinding,
+    ctx: &Ctx<'a, '_>,
+) -> bool {
+    let changed = changed_names(program, ctx);
+    ctx.imports.iter().any(|(name, import)| {
+        import.source == list.source
+            && (import.imported == list.imported || import.imported == "*")
+            && changed.contains(name)
+    })
 }
 
 /// Whether the module changes the list that it exports, through any name that holds it.

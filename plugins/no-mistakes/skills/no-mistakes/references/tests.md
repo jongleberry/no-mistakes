@@ -369,8 +369,11 @@ projects" with the config and line, and `check` lists the config under
   `root` such as `'.'`. Only an absolute `root` in the entry settles it: `__dirname`,
   `import.meta.dirname` or `fileURLToPath(new URL('./', import.meta.url))`;
 - an `include` list that spreads an unread list, or that another module exports and
-  then changes. `...configDefaults.include` from
-  `vitest/config` and spreads of local or imported static lists are read;
+  then changes, also when that module imported the list itself. The same holds for a list
+  that a statement in the config changes, also through an object:
+  `groups.unit.include.push('...')` with `test: { ...groups.unit }`.
+  `...configDefaults.include` from `vitest/config` and spreads of local or imported
+  static lists are read;
 - a `root` other than a literal, `__dirname`, or a path below the config's own
   folder built with `path.resolve`, `path.join` or
   `fileURLToPath(new URL('./client', import.meta.url))`. `process.cwd()` is not read;
@@ -404,11 +407,13 @@ Playwright does not certainly own, is planned when it matches a pattern of the c
 below any folder: `checks/**/*.check.ts` also selects `client/checks/cart.check.ts`.
 Without a read `include`, those are Vitest's default patterns. Only an `exclude`
 pattern that starts with `**/` leaves such a test out. The plan can be too broad, and
-a command can name a test that its config does not run; `--passWithNoTests` accepts
-that. Two kinds of tests can still be missed: a test that only an unread `include`
-pattern matches, such as `*.check.ts`, and one that another project already matches.
-`tests impact` does not add these tests. Write `root` in a form that is read to get an
-exact result.
+a command can name only tests that its config does not run. Vitest then exits 1; add
+`--passWithNoTests` to accept that. Two kinds of tests can still be missed: a test that
+only an unread `include` pattern matches, such as `*.check.ts`, and one that another
+project already matches.
+`tests impact` adds these tests only for a change to a setup file of the config, or to a
+file that the setup file imports, and only the ones with a usual test name such as
+`*.test.ts`. Write `root` in a form that is read to get an exact result.
 
 Rules and integration suites judge only the
 patterns that were read, and none when `root` was not read, so a test that only the
@@ -418,7 +423,7 @@ if the config's own folder were the root, and it is reported. A parameter in ano
 `test.env` or `test.retry`, changes nothing, also inside an entry of `projects`.
 An `exclude` entry that is not
 read, such as a list from a package, only keeps the selection broader. An `exclude`
-list that a later statement changes, in the config or in the module that exports the list,
+list that a later statement changes, in the config or in a module that exports the list,
 is reported: `const excluded = ['a/**']; excluded.push('b/**')`. The plan
 does not apply that list, and rules judge no test of the project. It makes no
 difference whether the config spreads the list or names it, as in `exclude: excluded`.

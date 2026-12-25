@@ -19,7 +19,7 @@ use static_objects::{is_default_include, static_local_member};
 pub(super) struct Patterns {
     pub(super) values: Vec<String>,
     pub(super) unread_spread: bool,
-    /// Another module changes the list that it exports, after its first value.
+    /// A name that gives the list changes after its first value, in this or another module.
     pub(super) changed: bool,
 }
 

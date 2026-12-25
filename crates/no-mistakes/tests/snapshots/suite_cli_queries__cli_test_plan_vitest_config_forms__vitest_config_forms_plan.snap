@@ -258,6 +258,7 @@ src/price.ts: fallback=true
   --config vitest.initializer-helper.config.ts src/price.test.ts
   test-config-fallback vitest.initializer-helper.config.ts:9
 vitest.setup.ts: fallback=true
+  --config vitest.initializer-helper.config.ts other/orphan.test.ts
   --config vitest.initializer-helper.config.ts src/heavy.test.ts
   --config vitest.initializer-helper.config.ts src/price.test.ts
   test-config-fallback vitest.initializer-helper.config.ts:9
@@ -266,6 +267,7 @@ src/price.ts: fallback=true
   --config vitest.initializer-push.config.ts src/price.test.ts
   test-config-fallback vitest.initializer-push.config.ts:7
 vitest.setup.ts: fallback=true
+  --config vitest.initializer-push.config.ts other/orphan.test.ts
   --config vitest.initializer-push.config.ts src/heavy.test.ts
   --config vitest.initializer-push.config.ts src/price.test.ts
   test-config-fallback vitest.initializer-push.config.ts:7
@@ -274,6 +276,7 @@ src/price.ts: fallback=true
   --config vitest.initializer-push-exported.config.ts src/price.test.ts
   test-config-fallback vitest.initializer-push-exported.config.ts:6
 vitest.setup.ts: fallback=true
+  --config vitest.initializer-push-exported.config.ts other/orphan.test.ts
   --config vitest.initializer-push-exported.config.ts src/heavy.test.ts
   --config vitest.initializer-push-exported.config.ts src/price.test.ts
   test-config-fallback vitest.initializer-push-exported.config.ts:6
@@ -857,6 +860,7 @@ src/price.ts: fallback=true
   --config vitest.written-pattern-groups.config.ts src/price.test.ts
   test-config-fallback vitest.written-pattern-groups.config.ts:7
 vitest.setup.ts: fallback=true
+  --config vitest.written-pattern-groups.config.ts other/orphan.test.ts
   --config vitest.written-pattern-groups.config.ts src/heavy.test.ts
   --config vitest.written-pattern-groups.config.ts src/price.test.ts
   test-config-fallback vitest.written-pattern-groups.config.ts:7
@@ -865,6 +869,7 @@ src/price.ts: fallback=true
   --config vitest.written-preset.config.ts src/price.test.ts
   test-config-fallback vitest.written-preset.config.ts:8
 vitest.setup.ts: fallback=true
+  --config vitest.written-preset.config.ts other/orphan.test.ts
   --config vitest.written-preset.config.ts src/heavy.test.ts
   --config vitest.written-preset.config.ts src/price.test.ts
   test-config-fallback vitest.written-preset.config.ts:8

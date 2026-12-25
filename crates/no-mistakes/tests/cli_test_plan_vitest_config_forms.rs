@@ -178,6 +178,21 @@ fn an_unread_vitest_config_part_keeps_its_tests() {
     insta::assert_snapshot!("vitest_config_unread_parts_plan", text);
 }
 
+/// The config is outside of every folder with tests, so only its unread `root` can hold
+/// them. A source file does not lead to the config, but its setup file does.
+#[test]
+fn tests_impact_of_a_setup_file_selects_the_tests_in_any_folder() {
+    let root = fixture(UNREAD_PARTS);
+    let mut args = vec!["tests", "impact", "tools/vitest/outside.setup.ts"];
+    args.extend(["--root", root.to_str().unwrap()]);
+    args.extend(["--config", "forms/root-outside-setup.yml"]);
+    args.extend(["--format", "paths"]);
+    let output = run(&args);
+    let tests = stdout(&output);
+    assert!(output.status.success(), "{tests}");
+    assert!(tests.contains("client/src/cart.test.ts"), "{tests}");
+}
+
 /// Playwright finds its tests by file name here, and leaves out the ones that Vitest
 /// certainly owns: `playwright-root-read` does, `playwright-root` only possibly.
 #[test]

@@ -114,7 +114,7 @@ pub(super) fn read_object(
     };
     let mut projects = projects.unwrap_or_default();
     for part in std::iter::once(&mut options).chain(&mut projects.options) {
-        part.settle_exclude(ctx.path, |name| scope.unstable.is_changed(name));
+        part.settle_lists(ctx.path, |name| scope.unstable.is_changed(name));
     }
     let mut parts = std::iter::once(&options).chain(&projects.options);
     if scope.lenient && parts.any(|part| part.replaced_fields) {

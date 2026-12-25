@@ -104,6 +104,16 @@ src/private/token.ts: fallback=true
   test-config-fallback vitest.exclude-written-projects.config.ts:8
 vitest.setup.ts: fallback=true
   test-config-fallback vitest.exclude-written-projects.config.ts:8
+## exclude-written-reexported
+client/src/cart.ts: fallback=true
+  --config vitest.exclude-written-reexported.config.ts client/src/cart.test.ts
+  --config vitest.exclude-written-reexported.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.exclude-written-reexported.config.ts:5
+src/private/token.ts: fallback=true
+  --config vitest.exclude-written-reexported.config.ts src/private/token.test.ts
+  test-config-fallback vitest.exclude-written-reexported.config.ts:5
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.exclude-written-reexported.config.ts:5
 ## exclude-written-shorthand
 client/src/cart.ts: fallback=true
   --config vitest.exclude-written-shorthand.config.ts client/src/cart.test.ts
@@ -114,6 +124,16 @@ src/private/token.ts: fallback=true
   test-config-fallback vitest.exclude-written-shorthand.config.ts:6
 vitest.setup.ts: fallback=true
   test-config-fallback vitest.exclude-written-shorthand.config.ts:6
+## exclude-written-star
+client/src/cart.ts: fallback=true
+  --config vitest.exclude-written-star.config.ts client/src/cart.test.ts
+  --config vitest.exclude-written-star.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.exclude-written-star.config.ts:5
+src/private/token.ts: fallback=true
+  --config vitest.exclude-written-star.config.ts src/private/token.test.ts
+  test-config-fallback vitest.exclude-written-star.config.ts:5
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.exclude-written-star.config.ts:5
 ## exclude-written-workspace
 client/src/cart.ts: fallback=true
   test-config-fallback workspace/vitest.workspace.ts:6
@@ -122,6 +142,11 @@ src/private/token.ts: fallback=true
   test-config-fallback workspace/vitest.workspace.ts:6
 vitest.setup.ts: fallback=true
   test-config-fallback workspace/vitest.workspace.ts:6
+## include-read-star
+client/src/cart.ts: fallback=false
+src/private/token.ts: fallback=false
+  --config vitest.include-read-star.config.ts src/private/token.test.ts
+vitest.setup.ts: fallback=false
 ## include-written-imported
 client/src/cart.ts: fallback=true
   --config vitest.include-written-imported.config.ts client/src/cart.test.ts
@@ -132,6 +157,46 @@ src/private/token.ts: fallback=true
   test-config-fallback vitest.include-written-imported.config.ts:5
 vitest.setup.ts: fallback=true
   test-config-fallback vitest.include-written-imported.config.ts:5
+## include-written-reexported
+client/src/cart.ts: fallback=true
+  --config vitest.include-written-reexported.config.ts client/src/cart.test.ts
+  --config vitest.include-written-reexported.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.include-written-reexported.config.ts:5
+src/private/token.ts: fallback=true
+  --config vitest.include-written-reexported.config.ts src/private/token.test.ts
+  test-config-fallback vitest.include-written-reexported.config.ts:5
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.include-written-reexported.config.ts:5
+## member-include-written
+client/src/cart.ts: fallback=true
+  --config vitest.member-include-written.config.ts client/src/cart.test.ts
+  --config vitest.member-include-written.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.member-include-written.config.ts:7
+src/private/token.ts: fallback=true
+  --config vitest.member-include-written.config.ts src/private/token.test.ts
+  test-config-fallback vitest.member-include-written.config.ts:7
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.member-include-written.config.ts:7
+## member-include-written-import
+client/src/cart.ts: fallback=true
+  --config vitest.member-include-written-import.config.ts --project fast client/src/cart.test.ts
+  --config vitest.member-include-written-import.config.ts --project fast tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.member-include-written-import.config.ts:8
+src/private/token.ts: fallback=true
+  --config vitest.member-include-written-import.config.ts --project fast src/private/token.test.ts
+  test-config-fallback vitest.member-include-written-import.config.ts:8
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.member-include-written-import.config.ts:8
+## member-lists-written
+client/src/cart.ts: fallback=true
+  --config vitest.member-lists-written.config.ts client/src/cart.test.ts
+  --config vitest.member-lists-written.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.member-lists-written.config.ts:9
+src/private/token.ts: fallback=true
+  --config vitest.member-lists-written.config.ts src/private/token.test.ts
+  test-config-fallback vitest.member-lists-written.config.ts:9
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.member-lists-written.config.ts:9
 ## member-spread-later
 client/src/cart.ts: fallback=true
   --config vitest.member-spread-later.config.ts client/src/cart.test.ts
@@ -284,6 +349,19 @@ client/src/cart.ts: fallback=false
 src/private/token.ts: fallback=false
   --config tools/vitest/vitest.root-outside-read.config.ts src/private/token.test.ts
 vitest.setup.ts: fallback=false
+## root-outside-setup
+client/src/cart.ts: fallback=true
+  --config tools/vitest/vitest.root-outside-setup.config.ts client/src/cart.test.ts
+  --config tools/vitest/vitest.root-outside-setup.config.ts tests/e2e/checkout.spec.ts
+  vitest-setup-dynamic tools/vitest/vitest.root-outside-setup.config.ts:7
+  test-config-fallback tools/vitest/vitest.root-outside-setup.config.ts:7
+src/private/token.ts: fallback=true
+  --config tools/vitest/vitest.root-outside-setup.config.ts src/private/token.test.ts
+  vitest-setup-dynamic tools/vitest/vitest.root-outside-setup.config.ts:7
+  test-config-fallback tools/vitest/vitest.root-outside-setup.config.ts:7
+vitest.setup.ts: fallback=true
+  vitest-setup-dynamic tools/vitest/vitest.root-outside-setup.config.ts:7
+  test-config-fallback tools/vitest/vitest.root-outside-setup.config.ts:7
 ## spread-include-projects
 client/src/cart.ts: fallback=false
 src/private/token.ts: fallback=false

@@ -208,7 +208,8 @@ to follow the render chain.
 
 If the project has no direct story coverage seeds, an explicitly included
 component without an accepted colocated test is still definitely missing a
-story at low, just as at max. Otherwise an uncovered component may depend on
+story at low, just as at max, unless a story could not be read or a skipped
+folder holds a matching story: then it is unknown at both efforts. Otherwise an uncovered component may depend on
 transitive coverage. Components selected only by export kind also need boundary
 analysis to exclude dynamic or mocked modules; low leaves their coverage
 unanalyzable rather than guessing that the exemption applies.

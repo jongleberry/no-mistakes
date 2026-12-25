@@ -72,6 +72,24 @@ fail `check`:
 `declared-payload-compatibility` also loads both documents before it judges
 either schema, so a broken consumer is reported before an unsupported producer.
 
+Two kinds of project can pass today and fail after the upgrade:
+
+- **`forbidden-calls`** can report a different selector. When one selector matches
+  a call only if an unknown argument has some value, and a later one certainly
+  matches it, the finding now names the later one. With `baselineRatchet`, the
+  old row turns stale and the new finding is missing from the baseline, so
+  `check` exits 1. Run `no-mistakes check --write-baseline --allow-growth` and
+  commit the result.
+- **Projects with `unanalyzable: ignore`** now drop findings that the rules
+  above kept. With `baselineRatchet`, a saved row for such a finding turns stale
+  and `check` exits 1: run `no-mistakes check --write-baseline` and commit the
+  result. With `reportUnusedDisableDirectives: report`, a disable comment for
+  such a finding now suppresses nothing and `check` exits 1: remove the comment.
+
+Under `advise`, a finding that moves to the advisories still fails a
+`baselineRatchet` that has no row for it. Record it with
+`--write-baseline --allow-growth`.
+
 ### React, fetch and Playwright reports name a file they cannot read
 
 `fetches`, `react analyze`, `react check` and the fetch rows of the Playwright
@@ -1446,8 +1464,10 @@ findings are held back. See the
   that a component has no story when a skipped folder holds a file that matches
   the story patterns. The result now follows `unanalyzable`, and its message names
   the folder and the `filesystem.skipDirectories` entry. With `unanalyzable: advise`
-  or `ignore`, `check` can exit 0 where it exited 1, also for a component that has
-  no story anywhere. Where the rule is advisory and uses `baselineRatchet`, `check`
+  or `ignore`, `check` can exit 0 where it exited 1. One matching story in any
+  skipped folder of the project, such as a test input under `fixtures`, is
+  enough: every component that nothing else covers then reads as unknown, also
+  one that has no story anywhere. Where the rule is advisory and uses `baselineRatchet`, `check`
   exits 1 until `--write-baseline --allow-growth` replaces the rows of the old
   findings. The
   [saved example](../test-cases/rules/require-storybook-stories/fixture/skipped-stories)

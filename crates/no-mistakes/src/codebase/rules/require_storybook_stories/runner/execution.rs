@@ -1,4 +1,4 @@
-use super::{RuleCheck, Result, AnalysisDiagnostics, Options, RulePathFilter, GlobMatcher, effective_story_patterns, selected_components, HashSet, unsuppressed_component_keys, all_react_component_keys, reachable_story_files, namespace_import_findings, directly_covered_components, transitive_covered_components, colocated_test_covered_components, dynamic_or_mock_boundary_files, stale_or_blank_allow_findings, RULE_ID, file_disabled, component_disabled};
+use super::{RuleCheck, Result, AnalysisDiagnostics, Options, RulePathFilter, GlobMatcher, effective_story_patterns, selected_components, HashSet, unsuppressed_component_keys, all_react_component_keys, reachable_story_files, namespace_import_findings, directly_covered_components, transitive_covered_components, colocated_test_covered_components, dynamic_or_mock_boundary_files, stale_or_blank_allow_findings, };
 
 pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
     let RuleCheck {
@@ -134,18 +134,25 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         shared,
         Some((&scope, &selected_sources, &catalog_sources)),
     ));
-    let skipped = std::cell::OnceCell::new();
-    for component in components {
-        if covered.contains(&component.key)
-            || (!component.explicit
-                && boundary_files.contains(&component.file)
-                && !direct.contains(&component.key))
-            || opts.allow_components.contains_key(&component.key)
-            || allow_files.is_match(&component.project_file)
-        {
-            continue;
-        }
-        let skipped = skipped.get_or_init(|| {
+    let report = super::uncovered::report(
+        components,
+        super::uncovered::Exemptions {
+            covered: &covered,
+            direct: &direct,
+            boundary_files: &boundary_files,
+            allow_components: &opts.allow_components,
+            allow_files: &allow_files,
+        },
+        super::uncovered::Evidence {
+            session,
+            shared,
+            defer_suppression,
+            low,
+            has_direct: !direct.is_empty(),
+            incomplete,
+            visible_error,
+        },
+        || {
             super::super::skipped::SkippedStories::find(
                 (root, project_root),
                 &config.filesystem.skip_directories,
@@ -153,34 +160,10 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
                 shared,
                 sources,
             )
-        });
-        if let Some(session) = session.filter(|_| incomplete || !skipped.is_empty()) {
-            session.record_check_file_analysis_gap(RULE_ID, &component.file);
-        }
-        if !defer_suppression
-            && (file_disabled(shared, &component.file)
-                || component_disabled(shared, &component.file, component.line))
-        {
-            continue;
-        }
-        if incomplete {
-            unanalyzable.extend(
-                (!visible_error)
-                    .then(|| super::super::diagnostics::incomplete_component(component)),
-            );
-            continue;
-        }
-        if !skipped.is_empty() {
-            unanalyzable.push(skipped.unanalyzable(component));
-            continue;
-        }
-        // Without story seeds, only implicit components need boundary analysis.
-        if low && (!direct.is_empty() || !component.explicit) {
-            unanalyzable.push(super::super::effort::unanalyzable(component));
-            continue;
-        }
-        findings.push(super::super::effort::missing(component));
-    }
+        },
+    );
+    findings.extend(report.findings);
+    unanalyzable.extend(report.unanalyzable);
     let mut diagnostics = AnalysisDiagnostics {
         findings,
         ..Default::default()

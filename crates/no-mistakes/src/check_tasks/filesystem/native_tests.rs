@@ -14,10 +14,12 @@ pub(super) fn run<'a>(
 ) -> Result<(Cow<'a, NoMistakesConfig>, AnalysisDiagnostics)> {
     let mut remaining = Cow::Borrowed(config);
     let mut diagnostics = AnalysisDiagnostics::default();
-    if rules::rule_enabled(config, test_no_skips::RULE_ID) {
-        diagnostics.append(no_mistakes::perf_trace::filesystem_rule(
-            test_no_skips::RULE_ID,
-            || {
+    for id in [test_no_skips::RULE_ID, test_no_duplicate_bodies::RULE_ID] {
+        if !rules::rule_enabled(config, id) {
+            continue;
+        }
+        let run = |files: &[PathBuf]| {
+            if id == test_no_skips::RULE_ID {
                 test_no_skips::diagnostics_prepared(
                     root,
                     config,
@@ -26,14 +28,7 @@ pub(super) fn run<'a>(
                     prepared.session,
                     defer_suppression,
                 )
-            },
-        )?);
-        super::handled::mark(remaining.to_mut(), |id| id == test_no_skips::RULE_ID);
-    }
-    if rules::rule_enabled(config, test_no_duplicate_bodies::RULE_ID) {
-        diagnostics.append(no_mistakes::perf_trace::filesystem_rule(
-            test_no_duplicate_bodies::RULE_ID,
-            || {
+            } else {
                 test_no_duplicate_bodies::diagnostics_prepared(
                     root,
                     config,
@@ -43,11 +38,12 @@ pub(super) fn run<'a>(
                     prepared.session,
                     defer_suppression,
                 )
-            },
-        )?);
-        super::handled::mark(remaining.to_mut(), |id| {
-            id == test_no_duplicate_bodies::RULE_ID
-        });
+            }
+        };
+        diagnostics.append(no_mistakes::perf_trace::filesystem_rule(id, || {
+            prepared.run_with_advisories(root, config, id, files, facts, run)
+        })?);
+        super::handled::mark(remaining.to_mut(), |rule| rule == id);
     }
     Ok((remaining, diagnostics))
 }

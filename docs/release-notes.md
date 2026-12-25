@@ -1406,7 +1406,8 @@ Review each new finding: fix it, or suppress it with a reason.
   `reportUnusedAllowEntries: report`. A queue call whose options cannot be read
   gives a "was not judged" warning.
 - In `no-mistakes check`, a file that does not parse no longer hides the queue
-  findings of other files, so new findings can appear beside it. Fix the
+  findings of other files, so new findings can appear beside it. The
+  [saved examples](../fixtures/check/queue-unread-files) hold each case. Fix the
   file that the message names:
   - With producer or worker globs, the file is still an `incomplete` entry with
     exit 1.

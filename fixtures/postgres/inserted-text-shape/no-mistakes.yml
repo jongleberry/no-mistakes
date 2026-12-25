@@ -2,7 +2,7 @@ rules:
   - rule: postgres-sql-shape-policy
     scope: repository
     severity: error
-    include: ['src/shape/*.mts']
+    include: ['src/**/*.mts']
     options:
       importSpecifier: '@db/client'
       executorTypeNames: [TxQuery]

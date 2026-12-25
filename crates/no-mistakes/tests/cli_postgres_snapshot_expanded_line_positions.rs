@@ -78,10 +78,10 @@ fn postgres_expanded_line_positions_check_json_snapshot() {
 #[test]
 fn postgres_shape_policy_reports_inserted_text_at_the_append() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres/expanded-line-positions");
+        .join("../../fixtures/postgres/inserted-text-shape");
     let reports = check_json_snapshot::assert_saved_fixture_report(
-        "postgres_expanded_line_positions_shape",
-        &[("shape", root.clone(), root.join("shape.yml"))],
+        "postgres_inserted_text_shape",
+        &[("shape", root.clone(), root.join("no-mistakes.yml"))],
         &[],
         &[],
     );

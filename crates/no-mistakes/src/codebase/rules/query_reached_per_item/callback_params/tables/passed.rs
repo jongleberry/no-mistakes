@@ -129,7 +129,7 @@ fn root<'a>(
             let steps_len = steps.len();
             let found = root_named(scope, origin, name, *binding, steps, mode, out)?;
             // Only record writes once this binding is proven to trace back to a parameter.
-            passed_inline::note_local_writes(scope, origin, name, *binding, &steps[..steps_len], out);
+            passed_inline::note_local_writes(scope, origin, name, *binding, &steps[..steps_len], mode, out);
             Some(found)
         }
         _ => None,

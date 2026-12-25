@@ -190,6 +190,12 @@ fn query_reached_per_item_passed_tables_check_json_snapshot() {
     );
     let sources = [
         (
+            "src/buckets.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/passed/src/buckets.ts"
+            ),
+        ),
+        (
             "src/helper-callers.ts",
             include_str!(
                 "../../../test-cases/rules/query-reached-per-item/table-calls/passed/src/helper-callers.ts"
@@ -199,6 +205,12 @@ fn query_reached_per_item_passed_tables_check_json_snapshot() {
             "src/helpers.ts",
             include_str!(
                 "../../../test-cases/rules/query-reached-per-item/table-calls/passed/src/helpers.ts"
+            ),
+        ),
+        (
+            "src/ns-callback.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/passed/src/ns-callback.ts"
             ),
         ),
         (

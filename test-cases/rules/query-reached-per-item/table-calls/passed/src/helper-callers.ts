@@ -20,6 +20,14 @@ export async function reaching(ids: string[], kind: string) {
   await helpers.copiedPushClean([load]); // finding
   await helpers.pluginHandlers([{ handlers: { load } }], kind); // finding
   await helpers.restWithLimit(5, trim, load); // finding
+  await helpers.runJob({ steps: [load], status: "new" }); // finding
+  await helpers.optionsDefault({ tasks: [load] }); // finding
+  await helpers.stateCounter({ tasks: [load], done: 0 }, { count: 0 }); // finding
+  await helpers.stateNext({ tasks: [load], next: 0 }); // finding
+  await helpers.contextTimeout({ handlers: { load }, timeout: 0 }, ids, kind); // finding
+  await helpers.loopJobStatus([{ steps: [load], status: "new" }]); // finding
+  await helpers.destructuredSteps({ steps: [load], status: "new" }); // finding
+  await helpers.aliasedSteps({ steps: [load], status: "new" }); // finding
   await helpers.member(ids, load, "run"); // finding
   await helpers.entries([load]);
   await helpers.pair({ load }, kind);
@@ -44,6 +52,14 @@ export async function clean(ids: string[], kind: string) {
   await helpers.copiedPushClean([trim]);
   await helpers.pluginHandlers([{ handlers: { trim } }], kind);
   await helpers.restWithLimit(5, trim);
+  await helpers.runJob({ steps: [trim], status: "new" });
+  await helpers.optionsDefault({ tasks: [trim] });
+  await helpers.stateCounter({ tasks: [trim], done: 0 }, { count: 0 });
+  await helpers.stateNext({ tasks: [trim], next: 0 });
+  await helpers.contextTimeout({ handlers: { trim }, timeout: 0 }, ids, kind);
+  await helpers.loopJobStatus([{ steps: [trim], status: "new" }]);
+  await helpers.destructuredSteps({ steps: [trim], status: "new" });
+  await helpers.aliasedSteps({ steps: [trim], status: "new" });
   await helpers.member(ids, trim, "run");
   await helpers.byStore(ids, { user: { load: trim } }, kind);
   await helpers.saveAll(await rows());

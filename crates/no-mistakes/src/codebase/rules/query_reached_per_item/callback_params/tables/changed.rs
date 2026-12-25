@@ -15,8 +15,10 @@ pub(super) fn is_changed(
     name: &str,
     binding: usize,
 ) -> bool {
-    let exported = &scope.index.mutated_exports.changed;
-    (binding == 0 && exported.contains(&(origin.file.to_path_buf(), name.to_string())))
+    let exported = &scope.index.mutated_exports;
+    let key = (origin.file.to_path_buf(), name.to_string());
+    (binding == 0
+        && (exported.changed.contains(&key) || exported.namespace_changed.contains(&key)))
         || is_reassigned_local(origin.ts, name, binding)
         || has_receiver_mutation(origin.ts, name, Some(binding))
 }
@@ -111,7 +113,6 @@ fn record_namespace_mutations(
         let Some(canon) = resolve_exported_value(graph, facts, target, &member, 0) else {
             continue;
         };
-        mutated.changed.insert(canon.clone());
         let mut paths = Vec::new();
         for history in histories(ts, local, 0) {
             if let Some(child) = history.members.get(&member) {
@@ -130,6 +131,7 @@ fn record_namespace_mutations(
             }
         }
         if !paths.is_empty() {
+            mutated.namespace_changed.insert(canon.clone());
             mutated.extended.entry(canon).or_default().extend(paths);
         }
     }

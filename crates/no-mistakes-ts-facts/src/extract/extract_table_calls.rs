@@ -35,6 +35,8 @@ pub struct PerItemTableCalls {
     /// marks a destructured binding that cannot be followed (rest, computed
     /// key, or default).
     pub loop_paths: FxHashMap<usize, FxHashMap<String, Option<Vec<String>>>>,
+    /// Inline array literals with known element values on iterator calls.
+    pub array_receivers: FxHashMap<(u32, u32), ValueExpression>,
 }
 
 #[derive(Default)]
@@ -83,32 +85,13 @@ impl ImportCollector {
                         .entry(scope)
                         .or_default()
                         .insert(name.to_string(), callee);
+                } else {
+                    self.record_table_plain_value(scope, name, init);
                 }
                 continue;
             }
-            if let Expression::NewExpression(new) = crate::syntax_helpers::unwrap_ts_wrappers(init)
-            {
-                let made = ValueExpression::Call(new.span.start, new.span.end);
-                self.table_calls
-                    .facts
-                    .known_values
-                    .entry(scope)
-                    .or_default()
-                    .insert(name.to_string(), made);
-            } else if let Some((expression, object)) = self.table_object(init) {
-                self.table_calls
-                    .facts
-                    .getters
-                    .extend(object_getters(object));
-                let mut value = self.callback_escape_value(expression);
-                if mark_literals(object, &mut value) {
-                    self.table_calls
-                        .facts
-                        .known_values
-                        .entry(scope)
-                        .or_default()
-                        .insert(name.to_string(), value);
-                }
+            if self.record_table_const_value(scope, name, init) {
+                continue;
             } else if let Some(keys) = self.literal_keys(init) {
                 self.table_calls
                     .keys
@@ -121,6 +104,8 @@ impl ImportCollector {
                     .entry(scope)
                     .or_default()
                     .insert(name.to_string(), callee);
+            } else {
+                self.record_table_plain_value(scope, name, init);
             }
         }
     }

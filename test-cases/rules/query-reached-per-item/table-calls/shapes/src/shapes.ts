@@ -1,5 +1,7 @@
 import * as barrel from "./barrel";
 import * as clean from "./clean";
+import * as dirtyDefault from "./module-dirty-default";
+import * as extras from "./module-extras";
 import * as kit from "@example/kit";
 import literal from "./literal";
 import { kept, shared } from "./shared";
@@ -71,6 +73,8 @@ export function modules(ids: string[], kind: string) {
   for (const id of ids) {
     store[kind as "write"](id); // reported
     clean[kind as "trim"](id);
+    extras[kind as "trim"](id);
+    dirtyDefault[kind as "trim"](id); // reported
     barrel[kind as "write"](id); // reported
     literal[kind as "item"](id); // reported
     shared[kind](id); // reported
@@ -142,4 +146,18 @@ declare class Repository {
   find(where: unknown): unknown;
   filter(where: unknown): unknown;
   map(where: unknown): unknown;
+}
+
+declare class LocalRepo {
+  trim(): void;
+}
+
+export function plainLocalValues(method: "trim" | "toISOString") {
+  const names = ["a", "b"];
+  const dates = [new Date()];
+  names.map((name) => name[method as "trim"]());
+  for (const name of names) name[method as "trim"]();
+  [new Date()].map((d) => d[method as "toISOString"]());
+  dates.map((d) => d[method as "toISOString"]());
+  [new LocalRepo()].map((r) => r[method as "trim"]()); // reported
 }

@@ -1,11 +1,11 @@
 //! The members of a table that another module of this repository exports.
 use super::super::resolve_member::resolve_exported_value;
-use super::super::usable_ts;
-use super::import::Import;
+use super::super::{is_reassigned_local, usable_ts};
+use super::import::{import_of, Import};
 use super::judge::Origin;
 use super::read::{local, Member};
 use super::TableScope;
-use crate::codebase::dependencies::extract::ValueExpression;
+use crate::codebase::dependencies::extract::{ExportedBinding, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use std::path::Path;
 
@@ -41,19 +41,73 @@ fn namespace<'a>(
     Some(
         ts.exported_bindings
             .iter()
-            .filter(|export| !is_non_value_export(ts, &export.local))
-            .map(|export| Member {
-                origin,
-                key: export.exported.clone(),
-                value: ValueExpression::Named {
-                    name: export.local.clone(),
-                    scope: Some(0),
-                    offset: 0,
-                    context: None,
-                },
-            })
+            .filter_map(|export| namespace_member(scope, origin, export))
             .collect(),
     )
+}
+
+fn namespace_member<'a>(
+    scope: &TableScope<'a>,
+    origin: Origin<'a>,
+    export: &ExportedBinding,
+) -> Option<Member<'a>> {
+    let ts = origin.ts;
+    let local = export.local.as_str();
+    let exported = export.exported.as_str();
+    if is_non_value_export(ts, local) {
+        return None;
+    }
+    let has_binding = scope.file_index(origin).binding(0, local).is_some();
+    let plain_let = !has_binding
+        && ts
+            .table_calls
+            .known_values
+            .get(&0)
+            .and_then(|map| map.get(local))
+            == Some(&ValueExpression::Scalar(true))
+        && ts
+            .value_flow
+            .identifier_writes
+            .iter()
+            .filter(|w| w.scope == 0 && w.name == local && w.members.is_empty())
+            .count()
+            <= 1;
+    if plain_let {
+        return None;
+    }
+    let is_value = import_of(origin, local, Some(0)).is_some()
+        || ts
+            .callable_bindings
+            .iter()
+            .any(|(s, name, _)| *s == 0 && name == local)
+        || is_reassigned_local(ts, local, 0)
+        || has_binding;
+    if is_value {
+        return Some(Member {
+            origin,
+            key: exported.to_string(),
+            value: ValueExpression::Named {
+                name: local.to_string(),
+                scope: Some(0),
+                offset: 0,
+                context: None,
+            },
+        });
+    }
+    if exported == "default" && local == "default" {
+        if let Some((id, _)) = ts
+            .callable_scope_ids
+            .iter()
+            .find(|(_, name)| name == "default")
+        {
+            return Some(Member {
+                origin,
+                key: "default".to_string(),
+                value: ValueExpression::Callable(*id),
+            });
+        }
+    }
+    None
 }
 
 /// Types and classes are exports too, and neither is a call here.

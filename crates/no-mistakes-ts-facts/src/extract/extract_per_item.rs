@@ -19,6 +19,7 @@ include!("extract_table_callees.rs");
 include!("extract_table_literals.rs");
 include!("extract_table_modules.rs");
 include!("extract_table_parameters.rs");
+include!("extract_table_values.rs");
 
 struct PerItemRange {
     span: oxc_span::Span,
@@ -109,6 +110,7 @@ impl ImportCollector {
         }
         let bounded = self.closed_callback(call, callback);
         let construct = format!("{method} callback");
+        self.record_table_array_receiver(call, callback);
         match callback {
             Expression::ArrowFunctionExpression(function) => self.record_iteration_range(
                 function.span,

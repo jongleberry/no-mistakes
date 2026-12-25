@@ -1,7 +1,8 @@
 //! Trace anonymous callbacks passed directly to built-in array iterators
 //! (`plugins.map((p) => p[hook](id))`) back to the receiver array.
+use super::super::is_reassigned_local;
 use super::bound::{argument_of, call_at, grown_by};
-use super::changed::is_changed;
+use super::changed::is_extended;
 use super::judge::{judge_value, Origin};
 use super::member::MemberMode;
 use super::passed::{pick, Step};
@@ -50,7 +51,14 @@ pub(super) fn inline_iterator_source<'a>(
         }) {
             return None;
         }
-        return Some(receiver.as_ref());
+        return Some(
+            origin
+                .ts
+                .table_calls
+                .array_receivers
+                .get(&(call.offset, call.end))
+                .unwrap_or(receiver.as_ref()),
+        );
     }
     None
 }
@@ -106,21 +114,42 @@ pub(super) fn note_local_writes(
     name: &str,
     binding: usize,
     steps: &[Step],
+    mode: MemberMode,
     out: &mut Choices,
 ) {
-    if is_changed(scope, origin, name, binding) {
-        out.unread = true;
+    let picked_fn =
+        !matches!(steps.first(), Some(Step::Key(_))) || mode != MemberMode::PickedObject;
+    if picked_fn {
+        let path: Vec<Option<&str>> = steps
+            .iter()
+            .skip(1)
+            .rev()
+            .map(|step| match step {
+                Step::Key(key) => Some(key.as_str()),
+                Step::Any => None,
+            })
+            .collect();
+        if is_reassigned_local(origin.ts, name, binding)
+            || is_extended(scope, origin, name, binding, &path)
+        {
+            out.unread = true;
+        }
     }
     match grown_by(scope, origin, name, binding) {
-        None => out.unread = true,
+        None => out.unread |= picked_fn,
         Some(added) if !added.is_empty() => {
             let later: Vec<_> = steps[..steps.len().saturating_sub(1)]
                 .iter()
                 .rev()
                 .cloned()
                 .collect();
+            let item_mode = if picked_fn {
+                MemberMode::TableValue
+            } else {
+                MemberMode::PickedObject
+            };
             for item in added {
-                judge_value(scope, origin, &pick(item, &later), MemberMode::TableValue, out);
+                judge_value(scope, origin, &pick(item, &later), item_mode, out);
             }
         }
         Some(_) => {}

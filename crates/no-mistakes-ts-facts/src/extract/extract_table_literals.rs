@@ -141,7 +141,9 @@ fn mark_field(
             }
             value
         }
-        _ if member.is_literal() && *value == ValueExpression::Unknown => {
+        _ if (member.is_literal() || matches!(member, Expression::TemplateLiteral(_)))
+            && *value == ValueExpression::Unknown =>
+        {
             ValueExpression::Scalar(true)
         }
         _ => return false,

@@ -843,6 +843,11 @@ These stay quiet although the function is not known:
   that the rule can read: a callback alone, `app.get(path, run)`, does not.
 - A function that a table member receives as an argument, `loaders[kind](read)`.
 - A function that another file pushes to an imported array which already lists one.
+- A `let` whose first value is a plain function that is later reassigned from a
+  table (`let run = load; if (strict) run = clean[kind]; run(id)`).
+- A helper function that picks from a table parameter when the helper lives as
+  a property or method of an object or class (`group.arrow(table, ids, kind)`,
+  `group.method(...)`, `new Runner().method(...)`).
 
 ## Suppression
 

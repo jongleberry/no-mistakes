@@ -171,3 +171,75 @@ export async function restWithLimit(limit: number, ...tasks: Run[]) {
     await tasks[at]("a");
   }
 }
+
+export async function runJob(job: { steps: Run[]; status: string }) {
+  job.status = "running";
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a");
+  }
+}
+
+export async function optionsDefault(options: { tasks: Run[]; limit?: number }) {
+  options.limit ??= 5;
+  for (let at = 0; at < options.tasks.length; at += 1) {
+    await options.tasks[at]("a");
+  }
+}
+
+export async function stateCounter(state: { tasks: Run[]; done: number }, job: { count: number }) {
+  state.done += 1;
+  job.count++;
+  for (let at = 0; at < state.tasks.length; at += 1) {
+    await state.tasks[at]("a");
+  }
+}
+
+export async function stateNext(state: { tasks: Run[]; next: number }) {
+  for (let at = 0; at < state.tasks.length; at += 1) {
+    state.next = at + 1;
+    await state.tasks[at]("a");
+  }
+}
+
+export async function contextTimeout(
+  context: { handlers: Table; timeout: number },
+  ids: string[],
+  kind: string,
+) {
+  context.timeout = 1000;
+  for (const id of ids) {
+    await context.handlers[kind](id);
+  }
+}
+
+export async function loopJobStatus(jobs: { steps: Run[]; status: string }[]) {
+  for (const job of jobs) {
+    job.status = "running";
+    for (let at = 0; at < job.steps.length; at += 1) {
+      await job.steps[at]("a");
+    }
+  }
+}
+
+export async function destructuredSteps(job: { steps: Run[]; status: string }) {
+  job.status = "running";
+  const { steps } = job;
+  for (let at = 0; at < steps.length; at += 1) {
+    await steps[at]("a");
+  }
+}
+
+export async function aliasedSteps(job: { steps: Run[]; status: string }) {
+  job.status = "running";
+  const steps = job.steps;
+  for (let at = 0; at < steps.length; at += 1) {
+    await steps[at]("a");
+  }
+}
+
+export async function jobStepsWrite(job: { steps: Run[]; status: string }) {
+  job.steps[0] = load;
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a"); // unanalyzable
+  }
+}

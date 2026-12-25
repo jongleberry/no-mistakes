@@ -20,7 +20,13 @@ impl ScopeVisitor<'_> {
             let Some(expression) = argument.as_expression() else {
                 continue;
             };
-            if self.lock_helper_access(expression).is_none() {
+            let span = oxc_span::GetSpan::span(expression);
+            if self
+                .inventory_helpers
+                .value_uses
+                .contains(&(span.start, span.end))
+                || self.lock_helper_access(expression).is_none()
+            {
                 continue;
             }
             let receiver = self.lock_helper_receiver(expression);

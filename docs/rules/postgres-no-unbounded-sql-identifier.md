@@ -22,6 +22,22 @@ their source provenance. This includes `const e = process.env; e.SCHEMA` and
 chooses between two literal schemas stays finite; reading env only in that
 condition is not an unbounded value branch.
 
+A request or options value keeps its source when it is copied into a local first,
+so moving it out of the SQL text does not hide it:
+
+```ts
+const column = options.sort;
+query(`SELECT id FROM users ORDER BY ${column}`);
+```
+
+The same copy stays quiet when the code or the declared type closes what it can
+hold: a membership check, or a member declared as a number or a union of string
+literals, also when `null` or `undefined` is allowed too. A type that closes the member only through another type, such as
+`Partial<...>`, `Record<...>` or an array, is not read. Nor is a string `enum`,
+`keyof typeof X` or a class. A local that falls back
+to a default is closed only when every value it ever holds is. A value outside an identifier position, such as a `LIMIT`, is a
+bind value when it comes from a parameter or a literal.
+
 Destructured query rows and `for (const row of result.rows)` are checked when
 their source resolves to a configured SQL executor. This includes array
 destructuring such as `const [first] = result.rows` followed by `const { schema
@@ -74,11 +90,11 @@ A relation literally named like the internal placeholder
 A call with no interpolation produces no finding, including a static SQL
 string and a dynamic SQL argument that is not itself interpolated. A call
 whose interpolations are only binds produces no finding either.
-Outside an identifier position, a hole is dropped only when its provenance
-is a plain function parameter or an immutable local alias chain that only
-forwards that parameter, the known bind value. This does not drop aliases used
-in identifier positions, member reads, environment-derived aliases, reassigned
-locals, or unknown call results (`fail-identifier-with-bind-alias`,
+Outside an identifier position, a hole is dropped only when it is a known bind
+value: a parameter, destructured or not, a member of one, or a local built only
+from those and from literals. This does not drop aliases used in identifier
+positions, environment-derived aliases, locals that also receive another source,
+or unknown call results (`fail-identifier-with-bind-alias`,
 `fail-outside-alias-sources`). Every other hole stays
 a source when the same call also interpolates an identifier: the parser
 cannot tell that placeholder from a bind. That includes an imported

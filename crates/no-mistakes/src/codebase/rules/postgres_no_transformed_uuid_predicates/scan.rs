@@ -1,4 +1,4 @@
-pub(super) use super::evaluate::{finding, unknown, unknown_for_reason};
+pub(super) use super::evaluate::{finding, unknown, unknown_for_reason, unparsed};
 use super::evaluate::{raw_advice, sites};
 use super::evaluate::{Columns, UNOBSERVED_EXPRESSION_INDEX};
 use super::{CompiledOptions, RULE_ID};
@@ -66,7 +66,7 @@ pub(super) fn scan(
                     statement,
                     site,
                     source.as_deref(),
-                    unknown(&rel, line),
+                    unparsed(&rel, line),
                 );
             }
         }

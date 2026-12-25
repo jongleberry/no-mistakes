@@ -107,9 +107,14 @@ fn direct(
                 }
             }
         }
-        Some(ProjectedLiteral::Direct(Err(())))
-        | Some(ProjectedLiteral::Direct(Ok(None)))
-        | None => {
+        // The whole literal was read and does not parse.
+        Some(ProjectedLiteral::Direct(Err(()))) => {
+            mark_reason(outcome, "invalid-sql");
+            if options.fail_unanalyzable {
+                findings.push(super::super::scan::unparsed(relative, call_line));
+            }
+        }
+        Some(ProjectedLiteral::Direct(Ok(None))) | None => {
             mark_reason(
                 outcome,
                 "SQL is unanalyzable at effort low; pass a literal string or interpolation-free template directly to the imported executor or through one local const, or use effort max",

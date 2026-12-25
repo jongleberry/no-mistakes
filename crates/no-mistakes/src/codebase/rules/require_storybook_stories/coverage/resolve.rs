@@ -1,5 +1,10 @@
-use super::{Path, CheckFactMap, HashSet, ImportResolution, PathBuf, relative_slash_path, component_key, ExportKind, normalize_path};
-use crate::codebase::ts_symbols::{Export, FileSymbols};
+use super::{
+    component_key, normalize_path, relative_slash_path, CheckFactMap, HashSet, ImportResolution,
+    Path, PathBuf,
+};
+use crate::codebase::ts_symbols::{
+    find_runtime_export, runtime_export_origin, runtime_star_sources, ExportOrigin,
+};
 
 pub(in crate::codebase::rules::require_storybook_stories) fn resolve_component_key(
     project_root: &Path,
@@ -33,18 +38,34 @@ pub(in crate::codebase::rules::require_storybook_stories) fn resolve_component_k
     }
     let facts = shared.ts.get(file)?;
     let symbols = facts.symbols.as_ref()?;
-    // As in ES modules, a named export hides a star export of the same name,
-    // and `export *` never passes on `default`.
-    let exports = || symbols.exports.iter().filter(|export| !export.is_type_only);
-    let named = exports().any(|export| public_name(export) == export_name);
-    if !named && export_name == "default" {
+    // As in ES modules, a named runtime export hides a star export of the same
+    // name, and `export *` never passes on `default`.
+    if let Some(export) = find_runtime_export(symbols, export_name) {
+        let (source, imported) = match runtime_export_origin(symbols, export)? {
+            ExportOrigin::Named { source, imported } => (source, imported),
+            // `export * as Tabs from "./Tabs"` (and `import * as Panel from "./Panel"; export { Panel }`)
+            // are rendered in stories as `<Tabs.Tabs />` / `<Panel.Panel />`. The rule does not
+            // track JSX member names here, so look up `export_name` in `source`
+            // to avoid false findings on namespace-re-exported components.
+            ExportOrigin::Namespace { source } | ExportOrigin::Star { source } => {
+                (source, export_name)
+            }
+        };
+        let target_path = resolver.resolve(source, file).map(|p| normalize_path(&p))?;
+        return resolve_component_key(
+            project_root,
+            shared,
+            &target_path,
+            imported,
+            component_keys,
+            resolver,
+            (visiting, demand),
+        );
+    }
+    if export_name == "default" {
         return None;
     }
-    let wanted = if named { export_name } else { "*" };
-    for export in exports().filter(|export| public_name(export) == wanted) {
-        let Some((source, target_name)) = export_origin(symbols, export, export_name) else {
-            continue;
-        };
+    for source in runtime_star_sources(symbols) {
         // `export * from "some-library"` says nothing about the exports after it.
         let Some(target_path) = resolver.resolve(source, file).map(|p| normalize_path(&p)) else {
             continue;
@@ -53,7 +74,7 @@ pub(in crate::codebase::rules::require_storybook_stories) fn resolve_component_k
             project_root,
             shared,
             &target_path,
-            target_name,
+            export_name,
             component_keys,
             resolver,
             (visiting, demand),
@@ -62,33 +83,4 @@ pub(in crate::codebase::rules::require_storybook_stories) fn resolve_component_k
         }
     }
     None
-}
-
-/// The name importers use. A default export is recorded under the name of its
-/// local binding.
-fn public_name(export: &Export) -> &str {
-    match export.kind {
-        ExportKind::Default => "default",
-        _ => &export.name,
-    }
-}
-
-/// The import source and the name in it that `export` passes on as
-/// `export_name`: `export { A } from "./a"`, or `import { A } from "./a"` with
-/// a separate `export { A }` or `export default A`.
-fn export_origin<'a>(
-    symbols: &'a FileSymbols,
-    export: &'a Export,
-    export_name: &'a str,
-) -> Option<(&'a str, &'a str)> {
-    if let ExportKind::ReExport { source, imported } = &export.kind {
-        let name = if imported == "*" { export_name } else { imported };
-        return Some((source, name));
-    }
-    let local = export.local.as_ref().unwrap_or(&export.name);
-    let import = symbols
-        .imports
-        .iter()
-        .find(|import| import.local == *local && !import.is_type_only && import.imported != "*")?;
-    Some((&import.source, &import.imported))
 }

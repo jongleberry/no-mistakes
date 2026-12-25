@@ -1,4 +1,4 @@
-use crate::codebase::swift::SwiftFactMap;
+use crate::codebase::swift::{is_swift_manifest_file, SwiftFactMap};
 use serde::Serialize;
 use std::path::Path;
 
@@ -78,7 +78,17 @@ pub(crate) fn collect_warnings(root: &Path, facts: &SwiftFactMap) -> Vec<SwiftWa
             gap.message
         ),
     });
-    let mut warnings: Vec<SwiftWarning> = xcode.chain(manifests).collect();
+    let unread = facts.unread_files.iter();
+    let unread = unread.filter(|path| is_swift_manifest_file(path));
+    let unread = unread.map(|manifest| SwiftWarning {
+        r#type: "swift-manifest-incomplete".into(),
+        file: relative(manifest),
+        line: None,
+        message: "Incomplete Swift package manifest analysis. The file cannot be read, so its \
+                  package is left out. Make it a readable UTF-8 file."
+            .into(),
+    });
+    let mut warnings: Vec<SwiftWarning> = xcode.chain(manifests).chain(unread).collect();
     warnings.sort();
     warnings.dedup();
     warnings

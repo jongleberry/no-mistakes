@@ -56,7 +56,11 @@ fn effective_ts_fact_plan(
     fact_plan.route_refs &= route_refs_configured;
     fact_plan.backend_routes &= route_backend_configured || http_configured;
     fact_plan.http_calls &= http_configured;
-    fact_plan.project_http_calls = options.is_some_and(|options| project_http_calls_configured(plan, options));
+    fact_plan.project_http_calls =
+        options.is_some_and(|options| project_http_calls_configured(plan, options));
+    // `import("client").Name` is recorded on module facts. The HTTP plan names
+    // that type link instead of treating the file as an unknown importer.
+    fact_plan.module_bindings |= fact_plan.project_http_calls;
     fact_plan.symbols = plan.symbols
         || plan.symbol_import_selectors
         || plan.barrel_reexport_selectors
@@ -95,7 +99,11 @@ fn scoped_ts_fact_plan(
 
 impl GraphBuildPlan {
     /// Reverse walks need the full fact index even when the plan is import-only.
-    pub fn collect_eager_graph_facts(self, include_check_plan: bool, needs_reverse_graph: bool) -> bool {
+    pub fn collect_eager_graph_facts(
+        self,
+        include_check_plan: bool,
+        needs_reverse_graph: bool,
+    ) -> bool {
         !include_check_plan && (!self.is_lazy_import_plan() || needs_reverse_graph)
     }
 }

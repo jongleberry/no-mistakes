@@ -8,17 +8,15 @@ pub(super) const UNKNOWN: ExprId = 0;
 /// The function that holds a module's top-level code.
 pub(super) const MODULE: FunctionId = 0;
 
-/// The value graph of one file. Statements keep no order.
-///
-/// A project has thousands of these, so texts and lists live in a few shared
-/// buffers instead of one allocation each.
+/// Value graph of one file (statements keep no order); texts and lists share
+/// buffers to avoid per-item allocations across thousands of files.
 #[derive(Debug, Default)]
 pub struct FileNavigation {
     characters: String,
     /// Where each text ends in `characters`. It starts where the last one ends.
     text_ends: Vec<u32>,
-    pub(super) lists: Vec<ExprId>,
-    pub(super) properties: Vec<(Key, ExprId)>,
+    lists: Vec<ExprId>,
+    properties: Vec<(Key, ExprId)>,
     pub(super) expressions: Vec<Expr>,
     /// How many parameters each function declares, and its rest parameter.
     pub(super) functions: Vec<(u32, Option<ExprId>)>,
@@ -55,8 +53,8 @@ impl Text {
 /// A run of entries in one of the file's shared buffers.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct List {
-    pub(super) start: u32,
-    pub(super) end: u32,
+    start: u32,
+    end: u32,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -143,7 +141,6 @@ impl FileNavigation {
     pub fn has_goto(&self) -> bool {
         !self.lines.is_empty()
     }
-
     pub(super) fn text(&self, Text(id): Text) -> &str {
         let start = match id {
             0 => 0,
@@ -168,6 +165,10 @@ impl FileNavigation {
 
     pub(super) fn push_list(&mut self, items: impl IntoIterator<Item = ExprId>) -> List {
         push_all(&mut self.lists, items)
+    }
+
+    pub(super) fn properties(&self, list: List) -> &[(Key, ExprId)] {
+        &self.properties[list.start as usize..list.end as usize]
     }
 
     pub(super) fn push_properties(

@@ -14,6 +14,6 @@ mod evaluate;
 mod ir;
 mod lower;
 
-pub use evaluate::{evaluate, evaluate_specs, NavigationModules, Navigations, StaticModuleExports};
+pub use evaluate::{evaluate, NavigationModules, Navigations};
 pub use ir::FileNavigation;
 pub use lower::collect;

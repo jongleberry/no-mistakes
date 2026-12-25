@@ -60,7 +60,7 @@ impl GraphBuildPlan {
             scoped_transaction_handles: self.scoped_transaction_handles,
             held_client_facts: self.held_client_facts,
             resources: self.resources,
-            module_initialization: self.barrel_reexport_selectors || self.playwright_routes,
+            module_initialization: self.barrel_reexport_selectors,
             symbols: self.symbols
                 || self.symbol_import_selectors
                 || self.barrel_reexport_selectors

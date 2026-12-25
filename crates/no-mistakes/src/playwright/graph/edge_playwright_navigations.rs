@@ -10,7 +10,7 @@ use crate::playwright::analysis::{
 use crate::playwright::routes::Route;
 use dashmap::DashMap;
 use no_mistakes_invocation::RepoPath;
-use no_mistakes_playwright::navigation::{FileNavigation, NavigationModules, StaticModuleExports};
+use no_mistakes_playwright::navigation::{FileNavigation, NavigationModules};
 
 #[path = "edge_playwright_navigation_reachability.rs"]
 mod reachability;
@@ -41,14 +41,14 @@ impl NavigationModules for Navigations<'_> {
         resolved
     }
 
-    fn facts(&self, path: &Path) -> Option<Arc<FileNavigation>> {
+    fn facts(&self, path: &Path) -> Option<&FileNavigation> {
         let ts_facts = self.facts.get_ts_facts(path)?;
         // Nothing in a file that does not parse is proven.
         if ts_facts.parse_error.is_some() || self.facts.get_playwright_parse_error(path).is_some() {
             return None;
         }
         if let Some(existing) = &ts_facts.playwright_navigation {
-            return Some(Arc::clone(existing));
+            return Some(existing.as_ref());
         }
         let (session, sources) = self.lowering?;
         sources.get_or_lower_playwright_navigation(path, || {
@@ -64,9 +64,7 @@ impl NavigationModules for Navigations<'_> {
                             }
                             self.lowered_files
                                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                            Some(Arc::new(no_mistakes_playwright::navigation::collect(
-                                program, parsed,
-                            )))
+                            Some(no_mistakes_playwright::navigation::collect(program, parsed))
                         },
                     )
                     .ok()
@@ -81,26 +79,6 @@ impl NavigationModules for Navigations<'_> {
         let facts = self.facts.get_ts_facts(path);
         facts.is_some_and(|facts| facts.parse_error.is_some())
             || self.facts.get_playwright_parse_error(path).is_some()
-    }
-
-    fn static_exports(&self, path: &Path) -> Option<StaticModuleExports> {
-        let ts_facts = self.facts.get_ts_facts(path)?;
-        if ts_facts.parse_error.is_some()
-            || self.facts.get_playwright_parse_error(path).is_some()
-            || !ts_facts.inert_module_body
-            || ts_facts.navigation_hints.has_type_only_export
-        {
-            return None;
-        }
-        Some(StaticModuleExports {
-            names: ts_facts
-                .exported_bindings
-                .iter()
-                .map(|binding| binding.exported.clone())
-                .collect(),
-            star_exports: ts_facts.star_reexport_specifiers.clone(),
-            is_inert: true,
-        })
     }
 }
 

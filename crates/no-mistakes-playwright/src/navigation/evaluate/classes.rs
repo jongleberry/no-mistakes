@@ -1,8 +1,8 @@
 use super::{Arguments, Cell, Evaluator, Receiver, Site, TextId, Value, Values};
-use crate::navigation::ir::{Class, MemberKind, Text};
+use crate::navigation::ir::{Class, Member, MemberKind, Text};
 
-impl Evaluator<'_> {
-    pub(super) fn class(&self, (file, class): Site) -> &Class {
+impl<'m> Evaluator<'m> {
+    pub(super) fn class(&self, (file, class): Site) -> &'m Class {
         &self.facts(file).classes[class as usize]
     }
 
@@ -35,11 +35,6 @@ impl Evaluator<'_> {
         }
     }
 
-    fn member_at(&self, class: Site, index: usize) -> (bool, MemberKind, Text, u32) {
-        let member = &self.facts(class.0).classes[class.1 as usize].members[index];
-        (member.is_static, member.kind, member.name, member.function)
-    }
-
     pub(super) fn class_member(
         &mut self,
         class: Site,
@@ -51,15 +46,14 @@ impl Evaluator<'_> {
         let mut values = Values::default();
         for class in classes {
             let mut found = false;
-            for i in 0..self.facts(class.0).classes[class.1 as usize].members.len() {
-                let (m_static, kind, m_name, function) = self.member_at(class, i);
-                if m_static != is_static || kind == MemberKind::Setter {
+            for member in &self.class(class).members {
+                if member.is_static != is_static || member.kind == MemberKind::Setter {
                     continue;
                 }
                 // A computed name can be this one, but does not hide a base class.
-                let named = self.text_id(class.0, m_name) == name;
-                if named || m_name == Text::ANY_MEMBER {
-                    values.extend(&self.read_method(class, function, kind, receiver));
+                let named = self.text_id(class.0, member.name) == name;
+                if named || member.name == Text::ANY_MEMBER {
+                    values.extend(&self.read_method(class, member, receiver));
                 }
                 found |= named;
             }
@@ -81,22 +75,21 @@ impl Evaluator<'_> {
     ) -> Values {
         let mut values = Values::default();
         for class in self.ancestry(class).0 {
-            for i in 0..self.facts(class.0).classes[class.1 as usize].members.len() {
-                let (m_static, kind, _, function) = self.member_at(class, i);
-                if m_static == is_static && kind != MemberKind::Setter {
-                    values.extend(&self.read_method(class, function, kind, receiver));
+            for member in &self.class(class).members {
+                if member.is_static == is_static && member.kind != MemberKind::Setter {
+                    values.extend(&self.read_method(class, member, receiver));
                 }
             }
         }
         values
     }
 
-    fn read_method(&mut self, class: Site, m_fn: u32, kind: MemberKind, rx: Receiver) -> Values {
-        let function = self.own_function(class, m_fn, rx);
-        if kind == MemberKind::Getter {
-            self.invoke(function, rx, &Arguments::unknown())
+    fn read_method(&mut self, class: Site, member: &Member, receiver: Receiver) -> Values {
+        let function = self.own_function(class, member.function, receiver);
+        if member.kind == MemberKind::Getter {
+            self.invoke(function, receiver, &Arguments::unknown())
         } else {
-            Values::one(Value::Function(function, rx))
+            Values::one(Value::Function(function, receiver))
         }
     }
 
@@ -105,8 +98,7 @@ impl Evaluator<'_> {
             return;
         }
         for class in self.ancestry(class).0 {
-            for i in 0..self.class(class).field_types.len() {
-                let (field, target) = self.class(class).field_types[i];
+            for &(field, target) in &self.class(class).field_types {
                 if self.text_id(class.0, field) == name {
                     self.add_declared_type(values, (class.0, target));
                 }
@@ -146,13 +138,10 @@ impl Evaluator<'_> {
     /// constructor passes the arguments to its base.
     fn run_constructor(&mut self, class: Site, receiver: Receiver, arguments: &Arguments) {
         for class in self.ancestry(class).0 {
-            let (instance, constructor) = {
-                let lowered = self.class(class);
-                (lowered.instance, lowered.constructor)
-            };
-            let fields = self.own_function(class, instance, receiver);
+            let lowered = self.class(class);
+            let fields = self.own_function(class, lowered.instance, receiver);
             self.invoke(fields, receiver, arguments);
-            if let Some(constructor) = constructor {
+            if let Some(constructor) = lowered.constructor {
                 let constructor = self.own_function(class, constructor, receiver);
                 self.invoke(constructor, receiver, arguments);
                 return;

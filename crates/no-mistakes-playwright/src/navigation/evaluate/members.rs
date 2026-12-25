@@ -3,7 +3,7 @@ use super::state::ANY_MEMBER;
 use super::{Arguments, Cell, Evaluator, FixtureKey, Memo, Receiver, Site, TextId, Value, Values};
 use crate::navigation::ir::{Expr, ExprId, Key};
 
-impl Evaluator<'_> {
+impl<'m> Evaluator<'m> {
     pub(super) fn member(&mut self, objects: &Values, name: TextId) -> Values {
         let mut values = Values::default();
         for object in objects.iter() {
@@ -53,11 +53,7 @@ impl Evaluator<'_> {
     fn read_property(&mut self, object: Site, name: TextId) -> Values {
         let mut values = Values::default();
         let mut closed = true;
-        let Expr::Object(properties) = self.facts(object.0).expressions[object.1 as usize] else {
-            return Values::one(Value::Undefined);
-        };
-        for i in properties.start as usize..properties.end as usize {
-            let (key, value) = self.facts(object.0).properties[i];
+        for &(key, value) in self.properties(object) {
             match key {
                 Key::Named(key) if self.text_id(object.0, key) == name => {
                     values.extend(&self.property(object, value));
@@ -82,6 +78,13 @@ impl Evaluator<'_> {
             values.insert(Value::Undefined);
         }
         values
+    }
+
+    pub(super) fn properties(&self, (file, id): Site) -> &'m [(Key, ExprId)] {
+        match self.expression(file, id) {
+            Expr::Object(properties) => self.facts(file).properties(properties),
+            _ => &[],
+        }
     }
 
     /// A property value. Its functions see the object as `this`.

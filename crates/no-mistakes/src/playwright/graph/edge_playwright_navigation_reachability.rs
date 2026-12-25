@@ -1,6 +1,7 @@
 use super::Navigations;
 use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
-use no_mistakes_playwright::navigation::{evaluate_specs, NavigationModules};
+use no_mistakes_playwright::navigation::{evaluate, NavigationModules};
+use rayon::prelude::*;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 
@@ -13,15 +14,20 @@ pub(super) fn evaluate_active_specs(
     let active_indices = crate::perf_trace::trace("playwright.navigation_reachability", || {
         specs_reaching_navigation(modules, specs)
     });
-    if active_indices.len() == specs.len() {
-        return crate::perf_trace::trace("playwright.navigation_evaluate", || {
-            evaluate_specs(specs, modules)
-        });
-    }
-    let active_specs: Vec<PathBuf> = active_indices.iter().map(|&i| specs[i].clone()).collect();
-    let active_results = crate::perf_trace::trace("playwright.navigation_evaluate", || {
-        evaluate_specs(&active_specs, modules)
+    let observer = crate::diagnostics::current();
+    let active_results: Vec<_> = crate::perf_trace::trace("playwright.navigation_evaluate", || {
+        active_indices
+            .par_iter()
+            .map(|&idx| {
+                crate::diagnostics::with_observer(observer.clone(), || {
+                    evaluate(&specs[idx], modules)
+                })
+            })
+            .collect()
     });
+    if active_indices.len() == specs.len() {
+        return active_results;
+    }
     let mut evaluated: Vec<_> = (0..specs.len())
         .map(|_| no_mistakes_playwright::navigation::Navigations::default())
         .collect();
@@ -56,7 +62,7 @@ fn specs_reaching_navigation(modules: &Navigations<'_>, specs: &[PathBuf]) -> Ve
         let Some(ts_facts) = modules.facts.get_ts_facts(&file) else {
             continue;
         };
-        let is_hazard = ts_facts.navigation_hints.has_goto_member
+        let is_hazard = ts_facts.has_goto_member
             || ts_facts
                 .playwright_navigation
                 .as_ref()

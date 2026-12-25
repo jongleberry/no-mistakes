@@ -1,22 +1,24 @@
-use super::read::once_lock_slot;
 use super::SourceStore;
-use dashmap::DashMap;
 use no_mistakes_playwright::navigation::FileNavigation;
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::path::Path;
+use std::sync::OnceLock;
 
-pub(super) type Slots = DashMap<PathBuf, Arc<OnceLock<Option<Arc<FileNavigation>>>>>;
+pub(super) type Slots = Vec<OnceLock<Option<FileNavigation>>>;
 
 impl SourceStore {
-    /// Lower Playwright navigation facts for `path` at most once per request,
-    /// releasing the map shard lock before running `lower`.
+    /// Lower Playwright navigation facts for `path` at most once per request.
     pub(crate) fn get_or_lower_playwright_navigation(
         &self,
         path: &Path,
-        lower: impl FnOnce() -> Option<Arc<FileNavigation>>,
-    ) -> Option<Arc<FileNavigation>> {
-        let map = self.playwright_navigations.get_or_init(DashMap::new);
-        let slot = once_lock_slot(map, path.to_path_buf());
-        slot.get_or_init(lower).clone()
+        lower: impl FnOnce() -> Option<FileNavigation>,
+    ) -> Option<&FileNavigation> {
+        let id = self.inventory.id_for_normalized_path(path).or_else(|| {
+            let resolved = super::read::resolve_path_preserving_symlinks(path);
+            self.inventory.id_for_normalized_path(&resolved)
+        })?;
+        let slots = self
+            .playwright_navigations
+            .get_or_init(|| (0..self.inventory.len()).map(|_| OnceLock::new()).collect());
+        slots.get(id.index())?.get_or_init(lower).as_ref()
     }
 }

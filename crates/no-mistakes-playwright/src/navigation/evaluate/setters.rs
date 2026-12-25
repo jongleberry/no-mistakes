@@ -46,18 +46,13 @@ impl Evaluator<'_> {
     ) -> (Vec<Site>, bool) {
         let mut setters = Vec::new();
         for class in self.ancestry(class).0 {
-            let count = self.facts(class.0).classes[class.1 as usize].members.len();
-            for i in 0..count {
-                let (member_kind, member_is_static, member_name, member_fn) = {
-                    let m = &self.facts(class.0).classes[class.1 as usize].members[i];
-                    (m.kind, m.is_static, m.name, m.function)
-                };
-                if member_kind != MemberKind::Setter || member_is_static != is_static {
+            for member in &self.class(class).members {
+                if member.kind != MemberKind::Setter || member.is_static != is_static {
                     continue;
                 }
-                let named = self.text_id(class.0, member_name) == name;
-                if named || member_name == Text::ANY_MEMBER || name == ANY_MEMBER {
-                    setters.push(self.own_function(class, member_fn, receiver));
+                let named = self.text_id(class.0, member.name) == name;
+                if named || member.name == Text::ANY_MEMBER || name == ANY_MEMBER {
+                    setters.push(self.own_function(class, member.function, receiver));
                 }
                 // The nearest class with this setter hides the ones of its bases.
                 if named && name != ANY_MEMBER {
@@ -71,13 +66,7 @@ impl Evaluator<'_> {
     fn object_setters(&mut self, object: Site, name: TextId) -> (Vec<Site>, bool) {
         let mut setters = Vec::new();
         let mut found = false;
-        let crate::navigation::ir::Expr::Object(properties) =
-            self.facts(object.0).expressions[object.1 as usize]
-        else {
-            return (setters, false);
-        };
-        for i in properties.start as usize..properties.end as usize {
-            let (key, value) = self.facts(object.0).properties[i];
+        for &(key, value) in self.properties(object) {
             let Key::Setter(key) = key else {
                 continue;
             };

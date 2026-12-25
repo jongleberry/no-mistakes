@@ -1,6 +1,5 @@
-use super::state::entry_range;
 use super::{Cell, Evaluator, FileId, Memo, Receiver, Site, Value, Values};
-use crate::navigation::ir::{Expr, ExprId, List, VariableId};
+use crate::navigation::ir::{entries, Expr, ExprId, List, VariableId};
 
 /// How many texts one concatenation can produce.
 const TEXTS: usize = 32;
@@ -58,9 +57,8 @@ impl Evaluator<'_> {
             }
             Expr::Union(options) => {
                 let mut values = Values::default();
-                for i in options.start as usize..options.end as usize {
-                    let option = self.facts(file).lists[i];
-                    values.extend(&self.eval(file, option));
+                for option in self.list(file, options) {
+                    values.extend(&self.eval(file, *option));
                 }
                 values
             }
@@ -96,18 +94,16 @@ impl Evaluator<'_> {
     fn variable(&mut self, file: FileId, variable: VariableId) -> Values {
         let file = self.variable_file(file, variable);
         self.memoized(Memo::Variable((file, variable)), |evaluator| {
-            let definitions = entry_range(&evaluator.facts(file).definitions, variable);
+            let facts = evaluator.facts(file);
+            let definitions = entries(&facts.definitions, variable);
             let mut values = Values::default();
-            if definitions.is_empty() {
+            if definitions.len() == 0 {
                 values.insert(Value::Undefined);
             }
-            for i in definitions {
-                let definition = evaluator.facts(file).definitions[i].1;
+            for definition in definitions {
                 values.extend(&evaluator.eval(file, definition));
             }
-            let types = entry_range(&evaluator.facts(file).variable_types, variable);
-            for i in types {
-                let target = evaluator.facts(file).variable_types[i].1;
+            for target in entries(&facts.variable_types, variable) {
                 evaluator.add_declared_type(&mut values, (file, target));
             }
             values
@@ -138,9 +134,8 @@ impl Evaluator<'_> {
 
     fn concat(&mut self, file: FileId, parts: List) -> Values {
         let mut texts = vec![String::new()];
-        for i in parts.start as usize..parts.end as usize {
-            let part = self.facts(file).lists[i];
-            let options = self.eval(file, part);
+        for part in self.list(file, parts) {
+            let options = self.eval(file, *part);
             if options.is_empty() && !self.assumes_unknown() {
                 return Values::default();
             }
@@ -168,7 +163,7 @@ impl Evaluator<'_> {
             values.insert(if text.starts_with(UNREADABLE_PART) {
                 Value::Unknown
             } else {
-                Value::Text(self.intern_owned(text))
+                Value::Text(self.intern(text.into()))
             });
         }
         values

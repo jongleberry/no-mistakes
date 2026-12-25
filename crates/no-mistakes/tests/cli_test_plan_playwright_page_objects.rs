@@ -390,3 +390,19 @@ fn unresolved_star_export_keeps_warning_when_multiple_specs_run() {
         "{warnings:#?}"
     );
 }
+
+#[test]
+fn nested_star_export_barrel_before_each_links_both_specs() {
+    for page in ["app/setup/page.tsx", "app/used/page.tsx"] {
+        let report = plan_for(
+            "playwright-page-objects-nested-barrel",
+            ".no-mistakes.yml",
+            page,
+        );
+        assert_eq!(
+            selected(&report),
+            ["e2e/a.spec.ts", "e2e/b.spec.ts"],
+            "{page}"
+        );
+    }
+}

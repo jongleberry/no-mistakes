@@ -1,14 +1,9 @@
 use super::values::{Cell, FileId, Receiver, TextId, Value, Values};
 use super::{Evaluator, Memo};
-use crate::navigation::ir::{Expr, ExprId, FileNavigation, List};
+use crate::navigation::ir::{Expr, ExprId, FileNavigation, List, Text};
 use rustc_hash::FxHasher;
+use std::borrow::Cow;
 use std::hash::{Hash, Hasher};
-
-pub(super) fn entry_range(list: &[(u32, u32)], owner: u32) -> std::ops::Range<usize> {
-    let start = list.partition_point(|(id, _)| *id < owner);
-    let len = list[start..].partition_point(|(id, _)| *id == owner);
-    start..start + len
-}
 
 /// One bit for each group of cells. A result is computed again only when a cell
 /// of a group it read has changed.
@@ -30,10 +25,10 @@ fn group(key: impl Hash) -> Dependencies {
     1 << (hasher.finish() % 126)
 }
 
-#[derive(Clone, Default)]
+#[derive(Default)]
 pub(super) struct Entry {
     /// The round that computed or checked the values.
-    pub(super) round: usize,
+    round: usize,
     computing: bool,
     /// The computation asked for its own result.
     recursive: bool,
@@ -41,34 +36,39 @@ pub(super) struct Entry {
     values: Values,
 }
 
-impl Evaluator<'_> {
-    pub(super) fn facts(&self, file: FileId) -> &FileNavigation {
-        &self.files[file as usize].facts
-    }
-
-    pub(super) fn start_round(&mut self) {
-        let prev = *self.changes.last().unwrap_or(&0);
-        for mask in &mut self.suffix_changes {
-            *mask |= prev;
-        }
-        self.changes.push(0);
-        self.suffix_changes.push(0);
-    }
-
-    #[inline]
-    pub(super) fn unchanged_since(&self, entry_round: usize, read: Dependencies) -> bool {
-        let round = self.changes.len() - 1;
-        entry_round == round
-            || (entry_round != 0
-                && ((self.suffix_changes[entry_round] | self.changes[round]) & read) == 0)
+impl<'m> Evaluator<'m> {
+    pub(super) fn facts(&self, file: FileId) -> &'m FileNavigation {
+        self.files[file as usize].facts
     }
 
     pub(super) fn expression(&self, file: FileId, id: ExprId) -> Expr {
         self.facts(file).expressions[id as usize]
     }
 
-    pub(super) fn list(&self, file: FileId, list: List) -> &[ExprId] {
+    pub(super) fn list(&self, file: FileId, list: List) -> &'m [ExprId] {
         self.facts(file).list(list)
+    }
+
+    /// The evaluator's id of a text of this file.
+    pub(super) fn text_id(&mut self, file: FileId, text: Text) -> TextId {
+        let file = self.files[file as usize].origin;
+        let known = self.files[file as usize].texts[text.0 as usize];
+        if known != MISSING {
+            return known;
+        }
+        let id = self.intern(Cow::Borrowed(self.facts(file).text(text)));
+        self.files[file as usize].texts[text.0 as usize] = id;
+        id
+    }
+
+    pub(super) fn intern(&mut self, text: Cow<'m, str>) -> TextId {
+        if let Some(id) = self.text_ids.get(&text) {
+            return *id;
+        }
+        let id = self.texts.len() as TextId;
+        self.texts.push(Cow::clone(&text));
+        self.text_ids.insert(text, id);
+        id
     }
 
     /// Where the result of `key` is stored.
@@ -150,23 +150,23 @@ impl Evaluator<'_> {
     ) -> Values {
         let round = self.changes.len() - 1;
         let place = self.result(key);
-        let (entry_round, entry_read, entry_computing) = {
-            let entry = &self.results[place];
-            (entry.round, entry.read, entry.computing)
-        };
-        if entry_computing {
-            let entry = &mut self.results[place];
+        let entry = &mut self.results[place];
+        if entry.computing {
             entry.recursive = true;
             self.read |= CYCLE;
             return entry.values.clone();
         }
-        if self.unchanged_since(entry_round, entry_read) {
-            let entry = &mut self.results[place];
+        let unchanged = entry.round == round
+            || (entry.round != 0
+                && self.changes[entry.round..]
+                    .iter()
+                    .all(|changes| changes & entry.read == 0));
+        if unchanged {
             entry.round = round;
             self.read |= entry.read;
             return entry.values.clone();
         }
-        self.results[place].computing = true;
+        entry.computing = true;
         let outer = std::mem::take(&mut self.read);
         let computed = compute(self);
         let read = std::mem::replace(&mut self.read, outer);

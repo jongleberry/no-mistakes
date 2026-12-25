@@ -257,14 +257,9 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
     ("recursive-values", &["/first", "/recursive"], &[]),
 ];
 
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
-
 struct FixtureModules {
     /// `None` for a file that does not parse.
-    files: BTreeMap<PathBuf, Option<Arc<FileNavigation>>>,
-    facts_calls: AtomicUsize,
-    resolve_calls: AtomicUsize,
+    files: BTreeMap<PathBuf, Option<FileNavigation>>,
 }
 
 impl FixtureModules {
@@ -274,23 +269,16 @@ impl FixtureModules {
             for file in std::fs::read_dir(folder.expect("folder").path()).expect("files") {
                 let path = file.expect("file").path();
                 let source = std::fs::read_to_string(&path).expect("fixture source");
-                let facts = with_program(&path, &source, navigation::collect)
-                    .ok()
-                    .map(Arc::new);
+                let facts = with_program(&path, &source, navigation::collect).ok();
                 files.insert(path, facts);
             }
         }
-        Self {
-            files,
-            facts_calls: AtomicUsize::new(0),
-            resolve_calls: AtomicUsize::new(0),
-        }
+        Self { files }
     }
 }
 
 impl NavigationModules for FixtureModules {
     fn resolve(&self, specifier: &str, importer: &Path) -> Option<PathBuf> {
-        self.resolve_calls.fetch_add(1, Ordering::Relaxed);
         if !specifier.starts_with('.') {
             return None;
         }
@@ -303,9 +291,8 @@ impl NavigationModules for FixtureModules {
             .find(|path| self.files.contains_key(path))
     }
 
-    fn facts(&self, path: &Path) -> Option<Arc<FileNavigation>> {
-        self.facts_calls.fetch_add(1, Ordering::Relaxed);
-        self.files.get(path)?.clone()
+    fn facts(&self, path: &Path) -> Option<&FileNavigation> {
+        self.files.get(path)?.as_ref()
     }
 
     fn is_unparsed(&self, path: &Path) -> bool {
@@ -357,36 +344,31 @@ fn each_spec_opens_the_urls_of_the_code_it_uses() {
 }
 
 #[test]
-fn evaluate_specs_matches_single_spec_evaluation_and_caches_shared_modules() {
-    let root = fixture_path(&["playwright", "navigation"]);
-    let single_modules = FixtureModules::load(&root);
-    let specs: Vec<PathBuf> = single_modules
-        .files
-        .keys()
-        .filter(|path| path.starts_with(root.join("specs")))
-        .cloned()
-        .collect();
-    let expected: Vec<_> = specs
-        .iter()
-        .map(|spec| navigation::evaluate(spec, &single_modules))
-        .collect();
-    let single_facts = single_modules.facts_calls.load(Ordering::Relaxed);
-    let single_resolves = single_modules.resolve_calls.load(Ordering::Relaxed);
-
-    let batch_modules = FixtureModules::load(&root);
-    let actual = navigation::evaluate_specs(&specs, &batch_modules);
-    let batch_facts = batch_modules.facts_calls.load(Ordering::Relaxed);
-    let batch_resolves = batch_modules.resolve_calls.load(Ordering::Relaxed);
-
-    for ((spec, expected), actual) in specs.iter().zip(expected).zip(actual) {
-        assert_eq!(actual, expected, "spec {}", spec.display());
+fn nested_star_export_barrel_before_each_matches_single_spec() {
+    let root = no_mistakes_ts_analysis::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/playwright-page-objects-nested-barrel/e2e"),
+    );
+    let mut files = BTreeMap::new();
+    for entry in std::fs::read_dir(&root).expect("nested barrel fixture") {
+        let path =
+            no_mistakes_ts_analysis::ts_resolver::normalize_path(&entry.expect("entry").path());
+        if path.extension().and_then(|ext| ext.to_str()) == Some("ts") {
+            let source = std::fs::read_to_string(&path).expect("fixture source");
+            let facts = with_program(&path, &source, navigation::collect).ok();
+            files.insert(path, facts);
+        }
     }
-    assert!(
-        batch_facts < single_facts,
-        "expected shared facts caching: batch={batch_facts} single={single_facts}"
-    );
-    assert!(
-        batch_resolves < single_resolves,
-        "expected shared resolve caching: batch={batch_resolves} single={single_resolves}"
-    );
+    let modules = FixtureModules { files };
+    for spec in ["a.spec.ts", "b.spec.ts"] {
+        let found = navigation::evaluate(&root.join(spec), &modules);
+        let urls: Vec<_> = found.urls.iter().map(String::as_str).collect();
+        assert_eq!(urls, ["/setup", "/used"], "{spec}");
+        assert!(
+            found.unreadable.is_empty(),
+            "{spec}: {:?}",
+            found.unreadable
+        );
+        assert!(found.unparsed.is_empty(), "{spec}: {:?}", found.unparsed);
+    }
 }

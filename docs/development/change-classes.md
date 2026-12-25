@@ -1,3 +1,5 @@
+<!-- cspell:ignore mktemp -->
+
 # Change classes
 
 Every pull request belongs to one class. Reviewers state the class at the top

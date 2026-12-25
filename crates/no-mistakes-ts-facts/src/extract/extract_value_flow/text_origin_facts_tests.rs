@@ -138,7 +138,7 @@ fn identifier_projection_keeps_only_scalar_bindings_and_first_composed_arguments
         )]
         .into_iter()
         .collect(),
-        parameter_defaults: [(0, literal.clone())].into_iter().collect(),
+        parameter_defaults: [(0, literal)].into_iter().collect(),
     };
     let selected = origins.identifier_scalars().unwrap();
     assert_eq!(selected.arguments.len(), 1);

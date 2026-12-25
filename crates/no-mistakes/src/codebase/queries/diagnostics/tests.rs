@@ -106,6 +106,30 @@ fn prepared_failure_reasons_are_distinct_and_deterministic() {
 }
 
 #[test]
+fn an_unread_include_and_an_unresolved_glob_are_both_kept() {
+    let root = Path::new("/repo");
+    let glob = || {
+        let entry = ("src/modules.ts".into(), Reason::UnresolvedGlob, "g".into());
+        QueryDiagnostics::from_entries(vec![entry])
+    };
+    let reasons = |diagnostics: &QueryDiagnostics| {
+        let report = serde_json::to_value(diagnostics).unwrap();
+        assert_eq!(report["partial"], true, "{report}");
+        let files = report["incompleteFiles"].as_array().unwrap().iter();
+        files
+            .map(|file| file["reason"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(reasons(&glob()), ["unresolved-glob"]);
+    let mut include = QueryDiagnostics::default();
+    include.record_unread_include(&root.join("host/lib.rs"), root, "i".into());
+    assert_eq!(reasons(&include), ["unread-include"]);
+    let mut both = glob();
+    both.record_unread_include(&root.join("host/lib.rs"), root, "i".into());
+    assert_eq!(reasons(&both), ["unread-include", "unresolved-glob"]);
+}
+
+#[test]
 fn diagnostic_writes_surface_io_errors() {
     struct Fail;
     impl Write for Fail {

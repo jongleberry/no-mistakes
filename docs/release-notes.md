@@ -675,12 +675,25 @@ exits 2. A plan reports these gaps:
 
 [`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited 0. This affects repositories with several Rust or Go packages that repeat a
 name. A shared name no longer links two packages that cannot use each other, so
-an export that only such a link kept alive is now reported. A few forms that use
-a name are not read, such as an `include!` inside a `macro_rules!` body, and can
-make a used export look dead.
+an export that only such a link kept alive is now reported.
 
-When you upgrade: remove the export. Keep it when its use is one of the forms
-that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
+A package can also compile a file from the folder of another one, with
+`include!`, `#[path]` or a manifest target. Those files link to that package,
+also to an item that its crate root re-exports. Where the path or the re-export
+cannot be followed, the export is `uncertain: true` in the report and does not
+change the exit code. `call-sites` and `symbols --mode signature-impact` name
+that code too, because it can hold another caller.
+
+[`forbidden-dependencies`](rules/forbidden-dependencies.md) follows the same
+links, so `check` can newly fail when a file is compiled into a package that has
+the forbidden file. In the
+[saved example](../test-cases/codebase-analysis/borrowed-rust-files), `kit` then
+reaches `crates/host/src/helper.rs`. Remove the use, or allow the file under
+`exceptions`. A finding that only a repeated name caused goes away.
+
+When you upgrade: remove the export. A few rare forms are neither read nor
+reported, such as a target that a build generates; keep an export that is used
+that way. [Names that repeat](graph-edges.md#names-that-repeat) lists them.
 
 ### A conditionally removed .NET file is unanalyzable with several target frameworks
 
@@ -1150,6 +1163,9 @@ findings are held back. See the
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- [Cargo test plans](cli/tests-plan.md) now select the tests of every package
+  that compiles a changed file. A file that several packages compile used to
+  count for one of them, or for none when it is in no package's folder.
 - [Cargo test plans](cli/tests-plan.md) now follow every file behind a
   conditional module: same-name `mod` declarations with different `#[path]`
   files, and `#[cfg_attr(…, path = "…")]`. A change to any of them selects the

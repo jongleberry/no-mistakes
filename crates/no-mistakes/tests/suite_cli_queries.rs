@@ -154,6 +154,10 @@ include!("cli_queries_test_plans.rs");
 #[path = "cli_lock_fallback.rs"]
 mod cli_lock_fallback;
 
+#[path = "cli_borrowed_rust_files.rs"]
+mod cli_borrowed_rust_files;
+#[path = "cli_borrowed_rust_unread.rs"]
+mod cli_borrowed_rust_unread;
 #[path = "cli_go_context.rs"]
 mod cli_go_context;
 #[path = "cli_go_program_plans.rs"]

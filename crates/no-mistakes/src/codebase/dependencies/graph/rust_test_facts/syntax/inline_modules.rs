@@ -1,5 +1,6 @@
 use super::module_attributes::{conditional_paths, uncertain_cfg_attr};
-use super::{cfg_test, module_path, Inline, Module, Parsed};
+use super::unexpanded::nested;
+use super::{cfg_test, module_path, Inline, Module, Parsed, Spot};
 use std::path::PathBuf;
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
@@ -14,11 +15,49 @@ impl Parsed {
             .as_ref()
             .map(|(_, items)| super::imports::globs(items.iter()))
             .unwrap_or_default();
-        self.visit_module(module);
+        let conditional = conditional_paths(&module.attrs);
+        if module.content.is_some() {
+            let path = module_path(module);
+            let name = module.ident.unraw().to_string();
+            let mut paths: Vec<_> = conditional.into_iter().map(|(path, _)| path).collect();
+            let name = path.is_none().then_some(name.as_str());
+            paths.extend(path);
+            let inner = nested(&self.directories, name, &paths);
+            let around = std::mem::replace(&mut self.directories, inner);
+            self.visit_module(module, Vec::new());
+            self.directories = around;
+        } else {
+            self.other_module_files(module, &conditional);
+            self.visit_module(module, conditional);
+        }
         self.glob = enclosing_glob;
     }
 
-    fn visit_module(&mut self, module: &syn::ItemMod) {
+    pub(super) fn spot(&self) -> Spot {
+        Spot {
+            scope: self.scope.clone(),
+            below: Vec::new(),
+            in_block: self.block.is_some(),
+        }
+    }
+
+    /// The files that `modules` does not lead to: of a module in a function,
+    /// and in a folder that a `cfg_attr` gives an inline module around it.
+    fn other_module_files(&mut self, module: &syn::ItemMod, conditional: &[(PathBuf, bool)]) {
+        let attached = (self.directory.clone(), self.source_relative);
+        let line = module.ident.span().start().line;
+        let name = module.ident.unraw().to_string();
+        for directory in &self.directories {
+            if self.block.is_none() && *directory == attached {
+                continue;
+            }
+            let path = module_path(module);
+            let file = Module::in_directory(&name, directory, path, conditional.to_vec());
+            self.unexpanded.module_file(line, file, self.spot());
+        }
+    }
+
+    fn visit_module(&mut self, module: &syn::ItemMod, conditional_paths: Vec<(PathBuf, bool)>) {
         let name = module.ident.unraw().to_string();
         // Graph lookup strips raw prefixes. A conditional path can also
         // replace the file, so neither proves the compiled test names.
@@ -44,7 +83,7 @@ impl Parsed {
                 directory: self.directory.clone(),
                 source_relative: self.source_relative,
                 path,
-                conditional_paths: conditional_paths(&module.attrs),
+                conditional_paths,
                 test_only: self.test_module_depth > 0 || module.attrs.iter().any(cfg_test),
             });
         } else {

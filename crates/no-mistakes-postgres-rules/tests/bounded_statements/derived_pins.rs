@@ -79,3 +79,28 @@ fn an_unbounded_subquery_compared_with_a_computed_derived_column_is_judged() {
         assert_eq!(offenders[0].table, "orders", "statement {index}");
     }
 }
+
+#[test]
+fn correlated_any_subqueries_project_outer_key_reads() {
+    let sql = sql("derived-correlated-any.sql");
+    let facts = extract_sql_statement_facts(&sql);
+    assert!(!facts.parse_failed);
+    assert_eq!(facts.bounds.len(), 7);
+    let catalog = super::catalog();
+    let expected: [&[&str]; 7] = [
+        &[],
+        &[],
+        &["orders"],
+        &["orders"],
+        &[],
+        &["orders"],
+        &["accounts"],
+    ];
+    for (index, (fact, want)) in facts.bounds.iter().zip(expected).enumerate() {
+        let offenders: Vec<_> = super::offenders(fact, &catalog)
+            .into_iter()
+            .map(|offender| offender.table)
+            .collect();
+        assert_eq!(offenders, want, "statement {index}");
+    }
+}

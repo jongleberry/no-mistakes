@@ -65,9 +65,13 @@ pub(super) fn call_arg_names(call: Node<'_>, ctx: &GoCtx<'_>) -> Vec<Option<Stri
 }
 
 pub(super) fn call_args(args: Node<'_>) -> Vec<Node<'_>> {
-    let mut cur = args.walk();
-    args.named_children(&mut cur)
-        .filter(|arg| arg.kind() != "comment")
+    non_comment_children(args)
+}
+
+pub(super) fn non_comment_children(node: Node<'_>) -> Vec<Node<'_>> {
+    let mut cur = node.walk();
+    node.named_children(&mut cur)
+        .filter(|child| child.kind() != "comment")
         .collect()
 }
 

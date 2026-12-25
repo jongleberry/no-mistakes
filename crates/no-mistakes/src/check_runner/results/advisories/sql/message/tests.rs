@@ -138,7 +138,7 @@ fn translates_rule_wording_placeholders_and_prose_prefixes() {
         r.file = file.into();
         format_advisory(&r, &[&r], 2, false, false)
     };
-    for file in ["src/db.py", "src/Db.cs", "src/db.rs"] {
+    for file in ["src/db.py", "src/Db.cs", "src/db.rs", "src/Db.swift"] {
         let text = format_file(file, "postgres-no-offset", &["opaque-sql-tail"]);
         assert!(!text.contains("trusted tagged template"), "{file}: {text}");
     }

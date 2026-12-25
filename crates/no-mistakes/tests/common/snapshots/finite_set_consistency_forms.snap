@@ -2,6 +2,124 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "helpers": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "helpers_stale": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/ui.ts",
+          "line": 1,
+          "message": "DEFINED_ENTRIES contains `archived` but ui does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const STATUS = [\"open\", \"closed\"] as const;",
+          "target": "archived"
+        },
+        {
+          "file": "src/ui.ts",
+          "line": 1,
+          "message": "LABELS contains `archived` but ui does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const STATUS = [\"open\", \"closed\"] as const;",
+          "target": "archived"
+        },
+        {
+          "file": "src/ui.ts",
+          "line": 1,
+          "message": "ROUTES contains `archived` but ui does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const STATUS = [\"open\", \"closed\"] as const;",
+          "target": "archived"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "helpers_unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/panel.vue",
+          "line": 1,
+          "message": "`STATUS` is unanalyzable: only TypeScript and JavaScript files are read. Move the declaration to such a file and point `file` at it.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "<script setup lang=\"ts\">",
+          "target": "STATUS"
+        },
+        {
+          "file": "src/unknown-helpers.ts",
+          "line": 13,
+          "message": "`IMPORTED` is unanalyzable: unsupported computed or non-literal member. Provide a const object literal with static keys.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const IMPORTED = defineRoutes({ open: 1, closed: 2 });",
+          "target": "IMPORTED"
+        },
+        {
+          "file": "src/unknown-helpers.ts",
+          "line": 14,
+          "message": "`CHANGED` is unanalyzable: unsupported computed or non-literal member. Provide a const object literal with static keys.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const CHANGED = withDefaults({ open: 1, closed: 2 });",
+          "target": "CHANGED"
+        },
+        {
+          "file": "src/unknown-helpers.ts",
+          "line": 15,
+          "message": "`PROMISED` is unanalyzable: unsupported computed or non-literal member. Provide a const object literal with static keys.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const PROMISED = loadRoutes({ open: 1, closed: 2 });",
+          "target": "PROMISED"
+        },
+        {
+          "file": "src/unknown-helpers.ts",
+          "line": 16,
+          "message": "`SPREAD_ARGUMENT` is unanalyzable: unsupported computed or non-literal member. Provide a const object literal with static keys.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const SPREAD_ARGUMENT = second(...EXTRA, { open: 1, closed: 2 });",
+          "target": "SPREAD_ARGUMENT"
+        },
+        {
+          "file": "src/unknown-helpers.ts",
+          "line": 17,
+          "message": "`TOO_FEW` is unanalyzable: unsupported computed or non-literal member. Provide a const object literal with static keys.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const TOO_FEW = second({ open: 1, closed: 2 });",
+          "target": "TOO_FEW"
+        },
+        {
+          "file": "src/unknown-helpers.ts",
+          "line": 20,
+          "message": "`LOCAL_HELPER` is unanalyzable: unsupported computed or non-literal member. Provide a const object literal with static keys.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "const LOCAL_HELPER = second({ open: 1, closed: 2 });",
+          "target": "LOCAL_HELPER"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "known": {
     "exitCode": 0,
     "report": {

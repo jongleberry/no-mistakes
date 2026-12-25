@@ -95,10 +95,8 @@ fn read_default_member(
         }
         _ => None,
     };
-    let merged = object.properties.iter().enumerate();
-    let Some((at, mut passed)) = merged
-        .filter_map(|(at, property)| Some((at, merges(property)?)))
-        .next()
+    let mut entries = object.properties.iter().enumerate();
+    let Some((at, mut passed)) = entries.find_map(|(at, property)| Some((at, merges(property)?)))
     else {
         return (option_keys_evidence(expr, bindings), None);
     };

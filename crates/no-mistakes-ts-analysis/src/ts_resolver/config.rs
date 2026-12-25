@@ -73,7 +73,21 @@ pub struct TsConfigPathLocations {
 pub fn load_tsconfig_with_path_locations(
     path: &Path,
 ) -> Result<(TsConfig, Option<TsConfigPathLocations>, Vec<UnloadedPackage>)> {
-    let found = load_tsconfig_inner(path, &mut HashSet::new(), None, true, None)?;
+    load_tsconfig_with_path_locations_inner(path, None)
+}
+
+pub fn load_tsconfig_with_path_locations_from_source_store(
+    path: &Path,
+    sources: &dyn crate::source_access::SourceAccess,
+) -> Result<(TsConfig, Option<TsConfigPathLocations>, Vec<UnloadedPackage>)> {
+    load_tsconfig_with_path_locations_inner(path, Some(sources))
+}
+
+fn load_tsconfig_with_path_locations_inner(
+    path: &Path,
+    sources: Option<&dyn crate::source_access::SourceAccess>,
+) -> Result<(TsConfig, Option<TsConfigPathLocations>, Vec<UnloadedPackage>)> {
+    let found = load_tsconfig_inner(path, &mut HashSet::new(), sources, true, None)?;
     let unloaded = if found.paths_found {
         Vec::new()
     } else {

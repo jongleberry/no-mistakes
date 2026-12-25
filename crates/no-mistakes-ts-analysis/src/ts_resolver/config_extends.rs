@@ -65,7 +65,7 @@ fn load_base(
         return Ok(None);
     }
     // A package that cannot be used must not stop the load.
-    let failure = match resolve_package_extends(dir, raw) {
+    let failure = match resolve_package_extends(dir, raw, sources) {
         // A failed load leaves its files in the set, so it gets a copy.
         Ok(base_path) => match load_tsconfig_inner(
             &base_path,

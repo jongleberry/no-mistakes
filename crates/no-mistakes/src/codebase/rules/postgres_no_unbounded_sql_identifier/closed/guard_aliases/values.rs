@@ -53,43 +53,47 @@ impl Proof<'_, '_> {
         let Some((key, rest)) = members.split_first() else {
             return self.expression(value, origin, seen);
         };
+        let inner = Proof {
+            allow_closed_types: true,
+            ..*self
+        };
         match value {
             ValueExpression::Object(fields, _) => fields.get(key).is_some_and(|field| {
                 let field_origin = origin.and_then(|origin| origin.fields.get(key));
-                self.member_expression(field, rest, field_origin, seen)
+                inner.member_expression(field, rest, field_origin, seen)
             }),
             ValueExpression::OpenObject(fields, spreads, dynamic) => {
                 if let Some(field) = fields.get(key) {
                     let field_origin = origin.and_then(|origin| origin.fields.get(key));
-                    return self.member_expression(field, rest, field_origin, seen);
+                    return inner.member_expression(field, rest, field_origin, seen);
                 }
                 !spreads.is_empty()
                     && dynamic.is_empty()
                     && spreads
                         .iter()
-                        .all(|spread| self.member_expression(spread, members, None, seen))
+                        .all(|spread| inner.member_expression(spread, members, None, seen))
             }
             ValueExpression::Member(base, inner_key) => {
                 let mut deeper = Vec::with_capacity(members.len() + 1);
                 deeper.push(inner_key.clone());
                 deeper.extend_from_slice(members);
-                self.member_expression(base, &deeper, None, seen)
+                inner.member_expression(base, &deeper, None, seen)
             }
             ValueExpression::Named {
                 name,
                 scope,
                 offset,
                 context,
-            } => self.reference((name, scope.unwrap_or(0), *offset, members), *context, seen),
+            } => inner.reference((name, scope.unwrap_or(0), *offset, members), *context, seen),
             ValueExpression::Either(left, right)
             | ValueExpression::Nullish(left, right)
             | ValueExpression::Default(left, right) => {
-                self.every_member([left.as_ref(), right.as_ref()].into_iter(), members, origin, seen)
+                inner.every_member([left.as_ref(), right.as_ref()].into_iter(), members, origin, seen)
             }
             ValueExpression::Derived(parts) => {
-                !parts.is_empty() && self.every_member(parts.iter(), members, origin, seen)
+                !parts.is_empty() && inner.every_member(parts.iter(), members, origin, seen)
             }
-            ValueExpression::Awaited(inner) => self.member_expression(inner, members, origin, seen),
+            ValueExpression::Awaited(next) => inner.member_expression(next, members, origin, seen),
             _ => false,
         }
     }

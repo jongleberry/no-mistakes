@@ -94,6 +94,9 @@ pub(super) fn object_origin(
                     inner = left.as_ref();
                     wraps += 1;
                 }
+                if wraps > 0 && matches!(inner, ValueExpression::Scalar(_)) {
+                    return None;
+                }
             }
             let mut current = origin(&property.value, inner);
             for _ in 0..wraps {
@@ -179,11 +182,18 @@ fn scalar(origin: &TextOrigin) -> Option<TextOrigin> {
     let fields: FxHashMap<_, _> = origin
         .fields
         .iter()
-        .filter_map(|(key, value)| Some((key.clone(), scalar(value)?)))
+        .filter_map(|(key, value)| Some((key.clone(), composed_field(value)?)))
         .collect();
     (!parts.is_empty() || !fields.is_empty()).then_some(TextOrigin {
         literal: false,
         parts,
         fields,
     })
+}
+
+fn composed_field(origin: &TextOrigin) -> Option<TextOrigin> {
+    if origin.literal {
+        return None;
+    }
+    scalar(origin)
 }

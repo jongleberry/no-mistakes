@@ -23,6 +23,7 @@ pub(super) fn proven(
         bindings,
         call,
         flow,
+        allow_closed_types: false,
     }
     .reference(reference, context, &mut FxHashSet::default())
 }
@@ -43,12 +44,14 @@ pub(in super::super) fn hole_proven(
         bindings,
         call,
         flow,
+        allow_closed_types: false,
     }
     .expression(value.0, value.1, &mut FxHashSet::default())
 }
 
 mod values;
 
+#[derive(Clone, Copy)]
 struct Proof<'a, 'b> {
     graph: &'a DepGraph,
     opts: &'a CompiledOptions,
@@ -56,6 +59,7 @@ struct Proof<'a, 'b> {
     bindings: &'a Bindings<'b>,
     call: &'a SqlCall<'a>,
     flow: &'a ValueFlowFacts,
+    allow_closed_types: bool,
 }
 
 impl Proof<'_, '_> {
@@ -75,8 +79,12 @@ impl Proof<'_, '_> {
         {
             return false;
         }
-        if self.bindings.closed_member(&self.call.file, scope, name, members)
-            || (members.is_empty() && self.bindings.closed_parameter(&self.call.file, scope, name))
+        if self.allow_closed_types
+            && (self
+                .bindings
+                .closed_member(&self.call.file, scope, name, members)
+                || (members.is_empty()
+                    && self.bindings.closed_parameter(&self.call.file, scope, name)))
         {
             return true;
         }

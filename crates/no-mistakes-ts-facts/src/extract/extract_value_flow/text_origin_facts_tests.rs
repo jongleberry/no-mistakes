@@ -114,6 +114,18 @@ fn identifier_projection_keeps_only_scalar_bindings_and_first_composed_arguments
         parts: vec![None, Some(literal.clone()), Some(object.clone())],
         ..Default::default()
     };
+    let composed_object = TextOrigin {
+        fields: [(
+            "fallback".into(),
+            TextOrigin {
+                parts: vec![None, Some(literal.clone())],
+                ..Default::default()
+            },
+        )]
+        .into_iter()
+        .collect(),
+        ..Default::default()
+    };
     let origins = TextOrigins {
         arguments: [
             ((1, 2), vec![Some(composed), Some(literal.clone())]),
@@ -132,6 +144,10 @@ fn identifier_projection_keeps_only_scalar_bindings_and_first_composed_arguments
                     [(0, literal.clone())].into_iter().collect(),
                 ),
                 ("object".into(), [(0, object)].into_iter().collect()),
+                (
+                    "composed_object".into(),
+                    [(0, composed_object)].into_iter().collect(),
+                ),
             ]
             .into_iter()
             .collect(),
@@ -147,9 +163,15 @@ fn identifier_projection_keeps_only_scalar_bindings_and_first_composed_arguments
     assert_eq!(first.parts.len(), 3);
     assert!(first.parts[0].is_none());
     assert!(first.parts[1].as_ref().unwrap().literal);
-    assert!(first.parts[2].as_ref().unwrap().fields["field"].literal);
+    assert!(first.parts[2].is_none());
     assert!(selected.binding(0, "literal", 0).unwrap().literal);
-    assert!(selected.binding(0, "object", 0).unwrap().fields["field"].literal);
+    assert!(selected.binding(0, "object", 0).is_none());
+    assert!(
+        selected.binding(0, "composed_object", 0).unwrap().fields["fallback"].parts[1]
+            .as_ref()
+            .unwrap()
+            .literal
+    );
     assert!(selected.parameter_default(0).unwrap().literal);
     assert!(TextOrigins::default().identifier_scalars().is_none());
 }

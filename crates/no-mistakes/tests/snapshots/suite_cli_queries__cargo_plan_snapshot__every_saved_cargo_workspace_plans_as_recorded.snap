@@ -1031,6 +1031,58 @@ glob-standard tests/exact.rs
   --manifest-path Cargo.toml -p subject --test consumer
   --manifest-path Cargo.toml -p subject --test exact
   reason: `tests/consumer.rs` contains a macro invocation Cargo cannot judge statically at line 4
+import-beside-module Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+import-beside-module app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  reason: `app/Cargo.toml` manifest changed
+import-beside-module app/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  reason: `app/src/lib.rs` did not trace to any specific Cargo test
+import-beside-module app/tests/clock.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+import-beside-module app/tests/files.rs
+  --manifest-path app/Cargo.toml -p app --test files
+import-beside-module app/tests/paths.rs
+  --manifest-path app/Cargo.toml -p app --test paths
+import-beside-module engine/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/Cargo.toml` manifest changed
+import-beside-module engine/src/clock.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+import-beside-module engine/src/files_windows.rs
+  --manifest-path app/Cargo.toml -p app --test files
+import-beside-module engine/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/lib.rs` did not trace to any specific Cargo test
+import-beside-module engine/src/paths_windows.rs
+  --manifest-path app/Cargo.toml -p app --test paths
+import-beside-module engine/src/posix.rs
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/posix.rs` did not trace to any specific Cargo test
+import-beside-module engine/src/posix_files.rs
+  --manifest-path app/Cargo.toml -p app --test files
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/posix_files.rs` did not trace to any specific Cargo test
+import-beside-module engine/src/windows.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/windows.rs` did not trace to any specific Cargo test
+import-beside-module engine/tests/other.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
 included-import-twins Cargo.toml
   --manifest-path app/Cargo.toml -p app --test files
   --manifest-path app/Cargo.toml -p app --test paths
@@ -2303,6 +2355,116 @@ rival-imports src/lib.rs
 rival-imports tests/report.rs
   --manifest-path Cargo.toml -p demo --test report
   reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 9
+rivals-beside-module Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path app/Cargo.toml -p app --test sizes
+  --manifest-path app/Cargo.toml -p app --test sleep
+  --manifest-path app/Cargo.toml -p app --test timer
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+rivals-beside-module app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path app/Cargo.toml -p app --test sizes
+  --manifest-path app/Cargo.toml -p app --test sleep
+  --manifest-path app/Cargo.toml -p app --test timer
+  reason: `app/Cargo.toml` manifest changed
+rivals-beside-module app/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path app/Cargo.toml -p app --test sizes
+  --manifest-path app/Cargo.toml -p app --test sleep
+  --manifest-path app/Cargo.toml -p app --test timer
+  reason: `app/src/lib.rs` did not trace to any specific Cargo test
+rivals-beside-module app/tests/clock.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+rivals-beside-module app/tests/limits.rs
+  --manifest-path app/Cargo.toml -p app --test limits
+rivals-beside-module app/tests/paths.rs
+  --manifest-path app/Cargo.toml -p app --test paths
+rivals-beside-module app/tests/sizes.rs
+  --manifest-path app/Cargo.toml -p app --test sizes
+rivals-beside-module app/tests/sleep.rs
+  --manifest-path app/Cargo.toml -p app --test sleep
+rivals-beside-module app/tests/timer.rs
+  --manifest-path app/Cargo.toml -p app --test timer
+rivals-beside-module engine/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path app/Cargo.toml -p app --test paths
+  --manifest-path app/Cargo.toml -p app --test sizes
+  --manifest-path app/Cargo.toml -p app --test sleep
+  --manifest-path app/Cargo.toml -p app --test timer
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/Cargo.toml` manifest changed
+rivals-beside-module engine/src/api.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/api.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/clock.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+rivals-beside-module engine/src/clock/linux.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/clock/linux.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/clock/other.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/clock/other.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/clock/windows.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/clock/windows.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/common.rs
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path app/Cargo.toml -p app --test sizes
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/common.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/common/limit.rs
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path app/Cargo.toml -p app --test sizes
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/common/limit.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/lib.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/limits_posix.rs
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/limits_posix.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/limits_windows.rs
+  --manifest-path app/Cargo.toml -p app --test limits
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/limits_windows.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/paths_windows.rs
+  --manifest-path app/Cargo.toml -p app --test paths
+rivals-beside-module engine/src/sizes_posix.rs
+  --manifest-path app/Cargo.toml -p app --test sizes
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/sizes_posix.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/sizes_windows.rs
+  --manifest-path app/Cargo.toml -p app --test sizes
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/sizes_windows.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/sleep.rs
+  --manifest-path app/Cargo.toml -p app --test sleep
+rivals-beside-module engine/src/sleep/unix.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/sleep/unix.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/sleep/windows.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/sleep/windows.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/timer.rs
+  --manifest-path app/Cargo.toml -p app --test timer
+rivals-beside-module engine/src/unix.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/unix.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/src/unix/paths.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/unix/paths.rs` did not trace to any specific Cargo test
+rivals-beside-module engine/tests/other.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
 shadow Cargo.toml
   --manifest-path Cargo.toml -p subject --lib
   --manifest-path Cargo.toml -p subject --test a

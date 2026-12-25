@@ -1,0 +1,15 @@
+version: 2
+projects:
+  admin:
+    root: apps/admin
+    exclude: ["package.json"]
+  store:
+    root: apps/store
+  money:
+    root: packages/money
+rules:
+  - rule: package-json-nested-workspace-coverage
+    projects: [admin, store, money]
+    options:
+      roots: ["apps/*"]
+      dependencyNamePrefixes: ['@shared/']

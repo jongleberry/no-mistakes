@@ -49,7 +49,9 @@ pub fn unmatched_patterns(patterns: &[String], package_dirs: &[String]) -> Resul
     let mut missing = Vec::new();
     for pattern in patterns {
         let (excluded, normalized) = split_workspace_pattern(pattern);
-        if excluded {
+        // Only packages inside the root are listed, so an entry that leaves it
+        // cannot be judged.
+        if excluded || normalized == ".." || normalized.starts_with("../") {
             continue;
         }
         let matcher = WorkspaceGlob::compile(&normalized)?;

@@ -37,6 +37,10 @@ mod pool_ctor_tests;
 mod helpers_tests;
 
 #[cfg(test)]
+#[path = "held_client/factory_calls_tests.rs"]
+mod factory_calls_tests;
+
+#[cfg(test)]
 #[path = "held_client/pool_use_tests.rs"]
 mod pool_use_tests;
 

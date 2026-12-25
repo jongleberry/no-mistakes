@@ -1,4 +1,4 @@
-use super::entry_map::{paths_to_files, EntryMap};
+use super::entry_map::{EntryMap, PathIndex};
 use super::model::{ArgExpr, CallSite, CallableKey, FileId, ProjectProjection};
 use super::options::{CompiledOptions, CompiledTransactionFactory, TransactionHelperSlots};
 use rustc_hash::FxHashSet;
@@ -7,6 +7,7 @@ use rustc_hash::FxHashSet;
 pub(super) enum ResolvedExportTarget {
     Callable(CallableKey),
     Package(String, String),
+    FileExport(FileId, String),
 }
 
 pub(super) struct HelperResolver {
@@ -16,10 +17,10 @@ pub(super) struct HelperResolver {
 
 impl HelperResolver {
     pub(super) fn build(project: &ProjectProjection, options: &CompiledOptions) -> Self {
-        let path_to_file = paths_to_files(project);
+        let paths = PathIndex::build(project);
         Self {
-            helpers: EntryMap::build(project, &path_to_file, &options.transaction_helpers),
-            factories: EntryMap::build(project, &path_to_file, &options.transaction_factories),
+            helpers: EntryMap::build(project, &paths, &options.transaction_helpers),
+            factories: EntryMap::build(project, &paths, &options.transaction_factories),
         }
     }
 
@@ -86,12 +87,20 @@ pub(super) fn resolve_repo_export(
             return resolve_repo_export(project, reexport_file, &export.local, visited);
         }
         if let Some(spec) = &export.reexport_specifier {
-            return (!is_relative_specifier(spec))
-                .then(|| ResolvedExportTarget::Package(spec.clone(), export.local.clone()));
+            return Some(if is_relative_specifier(spec) {
+                ResolvedExportTarget::FileExport(file_id, export.exported.clone())
+            } else {
+                ResolvedExportTarget::Package(spec.clone(), export.local.clone())
+            });
         }
-        return resolve_module_callable(project, file_id, &export.local, visited);
+        return resolve_module_callable(project, file_id, &export.local, visited).or_else(|| {
+            Some(ResolvedExportTarget::FileExport(
+                file_id,
+                export.exported.clone(),
+            ))
+        });
     }
-    if export_name == "default" || file.star_reexports.is_empty() {
+    if export_name == "default" {
         return None;
     }
     let mut matched: Option<ResolvedExportTarget> = None;
@@ -106,7 +115,22 @@ pub(super) fn resolve_repo_export(
             matched = Some(target);
         }
     }
-    matched
+    if matched.is_some() || file.star_packages.is_empty() {
+        return matched;
+    }
+    if file.star_reexports.is_empty()
+        && file.star_packages.len() == 1
+        && !is_relative_specifier(&file.star_packages[0])
+    {
+        return Some(ResolvedExportTarget::Package(
+            file.star_packages[0].clone(),
+            export_name.to_owned(),
+        ));
+    }
+    Some(ResolvedExportTarget::FileExport(
+        file_id,
+        export_name.to_owned(),
+    ))
 }
 
 pub(super) fn resolve_module_callable(

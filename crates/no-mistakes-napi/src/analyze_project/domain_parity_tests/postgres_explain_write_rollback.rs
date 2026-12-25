@@ -129,3 +129,29 @@ fn prepared_explain_write_rollback_helper_imports_check_matches_standalone() {
     );
     assert_eq!(aggregate["reports"][0]["result"], standalone);
 }
+
+#[test]
+fn prepared_explain_write_rollback_helper_forms_check_matches_standalone() {
+    let root = repo_fixture(&[
+        "test-cases",
+        "rules",
+        "postgres-explain-write-rollback",
+        "fixture",
+        "rollback-helper-forms",
+    ]);
+    let standalone = parse_json(
+        crate::check_json_impl(crate::options::test_json_arg(json!({
+            "root": root, "config": ".no-mistakes.yml"
+        })))
+        .unwrap(),
+    );
+    let aggregate = parse_json(
+        analyze_project_json_impl(crate::options::test_json_arg(json!({
+            "root": root, "config": ".no-mistakes.yml", "reports": [{ "type": "check" }]
+        })))
+        .unwrap(),
+    );
+    let findings = standalone["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 26, "{standalone}");
+    assert_eq!(aggregate["reports"][0]["result"], standalone);
+}

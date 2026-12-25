@@ -1,0 +1,21 @@
+rules:
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      executorNames: [query]
+      include: [src/**]
+      rollbackHelpers:
+        - { module: src/lib/made.ts, export: withMade }
+        - { module: src/lib/made.ts, export: withDestructured }
+        - { module: src/lib/made.ts, export: withTraced }
+        - { module: src/lib/made.ts, export: withCast }
+        - { module: src/lib/made.ts, export: withSatisfies }
+        - { module: src/lib/made.ts, export: withMember }
+        - { module: src/lib/made.ts, export: withBound }
+        - { module: src/lib/made.ts, export: withCond }
+        - { module: src/lib/made.ts, export: withDeclared }
+        - { module: src/lib/default-made.ts, export: default }
+        - { module: src/lib/star-external.ts, export: withExternalStar }
+        - { module: src/lib/plain, export: withPlain }
+        - { module: src/lib/dir, export: withDir }
+        - { module: src/absent/tx.ts, export: withAbsent }

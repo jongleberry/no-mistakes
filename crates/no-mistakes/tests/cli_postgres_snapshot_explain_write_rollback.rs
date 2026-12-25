@@ -447,38 +447,30 @@ fn postgres_explain_write_rollback_package_factory_json_matches_snapshot() {
     );
 }
 
-/// Configured rollback helpers match through tsconfig aliases, barrel re-exports,
-/// and relative imports of a package entry's source; twins and unresolved imports
-/// stay reported.
+/// Configured rollback helpers match across aliases, barrels, package sources,
+/// non-function exports, extensionless/folder entries, and absent relative files.
 #[test]
 fn postgres_explain_write_rollback_helper_imports_json_matches_snapshot() {
     let rule = "postgres-explain-write-rollback";
     let root = rules_path(rule, "fixture", "rollback-helper-imports");
+    let forms = rules_path(rule, "fixture", "rollback-helper-forms");
     let reports = assert_saved_fixture_report(
         "postgres_explain_write_rollback_helper_imports",
-        &[(
-            "rollback-helper-imports",
-            root.clone(),
-            root.join(".no-mistakes.yml"),
-        )],
+        &[
+            ("rollback-helper-imports", root.clone(), root.join(".no-mistakes.yml")),
+            ("rollback-helper-forms", forms.clone(), forms.join(".no-mistakes.yml")),
+        ],
         &[],
         &[],
     );
-    let findings = reports["rollback-helper-imports"]["report"]["rules"]
-        .as_array()
-        .unwrap();
-    assert_eq!(findings.len(), 6, "{reports}");
-    assert!(
-        findings.iter().all(|finding| finding["sourceLine"]
-            .as_str()
-            .unwrap()
-            .ends_with("// reported")),
-        "{reports}"
-    );
-    assert!(
-        findings
-            .iter()
-            .all(|finding| finding["file"] != "src/by-name.ts"),
-        "{reports}"
-    );
+    for (case, expected) in [("rollback-helper-imports", 6), ("rollback-helper-forms", 26)] {
+        let findings = reports[case]["report"]["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), expected, "{case}: {reports}");
+        assert!(
+            findings.iter().all(|f| f["sourceLine"].as_str().unwrap().ends_with("// reported")),
+            "{case}: {reports}"
+        );
+    }
+    let imports = reports["rollback-helper-imports"]["report"]["rules"].as_array().unwrap();
+    assert!(imports.iter().all(|f| f["file"] != "src/by-name.ts"), "{reports}");
 }

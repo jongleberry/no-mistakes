@@ -167,6 +167,8 @@ fn exact_and_operator_matchers_cover_static_values() {
         value: AppSelectorValue::Exact("save-button".to_string()),
         line: 1,
         recovered: false,
+        origin: None,
+        certainty: Default::default(),
     };
     let source = fixture_source(&["ast-snippets", "selectors", "exact-operator-matchers.ts"]);
     let selectors = crate::selectors::extract_playwright_selectors(

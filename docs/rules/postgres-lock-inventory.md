@@ -30,7 +30,9 @@ handle or options, and no-argument controls such as `commit()` are quiet. The in
 follows a transaction through options objects, object spreads and a fallback
 such as `options.query ?? write` or `tx.query || write`. Passing it to a function imported from
 `importSpecifier` does not by itself add a gap. The rule trusts that library
-boundary and does not inspect the library's implementation. Queries in a
+boundary and does not inspect the library's implementation. A project can
+declare which argument of a library function is SQL, so the locks written there
+are listed and a key or a label is never read as a statement. Queries in a
 visible transaction callback still count.
 
 When a partially parsed SQL file contains a recovered routine or procedural

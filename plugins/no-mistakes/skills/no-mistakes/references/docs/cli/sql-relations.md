@@ -71,8 +71,8 @@ or reported as `unread-append`.
 
 The parts of a chain are one statement. Where a part is not read, the text
 around it still gives its relations, each at its own line, and the part stays in
-`unresolved`. A table expression the statement defines is not a relation in a
-later part of it:
+`unresolved`. A table expression of an earlier part is no relation in a later
+part that does not parse alone:
 
 ```ts
 sql`SELECT 1 FROM items item WHERE item.id = ${id} AND `
@@ -140,8 +140,14 @@ never filtered. Names are read as SQL reads them, so `Items` matches `items` and
   not joined with its later `.append()` calls.
   Each piece is read on its own, and one that does not parse alone reports
   `unparsed-template`.
-- A `let` builder and a class property are not joined either. Each piece still
-  gives the relations it names itself.
+- A `let` builder and a class property are not joined either. A piece still gives
+  the relations it names itself when it parses alone or only its end is missing,
+  but not when it starts with what an earlier piece leaves open, such as `)`.
+- An append in a branch, a loop or a function that its `const` builder is
+  declared outside of may not run, so it is an unread part of the joined text.
+- A part that parses alone is also read alone. After
+  ``sql`WITH page AS (SELECT id FROM items)` ``, the part
+  ``sql` SELECT id FROM page` `` reports the table expression `page` as a relation.
 - A name right before an unread part is read as a whole name:
   ``sql`SELECT * FROM items`.append(suffix)`` gives `items`, beside
   `unread-append`. Only in a template that does not parse alone is a name left

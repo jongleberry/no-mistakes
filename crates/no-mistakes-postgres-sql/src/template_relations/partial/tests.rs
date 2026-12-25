@@ -1,5 +1,6 @@
-use super::{fill, sql_partial_relations, UNREAD_PART};
+use super::{fill, sql_partial_relations, Fill, UNREAD_PART};
 use crate::parse::parse_postgres_sql;
+use crate::template_relations::sql_statement_relations;
 
 /// `<>` is an unread part. A row is a line, a column, a name and `!` for a
 /// write.
@@ -51,12 +52,37 @@ fn a_gap_takes_what_fits_where_it_is() {
         "WITH x AS (<>) SELECT * FROM t",
         "WITH x AS (SELECT 1), <> SELECT * FROM t",
     ] {
-        let filled = fill(&sql.replace("<>", UNREAD_PART));
+        let filled = fill(&sql.replace("<>", UNREAD_PART), Fill::Fit);
         assert!(parse_postgres_sql(&filled).is_ok(), "{sql}\n{filled}");
         let rows = relations(sql).unwrap();
         assert_eq!(rows.len(), 1, "{sql}: {rows:?}");
         assert!(rows[0].trim_end_matches('!').ends_with(" t"), "{rows:?}");
     }
+}
+
+/// No list of words says where a name fits, but a text that parses with one
+/// there keeps its relations.
+#[test]
+fn a_gap_no_word_explains_takes_a_name() {
+    for sql in [
+        "INSERT INTO t (a) VALUES (1) ON CONFLICT ON CONSTRAINT <> DO NOTHING",
+        "SELECT * FROM t i FOR UPDATE OF <>",
+        "ALTER TABLE t ADD COLUMN <> text",
+        "ALTER TABLE t DROP COLUMN <>",
+        "SELECT * FROM t ORDER BY a COLLATE <>",
+        "SELECT * FROM t<> ORDER BY a COLLATE <>",
+    ] {
+        let text = sql.replace("<>", UNREAD_PART);
+        for found in [sql_statement_relations(&text), sql_partial_relations(&text)] {
+            let names: Vec<_> = found.unwrap().relations;
+            assert_eq!(names.len(), 1, "{sql}: {names:?}");
+            assert_eq!(names[0].name, "t", "{sql}");
+        }
+    }
+    // The mark was part of an alias here.
+    let text = "SELECT * FROM t ORDER<>".replace("<>", UNREAD_PART);
+    let found = sql_statement_relations(&text).unwrap();
+    assert_eq!(found.relations[0].name, "t");
 }
 
 #[test]

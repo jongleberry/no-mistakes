@@ -31,8 +31,7 @@ impl ScopeVisitor<'_> {
         if !self.executor_options.track_composed_builders {
             return false;
         }
-        let maybe =
-            self.loop_depth > 0 || self.control_depth > 0 || self.append_crosses_function(name);
+        let maybe = self.append_may_not_run(name);
         if !maybe && first_static_arg(call, self).is_some() {
             return false;
         }

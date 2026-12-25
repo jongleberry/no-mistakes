@@ -13,6 +13,18 @@ use stand_in::stand_in;
 /// stand-in, so a position in the text holds whatever replaces the mark.
 pub const UNREAD_PART: &str = "\u{1FFFE}                                        \u{1FFFE}";
 
+/// How the gaps of a text are filled.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Fill {
+    /// With what fits after the words before the gap, or with nothing.
+    Fit,
+    /// With a name, unless the gap is written against one.
+    Name,
+    /// With a name that takes in what is written against the gap. A text that
+    /// parsed with a mark as part of a name parses with this.
+    Joined,
+}
+
 /// What can follow the text of a statement that stops early.
 const ENDS: &[&str] = &["", " SELECT 1", " SET __nm_outer = __nm_outer"];
 
@@ -20,7 +32,14 @@ const ENDS: &[&str] = &["", " SELECT 1", " SET __nm_outer = __nm_outer"];
 /// added to its end would complete it. Nothing is said about the unread parts,
 /// so the caller has to report them.
 pub fn sql_partial_relations(sql: &str) -> Option<SqlTemplateRelations> {
-    let filled = fill(sql);
+    completed(sql, Fill::Fit).or_else(|| {
+        // Without a gap there is nothing to fill in another way.
+        (sql.contains(UNREAD_PART)).then(|| completed(sql, Fill::Name))?
+    })
+}
+
+fn completed(sql: &str, how: Fill) -> Option<SqlTemplateRelations> {
+    let filled = fill(sql, how);
     if let Some(found) = sql_template_relations(&filled) {
         return Some(found);
     }
@@ -33,7 +52,7 @@ pub fn sql_partial_relations(sql: &str) -> Option<SqlTemplateRelations> {
 
 /// Replace each gap, and blank each generated value that stands where only a
 /// clause fits. The text keeps its width.
-pub(super) fn fill(sql: &str) -> String {
+pub(super) fn fill(sql: &str, how: Fill) -> String {
     let mut out = String::with_capacity(sql.len());
     let mut cursor = Cursor::new(sql);
     let mut written = 0;
@@ -42,7 +61,11 @@ pub(super) fn fill(sql: &str) -> String {
         cursor.advance(&sql[written..at]);
         written = at + part.len();
         let text = if part == UNREAD_PART {
-            let text = gap(&out, &cursor.before, cursor.in_token, cursor.next(), ' ');
+            let text = match how {
+                Fill::Joined => format!("{OUTER:_<0$}", part.chars().count()),
+                Fill::Name if !in_name(&out, "") => OUTER.to_string(),
+                _ => gap(&out, &cursor.before, cursor.in_token, cursor.next(), ' '),
+            };
             if !cursor.in_token {
                 cursor.before.extend(words(&text).0);
             }

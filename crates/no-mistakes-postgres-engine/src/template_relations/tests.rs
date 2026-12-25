@@ -410,6 +410,8 @@ const QUIET: &[Quiet] = &[
         &[62, 74, 81],
         "a value or a fragment of this file",
     ),
+    ("unread-names.ts", "template", &[7, 20], "an action, a type"),
+    ("unread-names.ts", "append", &[7, 20], "an action, a type"),
     ("holes.ts", "hole", &[26, 30], "a time zone is one value"),
     // Not a trusted tag.
     ("clean.ts", "template", &[5], "tag from another package"),

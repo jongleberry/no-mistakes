@@ -95,6 +95,8 @@ fn every_template_form_reports_its_relations_or_why_not() {
         "src/statements.ts",
         "src/trust.ts",
         "src/unread-appends.ts",
+        "src/unread-blocks.ts",
+        "src/unread-names.ts",
         "src/unread-positions.ts",
         "query.sql",
         "missing.ts",

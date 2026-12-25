@@ -6,6 +6,7 @@ mod holes;
 mod partial;
 mod visitor;
 pub use holes::{render_template, FragmentEdges, RenderedTemplate, TemplateHole};
+use partial::Fill;
 pub use partial::{sql_partial_relations, UNREAD_PART};
 
 /// The stand-in relation a fragment is completed with so that it parses.
@@ -63,10 +64,12 @@ pub fn sql_template_relations(sql: &str) -> Option<SqlTemplateRelations> {
 /// Relations of `sql` only when it is whole statements as written, but for an
 /// [`UNREAD_PART`], so every position is a position in `sql`.
 pub fn sql_statement_relations(sql: &str) -> Option<SqlTemplateRelations> {
+    let parse = |sql: &str| crate::parse::parse_postgres_sql(sql).ok();
     let statements = if sql.contains(UNREAD_PART) {
-        crate::parse::parse_postgres_sql(&partial::fill(sql)).ok()?
+        let fills = [Fill::Fit, Fill::Name, Fill::Joined];
+        (fills.into_iter()).find_map(|how| parse(&partial::fill(sql, how)))?
     } else {
-        crate::parse::parse_postgres_sql(sql).ok()?
+        parse(sql)?
     };
     Some(visitor::collect(&statements))
 }

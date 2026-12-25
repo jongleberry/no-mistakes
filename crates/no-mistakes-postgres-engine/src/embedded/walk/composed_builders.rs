@@ -3,6 +3,7 @@
 use super::super::{placeholders, EmbeddedSqlKind, EmbeddedSqlSourcePosition};
 use super::{BindingState, ScopeVisitor};
 
+mod depth;
 mod unread;
 
 /// Text composed with `.append` or `+`, recovered by the same walk executor

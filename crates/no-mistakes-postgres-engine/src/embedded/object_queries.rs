@@ -32,6 +32,8 @@ pub struct ObjectQuery {
     pub(super) start_only: bool,
     /// The shared call was replaced with what was read here.
     pub(super) applied: bool,
+    /// The argument the query is read from in the call that runs it.
+    pub(super) sql_index: usize,
 }
 
 impl ObjectQuery {

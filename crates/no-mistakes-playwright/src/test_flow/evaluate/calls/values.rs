@@ -60,6 +60,16 @@ pub(super) fn any_opaque(args: &[Runtime<'_>]) -> bool {
     args.iter().any(has_opaque)
 }
 
+pub(in crate::test_flow::evaluate) fn check_thrown(
+    value: &Runtime<'_>,
+) -> Result<(), &'static str> {
+    if carries_fixture(value) || has_opaque(value) || matches!(value, Runtime::UnknownEvent) {
+        Err("could not follow a thrown Playwright fixture")
+    } else {
+        Ok(())
+    }
+}
+
 fn has_opaque(value: &Runtime<'_>) -> bool {
     match value {
         Runtime::OpaqueFixture => true,

@@ -1,5 +1,6 @@
 use super::{Effects, Frame, Modules, RunFlow};
-use crate::test_flow::{ContainerReferences, Statement};
+use crate::test_flow::evaluate::{helpers, Runtime};
+use crate::test_flow::{BindingTarget, ContainerReferences, Statement};
 
 impl<'a> Frame<'a> {
     pub(super) fn run_try(
@@ -41,7 +42,11 @@ impl<'a> Frame<'a> {
     pub(super) fn run_loop(
         &mut self,
         line: u32,
-        (header, source): (&ContainerReferences, &ContainerReferences),
+        (header, source, binding): (
+            &ContainerReferences,
+            &ContainerReferences,
+            Option<&BindingTarget>,
+        ),
         body: &[Statement],
         non_empty: bool,
         modules: &dyn Modules<'a>,
@@ -53,14 +58,11 @@ impl<'a> Frame<'a> {
                 "could not analyze Playwright operations inside a loop header",
             ));
         }
-        let mut child = Frame {
-            file: self.file,
-            bindings: self.bindings.clone(),
-            object: self.object.clone(),
-            call_line: self.call_line,
-            depth: self.depth,
-            helper: self.helper.clone(),
-        };
+        let mut child = self.clone();
+        if let Some(binding) = binding {
+            helpers::bind_target(&mut child.bindings, binding, Runtime::OpaqueFixture)
+                .map_err(|reason| (line, reason))?;
+        }
         let mut body_effects = effects.clone();
         let outcome = child.run_flow(body, modules, &mut body_effects);
         effects.merge_nested(&body_effects);
@@ -116,14 +118,7 @@ impl<'a> Frame<'a> {
         let mut invalidate_pending = false;
         let mut may_return = false;
         for body in branches {
-            let mut child = Frame {
-                file: self.file,
-                bindings: self.bindings.clone(),
-                object: self.object.clone(),
-                call_line: self.call_line,
-                depth: self.depth,
-                helper: self.helper.clone(),
-            };
+            let mut child = self.clone();
             let mut branch_effects = base.clone();
             let outcome = child.run_flow(body, modules, &mut branch_effects);
             effects.merge_nested(&branch_effects);

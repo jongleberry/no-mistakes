@@ -102,6 +102,14 @@ impl<'a> NavPass<'a, '_, '_> {
     }
 }
 
+pub(super) fn check_thrown(value: &NavValue<'_>) -> Result<(), &'static str> {
+    if carries_fixture(value) || matches!(value, NavValue::OpaqueFixture | NavValue::UnknownEvent) {
+        Err("could not follow a thrown Playwright fixture")
+    } else {
+        Ok(())
+    }
+}
+
 pub(super) fn check_unknown_args(args: &[NavValue<'_>]) -> Result<(), &'static str> {
     for arg in args {
         if let NavValue::Record(record) = arg {

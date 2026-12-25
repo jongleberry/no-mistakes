@@ -77,6 +77,7 @@ struct Object<'a> {
     params: FxHashMap<SymbolId, Runtime<'a>>,
 }
 
+#[derive(Clone)]
 struct Frame<'a> {
     file: &'a Path,
     bindings: FxHashMap<SymbolId, Runtime<'a>>,

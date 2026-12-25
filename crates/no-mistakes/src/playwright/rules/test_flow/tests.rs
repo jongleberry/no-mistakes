@@ -429,10 +429,19 @@ fn early_return_matrix_reports_incomplete_and_throw_stays_clean() {
         findings.is_empty(),
         "early return matrix must never emit findings: {findings:?}"
     );
+    let mut lines: Vec<u32> = incomplete
+        .iter()
+        .map(|(_, msg)| {
+            msg.strip_prefix("test on line ")
+                .and_then(|rest| rest.split(':').next())
+                .and_then(|n| n.parse().ok())
+                .unwrap_or_else(|| panic!("expected `test on line N:` prefix, got: {msg}"))
+        })
+        .collect();
+    lines.sort_unstable();
     assert_eq!(
-        incomplete.len(),
-        10,
-        "expected all 10 early-return tests to report incomplete (and 2 throw tests clean), got {}: {incomplete:?}",
-        incomplete.len()
+        lines,
+        vec![6, 13, 20, 29, 38, 47, 56, 68, 80, 91],
+        "expected all 10 early-return tests to report incomplete and throw twins (lines 102, 109) clean, got: {incomplete:?}"
     );
 }

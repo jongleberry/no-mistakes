@@ -1,6 +1,10 @@
-use super::Syntax;
-use crate::test_flow::{containers, LowerError, Statement as Event, SwitchCase, Trial};
-use oxc_ast::ast::{ArrayExpressionElement, Expression, Statement, SwitchStatement, TryStatement};
+use super::{record::is_plain_literal_array, Syntax};
+use crate::test_flow::{
+    containers, BindingTarget, LowerError, Statement as Event, SwitchCase, Trial,
+};
+use oxc_ast::ast::{
+    ArrayExpressionElement, Expression, ForStatementLeft, Statement, SwitchStatement, TryStatement,
+};
 
 impl Syntax<'_, '_> {
     pub(super) fn control_flow_statement(
@@ -41,28 +45,36 @@ impl Syntax<'_, '_> {
     }
 
     fn loop_statement(&self, statement: &Statement<'_>) -> Result<Event, LowerError> {
-        let (span, header, source, body, non_empty) = match statement {
+        let (span, header, source, binding, body, non_empty) = match statement {
             Statement::ForStatement(stmt) => (
                 stmt.span.start,
                 self.for_header(stmt.init.as_ref(), stmt.test.as_ref(), stmt.update.as_ref()),
                 self.for_header(stmt.init.as_ref(), None, None),
+                None,
                 &stmt.body,
                 false,
             ),
             Statement::ForOfStatement(stmt) => {
-                let non_empty = matches!(
-                    stmt.right.get_inner_expression(),
-                    Expression::ArrayExpression(array)
-                        if !array.elements.is_empty()
-                            && !array
-                                .elements
-                                .iter()
-                                .any(|el| matches!(el, ArrayExpressionElement::SpreadElement(_)))
-                );
+                let non_empty = !stmt.r#await
+                    && matches!(
+                        stmt.right.get_inner_expression(),
+                        Expression::ArrayExpression(array)
+                            if !array.elements.is_empty()
+                                && !array
+                                    .elements
+                                    .iter()
+                                    .any(|el| matches!(el, ArrayExpressionElement::SpreadElement(_)))
+                    );
+                let binding = if !stmt.r#await && is_plain_literal_array(&stmt.right) {
+                    None
+                } else {
+                    Some(self.for_of_binding(&stmt.left, self.line(stmt.span.start))?)
+                };
                 (
                     stmt.span.start,
                     containers::collect(self, &stmt.right, Trial::Absent).references,
                     containers::collect(self, &stmt.right, Trial::Absent).references,
+                    binding,
                     &stmt.body,
                     non_empty,
                 )
@@ -71,6 +83,7 @@ impl Syntax<'_, '_> {
                 stmt.span.start,
                 containers::collect(self, &stmt.right, Trial::Absent).references,
                 containers::collect(self, &stmt.right, Trial::Absent).references,
+                None,
                 &stmt.body,
                 false,
             ),
@@ -78,6 +91,7 @@ impl Syntax<'_, '_> {
                 stmt.span.start,
                 containers::collect(self, &stmt.test, Trial::Absent).references,
                 crate::test_flow::ContainerReferences::default(),
+                None,
                 &stmt.body,
                 false,
             ),
@@ -85,6 +99,7 @@ impl Syntax<'_, '_> {
                 stmt.span.start,
                 containers::collect(self, &stmt.test, Trial::Absent).references,
                 crate::test_flow::ContainerReferences::default(),
+                None,
                 &stmt.body,
                 true,
             ),
@@ -94,9 +109,26 @@ impl Syntax<'_, '_> {
             line: self.line(span),
             header,
             source,
+            binding,
             body: self.single_statement(body)?,
             non_empty,
         })
+    }
+
+    fn for_of_binding(
+        &self,
+        left: &ForStatementLeft<'_>,
+        line: u32,
+    ) -> Result<BindingTarget, LowerError> {
+        let item = match left {
+            ForStatementLeft::VariableDeclaration(decl) => decl.declarations.first(),
+            _ => None,
+        }
+        .ok_or(LowerError {
+            line,
+            reason: "could not lower a for...of binding",
+        })?;
+        self.binding_target(&item.id, line)
     }
 
     fn switch_statement(&self, stmt: &SwitchStatement<'_>) -> Result<Event, LowerError> {

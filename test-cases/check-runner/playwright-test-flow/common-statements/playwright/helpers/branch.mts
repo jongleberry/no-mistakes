@@ -20,4 +20,10 @@ export async function openFirst(page: unknown, { rows }: any) {
   await rows.click();
 }
 
+export async function clickRows(page: any, rows: any[]) {
+  for (const row of rows) {
+    await row.click();
+  }
+}
+
 declare function unknownCheck(page: unknown): Promise<void>;

@@ -1,4 +1,4 @@
-use super::super::calls::{container_fixture, is_opaque, tracked_container_fixture};
+use super::super::calls::{is_opaque, tracked_container_fixture};
 use super::{Frame, Runtime};
 use crate::test_flow::{ContainerFacts, ContainerReferences};
 
@@ -10,7 +10,7 @@ impl Frame<'_> {
         if self.references_fixture_op(&container.operations)
             || container.locator_receivers.iter().any(|receiver| {
                 self.bindings.get(receiver).is_some_and(|binding| {
-                    container_fixture(binding)
+                    tracked_container_fixture(binding)
                         && !matches!(binding, Runtime::Page(_) | Runtime::Locator(_))
                 })
             })

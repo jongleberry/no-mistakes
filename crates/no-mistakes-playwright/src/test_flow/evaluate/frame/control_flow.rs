@@ -80,8 +80,10 @@ impl<'a> Frame<'a> {
             Statement::ReturnVoid => Ok(RunFlow::Return(Runtime::Other)),
             Statement::Throw(line, value) => {
                 let line = self.call_line.unwrap_or(*line);
-                self.value(value, Some(line), modules, effects)
+                let val = self
+                    .value(value, Some(line), modules, effects)
                     .map_err(|reason| (line, reason))?;
+                super::super::calls::check_thrown(&val).map_err(|reason| (line, reason))?;
                 Ok(RunFlow::Throw)
             }
             Statement::Try {
@@ -104,11 +106,19 @@ impl<'a> Frame<'a> {
                 line,
                 header,
                 source,
+                binding,
                 body,
                 non_empty,
             } => {
                 let line = self.call_line.unwrap_or(*line);
-                self.run_loop(line, (header, source), body, *non_empty, modules, effects)
+                self.run_loop(
+                    line,
+                    (header, source, binding.as_ref()),
+                    body,
+                    *non_empty,
+                    modules,
+                    effects,
+                )
             }
             Statement::If {
                 line,

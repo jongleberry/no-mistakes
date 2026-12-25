@@ -852,6 +852,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 239: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 243"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 247: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 250"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 254: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 257"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 261: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 264"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 267: could not follow a thrown Playwright fixture at the statement on line 270"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
           "message": "test on line 28: could not follow a navigation or assertion inside a branch at the statement on line 30"
         },
         {
@@ -1144,6 +1169,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 239: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 243"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 247: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 250"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 254: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 257"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 261: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 264"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 267: could not follow a thrown Playwright fixture at the statement on line 270"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
           "message": "test on line 28: could not follow a navigation or assertion inside a branch at the statement on line 30"
         },
         {
@@ -1327,6 +1377,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/shared-flows.spec.mts",
           "message": "test on line 233: could not establish whether a call on an untracked fixture performs a user action at the statement on line 236"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 239: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 243"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 247: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 250"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 254: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 257"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 261: could not establish whether a call on an untracked fixture confirms the navigation at the statement on line 264"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "playwright/tests/shared-flows.spec.mts",
+          "message": "test on line 267: could not follow a thrown Playwright fixture at the statement on line 270"
         },
         {
           "consumer": "playwright-test-flow",

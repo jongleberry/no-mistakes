@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures.mts';
-import { checkInBranch, clickAll, openFirst, openMenu } from '../helpers/branch.mts';
+import { checkInBranch, clickAll, clickRows, openFirst, openMenu } from '../helpers/branch.mts';
 
 const TABS = ['Open', 'Closed'];
 const NAMES = ['Alpha', 'Beta'];
@@ -234,4 +234,52 @@ test('custom fixture wrapped in array arg is incomplete', async ({ page, ordersP
   await page.goto('/orders');
   await expect(page.getByRole('heading')).toBeVisible();
   await seed([ordersPage]);
+});
+
+test('for of over locator all is incomplete', async ({ page }) => {
+  await page.goto('/orders');
+  const rows = await page.getByRole('row').all();
+  for (const row of rows) {
+    await row.click();
+  }
+});
+
+test('for of over fixture property is incomplete', async ({ page, ordersPage }) => {
+  await page.goto('/orders');
+  for (const row of ordersPage.rows) {
+    await row.click();
+  }
+});
+
+test('for of over single fixture array is incomplete', async ({ page, ordersPage }) => {
+  await page.goto('/orders');
+  for (const po of [ordersPage]) {
+    await po.open();
+  }
+});
+
+test('helper for of over rows is incomplete', async ({ page }) => {
+  await page.goto('/orders');
+  const rows = await page.getByRole('row').all();
+  await clickRows(page, rows);
+});
+
+test('thrown fixture caught in catch is incomplete', async ({ page }) => {
+  await page.goto('/orders');
+  try {
+    throw page;
+  } catch (caught: any) {
+    await caught.getByRole('button').click();
+  }
+});
+
+test('custom data fixture filter and first inside object or array stays clean', async ({
+  page,
+  users,
+}) => {
+  await page.goto('/orders');
+  log({ ids: users.filter((u: any) => u.active) });
+  log([users.first()]);
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
 });

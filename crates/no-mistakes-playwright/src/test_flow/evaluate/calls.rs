@@ -5,7 +5,7 @@ use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::Value;
 use values::{any_opaque, expect_value, is_tracked, record_user_action, user_action, web_first};
 pub(super) use values::{
-    carries_fixture, container_fixture, is_opaque, tracked_container_fixture, unknown,
+    carries_fixture, check_thrown, container_fixture, is_opaque, tracked_container_fixture, unknown,
 };
 pub(super) use values::{is_keyboard_action, is_mouse_action};
 

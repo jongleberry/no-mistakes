@@ -155,6 +155,18 @@ pub(super) fn literal(expression: &Expression<'_>) -> Option<Value> {
     })
 }
 
+pub(super) fn is_plain_literal_array(expression: &Expression<'_>) -> bool {
+    let Expression::ArrayExpression(array) = expression.get_inner_expression() else {
+        return false;
+    };
+    array.elements.iter().all(|element| {
+        element
+            .as_expression()
+            .map(Expression::get_inner_expression)
+            .is_some_and(|expr| literal(expr).is_some() || expr.is_no_substitution_template())
+    })
+}
+
 fn is_plain(value: &Expression<'_>) -> bool {
     matches!(
         value,

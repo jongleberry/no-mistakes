@@ -98,6 +98,8 @@ pub enum Statement {
         header: ContainerReferences,
         /// What a `for` loop's variables are drawn from.
         source: ContainerReferences,
+        /// Binding introduced by `for...of` when elements are not provably plain literals.
+        binding: Option<BindingTarget>,
         body: Vec<Statement>,
         non_empty: bool,
     },

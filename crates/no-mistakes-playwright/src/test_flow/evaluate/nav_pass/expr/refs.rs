@@ -26,7 +26,7 @@ impl NavFrame<'_> {
         if self.references_fixture_op(&container.operations)
             || container.locator_receivers.iter().any(|receiver| {
                 self.bindings.get(receiver).is_some_and(|binding| {
-                    container_fixture(binding)
+                    tracked_fixture(binding)
                         && !matches!(binding, NavValue::Page(_) | NavValue::Locator(_))
                 })
             })
@@ -99,8 +99,4 @@ fn tracked_fixture(value: &NavValue<'_>) -> bool {
 
 fn is_opaque(value: &NavValue<'_>) -> bool {
     matches!(value, NavValue::OpaqueFixture)
-}
-
-fn container_fixture(value: &NavValue<'_>) -> bool {
-    tracked_fixture(value) || is_opaque(value)
 }

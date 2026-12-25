@@ -1,5 +1,5 @@
 use super::{Effects, Frame, Modules, Runtime};
-use crate::test_flow::evaluate::calls::container_fixture;
+use crate::test_flow::evaluate::calls::{check_thrown, container_fixture};
 use crate::test_flow::evaluate::helpers;
 use crate::test_flow::{evaluate::policy, ContainerReferences, Statement};
 
@@ -55,8 +55,12 @@ impl<'a> Frame<'a> {
                     let value = self.eval_binding(target, value, line, modules, effects)?;
                     helpers::bind_target(&mut self.bindings, target, value)?;
                 }
-                Statement::Call(_, value) | Statement::Throw(_, value) => {
+                Statement::Call(_, value) => {
                     self.value(value, self.call_line, modules, effects)?;
+                }
+                Statement::Throw(_, value) => {
+                    let val = self.value(value, self.call_line, modules, effects)?;
+                    check_thrown(&val)?;
                 }
                 Statement::Return(_, value) => {
                     let value = self.value(value, self.call_line, modules, effects)?;
@@ -83,15 +87,20 @@ impl<'a> Frame<'a> {
                 Statement::Loop {
                     header,
                     source,
+                    binding,
                     body,
                     ..
                 } => {
-                    // The loop variables are not bound, so calls on them would be lost.
                     if self.references_fixture_op(source) {
                         return Err("could not analyze Playwright operations inside a loop header");
                     }
                     self.check_condition(header)?;
-                    self.run_paths(body, modules, effects)?;
+                    // Non-literal `for...of` bindings are treated as untracked fixtures so calls on them stay incomplete.
+                    let mut child = self.clone();
+                    if let Some(binding) = binding {
+                        helpers::bind_target(&mut child.bindings, binding, Runtime::OpaqueFixture)?;
+                    }
+                    child.run_paths(body, modules, effects)?;
                 }
                 Statement::Switch {
                     discriminant,

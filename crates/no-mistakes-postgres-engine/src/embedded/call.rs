@@ -109,6 +109,42 @@ pub enum EmbeddedSqlIdentifierOriginKind {
 
 impl EmbeddedSqlCall {
     #[doc(hidden)]
+    pub fn source_offset_at_sql_offset(&self, offset: usize) -> Option<usize> {
+        self.variants
+            .first()
+            .map_or_else(
+                || {
+                    self.sql_source_offsets
+                        .get(offset)
+                        .filter(|offset| *offset != 0)
+                },
+                |variant| variant.sql_source_offsets.get(offset),
+            )
+            .map(|offset| offset as usize)
+    }
+
+    #[doc(hidden)]
+    pub fn source_offset_at_sql_position(
+        &self,
+        sql: &str,
+        line: usize,
+        column: usize,
+    ) -> Option<usize> {
+        let mut current = (1, 1);
+        for (offset, character) in sql.char_indices() {
+            if current == (line, column) {
+                return self.source_offset_at_sql_offset(offset);
+            }
+            if character == '\n' {
+                current = (current.0 + 1, 1);
+            } else {
+                current.1 += 1;
+            }
+        }
+        None
+    }
+
+    #[doc(hidden)]
     pub fn forget_transaction(&mut self) {
         self.transaction_id = None;
         self.transaction_line = None;

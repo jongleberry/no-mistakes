@@ -9,7 +9,7 @@ pub(super) fn origin_matches_slot(origin: &ExecutorOrigin, slot: &ExecutorSlot) 
         (ExecutorOrigin::ParamMember(..), ExecutorSlot::Positional(_)) => true,
         (
             ExecutorOrigin::ParamProp(_, prop) | ExecutorOrigin::ParamMember(_, prop),
-            ExecutorSlot::OptionProperty(_, slot_prop),
+            ExecutorSlot::OptionProperty(_, slot_prop) | ExecutorSlot::OptionHolder(_, slot_prop),
         ) => prop == slot_prop,
         _ => false,
     }

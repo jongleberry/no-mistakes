@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: relocated-hashed.json
+      sqlInclude: ["queries/archive.sql", "queries/relocated.sql"]
+      shapes:
+        - {name: distinct, select: {kind: sql-shape, shape: distinct}}

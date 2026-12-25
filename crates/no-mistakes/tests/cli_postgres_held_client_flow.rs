@@ -295,3 +295,18 @@ fn postgres_held_client_rust_scopes_json_matches_snapshot() {
         ]
     );
 }
+
+#[test]
+fn postgres_held_client_factory_built_helper_json_matches_snapshot() {
+    let reports = single_case("factory_built_helper");
+    let findings = reports["factory_built_helper"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(findings.len(), 2, "{reports}");
+    assert!(
+        findings
+            .iter()
+            .all(|f| f["target"] == "held-pool-query" && f["file"] == "src/service.ts"),
+        "{reports}"
+    );
+}

@@ -1,5 +1,5 @@
 use super::configure_effort_plan;
-use super::super::tests::{empty_resolver, fixture, same_resolver};
+use super::super::tests::{config, empty_resolver, fixture, same_resolver};
 use super::super::{check, runner};
 use crate::codebase::check_facts::CheckFactPlan;
 use crate::config::v2::{Effort, NoMistakesConfig, Unanalyzable};
@@ -83,6 +83,19 @@ fn low_skips_transitive_graph_and_dynamic_boundary_work() {
             );
         }
     }
+}
+
+#[test]
+fn every_application_of_a_run_borrows_one_wrapper_index() {
+    let mut config = config("{ includeAllReactNamedExports: true }");
+    config.rules.push(config.rules[0].clone());
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    crate::diagnostics::with_observer(Some(observer.clone()), || {
+        run_config(&fixture("hoc"), config);
+    });
+    let work = observer.snapshot().work;
+    assert_eq!(work.get("storybook.transitive_coverage.scans"), Some(&2));
+    assert_eq!(work.get("storybook.wrapper_index.builds"), Some(&1));
 }
 
 #[test]

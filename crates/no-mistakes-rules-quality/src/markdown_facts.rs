@@ -5,7 +5,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use super::markdown_link_display_text::parser::{markdown_links_outside_code, InlineLink};
+use super::markdown_link_display_text::parser::{
+    markdown_links_outside_code, HiddenBlocks, InlineLink,
+};
 #[cfg(feature = "mermaid-validation")]
 use crate::mermaid_validation::MermaidFence;
 use crate::mermaid_validation::MermaidFenceCollector;
@@ -108,10 +110,13 @@ fn collect(path: &Path, source: Arc<str>, demand: FactDemand) -> MarkdownFacts {
     } else {
         MermaidFenceCollector::new(&source)
     };
-    if demand.pulldown {
+    let mut hidden = HiddenBlocks::default();
+    if demand.pulldown || demand.display_links {
         for (event, range) in Parser::new_ext(&source, MarkdownOptions::all()).into_offset_iter() {
-            mermaid_collector.observe(&event, range);
+            mermaid_collector.observe(&event, range.clone());
             match event {
+                Event::Start(Tag::CodeBlock(_)) => hidden.code.push(range),
+                Event::Start(Tag::HtmlBlock) => hidden.html.push(range),
                 Event::Start(Tag::Table(_)) => table_count += 1,
                 Event::Start(Tag::Link { dest_url, .. }) => {
                     link_destinations.push(dest_url.into_string());
@@ -123,7 +128,7 @@ fn collect(path: &Path, source: Arc<str>, demand: FactDemand) -> MarkdownFacts {
     let mermaid_fences = mermaid_collector.finish();
     let mermaid_count = mermaid_fences.len();
     let display_links = if demand.display_links {
-        markdown_links_outside_code(&source)
+        markdown_links_outside_code(&source, &hidden)
     } else {
         Vec::new()
     };

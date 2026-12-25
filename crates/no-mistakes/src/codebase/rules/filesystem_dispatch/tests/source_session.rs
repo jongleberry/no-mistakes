@@ -177,7 +177,8 @@ comparisons:
 
     assert!(findings.is_empty(), "unexpected findings: {findings:?}");
     assert_eq!(counts.get(&root.join("schedules.mts")), Some(&1));
-    assert_eq!(counts.len(), 1, "{counts:?}");
+    assert_eq!(counts.get(&root.join("registry.mts")), Some(&1));
+    assert_eq!(counts.len(), 2, "{counts:?}");
 }
 
 #[test]

@@ -125,14 +125,14 @@ impl SqlText {
         Some(())
     }
 }
-fn coordinate(text: &str, offset: usize) -> Option<(u32, u32)> {
+pub(crate) fn coordinate(text: &str, offset: usize) -> Option<(u32, u32)> {
     let prefix = text.get(..offset)?;
     Some((
         prefix.bytes().filter(|byte| *byte == b'\n').count() as u32 + 1,
         prefix.rsplit('\n').next()?.chars().count() as u32 + 1,
     ))
 }
-fn byte_offset(text: &str, line: u32, column: u32) -> Option<usize> {
+pub(crate) fn byte_offset(text: &str, line: u32, column: u32) -> Option<usize> {
     let mut at = (1, 1);
     for (offset, character) in text.char_indices() {
         if at == (line, column) {

@@ -14,6 +14,10 @@ accessibility relationships and must remain unique within the analyzed app.
 Every selected literal HTML `id` value must have one owner in the rule's
 analyzed surface. The rule is independent of Playwright test-ID coverage.
 
+Components are read from the selector roots, which default to the Next.js app or
+to `app`. A root without a source file gives an advisory, so a repository with
+its components in `src` does not look clean while no HTML IDs were compared.
+
 ## Valid example
 
 ```tsx

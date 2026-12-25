@@ -476,6 +476,7 @@ fn vitest_test_correspondence_json_matches_snapshot() {
             correspondence("stem_suffix", "stem-suffix-diagnostics"),
             correspondence("tsx_missing_test", "tsx-source-missing-test"),
             correspondence("declarations_pass", "declarations-pass"),
+            correspondence("folder_index_pass", "folder-index-pass"),
         ],
     );
 }

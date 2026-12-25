@@ -49,7 +49,7 @@ pub(super) fn then_import<'e, 'a>(callee: &'e Expression<'a>) -> Option<&'e Impo
 }
 
 /// `lazy` or `React.lazy`, as the file writes it.
-pub(super) fn callee_text(callee: &Expression<'_>) -> Option<String> {
+pub(in crate::codebase::storybook) fn callee_text(callee: &Expression<'_>) -> Option<String> {
     match callee.get_inner_expression() {
         Expression::Identifier(name) => Some(name.name.to_string()),
         Expression::StaticMemberExpression(member) => match &member.object {
@@ -62,8 +62,12 @@ pub(super) fn callee_text(callee: &Expression<'_>) -> Option<String> {
     }
 }
 
-/// How this file can write React's `lazy`: `lazy`, its alias, or `React.lazy`.
-pub(super) fn react_lazy_callees(program: &Program<'_>) -> HashSet<String> {
+/// How this file can write a function of React, such as `lazy`: its name, an
+/// alias, or `React.lazy`.
+pub(in crate::codebase::storybook) fn react_callees(
+    program: &Program<'_>,
+    function: &str,
+) -> HashSet<String> {
     let imports = program.body.iter().filter_map(|statement| match statement {
         Statement::ImportDeclaration(import) if import.source.value == "react" => {
             import.specifiers.as_ref()
@@ -74,10 +78,10 @@ pub(super) fn react_lazy_callees(program: &Program<'_>) -> HashSet<String> {
         .flatten()
         .filter_map(|specifier| match specifier {
             ImportDeclarationSpecifier::ImportSpecifier(named) => {
-                (crate::ast::module_export_name(&named.imported) == "lazy")
+                (crate::ast::module_export_name(&named.imported) == function)
                     .then(|| named.local.name.to_string())
             }
-            module => Some(format!("{}.lazy", local_name(module))),
+            module => Some(format!("{}.{function}", local_name(module))),
         })
         .collect()
 }

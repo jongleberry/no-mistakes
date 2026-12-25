@@ -121,6 +121,8 @@ pub(super) struct Selector<'a> {
     pub(super) text: &'a str,
     /// Whether the shell or GitHub puts in a part of the text.
     pub(super) dynamic: bool,
+    /// Whether the word contains an unquoted `{` (outside `${...}`).
+    pub(super) unquoted_brace: bool,
     /// First dynamic word before this selector while no command was known.
     pub(super) after_dynamic: Option<&'a str>,
 }
@@ -159,7 +161,7 @@ pub(super) fn arguments(words: &[Word]) -> Arguments<'_> {
         }
         after_unknown_option = false;
         let (name, inline) = match text.split_once('=') {
-            Some((name, value)) => (name, Some((value, word.dynamic))),
+            Some((name, value)) => (name, Some((value, word.dynamic, word.unquoted_brace))),
             None => (text, None),
         };
         let is_selector = SELECTOR_OPTIONS.contains(&name);
@@ -168,8 +170,12 @@ pub(super) fn arguments(words: &[Word]) -> Arguments<'_> {
             after_unknown_option = inline.is_none() && !BOOLEAN_FLAGS.contains(&name);
             continue;
         }
-        let value = inline.or_else(|| words.next().map(|word| (word.text.as_str(), word.dynamic)));
-        let Some((text, dynamic)) = value else {
+        let value = inline.or_else(|| {
+            words
+                .next()
+                .map(|word| (word.text.as_str(), word.dynamic, word.unquoted_brace))
+        });
+        let Some((text, dynamic, unquoted_brace)) = value else {
             break;
         };
         if is_folder {
@@ -178,6 +184,7 @@ pub(super) fn arguments(words: &[Word]) -> Arguments<'_> {
             found.selectors.push(Selector {
                 text,
                 dynamic,
+                unquoted_brace,
                 after_dynamic,
             });
         }

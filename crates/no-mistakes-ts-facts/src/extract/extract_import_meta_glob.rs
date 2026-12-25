@@ -84,6 +84,7 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
         glob.exhaustive = options.exhaustive;
         glob.base = options.base;
         glob.import_name = options.import_name;
+        glob.asset_query = options.asset_query;
     }
     // Vite scans a positive pattern that starts with `**` from the filesystem
     // root, so no file of this project is provable; other patterns still apply.

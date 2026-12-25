@@ -30,7 +30,12 @@ fn classify_template_prefix(
     let load = WorkspaceLoadKind::from(kind);
     let conditions = resolver.custom_conditions(importer);
     let mut prefixes = Vec::new();
-    let is_paths_alias = resolver.matches_paths_alias(&probe, importer);
+    let exact_paths: Vec<String> = resolver
+        .mapped_prefix_paths(prefix, importer)
+        .into_iter()
+        .map(|path| normalized_slash_path(&path))
+        .collect();
+    let is_paths_alias = resolver.matches_paths_alias(&probe, importer) || !exact_paths.is_empty();
     let mapped = resolver
         .mapped_paths(&probe, importer)
         .into_iter()
@@ -44,6 +49,7 @@ fn classify_template_prefix(
             })
         }));
     }
+    prefixes.extend(exact_paths);
     let package_dir = if !workspace.imports_external_package(&probe, importer, load) {
         workspace
             .package_for_specifier(&probe, importer)
@@ -54,6 +60,12 @@ fn classify_template_prefix(
                         .into_iter()
                         .filter_map(|path| strip_template_probe(&path)),
                 );
+                prefixes.extend(
+                    workspace
+                        .named_prefix_paths(prefix, importer, load, conditions)
+                        .into_iter()
+                        .map(|path| normalized_slash_path(&path)),
+                );
                 crate::codebase::ts_resolver::normalize_path(&pkg.dir)
             })
     } else {
@@ -62,7 +74,13 @@ fn classify_template_prefix(
     if is_paths_alias || package_dir.is_some() || !prefixes.is_empty() {
         prefixes.sort();
         prefixes.dedup();
-        let fallback_if_empty = (is_paths_alias || package_dir.is_some())
+        let has_visible_match = prefixes.iter().any(|mapped| {
+            graph_files.iter_visible().any(|file| {
+                file != importer && normalized_slash_path(file).starts_with(mapped.as_str())
+            })
+        });
+        let fallback_if_empty = !has_visible_match
+            && (is_paths_alias || package_dir.is_some())
             && workspace.specifier_is_undeclared(&probe, importer, load);
         return TemplatePrefixTarget::Prefixes {
             prefixes,
@@ -70,7 +88,29 @@ fn classify_template_prefix(
             fallback_if_empty,
         };
     }
-    if !workspace.specifier_is_undeclared(&probe, importer, load) {
+    let matching_ws = workspace.workspace_packages_with_prefix(prefix);
+    if !matching_ws.is_empty() {
+        prefixes = matching_ws
+            .into_iter()
+            .map(|pkg| {
+                let mut dir = normalized_slash_path(&pkg.dir);
+                if !dir.ends_with('/') {
+                    dir.push('/');
+                }
+                dir
+            })
+            .collect();
+        prefixes.sort();
+        prefixes.dedup();
+        return TemplatePrefixTarget::Prefixes {
+            prefixes,
+            package_dir: None,
+            fallback_if_empty: false,
+        };
+    }
+    if !workspace.specifier_is_undeclared(&probe, importer, load)
+        || workspace.has_declared_dependency_with_prefix(prefix, importer)
+    {
         return TemplatePrefixTarget::External;
     }
     TemplatePrefixTarget::Undeclared

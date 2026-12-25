@@ -1,0 +1,10 @@
+{
+  "name": "quiet-loads-fixture",
+  "private": true,
+  "dependencies": {
+    "@nivo/bar": "0.0.0",
+    "@nivo/line": "0.0.0",
+    "eslint-plugin-react": "0.0.0",
+    "@babel/plugin-transform-runtime": "0.0.0"
+  }
+}

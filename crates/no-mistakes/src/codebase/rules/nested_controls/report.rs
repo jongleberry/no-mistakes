@@ -38,6 +38,13 @@ fn used(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location> {
 /// The advisories of components whose uses cannot all be checked: handed on in
 /// a form that is not followed, or exported when there is no graph.
 fn unfollowed(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location> {
+    if !file
+        .components
+        .values()
+        .any(|component| !component.unfollowed.is_empty())
+    {
+        return Vec::new();
+    }
     let escaped = link.escaped();
     file.components
         .iter()
@@ -50,12 +57,15 @@ fn unfollowed(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location
                     .any(|export_name| link.export_resolves_to(path, export_name, name));
             let reason = match escaped.get(&(path.to_path_buf(), (*name).clone())) {
                 Some(EscapeCause::Direct) => UnanalyzableReason::ChildExpression,
-                Some(EscapeCause::DynamicLoad { file, line }) => {
-                    UnanalyzableReason::UnfollowedDynamicLoad {
-                        file: file.clone(),
-                        line: *line,
-                    }
-                }
+                Some(EscapeCause::DynamicLoad {
+                    file,
+                    line,
+                    has_prefix,
+                }) => UnanalyzableReason::UnfollowedDynamicLoad {
+                    file: file.clone(),
+                    line: *line,
+                    has_prefix: *has_prefix,
+                },
                 Some(EscapeCause::UnreadGlob { file, line }) => {
                     UnanalyzableReason::UnfollowedUnreadGlob {
                         file: file.clone(),

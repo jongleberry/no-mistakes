@@ -12,8 +12,15 @@ use std::path::{Path, PathBuf};
 pub(in crate::codebase::rules::nested_controls) enum EscapeCause {
     #[default]
     Direct,
-    DynamicLoad { file: String, line: usize },
-    UnreadGlob { file: String, line: usize },
+    DynamicLoad {
+        file: String,
+        line: usize,
+        has_prefix: bool,
+    },
+    UnreadGlob {
+        file: String,
+        line: usize,
+    },
 }
 
 #[derive(Default)]

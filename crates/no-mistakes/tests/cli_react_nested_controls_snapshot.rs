@@ -133,6 +133,16 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "issue-9237/selected", "check.yml"),
             ),
             (
+                "issue_9237_quiet_loads",
+                rules_path(RULE, "issue-9237/quiet-loads", "."),
+                rules_path(RULE, "issue-9237/quiet-loads", "check.yml"),
+            ),
+            (
+                "issue_9237_exact_and_wildcard",
+                rules_path(RULE, "issue-9237/exact-and-wildcard", "."),
+                rules_path(RULE, "issue-9237/exact-and-wildcard", "check.yml"),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),

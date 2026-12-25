@@ -22,6 +22,53 @@ impl IndexedWorkspaceMap {
         paths
     }
 
+    /// Exact `exports` or `#imports` entries whose key starts with `prefix`.
+    pub fn named_prefix_paths(
+        &self,
+        prefix: &str,
+        importing_file: &Path,
+        load: WorkspaceLoadKind,
+        conditions: &[String],
+    ) -> Vec<PathBuf> {
+        const PROBE: &str = "__no_mistakes_prefix_probe__";
+        if prefix.starts_with('#') {
+            let Some(package) = self.nearest_package(importing_file) else {
+                return Vec::new();
+            };
+            let Some(serde_json::Value::Object(map)) = package.imports.as_ref() else {
+                return Vec::new();
+            };
+            return map
+                .keys()
+                .filter(|key| !key.contains('*') && key.starts_with(prefix))
+                .filter_map(|key| package.import_target(key, load, conditions))
+                .filter(|target| target.starts_with("./"))
+                .map(|target| normalize_path(&package.dir.join(target)))
+                .collect();
+        }
+        let probe = format!("{prefix}{PROBE}");
+        let Some((name, Some(subpath_probe))) = package_name_and_subpath(&probe) else {
+            return Vec::new();
+        };
+        let Some(subpath_prefix) = subpath_probe.strip_suffix(PROBE) else {
+            return Vec::new();
+        };
+        let Some(package) = self
+            .package_by_name(&name)
+            .or_else(|| self.self_referencing_package(&name, Some(importing_file)))
+        else {
+            return Vec::new();
+        };
+        let Some(serde_json::Value::Object(map)) = package.exports.as_ref() else {
+            return Vec::new();
+        };
+        map.keys()
+            .filter(|key| !key.contains('*') && key.starts_with(subpath_prefix))
+            .filter_map(|key| package.subpath_base_for_load(key, load, conditions))
+            .map(|base| normalize_path(&base))
+            .collect()
+    }
+
     pub(crate) fn resolution_candidates(
         &self,
         specifier: &str,

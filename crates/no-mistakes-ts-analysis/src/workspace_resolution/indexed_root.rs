@@ -27,6 +27,25 @@ impl IndexedWorkspaceMap {
             .is_some()
     }
 
+    pub fn workspace_packages_with_prefix(&self, prefix: &str) -> Vec<&WorkspacePackage> {
+        if prefix.is_empty() {
+            return Vec::new();
+        }
+        self.packages
+            .iter()
+            .chain(self.root_package.iter())
+            .filter(|package| !package.name.is_empty() && package.name.starts_with(prefix))
+            .collect()
+    }
+
+    pub fn has_declared_dependency_with_prefix(&self, prefix: &str, from: &Path) -> bool {
+        !prefix.is_empty()
+            && from.ancestors().skip(1).any(|directory| {
+                self.manifest_dependency_names(&directory.join("package.json"))
+                    .is_some_and(|names| names.iter().any(|name| name.starts_with(prefix)))
+            })
+    }
+
     /// True for a specifier that is neither a URL/protocol, a Node built-in, a
     /// known workspace package, nor a package declared in any `package.json`
     /// above `from` (for example a bundler-only alias such as `@components` or

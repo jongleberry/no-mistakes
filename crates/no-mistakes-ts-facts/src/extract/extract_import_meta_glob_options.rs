@@ -9,6 +9,8 @@ struct GlobOptions {
     /// an option Vite does not know, or `caseSensitive: false`. The call keeps
     /// the files its patterns match and is also computed.
     uncertain: bool,
+    /// True when `as` or `query` loads text or an asset URL (`raw` / `url`).
+    asset_query: bool,
     /// What to show for a `base` whose value is not a literal.
     unreadable_base: Option<String>,
 }
@@ -51,7 +53,8 @@ fn apply_glob_options(object: &ObjectExpression<'_>, options: &mut GlobOptions) 
                         options.base = Some(base).filter(|base| !base.is_empty());
                     }
                     Some("as") => {
-                        static_import_specifier(value)?;
+                        let kind = static_import_specifier(value)?;
+                        options.asset_query = matches!(kind.as_str(), "raw" | "url");
                     }
                     Some("import") => {
                         // Vite treats an empty name as no name: the whole module.
@@ -59,7 +62,11 @@ fn apply_glob_options(object: &ObjectExpression<'_>, options: &mut GlobOptions) 
                         options.import_name = Some(name).filter(|name| !name.is_empty());
                     }
                     Some("query") => {
-                        if static_import_specifier(value).is_none() && !literal_query(value) {
+                        if let Some(query) = static_import_specifier(value) {
+                            options.asset_query = query_loads_asset(&query);
+                        } else if literal_query(value) {
+                            options.asset_query = object_query_loads_asset(value);
+                        } else {
                             return None;
                         }
                     }
@@ -109,6 +116,24 @@ fn literal_query(value: &Expression<'_>) -> bool {
                 )
         }
         _ => false,
+    })
+}
+
+fn query_loads_asset(query: &str) -> bool {
+    query
+        .trim_start_matches('?')
+        .split('&')
+        .any(|part| matches!(part.split('=').next(), Some("raw" | "url")))
+}
+
+fn object_query_loads_asset(value: &Expression<'_>) -> bool {
+    let Expression::ObjectExpression(object) = value else {
+        return false;
+    };
+    object.properties.iter().any(|property| {
+        matches!(property, oxc_ast::ast::ObjectPropertyKind::ObjectProperty(prop)
+            if prop.key.static_name().is_some_and(|name| matches!(name.as_str(), Some("raw" | "url")))
+                && !matches!(prop.value.get_inner_expression(), Expression::BooleanLiteral(flag) if !flag.value))
     })
 }
 

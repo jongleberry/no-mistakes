@@ -52,6 +52,18 @@ impl ImportResolver<'_> {
             .map(|path| normalize_path(&path))
             .collect()
     }
+
+    pub(super) fn mapped_prefix_paths(&self, prefix: &str) -> Vec<PathBuf> {
+        let config = self.tsconfig();
+        let anchor = config.base_url.as_ref().unwrap_or(&config.paths_dir);
+        config
+            .paths
+            .iter()
+            .filter(|(alias, _)| !alias.contains('*') && alias.starts_with(prefix))
+            .flat_map(|(_, replacements)| replacements.iter().map(|path| anchor.join(path)))
+            .map(|path| normalize_path(&path))
+            .collect()
+    }
 }
 
 impl ScopedImportResolver<'_> {
@@ -60,5 +72,12 @@ impl ScopedImportResolver<'_> {
             return resolver.mapped_paths(specifier);
         }
         self.resolver_for(importer).mapped_paths(specifier)
+    }
+
+    pub(super) fn mapped_prefix_paths(&self, prefix: &str, importer: &Path) -> Vec<PathBuf> {
+        if let Some(resolver) = self.fixed_resolver_for(importer) {
+            return resolver.mapped_prefix_paths(prefix);
+        }
+        self.resolver_for(importer).mapped_prefix_paths(prefix)
     }
 }

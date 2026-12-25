@@ -2,14 +2,7 @@
 
 use crate::ast::js_literal;
 use oxc_ast::ast::Expression;
-
-/// Extensions that cannot load a React component when a template ends with them.
-const NON_COMPONENT_EXTENSIONS: &[&str] = &[
-    "json", "json5", "jsonc", "css", "scss", "sass", "less", "styl", "svg", "png", "jpg", "jpeg",
-    "gif", "webp", "avif", "ico", "bmp", "txt", "md", "wasm", "woff", "woff2", "ttf", "otf", "eot",
-    "mp3", "wav", "ogg", "mp4", "webm", "pdf", "yaml", "yml", "toml", "xml", "csv", "graphql",
-    "gql", "sql",
-];
+use std::path::Path;
 
 pub(super) fn import_specifier(source: &Expression<'_>) -> Option<String> {
     match source.get_inner_expression() {
@@ -41,8 +34,9 @@ pub(super) fn is_non_component_template(source: &Expression<'_>) -> bool {
     let Some((_, ext)) = tail.rsplit_once('.') else {
         return false;
     };
-    let lower = ext.to_ascii_lowercase();
-    NON_COMPONENT_EXTENSIONS.contains(&lower.as_str())
+    !ext.is_empty()
+        && ext.bytes().all(|byte| byte.is_ascii_alphanumeric())
+        && !no_mistakes_ts_facts::extract::is_indexable(&Path::new("module").with_extension(ext))
 }
 
 /// The literal leading text of a template specifier, when non-empty.

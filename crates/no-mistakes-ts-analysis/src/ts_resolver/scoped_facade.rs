@@ -88,6 +88,11 @@ pub trait ImportResolverFacade: Sync {
     fn mapped_paths(&self, _specifier: &str, _importing_file: &Path) -> Vec<PathBuf> {
         Vec::new()
     }
+
+    /// Exact tsconfig `paths` entries whose alias starts with `prefix`.
+    fn mapped_prefix_paths(&self, _prefix: &str, _importing_file: &Path) -> Vec<PathBuf> {
+        Vec::new()
+    }
 }
 
 // Existing graph and runner-config call sites use this shorter name. New
@@ -132,6 +137,10 @@ impl ImportResolverFacade for ImportResolver<'_> {
 
     fn mapped_paths(&self, specifier: &str, _importing_file: &Path) -> Vec<PathBuf> {
         ImportResolver::mapped_paths(self, specifier)
+    }
+
+    fn mapped_prefix_paths(&self, prefix: &str, _importing_file: &Path) -> Vec<PathBuf> {
+        ImportResolver::mapped_prefix_paths(self, prefix)
     }
 }
 

@@ -109,9 +109,10 @@ impl Link<'_> {
         found: &mut Found,
         unresolved_names: &mut FxHashSet<String>,
     ) {
-        let stripped = prefix.trim_start_matches(ALIAS_MARKS).trim_start_matches('/');
+        let stripped = prefix
+            .trim_start_matches(ALIAS_MARKS)
+            .trim_start_matches('/');
         let needle = format!("/{stripped}");
-        let mut matched = false;
         for module_path in self.facts.ts.keys() {
             if module_path == path {
                 continue;
@@ -119,11 +120,7 @@ impl Link<'_> {
             let rel = relative_slash_path(root, module_path);
             if stripped.is_empty() || rel.starts_with(stripped) || rel.contains(&needle) {
                 self.module(module_path, found, unresolved_names);
-                matched = true;
             }
-        }
-        if !matched {
-            self.escape_all_other_modules(path, found, unresolved_names);
         }
     }
 

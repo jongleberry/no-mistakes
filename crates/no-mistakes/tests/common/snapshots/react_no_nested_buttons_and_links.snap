@@ -272,7 +272,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "ui/alias-loaded/alias-button.tsx",
           "line": 4,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at outside/registry.tsx:2 cannot be followed. Give the load a literal path prefix, use a static import, or suppress with a reason.",
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at outside/registry.tsx:2 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -320,7 +320,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "ui/outside-loaded/outside-button.tsx",
           "line": 4,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at outside/registry.tsx:1 cannot be followed. Give the load a literal path prefix, use a static import, or suppress with a reason.",
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at outside/registry.tsx:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -328,7 +328,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "ui/ts-loaded/ts-button.tsx",
           "line": 4,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at ui/load.ts:1 cannot be followed. Give the load a literal path prefix, use a static import, or suppress with a reason.",
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at ui/load.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -357,7 +357,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "ui/opaque-button.tsx",
           "line": 4,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at outside/load.ts:1 cannot be followed. Give the load a literal path prefix, use a static import, or suppress with a reason.",
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at outside/load.ts:1 cannot be followed. Give the load a literal path prefix, use static imports, or suppress here with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -635,7 +635,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/design/src/action-button.tsx",
           "line": 4,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:2 cannot be followed. Give the load a literal path prefix, use a static import, or suppress with a reason.",
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:2 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -643,7 +643,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/widgets/widget-button.tsx",
           "line": 4,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:6 cannot be followed. Give the load a literal path prefix, use a static import, or suppress with a reason.",
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:6 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -672,7 +672,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/action-button.tsx",
           "line": 4,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Give the load a literal path prefix, use a static import, or suppress with a reason.",
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -701,7 +701,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/action-button.tsx",
           "line": 4,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at tools/load-config.ts:2 cannot be followed. Give the load a literal path prefix, use a static import, or suppress with a reason.",
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at tools/load-config.ts:2 cannot be followed. Give the load a literal path prefix, use static imports, or suppress here with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -709,9 +709,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/link-button.tsx",
           "line": 4,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at tools/load-config.ts:2 cannot be followed. Give the load a literal path prefix, use a static import, or suppress with a reason.",
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at tools/load-config.ts:2 cannot be followed. Give the load a literal path prefix, use static imports, or suppress here with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <a href=\"/items\">{children}</a>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue_9237_exact_and_wildcard": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "packages/ds/src/button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:2 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/ds/src/icons/icon-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:2 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/ui/src/button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/ui/src/icons/icon-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
         }
       ],
@@ -791,7 +844,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/action-button.tsx",
           "line": 4,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because an import.meta.glob() call at src/registry.ts:1 cannot be read. Use static literal patterns and configured aliases, or suppress with a reason.",
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because an import.meta.glob() call at src/registry.ts:1 cannot be read. Use static literal patterns and configured aliases, or suppress here with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -826,6 +879,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ]
         }
       ],
+      "warnings": []
+    }
+  },
+  "issue_9237_quiet_loads": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -865,7 +930,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/compiled/src/compiled-button.tsx",
           "line": 4,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:4 cannot be followed. Give the load a literal path prefix, use a static import, or suppress with a reason.",
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:4 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -873,7 +938,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/forms/src/submit-button.tsx",
           "line": 4,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:8 cannot be followed. Give the load a literal path prefix, use a static import, or suppress with a reason.",
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:8 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"submit\">{children}</button>;",
           "target": "unanalyzable"
@@ -889,7 +954,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "packages/ui/src/action-button.tsx",
           "line": 4,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:2 cannot be followed. Give the load a literal path prefix, use a static import, or suppress with a reason.",
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:2 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"

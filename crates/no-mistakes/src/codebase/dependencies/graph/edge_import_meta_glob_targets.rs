@@ -25,7 +25,7 @@ fn collect_file_glob_outputs(
         }
         let import_name = glob.import_name.as_deref().filter(|name| *name != "*");
         let unread = glob_inputs.unresolved_patterns(path, glob);
-        if unread.iter().any(|raw| may_match_code(raw)) {
+        if !glob.asset_query && unread.iter().any(|raw| may_match_code(raw)) {
             unresolved_globs.push(no_mistakes_ts_facts::extract::ComputedGlob {
                 line: glob.line,
                 specifier: String::new(),
@@ -53,6 +53,7 @@ fn collect_file_glob_outputs(
                 glob_targets.push(GlobImportTarget {
                     target: target.to_path_buf(),
                     import_name: import_name.map(str::to_owned),
+                    asset_query: glob.asset_query,
                 });
             }
         }

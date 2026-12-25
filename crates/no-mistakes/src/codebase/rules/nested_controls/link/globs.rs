@@ -21,6 +21,9 @@ impl Link<'_> {
             return;
         };
         for glob_target in graph.glob_targets(path) {
+            if glob_target.asset_query {
+                continue;
+            }
             match glob_target.import_name.as_deref() {
                 None => self.module(&glob_target.target, found, unresolved_names),
                 Some(name) => {
@@ -55,7 +58,11 @@ impl Link<'_> {
     }
 
     /// Code-matching unreadable or unresolved `import.meta.glob` calls in `path`.
-    pub(in super::super) fn unread_globs(&self, path: &Path, ts: &TsFileFacts) -> Vec<ComputedGlob> {
+    pub(in super::super) fn unread_globs(
+        &self,
+        path: &Path,
+        ts: &TsFileFacts,
+    ) -> Vec<ComputedGlob> {
         let graph_unresolved = self
             .graph
             .map(|graph| graph.unresolved_globs(path))
@@ -162,10 +169,11 @@ impl UnselectedLoad {
     }
 
     fn cause(&self) -> EscapeCause {
-        match self.kind {
-            UnselectedLoadKind::Dynamic(_) => EscapeCause::DynamicLoad {
+        match &self.kind {
+            UnselectedLoadKind::Dynamic(prefix) => EscapeCause::DynamicLoad {
                 file: self.file.clone(),
                 line: self.line,
+                has_prefix: prefix.is_some(),
             },
             UnselectedLoadKind::Glob(_) => EscapeCause::UnreadGlob {
                 file: self.file.clone(),

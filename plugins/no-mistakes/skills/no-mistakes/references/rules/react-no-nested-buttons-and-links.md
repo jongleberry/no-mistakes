@@ -128,13 +128,18 @@ file not selected by the rule (such as a `.js` page or a file outside
 `import.meta.glob()` sits in a `.ts` or unselected file, so those uses do not
 pass unnoticed. For a non-literal template load in an unselected file, relative
 prefixes match directly, workspace packages and tsconfig `paths` aliases are
-mapped through the canonical graph (falling back to the package directory when a
-workspace package's mapped prefix matches no file, or repository-wide when an
-alias matches no file), undeclared prefixes match by path segments (or
-repository-wide when nothing matches), and external npm packages stay quiet. An
-opaque load with no literal prefix (such as `import(file)`) or an unreadable
-`import.meta.glob()` keeps the advisory on matching definitions and names the
-load's `file:line`. Unresolved uses are matched across the repository by export
+mapped through the canonical graph (including exact entries alongside wildcards,
+falling back to the package directory when a workspace package's mapped prefix
+matches no visible file, or repository-wide when an alias matches no visible
+file), templates ending in a non-script extension (such as `.mdx` or `.po`) and
+`import.meta.glob()` calls with `?raw`, `?url`, or `as: "raw"` / `as: "url"`
+stay quiet, external npm packages and declared dependency prefixes (such as
+`@nivo/` or `eslint-plugin-`) stay quiet, and undeclared prefixes match by path
+segments without falling back repository-wide. An opaque load with no literal
+prefix (such as `import(file)`), a prefixed template load, or an unreadable
+`import.meta.glob()` keeps the advisory on matching definitions, names the
+load's `file:line`, and directs suppression to the definition line. Unresolved
+uses are matched across the repository by export
 name (and by trailing path segments for unresolved `import()` / `require()`
 loads), so an unrelated unresolved default import can keep the advisory on
 default-exported buttons or links.

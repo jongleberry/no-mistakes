@@ -7,6 +7,8 @@ pub struct ImportMetaGlob {
     /// The literal `import` option, which narrows the load to one export.
     /// `None` and `*` load the whole module.
     pub import_name: Option<String>,
+    /// True when `as` or `query` loads text or an asset URL (`raw` / `url`).
+    pub asset_query: bool,
     /// Patterns and `base` that only a tsconfig alias can root. The graph, which
     /// has the tsconfig, reports the ones no alias names.
     pub alias_inputs: Vec<String>,

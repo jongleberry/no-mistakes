@@ -3,6 +3,7 @@
 pub(crate) struct GlobImportTarget {
     pub(crate) target: PathBuf,
     pub(crate) import_name: Option<String>,
+    pub(crate) asset_query: bool,
 }
 
 /// How the canonical graph classified a non-relative dynamic template prefix.

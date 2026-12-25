@@ -104,7 +104,7 @@ matches no visible file, or repository-wide when an alias matches no visible
 file), templates ending in a non-script extension (such as `.mdx` or `.po`) and
 `import.meta.glob()` calls with `?raw`, `?url`, or `as: "raw"` / `as: "url"`
 stay quiet, external npm packages and declared dependency prefixes (such as
-`@nivo/` or `eslint-plugin-`) stay quiet, and undeclared prefixes match by path
+`@charts/` or `eslint-plugin-`) stay quiet, and undeclared prefixes match by path
 segments without falling back repository-wide. An opaque load with no literal
 prefix (such as `import(file)`), a prefixed template load, or an unreadable
 `import.meta.glob()` keeps the advisory on matching definitions, names the

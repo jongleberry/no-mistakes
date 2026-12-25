@@ -36,6 +36,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/broken.ts",
+          "line": 4,
+          "message": "directive names unknown rule `test-no-unfailable-asertion`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line vitest-timeout-cap, test-no-unfailable-asertion -- second name misspelled",
+          "target": "test-no-unfailable-asertion"
+        },
+        {
           "file": "src/broken.yml",
           "line": 2,
           "message": "directive for `complexity` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",

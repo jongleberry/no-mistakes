@@ -1,0 +1,1 @@
+{ "name": "@studio/tint", "type": "module", "exports": { "./worker": "./src/tint.worker.ts" } }

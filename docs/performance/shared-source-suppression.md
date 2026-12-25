@@ -29,7 +29,10 @@ header is indexed once; line directives are lazy and indexed once per quote
 mode, advancing only through the latest requested line and retaining lexer
 state for later queries. Same-line directives come from the comments of the
 file's language instead, read once per run; JavaScript and TypeScript reuse the
-shared parse, and a file without a directive is not parsed for this. Out-of-order queries reuse already indexed lines. A file directive avoids building the line index. A marker-free source
+shared parse, and a file without a directive is not parsed for this. The line
+index still serves same-line directives in file types without a grammar, in files
+that do not parse, and in MDX (see
+[suppression hygiene](../configuration/suppressions.md)). Out-of-order queries reuse already indexed lines. A file directive avoids building the line index. A marker-free source
 avoids the lexical line walk. Markdown prose and MDX preserve their different
 quote modes. File, next-line, and same-line precedence and directive provenance
 remain unchanged. Filtering and domain accounting borrow the same index.

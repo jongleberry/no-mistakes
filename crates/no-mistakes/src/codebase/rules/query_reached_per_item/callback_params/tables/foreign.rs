@@ -4,8 +4,9 @@ use super::bound::{call_at, declared_value};
 use super::changed::is_extended;
 use super::import::{import_of, required, Import};
 use super::judge::{judge_value, Origin};
+use super::member::MemberMode;
 use super::module::exported_binding;
-use super::{read, Choices, TableScope};
+use super::{passed_inline, read, Choices, TableScope};
 use crate::codebase::dependencies::extract::{ValueCall, ValueExpression};
 use crate::codebase::dependencies::graph::ImportTarget;
 
@@ -17,52 +18,38 @@ pub(super) fn judge_foreign(
     table: &ValueExpression,
     out: &mut Choices,
 ) -> bool {
-    is_global(origin, table) || judge_package(scope, origin, table, out)
+    is_global(origin, table) || judge_package(scope, origin, table, &mut Vec::new(), out)
 }
 
-fn is_global(origin: Origin<'_>, table: &ValueExpression) -> bool {
-    match table {
-        ValueExpression::Named {
-            name, scope: None, ..
-        } => {
-            import_of(origin, name, None).is_none()
-                && !matches!(
-                    name.as_str(),
-                    "this" | "globalThis" | "window" | "self" | "global"
-                )
-        }
-        ValueExpression::Member(base, _) | ValueExpression::OpaqueMember(base) => {
-            is_global(origin, base)
-        }
-        _ => false,
-    }
-}
-
-/// An import from a package that no effect names, or what a call or `new` of
-/// such an import returns.
+/// What cannot be a configured sink: an import from a package that no effect
+/// names, what a call or `new` of it returns, a platform constructor such as
+/// `new Date()`, plain data, and the items of a list of these.
 fn judge_package(
     scope: &TableScope<'_>,
     origin: Origin<'_>,
     value: &ValueExpression,
+    rev_path: &mut Vec<Option<String>>,
     out: &mut Choices,
 ) -> bool {
     match value {
-        ValueExpression::Named {
-            name,
-            scope: binding,
-            ..
-        } => judge_named(scope, origin, name, *binding, out),
-        ValueExpression::Member(base, key) => judge_member(scope, origin, base, Some(key), out),
-        ValueExpression::OpaqueMember(base) => judge_member(scope, origin, base, None, out),
-        ValueExpression::Awaited(inner) => judge_package(scope, origin, inner, out),
+        ValueExpression::Named { name, scope: binding, .. } => {
+            judge_named(scope, origin, name, *binding, rev_path, out)
+        }
+        ValueExpression::Member(base, key) => judge_member(scope, origin, base, Some(key), rev_path, out),
+        ValueExpression::OpaqueMember(base) => judge_member(scope, origin, base, None, rev_path, out),
+        ValueExpression::Awaited(inner) => judge_package(scope, origin, inner, rev_path, out),
+        ValueExpression::Scalar(_) => rev_path.is_empty(),
         ValueExpression::Call(start, end) => {
             if let Some(module) = required(origin, *start, *end) {
-                return judge_import(scope, origin, &module, out);
+                return judge_import(scope, origin, &module, rev_path, out);
             }
-            let Some(call) = call_at(origin, *start, *end) else {
+            let Some(call) = call_at(scope, origin, *start, *end) else {
                 return false;
             };
-            let foreign = judge_package(scope, origin, &call.callee, out);
+            if is_platform_constructor(origin, &call.callee) {
+                return true;
+            }
+            let foreign = judge_package(scope, origin, &call.callee, &mut Vec::new(), out);
             if foreign {
                 judge_arguments(scope, origin, call, out);
             }
@@ -77,19 +64,23 @@ fn judge_named(
     origin: Origin<'_>,
     name: &str,
     binding: Option<usize>,
+    rev_path: &mut Vec<Option<String>>,
     out: &mut Choices,
 ) -> bool {
     // Only a followed name can lead back to itself, so only names count as a step.
     let Some(origin) = origin.deeper() else {
         return false;
     };
-    if is_extended(scope, origin, name, binding.unwrap_or(0)) {
+    let path: Vec<_> = rev_path.iter().rev().map(Option::as_deref).collect();
+    if is_extended(scope, origin, name, binding.unwrap_or(0), &path) {
         return false;
     }
     match (import_of(origin, name, binding), binding) {
-        (Some(import), _) => judge_import(scope, origin, &import, out),
-        (None, Some(binding)) => declared_value(origin, name, binding)
-            .is_some_and(|value| judge_package(scope, origin, value, out)),
+        (Some(import), _) => judge_import(scope, origin, &import, rev_path, out),
+        (None, Some(binding)) => match declared_value(scope, origin, name, binding) {
+            Some(value) => judge_package(scope, origin, value, rev_path, out),
+            None => judge_iterated_foreign(scope, origin, name, binding, rev_path, out),
+        },
         (None, None) => false,
     }
 }
@@ -98,6 +89,7 @@ fn judge_import(
     scope: &TableScope<'_>,
     origin: Origin<'_>,
     import: &Import<'_>,
+    rev_path: &mut Vec<Option<String>>,
     out: &mut Choices,
 ) -> bool {
     match import.target(scope, origin.file) {
@@ -106,7 +98,7 @@ fn judge_import(
             .export
             .as_deref()
             .and_then(|export| exported_binding(scope, origin, file, export))
-            .is_some_and(|(origin, name)| judge_named(scope, origin, &name, Some(0), out)),
+            .is_some_and(|(origin, name)| judge_named(scope, origin, &name, Some(0), rev_path, out)),
         // A module of this repository that cannot be read.
         _ => false,
     }
@@ -118,17 +110,21 @@ fn judge_member(
     origin: Origin<'_>,
     base: &ValueExpression,
     key: Option<&String>,
+    rev_path: &mut Vec<Option<String>>,
     out: &mut Choices,
 ) -> bool {
     let Some(members) = read::members(scope, origin, base) else {
-        return judge_package(scope, origin, base, out);
+        rev_path.push(key.cloned());
+        let ok = judge_package(scope, origin, base, rev_path, out);
+        rev_path.pop();
+        return ok;
     };
     let mut picked = members
         .iter()
         .filter(|member| key.is_none_or(|key| member.key == *key || member.key == read::ANY_KEY))
         .peekable();
     picked.peek().is_some()
-        && picked.all(|member| judge_package(scope, member.origin, &member.value, out))
+        && picked.all(|member| judge_package(scope, member.origin, &member.value, rev_path, out))
 }
 
 /// `wrap({ item: read })` returns an object that can run `read`.
@@ -157,7 +153,7 @@ fn judge_received(
     out: &mut Choices,
 ) -> bool {
     if let ValueExpression::Call(start, end) = value {
-        if let Some(call) = call_at(origin, *start, *end) {
+        if let Some(call) = call_at(scope, origin, *start, *end) {
             judge_arguments(scope, origin, call, out);
         }
         return true;
@@ -168,23 +164,11 @@ fn judge_received(
     for member in members {
         if !judge_received(scope, member.origin, &member.value, out) {
             let unread = out.unread;
-            judge_value(scope, member.origin, &member.value, out);
+            judge_value(scope, member.origin, &member.value, MemberMode::TableValue, out);
             out.unread = unread;
         }
     }
     true
 }
 
-fn names_module(scope: &TableScope<'_>, specifier: &str) -> bool {
-    let effect = scope.effect;
-    effect
-        .targets
-        .iter()
-        .chain(&effect.returned_executors)
-        .chain(&effect.typed_executors)
-        .any(|target| target.module == specifier)
-        || effect
-            .returned_members
-            .iter()
-            .any(|member| member.module == specifier)
-}
+include!("foreign_values.rs");

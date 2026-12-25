@@ -19,7 +19,7 @@ pub(super) fn extract_switch(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<Stmt
     if let Some(val) = switched {
         extract_expr_effects(val, ctx, dest);
     }
-    hide_all(alias, node, dest);
+    hide_all(alias, node, false, dest);
     let mut cur = node.walk();
     let cases: Vec<_> = node
         .named_children(&mut cur)

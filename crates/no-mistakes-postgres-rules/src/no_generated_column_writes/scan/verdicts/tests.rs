@@ -50,10 +50,16 @@ fn unknown_order_or_absent_width_abstains_and_known_zero_clears() {
     for complete in [true, false] {
         let absent = judgment(None, complete, None);
         assert_eq!(absent.status, SqlVerdictStatus::Abstain, "{complete}");
-        assert_eq!(absent.reason, Some("unknown-relation-or-write-width"));
+        assert_eq!(
+            absent.reason,
+            Some(no_mistakes_postgres_engine::SqlResidualReason::UnknownRelationOrWriteWidth)
+        );
         let zero = judgment(None, complete, Some(0));
         assert_eq!(zero.status, SqlVerdictStatus::Abstain, "{complete}");
-        assert_eq!(zero.reason, Some("unknown-relation-or-write-width"));
+        assert_eq!(
+            zero.reason,
+            Some(no_mistakes_postgres_engine::SqlResidualReason::UnknownRelationOrWriteWidth)
+        );
         let known_zero = judgment(order.clone(), complete, Some(0));
         assert_eq!(
             known_zero.status,
@@ -63,10 +69,16 @@ fn unknown_order_or_absent_width_abstains_and_known_zero_clears() {
         assert_eq!(known_zero.reason, None);
         let counted = judgment(None, complete, Some(2));
         assert_eq!(counted.status, SqlVerdictStatus::Abstain, "{complete}");
-        assert_eq!(counted.reason, Some("unknown-relation-or-write-width"));
+        assert_eq!(
+            counted.reason,
+            Some(no_mistakes_postgres_engine::SqlResidualReason::UnknownRelationOrWriteWidth)
+        );
         let defaults = judgment(order.clone(), complete, None);
         assert_eq!(defaults.status, SqlVerdictStatus::Abstain, "{complete}");
-        assert_eq!(defaults.reason, Some("unknown-relation-or-write-width"));
+        assert_eq!(
+            defaults.reason,
+            Some(no_mistakes_postgres_engine::SqlResidualReason::UnknownRelationOrWriteWidth)
+        );
     }
     let hit = judgment(order, true, Some(2));
     assert_eq!(hit.status, SqlVerdictStatus::Violation);
@@ -104,7 +116,10 @@ fn named_write_uses_the_column_key_or_folded_name() {
     );
     let unknown = judge("generated-write", &statement, &|_, _| &incomplete);
     assert_eq!(unknown.status, SqlVerdictStatus::Abstain);
-    assert_eq!(unknown.reason, Some("unknown-relation-or-write-width"));
+    assert_eq!(
+        unknown.reason,
+        Some(no_mistakes_postgres_engine::SqlResidualReason::UnknownRelationOrWriteWidth)
+    );
     statement.writes[0].column_keys = None;
     statement.writes[0].columns = SqlWriteColumns::Named(vec!["Created_At".to_string()]);
     let folded = judge("generated-write", &statement, &|_, _| &complete);
@@ -282,7 +297,10 @@ fn qualified_missing_schema_does_not_inherit_unqualified_generated_columns() {
     assert!(findings.is_empty(), "{findings:?}");
     let verdict = judge("generated-write", &missing, &|_, _| &snapshot);
     assert_eq!(verdict.status, SqlVerdictStatus::Abstain);
-    assert_eq!(verdict.reason, Some("unknown-relation-or-write-width"));
+    assert_eq!(
+        verdict.reason,
+        Some(no_mistakes_postgres_engine::SqlResidualReason::UnknownRelationOrWriteWidth)
+    );
 
     let bare_hit = extract_sql_statement_facts("UPDATE items SET created_at = now()");
     assert_eq!(
@@ -382,7 +400,10 @@ fn qualified_writes_to_unqualified_ddl_tables_follow_unanalyzable_policy() {
         let stmt = extract_sql_statement_facts(sql);
         let verdict = judge("generated-write", &stmt, &|_, _| &ambient);
         assert_eq!(verdict.status, SqlVerdictStatus::Abstain);
-        assert_eq!(verdict.reason, Some("unknown-relation-or-write-width"));
+        assert_eq!(
+            verdict.reason,
+            Some(no_mistakes_postgres_engine::SqlResidualReason::UnknownRelationOrWriteWidth)
+        );
     }
 
     for sql in [

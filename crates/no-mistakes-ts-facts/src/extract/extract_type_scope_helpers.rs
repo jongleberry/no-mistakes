@@ -1,5 +1,8 @@
 impl ImportCollector {
     fn push_type_symbol_reference(&mut self, name: String) {
+        if !self.collect_symbol_references {
+            return;
+        }
         let binding = name
             .split_once('.')
             .map_or(name.as_str(), |(binding, _)| binding);

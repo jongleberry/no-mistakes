@@ -70,7 +70,7 @@ fn collect_failed_jsx_renders<'a>(
     for owner in owners {
         let Some(facts) = shared.ts.get(owner) else { continue; };
         for &(reference, offset) in &facts.ts.value_flow.callbacks.jsx_renders {
-            let Some(sym) = facts.ts.symbol_references.get(reference) else { continue; };
+            let Some(sym) = facts.ts.symbol_references().get(reference) else { continue; };
             let caller = match (sym.caller.as_deref(), sym.caller_id) {
                 (Some(symbol), Some(id)) => NodeId::callable(owner, symbol.to_string(), id),
                 (Some(symbol), None) => NodeId::symbol(owner, symbol),

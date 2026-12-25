@@ -16,6 +16,8 @@ packages/jobs/src/mail.ts: fallback=true
   test-config-fallback packages/api/vitest.config.ts:3
   test-config-fallback packages/jobs/vitest.config.ts:3
 tools/lint/src/rule.ts: fallback=true
+  --config packages/api/vitest.config.ts tools/lint/src/rule.test.ts
+  --config packages/jobs/vitest.config.ts tools/lint/src/rule.test.ts
   test-config-fallback packages/api/vitest.config.ts:3
   test-config-fallback packages/jobs/vitest.config.ts:3
 ## configs-unread
@@ -52,6 +54,7 @@ packages/jobs/src/mail.ts: fallback=true
   test-config-fallback packages/jobs/vitest.config.ts:3
   test-config-fallback vitest.config.ts:3
 tools/lint/src/rule.ts: fallback=true
+  --config vitest.config.ts tools/lint/src/rule.test.ts
   test-config-fallback packages/api/vitest.config.ts:3
   test-config-fallback packages/jobs/vitest.config.ts:3
   test-config-fallback vitest.config.ts:3
@@ -72,11 +75,13 @@ packages/jobs/src/mail.ts: fallback=true
   test-config-fallback packages/jobs/vitest.config.ts:3
   test-config-fallback vitest.callback.config.ts:4
 tools/lint/src/rule.ts: fallback=true
+  --config vitest.callback.config.ts tools/lint/src/rule.test.ts
   test-config-fallback packages/api/vitest.config.ts:3
   test-config-fallback packages/jobs/vitest.config.ts:3
   test-config-fallback vitest.callback.config.ts:4
 ## projects-plain
 packages/web/src/cart.ts: fallback=true
+  --config vitest.plain.config.ts packages/web/src/cart.test.ts
   test-config-fallback packages/api/vitest.config.ts:3
   test-config-fallback vitest.plain.config.ts:3
 packages/api/src/order.ts: fallback=true
@@ -84,6 +89,7 @@ packages/api/src/order.ts: fallback=true
   test-config-fallback packages/api/vitest.config.ts:3
   test-config-fallback vitest.plain.config.ts:3
 packages/jobs/src/mail.ts: fallback=true
+  --config vitest.plain.config.ts packages/jobs/src/mail.test.ts
   test-config-fallback packages/api/vitest.config.ts:3
   test-config-fallback vitest.plain.config.ts:3
 tools/lint/src/rule.ts: fallback=true
@@ -128,6 +134,7 @@ packages/jobs/src/mail.ts: fallback=true
   test-config-fallback packages/jobs/vitest.config.ts:3
   test-config-fallback vitest.workspace.ts:3
 tools/lint/src/rule.ts: fallback=true
+  --workspace vitest.workspace.ts tools/lint/src/rule.test.ts
   test-config-fallback packages/api/vitest.config.ts:3
   test-config-fallback packages/jobs/vitest.config.ts:3
   test-config-fallback vitest.workspace.ts:3
@@ -145,5 +152,6 @@ packages/jobs/src/mail.ts: fallback=true
   test-config-fallback packages/api/vitest.config.ts:3
   test-config-fallback packages/jobs/vitest.config.ts:3
 tools/lint/src/rule.ts: fallback=true
+  --workspace vitest.workspace.json tools/lint/src/rule.test.ts
   test-config-fallback packages/api/vitest.config.ts:3
   test-config-fallback packages/jobs/vitest.config.ts:3

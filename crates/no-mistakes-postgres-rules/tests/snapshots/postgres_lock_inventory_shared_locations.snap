@@ -13,17 +13,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "app.ts",
-          "line": 20,
-          "message": "app.ts:20: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "line": 13,
+          "message": "app.ts:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
-          "target": "offset"
+          "sourceLine": "prepared.append(statement);",
+          "target": "offset#2"
         },
         {
           "file": "app.ts",
-          "line": 20,
-          "message": "app.ts:20: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "line": 7,
+          "message": "app.ts:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
-          "target": "offset#2"
+          "sourceLine": "prepared.append(statement);",
+          "target": "offset"
         },
         {
           "file": "app.ts",
@@ -66,17 +68,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "app.ts",
-          "line": 20,
-          "message": "app.ts:20: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "line": 13,
+          "message": "app.ts:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
-          "target": "offset"
+          "sourceLine": "prepared.append(statement);",
+          "target": "offset#2"
         },
         {
           "file": "app.ts",
-          "line": 20,
-          "message": "app.ts:20: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "line": 7,
+          "message": "app.ts:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
-          "target": "offset#2"
+          "sourceLine": "prepared.append(statement);",
+          "target": "offset"
         }
       ],
       "skills": [

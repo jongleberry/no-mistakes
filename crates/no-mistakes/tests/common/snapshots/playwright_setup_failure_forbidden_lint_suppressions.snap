@@ -11,7 +11,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "forbidden-lint-suppressions",
           "file": "src/recovered.ts",
-          "message": "parsing src/recovered.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 46, end: 47 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:16: syntax error: Unexpected token"
         },
         {
           "consumer": "playwright-coverage",
@@ -204,7 +204,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "forbidden-lint-suppressions",
           "file": "src/recovered.ts",
-          "message": "parsing src/recovered.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 46, end: 47 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:16: syntax error: Unexpected token"
         }
       ],
       "integration": [],

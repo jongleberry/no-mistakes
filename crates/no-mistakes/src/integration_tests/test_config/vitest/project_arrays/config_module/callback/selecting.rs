@@ -1,10 +1,9 @@
-//! Collects the names that decide which tests a config owns. A name that only
-//! another field reads, such as `env`, `retry` or `reporters`, is left out at
-//! every depth, because it cannot change that.
+//! Collects the names that decide which tests a config owns. A name that only another
+//! field reads, such as `env` or `reporters`, is left out at every depth.
 use super::super::calls;
 use super::effects::{fields::is_exclude_list, mentioned};
 use super::objects::spread_keys::{may_set, ROOT_KEYS, TEST_KEYS};
-use super::{shared, Ctx, Unstable};
+use super::{shared, Ctx};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrayExpressionElement, ArrowFunctionBody, Expression, FunctionBody, ObjectExpression,
@@ -35,7 +34,11 @@ impl Place {
     }
 }
 
-pub(super) fn selecting_names<'a>(config: &'a ObjectExpression<'a>, ctx: &Ctx<'a, '_>) -> Unstable {
+/// The names, and the spread objects among them.
+pub(super) fn selecting_names<'a>(
+    config: &'a ObjectExpression<'a>,
+    ctx: &Ctx<'a, '_>,
+) -> (BTreeSet<String>, BTreeSet<String>) {
     let mut selecting = Selecting {
         names: BTreeSet::new(),
         spreads: BTreeSet::new(),
@@ -44,10 +47,7 @@ pub(super) fn selecting_names<'a>(config: &'a ObjectExpression<'a>, ctx: &Ctx<'a
         ctx,
     };
     selecting.object(config, Place::Config);
-    Unstable {
-        names: selecting.names,
-        spreads: selecting.spreads,
-    }
+    (selecting.names, selecting.spreads)
 }
 
 struct Selecting<'a, 'c, 'r> {

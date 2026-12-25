@@ -51,10 +51,8 @@ impl RollbackStatus {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EnclosingRollbackHelper {
-    /// Raw import module specifier as written in this file.
-    pub specifier: String,
-    /// Imported export name (`"default"` for default imports or `ns.default`, or a named export from a named or namespace import).
-    pub export: String,
+    /// Span of the enclosing helper call expression, resolved by the rule through the graph.
+    pub call_span: (u32, u32),
     /// Zero-based argument index of the inline callback in the helper call.
     pub callback_argument: usize,
     /// Whether the executor matches the callback's parameter (or callback has no parameters).
@@ -70,7 +68,7 @@ pub struct EmbeddedExplainRollback {
     pub in_transaction: bool,
     /// Status of a write at this call across all subsequent paths in the enclosing function.
     pub post_status: RollbackStatus,
-    /// Enclosing imported helper calls that execute this call inside an inline callback.
+    /// Enclosing calls, not yet matched to a configured helper, that take this call's inline callback.
     pub enclosing_helpers: Vec<EnclosingRollbackHelper>,
     /// Leading SQL prefix when `call.sql_text` is `None` (e.g. `"EXPLAIN " + dynSql`).
     pub dynamic_prefix: Option<String>,

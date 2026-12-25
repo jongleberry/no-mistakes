@@ -32,7 +32,7 @@ pub(super) fn file_entry_uses_symbol(
         return false;
     };
     let callees: BTreeSet<String> = file_facts
-        .function_calls
+        .function_calls()
         .iter()
         // Dynamic-import heuristics below retain their source-level fallback.
         // Do not let a newly retained unknown/shadowed call turn that fallback
@@ -41,7 +41,7 @@ pub(super) fn file_entry_uses_symbol(
             call.target_identity
                 != crate::codebase::dependencies::extract::CallTargetIdentity::Unknown
         })
-        .chain(file_facts.symbol_references.iter())
+        .chain(file_facts.symbol_references().iter())
         .map(|call| call.callee.clone())
         .collect();
     let module_bindings = dynamic_module_bindings(source);

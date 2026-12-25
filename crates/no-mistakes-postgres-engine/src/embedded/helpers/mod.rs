@@ -11,6 +11,7 @@ mod constant;
 pub mod finalize;
 mod fragment_arg;
 mod given;
+pub mod inserted;
 pub mod program;
 pub mod returns;
 pub mod sentinel;

@@ -10,12 +10,24 @@ pub(super) fn binding_names(pattern: &BindingPattern<'_>) -> Vec<String> {
             .properties
             .iter()
             .flat_map(|property| binding_names(&property.value))
+            .chain(
+                object
+                    .rest
+                    .iter()
+                    .flat_map(|rest| binding_names(&rest.argument)),
+            )
             .collect(),
         BindingPattern::ArrayPattern(array) => array
             .elements
             .iter()
             .filter_map(|e| e.as_binding_pattern())
             .flat_map(binding_names)
+            .chain(
+                array
+                    .rest
+                    .iter()
+                    .flat_map(|rest| binding_names(&rest.argument)),
+            )
             .collect(),
         BindingPattern::AssignmentPattern(assignment) => binding_names(&assignment.left),
     }

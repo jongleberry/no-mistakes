@@ -113,9 +113,8 @@ fn collect_entries_surfaces_parse_errors() {
     let err = collect_entries(&invalid_source).unwrap_err();
     let detail = format!("{err:#}");
 
-    assert!(detail.contains("extracting symbols from"));
-    assert!(detail.contains("src/invalid.mts"));
-    assert!(detail.contains("failed to parse TypeScript source"));
+    assert!(detail.starts_with("src/invalid.mts:"), "{detail}");
+    assert!(detail.contains(": syntax error: "), "{detail}");
 }
 
 #[test]

@@ -1,178 +1,162 @@
-use super::super::{bindings::Runner, property, Collector};
-use super::layers::{Config, Configs, Layer};
-use super::returns::collect_returns;
+use super::super::{bindings::Runner, Collector, ConfigProperty};
+use super::combinations::Configs;
+use super::layers::{Config, Layer, Source};
+use super::unread::Unread;
+use crate::test_reliability::Position;
+use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, FunctionBody};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_span::{GetSpan, Span};
+use oxc_syntax::operator::LogicalOperator;
 
 impl<'ast> Collector<'_, 'ast> {
-    /// Every configuration that `expression` can evaluate to.
-    pub(super) fn configs(
+    pub(super) fn read_configs(
         &self,
         expression: &'ast Expression<'ast>,
         runner: Runner,
     ) -> Configs<'ast> {
-        let resolved = self.resolve_const(expression);
-        if std::ptr::eq(resolved, expression) {
-            return self.read_configs(expression, runner);
-        }
-        let key = (
-            std::ptr::from_ref(resolved).addr(),
-            runner == Runner::Vitest,
-        );
-        if let Some(known) = self.read_constants.0.borrow().get(&key) {
-            return known.clone();
-        }
-        let configs = self.read_configs(resolved, runner);
-        self.read_constants
-            .0
-            .borrow_mut()
-            .insert(key, configs.clone());
-        configs
-    }
-
-    fn read_configs(&self, expression: &'ast Expression<'ast>, runner: Runner) -> Configs<'ast> {
         match unwrap_ts_wrappers(expression) {
-            Expression::ObjectExpression(object) => Configs::object(object),
+            Expression::ObjectExpression(object) => self.object_configs(object, runner),
             Expression::ConditionalExpression(choice) => Configs::either([
                 self.configs(&choice.consequent, runner)
                     .when(&choice.test, true),
                 self.configs(&choice.alternate, runner)
                     .when(&choice.test, false),
             ]),
-            // Only Vite and Vitest call an exported function.
-            Expression::ArrowFunctionExpression(arrow) if runner == Runner::Vitest => {
-                match arrow.get_expression() {
-                    Some(value) => self.configs(value, runner),
-                    None => self.returned_configs(arrow.get_function_body(), runner),
+            // `...(ci && { retry: 2 })` sets nothing when the condition is false.
+            Expression::LogicalExpression(choice) if choice.operator == LogicalOperator::And => {
+                Configs::either([
+                    self.configs(&choice.right, runner).when(&choice.left, true),
+                    Configs::empty().when(&choice.left, false),
+                ])
+            }
+            Expression::CallExpression(call) => {
+                if let Some(arguments) = self.merged_arguments(call, runner) {
+                    let read = arguments
+                        .iter()
+                        .map(|argument| match argument.as_expression() {
+                            Some(value) => self.configs(value, runner),
+                            None => Configs::unread_part(Unread::at(argument.span())),
+                        });
+                    return Configs::merged(read.collect());
+                }
+                match self.called_value(call) {
+                    Some(value) => self.once(value, runner, Configs::unread(expression), || {
+                        self.configs(value, runner)
+                    }),
+                    None => Configs::unread(expression),
                 }
             }
-            Expression::FunctionExpression(function) if runner == Runner::Vitest => {
-                self.returned_configs(function.body.as_deref(), runner)
-            }
-            Expression::CallExpression(call) if self.merges_configs(call, runner) => {
-                let arguments = call.arguments.iter();
-                let arguments = arguments.filter_map(|argument| argument.as_expression());
-                Configs::merged(
-                    arguments
-                        .map(|argument| self.configs(argument, runner))
-                        .collect(),
-                )
-            }
-            _ => Configs::unread(),
+            Expression::AwaitExpression(awaited) => self.configs(&awaited.argument, runner),
+            value if self.sets_nothing(value) || self.is_runner_default(value) => Configs::empty(),
+            // Only Vite and Vitest call an exported function.
+            _ => match self.local_function(expression) {
+                Some(function) if runner == Runner::Vitest => {
+                    self.returned_configs(function, runner)
+                }
+                _ => Configs::unread(expression),
+            },
         }
     }
 
-    /// The configurations of every `return` of a configuration callback.
-    pub(super) fn returned_configs(
+    /// `undefined`, `null` and `false`, as in `ci ? { retry: 2 } : undefined`.
+    pub(super) fn sets_nothing(&self, value: &Expression<'ast>) -> bool {
+        match value {
+            Expression::NullLiteral(_) | Expression::BooleanLiteral(_) => true,
+            Expression::Identifier(name) => {
+                name.name == "undefined" && self.bindings.symbol(name).is_none()
+            }
+            _ => false,
+        }
+    }
+
+    /// The entries of an object literal, and what it spreads between them.
+    fn object_configs(
         &self,
-        body: Option<&'ast FunctionBody<'ast>>,
+        object: &'ast ObjectExpression<'ast>,
         runner: Runner,
     ) -> Configs<'ast> {
-        let returned = body.map(collect_returns).unwrap_or_default();
-        Configs::either(returned.into_iter().map(|returned| {
-            let path = returned.path.into_iter();
-            path.fold(
-                self.configs(returned.value, runner),
-                |configs, (test, taken)| configs.when(test, taken),
-            )
-        }))
-    }
-
-    fn merges_configs(&self, call: &CallExpression<'ast>, runner: Runner) -> bool {
-        self.bindings
-            .call(&call.callee)
-            .is_some_and(|(owner, members)| {
-                owner == runner
-                    && matches!(
-                        members.as_slice(),
-                        ["defineConfig" | "defineProject" | "mergeConfig"]
-                    )
-            })
-    }
-
-    /// The projects of every layer, as Vitest's `mergeConfig` joins the lists.
-    pub(super) fn projects(&self, config: &Config<'ast>, runner: Runner) -> Vec<Configs<'ast>> {
-        config
-            .layers
-            .iter()
-            .flat_map(|layer| self.layer_projects(config, layer, runner))
-            .collect()
-    }
-
-    /// The projects of every layer, as Playwright's `defineConfig` joins the
-    /// lists: a later project goes over an earlier one with the same name.
-    pub(super) fn projects_by_name(
-        &self,
-        config: &Config<'ast>,
-        runner: Runner,
-    ) -> Vec<(Option<String>, Configs<'ast>)> {
-        let mut merged: Vec<(Option<String>, Configs<'ast>)> = Vec::new();
-        for layer in &config.layers {
-            let earlier = merged.len();
-            for project in self.layer_projects(config, layer, runner) {
-                for (name, named) in by_name(&project) {
-                    let same = merged[..earlier]
-                        .iter_mut()
-                        .find(|(other, _)| name.is_some() && *other == name);
-                    let Some((_, known)) = same else {
-                        merged.push((name, named));
-                        continue;
-                    };
-                    // A branch that does not list the project leaves the earlier one as it is.
-                    let mut unchanged = known.clone();
-                    unchanged.0.retain(|earlier| {
-                        let mut branches = project.0.iter();
-                        !layer.certain
-                            || branches.any(|branch| {
-                                (branch.layers.is_empty() || branch.project_name() != name)
-                                    && earlier.choices.allow(&branch.choices)
-                            })
-                    });
-                    // A branch that excludes every earlier one sets the project alone.
-                    let mut alone = named.clone();
-                    alone.0.retain(|later| {
-                        let mut earlier = known.0.iter();
-                        !earlier.any(|earlier| earlier.choices.allow(&later.choices))
-                    });
-                    let joined = Configs::merged(vec![known.clone(), named]);
-                    *known = Configs::either([unchanged, joined, alone]);
+        let id = object.span.start;
+        let mut parts = Vec::new();
+        for entries in object.properties.chunk_by(|left, right| {
+            let alone = |entry| {
+                matches!(entry, &ObjectPropertyKind::SpreadProperty(_))
+                    || computed_key(entry).is_some()
+            };
+            !alone(left) && !alone(right)
+        }) {
+            let source = match entries {
+                [ObjectPropertyKind::SpreadProperty(spread)] => {
+                    parts.push(self.spread_configs(&spread.argument, id, runner));
+                    continue;
                 }
+                // `[key]: 2` may set anything.
+                [entry] => computed_key(entry).map_or(Source::Entries(entries), |key| {
+                    Source::Unread(Unread::at(key))
+                }),
+                _ => Source::Entries(entries),
+            };
+            parts.push(Configs::layer(Layer {
+                source,
+                object: id,
+                certain: true,
+            }));
+        }
+        Configs::merged(parts)
+    }
+
+    /// The configurations of `argument` as entries of the object `id`. A merge
+    /// of several objects joins nested values, which a spread does not.
+    fn spread_configs(
+        &self,
+        argument: &'ast Expression<'ast>,
+        id: u32,
+        runner: Runner,
+    ) -> Configs<'ast> {
+        // A function that is not called has no entries to spread.
+        if self.local_function(argument).is_some() {
+            return Configs::empty();
+        }
+        let mut configs = self.configs(argument, runner);
+        for config in &mut configs.0 {
+            let mut pairs = config.layers.windows(2);
+            if pairs.any(|pair| pair[0].object != pair[1].object) {
+                config.layers = Configs::unread(argument).0.remove(0).layers;
+            }
+            for layer in &mut config.layers {
+                layer.object = id;
             }
         }
-        merged
+        configs
     }
 
-    /// The projects of one layer, as far as the choices of `config` allow them.
-    fn layer_projects(
-        &self,
-        config: &Config<'ast>,
-        layer: &Layer<'ast>,
-        runner: Runner,
-    ) -> Vec<Configs<'ast>> {
-        let projects = property(layer.object, "projects").and_then(|property| property.value);
-        let Some(Expression::ArrayExpression(array)) = projects.map(unwrap_ts_wrappers) else {
-            return Vec::new();
-        };
-        let elements = array.elements.iter();
-        elements
-            .filter_map(|element| Some(self.configs(element.as_expression()?, runner)))
-            .map(|project| project.within(config))
-            .collect()
+    /// The `test` blocks that `config` has.
+    pub(super) fn test_blocks(&self, config: &Config<'ast>, runner: Runner) -> Configs<'ast> {
+        let name = "test";
+        let parts = config.parts(name).into_iter().map(|layer| {
+            let read = match layer.property(name) {
+                None => Configs::layer(layer),
+                Some(ConfigProperty {
+                    value: Some(value), ..
+                }) => self.configs(value, runner).standing(Position::Test),
+                Some(method) => Configs::unread_part(Unread::at(method.key_span)),
+            };
+            if layer.certain {
+                read
+            } else {
+                read.uncertain()
+            }
+        });
+        Configs::merged(parts.collect()).within(config)
     }
 }
 
-/// The readable branches of one project, grouped by the name they give it.
-fn by_name<'ast>(project: &Configs<'ast>) -> Vec<(Option<String>, Configs<'ast>)> {
-    let mut groups: Vec<(Option<String>, Configs<'ast>)> = Vec::new();
-    for config in &project.0 {
-        if config.layers.is_empty() {
-            continue;
-        }
-        let name = config.project_name();
-        match groups.iter_mut().find(|(other, _)| *other == name) {
-            Some((_, group)) => group.0.push(config.clone()),
-            None => groups.push((name, Configs(vec![config.clone()]))),
-        }
-    }
-    groups
+/// The key of an entry whose name the file does not show.
+fn computed_key(entry: &ObjectPropertyKind<'_>) -> Option<Span> {
+    let key = match entry {
+        ObjectPropertyKind::ObjectProperty(property) => &property.key,
+        ObjectPropertyKind::MethodProperty(method) => &method.key,
+        _ => return None,
+    };
+    property_key_name(key).is_none().then(|| key.span())
 }

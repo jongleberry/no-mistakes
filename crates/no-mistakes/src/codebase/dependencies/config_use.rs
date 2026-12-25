@@ -24,7 +24,6 @@ pub fn split_by_config_use<'a>(
 ) -> ConfigUse<'a> {
     let required = TsFactPlan {
         imports: true,
-        function_calls: true,
         ..TsFactPlan::default()
     };
     let facts = facts.filter(|_| plan.covers(required));
@@ -63,7 +62,11 @@ fn reads_config(facts: &TsFileFacts) -> bool {
     let imports = facts.imports.iter().chain(&facts.namespaces.import_equals);
     imports
         .map(|import| import.specifier.as_str())
-        .chain(vitest_import_calls(facts).map(|call| call.specifier))
+        .chain(
+            vitest_import_calls(facts)
+                .into_iter()
+                .map(|call| call.specifier),
+        )
         .any(specifier_reads_config)
         || facts
             .namespaces

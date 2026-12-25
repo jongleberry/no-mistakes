@@ -1,0 +1,21 @@
+version: 2
+projects:
+  web:
+    type: nextjs
+    root: web
+  backend:
+    type: server
+    root: backend
+    routes:
+      - "*.ts"
+rules:
+  - rule: http-route-static-paths
+    scope: repository
+    options:
+      backendPattern: backend/**/*.ts
+      registerObject: app
+  - rule: http-call-static-paths
+    scope: repository
+    options:
+      backendPrefixes:
+        - /api/

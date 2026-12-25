@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment/app.ts",
           "line": 4,
-          "message": "forms/fragment/app.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether jobs has descendants in the schema catalog.",
+          "message": "forms/fragment/app.ts:4: Could not verify whether jobs has descendants in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return sql`SELECT id FROM jobs WHERE email IS NULL OR email = ${1}`;",
           "target": "vacuous-not-null-or"
@@ -151,7 +151,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment/app.ts",
           "line": 4,
-          "message": "forms/fragment/app.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not resolve relation jobs in the schema catalog.",
+          "message": "forms/fragment/app.ts:4: Could not resolve relation jobs in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return sql`SELECT id FROM jobs WHERE email IS NULL OR email = ${1}`;",
           "target": "vacuous-not-null-or"
@@ -159,7 +159,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/judged.sql",
           "line": 1,
-          "message": "queries/judged.sql:1: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not resolve relation jobs in the schema catalog.",
+          "message": "queries/judged.sql:1: Could not resolve relation jobs in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM jobs WHERE updated_at > $1 ORDER BY updated_at LIMIT 100;",
           "target": "updated-at-sweep"
@@ -167,7 +167,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/app.ts",
           "line": 3,
-          "message": "src/app.ts:3: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not resolve relation jobs in the schema catalog.",
+          "message": "src/app.ts:3: Could not resolve relation jobs in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "export const read = () => query(\"SELECT id FROM jobs WHERE updated_at > $1 ORDER BY updated_at LIMIT 100\");",
           "target": "updated-at-sweep"
@@ -260,7 +260,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment/app.ts",
           "line": 4,
-          "message": "forms/fragment/app.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not resolve relation jobs in the schema catalog.",
+          "message": "forms/fragment/app.ts:4: Could not resolve relation jobs in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return sql`SELECT id FROM jobs WHERE email IS NULL OR email = ${1}`;",
           "target": "vacuous-not-null-or"
@@ -268,7 +268,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/judged.sql",
           "line": 1,
-          "message": "queries/judged.sql:1: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not resolve relation jobs in the schema catalog.",
+          "message": "queries/judged.sql:1: Could not resolve relation jobs in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM jobs WHERE updated_at > $1 ORDER BY updated_at LIMIT 100;",
           "target": "updated-at-sweep"
@@ -276,7 +276,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/app.ts",
           "line": 3,
-          "message": "src/app.ts:3: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not resolve relation jobs in the schema catalog.",
+          "message": "src/app.ts:3: Could not resolve relation jobs in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "export const read = () => query(\"SELECT id FROM jobs WHERE updated_at > $1 ORDER BY updated_at LIMIT 100\");",
           "target": "updated-at-sweep"
@@ -369,7 +369,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "forms/fragment/app.ts",
           "line": 4,
-          "message": "forms/fragment/app.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether jobs has descendants in the schema catalog.",
+          "message": "forms/fragment/app.ts:4: Could not verify whether jobs has descendants in the schema catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "return sql`SELECT id FROM jobs WHERE email IS NULL OR email = ${1}`;",
           "target": "vacuous-not-null-or"

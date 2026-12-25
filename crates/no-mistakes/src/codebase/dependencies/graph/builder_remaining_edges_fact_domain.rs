@@ -99,20 +99,19 @@ fn collect_fact_domain_remaining_edges(
 
 fn merge_fact_domain_remaining_edges(
     forward: &mut EdgeMap,
-    reverse: &mut EdgeMap,
     resource_edge_details: &mut ResourceEdgeDetails,
     resource_diagnostics: &mut Vec<ResourceGraphDiagnostic>,
     sites: &mut SelectorImportSites,
     edges: FactDomainRemainingEdges,
 ) {
-    merge_edges(forward, reverse, edges.routes);
-    merge_edges(forward, reverse, edges.queues);
-    merge_edges(forward, reverse, edges.trpc);
-    merge_edges(forward, reverse, edges.http_process);
-    merge_edges(forward, reverse, edges.react);
+    merge_edges(forward, edges.routes);
+    merge_edges(forward, edges.queues);
+    merge_edges(forward, edges.trpc);
+    merge_edges(forward, edges.http_process);
+    merge_edges(forward, edges.react);
     if let Some(((resource_edges, details, diagnostics), eager)) = edges.resources {
         sites.vitest_initialization.eager_imports.extend(eager);
-        merge_edges(forward, reverse, resource_edges);
+        merge_edges(forward, resource_edges);
         merge_resource_edge_details(resource_edge_details, details);
         resource_diagnostics.extend(diagnostics);
         resource_diagnostics.sort();

@@ -104,6 +104,7 @@ impl Collector<'_> {
                         sql_column: 1,
                         source_line: line,
                         source_path: None,
+                        inserted: false,
                     }],
                     origins: (0..sql.len())
                         .map(|offset| literal.span.start + 1 + offset as u32)

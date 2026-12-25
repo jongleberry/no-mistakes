@@ -33,6 +33,16 @@ pub(super) fn hides_fields(
     if !sets_later(object, index, "test") {
         return may_set(&spread.argument, ROOT_KEYS, &ctx.bindings);
     }
+    hides_root(object, index, spread, ctx)
+}
+
+/// Whether an unread spread can hold a `root` that no later field settles.
+pub(super) fn hides_root(
+    object: &ObjectExpression<'_>,
+    index: usize,
+    spread: &SpreadElement<'_>,
+    ctx: &Ctx<'_, '_>,
+) -> bool {
     !sets_later(object, index, "root") && may_set(&spread.argument, &["root"], &ctx.bindings)
 }
 

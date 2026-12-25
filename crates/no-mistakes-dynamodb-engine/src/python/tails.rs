@@ -26,7 +26,7 @@ pub(super) fn record<'a>(body: &'a [Stmt], bindings: &'a Scope, paths: &mut Hash
     let mut tails = Vec::new();
     let mut declared: Vec<&str> = bindings
         .iter()
-        .filter(|(_, b)| matches!(b, Binding::Local))
+        .filter(|(_, b)| matches!(b, Binding::Local | Binding::NoneValue))
         .map(|(k, _)| k.as_str())
         .collect();
     walk(body, &mut tails, paths, body, &mut declared);

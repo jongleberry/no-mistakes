@@ -89,14 +89,14 @@ pub(super) fn scan(
                     }
                 }
                 Err(reason) => {
-                    residuals.entry(use_.line).or_insert(reason);
-                    if opts.fail_unanalyzable && reason != UNOBSERVED_EXPRESSION_INDEX {
+                    residuals.entry(use_.line).or_insert(reason.code());
+                    if opts.fail_unanalyzable && reason.code() != UNOBSERVED_EXPRESSION_INDEX {
                         dedup.push(
                             &mut findings,
                             statement,
                             SqlFactSite::TransformedColumn(index),
                             source.as_deref(),
-                            unknown_for_reason(&rel, use_.line, reason),
+                            unknown_for_reason(&rel, use_.line, reason.code()),
                         );
                     }
                 }

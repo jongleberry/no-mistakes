@@ -450,6 +450,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unbounded-paginator"
         },
         {
+          "file": "filter_attr.py",
+          "line": 66,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.query(",
+          "target": "post-read-filtering"
+        },
+        {
           "file": "forward_bindings.py",
           "import": "delay",
           "line": 3,

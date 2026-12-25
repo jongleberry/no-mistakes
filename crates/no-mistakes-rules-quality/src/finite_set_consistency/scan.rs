@@ -51,7 +51,7 @@ pub fn scan(
             extract_set_with_sources(root, spec, extract_files, target_roots, inputs)?;
         // A partial declaration proves neither membership nor minimum size,
         // even when the diagnostic is advisory, ignored or suppressed.
-        if !extracted.issues.is_empty() && spec.literal_key().is_some() {
+        if !extracted.issues.is_empty() && spec.reads_declaration() {
             for issue in extracted.issues {
                 output.unanalyzable(policy.unanalyzable, finding(&issue));
             }

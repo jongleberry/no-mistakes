@@ -28,6 +28,7 @@ pub(super) fn recover(
             expr.span().start as usize,
             line,
         );
+        source_positions::pin_unmapped(&mut value.positions, sql, line);
         value.choices.push((decision, index as u32));
         value.enumerated = true;
         recovered.push(value);

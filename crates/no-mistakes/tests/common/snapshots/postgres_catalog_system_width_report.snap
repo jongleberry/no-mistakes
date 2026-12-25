@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.mts",
           "line": 7,
-          "message": "queries.mts:7: postgres-explicit-columns has unresolved SQL for select-star: unknown-relation-width: SELECT * on `pg_catalog.pg_class` spans 33 to 34 columns depending on PostgreSQL version",
+          "message": "queries.mts:7: SELECT * on `pg_catalog.pg_class` spans 33 to 34 columns depending on PostgreSQL version",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query(`SELECT * FROM pg_catalog.pg_class ${tail}`);",
           "target": "select-star"

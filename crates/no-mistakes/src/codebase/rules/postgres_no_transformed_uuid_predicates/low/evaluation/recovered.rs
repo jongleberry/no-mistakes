@@ -96,12 +96,12 @@ fn project_alternatives(
                             );
                         }
                         Err(reason) => {
-                            mark_reason(outcome, reason);
-                            if reason != UNOBSERVED_EXPRESSION_INDEX {
+                            mark_reason(outcome, reason.code());
+                            if reason.code() != UNOBSERVED_EXPRESSION_INDEX {
                                 add_unknown_for_reason(
                                     relative,
                                     call.line as usize,
-                                    reason,
+                                    reason.code(),
                                     options,
                                     findings,
                                 );

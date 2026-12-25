@@ -16,6 +16,12 @@ project or imported MSBuild file is missing, unreadable or invalid,
 `dotnet-msbuild-fallback` entries in `warnings` (and prints them on `stderr` for
 `--format paths`).
 
+For `unreadable-markdown` in `warnings`, the Markdown page in `file` could not be
+read, so its links are unknown and could lead to a changed file. The test commands
+then include every test that depends on the page. Fix the page (restore it, make it
+readable, or save it as UTF-8) to narrow the list again. `--format paths` prints
+the warning on `stderr`.
+
 Generic checks are explicit: the command does not infer lint or formatting
 commands from `package.json`, linter configuration, or CI workflows. A selected
 test command does not imply that lint has been covered. Configure each local

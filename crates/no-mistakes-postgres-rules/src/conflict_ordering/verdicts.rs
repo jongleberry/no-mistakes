@@ -1,6 +1,7 @@
 use super::analysis;
 use no_mistakes_postgres_engine::{
-    EmbeddedSqlCall, EmbeddedSqlKind, SchemaCatalog, SqlBranchJudgment, SqlStatementFileFacts,
+    EmbeddedSqlCall, EmbeddedSqlKind, SchemaCatalog, SqlBranchJudgment, SqlResidualReason,
+    SqlStatementFileFacts,
 };
 use no_mistakes_postgres_sql::SqlConflictInsertFact;
 use std::borrow::Cow;
@@ -24,22 +25,22 @@ pub fn judge(
         return if call.sql_text.is_some() {
             SqlBranchJudgment::clear()
         } else {
-            SqlBranchJudgment::abstain("unresolved-sql-fragment")
+            SqlBranchJudgment::abstain(SqlResidualReason::UnresolvedSqlFragment)
         };
     }
     let Some(statement) = prepared else {
-        return SqlBranchJudgment::abstain("missing-prepared-sql-facts");
+        return SqlBranchJudgment::abstain(SqlResidualReason::MissingPreparedSqlFacts);
     };
     let Some(locations) = statement.variant_locations.as_ref() else {
-        return SqlBranchJudgment::abstain("missing-prepared-sql-facts");
+        return SqlBranchJudgment::abstain(SqlResidualReason::MissingPreparedSqlFacts);
     };
     let prepared_conflicts = super::gate::prepared_conflicts(locations, statement.parse_failed);
     if statement.parse_failed && prepared_conflicts.conflicts.is_empty() {
-        return SqlBranchJudgment::abstain("invalid-sql");
+        return SqlBranchJudgment::abstain(SqlResidualReason::InvalidSql);
     }
     let inserts: Cow<'_, [SqlConflictInsertFact]> = Cow::Borrowed(prepared_conflicts.conflicts);
     if inserts.is_empty() {
-        return SqlBranchJudgment::abstain("unresolved-conflict-statement");
+        return SqlBranchJudgment::abstain(SqlResidualReason::UnresolvedConflictStatement);
     }
     let findings = analysis::findings_for_inserts(file, call.line as usize, &inserts, catalog);
     let mut uncertainty = false;
@@ -57,10 +58,10 @@ pub fn judge(
         return SqlBranchJudgment::violation(survives);
     }
     if statement.parse_failed && prepared_conflicts.unanalyzable {
-        return SqlBranchJudgment::abstain("invalid-sql");
+        return SqlBranchJudgment::abstain(SqlResidualReason::InvalidSql);
     }
     if uncertainty {
-        SqlBranchJudgment::abstain("unresolved-conflict-catalog-or-source")
+        SqlBranchJudgment::abstain(SqlResidualReason::UnresolvedConflictCatalogOrSource)
     } else {
         SqlBranchJudgment::clear()
     }

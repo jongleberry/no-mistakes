@@ -1,0 +1,38 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - { name: IDENTIFIER, file: src/unknown.ts, kind: ts-array-literal, target: IDENTIFIER }
+        - { name: SPREAD, file: src/unknown.ts, kind: ts-array-literal, target: SPREAD }
+        - { name: CALL, file: src/unknown.ts, kind: ts-array-literal, target: CALL }
+        - { name: ENTRIES, file: src/unknown.ts, kind: ts-const-array-property, target: ENTRIES, property: slug }
+        - { name: SPREAD_ENTRY, file: src/unknown.ts, kind: ts-const-array-property, target: SPREAD_ENTRY, property: slug }
+        - { name: GETTER_ENTRY, file: src/unknown.ts, kind: ts-const-array-property, target: GETTER_ENTRY, property: slug }
+        - { name: COMPUTED_ENTRY, file: src/unknown.ts, kind: ts-const-array-property, target: COMPUTED_ENTRY, property: slug }
+        - { name: KEYS, file: src/unknown.ts, kind: ts-const-object-keys, target: KEYS }
+        - { name: SPREAD_KEYS, file: src/unknown.ts, kind: ts-const-object-keys, target: SPREAD_KEYS }
+        - { name: META, file: src/unknown.ts, kind: ts-const-object-property, target: META, property: slug }
+        - { name: Aliased, file: src/unknown.ts, kind: ts-string-union, target: Aliased }
+        - { name: FromArray, file: src/unknown.ts, kind: ts-string-union, target: FromArray }
+        - { name: TEMPLATE, file: src/unknown.ts, kind: ts-array-literal, target: TEMPLATE }
+        - { name: MISSING, file: src/unknown.ts, kind: ts-array-literal, target: MISSING }
+        - { name: sql_shared, file: db/enums.sql, kind: sql-enum, target: shared }
+        - { name: ui, file: src/ui.ts, kind: ts-array-literal, target: STATUS }
+      comparisons:
+        - { left: IDENTIFIER, right: ui }
+        - { left: SPREAD, right: ui }
+        - { left: CALL, right: ui }
+        - { left: ENTRIES, right: ui }
+        - { left: SPREAD_ENTRY, right: ui }
+        - { left: GETTER_ENTRY, right: ui }
+        - { left: COMPUTED_ENTRY, right: ui }
+        - { left: KEYS, right: ui }
+        - { left: SPREAD_KEYS, right: ui }
+        - { left: META, right: ui }
+        - { left: Aliased, right: ui }
+        - { left: FromArray, right: ui }
+        - { left: TEMPLATE, right: ui }
+        - { left: MISSING, right: ui }
+        - { left: sql_shared, right: ui }

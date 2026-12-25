@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/branching-helper.ts",
           "line": 22,
-          "message": "src/branching-helper.ts:22: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/branching-helper.ts:22: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
           "rule": "postgres-explicit-columns",
           "sourceLine": "JOIN LATERAL (SELECT * FROM widgets c WHERE c.id = counts.widget_id) c ON TRUE`);",
           "target": "select-star"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/exclusive-arms.ts",
           "line": 121,
-          "message": "src/exclusive-arms.ts:121: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/exclusive-arms.ts:121: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query.append(sql` CROSS JOIN LATERAL (SELECT * FROM widgets) known_arm`);",
           "target": "select-star"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/exclusive-arms.ts",
           "line": 13,
-          "message": "src/exclusive-arms.ts:13: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/exclusive-arms.ts:13: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT * FROM widgets WHERE id = counts.widget_id",
           "target": "select-star"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/exclusive-arms.ts",
           "line": 20,
-          "message": "src/exclusive-arms.ts:20: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/exclusive-arms.ts:20: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT * FROM widgets",
           "target": "select-star"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/exclusive-arms.ts",
           "line": 43,
-          "message": "src/exclusive-arms.ts:43: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/exclusive-arms.ts:43: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT * FROM widgets WHERE id = counts.widget_id",
           "target": "select-star"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/exclusive-arms.ts",
           "line": 63,
-          "message": "src/exclusive-arms.ts:63: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/exclusive-arms.ts:63: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT * FROM widgets WHERE id = counts.widget_id",
           "target": "select-star"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/exclusive-arms.ts",
           "line": 8,
-          "message": "src/exclusive-arms.ts:8: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/exclusive-arms.ts:8: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT * FROM widgets WHERE id = counts.widget_id",
           "target": "select-star"
@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/exclusive-arms.ts",
           "line": 82,
-          "message": "src/exclusive-arms.ts:82: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/exclusive-arms.ts:82: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT * FROM widgets WHERE id = counts.widget_id",
           "target": "select-star"
@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/exclusive-arms.ts",
           "line": 85,
-          "message": "src/exclusive-arms.ts:85: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `items` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/exclusive-arms.ts:85: SELECT * on `items` may be narrowed by SQL the analyzer cannot see in this builder",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query.append(sql` CROSS JOIN LATERAL (SELECT * FROM items) picked`);",
           "target": "select-star"
@@ -81,7 +81,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/opaque-select-list.ts",
           "line": 18,
-          "message": "src/opaque-select-list.ts:18: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `items` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/opaque-select-list.ts:18: SELECT * on `items` may be narrowed by SQL the analyzer cannot see in this builder",
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT picked.* FROM items picked",
           "target": "select-star"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/whole-row-forms.ts",
           "line": 100,
-          "message": "src/whole-row-forms.ts:100: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/whole-row-forms.ts:100: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
           "rule": "postgres-explicit-columns",
           "sourceLine": "JOIN LATERAL (SELECT * FROM widgets w WHERE w.id = counts.widget_id) w ON TRUE`);",
           "target": "select-star"
@@ -97,7 +97,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/whole-row-forms.ts",
           "line": 107,
-          "message": "src/whole-row-forms.ts:107: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved relation for SELECT * in SQL fragment",
+          "message": "src/whole-row-forms.ts:107: unresolved relation for SELECT * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query.append(sql`(SELECT DISTINCT *`);",
           "target": "select-star"
@@ -105,7 +105,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/whole-row-forms.ts",
           "line": 31,
-          "message": "src/whole-row-forms.ts:31: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved relation for SELECT * in SQL fragment",
+          "message": "src/whole-row-forms.ts:31: unresolved relation for SELECT * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query.append(sql`SELECT *`);",
           "target": "select-star"
@@ -113,7 +113,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/whole-row-forms.ts",
           "line": 50,
-          "message": "src/whole-row-forms.ts:50: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved relation for SELECT * in SQL fragment",
+          "message": "src/whole-row-forms.ts:50: unresolved relation for SELECT * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query.append(sql`SELECT DISTINCT *`);",
           "target": "select-star"
@@ -121,7 +121,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/whole-row-forms.ts",
           "line": 60,
-          "message": "src/whole-row-forms.ts:60: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved relation for SELECT * in SQL fragment",
+          "message": "src/whole-row-forms.ts:60: unresolved relation for SELECT * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query.append(sql`SELECT ALL *`);",
           "target": "select-star"
@@ -129,7 +129,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/whole-row-forms.ts",
           "line": 70,
-          "message": "src/whole-row-forms.ts:70: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved relation for SELECT * in SQL fragment",
+          "message": "src/whole-row-forms.ts:70: unresolved relation for SELECT * in SQL fragment",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query.append(sql`SELECT DISTINCT ON (coalesce(j.id, counts.widget_id)) /* projection */ *`);",
           "target": "select-star"
@@ -137,7 +137,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/whole-row-forms.ts",
           "line": 91,
-          "message": "src/whole-row-forms.ts:91: postgres-explicit-columns application #0 has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/whole-row-forms.ts:91: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
           "rule": "postgres-explicit-columns",
           "sourceLine": "JOIN LATERAL (SELECT * FROM widgets w WHERE w.id = counts.widget_id) c ON TRUE`);",
           "target": "select-star"

@@ -11,22 +11,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "queues",
           "file": "src/legacy/job-names.ts",
-          "message": "failed to parse src/legacy/job-names.ts: parsing src/legacy/job-names.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:29: syntax error: Expected `,` or `]` but found `;` (Opened here: 1:24)"
         },
         {
           "consumer": "queues",
           "file": "src/legacy/plain-default.ts",
-          "message": "failed to parse src/legacy/plain-default.ts: parsing src/legacy/plain-default.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:29: syntax error: Expected `,` or `]` but found `;` (Opened here: 1:24)"
         },
         {
           "consumer": "queues",
           "file": "src/legacy/riders.ts",
-          "message": "failed to parse src/legacy/riders.ts: parsing src/legacy/riders.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:29: syntax error: Expected `,` or `]` but found `;` (Opened here: 1:24)"
         },
         {
           "consumer": "queues",
           "file": "src/legacy/sweeps.ts",
-          "message": "failed to parse src/legacy/sweeps.ts: parsing src/legacy/sweeps.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:29: syntax error: Expected `,` or `]` but found `;` (Opened here: 1:24)"
         }
       ],
       "integration": [],

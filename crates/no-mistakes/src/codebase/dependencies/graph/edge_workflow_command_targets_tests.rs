@@ -14,8 +14,8 @@ fn workflow_run_edges_read_flag_values_of_interpreters() {
         (0..33)
             .filter(|step| {
                 let from = NodeId::workflow_step(workflow.clone(), "a", *step);
-                graph.edges.edges().iter().any(|edge| {
-                    edge.from == from && edge.to == node && edge.kind == EdgeKind::WorkflowRun
+                graph.edges.iter_edges().any(|(edge_from, to, kind)| {
+                    edge_from == &from && *to == node && *kind == EdgeKind::WorkflowRun
                 })
             })
             .collect::<Vec<usize>>()

@@ -1,9 +1,5 @@
 use super::{CanonicalEdge, EdgeIndex, IndexedEdge};
-#[cfg(debug_assertions)]
-use crate::fx::FxHashMap;
 use crate::fx::{fx_set, FxHashSet};
-#[cfg(debug_assertions)]
-use std::collections::HashSet;
 use std::hash::Hash;
 
 mod extend;
@@ -129,34 +125,4 @@ where
         index.sort_adjacency_by(|left, right| left.cmp(right));
         index
     }
-}
-
-#[cfg(debug_assertions)]
-pub(super) fn assert_adjacency_maps_are_consistent<Node, Kind>(
-    forward: &FxHashMap<Node, Vec<(Node, Kind)>>,
-    reverse: &FxHashMap<Node, Vec<(Node, Kind)>>,
-) where
-    Node: Clone + Eq + Hash,
-    Kind: Clone + Eq + Hash,
-{
-    let forward_edges = forward
-        .iter()
-        .flat_map(|(from, adjacent)| {
-            adjacent
-                .iter()
-                .map(|(to, kind)| (from.clone(), to.clone(), kind.clone()))
-        })
-        .collect::<HashSet<_>>();
-    let reverse_edges = reverse
-        .iter()
-        .flat_map(|(to, adjacent)| {
-            adjacent
-                .iter()
-                .map(|(from, kind)| (from.clone(), to.clone(), kind.clone()))
-        })
-        .collect::<HashSet<_>>();
-    assert!(
-        forward_edges == reverse_edges,
-        "forward and reverse adjacency maps must describe identical edges"
-    );
 }

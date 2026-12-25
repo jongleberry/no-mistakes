@@ -1,8 +1,8 @@
 /// A vector whose contents may be omitted when no consumer demanded it.
 ///
-/// The inner `Option` is private so callers cannot bypass the demand check
-/// enforced in test and debug builds by `TsFileFacts::function_calls` and
-/// `TsFileFacts::symbol_references`.
+/// The inner `Option` is private. `TsFileFacts::function_calls` and
+/// `TsFileFacts::symbol_references` enforce the demand check in test and debug
+/// builds; crate-internal `raw_slice` skips it and reads omitted as empty.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DemandVec<T>(Option<Vec<T>>);
 

@@ -291,7 +291,7 @@ fn objects_marks_the_references_that_only_name_a_receiver() {
 #[test]
 fn omitting_symbol_references_clears_references_and_keeps_imports_and_calls() {
     let fixture = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../test-cases/codebase-analysis/import-facts/fixture/function-expression-binding-pattern.mts",
+        "../../test-cases/codebase-analysis/import-facts/fixture/symbol-references-demands.mts",
     );
     let source = std::fs::read_to_string(&fixture).expect("fixture file should exist");
     let allocator = Allocator::default();
@@ -317,6 +317,10 @@ fn omitting_symbol_references_clears_references_and_keeps_imports_and_calls() {
         Default::default(),
     );
 
+    assert!(!with_refs.symbol_references.is_empty());
+    assert!(!with_refs.erased_references.is_empty());
+    assert!(!with_refs.receiver_dispatch.objects.is_empty());
+    assert!(!with_refs.function_calls.is_empty());
     assert!(without_refs.symbol_references.is_empty());
     assert!(without_refs.erased_references.is_empty());
     assert!(without_refs.receiver_dispatch.objects.is_empty());

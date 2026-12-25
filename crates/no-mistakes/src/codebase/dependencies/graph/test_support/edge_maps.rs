@@ -8,7 +8,7 @@ pub(super) fn edge_index_from_test_maps(
 ) -> EdgeIndex<NodeId, EdgeKind> {
     // Some graph unit tests intentionally provide only the direction under
     // test. Preserve the historical constructor's union semantics here while
-    // keeping the production constructor on the direct, consistency-checked path.
+    // keeping the production constructor on the direct forward-map path.
     let mut canonical_forward = forward
         .keys()
         .cloned()
@@ -28,15 +28,13 @@ pub(super) fn edge_index_from_test_maps(
             .map(move |(from, kind)| (from, to.clone(), kind))
     }));
 
-    let mut canonical_reverse = EdgeMap::default();
     for (from, to, kind) in edges {
         canonical_forward
-            .entry(from.clone())
+            .entry(from)
             .or_default()
-            .push((to.clone(), kind));
-        canonical_reverse.entry(to).or_default().push((from, kind));
+            .push((to, kind));
     }
-    edge_index_from_maps(canonical_forward, canonical_reverse)
+    edge_index_from_forward_map(canonical_forward)
 }
 
 pub(crate) fn add_distinct_worker_file_edges(
@@ -65,7 +63,6 @@ pub(in super::super) fn add_queue_edges(
     facts: Option<&dyn TsFactLookup>,
     config_options: Option<&GraphConfigOptions>,
     forward: &mut EdgeMap,
-    reverse: &mut EdgeMap,
 ) {
     let graph_files = super::super::GraphFiles::from_files(files.to_vec());
     super::super::merge_edges(
@@ -79,7 +76,6 @@ pub(in super::super) fn add_queue_edges(
             &crate::codebase::analysis_session::PathInterner::new(),
         ),
     );
-    let _ = reverse;
 }
 
 impl DepGraph {

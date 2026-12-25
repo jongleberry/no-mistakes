@@ -170,7 +170,7 @@ The main graph pipeline is centered in `no-mistakes`:
 | Source text       | `SourceStore`                            | Lazily memoizes successful and failed reads without changing consumer-specific error policy.       |
 | TS/JS facts       | `TsFactPlan`, `TsFileFacts`, `TsFactMap` | Selects and stores facts extracted from one OXC parse per required semantic mode.                  |
 | Import resolution | `ImportResolver`                         | Resolves relative imports and tsconfig aliases using an invocation-scoped cache.                   |
-| Graph build       | `DepGraph`, `GraphBuildPlan`             | Builds forward and reverse adjacency maps once per normalized plan and file universe.              |
+| Graph build       | `DepGraph`, `GraphBuildPlan`             | Builds the CSR `EdgeIndex` from the normalized forward map once per plan and file universe.        |
 | Traversal         | `deps_of`, `dependents_of`, `related`    | Runs BFS over the canonical graph with optional edge and path filters.                             |
 
 The top-level `check` command also shares precomputed facts across domain
@@ -775,7 +775,7 @@ Already aligned:
 
 1. `ImportResolver` uses `DashMap` instead of a single locked `HashMap`.
 2. `TsFactMap` exists for imports and symbols.
-3. `DepGraph` stores forward and reverse maps.
+3. `DepGraph` stores a single-copy CSR `EdgeIndex` with per-node forward and reverse ordinal slices.
 4. Many file and edge collectors use `rayon`.
 5. The top-level `check` command shares facts and parallelizes domain checks.
 6. `TsFactPlan` and `TsFileFacts` cover route, queue, HTTP, and process facts,

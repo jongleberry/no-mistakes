@@ -109,7 +109,6 @@ fn graph_collectors_cover_defensive_empty_and_error_paths() {
         )
         .is_empty()
     );
-    let mut reverse = EdgeMap::default();
     test_support::add_queue_edges(
         &root.join("missing"),
         &crate::codebase::ts_resolver::ImportResolver::new(&tsconfig),
@@ -117,7 +116,6 @@ fn graph_collectors_cover_defensive_empty_and_error_paths() {
         None,
         None,
         &mut forward,
-        &mut reverse,
     );
     let empty_store = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
         crate::codebase::ts_source::FileInventory::from_paths(&[]),

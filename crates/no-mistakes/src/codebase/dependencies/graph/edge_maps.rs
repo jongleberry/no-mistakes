@@ -83,15 +83,6 @@ pub(crate) fn edge_index_from_forward_map(mut forward: EdgeMap) -> EdgeIndex<Nod
     )
 }
 
-#[cfg(any(test, feature = "test-instrumentation"))]
-pub(crate) fn edge_index_from_maps(
-    forward: EdgeMap,
-    reverse: EdgeMap,
-) -> EdgeIndex<NodeId, EdgeKind> {
-    let _ = reverse;
-    edge_index_from_forward_map(forward)
-}
-
 fn sort_edge_index_adjacency(index: &mut EdgeIndex<NodeId, EdgeKind>) {
     index.sort_adjacency_by_cached_key(|(node, kind)| adjacency_sort_key(node, **kind));
 }

@@ -305,20 +305,21 @@ fn cached_source_key_flatten_matches_source_comparator() {
         vec![("y".to_owned(), 2_u8), ("x".to_owned(), 1_u8)],
     );
     forward.insert("b".to_owned(), Vec::new());
-    let mut reverse = FxHashMap::default();
-    reverse.insert("z".to_owned(), vec![("c".to_owned(), 1_u8)]);
-    reverse.insert("y".to_owned(), vec![("a".to_owned(), 2_u8)]);
-    reverse.insert("x".to_owned(), vec![("a".to_owned(), 1_u8)]);
 
-    let by_cmp = EdgeIndex::from_normalized_adjacency_maps_by_source(
-        forward.clone(),
-        reverse.clone(),
-        Ord::cmp,
+    let by_cmp = EdgeIndex::from_normalized_forward_map_by_source(forward.clone(), Ord::cmp);
+    let by_key = EdgeIndex::from_normalized_forward_map_by_cached_source_key(
+        forward,
+        |node| node.clone(),
+        |nodes, edges, slice| {
+            slice.sort_by(|&a, &b| {
+                let ea = &edges[a as usize];
+                let eb = &edges[b as usize];
+                nodes[ea.from as usize]
+                    .cmp(&nodes[eb.from as usize])
+                    .then_with(|| ea.kind.cmp(&eb.kind))
+            });
+        },
     );
-    let by_key =
-        EdgeIndex::from_normalized_adjacency_maps_by_cached_source_key(forward, reverse, |node| {
-            node.clone()
-        });
     assert_eq!(by_cmp.edges_vec(), by_key.edges_vec());
     assert_eq!(
         by_key.edges_vec(),

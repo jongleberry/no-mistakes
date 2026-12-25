@@ -1,5 +1,5 @@
 use super::super::{EdgeIndex, IndexedEdge};
-use super::{intern_node, prefix_sums};
+use super::intern_node;
 use crate::fx::FxHashMap;
 use rayon::prelude::*;
 use std::cmp::Ordering;
@@ -13,9 +13,9 @@ where
     /// Build directly from a normalized (sorted + deduplicated) forward map
     /// without ever constructing a build-time reverse map.
     ///
-    /// Source nodes are sorted once by `source_key`, edges and forward CSR
-    /// ordinals are emitted in one linear pass, reverse CSR ordinals are
-    /// scattered from in-degrees, and each reverse slice is sorted in parallel.
+    /// Source nodes are sorted once by `source_key`, edges are emitted in one
+    /// linear pass, forward and reverse CSR ordinals are then scattered from
+    /// out- and in-degrees, and each reverse slice is sorted in parallel.
     pub(crate) fn from_normalized_forward_map_by_cached_source_key<K: Ord>(
         mut forward: FxHashMap<Node, Vec<(Node, Kind)>>,
         mut source_key: impl FnMut(&Node) -> K,
@@ -69,27 +69,8 @@ where
         drop(forward);
 
         let node_count = nodes.len();
-        let mut fwd_counts = vec![0_u32; node_count];
-        let mut rev_counts = vec![0_u32; node_count];
-        for edge in &edges {
-            fwd_counts[edge.from as usize] += 1;
-            rev_counts[edge.to as usize] += 1;
-        }
-        let forward_offsets = prefix_sums(&fwd_counts);
-        let reverse_offsets = prefix_sums(&rev_counts);
-        let mut fwd_cursor = forward_offsets[..node_count].to_vec();
-        let mut rev_cursor = reverse_offsets[..node_count].to_vec();
-        let mut forward_ordinals = vec![0_u32; edges.len()];
-        let mut reverse_ordinals = vec![0_u32; edges.len()];
-        for (ord, edge) in edges.iter().enumerate() {
-            let ord = ord as u32;
-            let f = edge.from as usize;
-            forward_ordinals[fwd_cursor[f] as usize] = ord;
-            fwd_cursor[f] += 1;
-            let r = edge.to as usize;
-            reverse_ordinals[rev_cursor[r] as usize] = ord;
-            rev_cursor[r] += 1;
-        }
+        let (forward_offsets, forward_ordinals, reverse_offsets, mut reverse_ordinals) =
+            super::rebuild_csr(node_count, &edges);
 
         crate::perf_trace::trace("graph.reverse_adjacency_normalization", || {
             let mut slices = Vec::with_capacity(node_count);
@@ -127,14 +108,10 @@ where
             reason = "Tests compare comparator and cached-key flattening."
         )
     )]
-    pub(crate) fn from_normalized_adjacency_maps_by_source(
+    pub(crate) fn from_normalized_forward_map_by_source(
         forward: FxHashMap<Node, Vec<(Node, Kind)>>,
-        reverse: FxHashMap<Node, Vec<(Node, Kind)>>,
         mut compare_sources: impl FnMut(&Node, &Node) -> Ordering,
     ) -> Self {
-        #[cfg(debug_assertions)]
-        super::assert_adjacency_maps_are_consistent(&forward, &reverse);
-        let _ = reverse;
         let mut sources = forward.keys().cloned().collect::<Vec<_>>();
         sources.sort_by(|left, right| compare_sources(left, right));
         let rank: FxHashMap<Node, usize> = sources
@@ -145,30 +122,6 @@ where
         Self::from_normalized_forward_map_by_cached_source_key(
             forward,
             |node| rank[node],
-            |nodes, edges, slice| {
-                slice.sort_by(|&a, &b| {
-                    let ea = &edges[a as usize];
-                    let eb = &edges[b as usize];
-                    nodes[ea.from as usize]
-                        .cmp(&nodes[eb.from as usize])
-                        .then_with(|| ea.kind.cmp(&eb.kind))
-                });
-            },
-        )
-    }
-
-    #[cfg(test)]
-    pub(crate) fn from_normalized_adjacency_maps_by_cached_source_key<K: Ord>(
-        forward: FxHashMap<Node, Vec<(Node, Kind)>>,
-        reverse: FxHashMap<Node, Vec<(Node, Kind)>>,
-        source_key: impl FnMut(&Node) -> K,
-    ) -> Self {
-        #[cfg(debug_assertions)]
-        super::assert_adjacency_maps_are_consistent(&forward, &reverse);
-        let _ = reverse;
-        Self::from_normalized_forward_map_by_cached_source_key(
-            forward,
-            source_key,
             |nodes, edges, slice| {
                 slice.sort_by(|&a, &b| {
                     let ea = &edges[a as usize];

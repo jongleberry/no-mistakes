@@ -227,17 +227,12 @@ fn normalized_adjacency_flatten_matches_global_sort_oracle() {
         (source_file.clone(), target_queue.clone(), EdgeKind::Import),
     ];
     let mut forward = EdgeMap::default();
-    let mut reverse = EdgeMap::default();
     forward.insert(empty.clone(), Vec::new());
     for (from, to, kind) in &edges {
         forward
             .entry(from.clone())
             .or_default()
             .push((to.clone(), *kind));
-        reverse
-            .entry(to.clone())
-            .or_default()
-            .push((from.clone(), *kind));
     }
 
     let mut oracle_forward = forward.clone();
@@ -268,7 +263,7 @@ fn normalized_adjacency_flatten_matches_global_sort_oracle() {
     });
     expected.dedup();
 
-    let index = edge_index_from_maps(forward, reverse);
+    let index = edge_index_from_forward_map(forward);
     assert_eq!(index.edges_vec(), expected);
     assert_eq!(
         index.forward_neighbors(&empty).map(|adj| adj.len()),
@@ -292,12 +287,10 @@ fn direct_selector_append_matches_historical_rebuild_ordinals() {
     let selector_source = n("/repo/test.spec.ts");
     let selector_target = n("/repo/component.tsx");
     let mut forward = EdgeMap::default();
-    let mut reverse = EdgeMap::default();
     merge_edges(
         &mut forward,
         vec![(base_source.clone(), base_target, EdgeKind::Import)],
     );
-    let _ = &mut reverse;
     let selector_edges = vec![
         (
             selector_source.clone(),
@@ -310,9 +303,13 @@ fn direct_selector_append_matches_historical_rebuild_ordinals() {
             EdgeKind::Import,
         ),
     ];
-    let mut rebuilt = test_support::from_typed_maps(p("/repo"), forward.clone(), reverse.clone());
-    let mut appended =
-        with_materialized_vitest_cache(test_support::from_typed_maps(p("/repo"), forward, reverse));
+    let mut rebuilt =
+        test_support::from_typed_maps(p("/repo"), forward.clone(), EdgeMap::default());
+    let mut appended = with_materialized_vitest_cache(test_support::from_typed_maps(
+        p("/repo"),
+        forward,
+        EdgeMap::default(),
+    ));
 
     rebuilt.merge_canonical_edges(selector_edges.clone());
     appended.append_canonical_edges(selector_edges);
@@ -355,7 +352,6 @@ fn direct_selector_append_matches_historical_rebuild_ordinals() {
 fn high_fanout_selector_append_matches_historical_rebuild() {
     let source = n("/repo/test.spec.ts");
     let mut forward = EdgeMap::default();
-    let mut reverse = EdgeMap::default();
     let base_edges = (0..1_024)
         .map(|index| {
             (
@@ -366,7 +362,6 @@ fn high_fanout_selector_append_matches_historical_rebuild() {
         })
         .collect::<Vec<_>>();
     merge_edges(&mut forward, base_edges);
-    let _ = &mut reverse;
     let mut selector_edges = Vec::with_capacity(3_072);
     for index in 0..1_024 {
         let target = n(&format!("/repo/components/{index}.tsx"));
@@ -376,8 +371,9 @@ fn high_fanout_selector_append_matches_historical_rebuild() {
         selector_edges.push((source.clone(), target.clone(), EdgeKind::Selector));
         selector_edges.push((source.clone(), target, EdgeKind::Selector));
     }
-    let mut rebuilt = test_support::from_typed_maps(p("/repo"), forward.clone(), reverse.clone());
-    let mut appended = test_support::from_typed_maps(p("/repo"), forward, reverse);
+    let mut rebuilt =
+        test_support::from_typed_maps(p("/repo"), forward.clone(), EdgeMap::default());
+    let mut appended = test_support::from_typed_maps(p("/repo"), forward, EdgeMap::default());
 
     rebuilt.merge_canonical_edges(selector_edges.clone());
     appended.append_canonical_edges(selector_edges);

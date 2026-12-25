@@ -461,7 +461,6 @@ fn node_sorting_breaks_display_collisions_by_typed_identity() {
 
     let build = |ordered: Vec<NodeId>| {
         let mut forward = EdgeMap::default();
-        let mut reverse = EdgeMap::default();
         forward.insert(
             source.clone(),
             ordered
@@ -470,13 +469,7 @@ fn node_sorting_breaks_display_collisions_by_typed_identity() {
                 .map(|target| (target, EdgeKind::Import))
                 .collect(),
         );
-        for target in ordered {
-            reverse
-                .entry(target)
-                .or_insert_with(Vec::new)
-                .push((source.clone(), EdgeKind::Import));
-        }
-        edge_index_from_maps(forward, reverse)
+        edge_index_from_forward_map(forward)
     };
 
     let first = build(targets.clone());

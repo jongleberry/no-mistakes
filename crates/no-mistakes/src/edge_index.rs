@@ -53,7 +53,7 @@ pub(crate) enum EdgeDirection {
     Both,
 }
 
-/// Compact CSR edge index: each distinct node and each unique edge is stored once.
+/// Compact CSR edge index: edges refer to interned nodes by `u32` id.
 ///
 /// `edges` retains canonical first-seen / flattened ordinals. `forward_ordinals`
 /// and `reverse_ordinals` store `u32` indices into `edges` sorted independently

@@ -306,6 +306,8 @@ mod cli_rrb_snapshot_nextjs;
 mod cli_rrb_snapshot_policy;
 #[path = "cli_rrb_snapshot_scope.rs"]
 mod cli_rrb_snapshot_scope;
+#[path = "cli_rrb_snapshot_test_rule_forms.rs"]
+mod cli_rrb_snapshot_test_rule_forms;
 #[path = "cli_rrb_snapshot_tests.rs"]
 mod cli_rrb_snapshot_tests;
 #[path = "cli_rrb_unresolved_policy.rs"]

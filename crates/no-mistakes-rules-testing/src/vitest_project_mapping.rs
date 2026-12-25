@@ -56,12 +56,17 @@ pub fn scan_projects(
     target_roots: &[PathBuf],
     projects: &[VitestProject],
 ) -> Result<Vec<RuleFinding>> {
-    if files.is_empty() || projects.is_empty() {
+    if files.is_empty() {
         return Ok(Vec::new());
     }
 
     let project_globs = build_project_globs(projects)?;
     let test_extensions = test_extensions(opts);
+    let reason = if projects.is_empty() {
+        ", because none is configured; add a vitest.config file at the repository root, or set `tests.vitest.configs` or `tests.vitest.projects`"
+    } else {
+        ""
+    };
 
     let mut findings = Vec::new();
     for path in files {
@@ -86,7 +91,9 @@ pub fn scan_projects(
                 rule: RULE_ID.to_string(),
                 file: rel.clone(),
                 line: 1,
-                message: format!("{rel}: Vitest test file does not map to any Vitest project"),
+                message: format!(
+                    "{rel}: Vitest test file does not map to any Vitest project{reason}"
+                ),
                 import: None,
                 target: None,
             }),
@@ -128,7 +135,7 @@ fn is_test_file(rel: &str, test_extensions: &[&str], default_extensions: bool) -
                 .any(|extension| rel.ends_with(extension)))
 }
 
-fn in_scope(rel: &str, scopes: &[String]) -> bool {
+pub(crate) fn in_scope(rel: &str, scopes: &[String]) -> bool {
     scopes.is_empty() || scopes.iter().any(|scope| rel_in_scope(rel, scope))
 }
 

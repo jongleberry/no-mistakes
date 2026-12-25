@@ -16,6 +16,10 @@ Each configured test-ID value must identify at most one component in the rule's
 analyzed surface. App bindings define the surface; duplicate values in two
 independent apps are allowed when each rule application is app-scoped.
 
+Components are read from the selector roots, which default to the Next.js app or
+to `app`. A root without a source file gives an advisory, so a repository with
+its components in `src` does not look clean while no test IDs were compared.
+
 ## Valid example
 
 ```tsx

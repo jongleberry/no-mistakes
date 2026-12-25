@@ -547,6 +547,29 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
+- **`require-storybook-stories`**, two forms that were passed over:
+  - An export made by a custom wrapper, such as
+    `export const Account = withSession(AccountView)`, needs a story when the
+    wrapper's code in this repository returns a component. A library wrapper around
+    a component is `unanalyzable`, which fails by default. Add a story, or list the
+    component in `allowComponents`.
+  - `requiredProps` without `include` or an export-kind option selected nothing. It
+    now selects every React export whose source has the prop.
+- **`playwright-unique-test-ids`** and **`playwright-unique-html-ids`** give an
+  advisory when a selector root holds no source file, such as the default `app` in a
+  repository with its components in `src`. It never fails the check. Set
+  `tests.playwright.selectorRoots`.
+- **`vitest-project-mapping`** reports each selected test when no Vitest project is
+  configured. When an unread `vite.config.*` or nested `vitest.config.*` could hold
+  the projects, the check is incomplete and names the file. List it in
+  `tests.vitest.configs`.
+- **`vitest-test-correspondence`**, two forms:
+  - `invoice.test.ts` next to `index.ts` needs an `invoice.ts`. Any `index.*` in the
+    folder counted before. Rename a test of the whole folder to
+    `index.<variant>.test.ts`, or move it under `testsDir`.
+  - `scopes: [src/]` and `scopes: [./src]` select the same files as `src`. They
+    selected nothing before.
+
 - [`postgres-redundant-index`](rules/postgres-redundant-index.md) now reports a
   redundant index whose covering `UNIQUE` or `PRIMARY KEY` constraint is
   created in the same file after a `DROP TABLE` of that table. The implicit

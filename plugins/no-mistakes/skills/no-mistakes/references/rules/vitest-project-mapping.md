@@ -57,6 +57,12 @@ commands, environment setup, and CI selection.
 Every selected test must match exactly one project include/exclude policy after
 normalization; matching none or several projects is a finding.
 
+Without any Vitest project, every selected test is a finding. Without
+`tests.vitest.configs`, only a `vitest.config.*` at the repository root is read.
+When a `vite.config.*`, or a `vitest.config.*` in another folder, sits above a
+selected test and no project was found, the check is `incomplete` instead: list
+that file in `tests.vitest.configs`, or declare `tests.vitest.projects`.
+
 ## Options and defaults
 
 `testExtensions` defaults to supported Vitest test extensions. Set

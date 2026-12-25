@@ -37,12 +37,14 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
     let selected_sources = super::super::source_failures::SourceFailures::new(shared);
     let catalog_sources = super::super::source_failures::SourceFailures::new(shared);
     let test_filter = super::story_filter(root, config, shared, sources, session);
+    let wrapped = super::super::wrapped::WrappedComponents::find(root, project_root, shared, resolvers.component);
     let (components, mut unanalyzable) = selected_components(
         root,
         project_root,
         shared,
         super::super::selection::SelectionOptions {
             options: &opts,
+            wrapped: &wrapped,
             defer_suppression,
             demand: Some((&selected_sources, &rule_filter, &allow_files)),
         },
@@ -57,7 +59,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
     let component_keys: HashSet<String> = components.iter().map(|c| c.key.clone()).collect();
     let suppression_filtered_component_keys =
         unsuppressed_component_keys(root, &components, shared);
-    let all_component_keys = all_react_component_keys(project_root, shared);
+    let all_component_keys = wrapped.with_declared(all_react_component_keys(project_root, shared), project_root);
     let story_files = reachable_story_files(
         project_root,
         shared,
@@ -76,7 +78,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         &allow_files,
     );
     unanalyzable.append(&mut story_errors);
-    let mut namespace_findings =
+    let mut findings =
         namespace_import_findings(root, project_root, shared, &story_files, resolvers.story);
     let direct = directly_covered_components(
         project_root,
@@ -120,8 +122,6 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         )
     };
     incomplete |= catalog_sources.failed();
-    let mut findings = Vec::new();
-    findings.append(&mut namespace_findings);
     findings.extend(super::allow::missing_findings(
         root,
         project_root,
@@ -172,7 +172,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
             unanalyzable.push(super::super::effort::unanalyzable(component));
             continue;
         }
-        findings.push(super::super::effort::missing(component));
+        wrapped.report(component, &mut findings, &mut unanalyzable);
     }
     findings.retain(|finding| {
         finding.rule == crate::codebase::rules::allow_audit::RULE_ID

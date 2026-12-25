@@ -60,6 +60,17 @@ independent apps are allowed when each rule application is app-scoped.
 
 ## Options and defaults
 
+Components are read from `tests.playwright.selectorRoots`, else from the
+`type: nextjs` project, else from `app`. A selector root that holds no source
+file gives an advisory on the config file, which never fails the check. Set the
+roots to the folders that hold your components:
+
+```yaml
+tests:
+  playwright:
+    selectorRoots: [src]
+```
+
 There are no uniqueness-specific options. The configured selector attributes
 and roots under `tests.playwright` determine which values are considered.
 Shared `effort` and `unanalyzable` options apply as described below.

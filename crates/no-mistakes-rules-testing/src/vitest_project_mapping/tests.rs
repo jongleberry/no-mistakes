@@ -117,9 +117,10 @@ fn scan_projects_honors_scopes_and_custom_extensions() {
     assert!(scan_projects(&root, &opts, &[], &[], &projects)
         .unwrap()
         .is_empty());
-    assert!(scan_projects(&root, &opts, &files, &[], &[])
-        .unwrap()
-        .is_empty());
+    let unowned = scan_projects(&root, &opts, &files, &[], &[]).unwrap();
+    assert_eq!(unowned.len(), 1, "{unowned:#?}");
+    assert_eq!(unowned[0].file, "backend/a.spec.ts");
+    assert!(unowned[0].message.contains("none is configured"));
 }
 
 #[test]

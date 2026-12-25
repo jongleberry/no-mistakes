@@ -1,8 +1,8 @@
 use super::{catalog, columns, CompiledOptions};
 use no_mistakes_postgres_engine::{
-    PartitionKeyElement, RelationKind, SchemaCatalog, SqlBranchJudgment, SqlRelationPredicateFact,
-    SqlStatementFileFacts,
+    SchemaCatalog, SqlBranchJudgment, SqlRelationPredicateFact, SqlStatementFileFacts,
 };
+mod partition;
 enum Obligation<'a> {
     Text(&'a str, &'a str),
     Column(&'a str, &'a str),
@@ -64,14 +64,23 @@ fn judge(
 ) -> SqlBranchJudgment {
     match obligation {
         Obligation::Text(table, required) => {
+            let misses = |read: columns::Read<'_>| {
+                !columns::contains_predicate(&read, table, required, catalog)
+            };
+            let matches = |found: &str| columns::table_matches(found, table);
             if statement.selects.iter().any(|select| {
                 !super::probes::bounded(select, statement, catalog)
-                    && select
-                        .tables
-                        .iter()
-                        .any(|found| found.eq_ignore_ascii_case(table))
-                    && !columns::contains_predicate(select, table, required, catalog)
-            }) {
+                    && select.tables.iter().any(|found| matches(found))
+                    && misses(columns::Read::select(select))
+            }) || statement
+                .updates
+                .iter()
+                .chain(&statement.deletes)
+                .any(|group| {
+                    group.iter().any(|relation| matches(&relation.table))
+                        && misses(columns::Read::write(group))
+                })
+            {
                 SqlBranchJudgment::violation(false)
             } else {
                 SqlBranchJudgment::clear()
@@ -109,72 +118,8 @@ fn judge(
             }
             uncertainty.map_or_else(SqlBranchJudgment::clear, SqlBranchJudgment::abstain)
         }
-        Obligation::PartitionKey => judge_partition_key(statement, opts, catalog),
+        Obligation::PartitionKey => partition::judge(statement, opts, catalog),
     }
-}
-
-fn judge_partition_key(
-    statement: &SqlStatementFileFacts,
-    opts: &CompiledOptions,
-    catalog: Option<&SchemaCatalog>,
-) -> SqlBranchJudgment {
-    let Some(catalog) = catalog else {
-        return SqlBranchJudgment::abstain("missing-relation-catalog");
-    };
-    let mut uncertainty = None;
-    for relations in relation_groups(statement, Some(catalog)) {
-        for (index, relation) in relations.iter().enumerate() {
-            if columns::exempt(&relation.table, &opts.partition_key_exemptions) {
-                continue;
-            }
-            let Some(info) = catalog.relation(&relation.table) else {
-                if columns::known_relation(catalog, &relation.table) {
-                    continue;
-                }
-                uncertainty.get_or_insert("unknown-relation");
-                continue;
-            };
-            let key = match &info.partition_key {
-                _ if info.relation_kind != RelationKind::PartitionedTable => continue,
-                Some(key) if catalog::default_leaf_only_range(key) => continue,
-                Some(key) => key,
-                None => {
-                    uncertainty.get_or_insert("missing-partition-key-catalog");
-                    continue;
-                }
-            };
-            if key
-                .elements
-                .iter()
-                .any(|element| matches!(element, PartitionKeyElement::Expression(_)))
-            {
-                uncertainty.get_or_insert("expression-partition-key");
-                continue;
-            }
-            let effective = columns::effective_columns(relations, index, Some(catalog));
-            let missing: Vec<_> = key
-                .elements
-                .iter()
-                .filter_map(catalog::column_element)
-                .filter(|column| !effective.present.contains(*column))
-                .collect();
-            if !missing.is_empty() {
-                let unknown_peer = columns::unknown_peer(relations, index, catalog);
-                if effective.unresolved_alias
-                    || missing.iter().all(|column| {
-                        effective.uncertain.contains(*column)
-                            || (unknown_peer
-                                && columns::unqualified_candidate(relation, catalog, column))
-                    })
-                {
-                    uncertainty.get_or_insert("unknown-relation-owner");
-                    continue;
-                }
-                return SqlBranchJudgment::violation(false);
-            }
-        }
-    }
-    uncertainty.map_or_else(SqlBranchJudgment::clear, SqlBranchJudgment::abstain)
 }
 
 fn relation_groups<'a>(

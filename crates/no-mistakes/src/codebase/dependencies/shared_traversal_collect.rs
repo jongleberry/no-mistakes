@@ -140,6 +140,8 @@ pub fn collect_and_filter_entries_prepared(
         shared.bounded_seed_diagnostics(args),
         &entries,
     );
+    let reached = (roots.as_slice(), entries.as_slice());
+    let native_gaps = native_gaps(args, shared, allowed.as_ref(), reached, direction)?;
     crate::invocation::check_timeout()?;
     let reached = reached_before_filters(direction, &entries);
     let entries = apply_filters(
@@ -163,7 +165,7 @@ pub fn collect_and_filter_entries_prepared(
             )
         }));
     }
-    runtime_diagnostics.extend(go_traversal_diagnostics(shared, args, allowed.as_ref())?);
+    runtime_diagnostics.extend(native_gaps);
     if swift_edges_in_scope(allowed.as_ref()) {
         runtime_diagnostics.extend(swift_traversal_diagnostics(shared));
     }

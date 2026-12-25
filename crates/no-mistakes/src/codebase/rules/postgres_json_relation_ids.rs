@@ -1,13 +1,13 @@
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::statements::SqlFactSite;
-use crate::codebase::postgres::AllowList;
+use crate::codebase::postgres::{AllowList, SchemaCatalog};
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_postgres_rules::json_relation_ids::{
     bind_allow_list, json_finding, scan_fingerprints, suppress_allowed, unread_findings,
-    written_statements, CompiledOptions,
+    written_statements, CompiledOptions, JsonColumns,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
@@ -76,12 +76,14 @@ pub(crate) fn check_with_files_sources_and_facts(
             )?;
             let unread = config.effective_rule_analysis(rule)?.unanalyzable;
             if compiled.id_key_pattern.is_some() && unread != Unanalyzable::Ignore {
+                let catalog = schema_catalog(&compiled, facts)?;
+                let columns = JsonColumns::new(catalog);
                 for path in &files {
                     let rel = relative_slash_path(root, path);
                     // SQL files and Rust sources have no TypeScript call to report.
                     if crate::codebase::dependencies::extract::is_indexable(Path::new(&rel)) {
                         let embedded = facts.embedded_sql(path, &compiled.embedded)?;
-                        findings.extend(unread_findings(&rel, embedded));
+                        findings.extend(unread_findings(&rel, embedded, &columns));
                     }
                 }
                 findings.sort();
@@ -101,6 +103,15 @@ pub(crate) fn check_with_files_sources_and_facts(
     Ok(findings.finish())
 }
 
+fn schema_catalog<'a>(
+    opts: &CompiledOptions,
+    facts: &'a CheckFactMap,
+) -> Result<Option<&'a SchemaCatalog>> {
+    (!opts.schema_catalog_path.trim().is_empty())
+        .then(|| facts.postgres_schema_catalog(&opts.schema_catalog_path))
+        .transpose()
+}
+
 fn scan(
     root: &Path,
     opts: &CompiledOptions,
@@ -110,9 +121,7 @@ fn scan(
     allow: AllowList,
     usage: &no_mistakes_rule_kernel::allow_usage::AllowUsage,
 ) -> Result<(PostgresFindings, AllowList)> {
-    let catalog = (!opts.schema_catalog_path.trim().is_empty())
-        .then(|| facts.postgres_schema_catalog(&opts.schema_catalog_path))
-        .transpose()?;
+    let catalog = schema_catalog(opts, facts)?;
     let mut selected = Vec::new();
     if opts.id_key_pattern.is_some() {
         for path in files {

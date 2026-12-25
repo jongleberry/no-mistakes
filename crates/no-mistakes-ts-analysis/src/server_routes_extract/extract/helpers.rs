@@ -41,30 +41,11 @@ pub(super) fn binding_name(pattern: &BindingPattern<'_>) -> Option<String> {
 }
 
 pub(super) fn binding_names(pattern: &BindingPattern<'_>) -> Vec<String> {
-    match pattern {
-        BindingPattern::BindingIdentifier(id) => vec![id.name.to_string()],
-        BindingPattern::ObjectPattern(object) => {
-            let mut names = Vec::new();
-            for prop in &object.properties {
-                names.extend(binding_names(&prop.value));
-            }
-            if let Some(rest) = &object.rest {
-                names.extend(binding_names(&rest.argument));
-            }
-            names
-        }
-        BindingPattern::ArrayPattern(array) => {
-            let mut names = Vec::new();
-            for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
-                names.extend(binding_names(element));
-            }
-            if let Some(rest) = &array.rest {
-                names.extend(binding_names(&rest.argument));
-            }
-            names
-        }
-        BindingPattern::AssignmentPattern(assign) => binding_names(&assign.left),
-    }
+    pattern
+        .get_binding_identifiers()
+        .into_iter()
+        .map(|id| id.name.to_string())
+        .collect()
 }
 
 pub(super) fn first_object_prefix(args: &[Argument<'_>]) -> Option<String> {

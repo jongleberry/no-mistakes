@@ -166,31 +166,3 @@ fn dotnet_traversal_diagnostics(
     })
     .collect()
 }
-
-fn go_traversal_diagnostics(
-    shared: &SharedTraversalContext,
-    args: &TraverseArgs,
-    allowed: Option<&std::collections::HashSet<graph::EdgeKind>>,
-) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
-    if shared.config.tests.go.modules.is_empty()
-        || !allowed.is_none_or(|kinds| kinds.contains(&graph::EdgeKind::GoImplements))
-    {
-        return Ok(Vec::new());
-    }
-    let graph = report_graph(args, shared, allowed)?;
-    let mut gaps = graph.parse_errors()
-        .filter(|(path, _)| path.extension().is_some_and(|ext| ext == "go"))
-        .collect::<Vec<_>>();
-    gaps.extend(graph.go.interface_gaps.iter().map(|(path, detail)| (path.as_path(), detail.as_str())));
-    gaps.sort_unstable();
-    Ok(gaps.into_iter().map(|(path, detail)| {
-        crate::codebase::ts_resolver::TsConfigDiagnostic {
-            kind: crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource,
-            config: None,
-            file: Some(path.to_path_buf()),
-            line: None,
-            detail: detail.to_owned(),
-            candidates: Vec::new(),
-        }
-    }).collect())
-}

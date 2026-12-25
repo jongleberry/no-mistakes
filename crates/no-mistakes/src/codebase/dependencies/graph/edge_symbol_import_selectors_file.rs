@@ -41,8 +41,12 @@ fn collect_symbol_import_selectors_file(
     collect_export_reference_edges(inputs, &imported_symbols, &namespaces, &mut relay_edges);
     collect_selector_relay_edges(inputs, relay_edges, exported, &mut edges, &mut sites);
     let mut alias_locals = fx_map();
+    let mut aliases_seen = fx_set();
     for export in &inputs.symbols.exports {
-        if !matches!(export.kind, ExportKind::ReExport { .. }) {
+        // One specifier gives two exports when its name has a value and a type.
+        if !matches!(export.kind, ExportKind::ReExport { .. })
+            && aliases_seen.insert((export_local_name(export), export.name.as_str()))
+        {
             *alias_locals
                 .entry(export_local_name(export))
                 .or_insert(0usize) += 1;

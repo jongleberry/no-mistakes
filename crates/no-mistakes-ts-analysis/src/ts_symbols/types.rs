@@ -134,14 +134,14 @@ pub fn extract_planned_symbols(
     with_member_reads: bool,
 ) -> FileSymbols {
     let mut symbols = FileSymbols::default();
-    let local_type_names = local_type_only_names(program);
+    let local_types = local_types(program);
     let shadowed = collect_shadowed_cjs(program);
     let mut cjs = CjsExportState::default();
     for stmt in &program.body {
         process_statement(
             stmt,
             source,
-            &local_type_names,
+            &local_types,
             &shadowed,
             &mut cjs,
             &mut symbols,

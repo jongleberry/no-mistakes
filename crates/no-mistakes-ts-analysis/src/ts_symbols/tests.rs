@@ -227,7 +227,7 @@ export { Public, Shape };
 }
 
 #[test]
-fn local_type_and_value_specifier_export_is_runtime() {
+fn local_type_and_value_specifier_exports_both_sides() {
     let s = syms(
         r#"
 import { Imported } from './mod';
@@ -242,15 +242,30 @@ enum Mode { A }
 interface Destructured {}
 const { Destructured } = source;
 type Imported = string;
-export { Field, Item, Widget, Mode, Destructured, Imported };
+export { Field, Item, Widget, Mode, Destructured, Imported as Renamed };
 "#,
     );
-    assert_eq!(s.exports.len(), 6);
-    assert!(
-        s.exports.iter().all(|export| !export.is_type_only),
-        "expected runtime exports, got {:?}",
-        s.exports
-    );
+    let sides: Vec<_> = s
+        .exports
+        .iter()
+        .map(|export| (export.name.as_str(), &export.kind, export.is_type_only))
+        .collect();
+    let expected = [
+        ("Field", ExportKind::Interface),
+        ("Item", ExportKind::TypeAlias),
+        ("Widget", ExportKind::Interface),
+        ("Mode", ExportKind::TypeAlias),
+        ("Destructured", ExportKind::Interface),
+        ("Renamed", ExportKind::TypeAlias),
+    ];
+    let expected: Vec<_> = expected
+        .iter()
+        .flat_map(|(name, kind)| [(*name, &ExportKind::Const, false), (*name, kind, true)])
+        .collect();
+    assert_eq!(sides, expected);
+    for renamed in &s.exports[10..] {
+        assert_eq!(renamed.local.as_deref(), Some("Imported"));
+    }
 }
 
 #[test]

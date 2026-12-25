@@ -50,7 +50,7 @@ pub(crate) fn check_with_graph_and_session(
         let scoped_sites = candidates::select(graph, facts, &filter);
         let param_index = callback_params::PerItemParamIndex::build(root, config, graph, facts, session);
         let observer = crate::diagnostics::current();
-        let table_calls = callback_params::select_table_calls(graph, facts, &filter);
+        let table_calls = callback_params::select_table_calls(graph, facts);
         let unanalyzable = config.effective_rule_analysis(application)?.unanalyzable;
         let effects = if scoped_sites.is_empty() && table_calls.is_empty() && !param_index.has_any() && graph.parse_errors().next().is_none() {
             if let Some(observer) = &observer {
@@ -88,13 +88,17 @@ pub(crate) fn check_with_graph_and_session(
                 &excluded,
                 options.exempt_capped_cursor_page_reads,
             );
-            let arg_candidates = effect_params.collect_candidates(
+            let mut arg_candidates = effect_params.collect_candidates(
                 graph, facts, &filter, callback_params::CallbackSinks { current: &configured_sinks, known_imports: &known_imports }, effect, &excluded,
             );
-            let tables = callback_params::TableScope {
+            let table_scope = callback_params::TableScope {
                 graph, facts, index: &param_index, sinks: &configured_sinks, effect, excluded: &excluded,
-            }
-            .candidates(&table_calls, &options);
+            };
+            let (tables, received) = table_scope.candidates(&table_calls, &options, &filter);
+            arg_candidates.extend(callback_params::Receivers {
+                scope: &table_scope, params: &effect_params, filter: &filter,
+                sinks: callback_params::CallbackSinks { current: &configured_sinks, known_imports: &known_imports },
+            }.candidates(&table_calls, received));
             prerequisites::require_nodes(graph, tables.iter().flat_map(|table| table.nodes()), &excluded, session)?;
             prerequisites::require_reachable(
                 graph,
@@ -166,6 +170,7 @@ pub(crate) fn check_with_graph_and_session(
             let emit = callback_params::EmitContext {
                 root, options: &options, audit: &audit, kind, message, sources, index: &param_index,
                 excluded: &excluded, reachable: &reachable, reported_offsets: &reported_offsets, session,
+                table_calls: &table_calls,
             };
             callback_params::emit_findings(&emit, arg_candidates, &mut findings);
             callback_params::emit_table_calls(&emit, tables, unanalyzable, &mut findings);

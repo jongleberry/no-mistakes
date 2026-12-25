@@ -2,7 +2,7 @@
 //! `stores[kind].load`.
 use super::super::super::config::{exempt, sink};
 use super::judge::{judge_value, Origin};
-use super::{named, read, Choices, TableScope};
+use super::{named, passed, read, Choices, TableScope};
 use crate::codebase::dependencies::extract::ValueExpression;
 
 pub(super) fn judge_member(
@@ -20,6 +20,10 @@ pub(super) fn judge_member(
         return;
     }
     if named::judge_import_member(scope, origin, table, key, out) {
+        return;
+    }
+    let own = ValueExpression::Member(table.clone().into(), key.to_string());
+    if passed::record(scope, origin, &own, out) {
         return;
     }
     // Each object is judged alone, so one that cannot be read hides no other.

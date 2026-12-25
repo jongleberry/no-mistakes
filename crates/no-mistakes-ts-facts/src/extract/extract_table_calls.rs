@@ -26,6 +26,9 @@ pub struct PerItemTableCalls {
     pub import_equals: FxHashMap<String, String>,
     /// Where an assignment writes data that holds no function.
     pub data_writes: FxHashSet<u32>,
+    /// Parameters that the value flow leaves out, by scope and name. A rest
+    /// parameter has its function and the place of its first argument.
+    pub other_parameters: FxHashMap<(usize, String), Option<(CallableId, usize)>>,
 }
 
 #[derive(Default)]

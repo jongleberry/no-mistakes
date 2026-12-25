@@ -32,7 +32,9 @@ use arguments::ArgOutcome;
 pub(super) use emit::{emit_findings, EmitContext};
 pub(super) use no_mistakes_rules_quality::query_reached_per_item::accounting::account_downstream;
 pub(super) use resolve_import::{known_imports, CallbackSinks};
-pub(super) use tables::{emit_table_calls, select_table_calls, TableScope};
+pub(super) use tables::{
+    emit_table_calls, select_table_calls, Receivers, TableCalls, TableScope,
+};
 use value_proof::exact_local_callable;
 
 pub(super) struct DirectParamSite {

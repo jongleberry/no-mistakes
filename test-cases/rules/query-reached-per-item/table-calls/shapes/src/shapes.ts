@@ -28,6 +28,7 @@ const inherited = { __proto__: frozen, own: (id: string) => id };
 const empty: Table = {};
 const grown = [(id: string) => id];
 grown.push((id) => read(id));
+const opened = openTable();
 const queryKey = { query: (id: string) => id };
 const queryData = { query: "select", trim: (id: string) => id.trim() };
 const mixed = Object.freeze({ title: "Items", max: 5, deep: { on: true, trim: queryData.trim }, trim: queryData.trim });
@@ -83,11 +84,11 @@ export function modules(ids: string[], kind: string) {
   }
 }
 
-export function arms(ids: string[], kind: string, table: Table | null, on: boolean) {
+export function arms(ids: string[], kind: string, on: boolean) {
   const local: Table = { item: (id) => id };
   const key = on ? "item" : "other";
   for (const id of ids) {
-    (table ?? local)[kind](id); // reported
+    (opened ?? local)[kind](id); // reported
     (local[kind] || ((value: string) => read(value)))(id); // reported
     (on && local[kind])?.(id);
     (local[key] ?? label)(id);
@@ -98,6 +99,7 @@ export function arms(ids: string[], kind: string, table: Table | null, on: boole
 }
 
 declare function query(id: string): unknown;
+declare function openTable(): Table;
 
 export class Service {
   handlers: Table = {};
@@ -109,13 +111,14 @@ export class Service {
   }
 }
 
-export function constArrays(kind: string, table: Table) {
+export function constArrays(kind: string) {
   const items = ["a", "b"].concat(kind);
-  for (const [name] of Object.entries(table)) table[name](kind); // reported
+  for (const [name] of Object.entries(opened)) opened[name](kind); // reported
   return items.map(clean[kind as "trim"]);
 }
 
-export function receivers(ids: string[], names: ReadonlyArray<string>, kind: string, all: Table) {
+export function receivers(ids: string[], names: ReadonlyArray<string>, kind: string) {
+  const all = opened;
   const listed = [kind];
   let later: string[] = [];
   later = names.concat(ids);
@@ -129,7 +132,8 @@ export function receivers(ids: string[], names: ReadonlyArray<string>, kind: str
   ];
 }
 
-export function repositories(ids: string[], repo: Repository, kind: string, all: Table) {
+export function repositories(ids: string[], repo: Repository, kind: string) {
+  const all = opened;
   const ids2 = new Repository();
   return [repo.find(all[kind]), repo.map(all[kind]), ids2.filter(all[kind]), ids.concat(kind)];
 }

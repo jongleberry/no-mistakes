@@ -7,7 +7,7 @@ use super::super::super::NodeId;
 use super::super::{local_callable_node, usable_ts};
 use super::import::required;
 use super::member::judge_member;
-use super::{foreign, named, read, Choices, TableScope};
+use super::{named, parts, Choices, TableScope};
 use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use std::path::Path;
@@ -44,6 +44,8 @@ pub(super) fn judge(scope: &TableScope<'_>, file: &Path, callee: &ValueExpressio
     }
     out.nodes.sort();
     out.nodes.dedup();
+    out.passed.sort();
+    out.passed.dedup();
     out
 }
 
@@ -61,16 +63,9 @@ pub(super) fn judge_value(
             ..
         } => named::judge_named(scope, origin, name, *binding, out),
         ValueExpression::Member(table, key) => judge_member(scope, origin, table, key, out),
-        ValueExpression::OpaqueMember(table) => match read::members(scope, origin, table) {
-            Some(members) => {
-                // A call through an empty table needs members from elsewhere.
-                out.unread |= members.is_empty();
-                for member in members {
-                    judge_field(scope, member.origin, &member.key, &member.value, out);
-                }
-            }
-            None => out.unread |= !foreign::judge_foreign(scope, origin, table, out),
-        },
+        ValueExpression::OpaqueMember(table) => {
+            parts::judge_picked(scope, origin, (value, table), out);
+        }
         ValueExpression::Default(left, right)
         | ValueExpression::Either(left, right)
         | ValueExpression::Nullish(left, right)
@@ -97,7 +92,7 @@ pub(super) fn judge_value(
 }
 
 /// A member under its key. The key counts as the called name.
-fn judge_field(
+pub(super) fn judge_field(
     scope: &TableScope<'_>,
     origin: Origin<'_>,
     key: &str,

@@ -71,9 +71,9 @@ pub(crate) fn lookup_export<R: ImportResolverFacade>(
     imported: &str,
     want: Want<'_>,
 ) -> Option<String> {
-    let (origin, requested) =
+    let (origin, requested, via_bound_default) =
         origin_of(facts, resolver, remapper, path, specifier, imported, want)?;
-    read_origin(facts, &origin, &requested, want, imported == BOUND_DEFAULT)
+    read_origin(facts, &origin, &requested, want, via_bound_default)
 }
 
 pub(crate) struct QueueOrigin {
@@ -95,7 +95,7 @@ pub(crate) fn lookup_queue_origin<R: ImportResolverFacade>(
         .get(local)
         .or_else(|| file.export_from.get(local))?
         .clone();
-    let (origin, _) = origin_of(
+    let (origin, _, _) = origin_of(
         facts,
         resolver,
         remapper,
@@ -135,7 +135,7 @@ fn origin_of<R: ImportResolverFacade>(
     specifier: &str,
     imported: &str,
     want: Want<'_>,
-) -> Option<(ExportOrigin, String)> {
+) -> Option<(ExportOrigin, String, bool)> {
     let target = resolver
         .resolve(specifier, path)
         .and_then(|next| remapper.remap(&next))?;
@@ -150,7 +150,7 @@ fn origin_of<R: ImportResolverFacade>(
             let requested = followed
                 .origin_requested
                 .unwrap_or_else(|| origin.export.clone());
-            Some((origin, requested))
+            Some((origin, requested, followed.via_bound_default))
         }
         ExportEnd::NoFacts { .. } => None,
     }

@@ -42,10 +42,16 @@ pub(crate) fn collect_exports<'a>(visitor: &mut QueueVisitor<'a>, program: &'a P
         .facts
         .explicit_enqueue_exports
         .extend(visitor.facts.export_from.keys().cloned());
+    let is_imported = |local: &str| {
+        visitor.facts.string_imports.contains_key(local)
+            || visitor
+                .facts
+                .imports
+                .iter()
+                .any(|binding| binding.local == local)
+    };
     for (local, exported) in &aliases {
-        if visitor.facts.string_imports.contains_key(local)
-            && !visitor.wrapper_mutations.stable_import(local)
-        {
+        if is_imported(local) && !visitor.wrapper_mutations.stable_import(local) {
             visitor
                 .facts
                 .blocked_enqueue_exports
@@ -53,13 +59,7 @@ pub(crate) fn collect_exports<'a>(visitor: &mut QueueVisitor<'a>, program: &'a P
         }
     }
     if let Some(local) = visitor.facts.default_export_alias.as_deref() {
-        let imported = visitor.facts.string_imports.contains_key(local)
-            || visitor
-                .facts
-                .imports
-                .iter()
-                .any(|binding| binding.local == local);
-        if imported && !visitor.wrapper_mutations.stable_import(local) {
+        if is_imported(local) && !visitor.wrapper_mutations.stable_import(local) {
             visitor
                 .facts
                 .blocked_enqueue_exports

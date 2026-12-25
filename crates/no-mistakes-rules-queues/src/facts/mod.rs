@@ -157,7 +157,7 @@ pub struct FileFacts {
     pub rate_limit_exports: HashMap<String, RateLimitExport>,
     /// Local queue binding whose name argument is an imported identifier.
     pub pending_queue_bindings: HashMap<String, String>,
-    /// `(exported name, local binding)` aliases and private imported-queue aliases.
+    /// `(exported name, local binding)` aliases. Private imported-queue aliases are in `imported_queue_aliases`.
     pub reexports: Vec<(String, String)>,
     pub imported_queue_aliases: HashMap<String, String>,
     /// `export * from` specifiers. Lookup copies queue exports through these.

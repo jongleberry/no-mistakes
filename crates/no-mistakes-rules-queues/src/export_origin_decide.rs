@@ -9,12 +9,11 @@ pub(super) enum Step {
 
 pub(super) fn decide(file: &FileFacts, export: &str, stable: bool) -> Step {
     if file.exported_values.contains(export) {
-        let local = file
-            .exported_initializers
-            .get(export)
-            .map_or(export, String::as_str);
-        if let Some((specifier, imported)) = imported_binding(file, local) {
-            return Step::Follow(specifier.to_string(), imported.to_string());
+        if has_local_definition(file, export, export) {
+            return Step::Origin {
+                binding: export.to_string(),
+                export: export.to_string(),
+            };
         }
         if let Some((_, bound)) = file
             .reexports
@@ -23,6 +22,13 @@ pub(super) fn decide(file: &FileFacts, export: &str, stable: bool) -> Step {
         {
             if let Some((specifier, imported)) = imported_binding(file, bound) {
                 return Step::Follow(specifier.to_string(), imported.to_string());
+            }
+        }
+        if let Some(local) = file.exported_initializers.get(export) {
+            if !has_local_definition(file, local, export) {
+                if let Some((specifier, imported)) = imported_binding(file, local) {
+                    return Step::Follow(specifier.to_string(), imported.to_string());
+                }
             }
         }
         return Step::Origin {
@@ -53,6 +59,12 @@ pub(super) fn decide(file: &FileFacts, export: &str, stable: bool) -> Step {
 }
 
 fn alias_step(file: &FileFacts, local: &str, exported: &str) -> Step {
+    if has_local_definition(file, local, exported) {
+        return Step::Origin {
+            binding: local.to_string(),
+            export: canonical_local_export(file, local, exported).to_string(),
+        };
+    }
     if let Some((specifier, imported)) = imported_binding(file, local) {
         return Step::Follow(specifier.to_string(), imported.to_string());
     }
@@ -65,6 +77,17 @@ fn alias_step(file: &FileFacts, local: &str, exported: &str) -> Step {
         binding: local.to_string(),
         export: canonical_local_export(file, local, exported).to_string(),
     }
+}
+
+fn has_local_definition(file: &FileFacts, local: &str, exported: &str) -> bool {
+    file.queue_bindings.contains_key(local)
+        || file.pending_queue_bindings.contains_key(local)
+        || file.exported_strings.contains_key(exported)
+        || file.stable_exported_strings.contains_key(exported)
+        || file
+            .exported_enqueue_properties
+            .get(exported)
+            .is_some_and(|props| !props.is_empty())
 }
 
 fn imported_binding<'a>(file: &'a FileFacts, local: &str) -> Option<(&'a str, &'a str)> {

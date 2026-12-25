@@ -250,6 +250,50 @@ fn default_enqueue_wrapper_keeps_named_alias_and_blocks_mutated_import() {
     assert_eq!(jobs, ["notify", "send"], "{check}");
 }
 
+fn missing_options_pairs(name: &str) -> Vec<(String, String)> {
+    let check = queues_json(name, "check");
+    let mut found = check
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["kind"] == "missing-job-option")
+        .map(|row| {
+            (
+                row["queueName"].as_str().unwrap().to_owned(),
+                row["job"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect::<Vec<_>>();
+    found.sort();
+    found
+}
+
+#[test]
+fn inline_default_held_export_resolves_named_and_barrel_holders() {
+    assert_eq!(
+        missing_options_pairs("inline-default-held-export"),
+        [
+            ("parcels".to_owned(), "viaBarrelConst".to_owned()),
+            ("parcels".to_owned(), "viaBarrelList".to_owned()),
+            ("parcels".to_owned(), "viaConst".to_owned()),
+            ("parcels".to_owned(), "viaHeldAgain".to_owned()),
+            ("parcels".to_owned(), "viaList".to_owned()),
+        ]
+    );
+}
+
+#[test]
+fn local_shadow_inside_function_does_not_redirect_exported_queue() {
+    assert_eq!(
+        missing_options_pairs("local-shadow-export"),
+        [
+            ("default-jobs".to_owned(), "asDefault".to_owned()),
+            ("jobs".to_owned(), "direct".to_owned()),
+            ("listed-jobs".to_owned(), "listed".to_owned()),
+        ]
+    );
+}
+
 #[test]
 fn queue_required_options_resolved_receiver_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

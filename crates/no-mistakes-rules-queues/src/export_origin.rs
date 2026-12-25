@@ -35,6 +35,7 @@ pub enum ExportEnd {
 pub struct FollowedExport {
     pub end: Option<ExportEnd>,
     pub origin_requested: Option<String>,
+    pub via_bound_default: bool,
     pub seen: Vec<String>,
     pub unread: Vec<PathBuf>,
 }
@@ -65,23 +66,30 @@ pub fn follow_export<R: ImportResolverFacade>(
         no_facts: BTreeSet::new(),
         seen: BTreeSet::new(),
     };
-    walk.visit(path, export);
-    let (end, origin_requested, unread) = if walk.origins.len() == 1 && walk.no_facts.is_empty() {
-        let (origin, requested) = walk.origins.remove(0);
-        (Some(ExportEnd::Origin(origin)), Some(requested), Vec::new())
-    } else if walk.origins.is_empty() {
-        let unread: Vec<_> = walk.no_facts.into_iter().collect();
-        let end = unread
-            .first()
-            .cloned()
-            .map(|file| ExportEnd::NoFacts { file });
-        (end, None, unread)
-    } else {
-        (None, None, Vec::new())
-    };
+    walk.visit(path, export, false);
+    let (end, origin_requested, via_bound_default, unread) =
+        if walk.origins.len() == 1 && walk.no_facts.is_empty() {
+            let (origin, requested, via_bound_default) = walk.origins.remove(0);
+            (
+                Some(ExportEnd::Origin(origin)),
+                Some(requested),
+                via_bound_default,
+                Vec::new(),
+            )
+        } else if walk.origins.is_empty() {
+            let unread: Vec<_> = walk.no_facts.into_iter().collect();
+            let end = unread
+                .first()
+                .cloned()
+                .map(|file| ExportEnd::NoFacts { file });
+            (end, None, false, unread)
+        } else {
+            (None, None, false, Vec::new())
+        };
     FollowedExport {
         end,
         origin_requested,
+        via_bound_default,
         seen: walk.seen.into_iter().collect(),
         unread,
     }
@@ -92,14 +100,15 @@ struct Walk<'a, R> {
     resolver: &'a R,
     remapper: &'a dyn PathRemapper,
     stable: bool,
-    visited: HashSet<(PathBuf, String)>,
-    origins: Vec<(ExportOrigin, String)>,
+    visited: HashSet<(PathBuf, String, bool)>,
+    origins: Vec<(ExportOrigin, String, bool)>,
     no_facts: BTreeSet<PathBuf>,
     seen: BTreeSet<String>,
 }
 
 impl<R: ImportResolverFacade> Walk<'_, R> {
-    fn visit(&mut self, path: &Path, export: &str) {
+    fn visit(&mut self, path: &Path, export: &str, bound_default: bool) {
+        let bound_default = bound_default || export == BOUND_DEFAULT;
         let export = match export {
             BOUND_DEFAULT => "default",
             other => other,
@@ -107,7 +116,7 @@ impl<R: ImportResolverFacade> Walk<'_, R> {
         self.seen.insert(export.to_string());
         if !self
             .visited
-            .insert((path.to_path_buf(), export.to_string()))
+            .insert((path.to_path_buf(), export.to_string(), bound_default))
         {
             return;
         }
@@ -119,7 +128,9 @@ impl<R: ImportResolverFacade> Walk<'_, R> {
             return;
         }
         match decide(file, export, self.stable) {
-            Step::Follow(specifier, imported) => self.follow(path, &specifier, &imported),
+            Step::Follow(specifier, imported) => {
+                self.follow(path, &specifier, &imported, bound_default);
+            }
             Step::Origin {
                 binding,
                 export: canonical,
@@ -129,27 +140,34 @@ impl<R: ImportResolverFacade> Walk<'_, R> {
                     binding,
                     export: canonical,
                 };
-                if !self.origins.iter().any(|(found, _)| found == &origin) {
-                    self.origins.push((origin, export.to_string()));
+                if let Some((_, _, existing)) = self
+                    .origins
+                    .iter_mut()
+                    .find(|(found, _, _)| found == &origin)
+                {
+                    *existing |= bound_default;
+                } else {
+                    self.origins
+                        .push((origin, export.to_string(), bound_default));
                 }
             }
             Step::Stars(specifiers) => {
                 for specifier in specifiers {
-                    self.follow(path, &specifier, export);
+                    self.follow(path, &specifier, export, bound_default);
                 }
             }
             Step::Done => {}
         }
     }
 
-    fn follow(&mut self, path: &Path, specifier: &str, export: &str) {
+    fn follow(&mut self, path: &Path, specifier: &str, export: &str, bound_default: bool) {
         self.seen.insert(export.to_string());
         if let Some(next) = self
             .resolver
             .resolve(specifier, path)
             .and_then(|next| self.remapper.remap(&next))
         {
-            self.visit(&next, export);
+            self.visit(&next, export, bound_default);
         }
     }
 }

@@ -4,7 +4,7 @@ use super::types::{
 };
 use crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex;
 use crate::fx::{fx_map, FxHashMap};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub(super) enum RustDeclLookup<'a> {
     Found(&'a RustCallableDecl),
@@ -114,8 +114,13 @@ pub(super) fn build_mod_links(
                 sub_dir.push(seg);
             }
             let target = if let Some(explicit) = ext.explicit_path.as_deref() {
-                let p = crate::codebase::ts_resolver::normalize_path(&sub_dir.join(explicit));
-                files.contains_key(&p).then_some(p)
+                super::super::modules::explicit_mod_path(
+                    file,
+                    !ext.mod_path.is_empty(),
+                    &sub_dir,
+                    Path::new(explicit),
+                )
+                .filter(|p| files.contains_key(p))
             } else {
                 let matched: Vec<PathBuf> = [
                     sub_dir.join(format!("{}.rs", ext.name)),

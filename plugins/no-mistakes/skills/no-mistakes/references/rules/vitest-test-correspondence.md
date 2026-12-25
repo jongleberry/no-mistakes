@@ -34,9 +34,14 @@ Each source selected by the configured Vitest application must have a matching
 test stem under the test policy; duplicate stem handling follows
 `duplicateStemGroup`.
 
+`index.ts` is the source of `index.test.ts` and `index.<variant>.test.ts` only.
+For a test of the folder as a whole, name it `index.<variant>.test.ts` or move it
+under `testsDir`.
+
 ## Options and defaults
 
 `scopes` limits source/test paths; an empty list uses the rule application.
+`src`, `src/` and `./src` name the same folder.
 `testExtensions` defaults to `.test.mts`, `.test.ts`, and `.test.tsx`.
 `testsDir` defaults to `__tests__`. `direction` defaults to `both`:
 `source-to-test` reports selected sources without a test, `test-to-source`

@@ -39,6 +39,17 @@ analyzed surface. The rule is independent of Playwright test-ID coverage.
 
 ## Options and defaults
 
+Components are read from `tests.playwright.selectorRoots`, else from the
+`type: nextjs` project, else from `app`. A selector root that holds no source
+file gives an advisory on the config file, which never fails the check. Set the
+roots to the folders that hold your components:
+
+```yaml
+tests:
+  playwright:
+    selectorRoots: [src]
+```
+
 There are no rule-local options. The rule uses the selected project or
 repository scope and scans the configured source universe; Playwright
 `selectors.htmlIds` only affects coverage, not this rule.

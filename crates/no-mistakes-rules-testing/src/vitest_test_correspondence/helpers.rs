@@ -1,5 +1,6 @@
 use super::messages::missing_test_message;
 use super::{DuplicateStemGroup, Options, RULE_ID};
+use crate::vitest_project_mapping::in_scope;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use rayon::prelude::*;
@@ -21,32 +22,25 @@ pub(super) fn duplicate_group_base(base: &str, group: DuplicateStemGroup) -> Str
     }
 }
 
+/// The sources that a test named `stem` can belong to. `index.edge.test.ts` is a
+/// test of `index.ts`; a test with another name is not.
 pub fn source_candidates(dir: &str, stem: &str, test_ext: &str) -> Vec<String> {
-    let p = if dir.is_empty() {
+    let folder = if dir.is_empty() {
         String::new()
     } else {
         format!("{dir}/")
     };
-    let src_ext = source_extension_family(test_ext);
-    match src_ext {
-        // Module-specific: only look for the exact extension
-        "mts" | "cts" | "mjs" | "cjs" => vec![
-            format!("{p}{stem}.{src_ext}"),
-            format!("{p}index.{src_ext}"),
-        ],
-        "js" | "jsx" => vec![
-            format!("{p}{stem}.js"),
-            format!("{p}{stem}.jsx"),
-            format!("{p}index.js"),
-            format!("{p}index.jsx"),
-        ],
-        _ => vec![
-            format!("{p}{stem}.ts"),
-            format!("{p}{stem}.tsx"),
-            format!("{p}index.ts"),
-            format!("{p}index.tsx"),
-        ],
-    }
+    let index = stem.starts_with("index.").then_some("index");
+    [stem]
+        .into_iter()
+        .chain(index)
+        .flat_map(|name| {
+            source_extensions_for_test_ext(test_ext)
+                .into_iter()
+                .map(move |extension| (name, extension))
+        })
+        .map(|(name, extension)| format!("{folder}{name}.{extension}"))
+        .collect()
 }
 
 fn source_extension_family(test_ext: &str) -> &str {
@@ -84,12 +78,7 @@ pub(super) fn check_source_to_test(
         .filter_map(|path| {
             let rel = relative_slash_path(root, path);
 
-            if !opts.scopes.is_empty()
-                && !opts
-                    .scopes
-                    .iter()
-                    .any(|s| rel == *s || rel.starts_with(&format!("{s}/")))
-            {
+            if !in_scope(&rel, &opts.scopes) {
                 return None;
             }
 

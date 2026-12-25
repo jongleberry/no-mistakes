@@ -171,9 +171,9 @@ fn scan_with_single_file_works() {
 
 #[test]
 fn ts_tsx_test_file_candidates() {
-    let candidates = source_candidates("src/mod", "widget", ".test.ts");
-    assert!(candidates.contains(&"src/mod/widget.ts".to_string()));
-    assert!(candidates.contains(&"src/mod/widget.tsx".to_string()));
+    let candidates = source_candidates("src/mod", "index.edge", ".test.ts");
+    assert!(candidates.contains(&"src/mod/index.edge.ts".to_string()));
+    assert!(candidates.contains(&"src/mod/index.edge.tsx".to_string()));
     assert!(candidates.contains(&"src/mod/index.ts".to_string()));
     assert!(candidates.contains(&"src/mod/index.tsx".to_string()));
 }
@@ -203,9 +203,9 @@ fn duplicate_group_can_collapse_first_dot_segment() {
 
 #[test]
 fn source_candidates_empty_dir_has_no_slash_prefix() {
-    let candidates = source_candidates("", "widget", ".test.ts");
-    assert!(candidates.contains(&"widget.ts".to_string()));
-    assert!(candidates.contains(&"widget.tsx".to_string()));
+    let candidates = source_candidates("", "index.edge", ".test.ts");
+    assert!(candidates.contains(&"index.edge.ts".to_string()));
+    assert!(candidates.contains(&"index.edge.tsx".to_string()));
     assert!(candidates.contains(&"index.ts".to_string()));
     assert!(candidates.contains(&"index.tsx".to_string()));
     assert!(candidates.iter().all(|c| !c.starts_with('/')));
@@ -249,8 +249,8 @@ fn source_candidates_js_extension() {
     let candidates = source_candidates("src", "utils", ".test.js");
     assert!(candidates.contains(&"src/utils.js".to_string()));
     assert!(candidates.contains(&"src/utils.jsx".to_string()));
-    assert!(candidates.contains(&"src/index.js".to_string()));
-    assert!(candidates.contains(&"src/index.jsx".to_string()));
+    assert!(!candidates.contains(&"src/index.js".to_string()));
+    assert!(!candidates.contains(&"src/index.jsx".to_string()));
 }
 
 #[test]
@@ -264,7 +264,7 @@ fn source_candidates_jsx_extension() {
 fn source_candidates_mjs_extension() {
     let candidates = source_candidates("src", "utils", ".test.mjs");
     assert!(candidates.contains(&"src/utils.mjs".to_string()));
-    assert!(candidates.contains(&"src/index.mjs".to_string()));
+    assert!(!candidates.contains(&"src/index.mjs".to_string()));
     assert!(!candidates.iter().any(|c| c.ends_with(".ts")));
     assert!(!candidates.iter().any(|c| c.ends_with(".tsx")));
 }
@@ -273,7 +273,7 @@ fn source_candidates_mjs_extension() {
 fn source_candidates_cjs_extension() {
     let candidates = source_candidates("src", "utils", ".test.cjs");
     assert!(candidates.contains(&"src/utils.cjs".to_string()));
-    assert!(candidates.contains(&"src/index.cjs".to_string()));
+    assert!(!candidates.contains(&"src/index.cjs".to_string()));
     assert!(!candidates.iter().any(|c| c.ends_with(".ts")));
 }
 

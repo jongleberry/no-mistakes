@@ -44,6 +44,10 @@ import { it } from 'vitest';
 it('has two matching projects', () => {});
 ```
 
+When no Vitest project is configured, every selected test has no owner and is a
+finding. When a Vite config, or a Vitest config in a package folder, could hold
+the projects and is not read, the check is `incomplete` and names that file.
+
 A config that is only partly read, such as `mergeConfig` with a base from
 another package, makes the check `incomplete` instead of letting the rule pass on
 projects it does not know. When the unread part can set `include`, `root` or

@@ -4,6 +4,7 @@ pub use helpers::source_candidates;
 use helpers::{check_source_to_test, duplicate_group_base, stem_and_dir};
 use messages::missing_source_message;
 
+use crate::vitest_project_mapping::in_scope;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
@@ -73,12 +74,7 @@ pub fn scan(root: &Path, opts: &Options, files: &[PathBuf]) -> Result<Vec<RuleFi
         .iter()
         .filter_map(|p| {
             let rel = relative_slash_path(root, p);
-            if !opts.scopes.is_empty()
-                && !opts
-                    .scopes
-                    .iter()
-                    .any(|s| rel == *s || rel.starts_with(&format!("{s}/")))
-            {
+            if !in_scope(&rel, &opts.scopes) {
                 return None;
             }
             exts.iter().find(|&&e| rel.ends_with(e)).map(|&e| (rel, e))

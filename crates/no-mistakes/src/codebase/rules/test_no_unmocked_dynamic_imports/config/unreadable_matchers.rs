@@ -2,18 +2,46 @@
 
 mod readers;
 
-use super::jest_projects;
+use super::{jest_projects, TestFilter};
 use crate::codebase::check_facts::RunnerConfigFacts;
 use crate::codebase::rules::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
+use crate::integration_tests::types::JestMatchers;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(super) struct Unreadable {
     pub(super) findings: Vec<RuleFinding>,
-    /// The folders of the configs in `findings` that have setup files. `None` can be any.
-    pub(super) setup_folders: Vec<Option<PathBuf>>,
+    /// The tests that the configs in `findings` with setup files may name.
+    pub(super) unjudged: Vec<Unjudged>,
+}
+
+pub(super) enum Unjudged {
+    Anywhere,
+    Folder(PathBuf),
+    Named(TestFilter),
+}
+
+impl Unjudged {
+    fn of(matchers: &JestMatchers) -> Result<Self> {
+        let is_setup = |key: &str| key.starts_with("setupFiles");
+        Ok(match &matchers.folder {
+            None => Self::Anywhere,
+            Some(_) if matchers.unread.iter().all(|unread| is_setup(unread.key)) => {
+                Self::Named(jest_projects::filter(matchers)?)
+            }
+            Some(folder) => Self::Folder(folder.clone()),
+        })
+    }
+
+    pub(super) fn may_name(&self, file: &Path, rel: &str) -> bool {
+        match self {
+            Self::Anywhere => true,
+            Self::Folder(folder) => file.starts_with(folder),
+            Self::Named(filter) => filter.is_match(rel),
+        }
+    }
 }
 
 /// One finding for each Jest config that an entry reads, at its first option that
@@ -31,7 +59,7 @@ pub(super) fn find(
     for path in paths {
         let Some(projects) = jest_projects::projects(path, facts) else {
             if let Some(lost) = readers::lost(root, config, None, true) {
-                found.setup_folders.push(None);
+                found.unjudged.push(Unjudged::Anywhere);
                 found.findings.push(finding(root, path, ("config", 1), lost));
             }
             continue;
@@ -40,19 +68,19 @@ pub(super) fn find(
             .iter()
             .flat_map(|project| {
                 let matchers = jest_projects::matchers(project);
-                matchers.unread.iter().map(move |unread| (project, matchers, unread))
+                matchers.unread.iter().map(move |unread| (matchers, unread))
             })
             .collect::<Vec<_>>();
-        unread.sort_by_key(|(_, _, unread)| (unread.path.as_path() != *path, unread.line));
+        unread.sort_by_key(|(_, unread)| (unread.path.as_path() != *path, unread.line));
         let mut reported = false;
-        for (project, matchers, unread) in unread {
+        for (matchers, unread) in unread {
             let folder = matchers.folder.as_deref();
-            let has_setups = jest_projects::has_setups(project, visible_files);
+            let has_setups = jest_projects::has_setups(matchers, visible_files);
             let Some(lost) = readers::lost(root, config, folder, has_setups) else {
                 continue;
             };
             if has_setups {
-                found.setup_folders.push(matchers.folder.clone());
+                found.unjudged.push(Unjudged::of(matchers)?);
             }
             if !reported {
                 let at = (unread.key, unread.line as usize);
@@ -70,6 +98,9 @@ fn finding(root: &Path, file: &Path, at: (&str, usize), lost: &str) -> RuleFindi
     let (name, fix) = match key {
         "config" => ("config".to_string(), "correct its syntax"),
         "rootDir" => ("`rootDir`".to_string(), "write it as a literal string"),
+        "setupFiles" | "setupFilesAfterEnv" => {
+            (format!("`{key}`"), "write the files as a literal list in the config object")
+        }
         _ => (format!("`{key}`"), "write the patterns as a literal list in the config object"),
     };
     RuleFinding {

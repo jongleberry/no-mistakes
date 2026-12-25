@@ -55,6 +55,7 @@ pub(super) fn materialize_project(
     ctx: MaterializeContext<'_>,
     mut options: JestRawOptions,
 ) -> Result<ConfigProject> {
+    let written = options.written.take();
     if let Some(patterns) = &mut options.test_match {
         for pattern in patterns {
             *pattern = super::test_match::normalize_pattern(pattern);
@@ -88,7 +89,7 @@ pub(super) fn materialize_project(
         &mut compiler,
     )?;
 
-    let jest = super::judged::judged(&ctx, &options, &effective_root_dir)?;
+    let for_rules = written.map_or_else(|| options.clone(), |written| *written);
 
     let module_name_mapper = options
         .module_name_mapper
@@ -108,12 +109,10 @@ pub(super) fn materialize_project(
         .collect::<Vec<_>>();
     let mapper_resolver = ModuleNameMapperResolver::new(ctx.resolver, &module_name_mapper)?;
 
+    let jest = super::judged::judged(&ctx, for_rules, &mapper_resolver)?;
+
     let mut setups = Vec::new();
-    for mut setup in options.setup_files {
-        normalize_and_resolve_setup(&mut setup, &effective_root_dir, ctx.root, &mapper_resolver);
-        setups.push(setup);
-    }
-    for mut setup in options.global_setup {
+    for mut setup in options.setup_files.into_iter().chain(options.global_setup) {
         let base = if setup.resolution_base.as_os_str().is_empty() {
             effective_root_dir.clone()
         } else {
@@ -143,7 +142,7 @@ pub(super) fn materialize_project(
     })
 }
 
-fn normalize_and_resolve_setup(
+pub(super) fn normalize_and_resolve_setup(
     setup: &mut VitestSetupDependency,
     base: &Path,
     root: &Path,

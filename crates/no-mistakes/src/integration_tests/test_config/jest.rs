@@ -40,13 +40,18 @@ pub(in crate::integration_tests) fn parse_config_input(
     parse_config(input, visible_files, None)
 }
 
-/// [`parse_config_input`] for a config that the caller has parsed.
+/// [`parse_config_input`] for rules, for a config that the caller has parsed. One that is
+/// only partly read is one project with the options that are written in the file.
 pub(in crate::integration_tests) fn parse_program_input(
     input: &ConfigProjectInput<'_>,
     program: &oxc_ast::ast::Program<'_>,
     visible_files: Option<&PathSet>,
 ) -> Result<Vec<ConfigProject>> {
-    let options = ast::parse_program_options(program, input.source, input.path, input.resolver)?;
+    let mut options =
+        ast::parse_program_options(program, input.source, input.path, input.resolver)?;
+    if options.written.is_some() {
+        options.projects = None;
+    }
     projects_from_options(input, options, visible_files, None)
 }
 

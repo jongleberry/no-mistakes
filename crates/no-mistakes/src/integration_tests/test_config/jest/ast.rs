@@ -16,9 +16,9 @@ mod setup;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
 mod patterns;
-mod root_dir;
+pub(super) mod root_dir;
 mod spreads;
-mod unfound;
+mod written;
 use display::extract_display_name;
 use spreads::Scope;
 
@@ -30,19 +30,21 @@ pub(super) fn parse_program_options(
 ) -> Result<JestRawOptions> {
     let scope = Scope::new(program, path, resolver, &BTreeSet::new());
     let bindings = shared::top_level_object_bindings(program);
-    let found = (!unfound::merges_objects(program, &bindings))
-        .then(|| {
-            shared::default_export_object(program, &bindings)
-                .or_else(|| factory::returned_object(program, &bindings))
-        })
-        .flatten();
-    let Some(root_object) = found else {
-        record_unresolved_jest_config(path, 1);
-        return unfound::options(program, &bindings, source, &scope);
+    let found = shared::default_export_object(program, &bindings)
+        .or_else(|| factory::returned_object(program, &bindings));
+    let mut options = match found {
+        Some(object) => parse_object_options(object, &bindings, source, &scope)?,
+        None => {
+            record_unresolved_jest_config(path, 1);
+            JestRawOptions::default()
+        }
     };
-    let mut options = parse_object_options(root_object, &bindings, source, &scope)?;
     let names = assignments::exported_names(program, &bindings);
     assignments::apply(program, &names, &bindings, source, &scope, &mut options)?;
+    if found.is_none() || options.partly_read || written::merges_objects(program, &bindings) {
+        let written = written::options(program, &bindings, source, &scope)?;
+        options.written = Some(Box::new(written));
+    }
     Ok(options)
 }
 
@@ -90,6 +92,7 @@ fn apply_object_properties(
                     let line = line_number(source, spread.span().start) as u32;
                     record_unresolved_jest_config(scope.path, line);
                     options.test_match_has_dynamic = true;
+                    options.partly_read = true;
                     let unread = setup::unread(None, source, &spread.argument, scope.path, line);
                     setup::add(options, unread);
                 }
@@ -151,7 +154,9 @@ fn apply_property(
             options.deadlines.case = Some(deadlines::declaration(value, path));
         }
         "projects" => {
-            options.projects = Some(extract_projects(value, bindings, source, scope)?);
+            let projects = extract_projects(value, bindings, source, scope)?;
+            options.partly_read |= projects.iter().any(JestProjectEntry::is_partly_read);
+            options.projects = Some(projects);
         }
         _ => {}
     }

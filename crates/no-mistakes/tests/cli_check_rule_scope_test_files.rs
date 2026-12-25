@@ -173,3 +173,44 @@ fn check_json_snapshot_jest_setup_files_apply_or_their_config_is_reported() {
         ],
     );
 }
+
+/// A setup file that can be read mocks `external-lib`, so only `other-lib` is reported.
+/// With one that cannot be read, the config is reported and its tests are not judged.
+#[test]
+fn check_json_snapshot_jest_setup_forms_are_read_or_their_config_is_reported() {
+    let configs = [
+        "require-resolve",
+        "path-join",
+        "constant-spread",
+        "next-spread",
+        "next-projects",
+        "own-spread",
+        "member-spread",
+        "conditional-spread",
+        "filter",
+        "url-dirname",
+        "url-direct",
+        "join-constant",
+        "template",
+        "assigned-root-dir",
+    ]
+    .map(|name| (name, format!("{name}.yml")));
+    let cases = configs
+        .iter()
+        .map(|(name, config)| (*name, "jest-setup-forms", config.as_str()))
+        .collect::<Vec<_>>();
+    assert_configs("jest_setup_forms", &cases);
+}
+
+/// Only a written matcher turns the default names off, so both packages are checked.
+#[test]
+fn check_json_snapshot_jest_config_without_matcher_keeps_the_default_names() {
+    assert_configs(
+        "jest_default_names",
+        &[
+            ("package-json", "jest-default-names", "package-json.yml"),
+            ("unread-vitest", "jest-default-names", "unread-vitest.yml"),
+            ("unread-project", "jest-default-names", "unread-project.yml"),
+        ],
+    );
+}

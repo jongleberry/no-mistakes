@@ -270,41 +270,43 @@ below controls low-effort setup diagnostics and unreadable Jest matchers.
 
 - Jest configs are read as `tests plan jest` reads them: a literal, a constant such
   as `const patterns = ["**/*.check.ts"]`, and a plain assignment such as
-  `config.testMatch = ["**/*.check.ts"]` all name tests. A `testMatch` or
-  `testRegex` that cannot be read, such as `process.env.PATTERNS.split(",")` or an
-  assignment in an `if`, follows `options.unanalyzable` at any effort, once for
-  each config. Two rule entries give one config two findings only when they lose
-  different things, such as one with `include` next to one without:
-  ``jest.config.js:1: Jest `testMatch` is unanalyzable``. Fix: write the patterns
-  as a literal list in the config object. An entry with `tests:` does not read
-  Jest matchers.
+  `config.testMatch = ["**/*.check.ts"]` all name tests. An assigned matcher or setup
+  file is added to those in the object.
+- An option that is written but cannot be read follows `options.unanalyzable` at any
+  effort, once for each config, such as
+  ``jest.config.js:1: Jest `testMatch` is unanalyzable``. Two rule entries give one
+  config two findings only when they lose different things. An entry with `tests:`
+  does not read Jest configs. These options are reported:
+  - `testMatch` or `testRegex`, such as `process.env.PATTERNS.split(",")` or an
+    assignment in an `if`. Fix: write the patterns as a literal list in the config object.
+  - `setupFiles` or `setupFilesAfterEnv`, such as a list with `.filter(Boolean)` or a
+    spread of another object's option. Read are strings, constants, a spread of a
+    constant list, `require.resolve("./setup.js")` and `path.join(__dirname, "setup.js")`.
+    Fix: write the files as a literal list.
+  - `rootDir`, when a matcher, `roots` or a setup file is relative to it. Read are a
+    string, `__dirname`, `import.meta.dirname`, the usual ESM definitions of `__dirname`,
+    and `path.join` or `path.resolve` of that folder and strings. Fix: write a string.
+  - a config that does not parse, such as broken JSON.
+- A test that such a config may name is not checked when the config has setup files and
+  no other config names the test, also with `projects` or `include` on the entry. The
+  finding is on the config, never on an import that a setup file may mock.
 - `<rootDir>` is the config's `rootDir`, resolved from the config's folder, and
-  that folder without one. `rootDir` is read as a string, `__dirname`,
-  `import.meta.dirname`, the usual ESM definitions of `__filename` and `__dirname`, or
-  `path.join` or `path.resolve` of that folder and strings. With any other `rootDir`,
-  a config that uses `<rootDir>` in its matchers, `roots` or setup files names no
-  test, and ``Jest `rootDir` is unanalyzable`` follows `options.unanalyzable`. Fix:
-  write `rootDir` as a literal string.
-- A Jest config that does not parse, such as broken JSON, follows
-  `options.unanalyzable` too.
-- A test that `projects`, `include` or its default name selects is not checked when
-  such an unread config has setup files that may be its own, and no config that can be
-  read names the test. The finding is on the config, never on an import that a setup
-  file may mock.
+  that folder without one.
+- Without a written `testMatch` or `testRegex` in any config, tests with default names
+  are checked everywhere.
 - An entry with `projects` reads a config when its `rootDir`, or without one its
   folder, is inside a project root or contains one. It also reads a config whose
   `rootDir` cannot be read, since that can name any folder. An entry with
   `include` does not select by the matcher, so it reports only a config that names
   setup files: their mocks may not apply to the tests that config names.
-- When the exported object is not found, such as an async function with several
-  statements or `mergeConfig(base, {...})`, the `testMatch`, `testRegex`, `rootDir` and
-  setup files of every object in the config file apply together. Two different
-  `rootDir` values in it are reported.
-- A matcher that comes from a `preset`, a spread of an object loaded with
-  `require`, a config that is loaded whole (`module.exports = require("./jest.base")`
-  or `export default base`) or built in another file (`makeConfig()`), or the `jest` key of
-  `package.json` is not read and not reported. Only tests with default names are
-  checked there. Write `testMatch` in the Jest config.
+- When the config is only partly read, such as an async function with several
+  statements, `mergeConfig(base, {...})`, or a spread or project from a call, the
+  `testMatch`, `testRegex`, `rootDir` and setup files of every object in the config
+  file apply together. Two different `rootDir` values in it are reported.
+- A matcher that comes from a `preset`, an object loaded with `require`, a config that
+  is loaded whole (`module.exports = require("./jest.base")` or `export default base`)
+  or built in another file (`makeConfig()`), or a `package.json` that is not listed in
+  `tests.jest.configs` is not read and not reported. Write `testMatch` in the Jest config.
 
 - Inputs this rule cannot prove (at low effort, a non-literal `vi.mock` specifier, an aliased or computed mock call, `vi.doMock`, `module.require()`, or a runtime `import()` in setup) follow `options.unanalyzable`:
   - `report` (default): fails as a finding, e.g. `src/setup.mts:12: setup reachability is unanalyzable at effort low`.

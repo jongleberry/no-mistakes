@@ -19,9 +19,31 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
     pub(in crate::integration_tests::test_config) deadlines: DeclaredDeadlines,
     pub(in crate::integration_tests::test_config) projects: Option<Vec<JestProjectEntry>>,
     pub(in crate::integration_tests::test_config) unread: Vec<UnreadJestOption>,
+    /// Whether a spread or a project could not be read, so that options can be missing.
+    pub(in crate::integration_tests::test_config) partly_read: bool,
+    /// What the whole file says, for rules, when the config itself is only partly read.
+    pub(in crate::integration_tests::test_config) written: Option<Box<JestRawOptions>>,
 }
 
 impl JestRawOptions {
+    /// Adds the matchers, `rootDir` and setup files of `other`. Nothing that was read is lost.
+    pub(super) fn add(&mut self, other: JestRawOptions) {
+        for (all, new) in [
+            (&mut self.test_match, other.test_match),
+            (&mut self.test_regex, other.test_regex),
+        ] {
+            if let Some(new) = new {
+                all.get_or_insert_with(Vec::new).extend(new);
+            }
+        }
+        self.test_match_has_dynamic |= other.test_match_has_dynamic;
+        self.test_regex_has_dynamic |= other.test_regex_has_dynamic;
+        self.root_dir = self.root_dir.take().or(other.root_dir);
+        self.setup_files.extend(other.setup_files);
+        self.global_setup.extend(other.global_setup);
+        self.unread.extend(other.unread);
+    }
+
     /// A later value of an option replaces an earlier one that could not be read.
     pub(super) fn set_unread(&mut self, key: &'static str, at: Option<(&Path, u32)>) {
         self.unread.retain(|unread| unread.key != key);
@@ -38,4 +60,14 @@ pub(in crate::integration_tests::test_config) enum JestProjectEntry {
     Inline(Box<JestRawOptions>),
     Path(String),
     Dynamic { line: u32 },
+}
+
+impl JestProjectEntry {
+    pub(super) fn is_partly_read(&self) -> bool {
+        match self {
+            Self::Inline(project) => project.partly_read,
+            Self::Path(_) => false,
+            Self::Dynamic { .. } => true,
+        }
+    }
 }

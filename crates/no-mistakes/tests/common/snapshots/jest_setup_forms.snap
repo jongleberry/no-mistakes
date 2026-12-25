@@ -1,0 +1,411 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "assigned-root-dir": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "assigned-root-dir.config.js",
+          "line": 2,
+          "message": "assigned-root-dir.config.js:2: Jest `rootDir` is unanalyzable, so tests that only it names may not be checked; write it as a literal string",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "config.rootDir = process.env.JEST_ROOT;",
+          "target": "rootDir"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "conditional-spread": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "conditional-spread.config.js",
+          "line": 4,
+          "message": "conditional-spread.config.js:4: Jest `setupFilesAfterEnv` is unanalyzable, so tests that only it names may not be checked; write the files as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "setupFilesAfterEnv: [\"<rootDir>/jest.setup.js\", ...(isCi ? [\"<rootDir>/extra/setup.js\"] : [])],",
+          "target": "setupFilesAfterEnv"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "constant-spread": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/login.test.ts",
+          "import": "other-lib",
+          "line": 3,
+          "message": "dynamic import dependency `other-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"other-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "filter": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "filter.config.js",
+          "line": 4,
+          "message": "filter.config.js:4: Jest `setupFilesAfterEnv` is unanalyzable, so tests that only it names may not be checked; write the files as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "setupFilesAfterEnv: [isCi && \"<rootDir>/extra/setup.js\", \"<rootDir>/jest.setup.js\"].filter(Boolean),",
+          "target": "setupFilesAfterEnv"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "join-constant": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "join-constant.config.js",
+          "line": 4,
+          "message": "join-constant.config.js:4: Jest `rootDir` is unanalyzable, so tests that only it names may not be checked; write it as a literal string",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "module.exports = { rootDir: path.join(__dirname, root), setupFilesAfterEnv: [\"<rootDir>/jest.setup.js\"] };",
+          "target": "rootDir"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "member-spread": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "member-spread.config.js",
+          "line": 3,
+          "message": "member-spread.config.js:3: Jest `setupFilesAfterEnv` is unanalyzable, so tests that only it names may not be checked; write the files as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "module.exports = { setupFilesAfterEnv: [...common.setupFilesAfterEnv, \"<rootDir>/extra/setup.js\"] };",
+          "target": "setupFilesAfterEnv"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "next-projects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/login.test.ts",
+          "import": "other-lib",
+          "line": 3,
+          "message": "dynamic import dependency `other-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"other-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "next-spread": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/login.test.ts",
+          "import": "other-lib",
+          "line": 3,
+          "message": "dynamic import dependency `other-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"other-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "own-spread": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "own-spread.config.js",
+          "line": 2,
+          "message": "own-spread.config.js:2: Jest `setupFilesAfterEnv` is unanalyzable, so tests that only it names may not be checked; write the files as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "config.setupFilesAfterEnv = [...config.setupFilesAfterEnv, \"<rootDir>/extra/setup.js\"];",
+          "target": "setupFilesAfterEnv"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "path-join": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/login.test.ts",
+          "import": "other-lib",
+          "line": 3,
+          "message": "dynamic import dependency `other-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"other-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "require-resolve": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/login.test.ts",
+          "import": "other-lib",
+          "line": 3,
+          "message": "dynamic import dependency `other-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"other-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "template": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "template.config.js",
+          "line": 1,
+          "message": "template.config.js:1: Jest `rootDir` is unanalyzable, so tests that only it names may not be checked; write it as a literal string",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "module.exports = { rootDir: `${__dirname}/.`, setupFilesAfterEnv: [\"<rootDir>/jest.setup.js\"] };",
+          "target": "rootDir"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "url-direct": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/login.test.ts",
+          "import": "other-lib",
+          "line": 3,
+          "message": "dynamic import dependency `other-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"other-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "url-dirname": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/login.test.ts",
+          "import": "other-lib",
+          "line": 3,
+          "message": "dynamic import dependency `other-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"other-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

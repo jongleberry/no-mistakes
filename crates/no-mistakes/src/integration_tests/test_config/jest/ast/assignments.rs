@@ -14,21 +14,19 @@ use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-/// The options that decide which tests run, and with which setup files.
-const KEYS: [&str; 10] = [
+/// An assigned `rootDir` is only marked as unread: a plan keeps the folder that it has.
+const ROOT_DIR: &str = "rootDir";
+const KEYS: [&str; 7] = [
     "testMatch",
     "testRegex",
-    "rootDir",
-    "roots",
-    "projects",
-    "testPathIgnorePatterns",
     "setupFiles",
     "setupFilesAfterEnv",
     "globalSetup",
     "globalTeardown",
+    ROOT_DIR,
 ];
 
-/// Applies the plain top-level assignments to the config called `names`, in source order.
+/// Adds the plain top-level assignments to the config called `names` to what was read.
 /// Any other assignment to an option, such as one in an `if`, is a gap of the config.
 pub(super) fn apply(
     program: &Program<'_>,
@@ -52,9 +50,11 @@ pub(super) fn apply(
         if assignment.operator != AssignmentOperator::Assign || !is_config(member, names) {
             continue;
         }
-        if let Some(key) = option_key(member) {
+        if let Some(key) = option_key(member).filter(|key| *key != ROOT_DIR) {
+            let mut one = JestRawOptions::default();
             let value = shared::expression_value(&assignment.right, bindings);
-            apply_property(key, value, bindings, source, scope, options)?;
+            apply_property(key, value, bindings, source, scope, &mut one)?;
+            options.add(one);
             applied.insert(assignment.span.start);
         }
     }
@@ -67,8 +67,10 @@ pub(super) fn apply(
     };
     others.visit_program(program);
     for unread in others.found {
-        record_unresolved_jest_config(scope.path, unread.line);
-        unread.forget(options);
+        if unread.key != Some(ROOT_DIR) {
+            record_unresolved_jest_config(scope.path, unread.line);
+        }
+        unread.mark(options);
     }
     Ok(())
 }
@@ -152,9 +154,9 @@ struct Unread {
 }
 
 impl Unread {
-    /// Drops what the assignment may replace, here and in each inline project, because it
-    /// does not show which object it changes.
-    fn forget(&self, options: &mut JestRawOptions) {
+    /// Marks what the assignment may change, here and in each inline project, because it
+    /// does not show which object it is for.
+    fn mark(&self, options: &mut JestRawOptions) {
         let may_set = |name| self.key.is_none_or(|key| key == name);
         let at = Some((self.path.as_path(), self.line));
         if may_set("testMatch") {
@@ -166,17 +168,13 @@ impl Unread {
             options.test_regex_has_dynamic = true;
             options.set_unread("testRegex", at);
         }
-        if may_set("rootDir") {
-            options.root_dir = None;
-            options.set_unread("rootDir", at);
-        }
-        if may_set("testPathIgnorePatterns") {
-            options.test_path_ignore_patterns = None;
+        if may_set(ROOT_DIR) {
+            options.set_unread(ROOT_DIR, at);
         }
         setup::add(options, self.setups.iter().cloned());
         for project in options.projects.iter_mut().flatten() {
             if let JestProjectEntry::Inline(project) = project {
-                self.forget(project);
+                self.mark(project);
             }
         }
     }

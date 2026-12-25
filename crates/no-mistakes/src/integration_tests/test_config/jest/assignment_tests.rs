@@ -23,10 +23,16 @@ fn a_matcher_assigned_to_the_exported_config_is_read() {
         r#"const base = {}; const config = base; base.testMatch = ["**/*.check.ts"]; export default config;"#,
         r#"const patterns = ["**/*.check.ts"]; module.exports = {}; module.exports.testMatch = patterns;"#,
         r"module.exports = {}; module.exports.testRegex = /\.check\.ts$/;",
-        r#"const config = { testMatch: ["**/*.spec.ts"] }; config.testMatch = ["**/*.check.ts"]; export default config;"#,
     ] {
         assert_eq!(tests(source), ["src/login.check.ts"], "{source}");
     }
+}
+
+#[test]
+fn an_assigned_matcher_is_added_to_the_one_in_the_object() {
+    let source = r#"const config = { testMatch: ["**/*.spec.ts"] }; config.testMatch = ["**/*.check.ts"]; export default config;"#;
+
+    assert_eq!(tests(source), ["src/login.check.ts", "src/login.spec.ts"]);
 }
 
 #[test]
@@ -53,11 +59,11 @@ fn other_assignments_leave_the_config_as_written() {
 }
 
 #[test]
-fn assigned_root_dir_and_setup_files_are_read() {
+fn assigned_setup_files_are_added_and_the_read_root_dir_stays() {
     let project = parse_one(
         "config/jest.config.ts",
-        r#"const config = { setupFiles: ["./old.ts"] };
-config.rootDir = "web";
+        r#"const config = { rootDir: "web", setupFiles: ["./old.ts"] };
+config.rootDir = process.env.ROOT;
 config.setupFiles = ["<rootDir>/setup.ts"];
 export default config;"#,
         &["web/setup.ts", "web/login.test.ts"],
@@ -69,7 +75,7 @@ export default config;"#,
         .iter()
         .map(|setup| setup.specifier.as_deref())
         .collect::<Vec<_>>();
-    assert_eq!(setups, [Some("./setup.ts")]);
+    assert_eq!(setups, [Some("./old.ts"), Some("./setup.ts")]);
 }
 
 #[test]

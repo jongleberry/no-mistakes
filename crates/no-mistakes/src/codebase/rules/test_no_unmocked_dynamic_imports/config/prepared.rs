@@ -19,14 +19,9 @@ impl PreparedConfig {
     /// Whether the setup files of a test may be those of a Jest config that is reported
     /// as unread. Its imports are not judged then, because their mocks are not known.
     pub(in super::super) fn setups_unknown(&self, root: &Path, file: &Path) -> bool {
-        let folders = &self.unreadable.setup_folders;
-        let inside = |folder: &Option<PathBuf>| {
-            folder.as_ref().is_none_or(|folder| file.starts_with(folder))
-        };
-        folders.iter().any(inside) && {
-            let rel = crate::codebase::ts_source::relative_slash_path(root, file);
-            !self.setup_data.iter().any(|data| data.filter.is_match(&rel))
-        }
+        let rel = crate::codebase::ts_source::relative_slash_path(root, file);
+        self.unreadable.unjudged.iter().any(|tests| tests.may_name(file, &rel))
+            && !self.setup_data.iter().any(|data| data.filter.is_match(&rel))
     }
 
     pub(in super::super) fn test_filter(&self) -> &TestFilter {

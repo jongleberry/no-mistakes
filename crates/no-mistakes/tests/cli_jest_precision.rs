@@ -220,3 +220,19 @@ fn jest_root_dir_above_the_analyzed_root_selects_the_tests_below_it() {
     let plan = run_plan("jest-root-dir-above/anchored", "src/login.test.js");
     assert!(selected(&plan).is_empty());
 }
+
+/// What cannot be read next to a config takes nothing from what can be read in it.
+#[test]
+fn jest_partly_read_configs_keep_their_tests() {
+    for (fixture, changed, expected) in [
+        ("coverage-call", "src/login.js", "test/login.test.js"),
+        ("merge-call", "src/login.js", "test/login.test.js"),
+        ("projects-call", "packages/a/setup.js", "packages/a/a.check.js"),
+        ("mapped-projects", "jest.setup.js", "test/login.test.js"),
+        ("next-two-roots", "api/orders.js", "api/orders.test.js"),
+        ("assigned-root-dir", "jest.setup.js", "test/login.test.js"),
+    ] {
+        let plan = run_plan(&format!("jest-partly-read/{fixture}"), changed);
+        assert_eq!(selected(&plan), vec![expected], "{fixture}");
+    }
+}

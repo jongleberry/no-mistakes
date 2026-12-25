@@ -28,6 +28,28 @@ pub(super) fn evaluate<'a>(
     shared::optional_string(value, source)
 }
 
+/// A setup file that is written relative to the config file: `require.resolve("./setup.js")`
+/// or `path.join(__dirname, "setup.js")`.
+pub(in super::super) fn evaluate_file<'a>(
+    value: &'a Expression<'a>,
+    bindings: Bindings<'_, 'a>,
+) -> Option<String> {
+    let Expression::CallExpression(call) = value else {
+        return None;
+    };
+    if let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) {
+        if member.object.is_specific_id("require") && member.property.name == "resolve" {
+            let Expression::StringLiteral(file) = only_argument(call, bindings)? else {
+                return None;
+            };
+            return file.value.as_str().map(str::to_string);
+        }
+    }
+    matches!(callee_name(&call.callee)?, "join" | "resolve")
+        .then(|| evaluate_join(call, bindings))
+        .flatten()
+}
+
 fn resolved<'a>(value: &'a Expression<'a>, bindings: Bindings<'_, 'a>) -> &'a Expression<'a> {
     unwrap_ts_wrappers(shared::expression_value(value, bindings))
 }
@@ -74,8 +96,12 @@ fn is_config_folder<'a>(value: &'a Expression<'a>, bindings: Bindings<'_, 'a>) -
     match value {
         Expression::Identifier(id) => id.name == "__dirname",
         Expression::CallExpression(call) => {
-            callee_name(&call.callee) == Some("dirname")
-                && only_argument(call, bindings).is_some_and(|file| is_config_file(file, bindings))
+            let argument = only_argument(call, bindings);
+            match callee_name(&call.callee) {
+                Some("dirname") => argument.is_some_and(|file| is_config_file(file, bindings)),
+                Some("fileURLToPath") => argument.is_some_and(is_config_folder_url),
+                _ => false,
+            }
         }
         _ => is_import_meta(value, "dirname"),
     }
@@ -91,6 +117,25 @@ fn is_config_file<'a>(value: &'a Expression<'a>, bindings: Bindings<'_, 'a>) -> 
         }
         _ => is_import_meta(value, "filename"),
     }
+}
+
+/// `new URL(".", import.meta.url)`.
+fn is_config_folder_url(value: &Expression<'_>) -> bool {
+    let Expression::NewExpression(url) = value else {
+        return false;
+    };
+    let [path, base] = url.arguments.as_slice() else {
+        return false;
+    };
+    let is_folder = matches!(
+        path.as_expression(),
+        Some(Expression::StringLiteral(path)) if path.value == "." || path.value == "./"
+    );
+    is_folder
+        && url.callee.is_specific_id("URL")
+        && base
+            .as_expression()
+            .is_some_and(|base| is_import_meta(base, "url"))
 }
 
 fn only_argument<'a>(

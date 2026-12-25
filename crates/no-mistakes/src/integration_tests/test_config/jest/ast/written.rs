@@ -1,24 +1,21 @@
-//! A config whose exported object is not found, such as an async function with several
-//! statements or `mergeConfig(base, {...})`.
+//! What a whole config file says. Rules read it when the config is only partly read, such
+//! as an async function with several statements or `mergeConfig(base, {...})`. Test plans
+//! do not, because an object in the file need not be part of the config.
 
 use super::spreads::Scope;
 use super::{apply_property, assignments, factory, shared, unwrap_ts_wrappers, JestRawOptions};
-use crate::integration_tests::types::UnreadJestOption;
 use anyhow::Result;
 use oxc_ast::ast::{Expression, ObjectProperty, Program};
 use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// `roots`, `projects` and `testPathIgnorePatterns` could only narrow the tests, and
-/// nothing shows that the object which has them is the config.
-const KEYS: [&str; 7] = [
+/// The options that decide which tests are judged, and with which mocks.
+const KEYS: [&str; 5] = [
     "testMatch",
     "testRegex",
     "rootDir",
     "setupFiles",
     "setupFilesAfterEnv",
-    "globalSetup",
-    "globalTeardown",
 ];
 
 /// Whether the config is exported from a call with several objects, such as
@@ -77,7 +74,6 @@ pub(super) fn options(
         scope,
         &mut options,
     )?;
-    options.test_match_has_dynamic = true;
     Ok(options)
 }
 
@@ -114,27 +110,12 @@ impl<'a> Visit<'a> for Written<'_, '_> {
 
 impl Written<'_, '_> {
     fn add(&mut self, one: JestRawOptions, start: u32) {
-        let options = &mut self.options;
-        for (all, new) in [
-            (&mut options.test_match, one.test_match),
-            (&mut options.test_regex, one.test_regex),
-        ] {
-            if let Some(new) = new {
-                all.get_or_insert_with(Vec::new).extend(new);
-            }
+        let conflicts = |old: &String| one.root_dir.as_ref().is_some_and(|new| new != old);
+        if self.options.root_dir.as_ref().is_some_and(conflicts) {
+            let line = crate::codebase::ts_source::line_number(self.source, start) as u32;
+            let at = Some((self.scope.path, line));
+            self.options.set_unread("rootDir", at);
         }
-        options.test_regex_has_dynamic |= one.test_regex_has_dynamic;
-        options.setup_files.extend(one.setup_files);
-        options.global_setup.extend(one.global_setup);
-        options.unread.extend(one.unread);
-        if let Some(new) = one.root_dir {
-            if options.root_dir.get_or_insert_with(|| new.clone()) != &new {
-                options.unread.push(UnreadJestOption {
-                    key: "rootDir",
-                    path: self.scope.path.to_path_buf(),
-                    line: crate::codebase::ts_source::line_number(self.source, start) as u32,
-                });
-            }
-        }
+        self.options.add(one);
     }
 }

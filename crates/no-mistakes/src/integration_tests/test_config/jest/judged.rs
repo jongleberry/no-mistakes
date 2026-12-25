@@ -1,45 +1,105 @@
-//! The matchers of a Jest project as rules judge them. A test plan widens what it cannot
-//! read, and a rule would then check files that Jest never runs.
+//! The matchers and setup files of a Jest project as rules judge them. A test plan widens
+//! what it cannot read, and a rule would then check files that Jest never runs.
 
 use super::matchers::{build_match_globs, JestPatterns};
-use super::materialize::MaterializeContext;
+use super::materialize::{
+    normalize_and_resolve_setup, resolve_effective_root_dir, MaterializeContext,
+};
 use super::project_paths::resolve_roots;
-use super::test_match::is_supported_positive;
+use super::test_match::{is_supported_positive, normalize_pattern};
 use super::JestRawOptions;
+use crate::codebase::ts_resolver::ImportResolution;
 use crate::integration_tests::types::{JestMatchers, UnreadJestOption};
 use anyhow::Result;
 use std::path::Path;
 
 pub(super) fn judged(
     ctx: &MaterializeContext<'_>,
-    options: &JestRawOptions,
-    effective_root_dir: &Path,
+    mut options: JestRawOptions,
+    resolver: &dyn ImportResolution,
 ) -> Result<JestMatchers> {
-    let mut unread = options.unread.clone();
-    let root_dir_unread = unread.iter().any(|option| option.key == "rootDir");
-    let folder = (!root_dir_unread).then(|| effective_root_dir.to_path_buf());
-    if root_dir_unread && uses_root_dir(options) {
+    let root_dir = resolve_effective_root_dir(ctx.config_dir, options.root_dir.as_deref());
+    let root_dir_unread = options.unread.iter().any(|option| option.key == "rootDir");
+    let mut judged = JestMatchers {
+        folder: (!root_dir_unread).then(|| root_dir.clone()),
+        ..JestMatchers::default()
+    };
+    let unread_setups = read_setups(ctx, &options, &root_dir, resolver, &mut judged);
+    let is_anchored = [&options.test_match, &options.test_regex, &options.roots]
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|text| text.contains("<rootDir>"));
+    let is_written = |patterns: &Option<Vec<String>>| patterns.iter().flatten().next().is_some();
+    judged.names_tests = is_written(&options.test_match) || is_written(&options.test_regex);
+    if root_dir_unread && (judged.setups_unread || is_anchored) {
         // Neither its tests nor their setup files are known, so none are judged.
-        return Ok(JestMatchers {
-            names_tests: true,
-            folder,
-            unread,
-            ..JestMatchers::default()
-        });
+        judged.unread = options.unread;
+    } else {
+        options.unread.retain(|option| option.key != "rootDir");
+        read_matchers(ctx, options, &root_dir, &mut judged)?;
     }
-    unread.retain(|option| option.key != "rootDir");
+    judged.unread.extend(unread_setups);
+    Ok(judged)
+}
+
+fn read_setups(
+    ctx: &MaterializeContext<'_>,
+    options: &JestRawOptions,
+    root_dir: &Path,
+    resolver: &dyn ImportResolution,
+    judged: &mut JestMatchers,
+) -> Vec<UnreadJestOption> {
+    let mut unread = Vec::new();
+    for setup in &options.setup_files {
+        let Some(specifier) = &setup.specifier else {
+            unread.push(UnreadJestOption {
+                key: setup.field.as_str(),
+                path: setup.declaration_path.clone(),
+                line: setup.declaration_line,
+            });
+            continue;
+        };
+        // Jest resolves a relative file from `rootDir`, unless the config names its own folder.
+        let from_root_dir = setup.resolution_base.as_os_str().is_empty();
+        let is_relative = specifier.starts_with('.') || specifier.contains("<rootDir>");
+        if judged.folder.is_none() && from_root_dir && is_relative {
+            judged.setups_unread = true;
+            continue;
+        }
+        let mut setup = setup.clone();
+        let base = if from_root_dir {
+            root_dir.to_path_buf()
+        } else {
+            setup.resolution_base.clone()
+        };
+        normalize_and_resolve_setup(&mut setup, &base, ctx.root, resolver);
+        judged.setup_files.extend(setup.resolved_path);
+    }
+    judged.setups_unread |= !unread.is_empty();
+    unread
+}
+
+fn read_matchers(
+    ctx: &MaterializeContext<'_>,
+    options: JestRawOptions,
+    root_dir: &Path,
+    judged: &mut JestMatchers,
+) -> Result<()> {
+    let mut unread = options.unread;
     let mut readable = JestRawOptions {
-        test_match: options.test_match.clone(),
-        test_regex: options.test_regex.clone(),
-        test_path_ignore_patterns: options.test_path_ignore_patterns.clone(),
+        test_match: options.test_match,
+        test_regex: options.test_regex,
+        test_path_ignore_patterns: options.test_path_ignore_patterns,
         ..JestRawOptions::default()
     };
     let is_negated = |pattern: &String| pattern.starts_with('!') && !pattern.starts_with("!(");
     if let Some(patterns) = &mut readable.test_match {
+        for pattern in patterns.iter_mut() {
+            *pattern = normalize_pattern(pattern);
+        }
         let written = patterns.len();
-        patterns.retain(|pattern| {
-            is_negated(pattern) || is_supported_positive(effective_root_dir, pattern)
-        });
+        patterns.retain(|pattern| is_negated(pattern) || is_supported_positive(root_dir, pattern));
         if patterns.len() < written && unread.iter().all(|option| option.key != "testMatch") {
             unread.push(UnreadJestOption {
                 key: "testMatch",
@@ -52,18 +112,18 @@ pub(super) fn judged(
             patterns.clear();
         }
     }
+    if !unread.is_empty() && readable.test_match.is_none() && readable.test_regex.is_none() {
+        // The default patterns do not apply next to a matcher, read or not.
+        readable.test_match = Some(Vec::new());
+    }
     // Without `<rootDir>`, patterns such as `**/*.check.ts` can name tests anywhere.
-    let base = folder.as_deref().unwrap_or(ctx.root);
+    let base = judged.folder.as_deref().unwrap_or(ctx.root);
     let roots = resolve_roots(ctx.root, base, options.roots.as_deref());
     let mut compiler = JestPatterns {
         path: ctx.root.join(ctx.raw_config),
         warnings: Vec::new(),
     };
-    if !unread.is_empty() && readable.test_match.is_none() && readable.test_regex.is_none() {
-        // The default patterns do not apply next to a matcher, read or not.
-        readable.test_match = Some(Vec::new());
-    }
-    let (include, exclude) = build_match_globs(
+    let globs = build_match_globs(
         ctx.root,
         base,
         &roots,
@@ -71,30 +131,7 @@ pub(super) fn judged(
         ctx.visible_files,
         &mut compiler,
     )?;
-    let is_written = [&readable.test_match, &readable.test_regex]
-        .into_iter()
-        .flatten()
-        .any(|patterns| !patterns.is_empty());
-    let is_open = options.test_match_has_dynamic || options.test_regex_has_dynamic;
-    Ok(JestMatchers {
-        include,
-        exclude,
-        names_tests: is_written || (unread.is_empty() && !is_open && !root_dir_unread),
-        folder,
-        unread,
-    })
-}
-
-fn uses_root_dir(options: &JestRawOptions) -> bool {
-    // Jest resolves a relative setup file from `rootDir` too.
-    options
-        .setup_files
-        .iter()
-        .filter_map(|setup| setup.specifier.as_ref())
-        .any(|text| text.starts_with('.') || text.contains("<rootDir>"))
-        || [&options.test_match, &options.test_regex, &options.roots]
-            .into_iter()
-            .flatten()
-            .flatten()
-            .any(|text| text.contains("<rootDir>"))
+    (judged.include, judged.exclude) = globs;
+    judged.unread = unread;
+    Ok(())
 }

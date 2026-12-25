@@ -53,13 +53,15 @@ fn unreadable_workspace_keeps_the_fallback_exclude_list() {
     let root = fixture("non-mapping-workspace");
     let path = root.join("pnpm-workspace.yaml");
     let sources = crate::codebase::rules::source_store_for_files(std::slice::from_ref(&path));
+    let source = sources.read_path(&path).unwrap();
     let fallback = vec![ExcludeEntry::Name("kept".to_string())];
-    let (entries, notes) = included_exclude(&root, &path, &sources, fallback);
+    let (entries, notes) = included_exclude(&root, &path, &source, &sources, fallback);
     assert!(notes.is_empty());
     assert!(matches!(entries.first(), Some(ExcludeEntry::Name(name)) if name == "kept"));
     let (entries, notes) = included_exclude(
         Path::new("/repo"),
         Path::new("/"),
+        "",
         &sources,
         vec![ExcludeEntry::Name("kept".to_string())],
     );

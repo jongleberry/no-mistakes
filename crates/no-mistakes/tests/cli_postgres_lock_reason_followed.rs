@@ -117,6 +117,8 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
             assert_eq!(lines("src/built-as-before.mts"), [51, 56, 61, 71]);
             assert_eq!(lines("src/spread-options.mts"), [26, 31, 36]);
 
+            // The quiet uses stay quiet in the function that opens the transaction.
+            assert_eq!(lines("src/opened-quiet.mts"), [46]);
             // A subpath of the library module is the library.
             assert_eq!(lines("src/library-subpath.mts"), [9, 27, 37, 42]);
             // Every form of the argument, with both kinds of caller. A lock-free

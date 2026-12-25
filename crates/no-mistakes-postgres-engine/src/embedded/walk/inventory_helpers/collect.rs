@@ -22,6 +22,7 @@ pub(in crate::embedded::walk) fn collect<'a>(
     }
     let reassigned =
         super::super::resolve::functions::reassigned::ReassignedNames::collect(program);
+    let opened = crate::fx::FxHashSet::default();
     let scan = super::body_scan::scan(program);
     out.value_uses = super::value_uses::value_uses(program);
     let value_uses = out.value_uses.clone();
@@ -35,6 +36,7 @@ pub(in crate::embedded::walk) fn collect<'a>(
         value_uses: &value_uses,
         imported_namespaces,
         library: &library,
+        opened: &opened,
         unused_results: &scan.unused_results,
         sql_names: &scan.sql,
     };

@@ -1359,6 +1359,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/opened-quiet.mts",
+          "line": 46,
+          "message": "src/opened-quiet.mts:46: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const repository = new Repository(query)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/spread-options.mts",
           "line": 26,
           "message": "src/spread-options.mts:26: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
@@ -2314,6 +2322,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await save({ query })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/opened-quiet.mts",
+          "line": 46,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const repository = new Repository(query)",
           "target": "unanalyzable"
         },
         {
@@ -3515,6 +3531,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await save({ query })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/opened-quiet.mts",
+          "line": 46,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const repository = new Repository(query)",
           "target": "unanalyzable"
         },
         {
@@ -5095,6 +5119,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/lone-calls.mts:22: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "await save({ query })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/opened-quiet.mts",
+          "line": 46,
+          "message": "src/opened-quiet.mts:46: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const repository = new Repository(query)",
           "target": "unanalyzable"
         },
         {

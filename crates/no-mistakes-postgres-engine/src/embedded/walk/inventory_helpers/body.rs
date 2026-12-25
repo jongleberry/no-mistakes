@@ -18,6 +18,8 @@ pub(super) struct ModuleContext<'a> {
     pub library_statements: &'a super::library_statements::LibraryStatements,
     /// Local names of library functions that open a transaction.
     pub openers: &'a crate::fx::FxHashSet<String>,
+    /// Declaration starts of the transactions to track, empty for helper summaries.
+    pub opened: &'a crate::fx::FxHashSet<u32>,
     pub unused_results: &'a crate::fx::FxHashSet<(u32, u32)>,
     pub sql_names: &'a super::SqlNames,
     pub value_uses: &'a crate::fx::FxHashSet<(u32, u32)>,

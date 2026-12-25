@@ -1,0 +1,9 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/dock
+      - crates/host
+      - crates/kit
+      - crates/other
+      - crates/torn

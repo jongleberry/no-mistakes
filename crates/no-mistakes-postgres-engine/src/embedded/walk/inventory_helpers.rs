@@ -33,6 +33,7 @@ mod library_sql;
 mod library_statements;
 mod model;
 mod model_slot;
+mod opened;
 mod sql_class;
 mod sql_concat;
 mod sql_scan;

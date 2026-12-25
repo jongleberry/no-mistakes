@@ -63,20 +63,31 @@ fn fetch_and_playwright_reports_name_the_unread_file_both_ways() {
 
 #[test]
 fn react_reports_keep_their_arrays_and_name_the_unread_file_on_request() {
-    let targets = json!(["app/**/page.tsx"]);
-    for (report, call, items) in [
-        ("reactAnalyze", crate::react_analyze_json_impl as Call, "components"),
-        ("reactCheck", crate::react_check_json_impl, "findings"),
+    for (fixture, report, call, items, target, file) in [
+        (
+            "js-jsx",
+            "reactAnalyze",
+            crate::react_analyze_json_impl as Call,
+            "components",
+            "app/**/page.tsx",
+            "ui/Broken.js",
+        ),
+        (
+            "react-unread-child",
+            "reactCheck",
+            crate::react_check_json_impl,
+            "findings",
+            "app/own/page.tsx",
+            "ui/Broken.tsx",
+        ),
     ] {
-        let options = json!({ "targets": targets, "assertNoFetch": true });
-        let array = same_both_ways("js-jsx", report, call, options.clone());
-        let mut options = options;
+        let mut options = json!({ "targets": [target], "assertNoFetch": true });
+        let array = same_both_ways(fixture, report, call, options.clone());
         options["includeDiagnostics"] = json!(true);
-        let object = same_both_ways("js-jsx", report, call, options);
+        let object = same_both_ways(fixture, report, call, options);
         assert_eq!(object[items], array, "{report}");
-        assert_eq!(unread(&object), ["ui/Broken.js"], "{report}");
-        let named = |row: &serde_json::Value| row["file"] == "app/menu/page.tsx";
-        assert!(array.as_array().unwrap().iter().any(named), "{report}");
+        assert_eq!(unread(&object), [file], "{report}");
+        assert!(!array.as_array().unwrap().is_empty(), "{report}");
     }
 }
 
@@ -95,6 +106,32 @@ fn react_check_rejects_an_unread_target_unless_the_result_can_name_it() {
     assert_eq!(unread(&report), ["ui/Broken.js"]);
     assert_eq!(report["findings"][0]["file"], "ui/Menu.js");
     assert_eq!(report["findings"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn react_check_rejects_an_unread_child_unless_the_target_already_fails() {
+    let root = category_fixture("nextjs-fetches", "react-unread-child");
+    let call = crate::react_check_json_impl as Call;
+    for targets in [
+        json!(["app/child/page.tsx"]),
+        json!(["app/grandchild/page.tsx"]),
+        json!(["app/own/page.tsx", "app/child/page.tsx"]),
+    ] {
+        let mut options = json!({ "targets": targets, "assertNoFetch": true });
+        let alone = separate(call, &root, &options).unwrap_err().reason.clone();
+        assert!(alone.contains("ui/Broken.tsx"), "{alone}");
+        assert!(alone.contains("includeDiagnostics"), "{alone}");
+        let batch = batched(&root, "reactCheck", &options).unwrap_err().reason.clone();
+        assert_eq!(batch, alone);
+
+        options["includeDiagnostics"] = json!(true);
+        let report = same_both_ways("react-unread-child", "reactCheck", call, options);
+        assert_eq!(unread(&report), ["ui/Broken.tsx"], "{targets}");
+    }
+    let plain = json!({ "targets": ["app/plain/page.tsx"], "assertNoFetch": true });
+    assert_eq!(same_both_ways("react-unread-child", "reactCheck", call, plain), json!([]));
+    let off = json!({ "targets": ["app/child/page.tsx"] });
+    assert_eq!(same_both_ways("react-unread-child", "reactCheck", call, off), json!([]));
 }
 
 #[test]

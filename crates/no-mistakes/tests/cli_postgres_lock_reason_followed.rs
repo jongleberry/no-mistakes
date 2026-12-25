@@ -1,5 +1,9 @@
 use super::check_json_snapshot::{assert_saved_fixture_checked, rules_path};
 
+// Positional callers of `takenFree`, `takenLocked` and both `destructured` ones.
+const TYPE_WRONG_OPTIONS: &[u64] = &[61, 71, 112, 120];
+const TYPE_WRONG_QUERY: &[u64] = &[];
+
 #[test]
 fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
     let root = rules_path("postgres-lock-reason", "fixture", "followed-helpers");
@@ -73,6 +77,89 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
                 [22, 26, 30, 34, 38, 42, 46, 50, 54, 58, 62, 70, 74]
             );
             assert_eq!(lines("src/helper-arguments.mts"), [] as [u64; 0]);
+
+            // A bare lock is reported where it is written (10); a call keeps its
+            // advisory where no check reads the lock (the calls from 77 on), and an
+            // object with a spread keeps its advisory (53, 65, 121, 210).
+            assert_eq!(lines("src/built-leaves.mts"), [10]);
+            assert_eq!(
+                lines("src/built-once.mts"),
+                [
+                    53, 65, 77, 81, 85, 89, 121, 125, 129, 133, 152, 156, 202, 206, 210, 214, 218,
+                    222, 226
+                ]
+            );
+            // Nothing proves what receives the value, or keeps it as a value.
+            assert_eq!(lines("src/value-only.mts"), [83, 87, 91, 95, 99, 103]);
+            // 14, 54, 84, 163 and 171 are bare locks; the rest is SQL not read
+            // in full, SQL not written at the call (131, 133), a function that
+            // is not declared (158), or a helper whose transaction is proven
+            // only at its caller, as for an executor's own call (184, 188).
+            assert_eq!(
+                lines("src/library-sql.mts"),
+                [14, 41, 45, 54, 63, 84, 131, 133, 158, 163, 171, 184, 188]
+            );
+            // Every inventory line of the file: the locks, and the SQL it could
+            // not read. No option, label, key, row, object or constant is here.
+            let mut inventory: Vec<u64> = reports["inventory"]["report"]["rules"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|finding| finding["file"] == "src/library-sql.mts")
+                .map(|finding| finding["line"].as_u64().unwrap())
+                .collect();
+            inventory.sort_unstable();
+            assert_eq!(inventory, [14, 18, 21, 54, 59, 84, 163, 171, 180, 184]);
+
+            // No form here is followed into the library. Passing on an object with
+            // a spread is an advisory (51, 56, 61, 71); the namespace call, the
+            // returned member, the nested object and the rest cases are quiet.
+            assert_eq!(lines("src/built-as-before.mts"), [51, 56, 61, 71]);
+            assert_eq!(lines("src/spread-options.mts"), [26, 31, 36]);
+
+            // The quiet uses stay quiet in the function that opens the transaction.
+            assert_eq!(lines("src/opened-quiet.mts"), [46]);
+            // A subpath of the library module is the library.
+            assert_eq!(lines("src/library-subpath.mts"), [9, 27, 37, 42]);
+            // Every form of the argument, with both kinds of caller. A lock-free
+            // statement is never incomplete where the caller type-checks: an
+            // options object for `library-options.mts`, the transaction for
+            // `library-query.mts`. What is left comes from a caller that does not.
+            for (file, incomplete) in [
+                ("src/library-options.mts", TYPE_WRONG_OPTIONS),
+                ("src/library-query.mts", TYPE_WRONG_QUERY),
+            ] {
+                let mut found: Vec<u64> = reports["inventory"]["report"]["rules"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|finding| finding["file"] == file)
+                    .filter(|finding| finding["message"].as_str().unwrap().contains("incomplete"))
+                    .map(|finding| finding["line"].as_u64().unwrap())
+                    .collect();
+                found.sort_unstable();
+                assert_eq!(found, incomplete, "{file}");
+            }
+
+            // A plain built object is judged like the same literal written inline.
+            for (case, section) in [
+                ("report", "rules"),
+                ("advise", "advisories"),
+                ("inventory", "rules"),
+            ] {
+                let found = |file: &str| {
+                    let mut lines: Vec<u64> = reports[case]["report"][section]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .filter(|finding| finding["file"] == file)
+                        .map(|finding| finding["line"].as_u64().unwrap())
+                        .collect();
+                    lines.sort_unstable();
+                    lines
+                };
+                assert_eq!(found("src/built.mts"), found("src/inline.mts"), "{case}");
+            }
         },
     );
 }

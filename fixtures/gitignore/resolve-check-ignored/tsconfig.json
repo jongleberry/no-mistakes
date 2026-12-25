@@ -1,1 +1,1 @@
-{ "compilerOptions": { "paths": { "@gen/*": ["./src/gen/*"] } } }
+{ "compilerOptions": { "paths": { "@gen/*": ["./src/gen/*"], "@fixture/aliased": ["./src/missing-alias.ts"] } } }

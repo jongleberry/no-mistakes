@@ -17,6 +17,7 @@ import { shadow } from "./shadow";
 
 // Still missing.
 import { built as legacy } from "@fixture/main-only";
+import { aliased } from "@fixture/aliased";
 import { missing } from "./missing";
 import { typo } from "./typo.js";
 import { negated } from "./negated.mts";

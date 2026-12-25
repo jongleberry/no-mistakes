@@ -33,7 +33,9 @@ impl ImportResolver<'_> {
             visit(candidate);
             false
         });
-        if workspace.recognizes_specifier_from(specifier, importing_file) {
+        if !self.matches_alias(specifier)
+            && workspace.recognizes_specifier_from(specifier, importing_file)
+        {
             workspace.visit_candidates_before_target(
                 specifier,
                 (importing_file, &[]),

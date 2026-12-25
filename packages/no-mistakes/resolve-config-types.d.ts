@@ -102,7 +102,7 @@ export interface ConfigResolveOptions {
   root?: string;
   /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
   config?: string;
-  /** Path to tsconfig.json for alias resolution. Searched upward if omitted. */
+  /** Accepted for shared project option objects; ignored by `resolveConfig()`. */
   tsconfig?: string;
   view?: ConfigResolveView;
 }

@@ -85,6 +85,7 @@ fn an_import_of_an_ignored_file_is_ignored_and_names_the_rule() {
         "./tracked resolved".to_string(),
         "./shadow resolved".to_string(),
         "@fixture/main-only unresolved".to_string(),
+        "@fixture/aliased unresolved".to_string(),
         "./missing unresolved".to_string(),
         "./typo.js unresolved".to_string(),
         "./negated.mts unresolved".to_string(),
@@ -100,6 +101,7 @@ fn an_import_of_an_ignored_file_is_ignored_and_names_the_rule() {
         main["unresolved"],
         serde_json::json!([
             "@fixture/main-only",
+            "@fixture/aliased",
             "./missing",
             "./typo.js",
             "./negated.mts",

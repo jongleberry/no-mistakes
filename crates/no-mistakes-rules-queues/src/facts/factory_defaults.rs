@@ -28,6 +28,16 @@ pub struct FactoryBodyDefaults {
     pub passthrough: Option<Passthrough>,
 }
 
+impl FactoryBodyDefaults {
+    /// The body does something with the options that is not followed.
+    pub fn unread() -> Self {
+        Self {
+            evidence: JobOptionEvidence::open(),
+            passthrough: None,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum FactoryArgOptions {
     Absent,

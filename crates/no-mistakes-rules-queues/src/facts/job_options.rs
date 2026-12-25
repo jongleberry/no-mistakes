@@ -44,6 +44,13 @@ impl RetentionEvidence {
         self.remove_on_fail = Some(RetentionValue::Unknown);
     }
 
+    /// Leaves unset what is not known.
+    pub fn forget_unknown(&mut self) {
+        for value in [&mut self.remove_on_complete, &mut self.remove_on_fail] {
+            value.take_if(|value| *value == RetentionValue::Unknown);
+        }
+    }
+
     pub fn absorb(&mut self, other: &Self, other_open: bool) {
         if other_open {
             if other.remove_on_complete.is_none() {

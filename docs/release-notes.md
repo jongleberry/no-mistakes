@@ -240,10 +240,13 @@ with * also change `queues check`.
   Review the rows and run `check --write-baseline --allow-growth`, or set
   `queues.unanalyzable: ignore`.
 
-A finding can also go away without a fix. When the body builds the defaults in a
-way that `check` does not follow, such as a local constant, a conditional or a
-write to the parameter, a call without the option used to be
-`missing-job-option`. It is now one of the calls that could not be judged.
+A `missing-job-option` can also go away without a fix. When the body builds the
+options in a way that `check` does not follow, such as `Object.assign` on a local
+object, a helper function, a conditional or a write to the parameter, the options
+that the call sets still count, but one that it does not set may come from the
+body. That call is now one of those that could not be judged. The
+[saved examples](../fixtures/check/queue-factory-body-defaults/unread-body) show
+the forms.
 
 For a finding, set the option in the call, in the queue's `defaultJobOptions` or in
 the factory, or suppress the line with `// no-mistakes-disable-next-line
@@ -277,7 +280,7 @@ although the alias is right.
     tsconfig: web/tsconfig.json
     baseDir: . # change to: web
     mappings:
-      - { prefix: "@", root: "" }
+      - { prefix: '@', root: '' }
 ```
 
 ```json
@@ -790,8 +793,8 @@ findings are held back. See the
   factory's body, with an options parameter that the body spreads or passes on and
   with the default value of that parameter. False findings on such factories go
   away, and [new ones can appear](#queue-checks-can-fail-a-project-that-passed).
-  Defaults that the body builds in another way are unknown, so a call without the
-  option is then not judged. So is a call on an unnamed queue whose factory cannot
+  When the body builds the options in another way, what the call sets still counts,
+  and a call without the option is not judged. So is a call on an unnamed queue whose factory cannot
   be read. The
   [saved examples](../fixtures/check/queue-factory-body-defaults) show each form
   beside a twin that is reported.
@@ -1098,7 +1101,6 @@ findings are held back. See the
   Remove the reference, or set `relationships` to the edges that the entry is
   about. The saved examples show [the URLs](../test-cases/codebase-analysis/module-url-references/fixture/src)
   and [the `require()` forms](../test-cases/codebase-analysis/literal-require-scopes/fixture/src).
-
 - PostgreSQL rules that report unresolved SQL, such as the
   [lock inventory](rules/postgres-lock-inventory.md) and
   [no OFFSET](rules/postgres-no-offset.md), can now report a query as
@@ -1465,7 +1467,6 @@ findings are held back. See the
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
-
 - [`postgres-catalog-counts`](rules/postgres-catalog-counts.md) no longer names
   SQL statements of a file whose count did not change, and no longer points at
   one. Counts and the format of `baselineFile` stay the same, but the message and
@@ -1586,7 +1587,6 @@ findings are held back. See the
   `check` that passed then exits 1. Delete the comment. The
   [saved example](../test-cases/rules/production-dependency-declarations/filtered-suppression)
   has one.
-
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
   Python, C# and Swift: a handler no longer reports a connection that was
   checked out before its `try` or `do` when every error of the body left it

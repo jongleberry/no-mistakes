@@ -7,7 +7,8 @@ use super::super::defaults::{option_keys_evidence, queue_defaults_with_flag};
 use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    BindingPattern, ChainElement, Expression, FormalParameter, FormalParameters, ObjectPattern,
+    BindingPattern, ChainElement, Expression, FormalParameter, FormalParameters, LogicalOperator,
+    ObjectPattern,
 };
 
 #[derive(Default)]
@@ -39,7 +40,7 @@ impl Params {
 
     /// `options`, as the whole second argument or spread into it.
     pub(super) fn options(&self, expr: &Expression<'_>) -> Option<Passthrough> {
-        let Expression::Identifier(id) = unwrap_ts_wrappers(expr) else {
+        let Expression::Identifier(id) = or_empty(expr) else {
             return None;
         };
         self.find(PassthroughKind::OptionsAfterDefaults, |param| {
@@ -53,7 +54,7 @@ impl Params {
         expr: &Expression<'_>,
         kind: PassthroughKind,
     ) -> Option<Passthrough> {
-        let member = match unwrap_ts_wrappers(expr) {
+        let member = match or_empty(expr) {
             Expression::Identifier(id) => {
                 return self.find(kind, |param| {
                     param.defaults.as_deref() == Some(id.name.as_str())
@@ -81,10 +82,19 @@ impl Params {
     }
 
     pub(super) fn has(&self, name: &str) -> bool {
-        self.0.iter().any(|param| {
-            [&param.options, &param.defaults, &param.rest]
-                .into_iter()
-                .any(|held| held.as_deref() == Some(name))
+        self.holds_options(name).is_some()
+    }
+
+    /// `Some(true)` for a parameter that holds the queue options, `Some(false)` for
+    /// one that holds only `defaultJobOptions`.
+    pub(super) fn holds_options(&self, name: &str) -> Option<bool> {
+        let is = |held: &Option<String>| held.as_deref() == Some(name);
+        self.0.iter().find_map(|param| {
+            if is(&param.options) || is(&param.rest) {
+                Some(true)
+            } else {
+                is(&param.defaults).then_some(false)
+            }
         })
     }
 
@@ -98,6 +108,21 @@ impl Params {
             member_default: param.member_default.clone(),
             after: Default::default(),
         })
+    }
+}
+
+/// `options` for `options ?? {}`: the empty object sets nothing.
+fn or_empty<'e, 'a>(expr: &'e Expression<'a>) -> &'e Expression<'a> {
+    let expr = unwrap_ts_wrappers(expr);
+    match expr {
+        Expression::LogicalExpression(logical)
+            if logical.operator != LogicalOperator::And
+                && matches!(unwrap_ts_wrappers(&logical.right),
+                    Expression::ObjectExpression(object) if object.properties.is_empty()) =>
+        {
+            unwrap_ts_wrappers(&logical.left)
+        }
+        _ => expr,
     }
 }
 

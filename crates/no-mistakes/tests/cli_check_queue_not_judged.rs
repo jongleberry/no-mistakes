@@ -252,3 +252,35 @@ fn queue_factory_body_forms_check_json_snapshot() {
         );
     }
 }
+
+/// When a factory body is not read completely, what the call sets still counts:
+/// `quiet.ts` stays clean, and `reported.ts` keeps its findings.
+#[test]
+fn queue_factory_unread_body_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/queue-factory-body-defaults/unread-body");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_factory_unread_body",
+        &[("unread-body", root, PathBuf::new())],
+        &[],
+        &[],
+    );
+    let report = &reports["unread-body"]["report"];
+    let lines = |key: &str, message: &str| -> Vec<u64> {
+        let rows = report[key].as_array().unwrap().iter();
+        let mut lines: Vec<u64> = rows
+            .filter(|row| row["message"].as_str().unwrap().contains(message))
+            .inspect(|row| assert_eq!(row["file"], "reported.ts", "{row}"))
+            .map(|row| row["line"].as_u64().unwrap())
+            .collect();
+        lines.sort_unstable();
+        lines
+    };
+    let kept: Vec<u64> = (16..=22).collect();
+    assert_eq!(lines("queues", "keeps removeOnFail"), kept, "{report}");
+    assert_eq!(lines("queues", "missing attempts"), [29, 30, 31, 33]);
+    assert_eq!(lines("queues", "").len(), 11, "{report}");
+    assert_eq!(lines("advisories", ""), [26, 27, 28, 32], "{report}");
+    let warnings = report["warnings"].to_string();
+    assert!(!warnings.contains("quiet.ts"), "{warnings}");
+}

@@ -306,8 +306,13 @@ call when the body spreads it (`...options`), passes
 defaults, or destructures `{ defaultJobOptions }`. A default value of the
 parameter counts for a call that leaves the argument out. The same defaults
 decide `unbounded-job-retention`; a value that the body itself keeps without a
-bound is reported at its `new Queue(...)`. Defaults that the body builds in
-another way, or a parameter that the body writes to, are unknown. When an unnamed factory call's factory body cannot be read (for
+bound is reported at its `new Queue(...)`. A body can also build the options
+in a way that is not followed: it writes to the options parameter, or fills a
+local object with `Object.assign`, an assignment or a function that it is passed
+to. What the call sets then still counts, and an option that it does not set is
+unanalyzable. An empty fallback (`options ?? {}`) and a conditional spread that
+cannot hold `defaultJobOptions` (`...(isTest && { prefix: "t" })`) are followed.
+When an unnamed factory call's factory body cannot be read (for
 example, an external package or a helper with multiple `new Queue(...)` calls),
 its defaults are treated as unknown rather than empty, so calls without the
 required option become unanalyzable instead of false `missing-job-option`

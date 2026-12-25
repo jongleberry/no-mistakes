@@ -32,7 +32,8 @@ pub(crate) fn resolve_factory_defaults<R: ImportResolverFacade>(
                 None => None,
             };
             if let Some(evidence) = merged {
-                let body_only = body.is_some_and(|body| body.passthrough.is_none());
+                let body_only =
+                    body.is_some_and(|body| !body.evidence.open && body.passthrough.is_none());
                 updates.push((path.clone(), call.declaration, evidence, body_only));
             }
         }
@@ -83,7 +84,11 @@ fn resolve_body<'a, R: ImportResolverFacade>(
 
 fn merge_body_and_call(body: &FactoryBodyDefaults, call: &FactoryCallRef) -> JobOptionEvidence {
     let Some(passed) = &body.passthrough else {
-        return body.evidence.clone();
+        return if body.evidence.open {
+            unread_body_and_call(&body.evidence, &call.call_evidence)
+        } else {
+            body.evidence.clone()
+        };
     };
     let given = call
         .arg_options
@@ -116,4 +121,17 @@ fn merge_body_and_call(body: &FactoryBodyDefaults, call: &FactoryCallRef) -> Job
             out
         }
     }
+}
+
+/// The body is not read completely, so what the call sets still counts. The rest
+/// stays unknown.
+fn unread_body_and_call(body: &JobOptionEvidence, call: &JobOptionEvidence) -> JobOptionEvidence {
+    let mut out = call.clone();
+    out.absorb(body);
+    out.open = true;
+    let mut known = body.retention.clone();
+    known.forget_unknown();
+    out.retention = call.retention.clone();
+    out.retention.absorb(&known, false);
+    out
 }

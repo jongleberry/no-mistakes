@@ -45,6 +45,11 @@ cannot prove that the invalid directory was replaced. A known override
 can. Only projects that inherit the root directory depend on its value,
 including the default project when the list is empty.
 
+An invalid glob in `tests.playwright.testInclude` or `tests.playwright.testExclude`
+stops configuration loading with exit 2 and names the file, line, and option.
+A mistyped glob could never match, so dropping it would silently exclude or
+include the wrong files in queue analysis and Playwright test discovery.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md)
 
 ## Go

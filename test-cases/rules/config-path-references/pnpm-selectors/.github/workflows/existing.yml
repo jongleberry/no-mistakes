@@ -1,0 +1,72 @@
+on: pull_request
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm --filter ./apps/web build
+      - run: pnpm --filter=./apps/web build
+      - run: pnpm --filter="./apps/web" build
+      - run: pnpm "--filter=./apps/web" build
+      - run: pnpm -F ./apps/web build
+      - run: pnpm -F=./apps/web build
+      - run: pnpm --filter-prod ./apps/web build
+      - run: pnpm --filter '{apps/web}' build
+      - run: pnpm --filter ./apps/web^... build
+      - run: pnpm --filter ...^./apps/web build
+      - run: pnpm --filter '...{./apps/web}...' build
+      - run: pnpm --filter '{./apps/web}^...' build
+      - run: pnpm --filter '{./apps/web}[origin/main]' build
+      - run: pnpm --filter '...{./apps/web}[origin/main]...' build
+      - run: pnpm --filter '@acme/*{./apps/web}' build
+      - run: pnpm --filter './apps/[slug]' build
+      - run: pnpm --filter '{./apps/[slug]}' build
+      - run: pnpm --filter . --filter ./ --filter '{.}' build
+  not_a_path:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm --filter web --filter=@acme/web... --filter '[origin/main]' build
+      - run: pnpm --filter '!./apps/gone' --filter='!{./apps/gone}' build
+      - run: pnpm --filter "$APP" --filter=${{ matrix.app }} build
+  passed_on:
+    runs-on: ubuntu-latest
+    steps:
+      # pnpm gives these flags to the script or the command.
+      - run: pnpm build --filter ./gone
+      - run: pnpm run build --filter ./gone
+      - run: pnpm test --filter=./gone
+      - run: pnpm exec grep -F ./gone README.md
+      - run: pnpm dlx some-tool --filter ./gone
+      - run: pnpm -- build --filter ./gone
+  guarded:
+    runs-on: ubuntu-latest
+    steps:
+      - run: test -d ./optional && pnpm --filter=./optional build
+      - run: if [ -f optional/package.json ]; then pnpm -F ./optional^... build; fi
+  other_folder:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm -C apps --filter ./web build
+      - run: pnpm --filter ./web --dir=apps build
+      - run: pnpm --filter ./web build
+        working-directory: apps
+      - run: cd apps && pnpm --filter ./web build
+      - run: |
+          cd apps
+          pnpm install
+          pnpm --filter ./web build
+      - run: (cd apps && pnpm --filter './*' build)
+      - run: cd "$GITHUB_WORKSPACE/apps" && pnpm --filter ./web build
+      - run: cd apps/web && cd ../.. && pnpm --filter ./apps/web build
+      # The folder is known from the root, and no other one is.
+      - run: cd "$FOLDER" && pnpm --filter ./apps/web build
+      - run: pnpm --filter ./web build
+        working-directory: ${{ github.workspace }}/apps
+  other_default_folder:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps
+    steps:
+      - run: pnpm --filter ./web build
+      - run: pnpm --filter ./apps/web build
+        working-directory: .

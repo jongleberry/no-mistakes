@@ -1,0 +1,26 @@
+on: pull_request
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm --filter ./apps/gone-space build
+      - run: pnpm --filter=./apps/gone-equals build
+      - run: pnpm --filter="./apps/gone-quoted" build
+      - run: pnpm "--filter=./apps/gone-quoted-word" build
+      - run: pnpm -F ./apps/gone-short build
+      - run: pnpm -F=./apps/gone-short-equals build
+      - run: pnpm --filter-prod ./apps/gone-prod build
+      - run: pnpm --filter '{apps/gone-braces}' build
+      - run: pnpm --filter ./apps/gone-dependencies^... build
+      - run: pnpm --filter ...^./apps/gone-dependents build
+      - run: pnpm --filter '...{./apps/gone-both}...' build
+      - run: pnpm --filter '{./apps/gone-changed}[origin/main]' build
+      - run: pnpm --filter '@acme/*{./apps/gone-named}' build
+      # pnpm takes a selector that starts with `./` as one path.
+      - run: pnpm --filter './apps/web[origin/main]' build
+      - run: pnpm --filter '{./apps/[gone]}' build
+      - run: pnpm --reporter append-only --filter ./apps/gone-after-option build
+      - run: pnpm install --filter ./apps/gone-install
+      - run: pnpm run --filter ./apps/gone-run build
+      - run: pnpm -r exec --filter ./apps/gone-exec pwd
+      - run: pnpm recursive run --filter ./apps/gone-recursive build

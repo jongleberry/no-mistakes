@@ -1,6 +1,6 @@
-use super::{Options, RULE_ID};
+use super::{Options, Report, RULE_ID};
 use no_mistakes_rules_quality::config_path_references::presets::{
-    extract, matches_preset, push_missing, workspace_filters,
+    extract, matches_preset, push_filter, push_missing, workspace_filters,
 };
 mod no_mistakes;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
@@ -15,7 +15,7 @@ struct ScanContext<'a> {
     config: &'a NoMistakesConfig,
     rel_files: &'a [String],
     sources: &'a crate::codebase::ts_source::SourceStore,
-    findings: &'a mut Vec<RuleFinding>,
+    report: &'a mut Report,
 }
 
 pub(super) fn scan(
@@ -25,7 +25,7 @@ pub(super) fn scan(
     config_candidates: &[PathBuf],
     rel_files: &[String],
     sources: &crate::codebase::ts_source::SourceStore,
-    findings: &mut Vec<RuleFinding>,
+    report: &mut Report,
 ) -> Result<()> {
     if opts.presets.is_empty() {
         return Ok(());
@@ -35,7 +35,7 @@ pub(super) fn scan(
         config,
         rel_files,
         sources,
-        findings,
+        report,
     };
     for path in config_candidates {
         let filename = config_filename(path);
@@ -73,7 +73,7 @@ fn scan_file(
             path,
             rel,
             context.rel_files,
-            context.findings,
+            &mut context.report.findings,
             extracted,
         )?;
     }
@@ -81,7 +81,7 @@ fn scan_file(
         let value = match crate::codebase::structured_value::parse_structured_value(path, &source) {
             Ok(value) => value,
             Err(error) => {
-                context.findings.push(RuleFinding {
+                context.report.findings.push(RuleFinding {
                     causes: Vec::new(),
                     uncovered_lines: Vec::new(),
                     rule: RULE_ID.to_string(),
@@ -94,14 +94,14 @@ fn scan_file(
                 return Ok(());
             }
         };
-        for extracted in workspace_filters(&value) {
-            push_missing(
+        for filter in workspace_filters(&value) {
+            push_filter(
                 context.root,
                 path,
                 rel,
                 context.rel_files,
-                context.findings,
-                extracted,
+                (&mut context.report.findings, &mut context.report.unread),
+                filter,
             )?;
         }
     }
@@ -116,7 +116,7 @@ fn scan_file(
     let value = match crate::codebase::structured_value::parse_structured_value(path, &source) {
         Ok(value) => value,
         Err(error) => {
-            context.findings.push(RuleFinding {
+            context.report.findings.push(RuleFinding {
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
@@ -136,7 +136,7 @@ fn scan_file(
                 path,
                 rel,
                 context.rel_files,
-                context.findings,
+                &mut context.report.findings,
                 extracted,
             )?;
         }

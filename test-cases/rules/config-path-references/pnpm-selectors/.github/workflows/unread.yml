@@ -1,0 +1,21 @@
+on: pull_request
+jobs:
+  only_known_when_it_runs:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm --filter "./$APP" build
+      - run: pnpm --filter=./apps/${{ matrix.app }} build
+  other_folder:
+    runs-on: ubuntu-latest
+    steps:
+      - run: cd apps && pnpm --filter ./gone-after-cd build
+      - run: pnpm -C apps --filter ./gone-option build
+      - run: cd "$FOLDER" && pnpm --filter ./gone-unknown build
+      - run: pushd apps && popd && pnpm --filter ./gone-popd build
+      - run: pnpm --filter ./gone-setting build
+        working-directory: apps
+  root_again:
+    runs-on: ubuntu-latest
+    steps:
+      # A finding: the command starts in the root.
+      - run: cd apps/web && cd ../.. && pnpm --filter ./apps/gone-root-again build

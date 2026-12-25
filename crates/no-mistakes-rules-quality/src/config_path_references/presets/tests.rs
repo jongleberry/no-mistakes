@@ -1,13 +1,24 @@
 use super::*;
 
+/// The folders that are checked from the repository root.
+fn root_folders(document: &serde_yaml::Value) -> Vec<String> {
+    let folder = |filter| match filter {
+        WorkspaceFilter::FromRoot(reference) => reference.value,
+        _ => panic!("the folder can be judged"),
+    };
+    workspace_filters(document)
+        .into_iter()
+        .map(folder)
+        .collect()
+}
+
 #[test]
 fn workspace_filters_only_read_executable_yaml_run_scalars() {
     let workflow = include_str!(
         "../../../fixtures/config-path-references/pnpm-workspace-filters/.github/workflows/filters.yml"
     );
     let document = serde_yaml::from_str(workflow).unwrap();
-    let extracted = workspace_filters(&document);
-    let values: Vec<_> = extracted.into_iter().map(|item| item.value).collect();
+    let values = root_folders(&document);
     assert_eq!(
         values,
         vec![
@@ -42,8 +53,7 @@ jobs:
 "#,
     )
     .unwrap();
-    let extracted = workspace_filters(&document);
-    let values: Vec<_> = extracted.into_iter().map(|item| item.value).collect();
+    let values = root_folders(&document);
     assert_eq!(values, vec!["./packages/app", "./src/*"]);
 }
 
@@ -103,8 +113,7 @@ jobs:
     )
     .unwrap();
 
-    let extracted = workspace_filters(&document);
-    let values: Vec<_> = extracted.into_iter().map(|item| item.value).collect();
+    let values = root_folders(&document);
 
     assert_eq!(
         values,
@@ -131,10 +140,7 @@ runs:
     )
     .unwrap();
 
-    let values: Vec<_> = workspace_filters(&document)
-        .into_iter()
-        .map(|item| item.value)
-        .collect();
+    let values = root_folders(&document);
     assert_eq!(values, vec!["./composite-action"]);
 }
 
@@ -144,18 +150,57 @@ fn workspace_filter_checks_only_supplied_files() {
     let document = serde_yaml::from_str(workflow).unwrap();
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let rel = ".github/workflows/filters.yml";
-    let mut findings = Vec::new();
+    let (mut findings, mut unread) = (Vec::new(), Vec::new());
     for filter in workspace_filters(&document).into_iter().take(2) {
-        push_missing(
+        push_filter(
             root,
             &root.join(rel),
             rel,
             &["env-wrapper/package.json".into()],
-            &mut findings,
+            (&mut findings, &mut unread),
             filter,
         )
         .unwrap();
     }
+    assert!(unread.is_empty());
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].target.as_deref(), Some("./command-wrapper"));
+}
+
+#[test]
+fn closed_subshell_cd_does_not_leak_and_dynamic_names_folder_matches_path_rules() {
+    let document = serde_yaml::from_str(
+        r#"
+jobs:
+  check:
+    steps:
+      - run: (cd apps && echo hi) && pnpm --filter ./apps/gone build
+      - run: (cd apps && pnpm --filter ./web build)
+      - run: pnpm --filter '@acme/*{./apps/$APP}' build
+      - run: pnpm --filter '{./apps/${{ matrix.app }}}' build
+      - run: pnpm --filter '!./apps/$APP' build
+      - run: pnpm --filter '${PACKAGE}' build
+      - run: pnpm --filter '$PACKAGE' build
+"#,
+    )
+    .unwrap();
+    let filters = workspace_filters(&document);
+    assert_eq!(filters.len(), 4, "expected 4 filters");
+    assert!(matches!(
+        &filters[0],
+        WorkspaceFilter::FromRoot(reference) if reference.value == "./apps/gone"
+    ));
+    assert!(matches!(
+        &filters[1],
+        WorkspaceFilter::Elsewhere { reference, folder: Some(folder) }
+            if reference.value == "./web" && folder == "apps"
+    ));
+    assert!(matches!(
+        &filters[2],
+        WorkspaceFilter::Dynamic(selector) if selector == "@acme/*{./apps/$APP}"
+    ));
+    assert!(matches!(
+        &filters[3],
+        WorkspaceFilter::Dynamic(selector) if selector.contains("./apps/")
+    ));
 }

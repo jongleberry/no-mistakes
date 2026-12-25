@@ -1,6 +1,4 @@
 use crate::codebase::dependencies::graph::GraphBuildPlan;
-#[cfg(test)]
-use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -68,24 +66,6 @@ pub fn try_graph_plan(config: &NoMistakesConfig) -> Result<Option<GraphBuildPlan
         .collect::<Result<_>>()?;
     let union_allowed = union_allowed_set(&opts_list);
     Ok(Some(GraphBuildPlan::from_allowed(union_allowed.as_ref())))
-}
-
-/// The findings of one application, without what `unanalyzable` only advises.
-#[cfg(test)]
-fn check_rule_application(
-    root: &Path,
-    config: &NoMistakesConfig,
-    rule: &crate::config::v2::schema::RuleDef,
-    opts: &Options,
-    graph: &DepGraph,
-    scope: shared::ApplicationScope<'_>,
-) -> Result<(
-    Vec<RuleFinding>,
-    Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
-)> {
-    let (diagnostics, dotnet) =
-        application::application_diagnostics(root, config, rule, opts, graph, scope)?;
-    Ok((diagnostics.findings, dotnet))
 }
 
 #[cfg(test)]

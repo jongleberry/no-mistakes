@@ -58,7 +58,8 @@ pub fn escape_error_log(value: &str) -> String {
     escaped
 }
 
-pub fn run(cli: Cli) -> Result<ExitCode> {
+#[cfg(all(test, unix))]
+pub(super) fn run(cli: Cli) -> Result<ExitCode> {
     run_with_output(cli, CliErrorOutput::new(false))
 }
 
@@ -106,3 +107,7 @@ pub fn run_with_output(cli: Cli, output: CliErrorOutput) -> Result<ExitCode> {
     drop(execution_guard);
     result
 }
+
+#[cfg(all(test, unix))]
+#[path = "invocation/tests.rs"]
+mod tests;

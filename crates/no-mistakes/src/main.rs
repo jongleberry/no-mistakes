@@ -1,17 +1,24 @@
+use clap::CommandFactory;
+use no_mistakes::cli_entry::{run_command, Cli, Command};
 use std::process::ExitCode;
 
-#[cfg(test)]
-use clap::Parser;
-#[cfg(test)]
-use no_mistakes::cli_entry::{invocation, run_command, Cli, Command};
+#[path = "main/invocation.rs"]
+mod invocation;
 
-fn main() -> ExitCode {
-    no_mistakes::cli_entry::run_from_env()
+pub(crate) fn cli_command() -> clap::Command {
+    Cli::command()
 }
 
-#[cfg(all(test, unix))]
-#[path = "main/invocation_tests.rs"]
-mod invocation_tests;
+fn main() -> ExitCode {
+    let matches = cli_command().get_matches();
+    let output = no_mistakes::invocation::CliErrorOutput::new(invocation::wants_json(&matches));
+    let cli = <Cli as clap::FromArgMatches>::from_arg_matches(&matches)
+        .unwrap_or_else(|error| error.exit());
+    match invocation::run_with_output(cli, output.clone()) {
+        Ok(code) => code,
+        Err(error) => invocation::report_error(&error, &output),
+    }
+}
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "main/diagnostics_args_tests.rs"]

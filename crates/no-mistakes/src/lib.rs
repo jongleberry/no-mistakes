@@ -30,8 +30,6 @@ pub mod ci;
 pub mod cli;
 #[doc(hidden)]
 pub mod cli_entry;
-#[cfg(test)]
-pub(crate) use cli_entry::{Cli, Command};
 pub mod codebase;
 #[path = "main/common_graph_args.rs"]
 mod common_graph_args;

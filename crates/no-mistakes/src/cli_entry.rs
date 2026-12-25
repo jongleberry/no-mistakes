@@ -137,6 +137,10 @@ pub enum Command {
     RegistryExtension(registry_extension::RegistryExtensionArgs),
 }
 
+pub fn cli_command() -> clap::Command {
+    Cli::command()
+}
+
 pub fn run_from_env() -> ExitCode {
     let matches = Cli::command().get_matches();
     run_matches(matches)

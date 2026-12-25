@@ -20,13 +20,17 @@ The rule is disabled until configured. Provide at least one scope:
   `executorTypeNames`, `executorOptionProperties`, `executorOptions`,
   `trustedSqlTags`, plus optional `include` / `exclude` globs.
 - `rollbackHelpers`: optional list of `{ module, export, callbackArgument? }`
-  entries (matching `transactionHelpers` in `postgres-held-client-imported-calls`,
+  entries (matching `transactionHelpers` in
+  [`postgres-held-client-imported-calls`](postgres-held-client-imported-calls.md),
   with `callbackArgument` defaulting to `0`) naming imported helpers whose
-  inline callback runs inside a transaction that always rolls back. `export`
+  inline callback runs inside a transaction that always rolls back. Uses the
+  same module resolution as `transactionFactories` and `transactionHelpers`,
+  following tsconfig path aliases, barrel re-exports, and relative imports of a
+  package entry's source when some file imports it by package name. `export`
   accepts `"default"` (matching `import name from`, `import { default as name } from`,
   and `import * as ns` with `ns.default(...)`) or a named export (matching named
-  imports and namespace member calls `ns.helper(...)`). Shadowed names and
-  imports from other modules do not match.
+  imports and namespace member calls `ns.helper(...)`). Shadowed names,
+  unresolved helpers, and imports from other modules do not match.
 
 - `transactionFactories`: optional list of `{ module, export,
   rollbackOnDispose?, clientProperty?, poolArgument?, endMethods? }` entries,

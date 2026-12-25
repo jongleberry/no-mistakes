@@ -432,3 +432,39 @@ fn postgres_explain_write_rollback_package_factory_json_matches_snapshot() {
         "{reports}"
     );
 }
+
+/// Configured rollback helpers match through tsconfig aliases, barrel re-exports,
+/// and relative imports of a package entry's source; twins and unresolved imports
+/// stay reported.
+#[test]
+fn postgres_explain_write_rollback_helper_imports_json_matches_snapshot() {
+    let rule = "postgres-explain-write-rollback";
+    let root = rules_path(rule, "fixture", "rollback-helper-imports");
+    let reports = assert_saved_fixture_report(
+        "postgres_explain_write_rollback_helper_imports",
+        &[(
+            "rollback-helper-imports",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let findings = reports["rollback-helper-imports"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(findings.len(), 6, "{reports}");
+    assert!(
+        findings.iter().all(|finding| finding["sourceLine"]
+            .as_str()
+            .unwrap()
+            .ends_with("// reported")),
+        "{reports}"
+    );
+    assert!(
+        findings
+            .iter()
+            .all(|finding| finding["file"] != "src/by-name.ts"),
+        "{reports}"
+    );
+}

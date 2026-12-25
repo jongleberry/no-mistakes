@@ -1,50 +1,52 @@
-//! Which calls open a configured transaction factory, for rules that find the
-//! handle themselves.
+//! Which calls reach a configured `{ module, export }` entry, for rules that
+//! find the call sites themselves.
 use super::entry_map::{paths_to_files, EntryMap};
-use super::factory_options::CompiledTransactionFactory;
 use super::model::{CallTarget, FileId, ProjectProjection};
 use rustc_hash::FxHashMap;
 
-pub struct FactoryCalls<'a> {
+pub struct EntryCalls<'a, V> {
     project: &'a ProjectProjection,
     /// One map per entry, so two entries that name the same function are both
     /// seen.
-    factories: Vec<EntryMap<CompiledTransactionFactory>>,
+    entries: Vec<EntryMap<V>>,
 }
 
-impl<'a> FactoryCalls<'a> {
-    pub fn new(
+impl<'a, V: Clone> EntryCalls<'a, V> {
+    pub fn from_entries(
         project: &'a ProjectProjection,
-        factories: &FxHashMap<(String, String), CompiledTransactionFactory>,
+        entries: impl IntoIterator<Item = ((String, String), V)>,
     ) -> Self {
         let paths = paths_to_files(project);
-        let factories = factories
-            .iter()
-            .map(|(key, factory)| {
-                let entry = FxHashMap::from_iter([(key.clone(), factory.clone())]);
+        let entries = entries
+            .into_iter()
+            .map(|(key, value)| {
+                let entry = FxHashMap::from_iter([(key, value)]);
                 EntryMap::build(project, &paths, &entry)
             })
             .collect();
-        Self { project, factories }
+        Self { project, entries }
     }
 
-    /// The factory opened by the call spanning `span`, when every known target
-    /// of that call is a factory and every matching entry agrees.
-    pub fn resolve(&self, file: FileId, span: (u32, u32)) -> Option<&CompiledTransactionFactory> {
+    /// The configured entry reached by the call spanning `span`, when every
+    /// known target of that call matches and every matching entry agrees.
+    pub fn resolve(&self, file: FileId, span: (u32, u32)) -> Option<&V>
+    where
+        V: PartialEq,
+    {
         let mut found = None;
         for site in self.project.file(file).call_sites.iter().filter(|site| {
             (site.offset, site.end) == span && !matches!(site.target, CallTarget::Unknown)
         }) {
             let mut matched = false;
-            for factory in self
-                .factories
+            for value in self
+                .entries
                 .iter()
                 .filter_map(|entry| entry.resolve(self.project, file, site))
             {
-                if found.is_some_and(|previous| previous != factory) {
+                if found.is_some_and(|previous| previous != value) {
                     return None;
                 }
-                found = Some(factory);
+                found = Some(value);
                 matched = true;
             }
             if !matched {
@@ -52,5 +54,25 @@ impl<'a> FactoryCalls<'a> {
             }
         }
         found
+    }
+
+    /// Whether every known target of the call spanning `span` matches at least
+    /// one configured entry satisfying `pred`.
+    pub fn matches(&self, file: FileId, span: (u32, u32), pred: impl Fn(&V) -> bool) -> bool {
+        let mut saw_known = false;
+        for site in self.project.file(file).call_sites.iter().filter(|site| {
+            (site.offset, site.end) == span && !matches!(site.target, CallTarget::Unknown)
+        }) {
+            saw_known = true;
+            let matched = self
+                .entries
+                .iter()
+                .filter_map(|entry| entry.resolve(self.project, file, site))
+                .any(&pred);
+            if !matched {
+                return false;
+            }
+        }
+        saw_known
     }
 }

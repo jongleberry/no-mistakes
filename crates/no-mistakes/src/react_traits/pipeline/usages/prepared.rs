@@ -1,14 +1,18 @@
 //! The `analyzeProject()` path: the same report over the request's prepared
 //! facts and resolver inputs.
 
-use super::helpers::{self, filter_importers, is_story, is_test, same_path, split_target};
+use super::helpers::{self, filter_importers, is_story, is_test, split_target};
 use super::link::{Linker, Symbols};
+use super::read;
 use crate::codebase::import_lookup::ImportInputs;
+use crate::codebase::ts_source::facts::react_analysis::usages::UsageFileFacts;
 use crate::imports::relative_string;
 use crate::react_traits::pipeline::run::discover_react_files_from_visible;
 use crate::react_traits::report::types::{UsagesReport, UsagesTarget};
 use anyhow::Result;
+use rayon::prelude::*;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 fn prepared_target_path(root: &Path, target_abs: &Path) -> PathBuf {
     let path = root
@@ -43,23 +47,30 @@ pub fn run_usages_with_loaded_config_and_facts(
     let target_abs = candidate.canonicalize()?;
     let files =
         discover_react_files_from_visible(&root, &file_config, scan_targets, shared.files())?;
+    let reads = read::Reads::default();
     let symbols = |path: &Path| -> Symbols {
-        let Some(facts) = shared.ts.get(path) else {
-            return Ok(None);
-        };
-        match &facts.parse_error {
-            Some(error) => Err(format!("failed to parse {}: {error}", path.display())),
-            None => Ok(facts.symbols.clone()),
+        let facts = shared.ts.get(path)?;
+        if facts.parse_error.is_none() {
+            return facts.symbols.clone();
         }
+        let read = reads
+            .entry(path.to_path_buf())
+            .or_insert_with(|| read::reread_file(&root, path, facts, resolution.session));
+        read::symbols(&read)
     };
-    let mut facts = Vec::new();
-    for file in &files {
-        // A scanned file that failed could render the target.
-        symbols(file).map_err(anyhow::Error::msg)?;
-        if let Some(found) = shared.ts.get(file).and_then(|f| f.react_usages.as_ref()) {
-            facts.push((file, found));
-        }
-    }
+    let reread: Vec<(&PathBuf, Arc<UsageFileFacts>)> = files
+        .par_iter()
+        .filter_map(|file| {
+            symbols(file);
+            let read = reads.get(file)?;
+            Some((file, Arc::clone(&read.as_ref().ok()?.0)))
+        })
+        .collect();
+    let facts: Vec<_> = files
+        .iter()
+        .filter_map(|file| Some((file, shared.ts.get(file)?.react_usages.as_ref()?)))
+        .chain(reread.iter().map(|(file, facts)| (*file, &**facts)))
+        .collect();
     let linker = Linker {
         lookup: resolution.lookup(),
         symbols: &symbols,
@@ -67,20 +78,15 @@ pub fn run_usages_with_loaded_config_and_facts(
         symbol: symbol.as_deref(),
         answers: Default::default(),
     };
-    let (callsites, importers) = super::report::matches(&root, &facts, &linker)?;
+    let (callsites, importers) = super::report::matches(&root, &facts, &linker);
     let prop_types = include.prop_types.then(|| {
-        let normalized_candidate = crate::codebase::ts_resolver::normalize_path(&candidate);
-        shared
-            .ts
-            .get(&prepared_target_path(&root, &target_abs))
-            .or_else(|| {
-                same_path(&normalized_candidate, &target_abs)
-                    .then(|| shared.ts.get(&normalized_candidate))
-                    .flatten()
-            })
-            .and_then(|facts| facts.symbols.as_ref())
-            .map(|symbols| helpers::prop_type_names_from_symbols(symbols.as_ref()))
-            .unwrap_or_default()
+        let prepared = prepared_target_path(&root, &target_abs);
+        let target = if shared.ts.get(&prepared).is_some() {
+            prepared
+        } else {
+            helpers::target_file(&candidate, &target_abs)
+        };
+        helpers::prop_type_names_or_unread(symbols(&target))
     });
     Ok(UsagesReport {
         target: UsagesTarget {
@@ -93,5 +99,6 @@ pub fn run_usages_with_loaded_config_and_facts(
             .then(|| filter_importers(&importers, is_story)),
         tests: include.tests.then(|| filter_importers(&importers, is_test)),
         prop_types,
+        incomplete_files: read::incomplete_files(&root, &reads),
     })
 }

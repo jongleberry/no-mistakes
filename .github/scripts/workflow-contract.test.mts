@@ -241,7 +241,9 @@ test("main builds the repository check with the PR analysis profile", () => {
   const [cli] = producer.run.split("\n");
   assert.equal(
     steps.find((step) => step.name === "Build checkout CLI").run,
-    cli.replace(" -p no-mistakes-napi --lib", ""),
+    cli
+      .replace(" -p no-mistakes-napi --lib", "")
+      .replace(/ --message-format=json-render-diagnostics > "\$RUNNER_TEMP\/[\w.-]+"$/, ""),
   );
 });
 

@@ -285,7 +285,7 @@ fn react_run_check_in_process_exercises_run_check_function() {
     let violations =
         no_mistakes::react_traits::run_check(&root, None, &[], true).expect("run_check ok");
     assert!(
-        !violations.is_empty(),
+        !violations.items.is_empty(),
         "expected violations with assert_no_fetch=true"
     );
 
@@ -317,7 +317,7 @@ fn react_run_check_in_process_exercises_run_check_function() {
     let empty = no_mistakes::react_traits::run_check(&no_fetch_root, None, &[], false)
         .expect("run_check with no-fetch disabled should succeed");
     assert!(
-        empty.is_empty(),
+        empty.items.is_empty(),
         "expected no violations when assert_no_fetch=false"
     );
 
@@ -332,7 +332,7 @@ fn react_run_check_in_process_exercises_run_check_function() {
     )
     .expect("run_check_with_facts with no-fetch disabled should succeed");
     assert!(
-        empty2.is_empty(),
+        empty2.items.is_empty(),
         "expected no violations when assert_no_fetch=false"
     );
 }

@@ -1,4 +1,5 @@
 use super::{workspace_exported_options, Ctx, Options};
+use crate::integration_tests::test_config::vitest::project_arrays::function_returns::unresolved_entry;
 use crate::integration_tests::test_config::vitest::project_arrays::ImportBinding;
 use anyhow::Result;
 
@@ -7,13 +8,13 @@ pub(super) fn imported_workspace_options(
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Vec<Options>> {
     let Some(path) = ctx.resolver.resolve(&import.source, ctx.path) else {
-        return Ok(Vec::new());
+        return Ok(vec![unresolved_entry()]);
     };
     if !ctx.seen.insert(path.clone()) {
         return Ok(Vec::new());
     }
     let result = match crate::integration_tests::runner_config::read_request_source(&path) {
-        Err(_) => Ok(Vec::new()),
+        Err(_) => Ok(vec![unresolved_entry()]),
         Ok(source) => crate::integration_tests::runner_config::with_program(
             &path,
             &source,

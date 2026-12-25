@@ -226,7 +226,8 @@ their configured roots, mounts, test exclusions, and any explicit filter.
 
 A `.feature` file of a .NET test project with no step definitions of its own has
 `dotnet-project` edges to the C# files of that project and of the projects it
-references, because its scenarios name no class or method.
+references, because its scenarios name no class or method. It also has one to its
+project file, so the project's packages, lockfile and central files lead to it.
 
 ## Relationship Filters
 
@@ -442,6 +443,17 @@ computed path, and a base other than a direct `import.meta.url` give no edge.
 
 ```ts
 const worker = new Worker(new URL("./resize.worker.ts", import.meta.url));
+```
+
+A path that does not start with `./` or `../` names a file beside the module first.
+When there is none, the edge leads to the file behind a tsconfig alias, a `baseUrl`
+path or a workspace package, because bundlers also resolve such a path as a module.
+Unlike for an import, no extension and no index file is added. A path that none of
+them has, such as a file of an installed package, gives no edge. Aliases of a bundler
+config are not read.
+
+```ts
+const worker = new Worker(new URL("@/workers/resize.worker.ts", import.meta.url));
 ```
 
 A class evaluates computed field keys and field decorator expressions when

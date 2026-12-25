@@ -26,6 +26,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "invalid-disable-directive",
           "sourceLine": "// no-mistakes-disable-next-line no-mistakes/complexity -- a check rule has no prefix",
           "target": "no-mistakes/complexity"
+        },
+        {
+          "file": "src/value.test.ts",
+          "line": 19,
+          "message": "directive names unknown rule `test-no-unfailable-asertion`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line vitest-timeout-cap, test-no-unfailable-asertion -- second name misspelled",
+          "target": "test-no-unfailable-asertion"
+        },
+        {
+          "file": "src/value.test.ts",
+          "line": 21,
+          "message": "directive names unknown rule `test-no-skip`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/* no-mistakes-disable-next-line test-no-unfailable-assertion,no-mistakes/test-no-skips,test-no-skip */",
+          "target": "test-no-skip"
+        },
+        {
+          "file": "src/value.test.ts",
+          "line": 23,
+          "message": "directive for `complexity` in a comma-separated list cannot suppress findings; give each rule its own comment; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line test-no-unfailable-assertion, complexity -- check reads no lists",
+          "target": "complexity"
         }
       ],
       "warnings": []

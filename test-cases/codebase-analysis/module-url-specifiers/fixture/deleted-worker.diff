@@ -1,0 +1,7 @@
+diff --git a/src/workers/deleted.worker.ts b/src/workers/deleted.worker.ts
+deleted file mode 100644
+index 1111111..0000000
+--- a/src/workers/deleted.worker.ts
++++ /dev/null
+@@ -1 +0,0 @@
+-self.postMessage("deleted");

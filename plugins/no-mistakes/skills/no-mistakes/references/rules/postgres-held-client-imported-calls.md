@@ -148,7 +148,7 @@ A call written in the returned value counts like a saved one. In a transaction
 callback, `return fetch(url)` and `async () => fetch(url)` are reported, because
 the helper waits for that promise before it releases the client. So are
 `return fetch(url).then(parse)`, `.catch` and `.finally` chains, both arms of
-`?:`, the operands of `&&`, `||` and `??`, the last comma operand, and the
+`?:`, the right operand of `&&`, both operands of `||` and `??`, the last comma operand, and the
 elements of an array passed to `Promise.all`, `allSettled`, `race` or `any`.
 `await fetch(url).then(parse)` reports `fetch` too.
 

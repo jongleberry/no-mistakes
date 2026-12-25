@@ -144,6 +144,11 @@ fn require_storybook_stories_json_matches_snapshot() {
                 fix("dynamic"),
                 cfg("stories-named-exports.yml"),
             ),
+            (
+                "dynamic_reassigned",
+                fix("dynamic-reassigned"),
+                cfg("stories-named-exports.yml"),
+            ),
             ("allow_opt_outs", fix("missing"), cfg("allow-opt-outs.yml")),
             (
                 "generic_include",

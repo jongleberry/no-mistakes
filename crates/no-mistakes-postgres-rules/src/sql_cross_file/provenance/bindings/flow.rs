@@ -19,19 +19,51 @@ pub(super) struct Seen {
 
 impl Bindings<'_> {
     pub fn flows_unbounded(&self, file: &Path, scope: usize, name: &str, at: u32) -> bool {
+        self.flows_unbounded_path(file, scope, name, at, &[])
+    }
+
+    /// `name` itself, or its member at `members`.
+    pub fn member_flows_unbounded(
+        &self,
+        file: &Path,
+        scope: usize,
+        name: &str,
+        at: u32,
+        members: &[String],
+    ) -> bool {
+        let path: Vec<_> = members.iter().map(String::as_str).collect();
+        self.flows_unbounded_path(file, scope, name, at, &path)
+    }
+
+    fn flows_unbounded_path(
+        &self,
+        file: &Path,
+        scope: usize,
+        name: &str,
+        at: u32,
+        path: &[&str],
+    ) -> bool {
         let mut seen = Seen::default();
         if self.widened_finite_string_flow(file, scope, name, at, &mut seen) {
             return true;
         }
-        if let Some(unbounded) = self.assignment_unbounded(file, scope, name, at, &[], &mut seen) {
+        if let Some(unbounded) = self.assignment_unbounded(file, scope, name, at, path, &mut seen) {
             return unbounded;
         }
         let Some(binding) = self.value(file, scope, name, at) else {
-            return self.parameter_at(file, scope, name, at);
+            return if path.is_empty() {
+                self.parameter_at(file, scope, name, at)
+            } else {
+                self.unbound_root(file, name, Some(scope), at, path, &mut seen)
+            };
         };
         seen.bindings
             .insert((binding.scope, binding.name.clone(), binding.declared_at));
-        self.expr_unbounded(file, &binding.value, &mut seen)
+        if path.is_empty() {
+            self.expr_unbounded(file, &binding.value, &mut seen)
+        } else {
+            self.member_unbounded(file, &binding.value, path, &mut seen)
+        }
     }
 
     /// An open parameter named `name` visible from `scope`. A parameter of that

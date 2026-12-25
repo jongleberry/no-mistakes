@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -55,7 +56,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                 };
                 if let Some(message) = &rule.message {
                     for located in &mut findings.0 {
-                        located.finding.message = format!("{message}: {}", located.finding.message);
+                        located.finding.message = with_message(Some(message), std::mem::take(&mut located.finding.message));
                     }
                 }
                 Ok(findings)

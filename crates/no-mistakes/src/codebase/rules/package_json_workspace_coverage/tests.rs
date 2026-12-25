@@ -162,7 +162,12 @@ fn configured_message_preserves_rule_finding_text() {
     .unwrap();
     for findings in [&diagnostics.findings, &deferred] {
         assert_eq!(findings.len(), 2, "{findings:?}");
-        assert!(findings.iter().all(|f| f.message != custom), "{findings:?}");
+        assert!(
+            findings
+                .iter()
+                .all(|f| f.message.starts_with(custom) && f.message != custom),
+            "{findings:?}"
+        );
         assert!(
             findings
                 .iter()

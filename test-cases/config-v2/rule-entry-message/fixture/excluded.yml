@@ -1,0 +1,16 @@
+projects:
+  web:
+    root: web
+    type: nextjs
+  admin:
+    root: admin
+    type: nextjs
+rules:
+  - rule: nextjs-no-api-routes
+    projects: [web, admin]
+    exclude: ["admin/**"]
+    message: Web routes go through the gateway.
+  - rule: nextjs-no-api-routes
+    projects: [web, admin]
+    include: ["admin/**"]
+    message: Ask the admin team

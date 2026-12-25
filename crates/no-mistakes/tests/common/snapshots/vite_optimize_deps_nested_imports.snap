@@ -413,6 +413,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "extensionless_main": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/widgets/index.ts",
+          "import": "widgets > orders",
+          "line": 2,
+          "message": "runtime import \"orders\" from widgets is not covered by optimizeDeps.include; add \"widgets > orders\"",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "import { label } from \"orders\";",
+          "target": "uncovered-runtime-import"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "extensionless_main_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "ignored_packages": {
     "exitCode": 1,
     "report": {
@@ -748,7 +782,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "packages/widgets/index.ts",
           "import": "widgets > items/theme",
           "line": 4,
-          "message": "nested deps runtime import \"items/theme\" from widgets is not covered by optimizeDeps.include; add \"widgets > items/theme\"",
+          "message": "nested deps: runtime import \"items/theme\" from widgets is not covered by optimizeDeps.include; add \"widgets > items/theme\"",
           "rule": "vite-optimize-deps-nested-imports",
           "sourceLine": "import \"items/theme\";",
           "target": "uncovered-runtime-import"
@@ -757,7 +791,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "packages/widgets/index.ts",
           "import": "widgets > labels",
           "line": 2,
-          "message": "nested deps runtime import \"labels\" from widgets is not covered by optimizeDeps.include; add \"widgets > labels\"",
+          "message": "nested deps: runtime import \"labels\" from widgets is not covered by optimizeDeps.include; add \"widgets > labels\"",
           "rule": "vite-optimize-deps-nested-imports",
           "sourceLine": "import { tag } from \"labels\";",
           "target": "uncovered-runtime-import"
@@ -766,7 +800,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "vite.config.ts",
           "import": "items > extra",
           "line": 12,
-          "message": "nested deps nested include \"items > extra\" is not a declared dependency of items; declare extra under dependencies, optionalDependencies, peerDependencies, or bundledDependencies, or remove the include entry",
+          "message": "nested deps: nested include \"items > extra\" is not a declared dependency of items; declare extra under dependencies, optionalDependencies, peerDependencies, or bundledDependencies, or remove the include entry",
           "rule": "vite-optimize-deps-nested-imports",
           "sourceLine": "\"widgets > items > extra\",",
           "target": "invalid-nested-child"
@@ -775,7 +809,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "vite.config.ts",
           "import": "widgets > extra",
           "line": 8,
-          "message": "nested deps nested include \"widgets > extra\" is not a declared dependency of widgets; declare extra under dependencies, optionalDependencies, peerDependencies, or bundledDependencies, or remove the include entry",
+          "message": "nested deps: nested include \"widgets > extra\" is not a declared dependency of widgets; declare extra under dependencies, optionalDependencies, peerDependencies, or bundledDependencies, or remove the include entry",
           "rule": "vite-optimize-deps-nested-imports",
           "sourceLine": "\"widgets > extra\",",
           "target": "invalid-nested-child"

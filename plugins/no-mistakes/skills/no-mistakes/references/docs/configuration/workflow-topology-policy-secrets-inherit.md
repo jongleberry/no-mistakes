@@ -42,7 +42,7 @@ and are quiet. The ban applies to local `./` calls and to remote
 reusable workflow is ignored, even if it contains the text `secrets: inherit`.
 
 Findings point to the `secrets` key. The standard rule-level `message`
-overrides the diagnostic text. Use a line or next-line directive at that key
+is shown before the diagnostic text. Use a line or next-line directive at that key
 for a deliberate exception:
 
 ```yaml

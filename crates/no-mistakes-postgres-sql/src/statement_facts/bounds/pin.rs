@@ -31,6 +31,12 @@ pub enum SqlPinSource {
     Value,
     /// An expression over columns of other items of the same statement (indexes into the items).
     Items(Vec<usize>),
+    /// Value expression containing bare identifier(s) inside a subquery that may refer to
+    /// an enclosing row; promoted only after catalog correlation proves every site outer.
+    BareOuter {
+        items: Vec<usize>,
+        sites: Vec<sqlparser::tokenizer::Location>,
+    },
     /// An array expression with unproven caller cardinality, including stored columns
     /// and unknown function results. Indexes retain known source items; this supplies
     /// no finite-key proof, even when an owning row is bounded.

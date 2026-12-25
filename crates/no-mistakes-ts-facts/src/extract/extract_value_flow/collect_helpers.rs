@@ -3,6 +3,9 @@ use super::{
     VariableDeclaration, VariableDeclarationKind,
 };
 
+#[path = "collect_helpers_shapes.rs"]
+mod shapes;
+
 pub(super) fn direct_arrow(expression: &Expression<'_>) -> bool {
     match expression {
         Expression::ArrowFunctionExpression(_) => true,
@@ -64,22 +67,12 @@ impl ImportCollector {
                 {
                     return ValueType::Unknown;
                 }
-                if name == "NonNullable"
-                    && !self.hoisted_non_nullable_type_import
-                    && !self.type_binding_shadows(root)
-                    && !self.imported_bindings.contains(root)
-                    && !self.predeclared_imported_bindings.contains(root)
-                {
-                    return reference
-                        .type_arguments
-                        .as_ref()
-                        .filter(|arguments| arguments.params.len() == 1)
-                        .map_or(ValueType::Unknown, |arguments| {
-                            self.annotation_shape(&arguments.params[0])
-                        });
+                if let Some(shape) = self.utility_shape(&name, reference) {
+                    return shape;
                 }
                 ValueType::Reference(name)
             }
+            TSType::TSTypeOperatorType(operator) => self.keyof_shape(operator),
             TSType::TSIndexedAccessType(indexed) => {
                 if let Some(name) = element_of_typeof(indexed) {
                     return if self
@@ -90,6 +83,9 @@ impl ImportCollector {
                     } else {
                         ValueType::Unknown
                     };
+                }
+                if let Some(name) = self.object_values_name(indexed) {
+                    return ValueType::ObjectValues(name);
                 }
                 if let TSType::TSLiteralType(literal) = &indexed.index_type {
                     if let oxc_ast::ast::TSLiteral::StringLiteral(key) = &literal.literal {

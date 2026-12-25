@@ -32,6 +32,7 @@ for (const [file, job, prefix, profile] of [
       `\${{ !cancelled() && steps.${id}.outcome != 'skipped' && (steps.${id}.outcome != 'success' || !steps.${id}.outputs.cache-matched-key) }}`,
     );
     assert.equal(cleanup["timeout-minutes"], 2);
+    assert.deepEqual(cleanup.env, { CACHE_RESTORE_OUTCOME: `\${{ steps.${id}.outcome }}` });
     assert.ok(!cleanup["continue-on-error"]);
     assert.match(timestamps.name, /Restore verified .* compiler input timestamps/);
     assert.ok(timestamps.if.includes(`steps.${id}.outcome == 'success'`));

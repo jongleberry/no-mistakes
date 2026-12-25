@@ -5,6 +5,7 @@ use super::RULE_ID;
 use anyhow::{bail, Result};
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
 pub fn evaluate(
@@ -74,11 +75,7 @@ pub fn evaluate_with_deferred(
         .filter(|message| !message.trim().is_empty())
     {
         for finding in &mut findings {
-            finding.message = format!(
-                "{}: {}: {message}",
-                finding.file,
-                finding.target.as_deref().unwrap_or_default()
-            );
+            finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
         }
     }
     sort_findings(&mut findings);

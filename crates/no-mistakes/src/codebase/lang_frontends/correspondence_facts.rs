@@ -1,6 +1,7 @@
 use super::facts::{KotlinSymbols, SubjectSymbols};
 use super::CollectedLangFacts;
 use crate::codebase::ts_source::SourceStore;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use rayon::prelude::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -24,7 +25,7 @@ impl CorrespondenceFacts {
                 if !matches!(extension, "php" | "java" | "kt") {
                     return None;
                 }
-                let source = sources.read_path(path).ok()?;
+                let source = reread_source(sources, path)?;
                 #[cfg(any(test, feature = "test-support"))]
                 crate::ast::record_parse_path(path);
                 let subject = match extension {

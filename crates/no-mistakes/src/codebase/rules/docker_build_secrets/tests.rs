@@ -60,7 +60,7 @@ fn suppressions_custom_message_and_missing_files_behave_as_configured() {
     config.rules[0].message = Some("Custom docker secret message.".to_owned());
     let custom = diagnostics_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
     assert_eq!(custom.findings.len(), 1);
-    assert_eq!(custom.findings[0].message, "Custom docker secret message.");
+    assert!(custom.findings[0].message.starts_with("Custom docker secret message. "));
 
     let (root_unres, config_unres, mut files_unres) = fixture("unresolved");
     files_unres.push(root_unres.join("Dockerfile.missing"));

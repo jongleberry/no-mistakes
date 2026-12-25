@@ -1,5 +1,6 @@
 use super::declaration_lines::DeclarationLines;
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
+use super::source_text::{collect_files_parallel, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
 #[path = "ruby_http.rs"]
 mod http;
@@ -20,24 +21,18 @@ pub(crate) fn collect_ruby_facts(
 ) -> LangFactMap {
     let roots = configured_roots(root, apps);
     let files = files_under(all_files, &roots, "rb");
-    let mut facts = super::facts::collect_files_parallel(files, |path| {
-        parse_ruby_file(path, &roots, apps, sources)
+    let mut facts = collect_files_parallel(files, SourceLanguage::Ruby, sources, |path, source| {
+        parse_ruby_file(path, &roots, apps, source)
     });
     zeitwerk::attach_zeitwerk_refs(&mut facts, &roots, all_files);
     facts
 }
 
-fn parse_ruby_file(
-    path: &Path,
-    roots: &[PathBuf],
-    apps: &[String],
-    sources: &SourceStore,
-) -> Option<LangFileFacts> {
-    let source = sources.read_path(path).ok()?;
-    let text = strip_comments_keep_strings(&source);
-    let declaration_lines = extract_ruby_declarations(&super::syntax_mask::ruby(&source));
+fn parse_ruby_file(path: &Path, roots: &[PathBuf], apps: &[String], source: &str) -> LangFileFacts {
+    let text = strip_comments_keep_strings(source);
+    let declaration_lines = extract_ruby_declarations(&super::syntax_mask::ruby(source));
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
-    Some(LangFileFacts {
+    LangFileFacts {
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
         // `files_under` already scoped this path to a configured root, so the
@@ -55,7 +50,7 @@ fn parse_ruby_file(
         queue_workers: queue::extract_workers(&text),
         mods: Vec::new(),
         ..Default::default()
-    })
+    }
 }
 
 fn ruby_module_key(path: &Path, roots: &[PathBuf]) -> Option<String> {

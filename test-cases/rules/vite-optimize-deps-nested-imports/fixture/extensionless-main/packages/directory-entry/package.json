@@ -1,0 +1,8 @@
+{
+  "name": "directory-entry",
+  "version": "1.0.0",
+  "main": "src",
+  "dependencies": {
+    "orders": "1.0.0"
+  }
+}

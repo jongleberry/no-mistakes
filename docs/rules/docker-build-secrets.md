@@ -1,3 +1,5 @@
+<!-- cspell:ignore noglob nohup -->
+
 # `docker-build-secrets`
 
 ## Why and when
@@ -33,6 +35,12 @@ A secret that reaches `--build-arg` through a variable, such as
 leak and is reported, and so is `--build-arg NPM_TOKEN`, which takes the value
 from the environment. A literal value, text the shell does not expand, or a
 variable bound to a test such as `${{ secrets.NPM_TOKEN != '' }}` is not.
+Command wrappers (`env`, `sudo`, `nohup`, `exec`, `time`, `command`, `builtin`,
+and `noglob`) share one reader: `env` assignments (`env TOKEN=$NPM_TOKEN docker build --build-arg TOKEN .`)
+and removals (`env -u NPM_TOKEN`, `env -i`, `env -`, `exec -c`) apply to bare
+`--build-arg NAME`, and `env -a` / `--argv0` consumes its value rather than
+treating it as the command. An unread wrapper option or `env -S` command payload
+follows `options.unanalyzable`.
 
 A workflow that sets `folder=kit` and then runs `cd "$folder" && sh pack.sh`
 can expose a secret in `kit/pack.sh`. The rule follows a single literal

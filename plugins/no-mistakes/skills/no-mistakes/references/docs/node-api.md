@@ -326,9 +326,12 @@ const { analyzeProject } = require("no-mistakes");
 ## CLI Mapping
 
 A language source or manifest that cannot be read appears as `unreadable-source`
-in the `diagnostics` of `dependencies()` and `dependents()`, and in the
-`warnings` of `testsPlan()`, `testsImpact()` and `impactedChecks()`. `file` names
-it. See [source encodings](../limits-and-fallbacks.md#source-encodings).
+in the `diagnostics` of `dependencies()` and `dependents()` (or
+`unanalyzable-go-source` for a `.go` file when the query follows Go edges), and
+in the `warnings` of `testsPlan()`, `testsImpact()` and `impactedChecks()` (or
+`python-fixture-unanalyzable` for a Python plan). `file` names it. See
+[source encodings](../limits-and-fallbacks.md#source-encodings) for which
+languages and plans report unread files.
 
 For `dependencies()`, `dependents()` and their batched `analyzeProject()`
 reports, look for `dotnet-msbuild-fallback` in `diagnostics`. Each entry gives

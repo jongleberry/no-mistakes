@@ -23,7 +23,8 @@ fn unread_source_diagnostics(
     let follows = |kinds: &[EdgeKind]| {
         allowed.is_none_or(|allowed| kinds.iter().any(|kind| allowed.contains(kind)))
     };
-    // Every frontend also contributes route, HTTP and queue edges.
+    // Route, HTTP, and queue kinds deliberately widen the warning to every
+    // language frontend, even languages that may emit none of those edges.
     let shared = follows(&[
         EdgeKind::RouteRef,
         EdgeKind::HttpCall,

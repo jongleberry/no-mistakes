@@ -253,7 +253,7 @@ text but not the id):
 | `foreign-subject` | test subject lives in another package; move the test to `<package>` |
 | `subject-parse-failure` | could not analyze test subject: `<reason>` |
 | `test-location` | test has no corresponding source in its expected location |
-| `source-location` | source has no corresponding test |
+| `source-location` | source has no corresponding test; add one, for example `<path>` |
 | `manifest-parse-failure` | could not parse Cargo.toml, so its crate is not checked |
 | `source-parse-failure` | could not parse Rust test correspondence source |
 
@@ -328,9 +328,9 @@ rejects any added entries.
 
 ## Suppression
 
-Use `// no-mistakes-disable-file test-correspondence` for an intentional
-file-level exception or `// no-mistakes-disable-next-line test-correspondence`
-immediately before the reported line.
+Findings are about a whole file and are on its line 1. Use
+`// no-mistakes-disable-file test-correspondence` at the top of that file for an
+intentional exception.
 
 ## Analysis
 

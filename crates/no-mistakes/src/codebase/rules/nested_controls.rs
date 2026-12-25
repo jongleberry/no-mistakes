@@ -10,9 +10,9 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
+use crate::codebase::rules::analysis_policy::unanalyzable_or_advise;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
-use crate::config::v2::Unanalyzable;
 use anyhow::Result;
 use link::Link;
 use report::check_file;
@@ -108,15 +108,6 @@ pub(crate) fn check_prepared(
     Ok(diagnostics.findings)
 }
 
-fn resolve_unanalyzable(config: &NoMistakesConfig, rule: &RuleDef) -> Result<Unanalyzable> {
-    let resolved = config.effective_rule_analysis(rule)?.unanalyzable;
-    if rule.options.get("unanalyzable").is_some() || config.unanalyzable.is_some() {
-        Ok(resolved)
-    } else {
-        Ok(Unanalyzable::Advise)
-    }
-}
-
 /// Entry point of the aggregate check, which holds the canonical graph.
 #[doc(hidden)]
 pub fn diagnostics_with_graph(
@@ -152,7 +143,7 @@ fn diagnostics_prepared(
     let mut runs = Vec::new();
     let mut all_selected = crate::fx::FxHashSet::default();
     for rule in config.rule_applications(RULE_ID) {
-        let policy = resolve_unanalyzable(config, rule)?;
+        let policy = unanalyzable_or_advise(config, rule)?;
         let selected = selected_files(root, config, rule, files, sources)?;
         all_selected.extend(selected.iter().cloned());
         runs.push((rule, policy, selected));

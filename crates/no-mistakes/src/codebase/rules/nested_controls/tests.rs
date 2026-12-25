@@ -1,5 +1,6 @@
 use super::*;
 use crate::codebase::check_facts::CheckFileFacts;
+use crate::config::v2::Unanalyzable;
 
 fn fixture_root() -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
@@ -98,12 +99,12 @@ fn native_control_nesting_defaults_unanalyzable_to_advise_and_inherits_top_level
     let mut config =
         crate::config::v2::load_v2_config(&root, Some(&fixture.join("configs/check.yml"))).unwrap();
     assert_eq!(
-        resolve_unanalyzable(&config, &config.rules[0]).unwrap(),
+        unanalyzable_or_advise(&config, &config.rules[0]).unwrap(),
         Unanalyzable::Advise,
     );
     config.unanalyzable = Some(Unanalyzable::Report);
     assert_eq!(
-        resolve_unanalyzable(&config, &config.rules[0]).unwrap(),
+        unanalyzable_or_advise(&config, &config.rules[0]).unwrap(),
         Unanalyzable::Report,
     );
 }

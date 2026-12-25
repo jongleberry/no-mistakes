@@ -12,10 +12,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<inline-options>",
-          "line": 1,
+          "file": ".no-mistakes.yml",
+          "line": 5,
           "message": "No DynamoDB metrics recorded for scenario `retry`. Record the scenario with its required contention faults.",
           "rule": "dynamodb-access-budgets",
+          "sourceLine": "metrics:",
           "target": "missing-fault-scenario"
         }
       ],
@@ -267,10 +268,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<inline-options>",
-          "line": 1,
+          "file": "empty.yml",
+          "line": 5,
           "message": "No DynamoDB scenarios were recorded for the `<default>` cost budget. Supply metrics with at least one scenario.",
           "rule": "dynamodb-access-budgets",
+          "sourceLine": "metrics: { scenarios: [] }",
           "target": "missing-cost-scenario"
         }
       ],
@@ -287,10 +289,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<discovery>",
-          "line": 1,
+          "file": ".no-mistakes.yml",
+          "line": 5,
           "message": "No DynamoDB metrics scenarios were recorded; required contention fault `throttling` did not run.",
           "rule": "dynamodb-access-budgets",
+          "sourceLine": "metricsPaths: [first.json]",
           "target": "missing-fault-scenario"
         }
       ],
@@ -474,10 +477,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<discovery>",
-          "line": 1,
+          "file": ".no-mistakes.yml",
+          "line": 2,
           "message": "DynamoDB budgets need a metrics source. Configure metricsPaths, include, exclude or inline metrics.",
           "rule": "dynamodb-access-budgets",
+          "sourceLine": "- rule: dynamodb-access-budgets",
           "target": "missing-metrics-source"
         }
       ],
@@ -545,10 +549,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<discovery>",
-          "line": 1,
+          "file": ".no-mistakes.yml",
+          "line": 6,
           "message": "No DynamoDB metrics recorded for scenario `retry`. Record the scenario with its required contention faults.",
           "rule": "dynamodb-access-budgets",
+          "sourceLine": "include: [\"metrics-*.yml\"]",
           "target": "missing-fault-scenario"
         }
       ],
@@ -565,10 +570,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<discovery>",
-          "line": 1,
+          "file": ".no-mistakes.yml",
+          "line": 5,
           "message": "No DynamoDB metrics files matched discovery. Check the configured globs and project roots.",
           "rule": "dynamodb-access-budgets",
+          "sourceLine": "include: [\"missing/*.json\"]",
           "target": "unmatched-metrics"
         }
       ],

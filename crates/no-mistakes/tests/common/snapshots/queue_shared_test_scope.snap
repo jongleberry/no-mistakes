@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "create",
           "kind": "unbounded-job-retention",
           "line": 4,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "src/queue.ts",
           "queueName": "orders",
           "sourceLine": "await ordersQueue.add(\"create\", { id });"
@@ -45,7 +45,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "create",
           "kind": "unbounded-job-retention",
           "line": 4,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "src/queue.ts",
           "queueName": "orders",
           "sourceLine": "await ordersQueue.add(\"create\", { id });"
@@ -83,7 +83,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "create",
           "kind": "unbounded-job-retention",
           "line": 4,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "src/queue.ts",
           "queueName": "orders",
           "sourceLine": "await ordersQueue.add(\"create\", { id });"
@@ -93,7 +93,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "create",
           "kind": "unbounded-job-retention",
           "line": 13,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "tests/orders.test.ts",
           "queueName": "orders-test-isolated",
           "sourceLine": "await localQueue.add(\"create\", { id: \"t1\" });"
@@ -131,7 +131,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "create",
           "kind": "unbounded-job-retention",
           "line": 4,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "src/queue.ts",
           "queueName": "orders",
           "sourceLine": "await ordersQueue.add(\"create\", { id });"
@@ -141,7 +141,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "job": "create",
           "kind": "unbounded-job-retention",
           "line": 13,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
           "queueFile": "tests/orders.test.ts",
           "queueName": "orders-test-isolated",
           "sourceLine": "await localQueue.add(\"create\", { id: \"t1\" });"

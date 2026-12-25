@@ -5,11 +5,8 @@ use std::collections::BTreeSet;
 pub fn stale_allowlist(opts: &Options, used: &BTreeSet<String>) -> Vec<RuleFinding> {
     opts.allowed_indexes
         .iter()
-        .filter(|entry| !used.contains(*entry))
-        .map(|entry| {
-            let message = format!("stale postgres-redundant-index allowedIndexes entry: {entry}");
-            finding(entry, 1, message, entry)
-        })
+        .filter(|(entry, _)| !used.contains(*entry))
+        .map(|(entry, index)| opts.config.stale(RULE_ID, "allowedIndexes", *index, entry))
         .collect()
 }
 

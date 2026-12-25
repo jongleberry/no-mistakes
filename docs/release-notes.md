@@ -67,9 +67,15 @@ command when it was a target.
   `check` with a Playwright rule is then incomplete and exits 1.
 - `react check` still exits 2 when a target does not parse, and now also prints
   the violations of the other files. `reactCheck()` still rejects.
-- `react check` can exit 0 when only a component that a target renders does not
-  parse. A warning on stderr names it. `reactCheck()` then returns the violations
-  it found, which can be none.
+- **Exit 2 where it was 0:** `react check --assert-no-fetch`, when a target has
+  no violation and a component below it does not parse. 0.117.0 passed without a
+  message, and `reactCheck()` returned an empty array. The call now rejects, as it
+  already did in `analyzeProject()`, unless `includeDiagnostics` is set. Fix the
+  file that the message names.
+- **Exit 2 where it was 0:** `react check --assert-no-fetch` without a target, or
+  with a glob such as `src/**` that matches it, when a `.mjs` or `.cjs` file does
+  not parse. These files are now read, as they are by `react analyze`. Use a
+  narrower glob to leave them out.
 - **More findings:** `react check --assert-no-fetch` and the `assert-no-fetch`
   rule can report components in `.js` files, and calls behind them.
 
@@ -82,9 +88,12 @@ an existing, valid tsconfig, or remove the option.
 ### Imports through aliases and packages can change results
 
 `react usages` lists callsites, stories and tests it missed before. It also reads
-`.js` files that contain JSX, which it left out without a word. A file that
-cannot be read or parsed, the target included, is named in the new
-`incompleteFiles`, and on stderr by the CLI.
+`.js` files that contain JSX, which it left out without a word. A scanned file, or
+a barrel that an import reaches, is named in the new `incompleteFiles` when it
+cannot be read or parsed, and on stderr by the CLI. In `analyzeProject()` a target that does not parse keeps the
+`propTypes` that can still be read, as in `reactUsages()`; the list was empty
+before. A target that the scan leaves out is named only when prop types are asked
+for and none can be read.
 
 `react usages`, `react analyze`, `react check` and the `assert-no-fetch` rule now
 also take `.mjs` and `.cjs` files, by default and in a glob or path you pass.
@@ -308,8 +317,20 @@ creates, where it recorded only the first.
 [Forbidden dependencies](rules/forbidden-dependencies.md) follows queue edges
 when `relationships` is omitted, so `check` can exit 1 where it exited 0. It now
 reports real dependencies that used to be missed: through the later queues of a
-file, through `addBulk(ids.map(...))`, and through a second processors module
-in one worker file.
+file, through a queue created in `export default`, through
+`addBulk(ids.map(...))`, and through a second processors module in one worker
+file, also when a call adds that module to a member of a registry, as in
+`Object.assign(registry.jobs, sms)`. It also reads a queue that is wrapped in
+`satisfies`, parentheses or `<T>`, which gave no queue edge before. For such a
+real dependency, remove it, or allow it with a reason: an `exceptions` entry of
+the rule, or `no-mistakes-disable-file forbidden-dependencies -- <reason>` in
+the file the finding starts from.
+
+`check` can also exit 0 where it exited 1, because a wrong link between a queue
+and a worker is gone. A queue created in `export default` was not recorded, so
+its producer counted for the other queues of the file and reached their workers.
+It now reaches its own worker only, and none when its name cannot be read, as in
+`createQueue(NAMES.emails)`.
 
 It can also report a module that the producer never runs. An import that does
 not show which queue it is, such as a `let` or a wrapped queue, counts for every
@@ -318,6 +339,18 @@ such as an imported one, counts for every processors module of its file. Import
 a `const` queue that the definition file exports,
 define the queues in separate files, or set `relationships` on the rule to a
 list without `queue`, such as `[import]`.
+
+A module that a call gets, or that the called function uses, also counts for a
+worker whose handler uses a member the call gets: after
+`startPolling(sms, context.redis)`, or `connectSms(context.redis)` where
+`connectSms` uses `sms`, a handler that uses `context.redis` is linked to `sms`.
+When `context` is not a `const` object literal, so is a handler that uses any
+member of it. This needs a handler that already shows a processors module of its
+own. Separate queue files do not change this. Put those workers in separate
+files, or leave `queue` out of `relationships`.
+
+A wrapped factory call that is passed to another call, as in
+`traced(createQueue("emails") as Queue)`, is still not read.
 
 The id of a job node changes in one case: two queues of one file both add and
 handle a job of the same name. Each queue then has its own job node. Its id
@@ -339,6 +372,75 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 `--write-baseline` to prune them and commit the reviewed baseline.
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
+
+### Findings that moved need their disable comments and baseline rows updated
+
+Many findings now point at the line to edit instead of line 1 or a file that
+does not hold the problem. A disable comment at the old place no longer hides
+such a finding, so `no-mistakes check` can exit 1 where it exited 0. The
+comment itself is then reported as unused. A baseline row of a moved advisory
+finding no longer matches: the finding counts as new and the row as stale.
+
+These findings moved to another line of the same file:
+
+| Rule                                     | Reported at                          |
+| ---------------------------------------- | ------------------------------------ |
+| `config-path-references`                 | the path value                       |
+| `finite-set-consistency` (`minSize`)     | the declaration of the set           |
+| `forbidden-workspace-closure`            | the dependency key in `package.json` |
+| `package-json-nested-workspace-coverage` | the workspace entry                  |
+| `package-json-registry-only`             | the dependency key                   |
+| `package-json-required-fields`           | the field with the wrong value       |
+| `playwright-coverage`                    | the selector                         |
+| `workspace-package-cycles`               | the dependency key                   |
+
+Stale, malformed and reasonless entries of these rules moved to the entry in
+the config file or the baseline file that holds it:
+
+- `complexity`, `crap`, `markdown-reachability` and `markdown-structure-budget`
+- `dependency-license-policy`, `dynamodb-access-budgets`,
+  `forbidden-workspace-closure` (`cargo.allow`), `pnpm-release-age-policy`,
+  `require-storybook-stories` and `tsconfig-file-coverage`
+- `github-actions-job-timeouts`, `github-actions-step-timeouts`,
+  `github-actions-test-timeout-literals`, `markdown-eval-tests` and
+  `workflow-topology-policy`
+- `postgres-array-columns`, `postgres-bounded-statements`,
+  `postgres-column-check-constraints`, `postgres-column-naming`,
+  `postgres-column-requires-trigger`, `postgres-duplicate-function-body`,
+  `postgres-finite-text-columns`, `postgres-fk-index`,
+  `postgres-key-column-types`, `postgres-no-add-column`,
+  `postgres-object-naming`, `postgres-polymorphic-target`,
+  `postgres-redundant-index`, `postgres-relational-storage`,
+  `postgres-required-comments`, `postgres-required-predicates`,
+  `postgres-status-with-lifecycle-timestamps` and `postgres-table-shape`
+
+To update, run `no-mistakes check` and move each comment that it reports as
+unused to the new line of the finding. For an entry in the config, put
+`no-mistakes-disable-next-line <rule>` above the entry, or remove the entry.
+JSON takes no comment. For `complexity`, `crap`, `markdown-reachability` and
+`markdown-structure-budget`, a `no-mistakes-disable-file` comment in the file
+that an entry names still hides its stale entry. Then run the same check with
+`--write-baseline`, review the diff and commit it.
+
+Code that reads the JSON or N-API report must also handle these changes:
+
+- The `target` of a stale `cargo.allow` permission of
+  `forbidden-workspace-closure` names the package. It was
+  `stale <kind> permission: <dependency>` and is now
+  `stale <kind> permission: <package> -> <dependency>`.
+- Invalid entries of `pnpm-release-age-policy` that shared one location, and so
+  appeared as one finding, now appear one by one.
+- `file` is an absolute path when the finding is in a config that `--config`
+  names outside the root.
+
+Many messages were reworded too. Rows with a current fingerprint do not depend
+on the message. Rows from before fingerprints left out the message, never
+rewritten since, do: they become stale for every reworded advisory finding,
+and `--write-baseline` updates them as well.
+
+The saved examples show [entries in the config](../test-cases/finding-advice/split-config),
+[keys in manifests](../test-cases/finding-advice/manifest-lines) and
+[entries of disabled files](../test-cases/finding-advice/disabled-files).
 
 ### Each unread helper call gets its own lock-reason advisory
 
@@ -480,6 +582,36 @@ review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
 
+### Some findings move to the line a comment can suppress
+
+These findings used to name a line where the documented suppression comment
+did not work. A comment placed at the old line no longer covers them, so
+`no-mistakes check` can exit 1 with unchanged code:
+
+- [`github-actions-job-timeouts`](rules/github-actions-job-timeouts.md): a step
+  finding is on the step's own `timeout-minutes`, not on the first one in the
+  file.
+- [`postgres-fk-index`](rules/postgres-fk-index.md) and
+  [`postgres-require-fk-on-delete`](rules/postgres-require-fk-on-delete.md): a
+  `FOREIGN KEY` clause in `CREATE TABLE` is reported on its own line, not on the
+  first line of the statement. `fk-index-allow` on the first line still covers
+  the clause.
+- [`vitest-ci-path-coverage`](rules/vitest-ci-path-coverage.md): when no
+  workflow has a path filter, the finding is in the no-mistakes config file, not
+  in `.github/workflows`.
+
+A saved baseline holds the old place of the job timeout and Vitest findings. Run
+`no-mistakes check --write-baseline --allow-growth` once and review the change;
+the moved findings count as new entries.
+
+[`package-json-nested-workspace-coverage`](rules/package-json-nested-workspace-coverage.md)
+now reports a `package.json` that cannot be parsed in or below a configured
+root. It used to skip the file. Leave out a template with the rule entry's
+`exclude`.
+
+The [saved example](../fixtures/check/documented-suppressions/suppressed) shows
+where each comment goes.
+
 ### Baseline and allowlist rows for deleted files fail `check`
 
 `no-mistakes check` can now exit 1 where it exited 0, without a change in the
@@ -512,8 +644,9 @@ archive or a container image, run `check` on a full copy and keep the row. Two
 `duplication` entries that check the same files need
 [separate baseline files](../plugins/no-mistakes/skills/no-mistakes/references/rules/duplication.md#stale-exceptions).
 
-`baselineRatchet` rows written by an earlier version stay valid. Run
-`no-mistakes check --write-baseline` once, and commit the reviewed file, so that
+`baselineRatchet` rows written by an earlier version stay valid, except the rows
+of [findings that moved](#findings-that-moved-need-their-disable-comments-and-baseline-rows-updated).
+Run `no-mistakes check --write-baseline` once, and commit the reviewed file, so that
 a row notices when the SQL in a variable changes, also behind a `const` alias at
 low effort, or when a finding about a whole file is about something else. For
 example, a refreshed row for an unapproved Cargo dependency on `mail` no longer
@@ -566,12 +699,25 @@ exits 2. A plan reports these gaps:
 
 [`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited 0. This affects repositories with several Rust or Go packages that repeat a
 name. A shared name no longer links two packages that cannot use each other, so
-an export that only such a link kept alive is now reported. A few forms that use
-a name are not read, such as an `include!` inside a `macro_rules!` body, and can
-make a used export look dead.
+an export that only such a link kept alive is now reported.
 
-When you upgrade: remove the export. Keep it when its use is one of the forms
-that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
+A package can also compile a file from the folder of another one, with
+`include!`, `#[path]` or a manifest target. Those files link to that package,
+also to an item that its crate root re-exports. Where the path or the re-export
+cannot be followed, the export is `uncertain: true` in the report and does not
+change the exit code. `call-sites` and `symbols --mode signature-impact` name
+that code too, because it can hold another caller.
+
+[`forbidden-dependencies`](rules/forbidden-dependencies.md) follows the same
+links, so `check` can newly fail when a file is compiled into a package that has
+the forbidden file. In the
+[saved example](../test-cases/codebase-analysis/borrowed-rust-files), `kit` then
+reaches `crates/host/src/helper.rs`. Remove the use, or allow the file under
+`exceptions`. A finding that only a repeated name caused goes away.
+
+When you upgrade: remove the export. A few rare forms are neither read nor
+reported, such as a target that a build generates; keep an export that is used
+that way. [Names that repeat](graph-edges.md#names-that-repeat) lists them.
 
 ### A conditionally removed .NET file is unanalyzable with several target frameworks
 
@@ -590,6 +736,18 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
+- [`test-no-skips`](rules/test-no-skips.md) and
+  [`test-no-duplicate-bodies`](rules/test-no-duplicate-bodies.md) now find Swift
+  tests in a class that inherits `XCTestCase` through another class or a type
+  alias, and in an `extension` of a test class. They used to read only
+  `class X: XCTestCase`, so `check` can go from exit 0 to exit 1. When the base
+  class is not in the files that the rule selects, an advisory names the class
+  and its base. Add the file to `include`, or disable the line with a reason if
+  the base is in another package. With `unanalyzable: report`, also at the top
+  level, that advisory is a finding and fails the check; `ignore` drops it. The
+  saved examples show both sides for
+  [skips](../test-cases/rules/test-no-skips/xctest-bases/Tests) and
+  [repeated bodies](../test-cases/rules/test-no-duplicate-bodies/xctest-bases/Tests).
 - [`react-no-nested-buttons-and-links`](rules/react-no-nested-buttons-and-links.md)
   now follows shared components that render their own `children` inside a
   `<button>` or `<a>` to each use, in the same file or through imports and
@@ -711,6 +869,17 @@ findings are held back. See the
   `github-actions-vitest-project-selection` reads past the options of `nice`,
   `env`, `sudo` and `time` to `vitest`, and `shellcheck-runner` selects a script
   by the interpreter its shebang runs, such as `#!/usr/bin/bash`.
+- [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) now judges
+  the inner query of `IN (SELECT …)` and `= ANY(ARRAY(SELECT …))` after any expression
+  over the columns of one table, as it does after a plain column. Examples are
+  `LOWER(col)`, `id::text` and `COALESCE(a, b)`. An inner query that can read a whole
+  table is a new finding, also when a key bounds the outer query, as in
+  `id = $1 AND id::text IN (SELECT note FROM hosts)`. So is a correlated inner query
+  that uses no key. One that compares a key of its table with the outer row stays
+  accepted. Give the inner query a `LIMIT` or a key. Three conditions on a derived
+  table no longer count as a key: one on a value computed from two derived tables,
+  one on a `RETURNING` column of an `INSERT … SELECT` that the source gives another
+  position, and `IS NOT DISTINCT FROM` on a constant `NULL`.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its
@@ -1044,6 +1213,9 @@ findings are held back. See the
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- [Cargo test plans](cli/tests-plan.md) now select the tests of every package
+  that compiles a changed file. A file that several packages compile used to
+  count for one of them, or for none when it is in no package's folder.
 - [Cargo test plans](cli/tests-plan.md) now follow every file behind a
   conditional module: same-name `mod` declarations with different `#[path]`
   files, and `#[cfg_attr(…, path = "…")]`. A change to any of them selects the
@@ -1190,6 +1362,23 @@ findings are held back. See the
   `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated
   column of the stored row, a negated conflict column, and any negated `EXCLUDED`
   column under `ON CONFLICT ON CONSTRAINT`.
+- [Playwright plans and reports](cli/playwright.md) keep the root `baseURL` and
+  `testIdAttribute` when a project spreads an object whose keys are all other
+  settings, such as `...(process.env.CI ? { launchOptions: { slowMo: 50 } } : {})`.
+  Both used to be lost: a spec that opens an absolute URL covered no route and
+  was left out of plans, and `getByTestId` was matched by the default or the
+  configured attributes. Plans can now select more tests. `playwright check`
+  covers more routes. It and the [`playwright-coverage`](rules/playwright-coverage.md)
+  rule can report a selector as uncovered that only the wrong attribute matched.
+- `tests plan` and [`playwright check`](cli/playwright-check.md#settings-that-cannot-be-read)
+  now warn when a `baseURL` or `testIdAttribute` that cannot be read costs a
+  match. The exit code does not change. The
+  [saved example](../test-cases/codebase-analysis/playwright-unread-browser-settings/fixture)
+  has a config that warns and one that does not. A plan also names the specs that
+  open a page through a
+  [page object, fixture or helper](../test-cases/codebase-analysis/playwright-unread-page-objects/fixture).
+  A diff that removes a link to a route now also selects a spec that still opens
+  that route by its absolute URL when `baseURL` cannot be read.
 - [Row identifiers in JSON](rules/postgres-json-relation-ids.md) are now found in
   `SET (kind, payload) = ROW(…)` and `SET (kind, payload) = (SELECT …)`, in
   `UPDATE` and in `ON CONFLICT … DO UPDATE`. Only the plain list `(…)` was read
@@ -1223,15 +1412,46 @@ findings are held back. See the
   [object](../test-cases/rules/postgres-lock-reason/fixture/statement-above/src/object-arrow.ts)
   and the
   [casts](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/arguments-reported.mts).
+- Four PostgreSQL rules now report forms that they passed, so a repository that
+  already configures one can get new findings:
+  - [`postgres-required-predicates`](rules/postgres-required-predicates.md)
+    checks a textual `require` on `UPDATE` and `DELETE` too, and `table: posts`
+    matches `public.posts` and `posts` in any other schema. For an entry that
+    tests a column's null or boolean state, such as `col IS NULL` or
+    `col = false`, a write is a finding only when its statement never names the
+    column.
+  - [`postgres-require-query-annotation`](rules/postgres-require-query-annotation.md)
+    no longer exempts a batch that runs more than `BEGIN`, `COMMIT` and
+    `ROLLBACK`, and an empty first comment no longer borrows a later one. A
+    nested comment is now read whole, and a statement with a non-breaking space
+    before the comment, or with an unterminated nested comment, no longer counts
+    as annotated.
+  - [`postgres-duplicate-function-body`](rules/postgres-duplicate-function-body.md)
+    groups copies that differ only by the table of `INSERT INTO t (cols)` or by
+    a column word such as `name`.
+  - [`postgres-lock-inventory`](rules/postgres-lock-inventory.md) lists a gap
+    for an unrecognized use of a transaction in the function that opens it, such
+    as `new Repo(tx)` or `tx.execute(sql)`. Review each new entry, then record it
+    in the baseline or make the call static.
+    [`postgres-lock-reason`](rules/postgres-lock-reason.md) reports an advisory
+    at the same places, and
+    [`postgres-lock-written-rows-only`](rules/postgres-lock-written-rows-only.md)
+    can count them as unanalyzed. The
+    [saved example](../test-cases/rules/postgres-lock-inventory/fixture/opened-transaction-gaps/src/jobs.ts)
+    shows the forms.
 
 - [`test-no-retries`](rules/test-no-retries.md) now reads a Vitest `retry`
   written through `each`, `for`, `skipIf`, `runIf`, `extend`, `suite` or a local
-  constant, and in `mergeConfig` layers. It and
+  constant, in `mergeConfig` layers, and in every object a configuration
+  callback returns, also from `export default function`. It and
   [`playwright-no-serial`](rules/playwright-no-serial.md) read every
   `defineConfig` argument, so a setting in a later one is reported and a later
-  reset is quiet. The
-  [saved example](../test-cases/rules/test-no-retries/fixture/layers)
-  shows these forms.
+  reset is quiet. Both also read a conditional between two configs, in Vitest
+  and Playwright, and judge each branch: a retry or a serial setting in one
+  branch is reported even when the other branch clears it. Conditions with the
+  same text count as one condition. Saved examples show
+  the [layers](../test-cases/rules/test-no-retries/fixture/layers) and the
+  [choices](../test-cases/rules/test-no-retries/fixture/choices).
 - [`test-no-live-repository-scan`](rules/test-no-live-repository-scan.md) can
   report more:
   - Rust: `glob`, `glob_with`, `read_dir`, `fs` and `WalkDir` under a name that
@@ -1277,6 +1497,22 @@ findings are held back. See the
   [saved example](../test-cases/rules/postgres-lock-ordering/fixture/directive-builders-ts/src/waived.ts)
   shows the accepted places.
 
+## SQL relations
+
+- [`sql-relations`](cli/sql-relations.md), `sqlRelations()` and its
+  `analyzeProject()` report now return the relations of a statement that is
+  split by `.append()`, also when an appended value cannot be read. Before, a
+  template such as ``sql`SELECT 1 FROM items WHERE id = ${id} AND ` `` gave only
+  `unparsed-template`. That row and `unread-append` stay, because the unread
+  part may name more relations. The
+  [usage page](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/sql-relations.md#append)
+  has an example.
+  - A `return` or other expression whose appended parts are all read is now read
+    as one statement, so its pieces no longer report `unparsed-template`.
+  - An imported table name or helper after `FROM` reports `dynamic-relation`.
+    Before, an internal marker could be returned as a relation or qualifier, or
+    as part of one.
+
 ## New options
 
 - [`postgres-relational-storage`](rules/postgres-relational-storage.md#generated-members)
@@ -1301,6 +1537,19 @@ findings are held back. See the
 
 ## Migration notes
 
+- [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) no longer
+  reports a lookup by a list of lower-case keys that a unique index covers, such as
+  `LOWER(handle) = ANY($1)` or `id = ANY($1) OR LOWER(handle) = $2`. A unique column
+  with `CHECK (name = lower(name))` counts for `LOWER(name)` too. Neither does it
+  report an inner query with a key that the outer row fixes, such as
+  `h.id IN (m.id, m.parent)` or `h.name = LOWER(m.city)`, a row comparison with a
+  key, such as `(id, note) = ($1, $2)`, or a key that a derived table shows as
+  `h.id` or through `SELECT *`, also as `LOWER(q.name)`.
+  [`postgres-materialized-view-shape`](rules/postgres-materialized-view-shape.md)
+  accepts a lookup joined through such a `LOWER(name)`. With an existing
+  baseline, a suppressed finding of this kind becomes stale and `check` exits 1; run
+  `no-mistakes check --write-baseline` and commit the result. Delete a disable
+  comment that the audit flags.
 - `dead-exports` now counts `import()` and whole-module `require()`, so it can
   exit 0 where it exited 1, and `exports-of` lists more importers.
 - `dead-exports`, `exports-of`, `importers` and `call-sites` now report

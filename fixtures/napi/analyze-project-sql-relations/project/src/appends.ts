@@ -52,3 +52,9 @@ export function late() {
     items`);
   return query;
 }
+
+export function versioned(id: string, version: number) {
+  return sql`SELECT 1 FROM items item WHERE item.id = ${id} AND `
+    .append(versionSql("item"))
+    .append(sql` = ${version}`);
+}

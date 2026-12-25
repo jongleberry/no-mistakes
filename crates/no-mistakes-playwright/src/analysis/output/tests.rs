@@ -10,6 +10,7 @@ use std::path::PathBuf;
 fn text_printers_cover_routes_and_selectors() {
     let coverage = CoverageReport {
         warnings: Vec::new(),
+        browser_setting_warnings: Vec::new(),
         summary: Summary {
             total_routes: 1,
             covered_routes: 0,

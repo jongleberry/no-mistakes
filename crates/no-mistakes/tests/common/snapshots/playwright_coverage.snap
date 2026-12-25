@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 21,
-          "message": "selector [data-testid=\"{identifierId}\"] is unanalyzable at effort low; use a literal test id such as data-pw=\"save-button\", or a prop with a literal default",
+          "message": "selector [data-testid=\"{identifierId}\"] is unanalyzable at effort low; use a literal test id such as data-testid=\"save-button\", or a prop with a literal default",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={identifierId}>From const</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid={identifierId}"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 22,
-          "message": "selector [data-testid=\"{flag ? 'ternary-on' : 'ternary-off'}\"] is unanalyzable at effort low; use a literal test id such as data-pw=\"save-button\", or a prop with a literal default",
+          "message": "selector [data-testid=\"{flag ? 'ternary-on' : 'ternary-off'}\"] is unanalyzable at effort low; use a literal test id such as data-testid=\"save-button\", or a prop with a literal default",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={flag ? 'ternary-on' : 'ternary-off'}>Ternary</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid={flag ? 'ternary-on' : 'ternary-off'}"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 23,
-          "message": "selector [data-testid=\"user-${templateId}\"] is unanalyzable at effort low; use a literal test id such as data-pw=\"save-button\", or a prop with a literal default",
+          "message": "selector [data-testid=\"user-${templateId}\"] is unanalyzable at effort low; use a literal test id such as data-testid=\"save-button\", or a prop with a literal default",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={`user-${templateId}`}>Template</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid=user-${templateId}"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 24,
-          "message": "selector [data-testid=\"{IMPORTED_ID}\"] is unanalyzable at effort low; use a literal test id such as data-pw=\"save-button\", or a prop with a literal default",
+          "message": "selector [data-testid=\"{IMPORTED_ID}\"] is unanalyzable at effort low; use a literal test id such as data-testid=\"save-button\", or a prop with a literal default",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={IMPORTED_ID}>Imported</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid={IMPORTED_ID}"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 25,
-          "message": "selector [data-testid=\"{makeId()}\"] is unanalyzable at effort low; use a literal test id such as data-pw=\"save-button\", or a prop with a literal default",
+          "message": "selector [data-testid=\"{makeId()}\"] is unanalyzable at effort low; use a literal test id such as data-testid=\"save-button\", or a prop with a literal default",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={makeId()}>Helper</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid={makeId()}"
@@ -54,27 +54,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "web/app/page.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"default-button\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
-          "target": "data-testid=default-button"
-        },
-        {
-          "file": "web/app/page.tsx",
-          "line": 1,
+          "line": 18,
           "message": "selector [data-testid=\"missing\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
+          "sourceLine": "<button data-testid=\"missing\">Missing</button>",
           "target": "data-testid=missing"
         },
         {
           "file": "web/app/page.tsx",
-          "line": 1,
+          "line": 19,
           "message": "selector [data-testid=\"publish\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
+          "sourceLine": "<button data-testid={\"publish\"}>Publish</button>",
           "target": "data-testid=publish"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 4,
+          "message": "selector [data-testid=\"default-button\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "return <button data-testid={testId}>Default</button>;",
+          "target": "data-testid=default-button"
         },
         {
           "file": "web/app/settings/page.tsx",
@@ -107,67 +107,67 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "web/app/page.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"default-button\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
-          "target": "data-testid=default-button"
-        },
-        {
-          "file": "web/app/page.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"from-const\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
-          "target": "data-testid=from-const"
-        },
-        {
-          "file": "web/app/page.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"imported-id\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
-          "target": "data-testid=imported-id"
-        },
-        {
-          "file": "web/app/page.tsx",
-          "line": 1,
+          "line": 18,
           "message": "selector [data-testid=\"missing\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
+          "sourceLine": "<button data-testid=\"missing\">Missing</button>",
           "target": "data-testid=missing"
         },
         {
           "file": "web/app/page.tsx",
-          "line": 1,
+          "line": 19,
           "message": "selector [data-testid=\"publish\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
+          "sourceLine": "<button data-testid={\"publish\"}>Publish</button>",
           "target": "data-testid=publish"
         },
         {
           "file": "web/app/page.tsx",
-          "line": 1,
+          "line": 21,
+          "message": "selector [data-testid=\"from-const\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={identifierId}>From const</button> {/* EXPECT_SHAPE */}",
+          "target": "data-testid=from-const"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 22,
           "message": "selector [data-testid=\"ternary-off\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
+          "sourceLine": "<button data-testid={flag ? 'ternary-on' : 'ternary-off'}>Ternary</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid=ternary-off"
         },
         {
           "file": "web/app/page.tsx",
-          "line": 1,
+          "line": 22,
           "message": "selector [data-testid=\"ternary-on\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
+          "sourceLine": "<button data-testid={flag ? 'ternary-on' : 'ternary-off'}>Ternary</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid=ternary-on"
         },
         {
           "file": "web/app/page.tsx",
-          "line": 1,
+          "line": 23,
           "message": "selector [data-testid=\"user-${templateId}\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
+          "sourceLine": "<button data-testid={`user-${templateId}`}>Template</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid=user-${templateId}"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 24,
+          "message": "selector [data-testid=\"imported-id\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={IMPORTED_ID}>Imported</button> {/* EXPECT_SHAPE */}",
+          "target": "data-testid=imported-id"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 4,
+          "message": "selector [data-testid=\"default-button\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "return <button data-testid={testId}>Default</button>;",
+          "target": "data-testid=default-button"
         },
         {
           "file": "web/app/settings/page.tsx",
@@ -200,10 +200,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "web/app/page.tsx",
-          "line": 1,
+          "line": 5,
           "message": "selector [data-testid=\"control\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "export default function Page() {",
+          "sourceLine": "<button data-testid=\"control\">Control</button>",
           "target": "data-testid=control"
         }
       ],
@@ -229,27 +229,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "web/app/page.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"default-button\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
-          "target": "data-testid=default-button"
-        },
-        {
-          "file": "web/app/page.tsx",
-          "line": 1,
+          "line": 18,
           "message": "selector [data-testid=\"missing\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
+          "sourceLine": "<button data-testid=\"missing\">Missing</button>",
           "target": "data-testid=missing"
         },
         {
           "file": "web/app/page.tsx",
-          "line": 1,
+          "line": 19,
           "message": "selector [data-testid=\"publish\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
+          "sourceLine": "<button data-testid={\"publish\"}>Publish</button>",
           "target": "data-testid=publish"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 4,
+          "message": "selector [data-testid=\"default-button\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "return <button data-testid={testId}>Default</button>;",
+          "target": "data-testid=default-button"
         },
         {
           "file": "web/app/settings/page.tsx",
@@ -282,32 +282,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "web/app/page.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"default-button\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
-          "target": "data-testid=default-button"
-        },
-        {
-          "file": "web/app/page.tsx",
-          "line": 1,
+          "line": 18,
           "message": "selector [data-testid=\"missing\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
+          "sourceLine": "<button data-testid=\"missing\">Missing</button>",
           "target": "data-testid=missing"
         },
         {
           "file": "web/app/page.tsx",
-          "line": 1,
+          "line": 19,
           "message": "selector [data-testid=\"publish\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
-          "sourceLine": "import { IMPORTED_ID } from './ids';",
+          "sourceLine": "<button data-testid={\"publish\"}>Publish</button>",
           "target": "data-testid=publish"
         },
         {
           "file": "web/app/page.tsx",
           "line": 21,
-          "message": "selector [data-testid=\"{identifierId}\"] is unanalyzable at effort low; use a literal test id such as data-pw=\"save-button\", or a prop with a literal default",
+          "message": "selector [data-testid=\"{identifierId}\"] is unanalyzable at effort low; use a literal test id such as data-testid=\"save-button\", or a prop with a literal default",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={identifierId}>From const</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid={identifierId}"
@@ -315,7 +307,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 22,
-          "message": "selector [data-testid=\"{flag ? 'ternary-on' : 'ternary-off'}\"] is unanalyzable at effort low; use a literal test id such as data-pw=\"save-button\", or a prop with a literal default",
+          "message": "selector [data-testid=\"{flag ? 'ternary-on' : 'ternary-off'}\"] is unanalyzable at effort low; use a literal test id such as data-testid=\"save-button\", or a prop with a literal default",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={flag ? 'ternary-on' : 'ternary-off'}>Ternary</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid={flag ? 'ternary-on' : 'ternary-off'}"
@@ -323,7 +315,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 23,
-          "message": "selector [data-testid=\"user-${templateId}\"] is unanalyzable at effort low; use a literal test id such as data-pw=\"save-button\", or a prop with a literal default",
+          "message": "selector [data-testid=\"user-${templateId}\"] is unanalyzable at effort low; use a literal test id such as data-testid=\"save-button\", or a prop with a literal default",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={`user-${templateId}`}>Template</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid=user-${templateId}"
@@ -331,7 +323,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 24,
-          "message": "selector [data-testid=\"{IMPORTED_ID}\"] is unanalyzable at effort low; use a literal test id such as data-pw=\"save-button\", or a prop with a literal default",
+          "message": "selector [data-testid=\"{IMPORTED_ID}\"] is unanalyzable at effort low; use a literal test id such as data-testid=\"save-button\", or a prop with a literal default",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={IMPORTED_ID}>Imported</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid={IMPORTED_ID}"
@@ -339,10 +331,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 25,
-          "message": "selector [data-testid=\"{makeId()}\"] is unanalyzable at effort low; use a literal test id such as data-pw=\"save-button\", or a prop with a literal default",
+          "message": "selector [data-testid=\"{makeId()}\"] is unanalyzable at effort low; use a literal test id such as data-testid=\"save-button\", or a prop with a literal default",
           "rule": "playwright-coverage",
           "sourceLine": "<button data-testid={makeId()}>Helper</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid={makeId()}"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 4,
+          "message": "selector [data-testid=\"default-button\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "return <button data-testid={testId}>Default</button>;",
+          "target": "data-testid=default-button"
         },
         {
           "file": "web/app/settings/page.tsx",

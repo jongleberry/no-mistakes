@@ -2,7 +2,7 @@ use no_mistakes_postgres_rules::fk_index::{self, Options};
 use no_mistakes_postgres_rules::HistoryCache;
 use no_mistakes_postgres_sql::{extract_migration_facts, SqlSchemaFileFacts};
 use no_mistakes_rule_kernel::source_access::RuleSources;
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -70,9 +70,9 @@ fn reports_unindexed_foreign_keys_and_honors_indexes_directives_and_allowlists()
 
     let (root, facts) = load_scenario("allow");
     let opts = Options {
-        allowed_columns: BTreeSet::from([
-            "comments.post_id".to_string(),
-            "comments.stale_id".to_string(),
+        allowed_columns: BTreeMap::from([
+            ("comments.post_id".to_string(), 0),
+            ("comments.stale_id".to_string(), 1),
         ]),
         ..Options::default()
     };

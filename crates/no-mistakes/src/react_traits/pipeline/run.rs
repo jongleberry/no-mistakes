@@ -116,7 +116,7 @@ pub(crate) fn run_analyze_inner_from_visible(
 
     let mut file_cache: HashMap<PathBuf, Vec<ComponentFacts>> = HashMap::new();
     let mut unread = UnreadFiles::new();
-    let mut unread_targets = Vec::new();
+    let mut unjudged_files = Vec::new();
     let mut results = Vec::new();
     for (file, analysis) in files.iter().zip(analyses) {
         let path = crate::codebase::ts_resolver::normalize_path(file);
@@ -127,7 +127,7 @@ pub(crate) fn run_analyze_inner_from_visible(
             }
             Err(failure) => {
                 let failure = failure.at(relative_string(&root, file));
-                unread_targets.push(failure.file.clone());
+                unjudged_files.push(failure.file.clone());
                 unread.insert(path, failure);
             }
         }
@@ -154,7 +154,7 @@ pub(crate) fn run_analyze_inner_from_visible(
     Ok(Reported {
         items: results,
         incomplete_files,
-        unread_targets,
+        unjudged_files,
     })
 }
 

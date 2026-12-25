@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    message: Remove the skip.
+    include:
+      - Tests/Unknown.swift
+      - Tests/Subclasses.swift
+      - Tests/BaseCase.swift
+    options:
+      allow:
+        - conditional

@@ -17,6 +17,7 @@ pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<super::RuleFi
         let target_roots = super::target_roots(root, config, rule);
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
         opts.retain_selected_substrings(root, config, &target_roots, &filter);
+        opts.declared_in = super::config_diagnostic::loaded_config_file(root, config, rule);
         let files: Vec<PathBuf> = target_roots
             .iter()
             .flat_map(|root| discover_files(root, skip))
@@ -49,6 +50,7 @@ pub(crate) fn check_with_files_and_sources(
         let target_roots = super::target_roots(root, config, rule);
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
         opts.retain_selected_substrings(root, config, &target_roots, &filter);
+        opts.declared_in = super::config_diagnostic::loaded_config_file(root, config, rule);
         let skip = super::skip_dir_set(config);
         let files: Vec<PathBuf> = all_files
             .iter()

@@ -102,9 +102,14 @@ fn values_match(
         return false;
     }
     if match_mode == MatchMode::Any {
-        return !any_groups(left, selector)
-            .into_iter()
-            .any(|group| !group.iter().any(|value| expected.values.contains(value)));
+        return !any_groups(left, selector).into_iter().any(|group| {
+            !group.iter().any(|value| {
+                expected
+                    .values
+                    .iter()
+                    .any(|expected| expected.value == *value)
+            })
+        });
     }
     let actual = values_at_selector(left, selector);
     !actual.has_missing && actual.values == expected.values

@@ -127,3 +127,15 @@ pub(super) fn lets(body: &[Stmt], name: &str) -> bool {
         _ => false,
     })
 }
+
+pub(super) fn has_throw(body: &[Stmt]) -> bool {
+    body.iter().any(|statement| match statement {
+        Stmt::Throw => true,
+        Stmt::If(_, then, otherwise) => has_throw(then) || has_throw(otherwise),
+        Stmt::ForOf(_, _, inner) => has_throw(inner),
+        Stmt::Try(try_body, _, catch_body, finally_body) => {
+            has_throw(try_body) || has_throw(catch_body) || has_throw(finally_body)
+        }
+        _ => false,
+    })
+}

@@ -40,23 +40,32 @@ pub(super) fn try_statement<'a>(visitor: &mut ScopeVisitor<'a>, statement: &TryS
     } else {
         visitor.visit_block_statement(&statement.block);
     }
-    visitor.finish_try_leaving_given();
+    let try_leaving = visitor.pop_try_leaving_given();
     invalidate_exception_state(visitor, &before);
+    let mut after_given = visitor.given_texts();
+    let mut catch_leaving = Vec::new();
     if let Some(handler) = &statement.handler {
+        visitor.join_try_leaving_given(&try_leaving);
         before = visitor.scopes.clone();
-        if statement.finalizer.is_some() {
-            visitor.try_leaving_given.push(Vec::new());
-        }
+        visitor.try_leaving_given.push(Vec::new());
         visitor.visit_catch_clause(handler);
-        if statement.finalizer.is_some() {
-            visitor.finish_try_leaving_given();
-        }
+        catch_leaving = visitor.pop_try_leaving_given();
         invalidate_exception_state(visitor, &before);
+        if !super::variants::control::block_leaves_given(&handler.body, visitor.loop_depth > 0) {
+            after_given = visitor.given_texts();
+        }
+    } else {
+        visitor.join_try_leaving_given(&try_leaving);
     }
     if let Some(finalizer) = &statement.finalizer {
+        visitor.join_try_leaving_given(&catch_leaving);
+        let finally_in = visitor.given_texts();
         before = visitor.scopes.clone();
         visitor.visit_block_statement(finalizer);
         invalidate_exception_state(visitor, &before);
+        visitor.restore_after_finally(&after_given, &finally_in);
+    } else {
+        visitor.restore_given(&after_given);
     }
     if visitor.executor_options.track_transaction_helpers {
         visitor.transaction_options.suspended -= 1;

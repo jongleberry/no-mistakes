@@ -9,7 +9,7 @@ use oxc_ast::ast::Expression;
 pub(in crate::embedded::walk) type GivenTexts = Vec<(usize, String, String)>;
 
 impl ScopeVisitor<'_> {
-    pub(in crate::embedded::walk::variants) fn given_texts(&self) -> GivenTexts {
+    pub(in crate::embedded::walk) fn given_texts(&self) -> GivenTexts {
         let mut found = Vec::new();
         if self.imported_sites.borrow().is_empty() {
             return found;
@@ -51,7 +51,7 @@ impl ScopeVisitor<'_> {
 
     /// Undoes what calls did since `texts` was taken. A variable that got
     /// another value since then keeps that one.
-    pub(in crate::embedded::walk::variants) fn restore_given(&mut self, texts: &GivenTexts) {
+    pub(in crate::embedded::walk) fn restore_given(&mut self, texts: &GivenTexts) {
         for (index, name, text) in texts {
             self.set_given(*index, name, text.clone());
         }
@@ -91,7 +91,7 @@ impl ScopeVisitor<'_> {
         }
     }
 
-    fn set_given(&mut self, index: usize, name: &str, text: String) {
+    pub(super) fn set_given(&mut self, index: usize, name: &str, text: String) {
         let binding = self
             .scopes
             .get_mut(index)
@@ -147,15 +147,6 @@ impl ScopeVisitor<'_> {
         let steps = joined(before_steps, after_steps, (false, false));
         binding.sql = Some(sites.after(&before_root, steps));
         true
-    }
-
-    pub(in crate::embedded::walk) fn finish_try_leaving_given(&mut self) {
-        if let Some(leaving) = self.try_leaving_given.pop() {
-            for arm in leaving {
-                let current = self.given_texts();
-                self.join_given(&current, &arm, (false, false));
-            }
-        }
     }
 }
 

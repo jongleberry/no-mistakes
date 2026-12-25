@@ -8,6 +8,11 @@ import {
   localInValuesCallback,
   lockInCallbackBody,
   lockInCallbackDefault,
+  logAliasedLogger,
+  logFormattedValues,
+  logImportedDefault,
+  logLevelsInCallback,
+  logNullishDefault,
   plainBody,
   plainCallbackDefault,
   plainLocalInCallback,
@@ -15,7 +20,14 @@ import {
   writerInCallback,
   writerOutsideCallback,
 } from "./given-callback-helpers.mts";
-import { orderById } from "./given-helpers.mts";
+import {
+  countAll,
+  listAll,
+  lockedById,
+  lockFilter,
+  orderById,
+  tenantFilter,
+} from "./given-helpers.mts";
 import { console as altConsole, JSON as altJson } from "./given-logger.mts";
 
 export async function customAppends(id: string) {
@@ -92,4 +104,51 @@ export async function globalsControl(id: string) {
   const globalJson = orderById(id);
   JSON.stringify(globalJson);
   await query(globalJson); // CLEAN
+}
+
+export async function sharedFilter(tenant: string) {
+  const filter = tenantFilter(tenant);
+  const list = listAll();
+  list.append(filter);
+  const count = countAll();
+  count.append(filter);
+  await query(list); // CLEAN
+  await query(count); // CLEAN
+
+  const localFilter = tenantFilter(tenant);
+  const first = listAll();
+  first.append(localFilter);
+  const localCount = sql`SELECT count(*) FROM orders`;
+  localCount.append(localFilter);
+  await query(first); // CLEAN
+  await query(localCount); // CLEAN
+
+  const lock = lockFilter();
+  const lockedList = listAll();
+  lockedList.append(lock);
+  const lockedCount = countAll();
+  lockedCount.append(lock);
+  await query(lockedList); // LOCK
+  await query(lockedCount); // LOCK
+}
+
+export async function callbackConstants(id: string) {
+  const formatted = orderById(id);
+  logFormattedValues(formatted);
+  await query(formatted); // CLEAN
+  const levels = orderById(id);
+  logLevelsInCallback(levels);
+  await query(levels); // CLEAN
+  const nullish = orderById(id);
+  logNullishDefault(nullish);
+  await query(nullish); // CLEAN
+  const imported = orderById(id);
+  logImportedDefault(imported);
+  await query(imported); // CLEAN
+  const aliased = orderById(id);
+  logAliasedLogger(aliased);
+  await query(aliased); // CLEAN
+  const locked = lockedById(id);
+  logFormattedValues(locked);
+  await query(locked); // LOCK
 }

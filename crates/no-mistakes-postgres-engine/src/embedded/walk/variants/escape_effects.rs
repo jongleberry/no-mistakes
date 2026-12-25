@@ -141,13 +141,14 @@ impl ScopeVisitor<'_> {
         };
         let known = self.builder_identity_for_init(receiver).is_some()
             || self.builder_result_names(receiver).iter().any(|name| {
-                self.lookup(name).is_some_and(|binding| {
-                    !binding.initialized && binding.sql_builder
-                        || binding
-                            .variants
-                            .as_ref()
-                            .is_some_and(|values| values.iter().any(|value| value.fragment))
-                })
+                !self.returned_texts(name).is_empty()
+                    || self.lookup(name).is_some_and(|binding| {
+                        !binding.initialized && binding.sql_builder
+                            || binding
+                                .variants
+                                .as_ref()
+                                .is_some_and(|values| values.iter().any(|value| value.fragment))
+                    })
             });
         known.then_some(receiver)
     }

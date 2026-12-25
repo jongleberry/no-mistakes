@@ -6,6 +6,8 @@ export const console = {
   },
 };
 
+export const DEFAULT_LABEL = "none";
+
 export const JSON = {
   stringify(statement: SQLStatement) {
     statement.append(sql` FOR UPDATE`);

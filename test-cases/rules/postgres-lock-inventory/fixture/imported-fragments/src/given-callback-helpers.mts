@@ -1,4 +1,12 @@
 import sql, { type SQLStatement } from "sql-template-strings";
+import { DEFAULT_LABEL as IMPORTED_DEFAULT_LABEL } from "./given-logger.mts";
+
+const FORMATS: Record<string, string> = { string: "text", number: "count" };
+const LEVELS = ["debug", "info"];
+const DEFAULT_LABEL = "none";
+const logger = {
+  debug(_value: unknown) {},
+};
 
 export const customAppender = {
   append(statement: SQLStatement) {
@@ -78,4 +86,37 @@ export function stringsInCallbackDefault(statement: SQLStatement) {
 
 export function plainCallbackDefault(statement: SQLStatement) {
   [undefined].forEach((x = "none") => x.trim());
+}
+
+export function logFormattedValues(statement: SQLStatement) {
+  statement.values.forEach((value) => {
+    const label = FORMATS[typeof value];
+    logger.debug(label.toUpperCase());
+  });
+}
+
+export function logLevelsInCallback(statement: SQLStatement) {
+  statement.values.forEach(() => {
+    for (const level of LEVELS) {
+      level.toUpperCase();
+    }
+  });
+}
+
+export function logNullishDefault(statement: SQLStatement) {
+  statement.values.forEach((value) => {
+    const label = value ?? DEFAULT_LABEL;
+    label.trim();
+  });
+}
+
+export function logImportedDefault(statement: SQLStatement) {
+  [undefined].forEach((value = IMPORTED_DEFAULT_LABEL) => value.trim());
+}
+
+export function logAliasedLogger(statement: SQLStatement) {
+  statement.values.forEach((value) => {
+    const out = logger;
+    out.debug(value);
+  });
 }

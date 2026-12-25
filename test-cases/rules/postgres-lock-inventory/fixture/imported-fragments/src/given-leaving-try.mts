@@ -1,5 +1,6 @@
 import { query } from "@example/db";
-import { lockRows, orderById } from "./given-helpers.mts";
+import { log as report } from "@example/log";
+import { addLimit, lockedById, lockRows, orderById } from "./given-helpers.mts";
 
 export async function throwThenCatch(id: string, x: boolean) {
   const s = orderById(id);
@@ -145,4 +146,178 @@ export async function returnOutsideTry(id: string, x: boolean) {
     return;
   }
   await query(s); // CLEAN
+}
+
+export async function queryAfterReturnFinally(id: string, x: boolean, release: () => void) {
+  const s = orderById(id);
+  try {
+    if (x) {
+      lockRows(s);
+      return await query(s); // LOCK
+    }
+  } finally {
+    release();
+  }
+  return await query(s); // CLEAN
+}
+
+export async function queryAfterThrowFinally(id: string, x: boolean, release: () => void) {
+  const s = orderById(id);
+  try {
+    if (x) {
+      lockRows(s);
+      throw new Error("stop");
+    }
+  } finally {
+    release();
+  }
+  return await query(s); // CLEAN
+}
+
+export async function queryAfterContinueFinally(ids: string[], x: boolean, release: () => void) {
+  for (const id of ids) {
+    const s = orderById(id);
+    try {
+      if (x) {
+        lockRows(s);
+        continue;
+      }
+    } finally {
+      release();
+    }
+    await query(s); // CLEAN
+  }
+}
+
+export async function queryAfterSwitchReturnFinally(
+  id: string,
+  kind: string,
+  release: () => void,
+) {
+  const s = orderById(id);
+  try {
+    switch (kind) {
+      case "locked":
+        lockRows(s);
+        return;
+      default:
+        break;
+    }
+  } finally {
+    release();
+  }
+  await query(s); // CLEAN
+}
+
+export async function queryAfterCatchReturnFinally(
+  id: string,
+  x: boolean,
+  mayThrow: () => void,
+  release: () => void,
+) {
+  const s = orderById(id);
+  try {
+    mayThrow();
+  } catch {
+    if (x) {
+      lockRows(s);
+      return;
+    }
+  } finally {
+    release();
+  }
+  await query(s); // CLEAN
+}
+
+export async function queryAfterCatchRethrow(id: string, x: boolean) {
+  const s = orderById(id);
+  try {
+    if (x) {
+      lockRows(s);
+      return;
+    }
+  } catch (err) {
+    throw err;
+  }
+  await query(s); // CLEAN
+}
+
+export async function queryAfterCatchReturn(id: string, x: boolean) {
+  const s = orderById(id);
+  try {
+    if (x) {
+      lockRows(s);
+      return;
+    }
+  } catch {
+    return;
+  }
+  await query(s); // CLEAN
+}
+
+export async function queryAfterCatchFallthrough(id: string, x: boolean) {
+  const s = orderById(id);
+  try {
+    if (x) {
+      lockRows(s);
+      return;
+    }
+  } catch {}
+  await query(s); // LOCK
+}
+
+export async function lockedCountNotDoubled(id: string, x: boolean, release: () => void) {
+  const s = lockedById(id);
+  try {
+    if (x) {
+      addLimit(s, 1);
+      return;
+    }
+  } finally {
+    release();
+  }
+  await query(s); // LOCK
+}
+
+export async function opaqueCallInLeavingArm(id: string, x: boolean, release: () => void) {
+  const s = orderById(id);
+  try {
+    if (x) {
+      report(s);
+      return;
+    }
+  } finally {
+    release();
+  }
+  await query(s); // CLEAN
+}
+
+export async function finallyMutationKeptAfterTry(id: string, x: boolean) {
+  const s = orderById(id);
+  try {
+    if (x) {
+      lockRows(s);
+      return;
+    }
+  } finally {
+    lockRows(s);
+  }
+  await query(s); // LOCK
+}
+
+export async function nestedTryLeaving(id: string, x: boolean, release: () => void) {
+  const s = orderById(id);
+  try {
+    try {
+      if (x) {
+        lockRows(s);
+        return;
+      }
+    } finally {
+      release();
+    }
+    await query(s); // CLEAN
+  } finally {
+    await query(s); // LOCK
+  }
 }

@@ -1,6 +1,6 @@
 //! Scope, binding, callback, and `try` helpers for [`super::Reader`].
 
-use super::args::{binds_param, expr_arg_role, lets, member_root, ArgMode, ArgRole};
+use super::args::{binds_param, expr_arg_role, has_throw, lets, member_root, ArgMode, ArgRole};
 use super::Reader;
 use crate::embedded::helpers::program::{Expr, Program, Stmt};
 
@@ -9,12 +9,7 @@ impl<'a> Reader<'a> {
         if !self.harmless(value) {
             return false;
         }
-        self.extra_bound.push(name);
-        if self.callable_plain(value) {
-            self.plain_locals.push(name);
-        } else if self.plain(value) {
-            self.data_locals.push(name);
-        }
+        self.record_local(name, value);
         true
     }
 
@@ -28,14 +23,39 @@ impl<'a> Reader<'a> {
             return false;
         }
         self.with_scope(|r| {
-            r.extra_bound.push(name);
-            if r.callable_plain(iterable) {
-                r.plain_locals.push(name);
-            } else if r.plain(iterable) {
-                r.data_locals.push(name);
-            }
+            r.record_local(name, iterable);
             body.iter().all(|stmt| r.stmt(stmt))
         })
+    }
+
+    fn record_local(&mut self, name: &'a str, value: &'a Expr) {
+        if self.callable_plain(value) {
+            self.plain_locals.push(name);
+        } else if self.plain(value) {
+            self.data_locals.push(name);
+        } else if self.external_value(value) {
+            return;
+        }
+        self.extra_bound.push(name);
+    }
+
+    fn external_value(&mut self, value: &'a Expr) -> bool {
+        let Some(helper) = self.helper else {
+            return false;
+        };
+        if self.callable_plain(value) {
+            return true;
+        }
+        match value {
+            Expr::Ident(name) => !self.is_bound(helper, name),
+            Expr::Member(object, _) | Expr::Await(object) => self.external_value(object),
+            Expr::ComputedMember(object, key) => self.external_value(object) && self.harmless(key),
+            Expr::And(l, r) | Expr::Or(l, r) | Expr::Nullish(l, r) | Expr::Cond(_, l, r) => {
+                self.external_value(l) && self.external_value(r)
+            }
+            Expr::Array(items) => items.iter().all(|item| self.external_value(item)),
+            _ => false,
+        }
     }
 
     pub(super) fn scoped_try(
@@ -93,15 +113,15 @@ impl<'a> Reader<'a> {
     }
 
     fn with_scope<R>(&mut self, body: impl FnOnce(&mut Self) -> R) -> R {
-        let (pm, dm, bm) = (
+        let marks = (
             self.plain_locals.len(),
             self.data_locals.len(),
             self.extra_bound.len(),
         );
         let out = body(self);
-        self.plain_locals.truncate(pm);
-        self.data_locals.truncate(dm);
-        self.extra_bound.truncate(bm);
+        self.plain_locals.truncate(marks.0);
+        self.data_locals.truncate(marks.1);
+        self.extra_bound.truncate(marks.2);
         out
     }
 
@@ -177,16 +197,4 @@ impl<'a> Reader<'a> {
             None => param.name == name && is(param.scalar, param.builder),
         })
     }
-}
-
-pub(super) fn has_throw(body: &[Stmt]) -> bool {
-    body.iter().any(|statement| match statement {
-        Stmt::Throw => true,
-        Stmt::If(_, then, otherwise) => has_throw(then) || has_throw(otherwise),
-        Stmt::ForOf(_, _, inner) => has_throw(inner),
-        Stmt::Try(try_body, _, catch_body, finally_body) => {
-            has_throw(try_body) || has_throw(catch_body) || has_throw(finally_body)
-        }
-        _ => false,
-    })
 }

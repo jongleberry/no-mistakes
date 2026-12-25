@@ -13,6 +13,7 @@ use oxc_ast::ast::{CallExpression, Expression};
 
 mod branches;
 mod lowered;
+mod try_leaving;
 pub(in crate::embedded::walk) use branches::GivenTexts;
 
 impl ScopeVisitor<'_> {

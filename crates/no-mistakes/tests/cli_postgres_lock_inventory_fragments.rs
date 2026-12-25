@@ -105,6 +105,12 @@ fn narrowing_keeps_the_locks_of_the_files_that_stay() {
             "src/given-globals.mts",
         ],
     );
+    let issue_sites = report(&root, "issue-9236.yml").sites;
+    let unique: BTreeSet<_> = issue_sites
+        .iter()
+        .map(|site| (site.file.as_str(), site.line))
+        .collect();
+    assert_eq!(issue_sites.len(), unique.len(), "duplicate lock site");
     assert_marked(&root, "skipped.yml", &["src/skipped.mts"]);
     let mut files = APPLICATION.to_vec();
     files.push("src/forms.mts");

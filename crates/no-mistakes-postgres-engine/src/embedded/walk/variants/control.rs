@@ -4,6 +4,7 @@ use crate::fx::FxHashMap;
 use oxc_ast::ast::{ConditionalExpression, LogicalExpression};
 use oxc_ast_visit::Visit;
 pub(super) mod abrupt;
+pub(in crate::embedded::walk) use abrupt::block_leaves_given;
 mod if_statement;
 pub(in crate::embedded::walk) use if_statement::if_statement;
 mod join;

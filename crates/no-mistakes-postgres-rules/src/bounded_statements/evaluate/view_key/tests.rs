@@ -107,6 +107,10 @@ fn view_keys_reject_lost_columns_and_unproven_join_cardinality() {
         );
         assert_eq!(super::visible_key(&catalog, view), None, "{view}");
     }
+    assert!(super::has_reportable_shape(
+        &catalog,
+        "self_join_aliased_base"
+    ));
 }
 
 #[test]

@@ -35,6 +35,16 @@ pub(in crate::embedded::walk::variants) fn leaves_given(
     }
 }
 
+pub(in crate::embedded::walk) fn block_leaves_given(
+    block: &oxc_ast::ast::BlockStatement<'_>,
+    ends_loop: bool,
+) -> bool {
+    block
+        .body
+        .last()
+        .is_some_and(|statement| leaves_given(statement, ends_loop))
+}
+
 /// A branch that always leaves the function. A `break` or `continue` inside
 /// it reaches other code of the function with what the branch did.
 pub(super) fn leaves(statement: &Statement<'_>) -> bool {

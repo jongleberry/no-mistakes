@@ -12,6 +12,7 @@ pub mod dotnet;
 #[doc(hidden)]
 pub mod fact_panic;
 pub(crate) mod glob_normalize;
+pub mod import_lookup;
 pub mod import_usages;
 pub mod keyed_diff;
 pub(crate) mod lang_frontends;
@@ -30,6 +31,7 @@ pub mod postgres;
 #[doc(hidden)]
 pub mod postgres_analysis;
 pub mod queries;
+pub(crate) mod relative_path;
 pub(crate) mod rule_analysis_hooks;
 pub mod rules;
 pub(crate) mod storybook;

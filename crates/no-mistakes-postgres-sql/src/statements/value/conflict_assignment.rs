@@ -1,11 +1,9 @@
 use super::{from_expr_at, PlaceholderPositions};
 use crate::idents::{ident_key, object_name_ident};
 use crate::statement_facts::{SqlAssignmentFact, SqlSubscriptRead, SqlValueForm};
-use sqlparser::ast::{
-    Assignment, AssignmentTarget, Expr, FunctionArg, FunctionArgExpr, FunctionArguments,
-    ObjectName, ObjectNamePart,
-};
+use sqlparser::ast::{Assignment, AssignmentTarget, Expr, ObjectName, ObjectNamePart};
 use sqlparser::tokenizer::TokenWithSpan;
+mod computed;
 mod target_part;
 mod volatile_calls;
 use target_part::target_part;
@@ -16,16 +14,13 @@ pub(in crate::statements) fn overwritten_columns(assignment: &Assignment) -> Vec
         (AssignmentTarget::ColumnName(column), value) => {
             overwritten_column(column, value).into_iter().collect()
         }
-        (AssignmentTarget::Tuple(columns), Expr::Tuple(values))
-            if columns.len() == values.len() =>
-        {
-            columns
-                .iter()
-                .zip(values)
-                .filter_map(|(column, value)| overwritten_column(column, value))
-                .collect()
-        }
-        _ => Vec::new(),
+        (AssignmentTarget::Tuple(columns), value) => columns
+            .iter()
+            .enumerate()
+            .filter_map(|(index, column)| {
+                overwritten_column(column, row_item(value, index, columns.len())?)
+            })
+            .collect(),
     }
 }
 
@@ -105,7 +100,8 @@ fn from_assignment_at(
                 .then(|| row_item(&assignment.value, index, names.len()))
                 .flatten();
             let value = item.unwrap_or(&assignment.value);
-            let mut form = from_expr_at(value, positions);
+            let form = from_expr_at(value, positions);
+            let mut form = computed::with_computed(form, value, positions, target);
             // Otherwise only a sub-SELECT can fill a column list.
             if names.len() > 1 && item.is_none() && form != SqlValueForm::Subquery {
                 form = SqlValueForm::Other;
@@ -126,28 +122,11 @@ fn from_assignment_at(
 
 /// The element of a `(…)` or `ROW(…)` value that lines up with one listed column.
 fn row_item(value: &Expr, index: usize, width: usize) -> Option<&Expr> {
-    match crate::idents::unwrap_expr(value) {
-        Expr::Tuple(items) if items.len() == width => items.get(index),
-        Expr::Function(function) if is_row(&function.name) => {
-            let FunctionArguments::List(list) = &function.args else {
-                return None;
-            };
-            match list.args.get(index) {
-                Some(FunctionArg::Unnamed(FunctionArgExpr::Expr(item)))
-                    if list.args.len() == width =>
-                {
-                    Some(item)
-                }
-                _ => None,
-            }
-        }
-        _ => None,
+    let items = crate::statements::row_values::elements(value)?;
+    if items.len() != width {
+        return None;
     }
-}
-
-fn is_row(name: &ObjectName) -> bool {
-    matches!(name.0.as_slice(), [ObjectNamePart::Identifier(ident)]
-        if ident.quote_style.is_none() && ident.value.eq_ignore_ascii_case("row"))
+    items.get(index).copied().flatten()
 }
 
 /// Writing part of a column from the column itself is not a self-assignment:

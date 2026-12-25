@@ -67,10 +67,15 @@ context, option propagation, and safe command execution.
   stderr and leave stdout machine-readable; see
   [diagnostics](references/docs/cli/diagnostics.md) and
   [heap profiling](references/docs/development/heap-profiling.md).
-- Pass `--root <workspace>` explicitly. In normal monorepos omit `--tsconfig`
-  so each importing file uses the config that owns it among the discovered
-  configs; otherwise the root tsconfig. Pass a package tsconfig only
-  to force one resolver for debugging or a deliberately scoped request.
+- Pass `--root <workspace>` explicitly. For `dependencies`, `dependents`/`related`,
+  and `tests plan` in normal monorepos omit `--tsconfig` so each importing file
+  uses the nearest valid visible `tsconfig.json`/`jsconfig.json` whose `files`,
+  `include`, and `exclude` cover it. When no config covers the file, the nearest
+  valid ancestor config is used. Other analyses keep their command-specific
+  resolver scope. Pass a package tsconfig only to force one resolver for
+  debugging or a deliberately scoped request.
+- On `not a file: <path>` or an `unknown-changed-file` warning, correct the path;
+  see [paths that do not exist](references/docs/cli/README.md#paths-that-do-not-exist).
 - Static literals produce the strongest results. `no-mistakes resolve-check` reports computed
   `import()` / `require()` specifiers as unresolved; graph traversal still skips
   them. Route paths, selectors, queue names, fetch URLs, and process commands

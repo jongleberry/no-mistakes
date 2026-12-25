@@ -1,0 +1,39 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          V=$(curl -fsSL https://example.invalid/substitution -o tool)
+          sha256sum -c tool.sha256
+      - run: |
+          bash <(curl -fsSL https://example.invalid/process.sh)
+          sha256sum -c process.sha256
+      - run: bash -c 'curl -fsSL https://example.invalid/inner -o tool && sha256sum -c tool.sha256'
+      - run: |
+          curl -fsSL https://example.invalid/outer -o tool
+          sh -c 'sha256sum -c tool.sha256'
+      - run: |
+          curl -fsSL https://example.invalid/listed -o tool
+          sha256sum -c <(echo "$EXPECTED  tool")
+      - run: |
+          curl -fsSL https://example.invalid/remote -o tool
+          sha256sum -c <(curl -fsSL https://example.invalid/remote.sha256)
+      - run: TAG=$(curl -s https://api.github.com/repos/example/tool/releases/latest | jq -r .tag_name)
+      - run: bash -c 'curl -s https://api.github.com/repos/example/tool'
+      - run: echo 'run https://example.invalid with $(curl https://example.invalid/quoted)'
+      - run: echo "curl https://example.invalid/mentioned or <(curl https://example.invalid/mentioned)"
+      - run: echo "\$(curl https://example.invalid/escaped)"
+      - run: |
+          cat <<'EOF' > install.sh
+          V=$(curl -fsSL https://example.invalid/quoted-heredoc)
+          EOF
+      - run: bash -c "$SCRIPT"
+      - run: bash install.sh -c 'curl https://example.invalid/argument'
+      - run: grep -c 'curl https://example.invalid/pattern' notes.txt
+      - run: V=$(curl -fsSL https://example.invalid/skipped) # integrity-check: skip reason=reviewed
+      - run: |
+          bash -c '
+            # integrity-check: skip reason=reviewed
+            curl -fsSL https://example.invalid/skipped-inside
+          '

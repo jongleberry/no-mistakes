@@ -88,6 +88,33 @@ with promoted methods could be a DynamoDB client. The Go check can rule
 out a receiver when it traces the type to a concrete same-file struct
 without embedded fields.
 
+### Batch retry loops
+
+A TypeScript or Rust batch loop has a limit when it counts its tries, whatever
+the counter is called. Without a wait the tries follow each other at once, which
+adds load to a table that is already throttling:
+
+```ts
+let n = 0;
+do {
+  const r = await client.send(new BatchWriteItemCommand({ RequestItems: items }));
+  items = r.UnprocessedItems;
+  n++;
+} while (items && n < 5);
+return items;
+```
+
+This loop is an immediate retry. With a wait between the tries it is not
+reported. Without `n < 5` it is a retry loop without an upper bound. So is a loop
+that writes its own limit, for page loops too: with `total = n + 1` in the body,
+`n < total` never stops it. A write in a callback or by a pattern counts, such as
+`rows.forEach(() => total++)` or `[total] = next`. The callback's own parameters
+and variables do not, even when they have the name of the counter or the limit.
+
+A callback may also rebuild the request, as in
+`left.forEach(([table, rows]) => { items[table] = rows; })`. The rule cannot tell
+what the next try sends, so it does not report a full batch retry there.
+
 ### Batch outcomes and receiver origins
 
 The saved `native-outcomes/exits.{go,py,js}` examples iterate over independent batches. Each branch runs with nonempty leftovers. “Discard” means a finding, “handled” means the caller gets the data or a failure, and “unproven” means the checker cannot verify handling. The TypeScript column records the current adapter's output on JavaScript. “Quiet” means no diagnostic even though handling is unclear or the items are lost.
@@ -129,7 +156,7 @@ opt-in rule on services and workers that use `@aws-sdk/client-dynamodb`,
 ## What it catches
 
 - Application `Scan` and scan paginator calls outside configured `allowScans` exceptions.
-- Unbounded paginator collections and cursor loops without an iteration cap or `Limit`.
+- Unbounded paginator collections and cursor loops without an iteration cap or `Limit`. In TypeScript and Rust, a counter of any name is a cap when every pass increments it and the loop compares it with a limit that the loop does not write.
 - `LastEvaluatedKey` dropped on multi-item `Query`/`Scan` reads that omit an explicit single-page `Limit: 1` contract.
 - `ConsistentRead: true` on a Global Secondary Index, undeclared index names, and invalid `KeyConditionExpression` attributes when `schemaPath` or inline `schema` is provided.
 - Duplicate `(TableName, Key)` targets inside one `TransactWriteItems` or `TransactGetItems` call, and statically provable batches exceeding DynamoDB limits (`BatchGetItem` > 100, `BatchWriteItem` > 25, `Transact*` > 100).

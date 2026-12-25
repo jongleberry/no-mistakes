@@ -46,12 +46,16 @@ root. Catalog roots select runner-config projects and explicit
 projects' include paths (`testDir` and `testMatch` for Playwright).
 `vitest: true` or `playwright: true` includes that merged set, and a named
 list still errors for names present in neither source.
+A Vitest config that is not fully read makes the check `incomplete`
+([Vitest config forms](../tests.md#vitest-config-forms)), unless the root names
+only projects from `tests.vitest.projects`.
 
 Use a callback root to select the function passed at a zero-based argument
 position. The required `files` glob or list selects scheduling sites. An
 unshadowed global can also be qualified with `window` or `globalThis`.
 
 ```yaml
+# Partial: under the rule's `options`
 roots:
   - callbackOf: { global: setTimeout, argument: 0 }
     files: web/**
@@ -89,6 +93,7 @@ catalog, for example `glob: e2e/**/*.spec.ts` or a list of patterns. Use
 fixture:
 
 ```yaml
+# Partial: under the rule's `options`
 roots:
   - vitest: true
   - playwright: true
@@ -144,6 +149,7 @@ Most selectors use one key. A callback root requires two sibling keys,
 `callbackOf` and `files`. These are the accepted shapes:
 
 ```yaml
+# Partial: under the rule's `options`
 roots:
   - callbackOf: { global: setTimeout, argument: 0 }
     files: web/**
@@ -496,6 +502,7 @@ one of `equals`, `arrayIncludes`, or `arrayExcludes` with a string, finite numbe
 boolean, or null. Conditions are conjunctive.
 
 ```yaml
+# Partial: in the rule's entry
 options:
   unknownArguments: finding
   targets:

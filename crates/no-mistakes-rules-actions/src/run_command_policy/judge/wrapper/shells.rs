@@ -3,7 +3,8 @@
 use super::resolve::Run;
 use super::under::is_diagnostic;
 use super::{scan_at, unwrapped, Context, Hit, MAX_NESTED_DEPTH};
-use crate::run_command_policy::judge::{scan_nested, shell_options};
+use crate::run_command_policy::judge::scan_nested;
+use crate::shell_options;
 use std::collections::BTreeSet;
 
 /// Where a shell call takes its commands from.

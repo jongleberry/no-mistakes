@@ -352,7 +352,6 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
                 target_identity: CallTargetIdentity::Unknown,
                 callee_binding_scope: None,
                 static_arg: Some("./shared/format.ts".to_string()),
-                static_cwd: None,
             },
             FunctionCall {
                 caller: None,
@@ -366,7 +365,6 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
                 target_identity: CallTargetIdentity::Unknown,
                 callee_binding_scope: None,
                 static_arg: None,
-                static_cwd: None,
             },
         ],
         ..Default::default()

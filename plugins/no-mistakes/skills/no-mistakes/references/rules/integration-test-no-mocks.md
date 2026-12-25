@@ -61,6 +61,12 @@ and dynamic `import(`. It skips unreadable files and does not resolve
 computed specifiers. It does not use `options.unanalyzable`. Configure
 call bans on `forbidden-calls`.
 
+With `tests.vitest`, a Vitest config that is not fully read is listed under
+`incomplete`, and `check` exits 1. Only tests that its read patterns match are
+checked. Write the config in one of the
+[forms that are read](../tests.md#vitest-config-forms), or declare every named
+project in `tests.vitest.projects` with an `include`.
+
 ## Related rules
 
 `module-mock-boundary` governs
@@ -71,6 +77,9 @@ binding-aware mock helper invocations such as `vi.mock()` and `vi.spyOn()`.
 Bans configured mocking libraries in integration tests.
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: integration-test-no-mocks
     projects: [web]

@@ -121,6 +121,13 @@ impl SharedTraversalContext {
         Ok(graph.has_reverse_node(node) || graph.dependencies_of_node(node).is_some())
     }
 
+    fn graph_has_named_queue_job(&self, file: &Path, label: &str) -> Result<bool> {
+        if self.graph.is_none() && self.facts.is_none() {
+            return Ok(false);
+        }
+        Ok(!self.graph_shared()?.named_queue_jobs(file, label).is_empty())
+    }
+
     /// Reject a name only when the file's exports are fully known.
     fn reject_unknown_export(&self, file: &Path, symbol: &str) -> Result<()> {
         let facts = self.facts.as_ref().and_then(|facts| facts.get(file));
@@ -134,6 +141,7 @@ impl SharedTraversalContext {
         // export that was removed.
         let interner = self.session.interner();
         if self.graph_has_node(&NodeId::queue_job_in(interner, file, symbol))?
+            || self.graph_has_named_queue_job(file, symbol)?
             || self.graph_has_node(&NodeId::symbol_in(interner, file, symbol))?
         {
             return Ok(());

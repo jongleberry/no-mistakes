@@ -63,26 +63,13 @@ pub fn extract_route_ref_facts_from_program(
     source: &str,
     file: &str,
 ) -> RouteRefFacts {
-    let mut router_bindings = collect_import_bindings(&program.body);
-    collect_router_bindings_for_scope(&program.body, &mut router_bindings);
-
-    let mut refs = Vec::new();
-    for stmt in &program.body {
-        collect_from_statement(stmt, source, file, &mut router_bindings, &mut refs);
-    }
-
     let route_helper_imports = collect_route_helper_imports(program);
     let route_helpers = collect_route_helpers(program, &route_helper_imports);
-    let route_helper_refs = collect_route_helper_refs_from_program(
-        program,
-        source,
-        file,
-        &route_helpers,
-        &route_helper_imports,
-    );
+    let (route_refs, route_helper_refs) =
+        collect_program_refs(program, source, file, &route_helpers, &route_helper_imports);
 
     RouteRefFacts {
-        route_refs: refs,
+        route_refs,
         route_helpers,
         route_helper_imports,
         route_helper_refs,
@@ -91,10 +78,10 @@ pub fn extract_route_ref_facts_from_program(
 
 #[derive(Clone, Default)]
 struct RouterBindings<'a> {
-    objects: HashSet<&'a str>,
-    methods: HashSet<&'a str>,
-    redirects: HashSet<&'a str>,
-    axios: HashSet<&'a str>,
+    objects: Rc<HashSet<&'a str>>,
+    methods: Rc<HashSet<&'a str>>,
+    redirects: Rc<HashSet<&'a str>>,
+    axios: Rc<HashSet<&'a str>>,
     url_shadowed: bool,
     fetch_shadowed: bool,
 }

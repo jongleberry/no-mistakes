@@ -97,7 +97,6 @@ fn record_decorator_invocations<'a>(
                 target_identity,
                 callee_binding_scope,
                 static_arg: None,
-                static_cwd: None,
             });
             if has_dynamic_static_member_receiver(&decorator.expression) {
                 collector.record_unknown_call(line, decorator.span.start, InvocationKind::Call);

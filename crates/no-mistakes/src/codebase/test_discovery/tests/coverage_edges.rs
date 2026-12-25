@@ -18,6 +18,7 @@ fn edges_root(name: &str) -> PathBuf {
 fn project(include: &str, exclude: &str) -> ConfigProject {
     ConfigProject {
         config: None,
+        run_config: None,
         workspace: false,
         policy_name: None,
         runner_project_arg: None,
@@ -28,6 +29,7 @@ fn project(include: &str, exclude: &str) -> ConfigProject {
         } else {
             vec![exclude.to_string()]
         },
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         directory_fallback: None,
         vitest_setup: Vec::new(),

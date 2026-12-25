@@ -231,8 +231,8 @@ fn configured_test_scope_matches_playwright_globs_and_stays_empty_without_config
     assert!(!unconfigured.is_match(&root, &root.join("smoke.test.mts")));
 
     let mut pw_cfg = crate::config::v2::NoMistakesConfig::default();
-    pw_cfg.tests.playwright.test_include = vec!["e2e/**/*.mts".to_string()];
-    pw_cfg.tests.playwright.test_exclude = vec!["e2e/helpers/**".to_string()];
+    pw_cfg.tests.playwright.test_include = vec!["./e2e/**/*.mts".to_string()];
+    pw_cfg.tests.playwright.test_exclude = vec!["./e2e/helpers/**".to_string()];
     let pw_scope = crate::queue::test_scope::ConfiguredTestScope::from_session(
         &root, &pw_cfg, &paths, &session,
     );

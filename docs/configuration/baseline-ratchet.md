@@ -4,6 +4,10 @@ A baseline separates existing debt from new findings. New or stale entries fail
 the gate so that a previously fixed problem cannot silently return under an old
 allowance.
 
+An allowance covers one problem, not one place. Changing the SQL behind a call,
+or swapping one unregistered dependency for another, is a new finding even when
+the call or the reported line stays the same.
+
 An unresolved member query can still account for an existing allowance.
 When an imported builder hides the SQL or a spread can overwrite the final
 query text, the report explains the uncertainty. Refresh keeps unmatched

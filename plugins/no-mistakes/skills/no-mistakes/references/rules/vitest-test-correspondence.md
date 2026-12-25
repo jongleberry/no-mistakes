@@ -6,9 +6,13 @@ Enforces source/test correspondence for Vitest projects.
 rules:
   - rule: vitest-test-correspondence
     scope: repository
+    include: [src/**]
     options:
       duplicateStemGroup: exact
 ```
+
+Select files with `scope` or `projects`. The rule does not take a
+`tests.vitest` target.
 
 Counterexample: a source file selected by the rule has no corresponding Vitest
 test.

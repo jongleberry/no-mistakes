@@ -19,11 +19,42 @@ The first argument is the component to look up:
 
 The path is resolved relative to `--root`.
 
+## Which imports count
+
+Imports resolve as they do for `dependencies` and `dependents`: relative paths,
+`.js` names for TypeScript sources, tsconfig `paths` and `baseUrl`, and
+workspace package names, each with the tsconfig of the importing file. A dotted
+name is part of the file name: `./Button.client` is `Button.client.tsx`, never
+`Button.tsx`.
+
+Barrel files are followed, through `export { X } from`, `export * from`, and an
+import that is exported again. A barrel can also be the target. When a barrel
+exports a namespace by name (`export * as ui from`), `<ui.Button>` counts for
+`Button` and `<ui.Card>` does not.
+
+A scanned file, or a barrel that an import reaches, can fail to be read or
+parsed. The report then lists it in `incompleteFiles` and the CLI adds a warning
+on stderr, because callsites behind that file are missing. The target is listed
+too when prop types are asked for, because `propTypes` is then empty without
+proof. The exit code stays 0. Fix the file before you rely on the list.
+
+`.js`, `.mjs` and `.cjs` files may contain JSX. A component that a file gets from
+`require()` is not followed, so such a callsite is not listed.
+
+An import that resolves to no file is not listed. The `diagnostics` of
+`dependents <file> --format json` say when a tsconfig setup leaves an alias
+unresolved, for example `ambiguous-ownership`.
+
+The Node API `tsconfig` option forces one tsconfig for every importing file, and
+a missing or invalid file rejects the call. The CLI has no flag for it.
+
 ## Options
 
 - `--scan <glob>` (repeatable) — limit which files are scanned for callsites.
-  Defaults to the same TS/JS universe as `react analyze` (root globs, falling
-  back to the configured `frontendRoot`).
+  A file or a glob: root-relative, starting with `./` or `../`, or absolute.
+  Defaults to the same files as `react analyze`: `.tsx`, `.ts`, `.jsx`, `.js`,
+  `.mjs` and `.cjs` under the root, falling back to the configured
+  `frontendRoot`.
 - `--include stories,tests,props` — emit only the named sections. Callsites are
   always included. Omit the flag to emit every section.
 - `--format json|yml|md|paths|human` — `paths` prints the deduplicated callsite,
@@ -49,11 +80,16 @@ The path is resolved relative to `--root`.
 }
 ```
 
+- `component` is the export name in the module the callsite's file imports from,
+  so a barrel that renames an export reports the new name. Through a namespace,
+  it is the member: `Button` for `<ui.Button>`.
 - `props` lists the named JSX attributes passed at the callsite, in source order.
 - `hasSpread` is `true` when the callsite spreads props (`{...rest}`), so `props`
   may be incomplete.
 - `stories` / `tests` list files that import the target, classified by filename
   (`*.stories.*`, `*.test.*` / `*.spec.*`).
+- `incompleteFiles` is present only when a file could not be read or parsed. Each
+  entry has `file`, `reason` (`parse-error` or `operational-error`) and `message`.
 - Each section is omitted when not requested via `--include`.
 
 Node API: `reactUsages({ target, ... })`.

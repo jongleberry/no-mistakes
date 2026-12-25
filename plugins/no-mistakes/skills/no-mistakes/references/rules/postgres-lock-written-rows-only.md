@@ -142,6 +142,7 @@ rules:
   - rule: postgres-sql-shape-policy
     scope: repository
     options:
+      importSpecifier: "@example/db"
       bannedShapes: [banned-function-call]
       shapeOptions:
         bannedFunctionCall:
@@ -345,8 +346,16 @@ static parameter placeholders and a boolean parameter selecting between SQL arms
 SQL binding arrays must use identifiers or static primitive values. Compute
 dynamic values at the caller and pass plain helper parameters; calls, assignments,
 and property reads inside bindings could hide transaction side effects.
-Executor shapes must match: `q(sql)` accepts `tx.query`, while `q.query(sql)`
-accepts `tx`. A mismatch makes the entire helper call unanalyzable.
+Executor shapes must match: `q(sql)` accepts a query function such as
+`tx.query`, while `q.query(sql)` accepts a transaction object. A transaction from
+a configured factory, returned or passed to a callback, accepts both shapes, and
+so does a `const` alias of either. A mismatch, such as `q.query(sql)`
+given `tx.query`, makes the entire helper call unanalyzable. To fix it, pass the
+value the helper calls: the transaction itself, or `tx.query` to a helper that
+calls its parameter.
+A helper call that passes a returned transaction held in a `let` is not followed,
+so the call is not checked. The helper's lock is reported as unanalyzable only when no other call
+gives the helper a transaction. Declare the transaction with `const`.
 Use captured query functions directly in executor options; `.query` extraction
 requires a transaction object alias.
 
@@ -749,6 +758,7 @@ configuration. These names select properties in an options argument; bare
 executor binding resolution remains independent, including same-spelled aliases:
 
 ```yaml
+# Partial: under the rule's `options`
 executorOptions:
   - name: query
 ```

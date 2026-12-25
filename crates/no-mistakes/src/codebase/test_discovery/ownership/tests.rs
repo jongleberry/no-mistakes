@@ -3,6 +3,7 @@ use super::*;
 fn scoped_project(config: &str, scope: Option<&str>) -> ConfigProject {
     ConfigProject {
         config: Some(config.to_string()),
+        run_config: None,
         workspace: false,
         policy_name: None,
         runner_project_arg: Some("chromium".to_string()),
@@ -11,6 +12,7 @@ fn scoped_project(config: &str, scope: Option<&str>) -> ConfigProject {
         exclude: Vec::new(),
         directory_fallback: None,
         declared_deadlines: Default::default(),
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),

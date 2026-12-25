@@ -52,6 +52,84 @@ fn react_usages_json_reports_callsites_props_and_sections() {
     assert_eq!(json["propTypes"][0], "ButtonProps");
 }
 
+/// The callsite files of `target`, and its stories and tests.
+fn importers(fixture: &str, target: &str) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let root = react_fixture(fixture);
+    let root = root.to_str().unwrap();
+    let output = run(&["react", "--root", root, "--json", "usages", target]);
+    assert!(output.status.success());
+    let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let files = |value: &serde_json::Value| -> Vec<String> {
+        let rows = value.as_array().unwrap().iter();
+        rows.map(|row| row.get("file").unwrap_or(row).as_str().unwrap().to_string())
+            .collect()
+    };
+    (
+        files(&json["callsites"]),
+        files(&json["stories"]),
+        files(&json["tests"]),
+    )
+}
+
+#[test]
+fn react_usages_follows_aliases_workspace_packages_and_barrels() {
+    let (callsites, stories, tests) = importers("imports", "src/Button.tsx#Button");
+    assert_eq!(
+        callsites,
+        [
+            "src/Alias.tsx",
+            "src/BaseUrl.tsx",
+            "src/Button.stories.tsx",
+            "src/Button.test.tsx",
+            "src/Emitted.tsx",
+            "src/JsxEmitted.tsx",
+            "src/NsButton.tsx",
+            "src/NsReboundButton.tsx",
+            "src/ViaBarrel.tsx",
+            "src/ViaLoop.tsx",
+            "src/ViaNamespace.tsx",
+            "src/ViaRebound.tsx",
+            "src/ViaStar.tsx",
+        ]
+    );
+    assert_eq!(stories, ["src/Button.stories.tsx"]);
+    assert_eq!(tests, ["src/Button.test.tsx"]);
+
+    let (defaults, ..) = importers("imports", "src/Card.tsx#default");
+    assert_eq!(
+        defaults,
+        [
+            "src/DefaultAlias.tsx",
+            "src/NsCard.tsx",
+            "src/NsReboundCard.tsx",
+            "src/ViaBarrel.tsx",
+            "src/ViaRebound.tsx"
+        ]
+    );
+    let (workspace, ..) = importers("imports", "packages/ui/src/Badge.tsx#Badge");
+    assert_eq!(workspace, ["packages/app/src/Workspace.tsx"]);
+}
+
+#[test]
+fn react_usages_keeps_a_same_named_component_apart() {
+    let (button, ..) = importers("imports", "src/other/Button.tsx#Button");
+    assert_eq!(button, ["src/OtherAlias.tsx", "src/OtherBarrel.tsx"]);
+    let (card, ..) = importers("imports", "src/other/Card.tsx#default");
+    assert_eq!(card, ["src/OtherAlias.tsx"]);
+    let (badge, ..) = importers("imports", "packages/other/src/Badge.tsx#Badge");
+    assert_eq!(badge, ["packages/app/src/OtherWorkspace.tsx"]);
+}
+
+#[test]
+fn react_usages_reads_a_dotted_file_name_as_part_of_the_name() {
+    let (plain, ..) = importers("suffixes", "src/Button.tsx#Button");
+    assert_eq!(plain, ["src/Plain.tsx"]);
+    let (client, ..) = importers("suffixes", "src/Button.client.tsx#Button");
+    assert_eq!(client, ["src/Button.tsx", "src/Toolbar.tsx"]);
+    let (server, ..) = importers("suffixes", "src/Button.server.tsx#Button");
+    assert_eq!(server, ["src/Server.tsx"]);
+}
+
 #[test]
 fn react_usages_missing_target_file_errors() {
     let root = react_fixture("basic");
@@ -63,4 +141,134 @@ fn react_usages_missing_target_file_errors() {
         "app/components/missing.tsx",
     ]);
     assert!(!output.status.success());
+}
+
+#[test]
+fn react_usages_takes_the_first_property_of_a_namespace_as_the_export() {
+    let callsites = |target| importers("namespaces", target).0;
+    assert!(callsites("src/Title.tsx#Title").is_empty());
+    assert_eq!(callsites("src/Dialog.tsx#Dialog"), ["src/Page.tsx"]);
+    assert_eq!(
+        callsites("src/parts/Title.tsx#Title"),
+        ["src/PartsPage.tsx"]
+    );
+}
+
+#[test]
+fn react_usages_does_not_pass_a_default_export_through_a_star() {
+    let tests = |target| importers("namespaces", target).2;
+    assert_eq!(tests("src/Card.tsx#default"), ["src/named.test.tsx"]);
+    assert_eq!(tests("src/Card.tsx#cardSizes"), ["src/sizes.test.tsx"]);
+    assert_eq!(
+        tests("src/Card.tsx"),
+        ["src/named.test.tsx", "src/sizes.test.tsx"]
+    );
+}
+
+#[test]
+fn react_usages_resolves_with_the_tsconfig_of_a_nested_package() {
+    let callsites = |target| importers("imports", target).0;
+    assert_eq!(
+        callsites("packages/nested/src/Button.tsx#Button"),
+        ["packages/nested/src/Use.tsx"]
+    );
+    assert!(!callsites("src/Button.tsx#Button")
+        .iter()
+        .any(|file| file.starts_with("packages/nested/")));
+}
+
+#[test]
+fn react_usages_follows_a_namespace_reached_through_a_namespace_import() {
+    let callsites = importers("namespaces", "src/Button.tsx#Button").0;
+    assert_eq!(callsites, ["src/AllPage.tsx"]);
+}
+
+#[test]
+fn react_usages_reads_js_files_with_jsx_and_names_a_broken_one() {
+    let root = react_fixture("js-jsx");
+    let usages = |scan: &[&str]| {
+        let mut args = vec![
+            "react",
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+            "usages",
+        ];
+        args.push("lib/Button.js#Button");
+        args.extend(scan);
+        let output = run(&args);
+        assert!(output.status.success());
+        let stderr = String::from_utf8(output.stderr.clone()).unwrap();
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        (report, stderr)
+    };
+    let (report, stderr) = usages(&[]);
+    let files: Vec<_> = report["callsites"].as_array().unwrap().iter().collect();
+    let files: Vec<_> = files
+        .iter()
+        .map(|site| site["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        files,
+        [
+            "src/BarrelPage.tsx",
+            "src/JsPage.js",
+            "src/ModulePage.mjs",
+            "src/ReturnPage.js",
+            "src/TsxPage.tsx"
+        ]
+    );
+    assert_eq!(report["incompleteFiles"].as_array().unwrap().len(), 1);
+    assert_eq!(report["incompleteFiles"][0]["file"], "src/BrokenPage.js");
+    assert!(stderr.contains("warning: src/BrokenPage.js: "), "{stderr}");
+
+    let (report, _) = usages(&["--scan", "src/*.mjs"]);
+    assert_eq!(report["callsites"][0]["file"], "src/ModulePage.mjs");
+
+    // The page imports a second `.js` component, which is outside the scan.
+    let (report, stderr) = usages(&["--scan", "src/TsxPage.tsx"]);
+    assert_eq!(report["callsites"][0]["file"], "src/TsxPage.tsx");
+    assert!(report.get("incompleteFiles").is_none());
+    assert!(!stderr.contains("warning"), "{stderr}");
+}
+
+#[test]
+fn react_usages_names_a_target_it_cannot_parse_and_a_dangling_link() {
+    let root = react_fixture("unread-target");
+    let usages = |scan: &str, include: &str| {
+        let output = run(&[
+            "react",
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+            "usages",
+            "lib/Broken.tsx#Broken",
+            "--scan",
+            scan,
+            "--include",
+            include,
+        ]);
+        assert!(output.status.success());
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        (report, String::from_utf8(output.stderr).unwrap())
+    };
+
+    let (report, stderr) = usages("src/UsesBroken.tsx", "props");
+    assert_eq!(report["callsites"][0]["file"], "src/UsesBroken.tsx");
+    assert_eq!(report["propTypes"], serde_json::json!([]));
+    let unread = &report["incompleteFiles"][0];
+    assert_eq!(unread["file"], "lib/Broken.tsx");
+    assert_eq!(unread["reason"], "parse-error");
+    assert!(stderr.contains("warning: lib/Broken.tsx: "), "{stderr}");
+
+    // Without prop types, nothing in the answer depends on the target's text.
+    let (report, _) = usages("src/UsesBroken.tsx", "tests");
+    assert!(report.get("incompleteFiles").is_none());
+
+    let (report, stderr) = usages("src/*", "tests");
+    assert_eq!(report["callsites"].as_array().unwrap().len(), 1);
+    let unread = &report["incompleteFiles"][0];
+    assert_eq!(unread["file"], "src/GonePage.js");
+    assert_eq!(unread["reason"], "operational-error");
+    assert!(stderr.contains("warning: src/GonePage.js: "), "{stderr}");
 }

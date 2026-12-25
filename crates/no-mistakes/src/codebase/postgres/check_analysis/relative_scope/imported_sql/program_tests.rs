@@ -24,7 +24,7 @@ fn hole_text_accepts_a_builder_suffix_and_a_sql_return() {
     let suffix = sql(" AND account_id = $1");
     let appended = Outcome {
         ret: Ret::Param(0),
-        suffixes: vec![(0, suffix.clone())],
+        suffixes: vec![(0, Some(suffix.clone()))],
     };
     assert_eq!(hole_text(appended, Some(0), false).unwrap().sql, suffix.sql);
     let mismatched = Outcome {

@@ -7,12 +7,22 @@ use std::{
     path::Path,
 };
 mod literals;
+mod reasons;
+mod site;
+mod tokens;
+mod values;
+pub(super) use reasons::reason;
+use tokens::canonical_js_token;
 
 type Span = (u32, u32);
 
 #[derive(Default)]
 pub(crate) struct CallFingerprints {
     pub(super) calls: BTreeMap<Span, String>,
+    /// Calls that take their SQL from a name: the call together with the name's local values,
+    /// and whether any value is more than fixed text. A parameter or an import has no local
+    /// value and counts as more than fixed text.
+    pub(super) values: BTreeMap<Span, (String, bool)>,
     pub(super) reasons: BTreeMap<Span, String>,
 }
 
@@ -58,6 +68,13 @@ pub(crate) fn fingerprints(
     if spans.is_empty() {
         return CallFingerprints::default();
     }
+    let mut values = values::collect(program, &spans);
+    if let Some(facts) = low {
+        values.retain(|span, values| {
+            let inits = facts.ratchet_call_inits.get(span);
+            inits.is_none_or(|inits| values.extend_past(inits))
+        });
+    }
     let init_spans: BTreeSet<Span> = low
         .iter()
         .flat_map(|facts| {
@@ -66,40 +83,15 @@ pub(crate) fn fingerprints(
                 .values()
                 .flat_map(|inits| inits.iter().copied())
         })
+        .chain(
+            values
+                .values()
+                .flat_map(|values| values.spans.iter().copied()),
+        )
         .collect();
     let literals = literals::collect(program, &spans, &init_spans);
-    let lines = source_line_starts(source);
-    let reasons = program
-        .comments
-        .iter()
-        .filter(|comment| comment.is_line())
-        .filter_map(|comment| {
-            let content = comment.content_span();
-            let reason = reason(source.get(content.start as usize..content.end as usize)?)?;
-            let line = lines.partition_point(|offset| *offset <= comment.span.end as usize);
-            let start = lines[line - 1];
-            let leading = source[start..comment.span.start as usize].trim().is_empty();
-            let call = if leading {
-                let target_start = *lines.get(line)?;
-                let target_end = lines.get(line + 1).copied().unwrap_or(source.len());
-                spans
-                    .range((target_start as u32, 0)..)
-                    .next()
-                    .copied()
-                    .filter(|span| (span.0 as usize) < target_end)?
-            } else {
-                spans
-                    .range((start as u32, 0)..(comment.span.start, 0))
-                    .copied()
-                    .max_by_key(|s| {
-                        let at = if s.1 <= comment.span.start { s.1 } else { s.0 };
-                        (at, std::cmp::Reverse(s.0))
-                    })?
-            };
-            Some((call, reason.to_owned()))
-        })
-        .collect();
-    let calls = crate::ast::with_cached_tokens(path, program, |tokens| {
+    let reasons = reasons::collect(program, source, &spans);
+    let (calls, values) = crate::ast::with_cached_tokens(path, program, |tokens| {
         let canonical_span = |span: Span| -> Vec<String> {
             let first = tokens.partition_point(|token| token.span().end <= span.0);
             let end = first + tokens[first..].partition_point(|token| token.span().start < span.1);
@@ -136,65 +128,49 @@ pub(crate) fn fingerprints(
                 })
                 .collect()
         };
-        spans
-            .into_iter()
-            .map(|span| {
-                let mut parts = canonical_span(span);
-                if let Some(inits) = low.and_then(|facts| facts.ratchet_call_inits.get(&span)) {
-                    let mut init_parts: Vec<Vec<String>> =
-                        inits.iter().map(|&init| canonical_span(init)).collect();
-                    init_parts.sort();
-                    for init in init_parts {
-                        parts.push("=init=".to_string());
-                        parts.extend(init);
-                    }
-                }
-                (span, crate::check_ratchet::fingerprint(parts))
+        let with_values = |span: Span, inits: &mut dyn Iterator<Item = Span>, unbound: bool| {
+            let mut init_parts: Vec<Vec<String>> = inits.map(&canonical_span).collect();
+            init_parts.sort();
+            let mut parts = canonical_span(span);
+            for init in init_parts {
+                parts.push("=init=".to_string());
+                parts.extend(init);
+            }
+            if unbound {
+                parts.push("=unbound=".to_string());
+            }
+            crate::check_ratchet::fingerprint(parts)
+        };
+        let calls = spans
+            .iter()
+            .map(|&span| {
+                let inits = low.and_then(|facts| facts.ratchet_call_inits.get(&span));
+                let mut inits = inits.into_iter().flatten().copied();
+                (span, with_values(span, &mut inits, false))
             })
-            .collect()
+            .collect();
+        let values = values
+            .iter()
+            .map(|(&span, values)| {
+                // Without a mark, the row of a parameter equals what earlier versions stored
+                // for a local variable, and could cover new SQL.
+                let unbound = values.spans.is_empty() || (values.past_low && values.unbound);
+                let print = with_values(span, &mut values.spans.iter().copied(), unbound);
+                (span, (print, values.dynamic))
+            })
+            .collect();
+        (calls, values)
     })
     .unwrap_or_default();
-    CallFingerprints { calls, reasons }
-}
-
-fn canonical_js_token(
-    kind: Kind,
-    text: &str,
-    start: u32,
-    literals: &literals::LiteralValues<'_>,
-) -> String {
-    let inner = match kind {
-        Kind::Str | Kind::NoSubstitutionTemplate => text.get(1..text.len().saturating_sub(1)),
-        Kind::TemplateHead | Kind::TemplateMiddle => text.get(1..text.len().saturating_sub(2)),
-        Kind::TemplateTail => text.get(1..text.len().saturating_sub(1)),
-        _ => None,
-    };
-    let inner = inner.map(|inner| literals.text.get(&start).copied().unwrap_or(inner));
-    if let Some(sql) = literals.sql_parts.get(&start) {
-        if matches!(kind, Kind::Str | Kind::NoSubstitutionTemplate) {
-            return format!("sql:{sql}");
-        }
-        return format!("{kind:?}:{sql}");
+    CallFingerprints {
+        calls,
+        values,
+        reasons,
     }
-    inner.map_or_else(|| text.to_owned(), |inner| format!("{kind:?}:{inner}"))
 }
 
 pub(crate) fn sql_fingerprint(sql: &str) -> String {
     crate::check_ratchet::fingerprint(
         no_mistakes_postgres_sql::parse::fingerprint_text::from_source(sql, false),
     )
-}
-
-pub(super) fn reason(comment: &str) -> Option<&str> {
-    let reason = comment
-        .trim()
-        .strip_prefix("no-mistakes-unanalyzable:")?
-        .trim();
-    (!reason.is_empty()).then_some(reason)
-}
-
-fn source_line_starts(source: &str) -> Vec<usize> {
-    std::iter::once(0)
-        .chain(memchr::memchr_iter(b'\n', source.as_bytes()).map(|offset| offset + 1))
-        .collect()
 }

@@ -40,6 +40,7 @@ fn project_pattern_helpers_cover_roots_relative_patterns_and_excludes() {
 
     let project = ConfigProject {
         config: None,
+        run_config: None,
         workspace: false,
         policy_name: None,
         runner_project_arg: None,
@@ -48,6 +49,7 @@ fn project_pattern_helpers_cover_roots_relative_patterns_and_excludes() {
         exclude: vec!["./src/generated/**".to_string()],
         directory_fallback: None,
         declared_deadlines: Default::default(),
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),

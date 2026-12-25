@@ -1,4 +1,5 @@
-use super::{import_bindings, objects, shared, top_level_function_bodies, Ctx, Options};
+use super::function_returns::{line_for_offset, unresolved_entry};
+use super::{config_module, import_bindings, shared, top_level_function_bodies, Ctx, Options};
 use anyhow::Result;
 use globset::GlobBuilder;
 use std::collections::BTreeSet;
@@ -133,16 +134,12 @@ fn parse_string_project_program(
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     seen: &mut BTreeSet<PathBuf>,
 ) -> Result<Option<Options>> {
-    let bindings = shared::top_level_object_bindings(program);
-    let Some(object) = shared::default_export_object(program, &bindings) else {
-        return Ok(None);
-    };
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
     let mut project_ctx = Ctx {
         is_test_object: false,
         source,
-        bindings,
+        bindings: shared::top_level_object_bindings(program),
         module: None,
         functions: top_level_function_bodies(program),
         imports: import_bindings(program),
@@ -155,7 +152,18 @@ fn parse_string_project_program(
             program,
         ),
     };
-    let mut options = objects::project_options(object, &mut project_ctx)?;
+    let Some(config) = config_module::exported_config(program, &mut project_ctx)? else {
+        return Ok(None);
+    };
+    if let Some(offset) = config.gap {
+        let line = line_for_offset(source, offset);
+        crate::integration_tests::runner_config::record_unresolved_vitest_projects(path, line);
+    }
+    let mut options = if config.read {
+        config.options
+    } else {
+        unresolved_entry()
+    };
     options.standalone_config = true;
     options.config_base = path.parent().map(Path::to_path_buf);
     options.standalone_config_path = Some(path.to_path_buf());

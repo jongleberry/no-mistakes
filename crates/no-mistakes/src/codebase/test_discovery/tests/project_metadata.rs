@@ -13,6 +13,7 @@ fn vitest_explicit_project_matches_playwright_owned_file() {
     );
     let projects = vec![ConfigProject {
         config: Some("vitest.config.mts".to_string()),
+        run_config: None,
         workspace: false,
         policy_name: Some("browser".to_string()),
         runner_project_arg: Some("browser".to_string()),
@@ -21,6 +22,7 @@ fn vitest_explicit_project_matches_playwright_owned_file() {
         exclude: Vec::new(),
         directory_fallback: None,
         declared_deadlines: Default::default(),
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),
@@ -43,6 +45,7 @@ fn target_metadata_uses_executable_project_name_only() {
     let config = NoMistakesConfig::default();
     let projects = vec![ConfigProject {
         config: Some("playwright.config.ts".to_string()),
+        run_config: None,
         workspace: false,
         policy_name: Some("top-level-config-name".to_string()),
         runner_project_arg: None,
@@ -51,6 +54,7 @@ fn target_metadata_uses_executable_project_name_only() {
         exclude: Vec::new(),
         directory_fallback: None,
         declared_deadlines: Default::default(),
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),

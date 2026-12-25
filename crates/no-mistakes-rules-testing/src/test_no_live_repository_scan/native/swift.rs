@@ -1,6 +1,7 @@
 use super::swift_eval::{eval_expr, first_arg_value};
 use super::{finding, unanalyzable, PathKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::syntax::{has_syntax_error, SWIFT_PARSE_FAILURE};
 use std::collections::HashMap;
 use tree_sitter::{Node, Parser};
 
@@ -23,17 +24,13 @@ pub(super) fn scan(
             )],
         );
     };
-    if tree.root_node().has_error() {
+    if has_syntax_error(tree.root_node()) {
         return (
             Vec::new(),
-            vec![unanalyzable(
-                display,
-                1,
-                "incomplete or invalid Swift syntax tree".into(),
-            )],
+            vec![unanalyzable(display, 1, SWIFT_PARSE_FAILURE.into())],
         );
     }
-    if !has_foundation_import(tree.root_node(), source) {
+    if !imports_foundation(tree.root_node(), source) {
         return (Vec::new(), Vec::new());
     }
     let helpers = collect_helpers(tree.root_node(), source, dirs);
@@ -51,13 +48,11 @@ pub(super) fn scan(
     (findings, Vec::new())
 }
 
-fn has_foundation_import(root: Node<'_>, source: &str) -> bool {
+fn imports_foundation(root: Node<'_>, source: &str) -> bool {
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {
         if node.kind() == "import_declaration"
-            && source
-                .get(node.byte_range())
-                .is_some_and(|t| t.contains("Foundation"))
+            && source.get(node.byte_range()).is_some_and(names_foundation)
         {
             return true;
         }
@@ -65,6 +60,14 @@ fn has_foundation_import(root: Node<'_>, source: &str) -> bool {
         stack.extend(node.named_children(&mut c));
     }
     false
+}
+
+/// `XCTest` exports Foundation, so a test file can use `FileManager` with it alone.
+fn names_foundation(import: &str) -> bool {
+    import.contains("Foundation")
+        || import
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|word| word == "XCTest")
 }
 
 fn collect_helpers(root: Node<'_>, source: &str, dirs: &[&str]) -> HashMap<String, PathKind> {

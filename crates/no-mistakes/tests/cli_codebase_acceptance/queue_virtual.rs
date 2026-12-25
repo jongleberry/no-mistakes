@@ -34,7 +34,11 @@ fn wrapper_only_queue_anchor_coexists_with_file_queries() {
     );
     assert_eq!(anchor_plan["changed_files"], serde_json::json!([anchor]));
     assert_eq!(anchor_plan["selected_tests"], serde_json::json!([]));
-    assert_eq!(anchor_plan["warnings"], serde_json::json!([]));
+    // A virtual queue anchor is not a file on disk or in Git, so the plan warns about it.
+    let warnings = anchor_plan["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{anchor_plan:#}");
+    assert_eq!(warnings[0]["type"], "unknown-changed-file");
+    assert_eq!(warnings[0]["file"], anchor);
     assert_eq!(anchor_plan["fallback_triggered"], false);
 
     let dependents = run_json(&root, &["dependents", "worker.ts"]);
@@ -84,4 +88,30 @@ fn csharp_kafka_scoped_receivers_reject_cross_method_false_edges() {
         {"from": "orders#orders:orders.shipped", "to": "RealConsumer.cs", "kind": "queue-worker"}
     ]);
     assert_eq!(edges, expected);
+}
+
+// A grammar that skips `#else` (tree-sitter-c-sharp 0.25) loses every `.legacy` topic here.
+#[test]
+fn csharp_kafka_links_topics_in_every_conditional_branch() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/csharp-kafka-conditional-branches/fixture");
+    let edges = run_json(&root, &["queues", "edges"]);
+    let topics = [
+        ("SplitArgument.cs", "invoices.refunded"),
+        ("SplitArgument.cs", "invoices.refunded.legacy"),
+        ("SplitArgument.cs", "invoices.sent"),
+        ("SplitArgument.cs", "invoices.sent.legacy"),
+        ("SplitBody.cs", "orders.cancelled"),
+        ("SplitBody.cs", "orders.cancelled.legacy"),
+        ("SplitBody.cs", "orders.created"),
+        ("SplitBody.cs", "orders.created.legacy"),
+    ];
+    let enqueues = topics.iter().map(|(file, topic)| {
+        serde_json::json!({"from": file, "to": format!("orders#orders:{topic}"), "kind": "queue-enqueue"})
+    });
+    let workers = topics.iter().map(|(_, topic)| {
+        serde_json::json!({"from": format!("orders#orders:{topic}"), "to": "Consumer.cs", "kind": "queue-worker"})
+    });
+    let expected: Vec<_> = enqueues.chain(workers).collect();
+    assert_eq!(edges, serde_json::Value::Array(expected));
 }

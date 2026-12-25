@@ -41,6 +41,6 @@ export interface PostgresExplainWriteRollbackOptions {
   rollbackHelpers?: PostgresExplainWriteRollbackHelper[];
   /** Factories returning a transaction handle that can prove a rollback. */
   transactionFactories?: PostgresHeldClientImportedCallsTransactionFactory[];
-  /** Policy for unparseable scripts, unknown savepoints, dynamic read-only settings, or unreadable EXPLAIN SQL (default: "advise"). */
+  /** Policy for unparseable scripts, unknown savepoints, dynamic read-only settings, `DO` blocks that may run an `EXPLAIN`, or executed queries that could not be read and may be one (default: "advise"). */
   unanalyzable?: Unanalyzable;
 }

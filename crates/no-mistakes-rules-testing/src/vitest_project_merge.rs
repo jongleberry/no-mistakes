@@ -10,6 +10,11 @@ pub struct ModuleNameMapping {
 #[derive(Debug, Clone)]
 pub struct ConfigProject<W, S, D, P> {
     pub config: Option<String>,
+    /// The config the runner is started with, when that is not `config`: the list that
+    /// names a Jest config with `projects` of its own. Command building reads it, and so
+    /// does matching a plan's targets, which carry the command's config, back to their
+    /// project. `config` stays the identity that owns tests.
+    pub run_config: Option<String>,
     /// The Vitest runner source is a workspace/project-array file and must be
     /// passed with `--workspace` rather than `--config`.
     pub workspace: bool,
@@ -19,7 +24,12 @@ pub struct ConfigProject<W, S, D, P> {
     /// root). `None` for explicit-policy projects, which are never dominated by
     /// config-scoped ownership filtering.
     pub scope: Option<String>,
+    /// Patterns that rules judge.
     pub include: Vec<String>,
+    /// Patterns of tests that can belong to this project although its config was
+    /// not fully read. One that is also in `include` is a guess that rules accept:
+    /// the folder of a plain config whose `root` was not read.
+    pub unproven_include: Vec<String>,
     pub exclude: Vec<String>,
     /// True when the project is kept only for config/policy identity because its
     /// effective test directory could not be resolved statically.
@@ -32,6 +42,49 @@ pub struct ConfigProject<W, S, D, P> {
     pub declared_deadlines: D,
     /// Project-scoped Jest `moduleNameMapper` rules with `<rootDir>` expanded.
     pub module_name_mapper: Vec<ModuleNameMapping>,
+}
+
+impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
+    fn default() -> Self {
+        Self {
+            config: None,
+            run_config: None,
+            workspace: false,
+            policy_name: None,
+            runner_project_arg: None,
+            scope: None,
+            include: Vec::new(),
+            unproven_include: Vec::new(),
+            exclude: Vec::new(),
+            directory_fallback: None,
+            matcher_warnings: Vec::new(),
+            vitest_setup: Vec::new(),
+            vitest_concurrent: false,
+            declared_deadlines: D::default(),
+            module_name_mapper: Vec::new(),
+        }
+    }
+}
+
+impl<W, S, D, P> ConfigProject<W, S, D, P> {
+    /// The config that a runner command names.
+    pub fn command_config(&self) -> Option<&str> {
+        self.run_config.as_deref().or(self.config.as_deref())
+    }
+
+    /// Patterns whose tests certainly belong to this project.
+    pub fn proven_include(&self) -> Vec<String> {
+        let mut patterns = self.include.clone();
+        patterns.retain(|pattern| !self.unproven_include.contains(pattern));
+        patterns
+    }
+
+    /// Every pattern whose tests can belong to this project.
+    pub fn possible_include(&self) -> Vec<String> {
+        let mut patterns = self.proven_include();
+        patterns.extend(self.unproven_include.iter().cloned());
+        patterns
+    }
 }
 
 #[cfg(test)]
@@ -51,6 +104,7 @@ pub fn merge_explicit_project<W, S, D, P>(
 
     if project.config.is_some() {
         existing.config = project.config;
+        existing.run_config = project.run_config;
     }
     if project.runner_project_arg.is_some() {
         existing.runner_project_arg = project.runner_project_arg;
@@ -60,6 +114,7 @@ pub fn merge_explicit_project<W, S, D, P>(
     }
     if !project.include.is_empty() {
         existing.include = project.include;
+        existing.unproven_include = project.unproven_include;
         existing.exclude = project.exclude;
     } else if !project.exclude.is_empty() {
         existing.exclude = project.exclude;

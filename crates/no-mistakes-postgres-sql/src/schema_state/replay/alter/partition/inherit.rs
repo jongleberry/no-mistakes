@@ -24,10 +24,14 @@ pub(super) fn inherit_partition_facts(
     relation
         .coverage
         .inherit_constraint_gaps(&parent_coverage, provenance);
+    let reason = "attached parent facts are unproven";
+    relation
+        .coverage
+        .copy_columns_gap(Some(&parent_coverage), reason, provenance);
     let mut sync_indexes = false;
-    for category in [Cat::Columns, Cat::Indexes, Cat::Triggers] {
+    for category in [Cat::Indexes, Cat::Triggers] {
         if !parent_coverage.category(category).is_proven() {
-            relation.mark_unknown(category, "attached parent facts are unproven", provenance);
+            relation.mark_unknown(category, reason, provenance);
             sync_indexes |= category == Cat::Indexes;
         }
     }

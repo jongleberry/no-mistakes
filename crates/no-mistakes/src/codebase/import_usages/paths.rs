@@ -59,7 +59,7 @@ pub fn roots_for_output(args: &ImportUsagesArgs, root: &Path) -> Vec<String> {
 
 pub fn normalize_root(root: Option<&Path>, cwd: &Path) -> PathBuf {
     let root = root.unwrap_or(cwd);
-    crate::codebase::ts_resolver::normalize_path(root)
+    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(cwd, root))
 }
 
 fn scan_files_with_session(

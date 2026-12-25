@@ -12,11 +12,7 @@ pub fn collect_and_filter_entries_shared(
         shared.ensure_facts();
     }
     let result = collect_and_filter_entries_prepared(args, direction, cwd_early, shared)?;
-    let collected = shared
-        .pending_lazy_facts
-        .lock()
-        .expect("lazy fact sink is poisoned")
-        .take();
+    let collected = shared.pending_lazy_facts.lock().expect("lazy fact sink is poisoned").take();
     if let Some(collected) = collected {
         shared.extend_lazy_facts(collected);
     }
@@ -90,6 +86,7 @@ pub fn collect_and_filter_entries_prepared(
         allowed: allowed_key,
         include_symbols: args.include_symbols,
         import_only,
+        tests: args.tests.clone(),
         candidate_include: args.candidate_include.clone(),
         candidate_exclude: args.candidate_exclude.clone(),
     };
@@ -115,8 +112,8 @@ pub fn collect_and_filter_entries_prepared(
                     symbol_index: symbol_index.as_deref(),
                 },
                 shared,
-            );
-            let entries = entries?;
+            )?;
+            record_tsconfig_problems(shared, args, direction, &entrypoints, &entries);
             let tsconfig_provenance = entrypoints
                 .iter()
                 .filter_map(|entrypoint| entrypoint.node.as_file())

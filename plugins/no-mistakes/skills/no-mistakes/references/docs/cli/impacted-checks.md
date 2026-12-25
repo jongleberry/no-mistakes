@@ -123,10 +123,11 @@ Changed files may also be passed as positional arguments.
   returns a report with `test-config-fallback` in `warnings` and
   `fallback_triggered: true`, and `error` exits non-zero (and `impactedChecks()`
   rejects) with the unresolved-config diagnostic. Unresolved Playwright project
-  lists trigger a config-wide fallback even when only unrelated files change, so
+  lists and [Vitest configs that are not fully read](../../tests.md#vitest-config-forms)
+  trigger a config-wide fallback even when only unrelated files change, so
   configured `testPlan.unresolvedConfig: error` fails `impacted-checks` and
-  `impactedChecks()` for any non-generic run until the Playwright config uses a
-  statically readable project list (see the [Playwright migration examples](../configuration/test-plan.md#migrating-playwright-configs-for-static-project-selection)
+  `impactedChecks()` for any non-generic run until the config is
+  statically readable (see the [Playwright migration examples](../configuration/test-plan.md#migrating-playwright-configs-for-static-project-selection)
   for computed root keys, opaque spreads, and conditional `use`/`name`/`testDir`
   or call expressions). Ordinary changes without an active fallback return a
   report under either policy.

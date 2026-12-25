@@ -144,3 +144,32 @@ fn check_json_snapshot_jest_matcher_spellings_name_their_tests() {
         ],
     );
 }
+
+/// Without a found exported object, the folder of the config and the setup files in it
+/// still apply, so only `other-lib` is reported. A config whose folder cannot be read is
+/// reported, and never the import that one of its setup files mocks.
+#[test]
+fn check_json_snapshot_jest_setup_files_apply_or_their_config_is_reported() {
+    assert_configs(
+        "jest_config_setups",
+        &[
+            ("async-body", "jest-async-body", ".no-mistakes.yml"),
+            ("merge-call", "jest-merge-call", ".no-mistakes.yml"),
+            (
+                "async-body-projects",
+                "jest-async-body-projects",
+                ".no-mistakes.yml",
+            ),
+            ("esm-filename", "jest-esm-filename", ".no-mistakes.yml"),
+            ("import-meta", "jest-async-body", "import-meta.yml"),
+            ("declared", "jest-async-body", "declared.yml"),
+            ("root-dir", "jest-async-body", "root-dir.yml"),
+            ("matcher", "jest-async-body", "matcher.yml"),
+            ("local-base", "jest-async-body", "local-base.yml"),
+            ("two-root-dirs", "jest-async-body", "two-root-dirs.yml"),
+            ("cwd", "jest-async-body", "cwd.yml"),
+            ("cwd-projects", "jest-async-body", "cwd-projects.yml"),
+            ("cwd-include", "jest-async-body", "cwd-include.yml"),
+        ],
+    );
+}

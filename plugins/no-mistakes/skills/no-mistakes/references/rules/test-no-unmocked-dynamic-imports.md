@@ -279,21 +279,30 @@ below controls low-effort setup diagnostics and unreadable Jest matchers.
   as a literal list in the config object. An entry with `tests:` does not read
   Jest matchers.
 - `<rootDir>` is the config's `rootDir`, resolved from the config's folder, and
-  that folder without one. `rootDir` is read as a string, `__dirname`, or
-  `path.join` or `path.resolve` of `__dirname` and strings. With any other `rootDir`,
+  that folder without one. `rootDir` is read as a string, `__dirname`,
+  `import.meta.dirname`, the usual ESM definitions of `__filename` and `__dirname`, or
+  `path.join` or `path.resolve` of that folder and strings. With any other `rootDir`,
   a config that uses `<rootDir>` in its matchers, `roots` or setup files names no
   test, and ``Jest `rootDir` is unanalyzable`` follows `options.unanalyzable`. Fix:
   write `rootDir` as a literal string.
 - A Jest config that does not parse, such as broken JSON, follows
   `options.unanalyzable` too.
+- A test that `projects`, `include` or its default name selects is not checked when
+  such an unread config has setup files that may be its own, and no config that can be
+  read names the test. The finding is on the config, never on an import that a setup
+  file may mock.
 - An entry with `projects` reads a config when its `rootDir`, or without one its
   folder, is inside a project root or contains one. It also reads a config whose
   `rootDir` cannot be read, since that can name any folder. An entry with
   `include` does not select by the matcher, so it reports only a config that names
   setup files: their mocks may not apply to the tests that config names.
+- When the exported object is not found, such as an async function with several
+  statements or `mergeConfig(base, {...})`, the `testMatch`, `testRegex`, `rootDir` and
+  setup files of every object in the config file apply together. Two different
+  `rootDir` values in it are reported.
 - A matcher that comes from a `preset`, a spread of an object loaded with
   `require`, a config that is loaded whole (`module.exports = require("./jest.base")`
-  or `export default base`) or built by a call (`makeConfig()`), or the `jest` key of
+  or `export default base`) or built in another file (`makeConfig()`), or the `jest` key of
   `package.json` is not read and not reported. Only tests with default names are
   checked there. Write `testMatch` in the Jest config.
 

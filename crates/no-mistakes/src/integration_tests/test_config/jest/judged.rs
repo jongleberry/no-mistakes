@@ -86,14 +86,15 @@ pub(super) fn judged(
 }
 
 fn uses_root_dir(options: &JestRawOptions) -> bool {
-    let setups = options
+    // Jest resolves a relative setup file from `rootDir` too.
+    options
         .setup_files
         .iter()
-        .filter_map(|setup| setup.specifier.as_ref());
-    [&options.test_match, &options.test_regex, &options.roots]
-        .into_iter()
-        .flatten()
-        .flatten()
-        .chain(setups)
-        .any(|text| text.contains("<rootDir>"))
+        .filter_map(|setup| setup.specifier.as_ref())
+        .any(|text| text.starts_with('.') || text.contains("<rootDir>"))
+        || [&options.test_match, &options.test_regex, &options.roots]
+            .into_iter()
+            .flatten()
+            .flatten()
+            .any(|text| text.contains("<rootDir>"))
 }

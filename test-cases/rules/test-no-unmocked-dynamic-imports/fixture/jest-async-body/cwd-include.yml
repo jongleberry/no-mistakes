@@ -1,0 +1,8 @@
+version: 2
+tests:
+  jest:
+    configs: [cwd-include.config.js]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository
+    include: ["web/*.test.ts"]

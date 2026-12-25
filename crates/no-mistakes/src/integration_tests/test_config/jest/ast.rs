@@ -18,6 +18,7 @@ mod factory;
 mod patterns;
 mod root_dir;
 mod spreads;
+mod unfound;
 use display::extract_display_name;
 use spreads::Scope;
 
@@ -29,14 +30,15 @@ pub(super) fn parse_program_options(
 ) -> Result<JestRawOptions> {
     let scope = Scope::new(program, path, resolver, &BTreeSet::new());
     let bindings = shared::top_level_object_bindings(program);
-    let Some(root_object) = shared::default_export_object(program, &bindings)
-        .or_else(|| factory::returned_object(program, &bindings))
-    else {
+    let found = (!unfound::merges_objects(program, &bindings))
+        .then(|| {
+            shared::default_export_object(program, &bindings)
+                .or_else(|| factory::returned_object(program, &bindings))
+        })
+        .flatten();
+    let Some(root_object) = found else {
         record_unresolved_jest_config(path, 1);
-        return Ok(JestRawOptions {
-            test_match_has_dynamic: true,
-            ..JestRawOptions::default()
-        });
+        return unfound::options(program, &bindings, source, &scope);
     };
     let mut options = parse_object_options(root_object, &bindings, source, &scope)?;
     let names = assignments::exported_names(program, &bindings);
@@ -121,7 +123,7 @@ fn apply_property(
     match key {
         "displayName" => options.display_name = extract_display_name(value, bindings, source),
         "rootDir" => {
-            options.root_dir = root_dir::evaluate(value, source);
+            options.root_dir = root_dir::evaluate(value, bindings, source);
             let line = line_number(source, value.span().start) as u32;
             let unread = options.root_dir.is_none().then_some((path, line));
             options.set_unread("rootDir", unread);

@@ -69,3 +69,20 @@ pub(super) fn setup_files(project: &ConfigProject, visible: &crate::fx::PathSet)
         .filter(|path| visible.contains(path) && seen.insert(path.clone()))
         .collect()
 }
+
+/// Whether tests of the project have setup files. When its folder is not known, a file
+/// that is written relative to it cannot be looked up, so it counts.
+pub(super) fn has_setups(project: &ConfigProject, visible: &crate::fx::PathSet) -> bool {
+    if matchers(project).folder.is_some() {
+        return !setup_files(project, visible).is_empty();
+    }
+    project.vitest_setup.iter().any(|setup| {
+        matches!(
+            setup.field,
+            VitestSetupField::SetupFiles | VitestSetupField::SetupFilesAfterEnv
+        ) && setup
+            .specifier
+            .as_ref()
+            .is_none_or(|specifier| specifier.starts_with(['.', '/']))
+    })
+}

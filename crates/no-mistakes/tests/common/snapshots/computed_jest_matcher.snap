@@ -183,14 +183,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "const patterns = process.env.TEST_PATTERNS.split(\",\");",
           "target": "testMatch"
-        },
-        {
-          "file": "src/login.check.ts",
-          "import": "external-lib",
-          "line": 2,
-          "message": "dynamic import dependency `external-lib` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "await import(\"external-lib\");"
         }
       ],
       "skills": [
@@ -497,14 +489,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "const patterns = process.env.TEST_PATTERNS.split(\",\");",
           "target": "testMatch"
-        },
-        {
-          "file": "src/login.check.ts",
-          "import": "external-lib",
-          "line": 2,
-          "message": "dynamic import dependency `external-lib` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "await import(\"external-lib\");"
         }
       ],
       "skills": [

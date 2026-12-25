@@ -7,13 +7,26 @@ use std::path::{Path, PathBuf};
 pub(in super::super) struct PreparedConfig {
     test_filter: TestFilter,
     setup_data: Vec<ConfigSetupData>,
-    unreadable_matchers: Vec<crate::codebase::rules::RuleFinding>,
+    unreadable: super::unreadable_matchers::Unreadable,
     unresolved_vitest: BTreeMap<PathBuf, u32>,
 }
 
 impl PreparedConfig {
     pub(in super::super) fn unreadable_matchers(&self) -> &[crate::codebase::rules::RuleFinding] {
-        &self.unreadable_matchers
+        &self.unreadable.findings
+    }
+
+    /// Whether the setup files of a test may be those of a Jest config that is reported
+    /// as unread. Its imports are not judged then, because their mocks are not known.
+    pub(in super::super) fn setups_unknown(&self, root: &Path, file: &Path) -> bool {
+        let folders = &self.unreadable.setup_folders;
+        let inside = |folder: &Option<PathBuf>| {
+            folder.as_ref().is_none_or(|folder| file.starts_with(folder))
+        };
+        folders.iter().any(inside) && {
+            let rel = crate::codebase::ts_source::relative_slash_path(root, file);
+            !self.setup_data.iter().any(|data| data.filter.is_match(&rel))
+        }
     }
 
     pub(in super::super) fn test_filter(&self) -> &TestFilter {
@@ -101,14 +114,14 @@ pub(super) fn prepare_inner(
         candidates,
         default_names,
     )?;
-    let unreadable_matchers = facts.map_or_else(
-        || Ok(Vec::new()),
-        |facts| super::unreadable_matchers::findings(root, config, &jest, &visible_files, facts),
+    let unreadable = facts.map_or_else(
+        || Ok(Default::default()),
+        |facts| super::unreadable_matchers::find(root, config, &jest, &visible_files, facts),
     )?;
     Ok(PreparedConfig {
         test_filter,
         setup_data,
-        unreadable_matchers,
+        unreadable,
         unresolved_vitest,
     })
 }

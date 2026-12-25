@@ -1216,6 +1216,16 @@ findings are held back. See the
   `require()` with a path built at run time may load the queried file, or when an
   `import.meta.glob` that cannot be read may match it. Exit codes do not change.
   Check the listed files before you delete an export.
+- `import.meta.glob` now counts as a load of each file that it matches: of every
+  export, or of one with `{ import: "name" }`. `dead-exports` can exit 0 where it
+  exited 1, `exports-of` lists more importers, and `dependents file#symbol` and
+  symbol test plans can list more files and tests. They can also leave out a file
+  whose glob takes only another name from a barrel, such as
+  `{ import: "routes" }`, as they already do for an `import` of another name.
+- `dead-exports`, `exports-of`, `importers` and `call-sites` have a new reason for
+  `partial: true`, `unresolved-glob`: a glob that may match the queried file uses
+  an alias that no tsconfig `paths` entry names. Exit codes do not change. Add the
+  alias to `paths`.
 - [`production-dependency-declarations`](rules/production-dependency-declarations.md)
   now applies `include` and `exclude`, which it ignored before. Some findings go
   away, and a `check` can exit 0 where it exited 1:

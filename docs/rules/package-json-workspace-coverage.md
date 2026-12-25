@@ -13,8 +13,8 @@ package roots whose directory does not exist. Unmatched workspace entries are
 reported with or without `packageRoots`; package directories are checked only
 under a configured root. With `requireNamedPackage: true`, a `package.json`
 under `packageRoots` that cannot be read or parsed is reported as
-`unanalyzable` on the file, because its name and workspace coverage cannot be
-judged. `packageRoots` entries are
+`unanalyzable` on the file, because its `name` field cannot be checked;
+workspace coverage is still checked from the directory path. `packageRoots` entries are
 literal directories relative to the repository root (globs and paths that
 escape the repository root are reported as missing). An existing directory
 without a `package.json`—including hidden directories such as `.github`,

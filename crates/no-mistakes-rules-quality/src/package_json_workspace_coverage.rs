@@ -43,29 +43,31 @@ pub fn package_findings(
     if dir_rel.is_empty() || !path_under_package_roots(&dir_rel, &opts.package_roots) {
         return Vec::new();
     }
+    let mut findings = Vec::new();
+    let mut is_unparsed = false;
     if let Some((line, error)) = unparsed {
         if opts.require_named_package {
-            // The manifest cannot be judged at all, so say so: silently
-            // skipping it would pass a package whose name and coverage are
-            // unknown.
-            return vec![RuleFinding {
+            // The manifest cannot be parsed, so only its `name` field is
+            // unchecked; workspace coverage is still judged from the path.
+            is_unparsed = true;
+            findings.push(RuleFinding {
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),
                 rule: RULE_ID.to_string(),
                 file: rel.clone(),
                 line,
                 message: format!(
-                    "{rel}: cannot be parsed as JSON, so its name and workspace coverage are not checked: {error}. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`"
+                    "{rel}: cannot be parsed as JSON, so its `name` field is not checked: {error}. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`"
                 ),
                 import: None,
                 target: Some("unanalyzable".to_string()),
-            }];
+            });
         }
     } else if manifest().is_none() && opts.require_named_package {
         return Vec::new();
     }
-    let mut findings = Vec::new();
-    let unnamed = opts.require_named_package
+    let unnamed = !is_unparsed
+        && opts.require_named_package
         && package_name(manifest().as_deref())
             .filter(|name| !name.is_empty())
             .is_none();
@@ -83,7 +85,7 @@ pub fn package_findings(
     }
     let canonical = sets.workspace_dirs.contains(&dir_rel);
     let loosely_covered = sets.covered_workspace_dirs.contains(&dir_rel);
-    if canonical || (loosely_covered && (unnamed || !opts.require_named_package)) {
+    if canonical || (loosely_covered && (is_unparsed || unnamed || !opts.require_named_package)) {
         return findings;
     }
     findings.push(RuleFinding {

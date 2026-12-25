@@ -22,7 +22,8 @@ later `!` exclusion removes that directory from the workspace. Negated
 patterns are not reported. An omitted package directory is reported on that package's own `package.json`.
 With `requireNamedPackage: true`, a `package.json` under `packageRoots` that
 cannot be read or parsed is reported as `unanalyzable` (controlled by
-`options.unanalyzable`) because its name and workspace coverage are not checked.
+`options.unanalyzable`) because its `name` field is not checked; workspace
+coverage is still checked from the directory path.
 An entry that leaves the root (`../shared`) is not judged: only packages inside
 the root are listed.
 Unmatched workspace patterns, missing `packageRoots` entries, and a `packages`
@@ -97,8 +98,10 @@ A single leading UTF-8 byte order mark in `package.json` is accepted.
 
 With `requireNamedPackage: true`, a selected, non-allowlisted `package.json`
 under `packageRoots` that cannot be read or parsed produces one
-`unanalyzable` diagnostic (`target: "unanalyzable"`) stating that its name
-and workspace coverage are not checked.
+`unanalyzable` diagnostic (`target: "unanalyzable"`) stating that its `name`
+field is not checked. Workspace coverage is still checked from the directory
+path, so an uncovered broken manifest also gets the ordinary coverage finding
+(which still fails under `advise` and `ignore`).
 
 `options.unanalyzable` uses the shared analysis policy: `report` (default)
 emits a failing finding, `advise` emits a non-failing advisory, and `ignore`

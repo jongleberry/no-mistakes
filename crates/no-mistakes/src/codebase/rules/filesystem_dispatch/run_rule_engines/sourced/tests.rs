@@ -38,7 +38,7 @@ fn sourced_dispatch_reports_config_workflow_and_empty_file_findings() {
             "../invalid-package-json",
             "../configs/require-named.yml",
             "packages/bad/package.json",
-            vec![2],
+            vec![1, 2],
         ),
     ] {
         let root = crate::codebase::ts_resolver::normalize_path(

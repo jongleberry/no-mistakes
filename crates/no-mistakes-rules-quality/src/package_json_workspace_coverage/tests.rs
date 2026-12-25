@@ -101,12 +101,35 @@ fn package_findings_marks_unparsed_manifest_as_unanalyzable() {
         Some((2, "EOF while parsing an object".to_string())),
         &sets,
     );
-    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings.len(), 2, "{findings:?}");
     assert_eq!(findings[0].line, 2);
     assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
     assert!(findings[0]
         .message
-        .contains("cannot be parsed as JSON, so its name and workspace coverage are not checked"));
+        .contains("cannot be parsed as JSON, so its `name` field is not checked"));
+    assert_eq!(findings[1].line, 1);
+    assert_eq!(findings[1].target.as_deref(), Some("packages/broken"));
+    assert!(findings[1]
+        .message
+        .contains("package directory is not covered by the workspace config"));
+
+    let mut covered = HashSet::new();
+    covered.insert("packages/broken".to_string());
+    let covered_sets = super::CoverageSets {
+        allowlist: &empty,
+        workspace_dirs: &empty,
+        covered_workspace_dirs: &covered,
+    };
+    let covered_findings = super::package_findings(
+        root,
+        &opts,
+        &manifest_path,
+        || None,
+        Some((2, "EOF while parsing an object".to_string())),
+        &covered_sets,
+    );
+    assert_eq!(covered_findings.len(), 1, "{covered_findings:?}");
+    assert_eq!(covered_findings[0].target.as_deref(), Some("unanalyzable"));
 
     let unnamed_opts = super::Options {
         require_named_package: false,

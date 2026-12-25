@@ -54,7 +54,10 @@ fn stale_allowances_require_checked_files_and_raw_findings() {
 #[test]
 fn unreadable_manifest_follows_policy_and_skips_stale_allowlist() {
     let utf8_root = fixture_root("invalid-utf8-manifest");
-    let utf8_files = files_named(&utf8_root, &["package.json", "packages/bad-utf8/package.json"]);
+    let utf8_files = files_named(
+        &utf8_root,
+        &["package.json", "packages/bad-utf8/package.json"],
+    );
     let utf8_sources = super::super::source_store_for_files(&utf8_files);
 
     let report = super::diagnostics_with_files_and_sources(
@@ -71,7 +74,7 @@ fn unreadable_manifest_follows_policy_and_skips_stale_allowlist() {
     assert_eq!(report.findings[0].target.as_deref(), Some("unanalyzable"));
     assert!(report.findings[0]
         .message
-        .contains("cannot be parsed as JSON, so its name and workspace coverage are not checked"));
+        .contains("cannot be parsed as JSON, so its `name` field is not checked"));
     assert!(report.advisories.is_empty());
 
     let advise = super::diagnostics_with_files_and_sources(

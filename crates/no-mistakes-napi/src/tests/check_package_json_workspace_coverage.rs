@@ -3,15 +3,27 @@ use super::*;
 
 #[test]
 fn package_json_workspace_coverage_async_check_matches_cli() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/package-json-workspace-coverage/invalid-package-json")
-        .canonicalize()
-        .unwrap();
-    for (config_name, expected_rules, expected_advisories) in [
-        ("require-named.yml", 2, 0),
-        ("require-named-advise.yml", 1, 1),
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/package-json-workspace-coverage");
+    for (fixture, config_name, expected_rules, expected_advisories) in [
+        ("invalid-package-json", "require-named.yml", 3, 0),
+        ("invalid-package-json", "require-named-advise.yml", 2, 1),
+        ("invalid-package-json-uncovered", "require-named.yml", 2, 0),
+        (
+            "invalid-package-json-uncovered",
+            "require-named-advise.yml",
+            1,
+            1,
+        ),
+        (
+            "invalid-package-json-uncovered",
+            "require-named-ignore.yml",
+            1,
+            0,
+        ),
     ] {
-        let config = root.join("../configs").join(config_name);
+        let root = base.join(fixture).canonicalize().unwrap();
+        let config = base.join("configs").join(config_name);
         let mut options = json!({"root": root, "config": config});
         let native: serde_json::Value = serde_json::from_str(
             &check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
@@ -29,13 +41,13 @@ fn package_json_workspace_coverage_async_check_matches_cli() {
         assert_eq!(
             cli.rules.len(),
             expected_rules,
-            "{config_name}: {:?}",
+            "{fixture}/{config_name}: {:?}",
             cli.rules
         );
         assert_eq!(
             cli.advisories.len(),
             expected_advisories,
-            "{config_name}: {:?}",
+            "{fixture}/{config_name}: {:?}",
             cli.advisories
         );
         assert_eq!(native, no_mistakes::check_runner::json_value(&cli));
@@ -50,4 +62,33 @@ fn package_json_workspace_coverage_async_check_matches_cli() {
         .unwrap();
         assert_eq!(batched["reports"][0]["result"], native);
     }
+
+    let broken_root = base
+        .join("broken-root-with-other-rule")
+        .canonicalize()
+        .unwrap();
+    let broken_config = base.join("configs/broken-root-with-other-rule.yml");
+    let mut options = json!({"root": broken_root, "config": broken_config});
+    let native: serde_json::Value = serde_json::from_str(
+        &check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(native["rules"].as_array().unwrap().len(), 1, "{native}");
+    assert_eq!(
+        native["rules"][0]["rule"], "package-json-required-fields",
+        "{native}"
+    );
+    assert_eq!(
+        native["incomplete"][0]["consumer"], "package-json-workspace-coverage",
+        "{native}"
+    );
+    options["reports"] = json!([{"type": "check"}]);
+    let batched: serde_json::Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+            options.to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(batched["reports"][0]["result"], native);
 }

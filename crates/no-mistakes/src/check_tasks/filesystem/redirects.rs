@@ -133,7 +133,7 @@ pub(super) fn run(
         config
     };
     let (config, manifest_diagnostics) =
-        super::manifests::run(root, config, files, &prepared.sources, defer_suppression)?;
+        super::manifests::run(root, config, files, &prepared, defer_suppression)?;
     diagnostics.append(manifest_diagnostics);
     let config = config.as_ref();
     let (config, config_path_diagnostics) =

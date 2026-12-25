@@ -2,6 +2,43 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "catalog_by_manifest": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tools/bun.lock",
+          "line": 1,
+          "message": "tools/bun.lock: \"@acme/kit\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "{",
+          "target": "@acme/kit"
+        },
+        {
+          "file": "tools/bun.lock",
+          "line": 1,
+          "message": "tools/bun.lock: \"@acme/ui\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "{",
+          "target": "@acme/ui"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "fail": {
     "exitCode": 1,
     "report": {

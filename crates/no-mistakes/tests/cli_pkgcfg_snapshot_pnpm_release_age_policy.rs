@@ -280,6 +280,11 @@ fn pnpm_release_age_policy_bunfig_matches_snapshot() {
             "bunfig-tools-scoped-only.yml",
         ),
         case(
+            "catalog_by_manifest",
+            "bunfig-catalog-by-manifest",
+            "bunfig-tools-scoped-only.yml",
+        ),
+        case(
             "invalid_toml",
             "bunfig-invalid-toml",
             "bunfig-registered.yml",

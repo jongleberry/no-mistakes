@@ -115,14 +115,13 @@ pub(super) fn active_names(
                 continue;
             };
             for (name, spec) in deps {
-                let local = spec.as_str().is_some_and(|spec| {
-                    match spec.strip_prefix("catalog:") {
-                        Some(catalog) => {
-                            catalogs(name, catalog).is_some_and(|held| is_local_spec(&held))
-                        }
-                        None => is_local_spec(spec),
-                    }
-                });
+                let local =
+                    spec.as_str()
+                        .is_some_and(|spec| match spec.strip_prefix("catalog:") {
+                            Some(catalog) => catalogs(path, name, catalog)
+                                .is_some_and(|held| is_local_spec(&held)),
+                            None => is_local_spec(spec),
+                        });
                 // A peer range asks the consumer for the package: it downloads
                 // nothing here, so it says nothing about where the name comes from.
                 if local || field != "peerDependencies" {

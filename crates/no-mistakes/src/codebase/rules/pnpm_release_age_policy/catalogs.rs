@@ -6,8 +6,8 @@ use crate::codebase::workspaces;
 use serde_json::Value as Json;
 use std::path::Path;
 
-/// `(package, catalog)` to the spec the catalog holds.
-pub(super) type Catalogs = Box<dyn Fn(&str, &str) -> Option<String>>;
+/// `(manifest, package, catalog)` to the spec the catalog holds.
+pub(super) type Catalogs = Box<dyn Fn(&Path, &str, &str) -> Option<String>>;
 
 /// The catalogs of `pnpm-workspace.yaml` and the files it includes.
 pub(super) fn pnpm(workspace: &Path, yaml: &str, sources: &SourceStore) -> Catalogs {
@@ -19,33 +19,41 @@ pub(super) fn pnpm(workspace: &Path, yaml: &str, sources: &SourceStore) -> Catal
     })
     .map(|resolved| resolved.catalogs)
     .unwrap_or_default();
-    Box::new(move |name, catalog| {
-        catalogs
-            .get(catalog, name)
-            .map(|hit| hit.specifier.clone())
-    })
+    Box::new(move |_, name, catalog| catalogs.get(catalog, name).map(|hit| hit.specifier.clone()))
 }
 
-/// Bun's catalogs, in the `package.json` beside the lockfile first, then in
-/// the analysis root's `package.json` when the name is not there.
+/// Bun's catalogs. A manifest at or below `lockfile`'s directory checks the
+/// `package.json` beside `lockfile` first, then falls back to the analysis
+/// root's `package.json`; every other manifest checks only the analysis root's.
 pub(super) fn bun(root: &Path, lockfile: &Path, sources: &SourceStore) -> Catalogs {
-    let dir = lockfile.parent().unwrap_or(lockfile);
-    let mut paths = vec![no_mistakes_invocation::RepoPath::resolve_os_path(
-        dir,
-        "package.json",
-    )];
-    let root_manifest = no_mistakes_invocation::RepoPath::resolve_os_path(root, "package.json");
-    if paths[0] != root_manifest {
-        paths.push(root_manifest);
-    }
-    let manifests: Vec<_> = paths
-        .into_iter()
-        .filter_map(|path| sources.parse_json_path(&path).ok())
-        .collect();
-    Box::new(move |name, catalog| {
-        manifests
-            .iter()
-            .find_map(|manifest| bun_catalog_entry(manifest, name, catalog))
+    let lockfile_dir =
+        crate::codebase::ts_resolver::normalize_path(lockfile.parent().unwrap_or(lockfile));
+    let root_dir = crate::codebase::ts_resolver::normalize_path(root);
+    let nested_manifest =
+        no_mistakes_invocation::RepoPath::resolve_os_path(&lockfile_dir, "package.json");
+    let root_manifest =
+        no_mistakes_invocation::RepoPath::resolve_os_path(&root_dir, "package.json");
+    let nested = (nested_manifest != root_manifest)
+        .then(|| sources.parse_json_path(&nested_manifest).ok())
+        .flatten();
+    let root_doc = sources.parse_json_path(&root_manifest).ok();
+    Box::new(move |manifest, name, catalog| {
+        let in_lockfile_dir =
+            crate::codebase::ts_resolver::normalize_path(manifest).starts_with(&lockfile_dir);
+        if in_lockfile_dir {
+            nested
+                .as_deref()
+                .and_then(|doc| bun_catalog_entry(doc, name, catalog))
+                .or_else(|| {
+                    root_doc
+                        .as_deref()
+                        .and_then(|doc| bun_catalog_entry(doc, name, catalog))
+                })
+        } else {
+            root_doc
+                .as_deref()
+                .and_then(|doc| bun_catalog_entry(doc, name, catalog))
+        }
     })
 }
 

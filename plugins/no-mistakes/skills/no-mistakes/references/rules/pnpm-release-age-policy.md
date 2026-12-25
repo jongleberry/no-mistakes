@@ -13,7 +13,7 @@ release-age exclusion is also reported as unregistered.
 `scopedPrefixes` reports every active package under a prefix that is missing
 from `permanentPackages`. It skips a name that only has `workspace:`, `link:`
 or `file:` sources, in manifests and lockfile, since pnpm and Bun never download
-it. A `catalog:` spec counts as what its catalog holds. For Bun, catalogs are read from the `package.json` beside `lockfilePath` first, and from the analysis root's `package.json` when the package is not listed there. One registry spec or lockfile version puts the name back; a
+it. A `catalog:` spec counts as what its catalog holds. For Bun, a manifest at or below `lockfilePath`'s directory reads catalogs from the `package.json` beside `lockfilePath` first and falls back to the analysis root's `package.json`; every other manifest reads only the analysis root's `package.json`. One registry spec or lockfile version puts the name back; a
 `peerDependencies` range alone does not. Such a name may still be registered: it
 counts as present.
 

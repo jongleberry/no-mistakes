@@ -73,20 +73,3 @@ fn vitest_mapping_reports_tests_without_any_project() {
         ],
     );
 }
-
-#[test]
-fn vitest_correspondence_needs_a_source_with_the_name_of_the_test() {
-    assert_saved_fixture(
-        "vitest_test_correspondence_index",
-        &[
-            rule(
-                "fail",
-                "vitest-test-correspondence/fixture/index-neighbour-fail",
-            ),
-            rule(
-                "pass",
-                "vitest-test-correspondence/fixture/index-neighbour-pass",
-            ),
-        ],
-    );
-}

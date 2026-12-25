@@ -141,7 +141,7 @@ fn is_test_file(rel: &str, test_extensions: &[&str], default_extensions: bool) -
                 .any(|extension| rel.ends_with(extension)))
 }
 
-pub(crate) fn in_scope(rel: &str, scopes: &[String]) -> bool {
+fn in_scope(rel: &str, scopes: &[String]) -> bool {
     scopes.is_empty() || scopes.iter().any(|scope| rel_in_scope(rel, scope))
 }
 

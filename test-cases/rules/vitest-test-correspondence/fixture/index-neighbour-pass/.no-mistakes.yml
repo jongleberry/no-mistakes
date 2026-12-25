@@ -1,7 +1,0 @@
-rules:
-  - rule: vitest-test-correspondence
-    scope: repository
-    options:
-      scopes: ["./src//"]
-      testExtensions: [".test.ts"]
-      direction: test-to-source

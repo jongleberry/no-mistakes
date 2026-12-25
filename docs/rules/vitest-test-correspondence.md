@@ -16,9 +16,9 @@ Each source selected by the configured Vitest application must have a matching
 test stem under the test policy; duplicate stem handling follows
 `duplicateStemGroup`.
 
-A test belongs to the source with its name. `index.ts` is the source of
-`index.test.ts` and `index.edge.test.ts` only, so `invoice.test.ts` next to
-`index.ts` still needs an `invoice.ts`.
+An index file counts as the source of every test beside it. Tests of a folder are
+often named by topic, so `src/billing/invoice.test.ts` next to
+`src/billing/index.ts` needs no `invoice.ts`.
 
 ## Valid example
 

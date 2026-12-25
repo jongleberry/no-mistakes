@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    include: ["src/**"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      executorFactoryNames: [beginTransaction]
+      libraryFunctions:
+        - { name: cursorRows, statementArgument: 0 }

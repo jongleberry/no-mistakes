@@ -110,10 +110,30 @@ that writes its own limit, for page loops too: with `total = n + 1` in the body,
 `n < total` never stops it. A write in a callback or by a pattern counts, such as
 `rows.forEach(() => total++)` or `[total] = next`. The callback's own parameters
 and variables do not, even when they have the name of the counter or the limit.
+In Rust, a write inside an inner `loop { .. }` counts too, and so does lending the
+name with `&mut total`, because whoever gets it may write it.
 
 A callback may also rebuild the request, as in
 `left.forEach(([table, rows]) => { items[table] = rows; })`. The rule cannot tell
-what the next try sends, so it does not report a full batch retry there.
+what the next try sends, so it does not report a full batch retry there. The same
+holds for a Rust request that an inner `loop` writes or that is lent with
+`&mut items`.
+
+A write in a block that leaves the loop does not count, because no further try
+sees it. This loop still sends the full batch each time, and is reported:
+
+```rust
+for _ in 0..5 {
+    let r = client.batch_write_item().set_request_items(items.clone()).send().await?;
+    if r.unprocessed_items().is_none() {
+        written.append(&mut items);
+        break;
+    }
+    tokio::time::sleep(pause).await;
+}
+```
+
+So is a loop with `for item in &mut items { .. }`, which takes nothing off the list.
 
 ### Batch outcomes and receiver origins
 

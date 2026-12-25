@@ -69,6 +69,14 @@ fn dependabot_entries_with_zero_pull_request_limit_are_skipped() {
 }
 
 #[test]
+fn dependabot_entries_that_delay_nothing_are_skipped() {
+    let policies = cooldowns("default-days-zero.yml").unwrap();
+    // Two entries delay minor or patch updates. The last has no `default-days`.
+    let kept: Vec<_> = policies.iter().map(|policy| policy.update_index).collect();
+    assert_eq!(kept, [1, 2, 3]);
+}
+
+#[test]
 fn dependabot_cooldown_include_is_read() {
     let policies = cooldowns("include.yml").unwrap();
     assert_eq!(policies.len(), 1);

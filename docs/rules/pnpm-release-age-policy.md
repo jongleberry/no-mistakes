@@ -69,7 +69,10 @@ the registry independently. YAML merge keys are applied before the cooldown is
 read. An entry with `open-pull-requests-limit: 0` turns version updates off
 and is not compared. A root entry without `cooldown` is reported because
 GitHub delays version updates by three days by default, so a first-party
-package is delayed unless the cooldown excludes it. `cooldown.include` is
+package is delayed unless the cooldown excludes it. An entry with
+`default-days: 0` delays nothing and is not compared, unless a
+`semver-major-days`, `semver-minor-days` or `semver-patch-days` above 0 still
+delays some updates. `cooldown.include` is
 read. An empty or absent `include` list delays every package. When the list
 has entries, only the listed names are delayed at all, so a registered package
 outside `include` needs no exclusion, while one named by `include` must still

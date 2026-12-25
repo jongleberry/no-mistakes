@@ -33,13 +33,7 @@ pub(super) fn cooldown(
         .iter()
         .enumerate()
         .filter_map(|(update_index, entry)| {
-            if entry.get("package-ecosystem").and_then(Yaml::as_str) != Some("npm")
-                || !covers_root(entry)
-                || entry
-                    .get("open-pull-requests-limit")
-                    .and_then(Yaml::as_u64)
-                    == Some(0)
-            {
+            if !super::dependabot_entry::is_compared(entry) {
                 return None;
             }
             let entries = cooldown_list(entry, "exclude");
@@ -65,36 +59,6 @@ fn cooldown_list(entry: &Yaml, key: &str) -> Vec<CooldownEntry> {
             .collect(),
         _ => Vec::new(),
     }
-}
-
-fn covers_root(entry: &Yaml) -> bool {
-    if entry.get("directory").and_then(Yaml::as_str) == Some("/") {
-        return true;
-    }
-    entry
-        .get("directories")
-        .and_then(Yaml::as_sequence)
-        .is_some_and(|directories| {
-            directories
-                .iter()
-                .filter_map(Yaml::as_str)
-                .any(directory_covers_root)
-        })
-}
-
-fn directory_covers_root(directory: &str) -> bool {
-    if directory == "/" {
-        return true;
-    }
-    if !directory
-        .chars()
-        .any(|character| matches!(character, '*' | '?' | '['))
-    {
-        return false;
-    }
-    let pattern = directory.strip_prefix('/').unwrap_or(directory);
-    no_mistakes_rule_kernel::validate_options::repository_glob(pattern)
-        .is_ok_and(|glob| glob.compile_matcher().is_match("."))
 }
 
 pub(super) fn active_names(

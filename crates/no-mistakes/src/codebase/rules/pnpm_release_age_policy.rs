@@ -7,6 +7,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 mod bunfig;
+mod dependabot_entry;
 mod dependabot_path;
 mod included_exclude;
 mod inputs;

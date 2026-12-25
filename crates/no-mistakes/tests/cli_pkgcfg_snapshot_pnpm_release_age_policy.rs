@@ -95,6 +95,16 @@ fn pnpm_release_age_policy_json_matches_snapshot() {
             "registered.yml",
         ),
         case(
+            "dependabot_default_days_zero_pass",
+            "dependabot-default-days-zero-pass",
+            "registered.yml",
+        ),
+        case(
+            "dependabot_default_days_zero_major_fail",
+            "dependabot-default-days-zero-major-fail",
+            "registered.yml",
+        ),
+        case(
             "dependabot_include_pass",
             "dependabot-include-pass",
             "registered.yml",

@@ -759,7 +759,9 @@ findings are held back. See the
   leaves a registered package out of `cooldown.exclude`. YAML merge keys are
   applied, so a cooldown supplied through `<<` no longer counts as empty. An
   entry with `open-pull-requests-limit: 0` is not compared, because it turns
-  version updates off. `cooldown.include` is read, so a registered package
+  version updates off. Nor is one with `default-days: 0`, which delays nothing,
+  unless a `semver-*-days` value above 0 still delays some updates.
+  `cooldown.include` is read, so a registered package
   that no `include` entry names is no longer reported when the entry uses
   `include`.
 - [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)

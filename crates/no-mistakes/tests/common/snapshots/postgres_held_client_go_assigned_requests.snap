@@ -556,6 +556,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "released_order.go",
+          "import": "forwardHeldWithComment",
+          "line": 308,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "forwardHeldWithComment(ctx, tx, \"done\") // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "released_order.go",
           "import": "http.Get",
           "line": 154,
           "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",

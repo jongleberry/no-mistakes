@@ -58,9 +58,16 @@ pub(super) fn call_arg_names(call: Node<'_>, ctx: &GoCtx<'_>) -> Vec<Option<Stri
     let Some(args) = call.child_by_field_name("arguments") else {
         return Vec::new();
     };
+    call_args(args)
+        .into_iter()
+        .map(|arg| selector_path(arg, ctx))
+        .collect()
+}
+
+pub(super) fn call_args(args: Node<'_>) -> Vec<Node<'_>> {
     let mut cur = args.walk();
     args.named_children(&mut cur)
-        .map(|arg| selector_path(arg, ctx))
+        .filter(|arg| arg.kind() != "comment")
         .collect()
 }
 

@@ -274,3 +274,36 @@ func DeferInsideClosureWithGet(ctx context.Context, pool *pgxpool.Pool) {
 	tx, _ := pool.Begin(ctx)
 	deferInsideClosureWithGet(ctx, tx) // reported
 }
+
+// A comment inside a Go argument list does not shift parameter matching.
+
+func finishWithTag(ctx context.Context, tx pgx.Tx, tag string) {
+	_ = tag
+	_ = tx.Commit(ctx)
+}
+
+func CommentBeforeArgDirect(ctx context.Context, pool *pgxpool.Pool) {
+	tx, _ := pool.Begin(ctx)
+	finishWithTag(ctx, /* request tx */ tx, "done")
+	_, _ = http.Get(placed)
+}
+
+func forwardWithComment(ctx context.Context, tx pgx.Tx, tag string) {
+	finishWithTag(ctx, /* request tx */ tx, tag)
+}
+
+func CommentBeforeArgPassedOn(ctx context.Context, pool *pgxpool.Pool) {
+	tx, _ := pool.Begin(ctx)
+	forwardWithComment(ctx, tx, "done")
+	_, _ = http.Get(placed)
+}
+
+func forwardHeldWithComment(ctx context.Context, tx pgx.Tx, tag string) {
+	tellThenCommit(ctx, /* request tx */ tx)
+	_ = tag
+}
+
+func CommentBeforeArgRequest(ctx context.Context, pool *pgxpool.Pool) {
+	tx, _ := pool.Begin(ctx)
+	forwardHeldWithComment(ctx, tx, "done") // reported
+}

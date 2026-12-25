@@ -1,7 +1,7 @@
 //! What one mention of a connection in a Go helper does with it.
 use super::super::model::Effect;
 use super::handoffs::Known;
-use super::paths::named_children;
+use super::paths::call_args;
 use super::scopes::declares;
 use super::GoCtx;
 use tree_sitter::Node;
@@ -53,7 +53,7 @@ fn passed_on<'a>(node: Node<'a>, args: Node<'a>, ctx: &GoCtx<'a>, known: &Known<
         let helper = known.get(name)?;
         (!declares(call, name, ctx)).then_some(helper)
     });
-    let index = named_children(args).iter().position(|arg| *arg == node);
+    let index = call_args(args).iter().position(|arg| *arg == node);
     let inner = helper
         .zip(index)
         .and_then(|(helper, index)| helper.params.get(index))

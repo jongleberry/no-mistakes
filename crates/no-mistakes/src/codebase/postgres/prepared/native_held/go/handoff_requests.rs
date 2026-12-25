@@ -4,7 +4,7 @@ use super::handoff_order::{can_precede, is_deferred_past, runs_before};
 use super::handoff_timing::is_uncalled;
 use super::handoffs::Known;
 use super::package_io::requests_here;
-use super::paths::named_children;
+use super::paths::{call_args, named_children};
 use super::scopes::declares;
 use super::GoCtx;
 use tree_sitter::Node;
@@ -65,7 +65,7 @@ fn request_at<'a>(
     if declares(call, ctx.text(callee), ctx) {
         return None;
     }
-    let args = call.child_by_field_name("arguments").map(named_children);
+    let args = call.child_by_field_name("arguments").map(call_args);
     let index = args.and_then(|args| args.iter().position(|arg| ctx.text(*arg) == name));
     let Some(index) = index else {
         return Some(Requests::Held);

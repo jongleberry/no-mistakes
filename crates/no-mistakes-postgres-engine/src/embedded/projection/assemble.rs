@@ -41,6 +41,7 @@ pub(super) fn assemble(
     super::objects::settle(program, options, &mut collected);
     EmbeddedSqlFileFacts {
         object_queries: collected.object_queries,
+        query_starts: collected.query_starts,
         lock_helper_summaries: collected.lock_helper_summaries,
         imported_lock_helpers: collected.imported_lock_helpers,
         inventory_helpers: collected.inventory_helpers,

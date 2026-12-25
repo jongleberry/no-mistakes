@@ -8,7 +8,8 @@ including when source imports have already been updated.
 ## What it catches
 
 It reports configured legacy basenames in their selected scope, with optional
-compound-extension and regular-expression matching.
+compound-extension and regular-expression matching. An entry with no extension
+list, its own or rule-wide, matches the basename with any extension or none.
 
 ## Valid example
 

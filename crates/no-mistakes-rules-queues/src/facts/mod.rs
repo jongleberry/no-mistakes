@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 pub(crate) mod class_fields;
-pub use class_fields::{ClassFieldFacts, HeldNote};
+pub use class_fields::{ClassFieldFacts, HeldNote, BOUND_DEFAULT};
 mod job_options;
 mod job_state;
 mod ordering_key;

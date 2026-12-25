@@ -14,6 +14,7 @@ fn terraform_iam_wildcard_reports_match_snapshot() {
             ("default_off", root.clone(), root.join("default.yml")),
             ("incomplete", root.clone(), root.join("incomplete.yml")),
             ("indexed", root.clone(), root.join("indexed.yml")),
+            ("opentofu", root.clone(), root.join("opentofu.yml")),
         ],
         &[],
         &["--include-suppressed"],
@@ -79,6 +80,20 @@ fn terraform_iam_wildcard_reports_match_snapshot() {
     let default = &reports["default_off"];
     assert_eq!(default["exitCode"], 0);
     assert_eq!(default["report"]["rules"], serde_json::json!([]));
+
+    let opentofu = &reports["opentofu"];
+    assert_eq!(opentofu["exitCode"], 1);
+    assert_eq!(
+        finding_locations(opentofu["report"]["rules"].as_array().unwrap()),
+        [
+            (
+                Some("opentofu/example.tofu.json"),
+                Some(1),
+                Some("unanalyzable")
+            ),
+            (Some("opentofu/receipt.tofu"), Some(4), None),
+        ]
+    );
 
     let incomplete = &reports["incomplete"];
     assert_eq!(incomplete["exitCode"], 1);

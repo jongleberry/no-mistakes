@@ -12,11 +12,6 @@
       "max": 31
     },
     {
-      "file": "crates/no-mistakes-playwright/src/selectors/dynamic_values/collect.rs",
-      "symbol": "crates/no-mistakes-playwright/src/selectors/dynamic_values/cross_file_collect.rs#5ec18620aa6c7495:190ababb670f0468",
-      "max": 35
-    },
-    {
       "file": "crates/no-mistakes-postgres-engine/src/embedded/dml_kind/lex.rs",
       "symbol": "crates/no-mistakes-postgres-rules/src/conflict_ordering/analysis/sql.rs#b74cd1f4eb40f3f4:b74cd1f4eb40f3f4",
       "max": 26

@@ -14,20 +14,14 @@ use crate::codebase::postgres::{
 };
 use crate::codebase::ts_source::FileIdMap;
 use crate::fx::FxHashMap;
+pub(super) use filled::Filled;
+use frame::Frame;
 use std::path::{Path, PathBuf};
+use text::{clause_text, hole_text};
+mod filled;
 mod frame;
 mod frozen;
 mod text;
-use frame::Frame;
-use text::{clause_text, hole_text};
-
-pub(super) struct Filled {
-    pub(super) texts: Vec<RecoveredSql>,
-    pub(super) contributes_sql: bool,
-    /// Each text already holds what the helper read from [`ImportedSite::base`],
-    /// so it replaces the literal written before the hole.
-    pub(super) replaces_base: bool,
-}
 
 /// Profile index, executor module, helper module, helper, arguments, strict.
 type Key = (usize, PathBuf, PathBuf, String, Vec<SiteArg>, bool);
@@ -115,9 +109,8 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
             .get(&local)?
             .fill(site, &origin, from)
     }
-
     /// Every alternative text the helper called at `site` contributes.
-    pub(super) fn fill(
+    pub(in crate::codebase::postgres::check_analysis::relative_scope::imported_sql) fn fill(
         &mut self,
         profile: usize,
         options: &EmbeddedSqlOptions,
@@ -131,9 +124,10 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
             return frozen::member(self, profile, options, from, site);
         }
         if site.constant.is_some() {
+            let is_value_hole = site.kind == SiteKind::ConstantHole;
             return super::constants::recovered(self, options, from, site).map(|text| Filled {
                 texts: vec![text],
-                contributes_sql: true,
+                contributes_sql: !is_value_hole,
                 replaces_base: false,
             });
         }
@@ -181,6 +175,8 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
                 SiteKind::PlainClause | SiteKind::ParameterizedMember | SiteKind::ConstRecord => {
                     clause_text(outcome)?
                 }
+                // A constant hole runs no program: the lookup above fills it or fails.
+                SiteKind::ConstantHole => return None,
             };
             if !texts.contains(&text) {
                 texts.push(text);

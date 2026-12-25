@@ -1,13 +1,16 @@
 use super::{BindingState, ScopeVisitor};
 use crate::embedded::{tags, unpublished_sql_text, EmbeddedSqlKind};
-use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     CallExpression, Expression, IdentifierReference, ObjectPropertyKind, TemplateLiteral,
 };
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 mod apply;
+mod holders;
+mod object_members;
 mod stable_members;
+pub(in crate::embedded::walk) use holders::Holder;
 type Members = HashMap<String, String>;
 pub(super) struct Splice {
     name: String,
@@ -21,6 +24,7 @@ pub(super) struct LiteralObjects {
     stable_members: stable_members::StableMembers,
     text_consts: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) fragment_consts: Vec<HashSet<String>>,
+    pub(in crate::embedded::walk) holders: Vec<HashMap<String, Holder>>,
     poisoned: HashSet<String>,
     literals: RefCell<Vec<Splice>>,
     pub(super) read_spans: Vec<u32>,
@@ -35,6 +39,7 @@ impl LiteralObjects {
         self.stable_members.push_frame();
         self.text_consts.push(HashSet::new());
         self.fragment_consts.push(HashSet::new());
+        self.holders.push(HashMap::new());
     }
     pub(super) fn pop_frame(&mut self) {
         self.frames.pop();
@@ -42,6 +47,7 @@ impl LiteralObjects {
         self.stable_members.pop_frame();
         self.text_consts.pop();
         self.fragment_consts.pop();
+        self.holders.pop();
     }
     fn object<'a>(&'a self, scopes: &'a [HashMap<String, BindingState>], name: &str) -> Option<&'a Members> {
         for (frame, scope) in self.frames.iter().zip(scopes).rev() {
@@ -56,6 +62,7 @@ impl LiteralObjects {
         false
     }
     fn poison_id(&mut self, scopes: &[HashMap<String, BindingState>], name: &str) {
+        self.poison_holder(scopes, name);
         self.stable_members.poison(scopes, name);
         self.poisoned.extend(self.closed.roots(scopes,name));
         if self.object(scopes, name).is_some() || self.closed.has(scopes, name) { self.poisoned.insert(name.to_string()); }
@@ -63,30 +70,11 @@ impl LiteralObjects {
 }
 
 #[rustfmt::skip]
-fn object_members(expr: &Expression<'_>) -> Option<Members> {
-    let Expression::ObjectExpression(object) = unwrap_ts_wrappers(expr) else { return None };
-    let mut members = Members::new();
-    for property in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(property) = property else { return None };
-        if property.key.is_computed() || property.shorthand  {
-            return None;
-        }
-        let value = match unwrap_ts_wrappers(&property.value) {
-            Expression::StringLiteral(literal) => no_mistakes_ts_facts::ast::js_literal(literal).into_owned(),
-            Expression::TemplateLiteral(template) if template.expressions.is_empty() => unpublished_sql_text(&property.value)?,
-            _ => return None,
-        };
-        members.insert(static_property_key_name(&property.key)?.to_string(), value);
-    }
-    Some(members)
-}
-
-#[rustfmt::skip]
 impl ScopeVisitor<'_> {
     pub(super) fn note_const_object(&mut self, type_annotation: Option<&oxc_ast::ast::TSTypeAnnotation<'_>>, init: &Expression<'_>, scope_index: usize, name: &str) {
         self.note_closed_const(type_annotation, init, scope_index, name);
         self.note_stable_members(init, scope_index, name);
-        let Some(members) = object_members(init) else { return };
+        let Some(members) = object_members::object_members(init) else { return };
         if let Some(frame) = self.literal_objects.frames.get_mut(scope_index) {
             frame.insert(name.to_string(), members);
         }

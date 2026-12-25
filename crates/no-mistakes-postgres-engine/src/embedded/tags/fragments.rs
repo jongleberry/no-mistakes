@@ -26,6 +26,12 @@ pub(super) fn interpolates_sql_fragment(
         .any(|expr| is_sql_fragment(expr, is_shadowed, tags))
 }
 
+/// Whether a template hole names an imported value, which a trusted tag would
+/// splice into the text if the export is a fragment constant.
+pub(in crate::embedded) fn is_imported_hole(expr: &Expression<'_>, tags: &SqlTagNames) -> bool {
+    tags.fragments.is_imported(expr)
+}
+
 /// Whether a call hands over an SQL fragment, itself or in an object or array.
 /// Where a tag may write it into the text, so does an imported name that a later
 /// spread may replace.
@@ -41,7 +47,7 @@ pub(in crate::embedded) fn given_to(
     })
 }
 
-fn holds_fragment(
+pub(in crate::embedded) fn holds_fragment(
     expr: &Expression<'_>,
     replaceable: bool,
     is_shadowed: &mut impl FnMut(&str) -> bool,
@@ -73,6 +79,8 @@ fn holds_fragment(
         other => {
             is_sql_fragment(other, is_shadowed, tags)
                 || replaceable && tags.writes_fragments() && tags.fragments.is_imported(other)
+                || tags.writes_fragments()
+                    && Read::of(other).is_some_and(|read| tags.fragments.contains_rooted(&read))
         }
     }
 }

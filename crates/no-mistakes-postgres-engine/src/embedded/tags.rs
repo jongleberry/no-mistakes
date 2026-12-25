@@ -108,7 +108,11 @@ pub(super) fn interpolating_untrusted_tag(
     !is_sql_tag(&tagged.tag, is_shadowed, imported_sql_tags)
         || imported_sql_tags.raw(&tagged.tag)
         || !imported_sql_tags.parameterizes_all(&tagged.tag)
-            && interpolates_sql_fragment(&tagged.quasi, is_shadowed, imported_sql_tags)
+            && (interpolates_sql_fragment(&tagged.quasi, is_shadowed, imported_sql_tags)
+                // An imported name may be a fragment constant; the projection decides.
+                || tagged.quasi.expressions.iter().any(|expr| {
+                    fragments::is_imported_hole(expr, imported_sql_tags)
+                }))
 }
 
 /// The built-in `String.raw` tag: a fixed, well-known JS semantic (return

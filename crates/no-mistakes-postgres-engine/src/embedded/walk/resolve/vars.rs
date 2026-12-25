@@ -1,12 +1,15 @@
 use super::super::super::EmbeddedSqlKind;
 use super::compose::classify_init;
-use super::{for_each_bound_name, BindingState, ScopeVisitor};
+use super::{BindingState, ScopeVisitor};
 use oxc_ast::ast::{
     BindingPattern, VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_span::GetSpan;
 
 mod hoist;
+mod invalidate;
+pub(super) use invalidate::invalidate_vars;
+use invalidate::{clear_binding, var_scope};
 mod namespace;
 pub(in crate::embedded::walk) use hoist::hoist_vars;
 pub use hoist::hoisted_names;
@@ -168,38 +171,10 @@ pub(super) fn record_declarator(
             scope_index,
             init_name,
         );
-    }
-}
-
-pub(super) fn invalidate_vars(pattern: &BindingPattern<'_>, visitor: &mut ScopeVisitor<'_>) {
-    for_each_bound_name(pattern, &mut |name| {
-        let index = var_scope(visitor, name);
-        if let Some(binding) = visitor.scopes[index].get_mut(name) {
-            clear_binding(binding);
+        if let Some(holder) = super::super::imported::args::holders::const_holder(visitor, init) {
+            visitor
+                .literal_objects
+                .note_holder(scope_index, init_name, holder);
         }
-        visitor.clear_builder_fragment(index, name);
-    });
-}
-
-fn var_scope(visitor: &ScopeVisitor<'_>, name: &str) -> usize {
-    let owner = visitor.var_scopes.last().copied().unwrap_or(0);
-    // A simple catch parameter may legally share a hoisted var name. Its
-    // initializer assigns the catch binding, leaving the outer var alone.
-    (owner..visitor.scopes.len())
-        .rev()
-        .find(|&index| visitor.scopes[index].contains_key(name))
-        .unwrap_or(owner)
-}
-
-fn clear_binding(binding: &mut BindingState) {
-    binding.value_identity = None;
-    binding.executor_alias = None;
-    binding.initialized = true;
-    binding.sql = None;
-    binding.sql_builder = false;
-    binding.sql_source_positions.clear();
-    binding.condition_key = None;
-    binding.variants = None;
-    binding.builder_identity = None;
-    binding.kind = EmbeddedSqlKind::Dynamic;
+    }
 }

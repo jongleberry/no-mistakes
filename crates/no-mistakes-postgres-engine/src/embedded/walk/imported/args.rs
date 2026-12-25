@@ -1,6 +1,7 @@
 //! What a helper call's arguments are, as far as the projection may know.
 
 mod alias;
+pub(in crate::embedded::walk) mod holders;
 
 use super::super::resolve::compose::{builder_binding_recovered, static_fragment};
 use super::super::resolve::functions::provenance::RecoveredSql;
@@ -141,6 +142,12 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         Expression::Identifier(ident) => {
             if is_builder(visitor, ident.name.as_str()) {
                 return None;
+            }
+            if let Some(held) = visitor
+                .literal_objects
+                .holder(&visitor.scopes, ident.name.as_str())
+            {
+                return held;
             }
             SiteArg::Scalar
         }

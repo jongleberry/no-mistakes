@@ -55,7 +55,7 @@ pub(super) fn equals(left: &Val, right: &Val, strict: bool) -> Option<bool> {
 
 /// The key under which an object keeps a [`Val::Hidden`] that was spread into it:
 /// any property that is not written after it may come from there.
-pub(super) const SPREAD: &str = "...";
+pub(crate) const SPREAD: &str = "...";
 
 /// `value.property`; `None` when the access is not modelled.
 pub(super) fn member(value: &Val, property: &str) -> Option<Val> {

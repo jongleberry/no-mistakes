@@ -59,6 +59,49 @@ pub(in crate::embedded::walk) fn appended_identifier(
     imported_hole(visitor, name, ident.span.start, true)
 }
 
+pub(in crate::embedded::walk) fn hole_piece(
+    visitor: &ScopeVisitor<'_>,
+    expr: &Expression<'_>,
+) -> Option<String> {
+    let ident = imported_root(unwrap_ts_wrappers(expr))?;
+    let name = ident.name.as_str();
+    if visitor.shadowed_locally(name)
+        || !visitor.imported_names.contains(name)
+        || visitor.functions.imported_sql_tags().contains(name)
+    {
+        return None;
+    }
+    let line = byte_offset_to_line(visitor.source, ident.span.start as usize);
+    let index = visitor.imported_sites.borrow_mut().intern(
+        ident.span.start,
+        ImportedSite {
+            local: name.to_string(),
+            member: None,
+            kind: crate::embedded::helpers::SiteKind::ConstantHole,
+            args: Vec::new(),
+            value_used: true,
+            line,
+            constant: Some(true),
+        },
+    );
+    Some(sentinel::encode(index))
+}
+
+/// The root identifier of an imported constant read: the name itself, or the
+/// object of a plain property chain such as `LIMITS.page` or `Status.Active`.
+/// A call or a computed member ends the chain, since what it returns is not
+/// the export's own shape. The projection judges the root export, so the
+/// property names are not kept.
+fn imported_root<'x, 'a>(expr: &'x Expression<'a>) -> Option<&'x IdentifierReference<'a>> {
+    match expr {
+        Expression::Identifier(ident) => Some(ident),
+        Expression::StaticMemberExpression(member) => {
+            imported_root(unwrap_ts_wrappers(&member.object))
+        }
+        _ => None,
+    }
+}
+
 fn imported_hole(
     visitor: &ScopeVisitor<'_>,
     name: &str,

@@ -1,0 +1,12 @@
+import { sql } from "@example/db";
+export const ACTIVE_LOCKED = sql`active FOR UPDATE`;
+export const MAX_PAGE_SIZE = 100;
+export const PLAIN_TEXT = "plain text";
+export const DAY_MS = 24 * 60 * 60 * 1000;
+export const STATUSES = ["active", "invited"];
+export const LIMITS = { page: 50 };
+export enum Status { Active = "active" }
+export const ENABLED = true;
+export let threshold = 5;
+export const NEGATIVE_OFFSET = -5;
+export const ROW_SHAPES = [{ id: 1, name: "a" }];

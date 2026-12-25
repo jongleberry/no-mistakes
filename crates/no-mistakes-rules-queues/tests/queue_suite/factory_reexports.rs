@@ -123,7 +123,7 @@ fn star_target_outside_the_fact_set_does_not_invent_a_queue() {
 #[test]
 fn unresolved_queue_producers_do_not_make_handlers_dead() {
     let report = analyze_project(&fixture("factory-reexports"), None, &[]).unwrap();
-    for (job, line) in [("nsjob", 5), ("dfltjob", 6), ("ext", 7), ("cyc", 8)] {
+    for (job, line) in [("nsjob", 5), ("ext", 7), ("cyc", 8)] {
         let finding = report
             .check
             .iter()
@@ -144,17 +144,35 @@ fn unresolved_queue_producers_do_not_make_handlers_dead() {
             report.check
         );
     }
+    assert!(
+        report
+            .edges
+            .iter()
+            .any(|edge| { edge.kind == EdgeKind::QueueEnqueue && edge.to.ends_with("#dfltjob") }),
+        "export {{ default as name }} of export default <binding> should enqueue, edges: {:?}",
+        report.edges
+    );
 }
 
 #[test]
-fn a_second_name_on_a_visited_file_still_resolves() {
+fn an_explicit_reexport_of_a_missing_name_is_not_the_star() {
     let report = analyze_project(&fixture("factory-reexports"), None, &[]).unwrap();
     assert!(
-        report.edges.iter().any(|edge| {
-            edge.kind == EdgeKind::QueueEnqueue && edge.to.ends_with("#viaSecondName")
-        }),
-        "the later name on a file visited under another name should resolve, edges: {:?}",
+        report
+            .edges
+            .iter()
+            .all(|edge| !edge.to.ends_with("#viaSecondName")),
+        "the star's queue is not the explicit export, edges: {:?}",
         report.edges
+    );
+    assert!(
+        report.check.iter().any(|finding| {
+            finding.kind == "unmatched-worker-unresolved-producers"
+                && finding.job.as_deref() == Some("viaSecondName")
+                && finding.message.contains("enq/second.mts:4")
+        }),
+        "the handler stays unresolved, check: {:?}",
+        report.check
     );
 }
 

@@ -460,6 +460,9 @@ mod cli_check_queue_unread_files;
 #[path = "cli_check_queue_followups.rs"]
 mod cli_check_queue_followups;
 
+#[path = "cli_queue_file_scope.rs"]
+mod cli_queue_file_scope;
+
 #[path = "cli_check_queue_priority.rs"]
 mod cli_check_queue_priority;
 

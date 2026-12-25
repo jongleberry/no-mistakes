@@ -372,6 +372,61 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "selector_follow_ups": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/page.tsx",
+          "line": 1,
+          "message": "Playwright coverage for route `/` is uncertain because test selection could not be confirmed for tests/e2e/smoke.spec.ts",
+          "rule": "playwright-coverage",
+          "sourceLine": "const WRITTEN = { save: \"satisfies-written\", other: \"satisfies-other\" };",
+          "target": "/"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 15,
+          "message": "selector [data-testid=\"kept-row\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "return <ul>{ids.map((item) => <li key={item} data-testid={id}>Kept</li>)}</ul>;",
+          "target": "data-testid=kept-row"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 22,
+          "message": "selector [data-testid=\"satisfies-kept\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={READ_ONLY.save}>Kept</button>",
+          "target": "data-testid=satisfies-kept"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 23,
+          "message": "selector [data-testid=\"row-maybe\"] has unconfirmed test selection for tests/e2e/smoke.spec.ts, and this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<span data-testid={rowId(flag)}>Maybe</span>",
+          "target": "data-testid=row-maybe"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-coverage"
+          ]
+        }
+      ],
+      "warnings": [
+        "playwright.config.ts:4: Playwright testMatch cannot be fully analyzed statically; test selection and coverage are uncertain for this project. Use string globs or supported RegExp literals (without lookaround, backreferences, Unicode character classes, identity escapes, or v-mode)."
+      ]
+    }
+  },
   "static_values": {
     "exitCode": 1,
     "report": {

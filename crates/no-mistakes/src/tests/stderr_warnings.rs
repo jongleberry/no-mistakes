@@ -1,10 +1,11 @@
 use super::Warning;
 
 /// Warnings that explain why a selection is wider than the known links.
-const KINDS: [&str; 4] = [
+const KINDS: [&str; 5] = [
     "dotnet-msbuild-fallback",
     "unreadable-launch-folder",
     "unplaced-rust-name",
+    super::queue_globs::WARNING_TYPE,
     super::unread_markdown::WARNING_TYPE,
 ];
 

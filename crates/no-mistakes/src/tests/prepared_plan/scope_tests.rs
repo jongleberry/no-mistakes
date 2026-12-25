@@ -453,6 +453,7 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::UnreadRustInclude, "unread-rust-include"),
         (Kind::UnreadableLaunchFolder, "unreadable-launch-folder"),
         (Kind::UnplacedRustName, "unplaced-rust-name"),
+        (Kind::EmptyQueueGlob, "empty-queue-glob"),
         (Kind::UnreadableMarkdown, "unreadable-markdown"),
     ] {
         assert_eq!(

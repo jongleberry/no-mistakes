@@ -23,6 +23,12 @@ impl FiniteSetInputs for PreparedInputs<'_> {
             .map_err(|error| error.to_string())
     }
 
+    fn parse_json_path(&self, path: &Path) -> Result<Arc<serde_json::Value>, String> {
+        self.sources
+            .parse_json_path(path)
+            .map_err(|error| error.to_string())
+    }
+
     fn calls(&self, path: &Path) -> Option<CallFacts<'_>> {
         let facts = self.facts?;
         let file = facts.get_ts_facts(path)?;

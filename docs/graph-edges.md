@@ -414,6 +414,16 @@ processors. An import that does not show which queue it is counts for every
 queue of the file: a wrong edge costs a test run, and a missing one could skip a
 test.
 
+The `projects.<name>.queues.enqueues` and `workers` globs narrow these edges to
+the folders a project declares as its queue code: an edge needs its producer file
+in `enqueues` and its worker file in `workers`. Only test selection (`tests plan`,
+`tests impact`, `impacted-checks`) keeps every edge, because a missed test costs
+more than an extra one. A side is not narrowed when
+one of its globs matches no file, or when none matches a TypeScript or JavaScript
+file, because losing edges to a typo would hide affected files.
+Commands that read the edges also name a glob that matches no file. See the
+[saved example](../test-cases/queue-ast-hop/file-scope/fixture).
+
 Static tRPC routers and client calls produce virtual procedure nodes:
 
 ```ts

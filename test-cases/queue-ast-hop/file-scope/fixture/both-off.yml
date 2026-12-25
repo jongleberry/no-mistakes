@@ -1,0 +1,24 @@
+version: 2
+queues:
+  factories: [createQueue]
+tests:
+  vitest:
+    configs: vitest.config.mts
+rules:
+  - rule: queue-dashboard-reachability
+    scope: repository
+    options:
+      queuePattern: api/src/queues.ts
+      factorySpecifier: "@queues/factory"
+      factoryFunction: createQueue
+projects:
+  api:
+    type: server
+    root: api
+    queues:
+      enqueues: []
+  jobs:
+    type: server
+    root: jobs
+    queues:
+      workers: []

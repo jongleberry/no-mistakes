@@ -99,13 +99,8 @@ pub fn extract_set_with_sources(
             }
             values.extend(match spec.kind.as_str() {
                 "yaml-sequence" | "yaml-string-selector" => {
-                    let value = inputs.parse_yaml_path(path).map_err(|error| CheckInputFailure::source(relative_slash_path(root, path), format!("finite set '{}': could not parse {} as YAML: {error}; repair the configured YAML source", spec.name, relative_slash_path(root, path))))?;
-                    if spec.kind == "yaml-sequence" {
-                        super::yaml::extract_yaml_sequence_value(&value, &spec.key)
-                    } else {
-                        super::yaml::extract_yaml_string_selector_value(&value, &spec.key)
-                    }
-                },
+                    extract_structured_values(root, path, spec, inputs)?
+                }
                 "markdown-table-code-cells" => extract_markdown_table_code_cells(&source),
                 _ => BTreeSet::new(),
             });
@@ -142,7 +137,55 @@ pub fn resolve_spec_files(root: &Path, file: &str, target_roots: &[PathBuf]) -> 
     }
 }
 
-pub use super::yaml::{extract_yaml_sequence_value, extract_yaml_string_selector_value};
+fn is_json_path(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+}
+
+fn extract_structured_values(
+    root: &Path,
+    path: &Path,
+    spec: &SetSpec,
+    inputs: &dyn FiniteSetInputs,
+) -> Result<BTreeSet<String>> {
+    let relative = relative_slash_path(root, path);
+    if is_json_path(path) {
+        let value = inputs.parse_json_path(path).map_err(|error| {
+            CheckInputFailure::source(
+                relative.clone(),
+                format!(
+                    "finite set '{}': could not parse {relative} as JSON: {error}; repair the configured JSON source",
+                    spec.name
+                ),
+            )
+        })?;
+        return Ok(if spec.kind == "yaml-sequence" {
+            super::yaml::extract_json_sequence_value(&value, &spec.key)
+        } else {
+            super::yaml::extract_json_string_selector_value(&value, &spec.key)
+        });
+    }
+    let value = inputs.parse_yaml_path(path).map_err(|error| {
+        CheckInputFailure::source(
+            relative.clone(),
+            format!(
+                "finite set '{}': could not parse {relative} as YAML: {error}; repair the configured YAML source",
+                spec.name
+            ),
+        )
+    })?;
+    Ok(if spec.kind == "yaml-sequence" {
+        super::yaml::extract_yaml_sequence_value(&value, &spec.key)
+    } else {
+        super::yaml::extract_yaml_string_selector_value(&value, &spec.key)
+    })
+}
+
+pub use super::yaml::{
+    extract_json_sequence_value, extract_json_string_selector_value, extract_yaml_sequence_value,
+    extract_yaml_string_selector_value,
+};
 
 #[cfg(test)]
 mod tests;

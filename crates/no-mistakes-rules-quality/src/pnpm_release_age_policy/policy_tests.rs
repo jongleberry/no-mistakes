@@ -42,6 +42,7 @@ fn policy_checks_report_each_cross_file_drift_kind() {
         }]),
         manifest_names: HashSet::from(["@acme/covered".to_string(), "@acme/new-tool".to_string()]),
         lockfile_keys: Some(vec!["temporary-present@1.0.0".to_string()]),
+        never_downloaded: HashSet::new(),
     };
 
     let messages = policy::check_with_complete_names(&opts, &snapshot, true)
@@ -107,6 +108,7 @@ fn invalid_dependabot_globs_do_not_cover_permanent_packages() {
         }]),
         manifest_names: HashSet::from(["acme-lib".to_string()]),
         lockfile_keys: None,
+        never_downloaded: HashSet::new(),
     };
 
     let messages = policy::check_with_complete_names(&opts, &snapshot, true)

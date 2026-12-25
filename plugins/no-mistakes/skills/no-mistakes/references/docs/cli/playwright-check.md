@@ -6,6 +6,12 @@ A route, selector or fetch reached only by possible test files has
 `covered: false` and lists those files in `possibleTests`. The summary counts
 that row as uncovered. Confirmed files stay in `tests` and `testsDetail`.
 
+A selector row has `uncertain: true` when a call, a computed key or a later
+write decides whether the element gets the value. With
+`--assert-unique-test-ids` or `--assert-unique-html-ids`, such values that may
+repeat another are listed in `possibleDuplicateSelectors` and do not fail the
+command.
+
 ```sh
 no-mistakes playwright check --root . --json
 ```

@@ -353,9 +353,11 @@ so does a `const` alias of either. A mismatch, such as `q.query(sql)`
 given `tx.query`, makes the entire helper call unanalyzable. To fix it, pass the
 value the helper calls: the transaction itself, or `tx.query` to a helper that
 calls its parameter.
-A helper call that passes a returned transaction held in a `let` is not followed,
-so the call is not checked. The helper's lock is reported as unanalyzable only when no other call
-gives the helper a transaction. Declare the transaction with `const`.
+A returned transaction held in a `let` is not followed into a helper that calls its
+parameter directly (`q(sql)`), so that call is not checked. The helper's lock is reported
+as unanalyzable only when no other call gives the helper a transaction. A `q.query(sql)`
+helper is followed, but the transaction is unknown, so its lock is reported as
+unanalyzable. Declare the transaction with `const`.
 Use captured query functions directly in executor options; `.query` extraction
 requires a transaction object alias.
 

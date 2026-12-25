@@ -1,8 +1,11 @@
 use super::{
     configured_roots, exclude_nested_go_modules, files_under, folder_import_path,
     folder_only_modules, parse_go_file, vendored_modules, HashMap, LangFactMap, Path, PathBuf,
-    SourceStore,
 };
+use crate::codebase::lang_frontends::source_text::{
+    collect_files_parallel, read_or_record, SourceLanguage,
+};
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::GoBuild;
 use no_mistakes_invocation::RepoPath;
 
@@ -24,10 +27,11 @@ pub(crate) fn collect(
 ) -> LangFactMap {
     let roots = configured_roots(root, modules);
     let files = exclude_nested_go_modules(files_under(all_files, &roots, "go"), &roots, all_files);
+    let mut unread_manifests = Vec::new();
     let manifests: HashMap<PathBuf, Option<String>> = roots
         .iter()
         .map(|folder| {
-            let import_path = folder_import_path(folder, root, sources);
+            let import_path = folder_import_path(folder, root, sources, &mut unread_manifests);
             (folder.clone(), import_path)
         })
         .collect();
@@ -38,9 +42,7 @@ pub(crate) fn collect(
             if !filename_matches(path, build) {
                 return false;
             }
-            match sources
-                .read_path(path)
-                .ok()
+            match read_or_record(path, SourceLanguage::Go, sources)
                 .and_then(|text| matches_header(&text, build))
             {
                 Some(active) => active,
@@ -51,8 +53,8 @@ pub(crate) fn collect(
             }
         });
     }
-    let mut facts = super::super::facts::collect_files_parallel(files, |path| {
-        parse_go_file(path, &roots, modules, &manifests, root, sources)
+    let mut facts = collect_files_parallel(files, SourceLanguage::Go, sources, |path, source| {
+        parse_go_file(path, &roots, modules, &manifests, root, source)
     });
     facts.suffix_modules = folder_only_modules(&facts, &roots, &manifests, root);
     facts.vendored_modules = vendored_modules(&facts, root);
@@ -73,6 +75,7 @@ pub(crate) fn collect(
     }
     facts.scanned_files += failures.len();
     facts.unread_files.extend(failures);
+    facts.unread_files.extend(unread_manifests);
     facts
 }
 

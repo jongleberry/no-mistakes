@@ -64,7 +64,7 @@ fn match_flag_slice(
     super::flag_paths::match_flags(args, matcher, value_flags, require_value, command_dynamic)
 }
 
-pub(super) fn is_option_token(text: &str) -> bool {
+pub(in crate::run_command_policy) fn is_option_token(text: &str) -> bool {
     text.starts_with('-') && text.len() > 1 && text != "--"
 }
 

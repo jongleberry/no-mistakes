@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 192
 ---
 {
   "both": {
@@ -621,7 +620,7 @@ assertion_line: 192
         {
           "file": "legacy/excluded.sh",
           "line": 4,
-          "message": "Expand this optional array with a presence guard.",
+          "message": "Expand this optional array with a presence guard. Array `items` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${items[@]+...} to guard it and keep the original array selector.",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "collect \"${items[@]}\"",
           "target": "items"
@@ -629,7 +628,7 @@ assertion_line: 192
         {
           "file": "zsh/excluded.zsh",
           "line": 1,
-          "message": "Use exit_status for this assignment.",
+          "message": "Use exit_status for this assignment. Zsh reserves `status` as the read-only exit status. Rename the variable to `exit_status`.",
           "rule": "zsh-readonly-parameter",
           "sourceLine": "status=$?",
           "target": "status"

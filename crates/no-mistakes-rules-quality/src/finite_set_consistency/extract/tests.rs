@@ -148,6 +148,90 @@ fn an_sql_enum_in_two_schemas_is_ambiguous_without_a_schema() {
 }
 
 #[test]
+fn an_unqualified_sql_enum_is_selected_beside_a_schema_qualified_one() {
+    let source = "CREATE TYPE status AS ENUM ('a');\nCREATE TYPE audit.status AS ENUM ('b');\n";
+    assert_eq!(
+        extract_sql_enum(source, "status"),
+        BTreeSet::from(["a".to_string()])
+    );
+    assert_eq!(
+        extract_sql_enum(source, "audit.status"),
+        BTreeSet::from(["b".to_string()])
+    );
+}
+
+#[test]
+fn sql_enum_scan_reads_each_sql_file_once() {
+    use super::super::{scan, Comparison, Options, ScanInput};
+    use no_mistakes_rule_kernel::config::analysis_policy::EffectiveRuleAnalysis;
+    use std::cell::Cell;
+
+    struct CountingInputs(Cell<usize>);
+    impl FiniteSetInputs for CountingInputs {
+        fn read_path(&self, path: &Path) -> Result<Arc<str>, Arc<std::io::Error>> {
+            self.0.set(self.0.get() + 1);
+            TestInputs.read_path(path)
+        }
+        fn parse_yaml_path(&self, path: &Path) -> Result<Arc<serde_yaml::Value>, String> {
+            TestInputs.parse_yaml_path(path)
+        }
+        fn parse_json_path(&self, path: &Path) -> Result<Arc<serde_json::Value>, String> {
+            TestInputs.parse_json_path(path)
+        }
+        fn calls(&self, path: &Path) -> Option<CallFacts<'_>> {
+            TestInputs.calls(path)
+        }
+        fn literal_set(&self, path: &Path, key: &Target) -> Option<LiteralFacts<'_>> {
+            TestInputs.literal_set(path, key)
+        }
+        fn suppress(&self, root: &Path, findings: &mut Vec<RuleFinding>) {
+            TestInputs.suppress(root, findings);
+        }
+        fn record_extraction(&self) {}
+    }
+
+    let root = fixture_root("forms");
+    let opts = Options {
+        sets: vec![
+            SetSpec {
+                name: "quoted".to_string(),
+                file: "db/enums.sql".to_string(),
+                kind: "sql-enum".to_string(),
+                target: "quoted".to_string(),
+                ..Default::default()
+            },
+            SetSpec {
+                name: "qualified".to_string(),
+                file: "db/enums.sql".to_string(),
+                kind: "sql-enum".to_string(),
+                target: "public.qualified".to_string(),
+                ..Default::default()
+            },
+        ],
+        comparisons: vec![Comparison {
+            left: "quoted".to_string(),
+            right: "qualified".to_string(),
+            mode: "equal-set".to_string(),
+            message: None,
+        }],
+    };
+    let inputs = CountingInputs(Cell::new(0));
+    let output = scan(ScanInput {
+        root: &root,
+        policy: EffectiveRuleAnalysis::default(),
+        opts: &opts,
+        files: &[],
+        target_roots: &[],
+        inputs: &inputs,
+        path_files: &[],
+    })
+    .unwrap();
+    assert!(output.findings.is_empty(), "{:?}", output.findings);
+    assert!(output.advisories.is_empty(), "{:?}", output.advisories);
+    assert_eq!(inputs.0.get(), 1);
+}
+
+#[test]
 fn an_sql_enum_in_a_string_is_no_declaration() {
     let source = r#"
 COMMENT ON TYPE status IS 'Was CREATE TYPE legacy.status AS ENUM (''old'')';

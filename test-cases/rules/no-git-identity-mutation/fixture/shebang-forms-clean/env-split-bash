@@ -1,0 +1,2 @@
+#!/usr/bin/env -S bash -e
+GIT_AUTHOR_NAME="Synthetic Bot" git status

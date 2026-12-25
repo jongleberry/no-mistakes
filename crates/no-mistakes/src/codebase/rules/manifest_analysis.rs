@@ -2,6 +2,7 @@ use super::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use rayon::prelude::*;
 use std::path::Path;
@@ -46,7 +47,8 @@ pub(super) fn collect(
                 let unanalyzable = matches!(&classified, ClassifiedFinding::Unanalyzable(_));
                 let mut finding = classified.into_public();
                 if let Some(message) = &rule.message {
-                    finding.message = format!("{message} {}", finding.message);
+                    finding.message =
+                        with_message(Some(message), std::mem::take(&mut finding.message));
                 }
                 if unanalyzable {
                     diagnostics.unanalyzable(policy, finding);

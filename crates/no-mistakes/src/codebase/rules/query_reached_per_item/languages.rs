@@ -59,9 +59,10 @@ pub(super) fn collect(
     };
     let policy = config.effective_rule_analysis(application)?;
     let sinks = sink_list(config, options);
+    let message = application.with_message(PROVEN_MESSAGE.to_owned());
     let ctx = Ctx {
         sinks: &sinks,
-        message: application.message.as_deref().unwrap_or(PROVEN_MESSAGE),
+        message: &message,
         unanalyzable: policy.unanalyzable,
         allow: &options.allow,
         usage: Some(&audit.usage),

@@ -18,6 +18,7 @@ pub(super) use applications::{
 mod compiled;
 mod compiled_misc;
 mod locations;
+mod message;
 mod no_options;
 mod postgres;
 mod postgres_compiled;
@@ -46,12 +47,6 @@ fn decode<T: for<'de> serde::Deserialize<'de> + Default>(
     rule.strict_rule_options::<T>().map(drop)
 }
 
-fn validate_playwright_test_flow(rule: &RuleDef, _context: &ValidationContext<'_>) -> Result<()> {
-    rule.strict_rule_options::<crate::playwright::rules::test_flow::Options>()?
-        .compile_policy()
-        .map(drop)
-}
-
 const VALIDATORS: &[&[RuleValidator]] = &[
     postgres::VALIDATORS,
     postgres_compiled::VALIDATORS,
@@ -63,10 +58,6 @@ const VALIDATORS: &[&[RuleValidator]] = &[
     workflow::VALIDATORS,
     standard::VALIDATORS,
     no_options::VALIDATORS,
-    &[(
-        crate::playwright::rules::PLAYWRIGHT_TEST_FLOW,
-        validate_playwright_test_flow,
-    )],
 ];
 
 pub(crate) fn validate_rule_options(
@@ -100,6 +91,9 @@ pub(crate) fn validate_rule_options(
             let display = display_config_path(root, &path);
             format!("{display}:{line}: {message}")
         };
+        if let Some(error) = message::unused_message(rule) {
+            errors.push(stamp(&ConfigPath::default().key("message"), error));
+        }
         for (path, detail) in rule_target_errors(config, rule) {
             let message = format!("rules[{index}] (rule `{}`) {detail}", rule.rule);
             errors.push(stamp(&path, message));

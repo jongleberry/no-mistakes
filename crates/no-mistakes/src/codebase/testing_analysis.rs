@@ -121,6 +121,8 @@ pub struct Hooks {
     pub dynamic_imports_rule_id: &'static str,
     pub needs_playwright_configs: fn(&NoMistakesConfig) -> bool,
     pub needs_vitest_configs: fn(&NoMistakesConfig) -> bool,
+    /// The Jest configs that the dynamic import rule reads.
+    pub jest_config_paths: fn(&Path, &NoMistakesConfig, &[PathBuf]) -> Vec<PathBuf>,
     pub vitest_roots_configured: fn(&NoMistakesConfig) -> bool,
     pub(crate) collect_reliability: CollectReliability,
     pub(crate) collect_fixture_initializers: CollectFixtureInitializers,

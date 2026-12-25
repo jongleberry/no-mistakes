@@ -213,8 +213,9 @@ fn postgres_schema_gap_policy_check_json_snapshot() {
         .iter()
         .any(|finding| {
             finding["target"] == "unanalyzable"
-                && finding["message"]
-                    == "Use the application-specific schema evidence instructions."
+                && finding["message"].as_str().unwrap().starts_with(
+                    "Use the application-specific schema evidence instructions. PostgreSQL schema replay could not verify",
+                )
         }));
     assert_eq!(
         output["baseline"]["report"]["baselineRatchet"]["new"],

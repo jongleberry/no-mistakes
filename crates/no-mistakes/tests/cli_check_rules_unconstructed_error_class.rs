@@ -194,7 +194,7 @@ fn json_output_carries_the_configured_message_and_target() {
         serde_json::json!([{
             "file": "packages/lib/index.ts",
             "line": 5,
-            "message": "Dead error class: `WorkspaceUnusedError`",
+            "message": "Dead error class: exported error class `WorkspaceUnusedError` is never constructed or subclassed in non-test source",
             "rule": "unconstructed-error-class",
             "target": "WorkspaceUnusedError",
         }])

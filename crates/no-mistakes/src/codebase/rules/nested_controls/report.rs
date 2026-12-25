@@ -7,6 +7,7 @@ use crate::codebase::check_outcome::CheckInputFailure;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::Unanalyzable;
 use anyhow::{Context, Result};
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::reread_source;
@@ -104,7 +105,7 @@ pub(super) fn check_file(
             rule: RULE_ID.into(),
             file: file.clone(),
             line: location.line,
-            message: custom_message.map(str::to_owned).unwrap_or(default_message),
+            message: with_message(custom_message, default_message),
             import: None,
             target,
             causes: Vec::new(),

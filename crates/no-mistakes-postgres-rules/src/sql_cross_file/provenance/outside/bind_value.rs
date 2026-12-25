@@ -12,7 +12,9 @@ pub(super) fn bind_value(
     scope: usize,
     name: &str,
     at: u32,
+    members: &[String],
 ) -> bool {
+    let path: Vec<&str> = members.iter().map(String::as_str).collect();
     bindings.facts.get_ts_facts(file).is_some_and(|ts| {
         Walk {
             bindings,
@@ -20,7 +22,7 @@ pub(super) fn bind_value(
             flow: ts.value_flow,
             seen: FxHashSet::default(),
         }
-        .name(scope, name, at)
+        .name(scope, name, at, &path)
     })
 }
 
@@ -50,7 +52,7 @@ struct Walk<'a, 'b> {
 }
 
 impl Walk<'_, '_> {
-    fn name(&mut self, scope: usize, name: &str, at: u32) -> bool {
+    fn name(&mut self, scope: usize, name: &str, at: u32, path: &[&str]) -> bool {
         let flow = self.flow;
         // A sibling block can declare the same name again. Its own binding wins.
         let binding = self.bindings.value(self.file, scope, name, at);
@@ -67,7 +69,7 @@ impl Walk<'_, '_> {
             let bound = local
                 .values
                 .iter()
-                .all(|(value, origin)| self.value(value, *origin));
+                .all(|(value, origin)| self.member_value(value, path, *origin));
             self.seen.remove(&key);
             return bound;
         }
@@ -82,7 +84,7 @@ impl Walk<'_, '_> {
             .identifier_text_origins
             .as_ref()
             .and_then(|origins| origins.binding(binding.scope, &binding.name, binding.declared_at));
-        let bound = self.value(&binding.value, origin);
+        let bound = self.member_value(&binding.value, path, origin);
         self.seen.remove(&key);
         bound
     }
@@ -96,6 +98,53 @@ impl Walk<'_, '_> {
             })
     }
 
+    fn member_value(
+        &mut self,
+        value: &ValueExpression,
+        path: &[&str],
+        origin: Option<&TextOrigin>,
+    ) -> bool {
+        if path.is_empty() {
+            return self.value(value, origin);
+        }
+        let (key, rest) = (&path[0], &path[1..]);
+        match value {
+            ValueExpression::Object(fields, _) => fields.get(*key).is_some_and(|field| {
+                self.member_value(field, rest, origin.and_then(|o| o.fields.get(*key)))
+            }),
+            ValueExpression::OpenObject(fields, spreads, dynamic) => {
+                if let Some(field) = fields.get(*key) {
+                    return self.member_value(field, rest, origin.and_then(|o| o.fields.get(*key)));
+                }
+                !spreads.is_empty()
+                    && dynamic.is_empty()
+                    && spreads.iter().all(|s| self.member_value(s, path, None))
+            }
+            ValueExpression::Member(base, inner_key) => {
+                let mut deeper = vec![inner_key.as_str()];
+                deeper.extend_from_slice(path);
+                self.member_value(base, &deeper, None)
+            }
+            ValueExpression::Named {
+                name,
+                scope,
+                offset,
+                ..
+            } => self.name(scope.unwrap_or(0), name, *offset, path),
+            ValueExpression::Nullish(left, right)
+            | ValueExpression::Either(left, right)
+            | ValueExpression::ShortCircuit(_, left, right)
+            | ValueExpression::Default(left, right) => {
+                self.member_parts([left.as_ref(), right.as_ref()].into_iter(), path, origin)
+            }
+            ValueExpression::Derived(parts) => {
+                !parts.is_empty() && self.member_parts(parts.iter(), path, origin)
+            }
+            ValueExpression::Undefined | ValueExpression::Null | ValueExpression::Scalar(_) => true,
+            _ => false,
+        }
+    }
+
     fn value(&mut self, value: &ValueExpression, origin: Option<&TextOrigin>) -> bool {
         if origin.is_some_and(|origin| origin.literal) {
             return true;
@@ -106,9 +155,8 @@ impl Walk<'_, '_> {
                 scope,
                 offset,
                 ..
-            } => self.name(scope.unwrap_or(0), name, *offset),
-            // A member chain is judged by its root.
-            ValueExpression::Member(base, _) => self.value(base, None),
+            } => self.name(scope.unwrap_or(0), name, *offset, &[]),
+            ValueExpression::Member(base, key) => self.member_value(base, &[key.as_str()], None),
             ValueExpression::Nullish(left, right)
             | ValueExpression::Either(left, right)
             | ValueExpression::ShortCircuit(_, left, right)
@@ -123,18 +171,25 @@ impl Walk<'_, '_> {
         }
     }
 
-    fn parts<'v>(
+    fn member_parts<'v>(
         &mut self,
-        mut parts: impl Iterator<Item = &'v ValueExpression>,
+        parts: impl Iterator<Item = &'v ValueExpression>,
+        path: &[&str],
         origin: Option<&TextOrigin>,
     ) -> bool {
-        let mut index = 0;
-        parts.all(|part| {
+        parts.enumerate().all(|(index, part)| {
             let origin = origin
                 .and_then(|origin| origin.parts.get(index))
                 .and_then(Option::as_ref);
-            index += 1;
-            self.value(part, origin)
+            self.member_value(part, path, origin)
         })
+    }
+
+    fn parts<'v>(
+        &mut self,
+        parts: impl Iterator<Item = &'v ValueExpression>,
+        origin: Option<&TextOrigin>,
+    ) -> bool {
+        self.member_parts(parts, &[], origin)
     }
 }

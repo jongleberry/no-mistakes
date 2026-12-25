@@ -46,7 +46,6 @@ impl<'a> Link<'a> {
             facts,
             graph,
             root,
-            session,
             workspace,
             selected,
             escaped: OnceCell::new(),

@@ -1,5 +1,6 @@
 use super::facts::LangFactMap;
 use super::jvm::{self, Syntax};
+use super::source_text::SourceLanguage;
 #[path = "kotlin_http.rs"]
 mod http;
 #[path = "kotlin_symbols.rs"]
@@ -21,6 +22,7 @@ pub(crate) fn collect_kotlin_facts(
         packages,
         sources,
         Syntax {
+            language: SourceLanguage::Kotlin,
             extension: "kt",
             package_pattern: kotlin_package_re(),
             declaration_pattern: kotlin_decl_re(),

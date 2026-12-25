@@ -92,8 +92,7 @@ fn test_no_duplicate_bodies_standalone_and_partial_sources() {
         .iter()
         .all(|finding| !finding.message.contains("control.ts")));
 
-    let config = load_v2_config(&root, Some(&root.join("without-include.yml"))).unwrap();
-    let error = test_no_duplicate_bodies::check_with_files(&root, &config, &files).unwrap_err();
+    let error = load_v2_config(&root, Some(&root.join("without-include.yml"))).unwrap_err();
     assert!(
         error.to_string().contains("requires a rule-level include"),
         "{error:#}"

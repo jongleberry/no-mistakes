@@ -4,7 +4,7 @@ use super::model::{
     ArgExpr, CallSite, CallableKey, FileId, FileProjection, PoolId, ProjectProjection,
 };
 use super::options::CompiledOptions;
-use super::pools::{ExprResolution, PoolResolver};
+use super::pools::PoolResolver;
 use super::{RULE_ID, TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -45,8 +45,7 @@ fn direct_pool(
     if !pools.options.pool_method(prop) {
         return false;
     }
-    let ExprResolution::Pool(pool_id) = pools.resolve_expr(file_id, site.caller_id, receiver)
-    else {
+    let Some(pool_id) = pools.held_pool(file_id, site.caller_id, receiver) else {
         return false;
     };
     held_pools.contains(&pool_id)

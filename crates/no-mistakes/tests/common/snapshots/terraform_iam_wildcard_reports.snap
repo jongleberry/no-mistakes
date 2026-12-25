@@ -470,5 +470,66 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "suppressed": [],
       "warnings": []
     }
+  },
+  "indexed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "indexed/indexed.tf",
+          "line": 13,
+          "message": "Check receipt grants: Replace the IAM resource wildcard with explicit resource ARNs. If this action requires a wildcard, add a suppression with the reason beside the resources attribute.",
+          "rule": "terraform-iam-no-undocumented-wildcards",
+          "sourceLine": "resources = [\"*\"]"
+        },
+        {
+          "file": "indexed/indexed.tf",
+          "line": 27,
+          "message": "Check receipt grants: Cannot statically verify IAM policy attribute because it is not a local aws_iam_policy_document reference. Use a local aws_iam_policy_document data source, or add a suppression with the reason.",
+          "rule": "terraform-iam-no-undocumented-wildcards",
+          "sourceLine": "policy = data.aws_iam_policy_document.absent[0].json",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "indexed/indexed.tf",
+          "line": 31,
+          "message": "Check receipt grants: Cannot statically verify IAM policy attribute because it is not a local aws_iam_policy_document reference. Use a local aws_iam_policy_document data source, or add a suppression with the reason.",
+          "rule": "terraform-iam-no-undocumented-wildcards",
+          "sourceLine": "policy = data.aws_iam_policy_document.counted[0].id",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "indexed/indexed.tf",
+          "line": 35,
+          "message": "Check receipt grants: Cannot statically verify IAM policy attribute because it is not a local aws_iam_policy_document reference. Use a local aws_iam_policy_document data source, or add a suppression with the reason.",
+          "rule": "terraform-iam-no-undocumented-wildcards",
+          "sourceLine": "policy = data.aws_iam_policy_document.counted[*].json",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "indexed/indexed.tf",
+          "line": 39,
+          "message": "Check receipt grants: Cannot statically verify IAM policy attribute because it is not a local aws_iam_policy_document reference. Use a local aws_iam_policy_document data source, or add a suppression with the reason.",
+          "rule": "terraform-iam-no-undocumented-wildcards",
+          "sourceLine": "policy = data.aws_iam_policy_document.counted[0][0].json",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "terraform-iam-no-undocumented-wildcards"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
   }
 }

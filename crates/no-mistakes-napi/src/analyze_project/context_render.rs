@@ -1,14 +1,14 @@
-fn server_filters(report_type: &str, options: &ProjectOptions) -> Vec<String> {
-    let mut filters = options.filters.clone();
+fn server_filters(report_type: &str, root: &Path, options: &ProjectOptions) -> Vec<String> {
     if report_type == "serverContracts" {
-        filters.extend(crate::options::project_roots(options));
+        return crate::project::server_contract_filters(root, options);
     }
-    filters
+    options.filters.clone()
 }
 
 fn render_server_report(
     report_type: &str,
     options: &ProjectOptions,
+    root: &Path,
     prepared: &no_mistakes::server_routes::PreparedServerAnalysis,
     report: &no_mistakes::server_routes::ProjectReport,
     indexed: Option<&no_mistakes::server_routes::PreparedProjectReport>,
@@ -17,22 +17,14 @@ fn render_server_report(
     match report_type {
         "serverRoutes" => Ok(json_raw(report)),
         "serverRouteList" => {
-            let routes = report
-                .routes
-                .iter()
-                .filter(|route| {
-                    options.files.is_empty()
-                        || options
-                            .files
-                            .iter()
-                            .any(|file| file == &route.file || file == &route.route)
-                })
-                .collect::<Vec<_>>();
+            let files = no_mistakes::cli::with_root_relative_spellings(root, &options.files);
+            let routes = report.routes_named(&files);
             Ok(json_raw(&routes))
         }
         "serverRouteEdges" => {
             let roots = crate::options::project_roots(options);
             let depth = no_mistakes::cli::root_scoped_edge_depth(&roots, options.depth);
+            let roots = no_mistakes::cli::with_root_relative_spellings(root, &roots);
             Ok(json_raw(
                 &indexed
                     .expect("typed server traversal is prepared")
@@ -46,6 +38,7 @@ fn render_server_report(
             }
             let direction =
                 crate::options::parse_server_direction(options.direction.as_deref())?;
+            let roots = no_mistakes::cli::with_root_relative_spellings(root, &roots);
             Ok(json_raw(
                 &indexed
                     .expect("typed server traversal is prepared")
@@ -69,27 +62,27 @@ fn render_playwright_report(
 ) -> Result<Box<RawValue>> {
     let files = options.files.iter().map(PathBuf::from).collect::<Vec<_>>();
     match report_type {
-        "playwrightCheck" => Ok(json_raw(&analysis.coverage)),
-        "playwrightEdges" => Ok(json_raw(&analysis.edges)),
+        "playwrightCheck" => Ok(json_raw(&analysis.named(&analysis.coverage))),
+        "playwrightEdges" => Ok(json_raw(&analysis.named(&analysis.edges))),
         "playwrightRelated" => {
             if files.is_empty() {
                 bail!("files must contain at least one file");
             }
-            Ok(json_raw(
-                &no_mistakes::playwright::analysis::output::build_related_report(
-                    root,
-                    analysis.edges.candidates(),
-                    &files,
-                ),
-            ))
+            let related = no_mistakes::playwright::analysis::output::build_related_report(
+                root,
+                analysis.edges.candidates(),
+                &files,
+            );
+            Ok(json_raw(&analysis.named(&related)))
         }
-        "playwrightTests" => Ok(json_raw(
-            &no_mistakes::playwright::analysis::tests_report::build_tests_report(
+        "playwrightTests" => {
+            let tests = no_mistakes::playwright::analysis::tests_report::build_tests_report(
                 analysis.edges.candidates(),
                 &files,
                 root,
-            ),
-        )),
+            );
+            Ok(json_raw(&analysis.named(&tests)))
+        }
         _ => bail!("unknown Playwright report type: {report_type}"),
     }
 }

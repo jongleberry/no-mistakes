@@ -46,6 +46,7 @@ use `keyPath` with an array of literal key segments instead of `key`. Add
 unrecognized `kind` is a configuration error.
 
 ```yaml
+# Partial: under the rule's `options`
 policies:
   - files: ["packages/*/package.json"]
     when:
@@ -100,6 +101,7 @@ when that path is absent, as one literal key. So this passes on
 `{"exports": {"./a": null}}`:
 
 ```yaml
+# Partial: in a `policies` entry
 valueAssertions:
   - key: exports
     kind: object-shape
@@ -136,6 +138,7 @@ be overridden with `extendsKey`, `overridesKey`, `filesKey`, `excludeFilesKey`,
 and `rulesKey`.
 
 ```yaml
+# Partial: under the rule's `options`
 policies:
   - files: [.oxlintrc.json]
     valueAssertions:
@@ -180,8 +183,8 @@ ancestor override rules on the nested top-level `rules` object, or narrow the
 file glob to the configs where the policy applies. Repair parse errors so the
 file is valid JSONC or YAML.
 
-Suppression: use `no-mistakes` suppression directives. Findings currently report
-line 1 for structured config shape violations, so prefer file-level suppression
+Suppression: use `no-mistakes` suppression directives. Findings report
+line 1 and name the line of the value in the message, so prefer file-level suppression
 for generated config files.
 
 ## Why and when
@@ -213,7 +216,9 @@ optional `kind: object` (omitted requires a non-empty string or non-empty array)
 `overrides`, `files`, `excludeFiles`, and `rules`.
 
 Unknown fields in `policies` entries and their `valueAssertions` or `when`
-entries are configuration errors.
+entries are configuration errors. So is `kind: equals` without a `value`, or with
+`value: null`; to require a null value, use `requiredValuePaths` on
+`object-shape`.
 
 ## Valid example
 
@@ -300,6 +305,7 @@ one. A banned key that exists only after that copy is a finding. A required
 key that exists only after that copy is present.
 
 ```yaml
+# config/app.yml
 defaults: &defaults
   legacy:
     enabled: true
@@ -327,6 +333,7 @@ JSONC; when the source location scan stops before classifying a quoted `"<<"`
 key, that key is also treated as unanalyzable.
 
 ```yaml
+# config/app.yml
 label: &label plain
 runtime:
   <<: *label

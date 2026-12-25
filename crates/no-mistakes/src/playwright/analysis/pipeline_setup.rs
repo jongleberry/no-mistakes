@@ -135,8 +135,8 @@ pub(crate) fn validate_prepared_selector_source_errors(
     let Some(facts) = facts else {
         return Ok(());
     };
-    let include = crate::playwright::fsutil::build_globset(&settings.selector_include)?;
-    let exclude = crate::playwright::fsutil::build_globset(&settings.selector_exclude)?;
+    let include = crate::playwright::fsutil::build_config_globset(&settings.selector_include)?;
+    let exclude = crate::playwright::fsutil::build_config_globset(&settings.selector_exclude)?;
     let source_files =
         crate::playwright::analysis::app_collect::collect_selector_source_files_from_visible(
             root,

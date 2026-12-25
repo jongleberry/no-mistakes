@@ -19,10 +19,33 @@ The "same analyzed surface" is per rule application, not repository-wide: two
 apps in a monorepo using the same `data-pw` value are **not** flagged when
 each `playwright-unique-test-ids` application is bound to its own app (see
 [Multiple frontend apps](../docs/configuration/tests.md#multiple-frontend-apps)),
-since each scan only ever sees its own app's occurrences. To intentionally
-check uniqueness across apps, configure one repository-scoped rule
-application with `tests.playwright.selectorRoots` set to their shared parent
-directory.
+since each scan only ever sees its own app's occurrences.
+
+To check uniqueness across apps, bind one Playwright project to one of the
+apps and widen its `selectorRoots` to the shared parent directory. The binding
+is required: with more than one `type: nextjs` project, a repository-scoped
+rule cannot tell which app the Playwright project exercises.
+
+```yaml
+projects:
+  web:
+    type: nextjs
+    root: apps/web
+  admin:
+    type: nextjs
+    root: apps/admin
+tests:
+  playwright:
+    configs: playwright.config.ts
+    apps:
+      all-apps:
+        project: web
+        selectorRoots: [apps]
+rules:
+  - rule: playwright-unique-test-ids
+    tests:
+      playwright: [all-apps]
+```
 
 ## Why and when
 
@@ -73,7 +96,7 @@ ternary or logical leaf, a template, a helper call, or a cross-file binding.
 The diagnostic names the rewrite:
 
 ```text
-web/app/page.tsx:12: selector [data-testid="{id}"] is unanalyzable at effort low; use a literal test id such as data-pw="save-button", or a prop with a literal default
+web/app/page.tsx:12: selector [data-testid="{id}"] is unanalyzable at effort low; use a literal test id such as data-testid="save-button", or a prop with a literal default
 ```
 
 The shared `unanalyzable` policy controls that diagnostic: `report` fails,

@@ -24,18 +24,77 @@ script.
 It flags `curl`, `wget`, or a configured helper when an argument is an
 `http://` or `https://` URL. `sudo`, `env`, `xargs`, and a shell prefix
 (`if`, `!`, `(`, `{`, `time`, `exec`) do not hide that command, and
-`if ! sha256sum -c` still counts as a check. A finding is skipped when any
-of these is true:
+`if ! sha256sum -c` still counts as a check. An escaped quote (`\"`, `\'`) is
+a literal character, as in Bash, so it does not hide a later download. A step
+for PowerShell, `cmd` or a runner that may be Windows (with no `shell`, a
+`runs-on` that names Windows or is an expression) keeps `\` as written, so
+`"C:\tools\"` ends where it says. A finding is skipped when any of these is true:
 
 - with `strictSequencing: false`, the same `run` body or selected shell source
   runs `sha256sum -c` (or `--check`, including a short
   cluster such as `-cw`) or `shasum -a 256 -c` (also `-a256` and `--check`).
-  A command substitution or backtick in that check does not count
+  A `$(...)` or backtick written directly in the check command stops it
+  counting; one inside its `<(...)` does not
 - the host, after stripping a port and any login prefix, is trusted
 - the URL path is a checksum file (`.sha256`, `.sha256sum`, `.sha512`,
   `.sha512sum`, `SHA256SUMS`, `SHA256SUMS.txt`, `SHA512SUMS`, or
   `SHA512SUMS.txt`)
 - a reasoned `# integrity-check: skip reason=<slug>` matches the selected annotation scope
+
+### Nested commands
+
+Downloads inside `$(...)`, backticks, `<(...)`, `>(...)`, and the literal `-c`
+script of `bash`, `sh`, or `zsh` (also behind `sudo`, `env`, or `xargs`) are
+judged like any other, on their own line:
+
+```sh
+bash <(curl -fsSL https://example.invalid/install.sh)    # reported
+sh -c "$(curl -fsSL https://example.invalid/install.sh)" # reported
+sudo bash -c 'curl -fsSL https://example.invalid/a | sh' # reported
+echo 'run: curl https://example.invalid/a'               # silent: text
+```
+
+A checksum command in a nested command counts as a check of the step. One
+inside `<(...)` or `>(...)` covers only the downloads in that same
+substitution, because the shell ignores its status. `strictSequencing` follows the order the shell runs them: a command's
+substitutions before the command itself. A skip comment inside a nested command
+covers only that command in line scope, and the whole step in step scope.
+
+A `-c` script inherits the step `env` but none of the script's unexported
+assignments. A `-c` script that the outer shell expands first, such as
+`bash -c "$SCRIPT"` or `bash -c "curl $URL"` with an unresolved `URL`, is not
+known: only its substitutions are read. Put the script in single quotes, or
+call the downloader directly, so it can be checked. A script passed to another
+program, such as `docker run` or `ssh`, is not read, and neither is one fed to
+a shell on standard input.
+
+For `wget -i <(...)` or `--input-file=<(...)`, the literal URLs that a lone
+`echo` or `printf` prints are judged, when that is the only command in the
+substitution. A list from another command such as `cat`, one piped through a
+second command, and one fed on standard input (`wget -i - < <(...)`,
+`xargs curl -O < <(...)`) are not read.
+
+What is read inside a command depends on the step's shell:
+
+- a Bourne shell (`bash`, `sh`, `zsh`, one of them started through `env` as in
+  `shell: /usr/bin/env bash {0}`, or a runner known to be Linux or macOS
+  with no `shell`): everything above;
+- PowerShell (`pwsh`, `powershell`, or a Windows runner with no `shell`):
+  `$(...)` and `-c` scripts. A backtick is an escape there;
+- `python`, `cmd`, and any other shell: nothing;
+- no `shell` on a runner that is not known, such as `${{ matrix.os }}`:
+  `$(...)` and `-c` scripts, which run in both Bash and PowerShell, and
+  `<(...)` and `>(...)`, but no backticks;
+- a `shell` from an expression: `<(...)` and `>(...)`, but no backticks,
+  `$(...)`, or `-c` scripts.
+
+Name a `shell`, such as `shell: bash`, to have backticks read.
+
+A download written as the step's own command is reported for every shell.
+
+Four levels of nesting are read. A deeper script that names `curl`, `wget`, or a
+configured helper is reported as [unanalyzable](#unanalyzable-inputs) at either
+effort; move the download to a command directly in the script.
 
 `<slug>` starts with a letter or digit and then uses letters, digits, `_`, or
 `-`. The comment may be a shell comment in the `run` body, a trailing YAML
@@ -316,7 +375,8 @@ rules:
 
 When a selected workflow or composite action has invalid YAML, the rule
 reports the parser location. A selected workflow or action that cannot be read
-is reported at line 1.
+is reported at line 1. A script nested more than four levels deep that names
+`curl`, `wget`, or a configured helper is reported on its own line.
 The effective `unanalyzable` policy controls these diagnostics. Use `report`
 (the default) for a finding, `advise` for an advisory, or `ignore` to omit it.
 Restore read access or fix the YAML syntax so the rule can verify the file. Valid sibling files are

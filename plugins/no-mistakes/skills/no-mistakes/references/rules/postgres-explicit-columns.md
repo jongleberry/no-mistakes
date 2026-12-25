@@ -32,6 +32,7 @@ relation is wider than `maxColumns`, or when it is named in `relations`.
 ```yaml
 rules:
   - rule: postgres-explicit-columns
+    scope: repository
     options:
       include: ["src/**/*.ts", "queries/**/*.sql"]
       exclude: ["**/*.test.ts"]
@@ -577,7 +578,7 @@ remains `max`.
 Following recall over precision, inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
 
 - At either effort, SQL that fails to parse follows `options.unanalyzable`; successfully parsed sibling statements remain checked. At low, executor calls also follow this policy when their SQL is dynamic or outside the supported literal, one-const, configured-template, or bounded helper shapes. This includes unresolved or ambiguous helpers, unsupported mutations or aliases, and exhausted helper/alternative/work/size bounds. Max retains its existing behavior for these inputs, including the 16-alternative cap. Selected `.sql` files retain their existing parse-failure behavior at both efforts. Inputs the rule cannot prove are never treated as clean:
-  - `report` (default): fails as a finding, e.g. `executed SQL is not statically recoverable for explicit columns` or `SQL could not be analyzed for explicit columns`.
+  - `report` (default): fails as a finding, e.g. `executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore` or `SQL could not be analyzed for explicit columns`.
   - `advise`: a non-failing advisory with the same reason.
   - `ignore`: omitted.
 

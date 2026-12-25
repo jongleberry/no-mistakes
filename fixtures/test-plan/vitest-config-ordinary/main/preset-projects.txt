@@ -1,0 +1,8 @@
+check: exit 1
+  lib/money.test.ts: Vitest test file does not map to any Vitest project
+  src/price.test.ts: Vitest test file does not map to any Vitest project
+src/price.ts: fallback=false
+lib/money.ts: fallback=false
+packages/web/src/cart.ts: fallback=false
+  --config vitest.preset-projects.config.ts packages/web/src/cart.test.ts
+vitest.setup.ts: fallback=false

@@ -84,6 +84,7 @@ fn collect_projects(
         }
         projects.push(ConfigProject {
             config: Some(configured_project.project.clone()),
+            run_config: None,
             workspace: false,
             policy_name: Some(configured_project.name.clone()),
             runner_project_arg: Some(project_facts.root_namespace.clone()),
@@ -94,6 +95,7 @@ fn collect_projects(
             exclude: prefix_globs(root, root, &configured_project.exclude),
             directory_fallback: None,
             declared_deadlines: Default::default(),
+            unproven_include: Vec::new(),
             matcher_warnings: Vec::new(),
             vitest_concurrent: false,
             vitest_setup: Vec::new(),
@@ -173,6 +175,13 @@ fn project_includes(
         .get(project_path)
         .into_iter()
         .flatten()
+        .chain(
+            facts
+                .feature_projects
+                .get(project_path)
+                .into_iter()
+                .flat_map(|found| &found.files),
+        )
         .map(|path| super::literal_path_glob(&relative_slash_path(root, path)))
         .collect()
 }

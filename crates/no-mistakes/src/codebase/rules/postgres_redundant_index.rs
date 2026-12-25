@@ -24,7 +24,12 @@ pub(crate) fn check_with_files_sources_and_facts(
     super::run_rule_applications(config, RULE_ID, |rule| {
         let options: RuleOptions = rule.try_rule_options()?;
         options.validate()?;
-        let compiled = compile_options(&options);
+        let mut compiled = compile_options(&options);
+        compiled.eval.config =
+            super::config_diagnostic::config_entries(root, config, sources, rule);
+        if let Some(schema) = &config.postgres_catalog.schema {
+            compiled.eval.default_schema.clone_from(schema);
+        }
         let path = &options.schema_catalog_path;
         if !options.use_schema_catalog {
             let files =

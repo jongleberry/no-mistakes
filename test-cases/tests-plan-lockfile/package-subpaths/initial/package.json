@@ -1,0 +1,7 @@
+{
+  "name": "subpaths",
+  "private": true,
+  "devDependencies": {
+    "@acme/matchers": "2.0.0"
+  }
+}

@@ -38,9 +38,12 @@ pub fn diagnostics_prepared(
     let availability = MergeAvailability::new(inputs.topology());
     let mut check_reusable = false;
     let mut locations = locations::Locations::default();
+    let mut with_custom_message = Vec::new();
     for rule in config.rule_applications(RULE_ID) {
         let opts: Options = rule.try_rule_options()?;
         let unanalyzable = resolve_unanalyzable(config, rule)?;
+        let entries =
+            crate::codebase::rules::config_diagnostic::config_entries(root, config, sources, rule);
         check_reusable |= opts.forbid_reusable_workflow_concurrency;
         let first_finding = output.findings.len();
         let topology_findings = evaluate(inputs.topology(), &opts, &availability)?;
@@ -51,13 +54,13 @@ pub fn diagnostics_prepared(
             .transpose()?;
         output
             .findings
-            .extend(locations.locate(root, sources, topology_findings));
+            .extend(locations.locate(root, sources, &entries, topology_findings));
         let call_bindings =
             evaluate_call_bindings(inputs.topology(), &inputs.workflow_documents, &opts);
         output
             .findings
-            .extend(locations.locate(root, sources, call_bindings.findings));
-        for finding in locations.locate(root, sources, call_bindings.unanalyzable) {
+            .extend(locations.locate(root, sources, &entries, call_bindings.findings));
+        for finding in locations.locate(root, sources, &entries, call_bindings.unanalyzable) {
             output.unanalyzable(unanalyzable, finding);
         }
         if let Some(inventory) = inventory {
@@ -86,11 +89,15 @@ pub fn diagnostics_prepared(
             output.advisories.append(&mut uncertainty.advisories);
         }
         if let Some(message) = &rule.message {
-            for finding in &mut output.findings[first_finding..] {
+            for mut finding in output.findings.split_off(first_finding) {
                 finding.message.clone_from(message);
+                with_custom_message.push(finding);
             }
         }
     }
+    // Two entries can have the same message too.
+    no_mistakes_rule_kernel::finding::join_targets(&mut with_custom_message);
+    output.findings.append(&mut with_custom_message);
     if check_reusable {
         for diagnostic in &inputs.topology().diagnostics {
             if diagnostic.code == DiagnosticCode::MalformedWorkflow {

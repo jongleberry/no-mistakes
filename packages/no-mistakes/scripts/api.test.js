@@ -32,6 +32,7 @@ require("./api-tests/queue-single-flight");
 require("./api-tests/rust-workspace-aliases");
 require("./api-tests/declarations-executor-diagnostics");
 require("./api-tests/declarations-analysis");
+require("./api-tests/declarations-react");
 require("./api-tests/declarations-export-kind");
 require("./api-tests/declarations-sql");
 require("./api-tests/declarations-audit");
@@ -255,7 +256,8 @@ test("check reports expose named prerequisite failure contracts", () => {
 test("Playwright coverage exposes named optional matcher warnings", () => {
   const declarations = readFileSync(join(packageRoot, "report-types.d.ts"), "utf8");
   assert.match(declarations, /export interface PlaywrightCoverageReport/);
-  assert.match(declarations, /warnings\?: string\[\]/);
+  assert.match(declarations, /  warnings\?: string\[\]/);
+  assert.match(declarations, /  browserSettingWarnings\?: string\[\]/);
   const index = readFileSync(join(packageRoot, "index.d.ts"), "utf8");
   assert.match(index, /playwrightCheck\([\s\S]*?Promise<PlaywrightCoverageReport>/);
 });
@@ -897,6 +899,7 @@ test("relational storage options export named type and column exception contract
   assert.match(declarations, /checkSharedPrimaryKeys\?: boolean;/);
   assert.match(declarations, /sharedPrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/);
   assert.match(declarations, /checkCompositePrimaryKeys\?: boolean;/);
+  assert.match(declarations, /checkGeneratedCompositePrimaryKeys\?: boolean;/);
   assert.match(
     declarations,
     /compositePrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/,
@@ -1526,7 +1529,7 @@ test("swift query reports expose structured warnings", () => {
   const reportTypes = readFileSync(join(packageRoot, "report-types.d.ts"), "utf8");
   assert.match(
     reportTypes,
-    /export interface SwiftWarning \{[^}]*type: "swift-xcode-incomplete";[^}]*file: string;[^}]*message: string;/s,
+    /export interface SwiftWarning \{[^}]*type: "swift-xcode-incomplete" \| "swift-manifest-incomplete";[^}]*file: string;[^}]*line\?: number;[^}]*message: string;/s,
   );
   assert.match(
     reportTypes,

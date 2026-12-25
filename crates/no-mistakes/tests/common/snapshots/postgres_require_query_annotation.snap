@@ -13143,6 +13143,80 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "value_used_twice_low": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "orders.mts",
+          "line": 22,
+          "message": "orders.mts:22: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await write(sql`DELETE FROM orders WHERE id = ${orderId} OR parent_id = ${orderId}`)",
+          "target": "annotation"
+        },
+        {
+          "file": "orders.mts",
+          "line": 27,
+          "message": "orders.mts:27: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await write(sql`UPDATE orders SET cancelled_at = NULL WHERE id = ${orderId}`)",
+          "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "value_used_twice_max": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "orders.mts",
+          "line": 22,
+          "message": "orders.mts:22: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await write(sql`DELETE FROM orders WHERE id = ${orderId} OR parent_id = ${orderId}`)",
+          "target": "annotation"
+        },
+        {
+          "file": "orders.mts",
+          "line": 27,
+          "message": "orders.mts:27: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await write(sql`UPDATE orders SET cancelled_at = NULL WHERE id = ${orderId}`)",
+          "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "var_scopes": {
     "exitCode": 1,
     "report": {

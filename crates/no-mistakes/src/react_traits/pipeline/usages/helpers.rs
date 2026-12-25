@@ -4,7 +4,7 @@
 use crate::codebase::ts_symbols::{extract_symbols_at_path, ExportKind};
 use anyhow::Result;
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Which optional sections of the usages report to populate. `callsites` are
 /// always included; the rest are gated so `--include` can distinguish "not
@@ -63,32 +63,47 @@ pub(crate) fn callsite_symbol_matches(exported: &str, symbol: Option<&str>) -> b
     symbol.is_none_or(|s| exported == s)
 }
 
+/// Every export of a module but `default`, which is what `export *` passes on.
+pub(crate) const STARRED: &str = "* but default";
+
 pub(crate) fn importer_symbol_matches(exported: &str, symbol: Option<&str>) -> bool {
     // A namespace import (`import * as Ns`) brings in every export, so it counts
     // as an importer for any requested symbol.
-    exported == "*" || symbol.is_none_or(|s| exported == s)
+    match exported {
+        "*" => true,
+        STARRED => symbol != Some("default"),
+        _ => symbol.is_none_or(|s| exported == s),
+    }
 }
 
 pub(crate) fn filter_importers(files: &BTreeSet<String>, pred: fn(&str) -> bool) -> Vec<String> {
     files.iter().filter(|f| pred(f)).cloned().collect()
 }
 
-/// Exported `interface` / `type` names declared in the target file.
+/// Exported `interface` / `type` names declared in the target file, also after
+/// an error that the parser recovers from. `None` when nothing could be read.
 pub(crate) fn prop_type_names_with_sources(
     path: &Path,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
-) -> Vec<String> {
-    let Some(source) = crate::codebase::ts_source::SourceStore::read_optional(sources, path) else {
-        return Vec::new();
+) -> Option<Vec<String>> {
+    // A failed read is not lost: without names, the caller reads the exports of
+    // the target, and that puts it in `incompleteFiles`.
+    // ast-grep-ignore: no-discarded-source-read
+    let Ok(source) = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
+    else {
+        return None;
     };
+    declared_prop_type_names(path, &source)
+}
+
+/// [`prop_type_names_with_sources`] for a source that is already read.
+pub(crate) fn declared_prop_type_names(path: &Path, source: &str) -> Option<Vec<String>> {
     let is_tsx = matches!(
         path.extension().and_then(|e| e.to_str()),
         Some("tsx") | Some("jsx")
     );
-    let Ok(symbols) = extract_symbols_at_path(path, &source, is_tsx) else {
-        return Vec::new();
-    };
-    prop_type_names_from_symbols(&symbols)
+    let symbols = extract_symbols_at_path(path, source, is_tsx).ok()?;
+    Some(prop_type_names_from_symbols(&symbols))
 }
 
 pub(crate) fn prop_type_names_from_symbols(
@@ -105,10 +120,29 @@ pub(crate) fn prop_type_names_from_symbols(
     names
 }
 
+/// `candidate` without its `.` and `..`, unless a symlinked folder makes that
+/// another file.
+pub(crate) fn target_file(candidate: &Path, target: &Path) -> PathBuf {
+    let path = crate::codebase::ts_resolver::normalize_path(candidate);
+    if same_path(&path, target) {
+        path
+    } else {
+        candidate.to_path_buf()
+    }
+}
+
 /// True when `path` resolves to the already-canonicalized `target`.
 pub(crate) fn same_path(path: &Path, target: &Path) -> bool {
     path.canonicalize()
         .is_ok_and(|canonical| canonical == target)
+}
+
+/// The same names from export names that the report has already read. When it
+/// could not read them, the list is empty and `incompleteFiles` names the target.
+pub(crate) fn prop_type_names_or_unread(symbols: super::link::Symbols) -> Vec<String> {
+    symbols
+        .map(|symbols| prop_type_names_from_symbols(&symbols))
+        .unwrap_or_default()
 }
 
 fn basename(file: &str) -> &str {

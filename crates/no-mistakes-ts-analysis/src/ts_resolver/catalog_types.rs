@@ -19,6 +19,8 @@ pub enum TsConfigDiagnosticKind {
     InvalidReference,
     UnresolvedPlaywrightProjects,
     UnanalyzableGoSource,
+    UnreadRustInclude,
+    UnreadableLaunchFolder,
     DotnetMsbuildFallback,
 }
 
@@ -47,12 +49,44 @@ pub struct TsConfigProvenance {
 #[doc(hidden)]
 pub struct TsConfigCatalog {
     configs: Vec<CatalogConfig>,
+    ownership_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,
+    fallback_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,
+    unrestricted_ownership: Vec<usize>,
     broken_dirs: Vec<PathBuf>,
+    held: Vec<HeldConfig>,
     empty: TsConfig,
     forced: bool,
+    covering_ownership: bool,
     build_diagnostics: BTreeSet<TsConfigDiagnostic>,
     diagnostics: Mutex<BTreeSet<TsConfigDiagnostic>>,
     runtime_diagnostics_gate: Mutex<()>,
+}
+
+struct OwnershipIndexes {
+    ownership_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,
+    fallback_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,
+    unrestricted_ownership: Vec<usize>,
+}
+
+fn ownership_indexes(configs: &[CatalogConfig]) -> OwnershipIndexes {
+    let mut ownership_by_dir = crate::fx::fx_map_with_capacity(configs.len());
+    let mut fallback_by_dir = crate::fx::fx_map_with_capacity(configs.len());
+    let mut unrestricted_ownership = Vec::new();
+    for (index, config) in configs.iter().enumerate() {
+        fallback_by_dir
+            .entry(config.matcher.real_dir.clone())
+            .or_insert_with(Vec::new)
+            .push(index);
+        if config.ancestor_only {
+            ownership_by_dir
+                .entry(config.matcher.real_dir.clone())
+                .or_insert_with(Vec::new)
+                .push(index);
+        } else {
+            unrestricted_ownership.push(index);
+        }
+    }
+    OwnershipIndexes { ownership_by_dir, fallback_by_dir, unrestricted_ownership }
 }
 
 struct CatalogConfig {
@@ -64,6 +98,11 @@ struct CatalogConfig {
     module: Option<String>,
     verbatim_module_syntax: bool,
     identity: Vec<PathBuf>,
+    references: Vec<PathBuf>,
+    ancestor_only: bool,
+    /// A candidate root or its references reach this config, so the legacy
+    /// catalog loads it too.
+    rooted: bool,
 }
 
 impl CatalogConfig {
@@ -72,17 +111,22 @@ impl CatalogConfig {
         let verbatim_module_syntax = effective.as_ref().is_some_and(EffectiveConfig::verbatim_module_syntax);
         let custom_conditions = effective.as_ref().and_then(|c| c.custom_conditions.clone()).unwrap_or_default();
         let module = effective.and_then(|config| config.module.flatten());
-        Self { path, config, matcher, custom_conditions, module_resolution: None, module, verbatim_module_syntax, identity: Vec::new() }
+        Self { path, config, matcher, custom_conditions, module_resolution: None, module, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false, rooted: true }
     }
 
-    fn automatic(path: PathBuf, effective: EffectiveConfig) -> Self {
+    fn automatic(path: PathBuf, effective: EffectiveConfig, ancestor_only: bool, rooted: bool) -> Self {
         let config = effective.tsconfig();
         let matcher = effective.matcher();
         let module_resolution = effective.module_resolution.clone();
         let module = effective.module.clone().flatten();
         let verbatim_module_syntax = effective.verbatim_module_syntax();
         let identity = effective.identity.into_iter().collect();
-        Self { path, config, matcher, custom_conditions: effective.custom_conditions.unwrap_or_default(), module_resolution, module, verbatim_module_syntax, identity }
+        let references = effective.references.iter().map(|reference| normalize_path(reference)).collect();
+        Self { path, config, matcher, custom_conditions: effective.custom_conditions.unwrap_or_default(), module_resolution, module, verbatim_module_syntax, identity, references, ancestor_only, rooted }
+    }
+
+    fn owns_source(&self, file: &Path) -> bool {
+        (!self.ancestor_only || file.starts_with(&self.matcher.real_dir)) && self.matcher.owns_source(file)
     }
 }
 

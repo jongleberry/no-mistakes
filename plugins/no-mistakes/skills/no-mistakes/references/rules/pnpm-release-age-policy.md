@@ -203,8 +203,10 @@ Selected package manifests, workspace YAML, and present or explicitly configured
 ## Suppression
 
 Use `no-mistakes-disable-file pnpm-release-age-policy` for a repository
-whose release tooling is intentionally external. Keep the external policy link
-in the suppression comment.
+whose release tooling is intentionally external, in the file the finding names:
+`pnpm-workspace.yaml` for a missing or loose setting, the no-mistakes config for
+an invalid entry of this rule. Keep the external policy link in the suppression
+comment.
 
 ## Related rules
 
@@ -220,6 +222,7 @@ This rule does not read `node_modules`. A source whose key does not start with
 only there is not the list this rule compares.
 
 ```yaml
+# pnpm-workspace.yaml
 include:
   "@acme/pnpm-policy":
     - minimumReleaseAgeExclude

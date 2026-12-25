@@ -72,6 +72,16 @@ macro_rules! option_shapes {
     };
 }
 
+/// Reads a key that is written down. An `Option` alone reads a null value as an
+/// absent key, which hides a selector without a value.
+pub fn present<'de, T, D>(value: D) -> Result<Option<T>, D::Error>
+where
+    T: serde::Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    T::deserialize(value).map(Some)
+}
+
 /// Returns the one selector that a mapping sets, or says which ones it can set.
 pub fn exactly_one<T>(
     selectors: impl IntoIterator<Item = Option<T>>,

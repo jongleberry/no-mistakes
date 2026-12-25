@@ -33,7 +33,7 @@ pub fn escaping_scope_findings(opts: &Options, config_file: &str) -> Vec<RuleFin
                 line: 1,
                 message: format!("{display}: configured root escapes the repository"),
                 import: None,
-                target: None,
+                target: Some(display.to_string()),
             }
         })
         .collect()
@@ -81,9 +81,13 @@ pub fn check_file(
                 rule: RULE_ID.to_string(),
                 file: rel_str.to_string(),
                 line: 1,
-                message: format!("{rel_str}: file uses {ext} extension — align with scope policy"),
+                message: format!(
+                    "{rel_str}: file uses the {ext} extension, which scope `{}` bans; use an extension other than {}, or add the file to `allowlist`",
+                    scope.path,
+                    scope.banned_extensions.join(", ")
+                ),
                 import: None,
-                target: None,
+                target: Some(ext.to_string()),
             }];
         }
     }

@@ -73,7 +73,8 @@ fn evaluate_application(
     if discovery_empty && options.metrics.is_none() && report.scenarios.is_empty() {
         discovery::report_empty(&options, &mut report.violations);
     }
-    for finding in violations_to_findings(RULE_ID, &report) {
+    for mut finding in violations_to_findings(RULE_ID, &report) {
+        discovery::locate_in_config((root, config, sources, rule), &mut finding);
         if discovery::is_unanalyzable(finding.target.as_deref()) {
             diagnostics.unanalyzable(unanalyzable, finding);
         } else {

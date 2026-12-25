@@ -29,6 +29,9 @@ pub struct SqlBoundQuery {
     pub items: Vec<SqlBoundItem>,
     /// Output columns in ordinal order; caller-sized values stay finite despite repeated rows.
     pub outputs: Vec<SqlBoundOutput>,
+    /// The output is exactly the columns of the one FROM item: a plain `*` or its `alias.*`.
+    /// Empty `outputs` alone say nothing, because `(row).*` leaves them empty too.
+    pub item_columns: bool,
     /// Plain `GROUP BY` of single-value keys. A set-returning `ORDER BY` clears it.
     pub group_constant: bool,
     /// Plain `GROUP BY` keys that stay bounded only when their FROM items are bounded.
@@ -156,7 +159,7 @@ pub struct SqlQualifiedRead {
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SqlQualifiedScope {
     pub tables: Vec<String>,
-    /// The scope contains a relation whose identity cannot be established from its base tables.
+    /// The scope contains a source whose name is not known, so a qualifier can be its name.
     pub unknown: bool,
 }
 

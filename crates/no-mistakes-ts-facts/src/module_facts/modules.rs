@@ -1,6 +1,6 @@
 use super::{
-    ModuleBinding, ModuleDiagnostic, ModuleExport, ModuleImport, ModuleImportBinding, ModuleLoad,
-    ModuleMockCall, RequireBinding, TypeScriptModuleFacts,
+    ImportEquals, ModuleBinding, ModuleDiagnostic, ModuleExport, ModuleImport, ModuleImportBinding,
+    ModuleLoad, ModuleMockCall, RequireBinding, TypeScriptModuleFacts,
 };
 use oxc_ast::{
     ast::{
@@ -24,6 +24,7 @@ mod imports;
 pub(super) mod imports_namespace;
 pub(super) mod loads;
 pub(super) mod mock_boundaries;
+mod mocked_reads;
 mod mocks;
 mod selectors;
 mod type_selection;
@@ -59,14 +60,11 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
             AstKind::ImportDeclaration(value) if root_module => {
                 imports::collect(value, semantic, facts);
             }
-            AstKind::TSImportType(value) => facts.imports.push(ModuleImport {
-                specifier: crate::ast::js_literal(&value.source).into_owned(),
-                type_only: true,
-                span: value.span.into(),
-                bindings: Vec::new(),
-                qualifier: imports::qualifier_root(value),
-                picked: type_selection::selected(value, node.id(), semantic),
-            }),
+            AstKind::TSImportType(value) => {
+                mocked_reads::inline_type(value, node.id(), semantic, facts);
+                let picked = type_selection::selected(value, node.id(), semantic);
+                imports::type_reference(value, picked, facts);
+            }
             AstKind::ExportFromDeclaration(value) if root_module => exports::from(value, facts),
             AstKind::ExportAllDeclaration(value) if root_module => exports::all(value, facts),
             AstKind::ExportNamedDeclaration(value) if root_module => {
@@ -82,18 +80,11 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
                 }
             }
             AstKind::ImportExpression(value) => {
-                if selectors::discarded::unused(node.id(), semantic) {
-                    facts.discarded_dynamic_imports.insert(value.span.start);
-                }
+                selectors::collect(value, node.id(), semantic, facts);
                 if mocks::typed_mock_import(value, node.id(), semantic) {
                     facts.mock_import_spans.push(value.span.into());
                 }
-                let mut calls = Vec::new();
-                if let Some(names) = selectors::proven(node.id(), semantic, &mut calls) {
-                    facts
-                        .dynamic_import_selectors
-                        .push((value.span.start, names, calls));
-                }
+                mocked_reads::load(value, node.id(), semantic, facts);
                 loads::dynamic(value, facts);
                 static_dynamic.collect(value, node.id(), facts);
             }
@@ -109,9 +100,12 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
                 loads::created_escape(value, node.id(), semantic, &mut node_loaders, facts);
                 exports::commonjs_reference(value, node.id(), semantic, &mut assignments, facts);
             }
+            AstKind::TSImportEqualsDeclaration(value) => {
+                imports::equals(value, facts);
+                unsupported(facts, value.span, UNSUPPORTED_FORM);
+            }
             AstKind::TSExternalModuleDeclaration(_)
             | AstKind::TSNamespaceDeclaration(_)
-            | AstKind::TSImportEqualsDeclaration(_)
             | AstKind::TSExportAssignment(_)
             | AstKind::TSNamespaceExportDeclaration(_)
             | AstKind::WithStatement(_) => {

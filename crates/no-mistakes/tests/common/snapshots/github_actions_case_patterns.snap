@@ -1,0 +1,404 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "download-integrity": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 12,
+          "message": ".github/workflows/bad.yml:12: job `build` step 2 downloads `https://example.com/tool` with `wget` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "case \"$1\" in a) echo a ;; b) wget https://example.com/tool ;; esac",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 9,
+          "message": ".github/workflows/bad.yml:9: job `build` step 1 downloads `https://example.com/tool` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "case \"$1\" in a) curl -fsSL https://example.com/tool -o tool ;; esac",
+          "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-download-integrity"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "env-policy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 7,
+          "message": ".github/workflows/bad.yml: job \"build\" sets env `UNUSED`, but no step, action input, or tracked script in its scope reads it. Remove `UNUSED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "UNUSED: one",
+          "target": "UNUSED"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-env-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-poll-wait-job": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 22,
+          "message": ".github/workflows/bad.yml:22: job `one-line` step 1 waits in a `while` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "while true; do",
+          "target": "one-line"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 30,
+          "message": ".github/workflows/bad.yml:30: job `loop-in-a-branch` step 1 waits in a `while` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "case \"$1\" in wait) while true; do gh run view 123; sleep 30; done ;; esac",
+          "target": "loop-in-a-branch"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 9,
+          "message": ".github/workflows/bad.yml:9: job `usual-spelling` step 1 waits in a `while` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "while true; do",
+          "target": "usual-spelling"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-no-poll-wait-job"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pr-diff-range": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 14,
+          "message": ".github/workflows/bad.yml:14: job `build` step 1 diffs the pull request base SHA against the head SHA with a two-dot or two-argument range, which also lists base-branch changes made after the branch point, so path filters and changed-file checks run on the wrong set. Use a three-dot diff (`git diff <base>...<head>`) after fetching enough history, or `git diff HEAD^1 HEAD` on the merge commit.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "git diff \"$BASE\"..\"$HEAD\"",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 19,
+          "message": ".github/workflows/bad.yml:19: job `build` step 2 diffs the pull request base SHA against the head SHA with a two-dot or two-argument range, which also lists base-branch changes made after the branch point, so path filters and changed-file checks run on the wrong set. Use a three-dot diff (`git diff <base>...<head>`) after fetching enough history, or `git diff HEAD^1 HEAD` on the merge commit.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "case \"$1\" in a) git diff \"$BASE\"..\"$HEAD\" ;; esac",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 22,
+          "message": ".github/workflows/bad.yml:22: job `build` step 3 diffs the pull request base SHA against the head SHA with a two-dot or two-argument range, which also lists base-branch changes made after the branch point, so path filters and changed-file checks run on the wrong set. Use a three-dot diff (`git diff <base>...<head>`) after fetching enough history, or `git diff HEAD^1 HEAD` on the merge commit.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "case \"$1\" in b|c) git diff \"$BASE\"..\"$HEAD\" ;; esac",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 25,
+          "message": ".github/workflows/bad.yml:25: job `build` step 4 diffs the pull request base SHA against the head SHA with a two-dot or two-argument range, which also lists base-branch changes made after the branch point, so path filters and changed-file checks run on the wrong set. Use a three-dot diff (`git diff <base>...<head>`) after fetching enough history, or `git diff HEAD^1 HEAD` on the merge commit.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "case \"$1\" in (d) git diff \"$BASE\"..\"$HEAD\" ;; esac",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 28,
+          "message": ".github/workflows/bad.yml:28: job `build` step 5 diffs the pull request base SHA against the head SHA with a two-dot or two-argument range, which also lists base-branch changes made after the branch point, so path filters and changed-file checks run on the wrong set. Use a three-dot diff (`git diff <base>...<head>`) after fetching enough history, or `git diff HEAD^1 HEAD` on the merge commit.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "case \"$1\" in \"a b\") git diff \"$BASE\"..\"$HEAD\" ;; esac",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 31,
+          "message": ".github/workflows/bad.yml:31: job `build` step 6 diffs the pull request base SHA against the head SHA with a two-dot or two-argument range, which also lists base-branch changes made after the branch point, so path filters and changed-file checks run on the wrong set. Use a three-dot diff (`git diff <base>...<head>`) after fetching enough history, or `git diff HEAD^1 HEAD` on the merge commit.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "case \"$1\" in a) echo a ;; *) git diff \"$BASE\"..\"$HEAD\" ;; esac",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 34,
+          "message": ".github/workflows/bad.yml:34: job `build` step 7 diffs the pull request base SHA against the head SHA with a two-dot or two-argument range, which also lists base-branch changes made after the branch point, so path filters and changed-file checks run on the wrong set. Use a three-dot diff (`git diff <base>...<head>`) after fetching enough history, or `git diff HEAD^1 HEAD` on the merge commit.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "case \"${{ github.ref_name }}\" in main) git diff \"$BASE\"..\"$HEAD\" ;; esac",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 37,
+          "message": ".github/workflows/bad.yml:37: job `build` step 8 diffs the pull request base SHA against the head SHA with a two-dot or two-argument range, which also lists base-branch changes made after the branch point, so path filters and changed-file checks run on the wrong set. Use a three-dot diff (`git diff <base>...<head>`) after fetching enough history, or `git diff HEAD^1 HEAD` on the merge commit.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "case \"$1\" in a) echo a ;; \"$(git diff \"$BASE\"..\"$HEAD\")\") echo found ;; esac",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 43,
+          "message": ".github/workflows/bad.yml:43: job `build` step 9 diffs the pull request base SHA against the head SHA with a two-dot or two-argument range, which also lists base-branch changes made after the branch point, so path filters and changed-file checks run on the wrong set. Use a three-dot diff (`git diff <base>...<head>`) after fetching enough history, or `git diff HEAD^1 HEAD` on the merge commit.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "case \"$1\" in é) git diff \"$BASE\"..\"$HEAD\" ;; esac",
+          "target": "build"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "run-command-policy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 44,
+          "message": ".github/workflows/bad.yml:44: job `build` step 12 invokes dynamic command `esac``, which cannot be statically checked against configured command policies. Call the command directly with a literal name.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "echo `case \"$1\" in a) tar -xf a.tar ;; esac`",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 12,
+          "message": ".github/workflows/bad.yml:12: job `build` step 2 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in b|c) tar -xf a.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 15,
+          "message": ".github/workflows/bad.yml:15: job `build` step 3 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in (d) tar -xf a.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 18,
+          "message": ".github/workflows/bad.yml:18: job `build` step 4 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in *) tar -xf a.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 21,
+          "message": ".github/workflows/bad.yml:21: job `build` step 5 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in \"a b\") tar -xf a.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 24,
+          "message": ".github/workflows/bad.yml:24: job `build` step 6 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in a) echo a ;; b) tar -xf a.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 28,
+          "message": ".github/workflows/bad.yml:28: job `build` step 7 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "a) tar -xf a.tar ;;",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 32,
+          "message": ".github/workflows/bad.yml:32: job `build` step 8 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in a) echo a ;& b) tar -xf a.tar ;;& c) tar -xf c.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 35,
+          "message": ".github/workflows/bad.yml:35: job `build` step 9 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in \"$(tar -tf a.tar)\") echo found ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 38,
+          "message": ".github/workflows/bad.yml:38: job `build` step 10 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"${{ github.ref_name }}\" in main) tar -xf a.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 41,
+          "message": ".github/workflows/bad.yml:41: job `build` step 11 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "echo \"é — ü\"; case \"$1\" in é|ü) tar -xf a.tar ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 44,
+          "message": ".github/workflows/bad.yml:44: job `build` step 12 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "echo `case \"$1\" in a) tar -xf a.tar ;; esac`",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 47,
+          "message": ".github/workflows/bad.yml:47: job `build` step 13 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "echo \"$(case \"$1\" in (a) tar -xf a.tar ;; esac)\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 50,
+          "message": ".github/workflows/bad.yml:50: job `build` step 14 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in a) case \"$2\" in b) tar -xf a.tar ;; esac ;; esac",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 53,
+          "message": ".github/workflows/bad.yml:53: job `build` step 15 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "unpack() (case \"$1\" in a) tar -xf a.tar ;; esac)",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 9,
+          "message": ".github/workflows/bad.yml:9: job `build` step 1 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "case \"$1\" in a) tar -xf a.tar ;; esac",
+          "target": "tar"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "vitest-project-selection": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 11,
+          "message": ".github/workflows/bad.yml:11: job `build` step 1 narrows Vitest project `widgets` with positional test file `src/usual.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "vitest run --project widgets src/usual.test.ts",
+          "target": "src/usual.test.ts"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 16,
+          "message": ".github/workflows/bad.yml:16: job `build` step 2 narrows Vitest project `widgets` with positional test file `src/one-line.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "case \"$1\" in unit) vitest run --project widgets src/one-line.test.ts ;; esac",
+          "target": "src/one-line.test.ts"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 19,
+          "message": ".github/workflows/bad.yml:19: job `build` step 3 narrows Vitest project `widgets` with positional test file `src/alternatives.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "case \"$1\" in unit|all) vitest run --project widgets src/alternatives.test.ts ;; esac",
+          "target": "src/alternatives.test.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-vitest-project-selection"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

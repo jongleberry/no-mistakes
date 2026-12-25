@@ -81,7 +81,7 @@ fn source_values(
             array_values_with_parent(array, ctx, parent)
         }
         Expression::CallExpression(call) => {
-            if let Some(result) = super::builtins::object_keys(call, ctx, parent) {
+            if let Some(result) = super::builtins::object_list(call, ctx, parent) {
                 return result;
             }
             derive_as(call, ctx, parent, use_)

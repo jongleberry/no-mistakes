@@ -1,0 +1,19 @@
+rules:
+  - rule: route-consistency
+    scope: repository
+    options:
+      frontendRoot: web/app
+tests:
+  rust:
+    packages: ["."]
+  go:
+    modules: [go]
+  python:
+    packages: [python]
+  swift:
+    packages: [swift]
+  dotnet:
+    projects:
+      shop-tests:
+        project: dotnet/Shop.Tests.csproj
+        test: true

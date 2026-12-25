@@ -20,12 +20,12 @@ pub use load::{
 };
 pub use load::{load_many, load_partial_with_sources};
 pub use merge::{
-    omitted_spread_starts, read_browser_settings, spread_omits_key, BrowserSetting,
-    DEFAULT_TEST_ID_ATTRIBUTE,
+    collect_unreadable, omitted_spread_starts, read_browser_settings, spread_omits_key,
+    supplied_urls, written_urls, BrowserSetting, DeviceNames, DEFAULT_TEST_ID_ATTRIBUTE,
 };
 pub use parse::{parse, GraphProjectResolver, RecoveredProjects, UnresolvedProjects};
 pub use selection::load_with_resolver;
-pub use types::{ParsedOptions, PlaywrightConfig, TestProject};
+pub use types::{ParsedOptions, PlaywrightConfig, TestProject, UnreadableBrowserSetting};
 
 mod partial_identity;
 pub use partial_identity::config_name_with_sources;

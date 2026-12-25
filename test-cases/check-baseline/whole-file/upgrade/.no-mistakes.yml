@@ -1,0 +1,28 @@
+baselineRatchet: .no-mistakes-baseline.json
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: doc-consistency
+    scope: repository
+    severity: advisory
+    include: ["docs/**"]
+    options:
+      bannedSubstrings: [old-host, old-port]
+      requiredSubstrings:
+        - { file: docs/deploy.md, substring: "## Rollback" }
+        - { file: docs/deploy.md, substring: "## Contacts" }
+      bannedPatterns:
+        - { pattern: "TODO", files: ["docs/**"], message: finish the page }
+  - rule: agents-md-max-size
+    scope: repository
+    severity: advisory
+    options: { maxLines: 4, maxChars: 80 }
+  - rule: require-files-in-subdirs
+    scope: repository
+    severity: advisory
+    options:
+      packages:
+        - { root: services, requiredFiles: [README.md, package.json] }
+  - rule: rust-max-lines-per-file
+    scope: repository
+    severity: advisory
+    options: { srcMax: 3 }

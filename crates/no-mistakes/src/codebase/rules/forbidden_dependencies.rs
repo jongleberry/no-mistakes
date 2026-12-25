@@ -8,6 +8,7 @@ use helpers::{edge_kind_str, effective_allowed_edges, repro_command};
 use std::path::Path;
 
 mod config_check;
+mod first_import;
 mod helpers;
 mod shared;
 mod supplemental;
@@ -93,6 +94,7 @@ fn check_rule_application(
     let mut findings = Vec::new();
     let mut checked = Vec::new();
     let mut reached_files = crate::fx::fx_set();
+    let mut first_import = first_import::FirstImport::new(graph, scope.facts, allowed.as_ref());
     for (resolved_path, root_str) in selectors.select(graph, scope.file_universe) {
         if !source_filter.is_match(&resolved_path) {
             continue;
@@ -145,9 +147,10 @@ fn check_rule_application(
                 file: file.clone(),
                 line: 1,
                 message: format!(
-                    "{root_str} reaches forbidden {kind} '{target_name}' via {}. \
+                    "{root_str} reaches forbidden {kind} '{target_name}' via {}{}. \
                      Reproduce: {repro}",
                     via.join(","),
+                    first_import.describe(&resolved_path, &entry.node),
                 ),
                 import: Some(via.join(",")),
                 target: Some(target_name),
@@ -166,6 +169,7 @@ fn check_rule_application(
                 file_matcher: file_matcher.as_ref(),
                 selectors: &selectors,
             },
+            &mut first_import,
             &mut findings,
         );
     }
@@ -178,7 +182,12 @@ fn check_rule_application(
         graph,
         scope.sources,
         scope.file_universe,
-        (&checked, missing.as_ref(), !app_dotnet_diags.is_empty()),
+        (
+            &checked,
+            missing.as_ref(),
+            !app_dotnet_diags.is_empty()
+                || shared::may_read_unknown_resource(graph, &reached_files),
+        ),
     ));
     Ok((findings, app_dotnet_diags))
 }

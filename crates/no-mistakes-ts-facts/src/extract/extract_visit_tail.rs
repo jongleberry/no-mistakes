@@ -19,6 +19,7 @@ macro_rules! visit_import_collector_tail {
             &mut self,
             declaration: &oxc_ast::ast::TSImportEqualsDeclaration<'a>,
         ) {
+            self.note_import_equals_require(declaration);
             self.note_import_equals_member(declaration);
             walk::walk_ts_import_equals_declaration(self, declaration);
         }
@@ -60,6 +61,17 @@ macro_rules! visit_import_collector_tail {
             self.walk_as_type_names(|collector| walk::walk_ts_type_query(collector, query));
         }
 
+        fn visit_ts_qualified_name(&mut self, name: &TSQualifiedName<'a>) {
+            visit_ts_qualified_name_with_reference(self, name);
+        }
+
+        fn visit_ts_indexed_access_type(
+            &mut self,
+            access: &oxc_ast::ast::TSIndexedAccessType<'a>,
+        ) {
+            visit_ts_indexed_access_type_with_reference(self, access);
+        }
+
         fn visit_ts_class_implements(&mut self, implements: &oxc_ast::ast::TSClassImplements<'a>) {
             self.walk_as_type_names(|collector| {
                 walk::walk_ts_class_implements(collector, implements)
@@ -81,6 +93,11 @@ macro_rules! visit_import_collector_tail {
 
         fn visit_jsx_opening_element(&mut self, opening: &JSXOpeningElement<'a>) {
             visit_jsx_opening_element_with_value_reference(self, opening);
+        }
+
+        fn visit_jsx_closing_element(&mut self, closing: &oxc_ast::ast::JSXClosingElement<'a>) {
+            self.note_jsx_member_head(&closing.name);
+            walk::walk_jsx_closing_element(self, closing);
         }
     };
 }

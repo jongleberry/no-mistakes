@@ -4,6 +4,7 @@ use super::{CoverageSource, CoverageUnit, Options};
 pub(super) use crate::codebase::testing_analysis::project_patterns::{
     normalize_project_glob_part, project_dependency_patterns, project_relative_pattern,
 };
+use crate::codebase::rules::vitest_project_catalog::required_explicit_projects;
 use crate::config::v2::schema::NoMistakesConfig;
 use crate::integration_tests::{
     config as integration_config, project_config, types::ConfigProject, types::Framework,
@@ -24,6 +25,10 @@ pub(super) fn coverage_units_with_catalog(
     let mut units = Vec::new();
     if opts.include_vitest_project_globs.unwrap_or(true) {
         for project in vitest_projects(root, config, opts, catalog)? {
+            // An unread config with no pattern to judge proves no need for coverage.
+            if project.include.is_empty() && !project.unproven_include.is_empty() {
+                continue;
+            }
             units.push(CoverageUnit {
                 project: project_name(&project),
                 source: CoverageSource::TestInclude,
@@ -54,14 +59,7 @@ fn vitest_projects(
     catalog: Option<&super::super::PreparedVitestProjectCatalog>,
 ) -> Result<Vec<ConfigProject>> {
     if opts.explicit_projects_only {
-        let projects = explicit_vitest_projects(root, config);
-        if projects.is_empty() {
-            anyhow::bail!(
-                "{} explicitProjectsOnly requires at least one tests.vitest.projects entry with include globs",
-                super::RULE_ID
-            );
-        }
-        return Ok(projects);
+        return required_explicit_projects(root, config, super::RULE_ID);
     }
 
     let mut projects = if super::super::runner_project_catalog::config_projects_required(

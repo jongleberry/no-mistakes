@@ -3,6 +3,7 @@
 pub mod model;
 pub mod options;
 
+mod allow_entries;
 mod analyze;
 mod entry_map;
 mod external;
@@ -19,6 +20,7 @@ mod pool_exports;
 mod pool_factory;
 mod pools;
 mod summaries;
+mod typed_pools;
 
 #[cfg(test)]
 #[path = "held_client/tests.rs"]

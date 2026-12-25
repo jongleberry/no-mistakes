@@ -348,7 +348,7 @@ fn non_string_direct_compat_fields_attribute_routes_and_selectors_correctly() {
     let interner = PathInterner::new();
     let scope = PlaywrightGraphScope {
         settings: std::slice::from_ref(&settings),
-        unresolved: None,
+        ..Default::default()
     };
 
     let route_edges = collect_playwright_route_edges_from_snapshot(
@@ -359,7 +359,9 @@ fn non_string_direct_compat_fields_attribute_routes_and_selectors_correctly() {
         (&snapshot, &tsconfig, None),
         scope,
         &interner,
-    );
+    )
+    .edges;
+    let browser_setting_uses = std::sync::Mutex::new(Vec::new());
     let selector_edges = collect_playwright_selector_edges_with_graph(
         &root,
         None,
@@ -372,6 +374,7 @@ fn non_string_direct_compat_fields_attribute_routes_and_selectors_correctly() {
             snapshot: &snapshot,
             prepared_settings: scope,
             interner: &interner,
+            browser_setting_uses: &browser_setting_uses,
         },
     )
     .unwrap();

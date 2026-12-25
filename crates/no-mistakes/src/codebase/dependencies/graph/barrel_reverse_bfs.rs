@@ -1,5 +1,5 @@
 use super::barrel_import_edge::Reachability;
-use super::{is_barrel_import_edge, BarrelReexportIndex, DepGraph, EdgeKind, NodeId};
+use super::{selects_barrel_exports, BarrelReexportIndex, DepGraph, EdgeKind, NodeId};
 use crate::fx::{fx_set, FxHashMap};
 use std::collections::{hash_map::Entry, HashSet, VecDeque};
 use std::path::PathBuf;
@@ -76,7 +76,9 @@ impl DepGraph {
                 reachable.push((current.node.clone(), walk.path(current)));
             }
             for (neighbor, kind) in self.dependents_of_node(current.node).into_iter().flatten() {
-                if *kind == EdgeKind::RustMod {
+                if *kind == EdgeKind::RustMod
+                    || (*kind == EdgeKind::RustReexport && current.node != start)
+                {
                     continue;
                 }
                 let Some(reachability) =
@@ -84,7 +86,7 @@ impl DepGraph {
                 else {
                     continue;
                 };
-                if reachability != Reachability::Initialization && is_barrel_import_edge(*kind) {
+                if reachability != Reachability::Initialization && selects_barrel_exports(*kind) {
                     if let (NodeId::File(target), NodeId::File(importer)) = (current.node, neighbor)
                     {
                         if barrels.is_pure_reexport(importer, target) {
@@ -118,15 +120,22 @@ impl DepGraph {
         match current.node {
             NodeId::File(target) => {
                 for symbol in barrels.reexporters_of(target) {
-                    if reachability != Reachability::Dependency
-                        && !self
-                            .dependencies_of_node(symbol)
-                            .into_iter()
-                            .flatten()
-                            .any(|(_, kind)| *kind == EdgeKind::SymbolReexport)
-                    {
-                        continue;
-                    }
+                    let at_runtime = self
+                        .dependencies_of_node(symbol)
+                        .into_iter()
+                        .flatten()
+                        .any(|(_, kind)| *kind == EdgeKind::SymbolReexport);
+                    let reachability = match reachability {
+                        Reachability::Dependency | Reachability::LoadEffect if at_runtime => {
+                            let kind = EdgeKind::SymbolReexport;
+                            self.dependency_reach(reachability, current.node, kind)
+                        }
+                        Reachability::Dependency | Reachability::LoadEffect => {
+                            Reachability::Dependency
+                        }
+                        _ if at_runtime => reachability,
+                        _ => continue,
+                    };
                     walk.enqueue(
                         Visit {
                             node: symbol,
@@ -148,7 +157,10 @@ impl DepGraph {
                     else {
                         continue;
                     };
-                    if is_barrel_import_edge(*kind)
+                    let sibling_acts =
+                        *kind == EdgeKind::ReactRender && reachability == Reachability::LoadEffect;
+                    if selects_barrel_exports(*kind)
+                        && !sibling_acts
                         && !matches!(neighbor, NodeId::File(importer) if barrels.triggers_fallback(importer, file))
                     {
                         continue;

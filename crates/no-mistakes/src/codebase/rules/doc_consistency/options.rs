@@ -8,7 +8,7 @@ pub(crate) struct SubstringSpec {
 }
 
 #[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct BannedPattern {
     pub(crate) files: Vec<String>,
     pub(crate) pattern: String,
@@ -23,6 +23,9 @@ pub(crate) struct Options {
     pub(crate) required_substrings: Vec<SubstringSpec>,
     pub(crate) banned_substrings: Vec<String>,
     pub(crate) banned_patterns: Vec<BannedPattern>,
+    /// The config file that holds these options, relative to the root.
+    #[serde(skip)]
+    pub(super) declared_in: Option<String>,
 }
 
 impl Options {

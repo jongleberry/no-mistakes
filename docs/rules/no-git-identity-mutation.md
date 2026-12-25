@@ -14,10 +14,15 @@ options before `config` (for example `git -C . config` or
 `git --git-dir=.git config`) and single/double quotes around `git` or `config`
 are covered too, including a whole quoted `--git-dir=.git` option. Short
 options use separate arguments, such as `-C .` or `-c color.ui=false`.
-Global option arguments may be quoted shell words, including variables inside
-double quotes; their contents are never evaluated. Unquoted command
-substitutions and dynamically constructed executable/subcommand words are not
-interpreted.
+Option arguments are never evaluated, and dynamically constructed
+executable/subcommand words are not interpreted.
+
+Shell files and POSIX `run` steps are read as commands, so a write is found
+after `&&`, `;` or `|` and behind a launcher such as `sudo`, while help text
+that only mentions the command passes: a quoted argument, a comment, an `echo`
+or a here-document. Quoted text is still read where a shell runs it, such as
+`bash -c`, `eval` or a here-document fed to a shell. The point is to report
+what would change the identity, not what tells a person how to change it.
 
 ## Valid example
 

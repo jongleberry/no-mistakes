@@ -95,6 +95,7 @@ does not match the single token `owner:worker`, but `Batch owner:worker` does.
 Use a reasoned `allow` entry for an intentional exception.
 
 ```yaml
+# Partial: under the rule's `options`
 shapes:
   - name: worker-lease
     tablePattern: '.'
@@ -202,6 +203,7 @@ must contain a character other than whitespace. Reason tokens must be nonempty a
 an error. `allow` defaults to `[]`.
 
 ```yaml
+# Partial: under the rule's `options`
 shapes:
   - name: uuidv7-created-at
     tablePattern: '.'
@@ -233,6 +235,7 @@ reason. Tables without partitions or with a separate bounded child stay
 outside this shape.
 
 ```yaml
+# Partial: under the rule's `options`
 shapes:
   - name: retention
     tablePattern: '_events$'
@@ -535,6 +538,7 @@ suppresses findings anchored to that migration.
 For an intentional exception, add an entry under the rule's `options.allow`:
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - object: table:vendor_sync_history
     reason: Mirror of a vendor table; shape owned by the vendor
@@ -551,8 +555,8 @@ stale allow entry.
 `postgres-required-comments` reads comments from the same catalog. This rule
 checks the whole table shape: columns, keys, triggers, and banned names.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
+A stale allow entry is reported at its own line in the config file, with the
+severity of the rule. Remove the entry to clear the finding. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 

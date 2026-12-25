@@ -128,10 +128,7 @@ impl Target {
         let graph_files =
             crate::codebase::dependencies::graph::GraphFiles::from_files_with_resource_candidates(
                 all,
-                self.visible_paths
-                    .tracked_paths_for(&self.root)
-                    .as_ref()
-                    .clone(),
+                self.visible_paths.paths_for(&self.root).as_ref().clone(),
             );
         let runtime_workspace = self.dataset.workspace();
         let workspace = runtime_workspace.for_reverse_queries();

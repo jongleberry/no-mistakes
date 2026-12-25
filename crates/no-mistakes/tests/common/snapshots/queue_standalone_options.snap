@@ -1,0 +1,423 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "all": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/mail.ts",
+          "job": "newsletter",
+          "kind": "missing-job-option",
+          "line": 12,
+          "message": "job options missing priority",
+          "queueFile": "src/mail.ts",
+          "queueName": "mail",
+          "sourceLine": "await mailQueue.add(\"newsletter\", { id });"
+        },
+        {
+          "file": "src/maintenance.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 8,
+          "message": "@shop/cleanup#sweep can run concurrently under ordering keys \"daily\" at src/maintenance.ts:8 and \"tenant\" at src/maintenance.ts:9. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await maintenanceQueue.add(\"daily\", {}, { attempts: 1, ordering: { key: \"daily\" } });"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "missing-job-option",
+          "line": 6,
+          "message": "job options missing attempts",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 18
+          },
+          "domain": "queues",
+          "file": "src/orders.ts",
+          "line": 19,
+          "reason": "job options missing attempts",
+          "rule": "queues-check",
+          "sourceFile": "src/orders.ts",
+          "sourceLine": "await ordersQueue.add(\"backfill\", { id });"
+        }
+      ],
+      "warnings": [
+        "queues-check: src/maintenance.ts:26 single-flight-ordering was not judged for `src/storage/index.ts#purge` because its defining export did not resolve"
+      ]
+    }
+  },
+  "empty-lists": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "exempt-queue": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "producer-globs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/mail.ts",
+          "job": "newsletter",
+          "kind": "mixed-priority",
+          "line": 12,
+          "message": "queue \"mail\" mixes priority 0 and priority > 0; this producer enqueues with priority 0 while other producers set a priority greater than 0: src/mail.ts:8 (receipt, priority 1)",
+          "queueFile": "src/mail.ts",
+          "queueName": "mail",
+          "sourceLine": "await mailQueue.add(\"newsletter\", { id });"
+        },
+        {
+          "file": "src/mail.ts",
+          "job": "newsletter",
+          "kind": "unmatched-producer",
+          "line": 12,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/mail.ts",
+          "queueName": "mail",
+          "sourceLine": "await mailQueue.add(\"newsletter\", { id });"
+        },
+        {
+          "file": "src/mail.ts",
+          "job": "receipt",
+          "kind": "mixed-priority",
+          "line": 8,
+          "message": "queue \"mail\" mixes priority 0 and priority > 0; this producer sets priority 1 while other producers enqueue with priority 0: src/mail.ts:12 (newsletter)",
+          "queueFile": "src/mail.ts",
+          "queueName": "mail",
+          "sourceLine": "await mailQueue.add(\"receipt\", { id }, { priority: 1 });"
+        },
+        {
+          "file": "src/mail.ts",
+          "job": "receipt",
+          "kind": "unmatched-producer",
+          "line": 8,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/mail.ts",
+          "queueName": "mail",
+          "sourceLine": "await mailQueue.add(\"receipt\", { id }, { priority: 1 });"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "import",
+          "kind": "unmatched-producer",
+          "line": 14,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"import\", { id }, options);"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "missing-job-option",
+          "line": 6,
+          "message": "job options missing attempts",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "unmatched-producer",
+          "line": 6,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "refund",
+          "kind": "unmatched-producer",
+          "line": 10,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"refund\", { id }, { attempts: 5 });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 18
+          },
+          "domain": "queues",
+          "file": "src/orders.ts",
+          "line": 19,
+          "reason": "job options missing attempts",
+          "rule": "queues-check",
+          "sourceFile": "src/orders.ts",
+          "sourceLine": "await ordersQueue.add(\"backfill\", { id });"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 18
+          },
+          "domain": "queues",
+          "file": "src/orders.ts",
+          "line": 19,
+          "reason": "static queue producer has no matching worker",
+          "rule": "queues-check",
+          "sourceFile": "src/orders.ts",
+          "sourceLine": "await ordersQueue.add(\"backfill\", { id });"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "required-by-queue": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/mail.ts",
+          "job": "newsletter",
+          "kind": "missing-job-option",
+          "line": 12,
+          "message": "job options missing priority",
+          "queueFile": "src/mail.ts",
+          "queueName": "mail",
+          "sourceLine": "await mailQueue.add(\"newsletter\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "required-options": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "missing-job-option",
+          "line": 6,
+          "message": "job options missing attempts",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 18
+          },
+          "domain": "queues",
+          "file": "src/orders.ts",
+          "line": 19,
+          "reason": "job options missing attempts",
+          "rule": "queues-check",
+          "sourceFile": "src/orders.ts",
+          "sourceLine": "await ordersQueue.add(\"backfill\", { id });"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "single-flight": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/maintenance.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 8,
+          "message": "@shop/cleanup#sweep can run concurrently under ordering keys \"daily\" at src/maintenance.ts:8 and \"tenant\" at src/maintenance.ts:9. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await maintenanceQueue.add(\"daily\", {}, { attempts: 1, ordering: { key: \"daily\" } });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": [
+        "queues-check: src/maintenance.ts:26 single-flight-ordering was not judged for `src/storage/index.ts#purge` because its defining export did not resolve"
+      ]
+    }
+  },
+  "with-retention": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/maintenance.ts",
+          "job": "compact",
+          "kind": "unbounded-job-retention",
+          "line": 10,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/maintenance.ts",
+          "queueName": "maintenance",
+          "sourceLine": "await maintenanceQueue.add(\"compact\", {}, { attempts: 1, ordering: { key: \"compact\" } });"
+        },
+        {
+          "file": "src/maintenance.ts",
+          "job": "daily",
+          "kind": "unbounded-job-retention",
+          "line": 8,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/maintenance.ts",
+          "queueName": "maintenance",
+          "sourceLine": "await maintenanceQueue.add(\"daily\", {}, { attempts: 1, ordering: { key: \"daily\" } });"
+        },
+        {
+          "file": "src/maintenance.ts",
+          "job": "purge",
+          "kind": "unbounded-job-retention",
+          "line": 12,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/maintenance.ts",
+          "queueName": "maintenance",
+          "sourceLine": "await maintenanceQueue.add(\"purge\", {}, { attempts: 1, ordering: { key: \"purge\" } });"
+        },
+        {
+          "file": "src/maintenance.ts",
+          "job": "recompact",
+          "kind": "unbounded-job-retention",
+          "line": 11,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/maintenance.ts",
+          "queueName": "maintenance",
+          "sourceLine": "await maintenanceQueue.add(\"recompact\", {}, { attempts: 1, ordering: { key: \"compact\" } });"
+        },
+        {
+          "file": "src/maintenance.ts",
+          "job": "tenant",
+          "kind": "unbounded-job-retention",
+          "line": 9,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/maintenance.ts",
+          "queueName": "maintenance",
+          "sourceLine": "await maintenanceQueue.add(\"tenant\", { tenant }, { attempts: 1, ordering: { key: \"tenant\" } });"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "missing-job-option",
+          "line": 6,
+          "message": "job options missing attempts",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "unbounded-job-retention",
+          "line": 6,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "refund",
+          "kind": "unbounded-job-retention",
+          "line": 10,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"refund\", { id }, { attempts: 5 });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 18
+          },
+          "domain": "queues",
+          "file": "src/orders.ts",
+          "line": 19,
+          "reason": "job options missing attempts",
+          "rule": "queues-check",
+          "sourceFile": "src/orders.ts",
+          "sourceLine": "await ordersQueue.add(\"backfill\", { id });"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 18
+          },
+          "domain": "queues",
+          "file": "src/orders.ts",
+          "line": 19,
+          "reason": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "rule": "queues-check",
+          "sourceFile": "src/orders.ts",
+          "sourceLine": "await ordersQueue.add(\"backfill\", { id });"
+        }
+      ],
+      "warnings": [
+        "queues-check: src/orders.ts:14 unbounded-job-retention was not judged for call options because a required retention value is not statically known"
+      ]
+    }
+  }
+}

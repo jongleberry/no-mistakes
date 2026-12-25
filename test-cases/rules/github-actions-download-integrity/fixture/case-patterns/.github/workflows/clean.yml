@@ -1,0 +1,13 @@
+name: clean
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checked-in-a-branch
+        run: |
+          curl -fsSL https://example.com/tool -o tool
+          case "$RUNNER_OS" in a) sha256sum -c tool.sha256 ;; esac
+      - name: command-as-pattern
+        run: |
+          case "$1" in all) echo all ;; curl) echo https://example.com/tool ;; esac

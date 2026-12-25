@@ -1,6 +1,7 @@
-fn collect_symbol_edges_for_file(input: SymbolFileEdgeInputs<'_>) -> Vec<Edge> {
+fn collect_symbol_edges_for_file(
+    input: SymbolFileEdgeInputs<'_>,
+) -> (Vec<Edge>, NamespaceMembers) {
     let SymbolFileEdgeInputs {
-        root,
         path,
         facts,
         resolver,
@@ -11,11 +12,12 @@ fn collect_symbol_edges_for_file(input: SymbolFileEdgeInputs<'_>) -> Vec<Edge> {
         interner,
     } = input;
     let mut edges = Vec::new();
+    let mut members = fx_map();
     let Some(file_facts) = facts.get_ts_facts(path) else {
-        return edges;
+        return (edges, members);
     };
     let Some(symbols) = file_facts.symbols.as_ref() else {
-        return edges;
+        return (edges, members);
     };
 
     let mut exported_values = Vec::new();
@@ -55,6 +57,9 @@ fn collect_symbol_edges_for_file(input: SymbolFileEdgeInputs<'_>) -> Vec<Edge> {
         graph_files,
         interner,
     );
+    let namespace_uses = namespace_uses(file_facts, &imported_symbols, &namespace_imports, facts);
+    let reader = NodeId::file_in(interner, path);
+    note_namespace_uses(&reader, namespace_uses.iter(), &mut members, interner);
     for imported in fallback_imported_symbols(
         symbols.exports.is_empty(),
         &file_facts.function_calls,
@@ -114,7 +119,6 @@ fn collect_symbol_edges_for_file(input: SymbolFileEdgeInputs<'_>) -> Vec<Edge> {
     );
     collect_exported_value_edges(
         ExportedValueEdgeInputs {
-            root,
             path,
             file_facts,
             symbols,
@@ -136,8 +140,10 @@ fn collect_symbol_edges_for_file(input: SymbolFileEdgeInputs<'_>) -> Vec<Edge> {
             scoped_imports: &scoped_imports,
             local_scopes: &local_scopes,
             value_exports: &value_exports,
+            namespace_uses: &namespace_uses,
         },
         &mut edges,
+        &mut members,
     );
-    edges
+    (edges, members)
 }

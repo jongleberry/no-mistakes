@@ -1,11 +1,18 @@
 use crate::finding::RuleFinding;
 use crate::paths::relative_slash_path;
+use crate::syntax::{unparsed_file_message, SWIFT_PARSE_FAILURE};
+use crate::validate_options::ConfigPath;
 use std::path::Path;
 use std::sync::Arc;
 
 pub trait RuleSources {
     fn read_path(&self, path: &Path) -> Result<Arc<str>, Arc<std::io::Error>>;
     fn read_source_path(&self, path: &Path) -> Result<Arc<str>, Arc<std::io::Error>>;
+
+    /// The 1-based line of a key or item in a YAML or JSON file, when it is known.
+    fn key_line(&self, _path: &Path, _key: &ConfigPath) -> Option<usize> {
+        None
+    }
 }
 
 impl<S: RuleSources> RuleSources for Arc<S> {
@@ -16,14 +23,26 @@ impl<S: RuleSources> RuleSources for Arc<S> {
     fn read_source_path(&self, path: &Path) -> Result<Arc<str>, Arc<std::io::Error>> {
         self.as_ref().read_source_path(path)
     }
+
+    fn key_line(&self, path: &Path, key: &ConfigPath) -> Option<usize> {
+        self.as_ref().key_line(path, key)
+    }
 }
 
-pub fn read_source(sources: &impl RuleSources, path: &Path) -> Option<Arc<str>> {
-    sources.read_path(path).ok()
+/// Text of a file that this run already read, or whose failure another read
+/// reports. Reads are memoized, so this adds no failure of its own. Invalid
+/// UTF-8 is replaced: use the text of a strict format such as YAML only for
+/// lines and comments.
+pub fn reread_source(sources: &(impl RuleSources + ?Sized), path: &Path) -> Option<Arc<str>> {
+    // This run already read the file, or another read reports the failure.
+    // ast-grep-ignore: no-discarded-source-read
+    sources.read_source_path(path).ok()
 }
 
 /// Invalid UTF-8 is decoded lossily. Other read errors stay absent so a missing path is not a finding.
 pub fn read_language_source(sources: &impl RuleSources, path: &Path) -> Option<Arc<str>> {
+    // Skipping an unreadable file is the documented contract of this helper.
+    // ast-grep-ignore: no-discarded-source-read
     sources.read_source_path(path).ok()
 }
 
@@ -45,10 +64,17 @@ pub fn unanalyzable_source(
     rule: &str,
     reason: impl std::fmt::Display,
 ) -> RuleFinding {
-    input_failure(root, path, rule, reason, "repair source syntax")
+    let reason = reason.to_string();
+    let mut finding = input_failure(root, path, rule, &reason, "repair source syntax");
+    if reason == SWIFT_PARSE_FAILURE {
+        let message = unparsed_file_message(&reason, "this check can verify the file");
+        finding.message = format!("cannot verify {rule}: {message}");
+    }
+    finding
 }
 
-fn input_failure(
+/// Like [`unanalyzable_source`] for a file whose syntax is fine. `action` clears the finding.
+pub fn input_failure(
     root: &Path,
     path: &Path,
     rule: &str,

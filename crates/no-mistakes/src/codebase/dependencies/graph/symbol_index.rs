@@ -10,6 +10,8 @@ pub struct SymbolIndex {
 struct SourceIndex {
     by_symbol: FxHashMap<Arc<str>, Vec<ImporterRecord>>,
     file_importers: Vec<Arc<Path>>,
+    readers: Vec<ModuleReader>,
+    barrel_exports: FxHashSet<Arc<str>>,
 }
 
 pub(crate) struct SymbolIndexWorkspaceProjections<'a> {
@@ -52,7 +54,11 @@ impl SymbolIndex {
         tsconfig: &TsConfig,
         graph_files: &GraphFiles,
     ) -> Self {
-        let facts = collect_ts_facts(graph_files.indexable(), TsFactPlan::imports_and_symbols());
+        let plan = TsFactPlan {
+            module_reads: true,
+            ..TsFactPlan::imports_and_symbols()
+        };
+        let facts = collect_ts_facts(graph_files.indexable(), plan);
         Self::build_from_facts(root, tsconfig, graph_files, &facts)
     }
 
@@ -68,25 +74,23 @@ impl SymbolIndex {
     }
 
     pub(crate) fn build_from_facts_workspace_resolution_cache_and_session(
-        tsconfig: &TsConfig,
-        tsconfig_catalog: Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
-        graph_files: &GraphFiles,
+        glob_inputs: GlobMatchInputs<'_>,
         facts: &dyn TsFactLookup,
         workspaces: SymbolIndexWorkspaceProjections<'_>,
         import_resolution_cache: Option<&crate::codebase::ts_resolver::ImportResolutionCache>,
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
         let resolver = crate::codebase::ts_resolver::ProjectImportResolver::new(
-            tsconfig,
-            tsconfig_catalog,
-            graph_files,
+            glob_inputs.tsconfig,
+            glob_inputs.tsconfig_catalog,
+            glob_inputs.graph_files,
             import_resolution_cache,
             session,
         );
         session.record_work("symbol_index.builds", 1);
         Self::build_index(
+            &glob_inputs,
             &resolver,
-            graph_files,
             facts,
             workspaces.workspace,
             workspaces.created_require,
@@ -106,9 +110,7 @@ impl SymbolIndex {
         );
         let workspace = dataset.workspace();
         Self::build_from_facts_workspace_resolution_cache_and_session(
-            tsconfig,
-            None,
-            graph_files,
+            GlobMatchInputs::new(root, tsconfig, None, graph_files),
             facts,
             SymbolIndexWorkspaceProjections {
                 workspace: &workspace,
@@ -127,10 +129,20 @@ impl SymbolIndex {
             // Many importer rows can share a symbol; grow by distinct keys
             // instead of reserving a hash bucket for every import occurrence.
             let mut by_symbol = fx_map();
+            let mut readers = Vec::new();
+            let mut barrel_exports = fx_set();
             for entry in entries {
                 let (imported_name, importer) = match entry {
                     SourceBucketEntry::File(path) => {
                         importers.push(path);
+                        continue;
+                    }
+                    SourceBucketEntry::Reader(reader) => {
+                        readers.push(reader);
+                        continue;
+                    }
+                    SourceBucketEntry::BarrelExport(name) => {
+                        barrel_exports.insert(name);
                         continue;
                     }
                     SourceBucketEntry::Symbol(name, record) => (name, record),
@@ -148,6 +160,8 @@ impl SymbolIndex {
                 SourceIndex {
                     by_symbol,
                     file_importers: importers,
+                    readers,
+                    barrel_exports,
                 },
             );
         }
@@ -167,19 +181,5 @@ impl SymbolIndex {
             .flat_map(|index| index.by_symbol.values())
             .flatten()
             .map(|(path, _, _)| path.as_ref())
-    }
-
-    /// Direct file consumers, including loads without a named binding.
-    pub fn file_importers(&self, source: &Path) -> Vec<PathBuf> {
-        self.sources
-            .get(source)
-            .map(|index| {
-                index
-                    .file_importers
-                    .iter()
-                    .map(|path| path.to_path_buf())
-                    .collect()
-            })
-            .unwrap_or_default()
     }
 }

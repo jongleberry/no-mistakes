@@ -137,7 +137,6 @@ impl ImportCollector {
                             target_identity: identity,
                             callee_binding_scope: self.callee_binding_scope(&name),
                             static_arg: None,
-                            static_cwd: None,
                         });
                     }
                     if self.collect_per_item_calls && bounded.is_none() {

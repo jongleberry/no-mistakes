@@ -1,10 +1,10 @@
 use super::super::{
-    classify_prepared, classify_resolution_operations, unresolved_glob_alias_rows,
+    classify_prepared, classify_resolution_operations, module_url_rows, unresolved_glob_alias_rows,
     ResolveCheckReport, Status,
 };
 use super::{batch_report, BatchResolveCheckReport};
 use crate::codebase::dependencies::extract::is_indexable;
-use crate::codebase::ts_resolver::{ImportResolver, VisiblePathLookup};
+use crate::codebase::ts_resolver::{module_url_candidates, ImportResolver, VisiblePathLookup};
 use anyhow::Result;
 use rayon::prelude::*;
 
@@ -61,6 +61,8 @@ pub fn batch_report_from_prepared_facts(
                 let file = super::super::super::shared::rel_str(file, root);
                 anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(file, error));
             }
+            // The derived check keeps the same nearest-config selection as a
+            // standalone resolve check so both report one import identically.
             let tsconfig = match explicit_tsconfig {
                 Some(config) => config.clone(),
                 None => crate::codebase::ts_resolver::resolve_tsconfig_from_normalized_visible_and_sources(
@@ -95,6 +97,13 @@ pub fn batch_report_from_prepared_facts(
             rows.extend(unresolved_glob_alias_rows(
                 &file_facts.namespaces.import_meta_globs,
                 &resolver,
+            ));
+            rows.extend(module_url_rows(
+                &file_facts.resource_calls,
+                file,
+                root,
+                visible,
+                |call| module_url_candidates(call, file, &resolver, workspace),
             ));
             let imports = rows;
             let unresolved: Vec<String> = imports

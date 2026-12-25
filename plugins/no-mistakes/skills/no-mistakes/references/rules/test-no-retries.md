@@ -87,13 +87,35 @@ test asserts, or isolate shared state that another test can change.
 Use a reasoned `allowlist` entry for an intentional exception. To suppress a
 single occurrence, use `no-mistakes-disable-line test-no-retries` or
 `no-mistakes-disable-next-line test-no-retries` at the finding. To suppress a
-file, add `no-mistakes-disable-file test-no-retries`. Use `#` in YAML and `//`
-in TypeScript or JavaScript.
+file, add `no-mistakes-disable-file test-no-retries`. Use `#` in YAML and TOML
+and `//` in TypeScript or JavaScript.
 
 ## Limits
 
 The rule reads configuration objects exported directly or via a local
-constant and reports a recognized retry setting whose count it cannot verify.
+constant, every argument of `defineConfig` and Vitest's `mergeConfig`, and the
+object a Vitest configuration callback returns: an arrow or a function, also
+`export default function`, with a concise body or a `return` in a block. A
+callback passed by name is read only when the name is a `const` that holds an
+arrow or function expression, not a function declaration, `let` or `var`. A
+`return` inside `if`, `switch` or `try` is read, but not one inside a loop. As in the
+runner, a later argument wins, so a later `retries: 0` clears an earlier count,
+and Playwright projects with the same name are one project. An argument that the
+rule cannot read, such as an imported base, is skipped, so its settings need a
+separate review.
+
+A conditional between two configs, and each `return` of a callback, is a choice.
+The rule judges every configuration that the choices combine to, and reports a
+retry that applies in at least one of them. Set `retry: 0` in every branch, or
+in a later argument, to clear it. Conditions with the same text count as one
+condition, so the rule never combines opposite branches of them. When such a
+condition can change between two reads, as in `flag() ? ... : ...` written
+twice, a clean result does not cover that case: read it once into a `const`.
+When the choices combine to more than 64 configurations, the rule reports a
+count above the cap as an unverified retry count if a choice may replace it: use
+fewer conditions, or put the count in the last argument. A count that no choice
+may replace is still reported as it is. The rule also reports a recognized retry setting whose count it cannot verify.
+
 Set `options.files` for modules that return literal Playwright configuration,
 such as `config/browser-options.ts` when the config calls
 `defineConfig(createBrowserOptions())`. Findings point to the returned
@@ -138,4 +160,6 @@ that suppresses no finding. Remove the reported entry. Each matching
 exception gets credit, including overlapping paths and projects. A path
 glob needs at least one eligible file and complete checks of all matches.
 Project entries need complete coverage of the rule’s inputs. Partial
-coverage or a parse failure in that scope leaves the entry unreported.
+coverage or a parse failure in that scope leaves the entry unreported. A
+literal path is also reported when a run over the whole repository proves that
+its file was deleted.

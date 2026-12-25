@@ -407,12 +407,12 @@ fn queue_retention_and_listing_followups_check_json_snapshot() {
         .all(|finding| finding["kind"] == "unbounded-job-retention"));
     assert!(findings.iter().any(|finding| {
         finding["job"] == "known-missing"
-            && finding["message"] == "unbounded job retention: removeOnFail unset"
+            && finding["message"] == "unbounded job retention: removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     }));
     assert!(findings.iter().any(|finding| {
         finding["job"] == "welcome"
             && finding["queueFile"] == "queue:opaque"
-            && finding["message"] == "unbounded job retention: removeOnFail kept without a bound"
+            && finding["message"] == "unbounded job retention: removeOnFail kept without a bound; set a count or an age on this call"
     }));
 
     let advisories = report["advisories"].as_array().unwrap();

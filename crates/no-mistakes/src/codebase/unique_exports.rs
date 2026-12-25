@@ -6,15 +6,21 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 mod collector;
+mod export_index;
 mod findings;
+mod forms;
 mod nextjs;
 mod origin;
+mod reads;
 mod remix;
+mod reopened;
 mod scan;
 mod types;
+mod unresolved;
 mod with_facts;
 
 pub(crate) use nextjs::{framework_consumed_export, is_framework_entrypoint_file};
+pub(crate) use reopened::files_read_through_own_include;
 
 use collector::collect_file_exports;
 use findings::unique_export_findings;
@@ -56,6 +62,7 @@ pub fn analyze_project(
         crate::codebase::check_facts::CheckFactPlan {
             source: true,
             symbols: true,
+            member_reads: true,
             ..Default::default()
         },
     );
@@ -68,14 +75,22 @@ fn analyze_unique_exports<R: ImportResolverFacade>(
     source_files: Vec<SourceFile>,
     options: UniqueExportsOptions,
     resolver: R,
-    workspace: crate::codebase::workspace_resolution::WorkspaceMap,
+    workspace: crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 ) -> Result<Vec<PreparedUniqueExportFinding>> {
-    let by_path: HashMap<PathBuf, SourceFile> = source_files
+    let mut by_path: HashMap<PathBuf, SourceFile> = source_files
         .into_iter()
         .map(|file| (file.path.clone(), file))
         .collect();
     let remapper =
         crate::codebase::ts_source::FrozenPathRemapper::from_paths(by_path.keys().cloned());
+
+    reads::mark_unread_commonjs(
+        &analysis_files,
+        &mut by_path,
+        &resolver,
+        &workspace,
+        &remapper,
+    )?;
 
     let mut occurrences = Vec::new();
     let mut export_memo = HashMap::new();

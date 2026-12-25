@@ -351,7 +351,6 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
                 target_identity: CallTargetIdentity::Unknown,
                 callee_binding_scope: None,
                 static_arg: Some("./shared/format.ts".to_string()),
-                static_cwd: None,
             },
             FunctionCall {
                 caller: None,
@@ -365,7 +364,6 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
                 target_identity: CallTargetIdentity::Unknown,
                 callee_binding_scope: None,
                 static_arg: None,
-                static_cwd: None,
             },
         ],
         ..Default::default()
@@ -451,6 +449,8 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::UnresolvedPlaywrightProjects, "test-config-fallback"),
         (Kind::DotnetMsbuildFallback, "dotnet-msbuild-fallback"),
         (Kind::UnanalyzableGoSource, "unanalyzable-go-source"),
+        (Kind::UnreadRustInclude, "unread-rust-include"),
+        (Kind::UnreadableLaunchFolder, "unreadable-launch-folder"),
     ] {
         assert_eq!(
             crate::tests::unresolved_config::warning_type(kind),

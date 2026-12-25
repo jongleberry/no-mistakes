@@ -31,6 +31,20 @@ impl CheckFactMap {
         self.compose_view(supplemental, self.graph_files.clone(), false)
     }
 
+    /// The facts of exactly `files`, with `missing` for those this map does not
+    /// hold as primary files.
+    pub fn fact_view_for_files(&self, missing: &Self, files: Vec<PathBuf>) -> Self {
+        let mut view = self.view_with_supplemental(missing, files.clone());
+        view.ts = files
+            .iter()
+            .filter_map(|path| Some((path.clone(), Arc::clone(view.ts.get(path)?))))
+            .collect::<Vec<_>>()
+            .into_iter()
+            .collect();
+        view.files = files;
+        view
+    }
+
     fn compose_view(
         &self,
         supplemental: &Self,
@@ -120,6 +134,7 @@ impl CheckFactMap {
             postgres_payload: self.postgres_payload.clone(),
             files: self.files.clone(),
             integration_route_links: self.integration_route_links.clone(),
+            playwright_resolution: self.playwright_resolution.clone(),
             graph_files,
             graph_files_complete: self.graph_files_complete,
             queue_paths,

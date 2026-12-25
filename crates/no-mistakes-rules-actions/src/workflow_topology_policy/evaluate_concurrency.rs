@@ -1,7 +1,7 @@
 use super::concurrency_compile::CompiledIntent;
 use super::concurrency_scope::actual_scope;
 use super::merge_availability::MergeAvailability;
-use super::{finding, workflow_finding, FindingOwner, LocatedFinding};
+use super::{entry_finding, finding, workflow_finding, FindingOwner, LocatedFinding};
 use no_mistakes_rule_kernel::validate_options::ConfigPath;
 use no_mistakes_workflow_topology::workflow_topology::model::{
     ConcurrencyValue, WorkflowConcurrency, WorkflowTopology,
@@ -25,8 +25,9 @@ pub(super) fn lint_reusable_workflows(topology: &WorkflowTopology) -> Vec<Locate
         .map(|workflow| {
             let mut finding = workflow_finding(
                 &workflow.path,
-                "forbidden workflow-level concurrency on a reusable workflow. Declare concurrency on the caller or on individual jobs.".to_string(),
-            );
+                "forbidden workflow-level concurrency on a reusable workflow".to_string(),
+            )
+            .with_advice(". Declare concurrency on the caller or on individual jobs.");
             finding.path = ConfigPath::default().key("concurrency");
             finding
         })
@@ -56,14 +57,12 @@ pub(super) fn lint(
             .get(id.as_str())
             .is_none_or(|(concurrency, _)| concurrency.is_none())
         {
-            let owner = owners
-                .get(id.as_str())
-                .map(|(_, owner)| *owner)
-                .unwrap_or_else(|| match id.rsplit_once('#') {
-                    Some((file, _)) if owners.contains_key(file) => FindingOwner::Job(id),
-                    _ => FindingOwner::Workflow(id),
-                });
-            findings.push(finding(owner, format!("concurrency intent stale: {id}")));
+            findings.push(entry_finding(
+                "concurrencyPolicy",
+                id,
+                format!("concurrency intent stale: {id}"),
+                "; nothing with this id declares concurrency, so remove its concurrencyPolicy entry",
+            ));
         }
     }
     for (id, intent) in policy {

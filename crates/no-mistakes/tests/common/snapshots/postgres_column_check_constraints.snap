@@ -478,11 +478,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-column-check-constraints allow entry: column:\"orders\".Amount.count",
+          "file": "<repo>/test-cases/rules/postgres-column-check-constraints/configs/ambiguous-allow.yml",
+          "line": 12,
+          "message": "stale postgres-column-check-constraints allow entry: column:\"orders\".Amount.count; nothing needs it, so remove the entry",
           "rule": "postgres-column-check-constraints",
-          "sourceLine": "{",
+          "sourceLine": "- column: '\"orders\".Amount.count'",
           "target": "column:\"orders\".Amount.count"
         },
         {
@@ -523,11 +523,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-column-check-constraints allow entry: column:\"orders\".Amount.count",
+          "file": "<repo>/test-cases/rules/postgres-column-check-constraints/configs/dotted-allow.yml",
+          "line": 12,
+          "message": "stale postgres-column-check-constraints allow entry: column:\"orders\".Amount.count; nothing needs it, so remove the entry",
           "rule": "postgres-column-check-constraints",
-          "sourceLine": "{",
+          "sourceLine": "- column: '\"orders\".Amount.count'",
           "target": "column:\"orders\".Amount.count"
         },
         {
@@ -569,6 +569,67 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "bad_type": {
     "exitCode": 2,
     "stderr": "error: ../../configs/bad-type.yml:7: postgres-column-check-constraints options.columns.types: unsupported integer type text; use smallint, integer, or bigint\n"
+  },
+  "between": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql: column:metrics.weak_or_count: metrics.weak_or_count lacks a validated CHECK proving weak_or_count >= 0; add and validate CHECK (\"weak_or_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "weak_or_count integer,",
+          "target": "column:metrics.weak_or_count"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:metrics.negative_count: metrics.negative_count lacks a validated CHECK proving negative_count >= 0; add and validate CHECK (\"negative_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "negative_count integer,",
+          "target": "column:metrics.negative_count"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: column:metrics.negated_count: metrics.negated_count lacks a validated CHECK proving negated_count >= 0; add and validate CHECK (\"negated_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "negated_count integer,",
+          "target": "column:metrics.negated_count"
+        },
+        {
+          "file": "schema.sql",
+          "line": 8,
+          "message": "schema.sql: column:metrics.column_bound_count: metrics.column_bound_count lacks a validated CHECK proving column_bound_count >= 0; add and validate CHECK (\"column_bound_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "column_bound_count integer,",
+          "target": "column:metrics.column_bound_count"
+        },
+        {
+          "file": "schema.sql",
+          "line": 9,
+          "message": "schema.sql: column:metrics.upper_count: metrics.upper_count lacks a validated CHECK proving upper_count >= 0; add and validate CHECK (\"upper_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "upper_count integer,",
+          "target": "column:metrics.upper_count"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-check-constraints"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   },
   "both_dotted_allow": {
     "exitCode": 0,
@@ -2590,6 +2651,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "<repo>/test-cases/rules/postgres-column-check-constraints/configs/stale-allow.yml",
+          "line": 14,
+          "message": "stale postgres-column-check-constraints allow entry: column:metrics.ge_count; nothing needs it, so remove the entry",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "- column: metrics.ge_count",
+          "target": "column:metrics.ge_count"
+        },
+        {
           "file": "schema.sql",
           "line": 10,
           "message": "schema.sql: column:metrics.negative_count: metrics.negative_count lacks a validated CHECK proving negative_count >= 0; add and validate CHECK (\"negative_count\" >= 0) to enforce non-negative values",
@@ -2636,14 +2705,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-check-constraints",
           "sourceLine": "broken_count integer,",
           "target": "column:metrics.broken_count"
-        },
-        {
-          "file": "schema.sql",
-          "line": 2,
-          "message": "schema.sql: stale postgres-column-check-constraints allow entry: column:metrics.ge_count",
-          "rule": "postgres-column-check-constraints",
-          "sourceLine": "ge_count integer,",
-          "target": "column:metrics.ge_count"
         },
         {
           "file": "schema.sql",
@@ -2869,10 +2930,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-column-check-constraints allow entry: column:\"orders\".amount.count",
+          "file": "<repo>/test-cases/rules/postgres-column-check-constraints/configs/wrong-case-allow.yml",
+          "line": 14,
+          "message": "stale postgres-column-check-constraints allow entry: column:\"orders\".amount.count; nothing needs it, so remove the entry",
           "rule": "postgres-column-check-constraints",
+          "sourceLine": "- column: '\"orders\".amount.count'",
           "target": "column:\"orders\".amount.count"
         },
         {

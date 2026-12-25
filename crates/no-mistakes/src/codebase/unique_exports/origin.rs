@@ -36,18 +36,23 @@ struct OriginSearch<'a, R: ImportResolverFacade> {
 impl<R: ImportResolverFacade> OriginSearch<'_, R> {
     fn find(&mut self, target: &Path, imported: &str) -> Option<ExportOrigin> {
         let target = self.remapper.remap(target)?;
-        if !self.visiting.insert(target.clone()) {
-            return None;
-        }
-        let Some(file) = self.files.get(&target) else {
-            self.visiting.remove(&target);
-            return None;
-        };
+        let file = self.files.get(&target)?;
         // A disabled re-export target is absent from ordinary analysis. Keep
         // that fallback identity when accounting is requested as well, so the
         // additive audit flag cannot change active duplicate findings.
         if file.disabled {
-            self.visiting.remove(&target);
+            return None;
+        }
+        if imported == "*" {
+            return Some(super::forms::namespace_origin(
+                file,
+                self.files,
+                self.resolver,
+                self.workspace,
+                self.remapper,
+            ));
+        }
+        if !self.visiting.insert(target.clone()) {
             return None;
         }
 
@@ -111,17 +116,15 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
         source: &str,
         reimported: &str,
     ) -> Option<ExportOrigin> {
-        let resolved_origin = match resolve_export_source(
+        let resolved_origin = resolve_export_source(
             source,
             &file.path,
             self.resolver,
             self.workspace,
             self.remapper,
             export_source_load_kind(export),
-        ) {
-            Some(resolved) => self.find(&resolved, reimported),
-            None => None,
-        };
+        )
+        .and_then(|resolved| self.find(&resolved, reimported));
         if export.is_type_only {
             if let Some(origin) = resolved_origin {
                 Some(self.with_current_suppression(
@@ -166,7 +169,6 @@ pub(super) fn origin_for_export(
     let suppression_location = super::collector::current_suppression_location(file, export);
     ExportOrigin {
         file: file.rel.clone(),
-        line: export.line,
         name: export.name.clone(),
         bucket,
         suppressed: suppression_location.is_some(),

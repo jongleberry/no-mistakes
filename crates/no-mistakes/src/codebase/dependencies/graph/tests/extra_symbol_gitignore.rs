@@ -74,9 +74,7 @@ fn scoped_symbol_index_keeps_symlink_root_importers_in_visible_namespace() {
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
     let workspace = crate::codebase::workspaces::IndexedWorkspaceMap::from_packages(Vec::new());
     let symbol_index = SymbolIndex::build_from_facts_workspace_resolution_cache_and_session(
-        &tsconfig,
-        Some(&catalog),
-        &graph_files,
+        GlobMatchInputs::new(&root, &tsconfig, Some(&catalog), &graph_files),
         &facts,
         crate::codebase::dependencies::graph::SymbolIndexWorkspaceProjections {
             workspace: &workspace,

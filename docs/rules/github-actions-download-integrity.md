@@ -24,18 +24,55 @@ script.
 It flags `curl`, `wget`, or a configured helper when an argument is an
 `http://` or `https://` URL. `sudo`, `env`, `xargs`, and a shell prefix
 (`if`, `!`, `(`, `{`, `time`, `exec`) do not hide that command, and
-`if ! sha256sum -c` still counts as a check. A finding is skipped when any
-of these is true:
+`if ! sha256sum -c` still counts as a check. An escaped quote (`\"`, `\'`) is
+a literal character, as in Bash, so it does not hide a later download. A step
+for PowerShell, `cmd` or a runner that may be Windows keeps `\` as written, so
+`"C:\tools\"` ends where it says. A finding is skipped when any of these is true:
 
 - with `strictSequencing: false`, the same `run` body or selected shell source
   runs `sha256sum -c` (or `--check`, including a short
   cluster such as `-cw`) or `shasum -a 256 -c` (also `-a256` and `--check`).
-  A command substitution or backtick in that check does not count
+  A `$(...)` or backtick written directly in the check command stops it
+  counting; one inside its `<(...)` does not
 - the host, after stripping a port and any login prefix, is trusted
 - the URL path is a checksum file (`.sha256`, `.sha256sum`, `.sha512`,
   `.sha512sum`, `SHA256SUMS`, `SHA256SUMS.txt`, `SHA512SUMS`, or
   `SHA512SUMS.txt`)
 - a reasoned `# integrity-check: skip reason=<slug>` matches the selected annotation scope
+
+The shell also runs commands written inside other commands, which is how a
+remote install script is usually run, so those downloads are judged the same
+way: `$(...)`, backticks, `<(...)`, `>(...)`, and the literal `-c` script of
+`bash`, `sh`, or `zsh`. A checksum command in them counts as a check of the
+step, except inside `<(...)` or `>(...)`: the shell ignores that status, so it
+covers only the downloads in the same substitution. Four levels of nesting are
+read, and a deeper script that names a downloader is reported as unanalyzable. A
+`-c` script that the outer shell expands first, such as
+`bash -c "$SCRIPT"`, is not known, so only its substitutions are read. Quoted
+text that only mentions a download and quoted here-document bodies are not
+commands. A script passed to another program, such as `docker run`, is not
+read.
+
+Only a shell that runs a form has it read: a backtick is a substitution in a
+Bourne shell, an escape in PowerShell, and plain text in a `python` or `cmd`
+step. A Bourne shell started through `env`, as in
+`shell: /usr/bin/env bash {0}`, counts as one. PowerShell steps have `$(...)`
+and `-c` scripts read, and so does a step with no `shell` on a runner that is
+not known, since both possible shells run them. A step whose `shell` comes from an expression has none of the three read,
+because judging text that may never run reports downloads that do not happen.
+`<(...)` and `>(...)` are read in both of those cases.
+
+`wget` also downloads what its input file lists, so the literal URLs that a lone
+`echo` or `printf` prints into `-i <(...)` or `--input-file=<(...)` are judged.
+A list built by more than one command, or fed on standard input such as
+`< <(...)`, is not read.
+
+```sh
+bash <(curl -fsSL https://example.invalid/install.sh)    # reported
+sh -c "$(curl -fsSL https://example.invalid/install.sh)" # reported
+sudo bash -c 'curl -fsSL https://example.invalid/a | sh' # reported
+echo 'run: curl https://example.invalid/a'               # silent: text
+```
 
 `<slug>` starts with a letter or digit and then uses letters, digits, `_`, or
 `-`. The comment may be a shell comment in the `run` body, a trailing YAML

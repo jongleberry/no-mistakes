@@ -9,7 +9,28 @@ fn postgres_held_client_native_pools_json_matches_snapshot() {
         ("native_go_allowed", "native-go", "allow.yml"),
         ("native_csharp", "native-csharp", ".no-mistakes.yml"),
         ("native_swift", "native-swift", ".no-mistakes.yml"),
+        (
+            "native_swift_included",
+            "native-swift",
+            "errors-partway.yml",
+        ),
         ("native_python", "native-python", ".no-mistakes.yml"),
+        (
+            "outer_handler_same_type",
+            "outer-handler-same-type",
+            ".no-mistakes.yml",
+        ),
+        (
+            "native_driver_proof",
+            "native-driver-proof",
+            ".no-mistakes.yml",
+        ),
+        (
+            "native_driver_proof_excluded",
+            "native-driver-proof",
+            "exclude.yml",
+        ),
+        ("native_go_scopes", "native-go-scopes", ".no-mistakes.yml"),
     ]
     .map(|(label, dir, cfg)| {
         let root = rules_path(RULE, "fixture", dir);
@@ -50,4 +71,20 @@ fn postgres_held_client_native_pools_json_matches_snapshot() {
         expected.sort();
         assert_eq!(api_rules, expected, "{label} API/CLI parity");
     }
+}
+
+/// An `allowModules` entry that hides a Python or Rust call is used. An unread file
+/// leaves that open, so no entry is called stale.
+#[test]
+fn postgres_held_client_native_allow_usage_json_matches_snapshot() {
+    let cases = [
+        ("python", "native-allow-usage/python"),
+        ("rust", "native-allow-usage/rust"),
+        ("unread", "native-allow-usage/unread"),
+    ]
+    .map(|(label, dir)| {
+        let root = rules_path(RULE, "fixture", dir);
+        (label, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    assert_saved_fixture_report("postgres_held_client_native_allow_usage", &cases, &[], &[]);
 }

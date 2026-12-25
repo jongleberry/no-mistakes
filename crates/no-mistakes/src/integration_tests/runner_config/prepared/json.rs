@@ -2,6 +2,7 @@ use super::{
     project_config, BTreeMap, CheckInputFailure, ConfigProjectInput, Framework, Path,
     PreparedIntegrationRunnerConfigs, ProjectResult, RunnerConfigFileFacts,
 };
+use crate::integration_tests::runner_config::with_unresolved_vitest_projects;
 
 impl PreparedIntegrationRunnerConfigs {
     pub(super) fn parse_json(&self, path: &Path, source: &str) -> RunnerConfigFileFacts {
@@ -18,7 +19,8 @@ impl PreparedIntegrationRunnerConfigs {
             &self.visible_files,
         )
         .with_shared_cache(self.visible_files.resolver_cache());
-        let results = specs
+        let (results, unresolved_vitest) = with_unresolved_vitest_projects(|| {
+            specs
             .into_iter()
             .map(|spec| ProjectResult {
                 framework: spec.framework,
@@ -45,12 +47,14 @@ impl PreparedIntegrationRunnerConfigs {
                     )))
                 },
             })
-            .collect();
+            .collect()
+        });
         RunnerConfigFileFacts {
             unavailable: false,
             results,
             analyses: BTreeMap::new(),
             has_config_export: true,
+            unresolved_vitest,
         }
     }
 }

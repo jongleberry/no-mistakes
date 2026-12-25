@@ -25,8 +25,14 @@ fn forbidden_dependencies_json_matches_snapshot() {
     let globs = analysis_root("forbidden-dependencies-globs");
     let suppression = rules_path("forbidden-dependencies", "fixture", "suppression");
     // Both jobs compare project facts. Keep SDK startup out of these parallel snapshots.
+    let cycle = rules_path("forbidden-dependencies", "fixture", "import-cycle");
     let cases = [
         ("basic", basic.clone(), cfg("basic.yml")),
+        (
+            "import_cycle",
+            cycle.clone(),
+            cycle.join(".no-mistakes.yml"),
+        ),
         (
             "suppression",
             suppression.clone(),
@@ -99,6 +105,12 @@ fn forbidden_dependencies_json_matches_snapshot() {
             "uncalled_closure",
             analysis_root("forbidden-dependencies-uncalled-closure"),
             analysis_root("forbidden-dependencies-uncalled-closure").join(".no-mistakes.yml"),
+        ),
+        (
+            "callback_reads",
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../fixtures/test-plan/test-body-resources"),
+            cfg("callback-reads.yml"),
         ),
         (
             "dotnet_nuget",

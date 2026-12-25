@@ -85,7 +85,7 @@ fn caller_created_configs_do_not_guess_locations_from_neighboring_files() {
     assert_eq!(findings.len(), 5);
     assert!(findings.iter().all(|finding| finding.line == 1));
     // Other presets retain their canonical field spelling without provenance allocation.
-    let references = paths::references(&config);
+    let references = paths::references(&config, false);
     assert!(references
         .iter()
         .all(|reference| reference.origin.is_none()));
@@ -197,5 +197,5 @@ fn split_config_findings_use_fragment_local_locations() {
         .find(|finding| finding.message.contains("gone/**/*.ts"))
         .unwrap();
     assert_eq!(finding.file, ".no-mistakes/rules/policies.yml");
-    assert_eq!(finding.line, 7);
+    assert_eq!(finding.line, 8);
 }

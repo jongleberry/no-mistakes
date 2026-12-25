@@ -3,6 +3,7 @@ use super::*;
 fn project(name: &str, concurrent: bool) -> ConfigProject {
     ConfigProject {
         config: None,
+        run_config: None,
         workspace: false,
         policy_name: Some(name.to_string()),
         runner_project_arg: Some(name.to_string()),
@@ -10,6 +11,7 @@ fn project(name: &str, concurrent: bool) -> ConfigProject {
         include: vec!["**/*.test.mts".to_string()],
         exclude: Vec::new(),
         directory_fallback: None,
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),

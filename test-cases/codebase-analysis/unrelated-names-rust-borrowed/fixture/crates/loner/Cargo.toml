@@ -1,0 +1,11 @@
+[package]
+name = "loner"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+app = { path = "../app" }
+
+[[test]]
+name = "from_loner"
+path = "../kit/tests/from_loner.rs"

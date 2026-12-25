@@ -4,6 +4,7 @@ pub use allow::{canonical_key, mark_used};
 pub use catalog_path::{require_catalog_path, MissingCatalogPath};
 mod table_key;
 use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -104,7 +105,7 @@ pub fn catalog_finding(
 }
 
 #[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AllowEntry {
     pub object: String,
     pub reason: String,
@@ -117,6 +118,7 @@ pub struct AllowList {
     keys: Vec<String>,
     ambiguous_columns: Vec<bool>,
     audit_unused: bool,
+    config: ConfigEntries,
 }
 
 impl AllowList {
@@ -181,6 +183,7 @@ impl AllowList {
         Ok(Self {
             ambiguous_columns: vec![false; entries.len()],
             audit_unused: true,
+            config: ConfigEntries::default(),
             keys,
             rule_id: rule_id.to_string(),
             entries,

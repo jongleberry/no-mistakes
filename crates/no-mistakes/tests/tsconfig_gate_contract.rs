@@ -34,6 +34,7 @@ fn tsconfig_gate_adapter_and_cli_preserve_contracts() {
                 "line": 1,
                 "message": "tools/tsconfig.tools.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project tools/tsconfig.tools.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
                 "rule": RULE_ID,
+                "target": "ci-typecheck",
             }],
             "warnings": [],
         })

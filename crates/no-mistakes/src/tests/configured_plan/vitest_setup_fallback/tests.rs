@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 fn project(scope: Option<&str>, setup: VitestSetupDependency) -> ConfigProject {
     ConfigProject {
         config: Some("vitest.config.ts".to_string()),
+        run_config: None,
         workspace: false,
         policy_name: None,
         runner_project_arg: Some("unit".to_string()),
@@ -17,6 +18,7 @@ fn project(scope: Option<&str>, setup: VitestSetupDependency) -> ConfigProject {
         exclude: Vec::new(),
         directory_fallback: None,
         declared_deadlines: Default::default(),
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: vec![setup],

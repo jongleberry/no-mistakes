@@ -50,12 +50,13 @@ pub(super) fn scan(
         let rel = relative_slash_path(root, &file.path);
         for call in &file.calls {
             if opts.fail_unanalyzable && call.is_unanalyzable() {
+                let unrecoverable = no_mistakes_postgres_engine::rule_options::unrecoverable_sql(
+                    "executed SQL is not statically recoverable for bounded statements",
+                );
                 findings.push(finding(
                     &rel,
                     call.line.max(1) as usize,
-                    call.identifier_failure.as_deref().unwrap_or(
-                        "executed SQL is not statically recoverable for bounded statements",
-                    ),
+                    call.identifier_failure.as_deref().unwrap_or(&unrecoverable),
                     "unanalyzable",
                 ));
             }
@@ -135,8 +136,8 @@ pub(super) fn scan(
 }
 
 pub(super) fn statement_directive_line(source: Option<&str>, line: usize) -> Option<usize> {
-    use crate::codebase::ts_source::{matching_disable_directive, DisableDirective};
-    match matching_disable_directive(source?, Some(line.try_into().ok()?), RULE_ID)? {
+    use crate::codebase::ts_source::{written_disable_directive, DisableDirective};
+    match written_disable_directive(source?, Some(line.try_into().ok()?), RULE_ID)? {
         DisableDirective::Line { .. } | DisableDirective::NextLine { .. } => Some(line),
         DisableDirective::File { .. } => None,
     }

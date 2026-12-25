@@ -5,6 +5,7 @@ use super::cargo_plan_classify::{
 use super::cargo_plan_entries::entry_targets_for_path;
 use super::cargo_plan_targets::CargoPlanView;
 use crate::tests::configured_plan_candidates::selected_from_paths;
+mod binaries;
 mod traces;
 use crate::tests::SelectedTest;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
@@ -47,10 +48,16 @@ pub(super) fn cargo_fallback_selection(
         dependencies,
     } = inputs;
     let facts = graph.rust_test_facts();
-    let traced = collect_traced_changed_files(root, view, selected_map, dependencies, facts, graph);
+    let traced = collect_traced_changed_files(
+        root,
+        view,
+        selected_map,
+        dependencies,
+        (facts, graph),
+        changed_files.iter().chain(deleted_files),
+    );
     let mut global = Vec::new();
     let mut pkg_triggers: BTreeMap<PathBuf, (String, Vec<PathBuf>)> = BTreeMap::new();
-
     if !facts.failed_manifests.is_empty() {
         global.push("Cargo manifest could not be parsed".to_string());
     }
@@ -59,7 +66,10 @@ pub(super) fn cargo_fallback_selection(
         root,
         facts,
         view,
-        traced: &traced,
+        traced: &traced.files,
+        binary: &traced.binary,
+        unit_only: &traced.unit_only,
+        changed: changed_files,
     };
     // Every opaque reader is independent of exact traces in other tests.
     let changes = changed_files.iter().chain(deleted_files);
@@ -77,7 +87,8 @@ pub(super) fn cargo_fallback_selection(
     if !changed_files.is_empty() || !deleted_files.is_empty() {
         ctx.shared_triggers(&mut pkg_triggers);
     }
-
+    let changes = changed_files.iter().chain(deleted_files);
+    ctx.borrowed_triggers(changes, selected_map, &mut pkg_triggers);
     if let Some(reason) = global.first() {
         let all_fallback = tests_or_entries_in_packages(facts, view, &view.configured_packages);
         let candidates = fallback_candidates_for_tests(
@@ -94,10 +105,6 @@ pub(super) fn cargo_fallback_selection(
             candidates,
             affected_packages: None,
         });
-    }
-
-    if pkg_triggers.is_empty() {
-        return None;
     }
 
     let mut affected_packages = PathSet::default();
@@ -122,7 +129,24 @@ pub(super) fn cargo_fallback_selection(
         }
     }
 
-    Some(CargoFallbackPlan {
+    for pick in binaries::picks(root, facts, view, &traced.other_binaries) {
+        reasons.insert(pick.reason);
+        affected_packages.extend(pick.packages.iter().cloned());
+        let added = fallback_candidates_for_tests(
+            root,
+            runner,
+            facts,
+            &pick.tests,
+            &view.unfiltered_discovered,
+            "cargo binary integration test",
+            Some(pick.changed),
+        );
+        for item in added {
+            candidates.entry(item.test_file.clone()).or_insert(item);
+        }
+    }
+
+    (!reasons.is_empty()).then(|| CargoFallbackPlan {
         reason: reasons.into_iter().collect::<Vec<_>>().join("; "),
         candidates: candidates.into_values().collect(),
         affected_packages: Some(affected_packages),

@@ -86,9 +86,12 @@ fn a_config_error_names_the_field_and_the_accepted_shapes() {
         "depth-as-text",
         "project-as-text",
         "queue-factory-typo",
+        "queue-include-tests-shape",
+        "root-empty-selector",
         "root-unknown-field",
         "rule-as-text",
         "target-argument-typo",
+        "target-empty-selector",
         "target-without-selector",
         "test-config-shape",
     ] {
@@ -115,12 +118,27 @@ fn a_syntax_error_gives_the_line_and_the_path_from_the_root() {
         &["exports-of", broken, "--no-importers"],
         &["dead-exports", broken],
         &["resolve-check", broken],
-        &["react", "analyze", broken],
         &["registry-extension", broken],
     ] {
         let (code, stdout, stderr) = run("syntax-errors", command);
         assert_eq!(code, Some(2), "{command:?}: {stdout}{stderr}");
         assert_eq!(stderr.trim_end(), format!("error: {error}"), "{command:?}");
+    }
+}
+
+#[test]
+fn a_warning_about_an_unread_file_gives_its_position_and_what_the_parser_expects() {
+    let root = "../nextjs-fetches/react-unread-child/fixture";
+    for (name, args) in [
+        ("analyze", &["react", "analyze", "app/child/page.tsx"][..]),
+        (
+            "check",
+            &["react", "check", "app/child/page.tsx", "--assert-no-fetch"],
+        ),
+    ] {
+        let (code, stdout, stderr) = run(root, args);
+        let output = format!("exit {}\n{stdout}{stderr}", code.unwrap());
+        assert_snapshot(&format!("readable_unread_file_react_{name}"), &output);
     }
 }
 

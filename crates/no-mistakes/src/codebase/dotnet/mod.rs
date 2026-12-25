@@ -43,6 +43,7 @@ pub(crate) use msbuild_paths::resolve_msbuild_path;
 use project::parse_project;
 use project_index::project_index;
 pub(crate) use project_index::{configured_source_files, ProjectOwner};
+pub use types::SCENARIO_BLOCKER;
 pub(crate) use types::{
     DirectoryBuildPath, DotnetConfigProject, DotnetConfiguredProjects, DotnetFactMap,
     DotnetFileFacts, DotnetProjectFacts, DotnetSolutionDiagnostic,
@@ -115,7 +116,16 @@ pub(crate) fn collect_dotnet_facts_with_options(
             .entry(project.project_path.clone())
             .or_default()
             .extend(project.compile_files.iter().cloned());
-        for file in &project.uncertain_removed_files {
+        // Another project can own a file that a multi-framework project compiles
+        // under a condition. Its names still bind in both.
+        let conditional = project
+            .without_framework
+            .then_some(&project.speculative_files);
+        for file in project
+            .uncertain_removed_files
+            .iter()
+            .chain(conditional.into_iter().flatten())
+        {
             uncertain_resolution_projects
                 .entry(file.clone())
                 .or_default()
@@ -164,7 +174,7 @@ pub(crate) fn collect_dotnet_facts_with_options(
         }
     }
 
-    csharp_attributes::resolve_project_attributes(&mut facts);
+    csharp_attributes::resolve_project_attributes(&mut facts, all_files);
     facts
 }
 

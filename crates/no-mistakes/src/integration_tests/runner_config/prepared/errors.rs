@@ -26,6 +26,7 @@ impl PreparedIntegrationRunnerConfigs {
             results,
             analyses: BTreeMap::new(),
             has_config_export: false,
+            unresolved_vitest: BTreeMap::new(),
         })
     }
     pub(crate) fn parse_path_for_facts_with_session(

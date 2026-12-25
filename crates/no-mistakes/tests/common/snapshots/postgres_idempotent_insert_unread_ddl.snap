@@ -108,6 +108,115 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "copies": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/reported_generated.sql",
+          "line": 1,
+          "message": "sql/reported_generated.sql:1: ON CONFLICT DO UPDATE assigns a source column of generated arbiter slug",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO labels_archive (id, title) VALUES ($1, $2) ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/reported_generated.sql",
+          "line": 2,
+          "message": "sql/reported_generated.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter slug",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO urgent_labels (id, title) VALUES ($1, $2) ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/reported_unproven.sql",
+          "line": 1,
+          "message": "sql/reported_unproven.sql:1: cannot prove source columns of generated arbiter id; its columns are unknown since migrations/0002_unread.sql:2",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prices (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/reported_unproven.sql",
+          "line": 2,
+          "message": "sql/reported_unproven.sql:2: cannot prove source columns of generated arbiter id; its columns are unknown since migrations/0002_unread.sql:2",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prices_archive (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/reported_unproven.sql",
+          "line": 3,
+          "message": "sql/reported_unproven.sql:3: cannot prove source columns of generated arbiter id; its columns are unknown since migrations/0002_unread.sql:2",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prices_archive_old (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/reported_unproven.sql",
+          "line": 4,
+          "message": "sql/reported_unproven.sql:4: cannot prove source columns of generated arbiter id; its columns are unknown since migrations/0002_unread.sql:2",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO urgent_prices (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/reported_unproven.sql",
+          "line": 5,
+          "message": "sql/reported_unproven.sql:5: cannot prove source columns of generated arbiter id; its columns are unknown since migrations/0002_unread.sql:2",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO order_prices (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/reported_unproven.sql",
+          "line": 6,
+          "message": "sql/reported_unproven.sql:6: cannot prove source columns of generated arbiter id; its columns are unknown since migrations/0002_unread.sql:3",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO metrics_new (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/reported_unproven.sql",
+          "line": 7,
+          "message": "sql/reported_unproven.sql:7: cannot prove source columns of generated arbiter id; its columns are unknown since migrations/0002_unread.sql:3",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO metrics_old (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/reported_unproven.sql",
+          "line": 8,
+          "message": "sql/reported_unproven.sql:8: cannot prove source columns of generated arbiter id; its columns are unknown since migrations/0003_copies.sql:19",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO vendor_archive (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/reported_unproven.sql",
+          "line": 9,
+          "message": "sql/reported_unproven.sql:9: cannot prove source columns of generated arbiter id; its columns are unknown since migrations/0004_after.sql:5",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO late_child (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "not_sql": {
     "exitCode": 1,
     "report": {
@@ -359,6 +468,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sql/items_reported.sql:1: cannot prove source columns of generated arbiter id; its columns are unknown since migrations/split-partition/0002.sql:1",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO items (id, note) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "trigger": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/reported.sql",
+          "line": 1,
+          "message": "sql/reported.sql:1: cannot prove source columns of generated arbiter id; its columns are unknown since migrations/0002_unread.sql:2",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prices (id, note) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/reported.sql",
+          "line": 2,
+          "message": "sql/reported.sql:2: cannot prove source columns of generated arbiter behind constraint prices_unknown_key; its columns are unknown since migrations/0002_unread.sql:2",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prices (id, note) VALUES ($1, $2) ON CONFLICT ON CONSTRAINT prices_unknown_key DO NOTHING;",
           "target": "insert"
         }
       ],

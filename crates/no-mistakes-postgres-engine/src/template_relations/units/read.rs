@@ -1,7 +1,9 @@
 //! The rows of every text of a file, and of the chains they compose.
-use super::{Chain, Units};
+use super::{Chain, Unit, Units};
 use crate::template_relations::{TemplateRelation, TemplateRelationFacts, Unresolved};
-use no_mistakes_postgres_sql::template_relations::{sql_template_relations, SqlTemplateRelation};
+use no_mistakes_postgres_sql::template_relations::{
+    sql_partial_relations, sql_template_relations, SqlTemplateRelation,
+};
 
 pub(in crate::template_relations) fn read(
     units: Units,
@@ -12,12 +14,6 @@ pub(in crate::template_relations) fn read(
         texts: units,
         composed: parts,
     } = units;
-    let row = |line, relation: &SqlTemplateRelation| TemplateRelation {
-        line,
-        schema: relation.schema.clone(),
-        name: relation.name.clone(),
-        access: relation.access,
-    };
     let inside = |line| {
         units
             .iter()
@@ -28,12 +24,11 @@ pub(in crate::template_relations) fn read(
         composed.extend(chain.relations.iter().filter(|(line, _)| inside(*line)));
     }
     for unit in &units {
-        let chain = chains.iter().find(|chain| {
-            parts.contains(&unit.start)
-                && chain.lines.contains(&unit.line)
-                && !unit.head.trim().is_empty()
-                && chain.sql.contains(unit.head.trim())
-        });
+        let mut joined = (chains.iter())
+            .filter(|chain| parts.contains(&unit.start) && chain.holds(unit))
+            .peekable();
+        let is_joined = joined.peek().is_some();
+        let chain = joined.find(|chain| !chain.partial);
         if unit.rendered.unread {
             facts
                 .unresolved
@@ -44,6 +39,10 @@ pub(in crate::template_relations) fn read(
                 facts
                     .unresolved
                     .insert((unit.line, Unresolved::UnparsedTemplate));
+            }
+            // Its own text can still name relations before it breaks off.
+            if !is_joined {
+                own_relations(unit, facts);
             }
             continue;
         };
@@ -123,5 +122,35 @@ pub(in crate::template_relations) fn read(
                 Unresolved::UnreadStatement,
             ));
         }
+    }
+}
+
+fn row(line: u32, relation: &SqlTemplateRelation) -> TemplateRelation {
+    TemplateRelation {
+        line,
+        schema: relation.schema.clone(),
+        name: relation.name.clone(),
+        access: relation.access,
+    }
+}
+
+/// What a template that stops early names, beside the row that says so.
+fn own_relations(unit: &Unit, facts: &mut TemplateRelationFacts) {
+    let Some(found) = sql_partial_relations(&unit.rendered.sql) else {
+        return;
+    };
+    let relations = found.relations.iter();
+    (facts.relations).extend(relations.map(|name| row(unit.source_line(name.line), name)));
+    for (qualifier, line, _) in found.qualifiers {
+        facts.qualifiers.insert((unit.source_line(line), qualifier));
+    }
+}
+
+impl Chain {
+    /// Whether the text of `unit` is a part of this one.
+    fn holds(&self, unit: &Unit) -> bool {
+        self.lines.contains(&unit.line)
+            && !unit.head.trim().is_empty()
+            && self.sql.contains(unit.head.trim())
     }
 }

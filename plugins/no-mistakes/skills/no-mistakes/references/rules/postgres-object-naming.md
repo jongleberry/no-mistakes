@@ -125,7 +125,10 @@ case, as token denial does. Single-word replacements retain the same behavior:
 `{token: cfg, replacement: configuration}` reports `app_cfg_values`.
 
 Plural checks, when enabled, require the last word to be plural and reject
-other plural words unless they are uncountable. `tableMinWords` counts `_`
+other plural words unless they are uncountable. A last word that ends in `us` or
+`is` can be plural (`menus`, `apis`) or singular (`status`, `bonus`), so it is
+reported only when `plural.nonPluralTokens` or a key of
+`plural.irregularPlurals` lists it. `tableMinWords` counts `_`
 words on tables only. The suggestion adds enough `owner` and `part` prefixes
 to reach that minimum. When `doubleUnderscore` is present, `__` in a table,
 view, or enum must match `allowPattern`, or every `__` is reported if the
@@ -279,6 +282,7 @@ suppresses findings anchored to that migration.
 For an intentional exception, add an entry under the rule's `options.allow`:
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - object: "table:legacy_cfg_values"
     reason: "Name owned by an external replication tool"
@@ -287,6 +291,7 @@ allow:
 Snapshot findings have no source comments. Suppress one object with `allow`:
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - object: table:accounts
     reason: core entity owned by this service
@@ -304,8 +309,8 @@ source findings; this rule reports snapshot objects, so use `allow`.
 catalog. Column type suffixes, foreign-key names, and identifier length are
 separate checks.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
+A stale allow entry is reported at its own line in the config file, with the
+severity of the rule. Remove the entry to clear the finding. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 

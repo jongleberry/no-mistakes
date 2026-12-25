@@ -1,7 +1,7 @@
 use super::RULE_ID;
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::codebase::ts_resolver::normalize_path;
-use crate::config::v2::{NoMistakesConfig, Unanalyzable};
+use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_rules_quality::complexity::{CompiledComplexityOptions, ComplexityRuleOptions};
 use std::collections::BTreeSet;
@@ -35,10 +35,10 @@ pub(in crate::codebase::rules) fn is_supported_source(path: &Path) -> bool {
 }
 
 pub(super) struct Application<'a> {
+    pub(super) rule: &'a RuleDef,
     pub(super) options: CompiledComplexityOptions,
     pub(super) filter: RulePathFilter,
     pub(super) target_files: Vec<PathBuf>,
-    pub(super) message: Option<&'a str>,
     pub(super) unanalyzable: Unanalyzable,
 }
 
@@ -65,16 +65,25 @@ pub(super) fn applications<'a>(
         let unanalyzable = config.effective_rule_analysis(rule)?.unanalyzable;
         let options = CompiledComplexityOptions::compile(raw_options)?;
         let filter = RulePathFilter::new(root, config, rule)?;
+        let targets = crate::codebase::rules::target_roots(root, config, rule);
+        let skipped = crate::codebase::ts_source::RuleSkipEntries::new(
+            root,
+            &rule.include,
+            &targets,
+            &config.filesystem.skip_directories,
+            &normalized_files,
+        );
         let target_files = normalized_files
             .iter()
             .filter(|path| is_supported_source(path) && filter.is_match(path))
+            .filter(|path| !skipped.skips(path))
             .cloned()
             .collect();
         applications.push(Application {
+            rule,
             options,
             filter,
             target_files,
-            message: rule.message.as_deref(),
             unanalyzable,
         });
     }

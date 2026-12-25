@@ -10,16 +10,14 @@ use super::CheckFileFacts;
 use crate::codebase::check_facts::sql_source_prerequisites::{
     SqlProjection, SqlSourceKey, SqlSourcePrerequisites,
 };
-use crate::codebase::postgres::{
-    splice_imported_sql_grouped, EmbeddedSqlCall, EmbeddedSqlOptions, PendingImportedSql,
-    MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
-};
+use crate::codebase::postgres::EmbeddedSqlCall;
 use crate::codebase::ts_source::FileIdMap;
-use crate::fx::FxHashMap;
+use complete_call::complete_call;
 use locate::Locator;
 use program::Shared;
 use std::path::{Path, PathBuf};
 
+mod complete_call;
 mod constants;
 mod inventory_helpers;
 mod locate;
@@ -54,8 +52,16 @@ pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
     })
 }
 
-/// A completed call and where it goes: file, profile index, original span.
-type Completed = (PathBuf, usize, (u32, u32), EmbeddedSqlCall, Vec<u32>);
+/// A completed call and where it goes: file, profile index, original span, and the
+/// arm when it is a text of an object query.
+type Completed = (
+    PathBuf,
+    usize,
+    (u32, u32),
+    Option<usize>,
+    EmbeddedSqlCall,
+    Vec<u32>,
+);
 type LockCompleted = (PathBuf, usize, (u32, u32), Vec<EmbeddedSqlCall>);
 type CompletedBatch = (
     Vec<Completed>,
@@ -91,11 +97,13 @@ pub(super) fn project(
             file.sql_source_prerequisites.merge(prerequisite);
         }
     }
-    for (path, profile, span, call, lines) in completed {
+    for (path, profile, span, arm, call, lines) in completed {
         if let Some(file) = files.get_mut(&path) {
-            file.postgres_mut().embedded_sql[profile]
-                .1
-                .apply_imported_sql(span, call, lines);
+            let embedded = &mut file.postgres_mut().embedded_sql[profile].1;
+            match arm {
+                Some(arm) => embedded.complete_object_query(span, arm, call, lines),
+                None => embedded.apply_imported_sql(span, call, lines),
+            }
         }
     }
     for ((path, profile), invalidated) in invalidations {
@@ -152,13 +160,15 @@ fn complete(
             for pending in &embedded.pending_imported {
                 shared.failures.clear();
                 let call = complete_call(&mut shared, path, profile, options, pending);
-                provenance.record(
-                    &SqlSourceKey::profile(SqlProjection::Embedded, options),
-                    pending.span,
-                    std::mem::take(&mut shared.failures),
-                );
+                let failures = std::mem::take(&mut shared.failures);
+                // The shared call of an object query was not read with or without this.
+                if pending.arm.is_none() {
+                    let key = SqlSourceKey::profile(SqlProjection::Embedded, options);
+                    provenance.record(&key, pending.span, failures);
+                }
                 if let Some((call, lines)) = call {
-                    completed.push((path.clone(), profile, pending.span, call, lines));
+                    let (span, arm) = (pending.span, pending.arm);
+                    completed.push((path.clone(), profile, span, arm, call, lines));
                 }
             }
         }
@@ -167,34 +177,4 @@ fn complete(
         }
     }
     (completed, prerequisites, locks, definitions, invalidations)
-}
-
-fn complete_call(
-    shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
-    path: &Path,
-    profile: usize,
-    options: &EmbeddedSqlOptions,
-    pending: &PendingImportedSql,
-) -> Option<(EmbeddedSqlCall, Vec<u32>)> {
-    let mut holes = FxHashMap::default();
-    let mut lines = Vec::new();
-    for (index, site) in &pending.sites {
-        let filled = shared.fill(profile, options, path, site)?;
-        if filled.contributes_sql {
-            lines.push(site.line);
-        }
-        holes.insert(*index, filled.texts);
-    }
-    let budget = if pending
-        .sites
-        .iter()
-        .all(|(_, site)| site.member.is_some() && site.constant.is_none())
-    {
-        MAX_FROZEN_OBJECT_SQL_VARIANTS
-    } else {
-        MAX_EMBEDDED_SQL_VARIANTS
-    };
-    let call =
-        splice_imported_sql_grouped(&pending.template, &holes, &pending.correlation, budget)?;
-    Some((call, lines))
 }

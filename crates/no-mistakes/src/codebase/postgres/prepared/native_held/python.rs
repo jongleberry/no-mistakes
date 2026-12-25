@@ -1,13 +1,18 @@
 //! Python (psycopg_pool / asyncpg) held-client extractor using ruff_python_parser.
 use super::model::{BindingKind, ModuleIr};
-use ruff_python_ast::{Expr, Stmt};
+use ruff_python_ast::{Expr, PySourceType, Stmt};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod class_attrs;
+mod conditional;
+mod driver;
+mod effects;
 mod exprs;
+mod method_calls;
 mod module_pools;
 mod nested;
 mod stmts;
+mod try_stmt;
 mod types;
 mod with_stmt;
 
@@ -96,8 +101,15 @@ fn module_variants(full: &str) -> Vec<String> {
 }
 
 pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
-    let parsed = ruff_python_parser::parse_module(source)
-        .map_err(|e| format!("Could not parse Python source: {e}"))?;
+    let parsed = ruff_python_parser::parse_unchecked_source(source, PySourceType::Python);
+    let imports_driver = driver::imports_driver(&parsed.syntax().body);
+    if let Some(error) = parsed.errors().first() {
+        return if imports_driver {
+            Err(format!("Could not parse Python source: {error}"))
+        } else {
+            Ok(ModuleIr::default())
+        };
+    }
     let mut ctx = PyCtx::new(source);
     let suite = &parsed.syntax().body;
     for stmt in suite {
@@ -152,5 +164,9 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     class_attrs::collect_funcs(suite, &[], &ctx, &mut funcs);
     let init = module_pools::collect_module_init(suite, &ctx);
     module_pools::collect_module_body(suite, &ctx, &mut funcs);
-    Ok(ModuleIr { init, funcs })
+    Ok(ModuleIr {
+        imports_driver,
+        init,
+        funcs,
+    })
 }

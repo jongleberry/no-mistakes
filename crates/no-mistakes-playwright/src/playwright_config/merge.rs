@@ -4,9 +4,15 @@ use std::path::Path;
 mod browser_setting;
 mod browser_settings;
 mod conditional;
+mod devices;
+mod unreadable;
+mod written_urls;
 pub use browser_setting::BrowserSetting;
 pub use browser_settings::read_browser_settings;
 pub use conditional::{omitted_spread_starts, spread_omits_key};
+pub use devices::DeviceNames;
+pub use unreadable::collect_unreadable;
+pub use written_urls::{supplied_urls, written_urls};
 
 pub const DEFAULT_TEST_MATCH: &[&str] = &[
     "**/*.spec.ts",
@@ -36,6 +42,7 @@ pub fn merge_project(
     let project = project.unwrap_or_default();
 
     project.validate_directory(root)?;
+    let unreadable_browser_settings = unreadable::unreadable_settings(&project, root);
     let mut test_match = project
         .test_match
         .or_else(|| root.test_match.clone())
@@ -70,6 +77,7 @@ pub fn merge_project(
         test_id_attribute: project
             .test_id_attribute
             .resolve(None, root.test_id_attribute.clone().into_option()),
+        unreadable_browser_settings,
     })
 }
 
@@ -78,6 +86,7 @@ pub(super) fn parse_options<'a>(
     source: &str,
     path: &Path,
     bindings: &std::collections::BTreeMap<String, &'a oxc_ast::ast::Expression<'a>>,
+    devices: &DeviceNames,
 ) -> anyhow::Result<ParsedOptions> {
     use super::ast_nav::{lookup, Property};
     use super::literals::{optional_string, required_string};
@@ -108,7 +117,7 @@ pub(super) fn parse_options<'a>(
         _ => None,
     };
     let (base_url, test_id_attribute) =
-        browser_settings::read_browser_settings(object, source, bindings);
+        read_browser_settings(object, source, bindings, devices, path);
     Ok(ParsedOptions {
         uncertain_config_line: None,
         uncertain_config_name: None,
@@ -150,6 +159,7 @@ pub(super) fn default_config(root: &Path) -> super::types::PlaywrightConfig {
             // Synthesized fallback config: the attribute was not read from a real
             // Playwright config, so leave it `None` to defer to `selectors.testIds`.
             test_id_attribute: None,
+            unreadable_browser_settings: Vec::new(),
         }],
     }
 }

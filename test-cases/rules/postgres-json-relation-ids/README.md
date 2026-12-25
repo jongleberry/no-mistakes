@@ -9,6 +9,9 @@ an integer and `unused_sha256` deliberately has no unique key: neither should re
 `db/wrong-fk.sql` keeps the same column name on another table without an FK so catalog
 lookups cannot accidentally borrow a relation from `orders`.
 
+`column-lists/` writes one document through each form of `SET (…) = …`: a plain list, `ROW(…)`
+and a sub-`SELECT`. `db/pass.sql` holds the same forms with the foreign key in the `SET` list.
+
 `no-mistakes.low.yml` enables only JSON key detection, and `no-mistakes.max.yml` combines
 both checks and an explicit history-table allowance. The duplicate YAML/JSONC configurations
 must fail before a map parser discards repeated `accountId` keys.

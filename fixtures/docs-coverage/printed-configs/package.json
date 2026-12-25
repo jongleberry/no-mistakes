@@ -1,0 +1,5 @@
+{
+  "name": "@sample/repository",
+  "private": true,
+  "workspaces": ["packages/*"]
+}

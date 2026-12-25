@@ -37,7 +37,9 @@ impl ReferenceFacts<'_> {
         linked: &BTreeSet<PathBuf>,
     ) -> BTreeSet<PathBuf> {
         match self {
-            Self::Lang(facts, _, _) => lang_name_files(facts, declaration, name, linked),
+            Self::Lang(facts, _, ref_kind) => {
+                lang_name_files(facts, *ref_kind, declaration, name, linked)
+            }
             Self::Swift(facts) => swift_name_files(facts, declaration, name, linked),
             Self::Dotnet(facts) => dotnet_name_files(facts, declaration, name, linked),
         }
@@ -77,6 +79,7 @@ impl ReferenceFacts<'_> {
 
 fn lang_name_files(
     facts: &LangFactMap,
+    kind: EdgeKind,
     declaration: &Path,
     name: &str,
     linked: &BTreeSet<PathBuf>,
@@ -96,7 +99,7 @@ fn lang_name_files(
         if file.path == declaration || !file.references.iter().any(|item| item == name) {
             continue;
         }
-        if reference_target_allowed(file, target, name) {
+        if reference_target_allowed(kind, facts, file, target, name, (&[], &[])) {
             sources.insert(file.path.clone());
         }
     }

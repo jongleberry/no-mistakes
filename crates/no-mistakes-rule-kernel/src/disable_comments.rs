@@ -1,17 +1,24 @@
 //! Shared suppression grammar for the core index and standalone rule hosts.
 use crate::suppression::SuppressionIndex;
 use no_mistakes_ts_facts::comment_parser::{
-    comment_body, is_word_char, leading_comment_text, line_comment_start, rule_part_matches,
-    CommentKind, LineCommentScanState,
+    comment_body, leading_comment_text, line_comment_start, rule_part_matches, CommentKind,
+    LineCommentScanState,
 };
 
 mod directives;
+mod header;
+mod written;
 #[doc(hidden)]
 pub use directives::{
     comment_rule_part, has_disable_line_comment_tracking, inline_rule_part,
     leading_next_line_rule_part, matching_disable_directive_tracking,
 };
 pub use directives::{matching_disable_directive, DisableDirective};
+#[doc(hidden)]
+pub use header::scan_file_directives;
+#[doc(hidden)]
+pub use written::block_is_alone;
+pub use written::written_disable_directive;
 
 /// Direct lookup for hosts that do not maintain a cached line index.
 pub struct DirectiveSource<S>(pub S);
@@ -94,71 +101,23 @@ pub fn disable_file_directive_line_at(
 }
 
 #[doc(hidden)]
-pub fn scan_file_directives(
-    source: &str,
-    mut accept: impl FnMut(u32, &str) -> bool,
-) -> Option<u32> {
-    let mut in_block_comment = false;
-    let mut saw_hash_attribute = false;
-
-    for (index, line) in source.trim_start_matches('\u{FEFF}').lines().enumerate() {
-        let mut rest = line.trim();
-
-        loop {
-            if rest.is_empty() {
-                break;
-            }
-
-            if in_block_comment {
-                let Some(end) = rest.find("*/") else {
-                    break;
-                };
-                in_block_comment = false;
-                rest = rest[end + 2..].trim();
-                continue;
-            }
-
-            if rest.starts_with("/*") {
-                let Some(end) = rest.find("*/") else {
-                    in_block_comment = true;
-                    break;
-                };
-                rest = rest[end + 2..].trim();
-                continue;
-            }
-
-            let comment_prefix_is_slash = rest.starts_with("//");
-            saw_hash_attribute |= hash_attribute_comment_line(rest);
-            let rest = leading_comment_text(rest)?;
-            let Some(after_directive) = rest.strip_prefix(DISABLE_FILE) else {
-                break;
-            };
-            if saw_hash_attribute && comment_prefix_is_slash {
-                return None;
-            }
-            let line = (index + 1) as u32;
-            if accept(line, after_directive.trim()) {
-                return Some(line);
-            }
-            break;
-        }
-    }
-
-    None
-}
-
-fn hash_attribute_comment_line(line: &str) -> bool {
-    line.starts_with("#![")
-        || line
-            .strip_prefix("#[")
-            .and_then(|rest| rest.chars().next())
-            .is_some_and(is_word_char)
-}
-
-#[doc(hidden)]
 pub fn named_rule(rule_part: &str) -> &str {
     rule_part
         .split(|ch: char| ch == ':' || ch.is_whitespace())
         .next()
         .unwrap_or("")
+}
+
+/// The names after the first in a comma-separated list, which ESLint reads and `check`
+/// does not. The list ends at `--`, at `:`, or at an entry of several words: that is a
+/// reason, and its words are not rule names.
+#[doc(hidden)]
+pub fn listed_rules(rule_part: &str) -> impl Iterator<Item = &str> {
+    let list = rule_part.split("--").next().unwrap_or("");
+    let list = list.split(':').next().unwrap_or("");
+    list.split(',')
+        .map(str::trim)
+        .take_while(|entry| !entry.contains(char::is_whitespace))
+        .skip(1)
+        .filter(|entry| !entry.is_empty())
 }

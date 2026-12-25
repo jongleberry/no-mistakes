@@ -1,0 +1,133 @@
+//! A batch builds one graph and its reports share it. A report must still name
+//! the same tsconfig problems as its separate call, which builds its own graph.
+
+use super::*;
+
+type SeparateCall = fn(Value) -> napi::Result<String>;
+
+const GRAPH_REPORTS: [(&str, SeparateCall); 3] = [
+    ("dependencies", crate::codebase::dependencies_json_impl),
+    ("dependents", crate::codebase::dependents_json_impl),
+    ("related", crate::codebase::related_json_impl),
+];
+
+fn nested_discovery(name: &str) -> PathBuf {
+    repo_fixture(&["fixtures", "tsconfig", "nested-discovery", name])
+}
+
+fn separate(root: &Path, report: &Value) -> Value {
+    let (_, call) = GRAPH_REPORTS
+        .iter()
+        .find(|(name, _)| report["type"] == *name)
+        .unwrap();
+    let mut options = report.clone();
+    let map = options.as_object_mut().unwrap();
+    map.remove("type");
+    map.insert("root".into(), json!(root));
+    parse_json(call(options).unwrap())["diagnostics"].clone()
+}
+
+fn batch(root: &Path, reports: &[Value]) -> Vec<Value> {
+    report_results(&analyze_project_json_impl(json!({"root": root, "reports": reports})).unwrap())
+        .into_iter()
+        .map(|report| report["diagnostics"].clone())
+        .collect()
+}
+
+fn graph_reports(root: &Path) -> Vec<Value> {
+    let files = no_mistakes::codebase::ts_source::discover_files(root, &[])
+        .into_iter()
+        .filter(|path| no_mistakes::codebase::dependencies::extract::is_indexable(path))
+        .map(|path| no_mistakes::codebase::ts_source::relative_slash_path(root, &path))
+        .collect::<Vec<_>>();
+    let mut reports = Vec::new();
+    for file in &files {
+        for (name, _) in GRAPH_REPORTS {
+            for relationships in [json!([]), json!(["import"])] {
+                reports
+                    .push(json!({"type": name, "files": [file], "relationships": relationships}));
+            }
+        }
+        // Import-only dependency reports have their own graphs: one that grows
+        // with the walk, and one per set of candidate bounds.
+        for (option, value) in [("depth", json!(1)), ("candidateInclude", json!(["**"]))] {
+            reports.push(json!({
+                "type": "dependencies", "files": [file], "relationships": ["import"], option: value,
+            }));
+        }
+    }
+    reports
+}
+
+fn kinds(diagnostics: &Value) -> Vec<&str> {
+    diagnostics
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|diagnostic| diagnostic["kind"].as_str().unwrap())
+        .collect()
+}
+
+#[test]
+fn batched_graph_reports_name_the_tsconfig_problems_of_their_separate_calls() {
+    let mut problems = std::collections::BTreeSet::new();
+    let mut mismatches = Vec::new();
+    for entry in std::fs::read_dir(nested_discovery("")).unwrap() {
+        let name = entry.unwrap().file_name().into_string().unwrap();
+        let root = nested_discovery(&name);
+        let mut reports = graph_reports(&root);
+        let mut expected = reports
+            .iter()
+            .map(|report| separate(&root, report))
+            .collect::<Vec<_>>();
+        for diagnostics in &expected {
+            problems.extend(kinds(diagnostics).into_iter().map(str::to_owned));
+        }
+        for (report, expected) in reports.iter().zip(&expected) {
+            let alone = batch(&root, std::slice::from_ref(report));
+            if &alone[0] != expected {
+                mismatches.push(format!("{name}: {report} alone"));
+            }
+        }
+        for order in ["dependencies first", "dependencies last"] {
+            for ((report, expected), actual) in
+                reports.iter().zip(&expected).zip(batch(&root, &reports))
+            {
+                if &actual != expected {
+                    mismatches.push(format!(
+                        "{name}: {report} with {order}: {:?} instead of {:?}",
+                        kinds(&actual),
+                        kinds(expected)
+                    ));
+                }
+            }
+            reports.reverse();
+            expected.reverse();
+        }
+    }
+    assert!(mismatches.is_empty(), "{mismatches:#?}");
+    // The fixtures must exercise both kinds that depend on the files a report read.
+    assert!(problems.contains("ambiguous-ownership"), "{problems:?}");
+    assert!(problems.contains("invalid-config"), "{problems:?}");
+}
+
+#[test]
+fn a_dependents_report_names_a_test_in_an_undecided_folder_after_another_report() {
+    let root = nested_discovery("solution-undecided-blocked");
+    let dependents = json!({"type": "dependents", "files": ["src/root.ts"]});
+    let related = json!({"type": "related", "files": ["src/root.ts"]});
+    let dependencies = json!({"type": "dependencies", "files": ["src/root.ts"]});
+    let expected = separate(&root, &dependents);
+    let named = expected.as_array().unwrap().iter();
+    assert_eq!(
+        named
+            .map(|problem| problem["file"].as_str())
+            .collect::<Vec<_>>(),
+        [None, Some("mid/web/src/a.test.ts")]
+    );
+    let alone = batch(&root, std::slice::from_ref(&dependents));
+    assert_eq!(alone, std::slice::from_ref(&expected));
+    let together = batch(&root, &[dependencies, dependents, related]);
+    assert_eq!(kinds(&together[0]), ["invalid-config"]);
+    assert_eq!(together[1..], [expected.clone(), expected]);
+}

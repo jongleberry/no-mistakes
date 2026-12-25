@@ -36,7 +36,8 @@ rules:
 Pass repository-relative LCOV paths in `lcovFiles`. The rule merges shards
 before scoring. A `DA` record counts as one executable line, and a positive hit
 count marks it covered. Missing or unusable data follows the configured
-`analysis.unanalyzable` policy. A function in a file with no LCOV record has
+`unanalyzable` policy, set at the top level or in the rule's `options`.
+A function in a file with no LCOV record has
 unknown coverage. Set `options.unknownCoverage: complexity` to score such a
 function as fully covered instead, so its CRAP score equals its complexity and
 it fails only when complexity alone exceeds its ceiling. The fallback applies
@@ -65,7 +66,7 @@ Set `baselineFile` to a repository-relative path such as
 `.crap-baseline.json`. An unreadable or invalid baseline produces a
 finding on that file. Evaluation continues with the configured thresholds and
 inline exceptions. The `exceptions` option uses the same `file`, `symbol`,
-`max`, and optional `reason` format. Use `countOptionalChaining: true` to count
+`max`, and optional `reason` format. `file` is a path and never a glob. Use `countOptionalChaining: true` to count
 optional chaining as a decision point, as with [complexity](complexity.md).
 
 A baseline `max` limits the CRAP score, which falls as coverage rises, so it does
@@ -81,6 +82,10 @@ move to a different closure when another is added before it (tracked in
 issue 5805).
 Project and file scopes
 report baseline entries whose symbols disappeared from fully analyzed files.
+A stale entry is reported at its line in the baseline file or the config file.
+In project scope, a run over the whole repository also reports an entry whose
+file was deleted. A file that Git still tracks, for example in a sparse checkout,
+is not deleted.
 In diff scope, Rust opaque-macro diagnostics follow their enclosing callable.
 Macros with no known enclosing callable remain eligible for diagnostics.
 In diff scope, the rule reports a shared baseline entry as stale only when
@@ -135,7 +140,8 @@ functions.
 
 The rule honors `no-mistakes-disable-file crap`, `no-mistakes-disable-line crap`,
 and `no-mistakes-disable-next-line crap`. Place line suppressions on or directly
-before the function declaration. The rule runs through `check` and async Node
+before the function declaration. A file directive also hides the stale baseline
+entries of that file. The rule runs through `check` and async Node
 `check()` and `analyzeProject()`.
 
 ## Analysis

@@ -49,7 +49,7 @@ list, such as `github.actor`, is reported rather than guessed.
 
 ```text
 concurrency intent missing: <id>
-concurrency intent stale: <id>
+concurrency intent stale: <id>; nothing with this id declares concurrency, so remove its concurrencyPolicy entry
 concurrency pending mismatch: <id>: expected <declared>, got <actual>
 concurrency cancellation mismatch: <id>: expected <declared>, got <actual>
 concurrency scope mismatch: <id>: expected <a, b>, got <c, d>

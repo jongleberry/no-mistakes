@@ -49,6 +49,8 @@ pub struct SqlUnanalyzableStatement {
     pub unsupported_index: Option<(Option<String>, String)>,
     /// Uncertainty inside an identified procedural body, including malformed body SQL.
     pub procedural_body: bool,
+    /// The same `DO` block runs an `EXECUTE` whose text nobody can read.
+    pub beside_unread: bool,
     /// Lexical statement ordinals, including enclosing routine bodies.
     pub source_order: Vec<usize>,
     /// INSERT relevance belongs to this failed chunk, never a valid sibling.
@@ -83,7 +85,10 @@ pub enum SqlUnreadColumnScope {
     AnyTable,
     /// Schema and name of a table; its descendants inherit the change.
     Table(Option<String>, String),
+    /// Can change a column's type or presence, but not which columns are generated.
     NoTable,
+    /// Changes nothing that the schema replay records, about columns or otherwise.
+    Nothing,
 }
 
 impl SqlUnanalyzableStatement {
@@ -112,6 +117,8 @@ pub struct SqlSchemaFileFacts {
     #[doc(hidden)]
     pub temporary_type_shadow: bool,
     pub path: PathBuf,
+    /// Lines that a migration tool runs only to undo the migration.
+    pub rollback_lines: Vec<std::ops::Range<usize>>,
     /// Schema projection that keeps executable DO blocks and leaves stored routines opaque.
     pub ddl_projection: Option<Box<SqlSchemaFileFacts>>,
     pub unanalyzable_statements: Vec<SqlUnanalyzableStatement>,
@@ -172,5 +179,12 @@ impl SqlSchemaFileFacts {
             ddl.set_path(path.clone());
         }
         self.path = path;
+    }
+
+    pub fn set_rollback_lines(&mut self, lines: Vec<std::ops::Range<usize>>) {
+        if let Some(ddl) = &mut self.ddl_projection {
+            ddl.rollback_lines.clone_from(&lines);
+        }
+        self.rollback_lines = lines;
     }
 }

@@ -71,12 +71,14 @@ Fix: add the file to a tsconfig `include`/`files` set, or give it a reasoned
 `allow` entry.
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - path: orphan.ts
     reason: generated script excluded from the app program
 ```
 
-Findings use line 1 of the uncovered file or option path. Use a top-of-file
+A finding about an `allow` or `auxiliaryConfigs` entry is on that entry in the
+config file. Other findings use line 1 of the uncovered file. Use a top-of-file
 `no-mistakes-disable-file tsconfig-file-coverage` directive, or
 `no-mistakes-disable-line` on line 1, for a one-off exception.
 

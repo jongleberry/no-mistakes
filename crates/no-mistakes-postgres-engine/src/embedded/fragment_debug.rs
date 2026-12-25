@@ -93,6 +93,8 @@ pub struct EmbeddedSqlFileFacts {
     /// Lowered bodies of the same helpers, run per call site by the projection.
     pub exported_programs:
         crate::fx::FxHashMap<String, std::sync::Arc<super::helpers::program::Program>>,
+    /// Functions without a program whose bodies are known not to change SQL.
+    pub silent_functions: crate::fx::FxHashSet<String>,
     pub exported_constants: crate::fx::FxHashMap<String, super::helpers::ExportedConstant>,
     pub exported_const_records: crate::fx::FxHashMap<String, super::helpers::ExportedConstRecord>,
     pub imported_record_escapes: Vec<super::helpers::ImportedRecordEscape>,
@@ -115,6 +117,9 @@ pub struct EmbeddedSqlFileFacts {
     pub fragment_variants: Vec<Vec<EmbeddedSqlVariant>>,
     /// Fragments attached to unanalyzable executor calls, keyed by call span.
     pub call_fragments: crate::fx::FxHashMap<(u32, u32), Vec<CallSqlFragment>>,
+    /// Queries that are an object or a choice, keyed by call span.
+    #[doc(hidden)]
+    pub object_queries: std::collections::BTreeMap<(u32, u32), super::ObjectQuery>,
     /// Fragments appended to an outer SQL builder from a runtime for-of loop.
     pub runtime_loop_appends: Vec<CallSqlFragment>,
     /// Builders composed in this file, filled only on `track_composed_builders`.

@@ -13,6 +13,9 @@ impl TsFactLookup for crate::codebase::check_facts::CheckFactMap {
     ) -> Option<&Result<Vec<crate::codebase::playwright_facts::integration::RouteLink>, String>> {
         self.integration_route_links.get(source)
     }
+    fn playwright_imports(&self) -> Option<crate::codebase::import_lookup::PreparedImportParts> {
+        Some(self.playwright_resolution.as_ref()?.prepared_imports())
+    }
     fn get_ts_facts(&self, path: &Path) -> Option<&TsFileFacts> {
         check_file_facts_for_path(self, path).map(|facts| facts.ts.as_ref())
     }
@@ -77,12 +80,13 @@ impl TsFactLookup for crate::codebase::check_facts::CheckFactMap {
     fn get_playwright_fetch_facts(
         &self,
         path: &Path,
-    ) -> Option<Result<crate::fetch::file_facts::ParsedFileFacts, String>> {
+    ) -> Option<Result<crate::fetch::file_facts::ParsedFileFacts, Unread>> {
         let facts = check_file_facts_for_path(self, path)?;
-        if let Some(error) = &facts.parse_error {
-            return Some(Err(no_mistakes_ts_facts::syntax_error::located(path.display(), error)));
+        let operational = facts.ts.operational_error.as_deref();
+        match failure(facts.parse_error.as_deref(), operational) {
+            Some(failure) => Some(Err(failure)),
+            None => facts.playwright_fetch.clone().map(Ok),
         }
-        facts.playwright_fetch.clone().map(Ok)
     }
 
     fn get_playwright_parse_error(&self, path: &Path) -> Option<&str> {

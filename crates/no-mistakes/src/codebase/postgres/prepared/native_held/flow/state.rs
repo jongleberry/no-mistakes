@@ -1,14 +1,11 @@
 //! Shared state lattice for native held-client flow.
+use super::control::FlowState;
+use super::deferrals::{join_deferrals, Deferrals};
+use super::exits::join_handles;
+use super::pool_target::{join_pool, join_pools, pools_overlap, PoolTarget};
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum PoolTarget {
-    Pools(BTreeSet<usize>),
-    Opaque(usize),
-    Uncertain,
-}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct HeldCheckout {
@@ -53,13 +50,15 @@ impl HelperSummary {
 
 #[derive(Clone, Default)]
 pub(super) struct State {
+    pub(super) imports_driver: bool,
     pub(super) pools: BTreeMap<String, PoolTarget>,
     pub(super) non_pools: BTreeSet<String>,
     pub(super) handles: BTreeMap<String, HandleTarget>,
-    pub(super) closed_conns: BTreeMap<String, (String, bool)>,
+    /// The pool of each connection that is not open yet, and the checkout that opening it makes.
+    pub(super) closed_conns: BTreeMap<String, (String, usize)>,
     pub(super) held: BTreeMap<usize, HeldCheckout>,
     pub(super) helpers: BTreeMap<String, HelperSummary>,
-    pub(super) deferred: Vec<(String, Option<String>)>,
+    pub(super) deferred: Deferrals,
     next_pool: Rc<Cell<usize>>,
     next_checkout: Rc<Cell<usize>>,
 }
@@ -81,8 +80,7 @@ impl State {
         requires_pool_release: bool,
         requires_await_release: bool,
     ) -> usize {
-        let id = self.next_checkout.get();
-        self.next_checkout.set(id + 1);
+        let id = self.reserve_checkout();
         let checkout = HeldCheckout {
             pool,
             requires_pool_release,
@@ -90,6 +88,10 @@ impl State {
         };
         self.held.insert(id, checkout);
         id
+    }
+
+    pub(super) fn reserve_checkout(&self) -> usize {
+        self.next_checkout.replace(self.next_checkout.get() + 1)
     }
 
     pub(super) fn pool_conflicts(&self, target: &PoolTarget) -> Option<bool> {
@@ -129,6 +131,11 @@ impl State {
         self.held.remove(&checkout_id);
     }
 
+    /// Whether a name that is not in `pools` needs no report.
+    pub(super) fn is_no_pool(&self, name: &str) -> bool {
+        self.deferred.running || self.non_pools.contains(name) || self.handles.contains_key(name)
+    }
+
     pub(super) fn clear_binding(&mut self, name: &str) {
         self.pools.remove(name);
         self.non_pools.remove(name);
@@ -138,6 +145,8 @@ impl State {
     }
 
     pub(super) fn join(mut a: Self, b: Self) -> Self {
+        a.deferred = join_deferrals((a.deferred, &a.held), (&b.deferred, &b.held));
+        a.handles = join_handles((&a.handles, &a.held), (&b.handles, &b.held));
         for (id, target) in b.held {
             a.held
                 .entry(id)
@@ -148,51 +157,32 @@ impl State {
                 })
                 .or_insert(target);
         }
-        let pool_keys: BTreeSet<_> = a.pools.keys().chain(b.pools.keys()).cloned().collect();
-        for key in pool_keys {
-            match (a.pools.get(&key).cloned(), b.pools.get(&key).cloned()) {
-                (Some(p1), Some(p2)) => {
-                    a.pools.insert(key, join_pool(&p1, &p2));
-                }
-                (Some(_), None) | (None, Some(_)) => {
-                    a.pools.insert(key, PoolTarget::Uncertain);
-                }
-                (None, None) => {}
-            }
-        }
-        let handle_keys: BTreeSet<_> = a.handles.keys().chain(b.handles.keys()).cloned().collect();
-        for key in handle_keys {
-            match (a.handles.get(&key).copied(), b.handles.get(&key).copied()) {
-                (Some(HandleTarget::Exact(x)), Some(HandleTarget::Exact(y))) if x == y => {}
-                _ => {
-                    a.handles.insert(key, HandleTarget::Ambiguous);
-                }
-            }
-        }
+        a.pools = join_pools(a.pools, b.pools);
         for (k, v) in b.closed_conns {
             a.closed_conns.entry(k).or_insert(v);
         }
         a.non_pools.retain(|k| b.non_pools.contains(k));
         a.helpers.retain(|k, v| b.helpers.get(k) == Some(v));
-        a.deferred.retain(|def| b.deferred.contains(def));
         a
     }
 }
 
-pub(super) fn pools_overlap(a: &PoolTarget, b: &PoolTarget) -> Option<bool> {
-    match (a, b) {
-        (PoolTarget::Pools(x), PoolTarget::Pools(y)) => Some(!x.is_disjoint(y)),
-        (PoolTarget::Opaque(x), PoolTarget::Opaque(y)) if x == y => Some(true),
-        _ => None,
-    }
-}
+impl FlowState for State {
+    type Checkout = HeldCheckout;
 
-fn join_pool(a: &PoolTarget, b: &PoolTarget) -> PoolTarget {
-    match (a, b) {
-        (PoolTarget::Pools(x), PoolTarget::Pools(y)) => {
-            PoolTarget::Pools(x.union(y).copied().collect())
-        }
-        (PoolTarget::Opaque(x), PoolTarget::Opaque(y)) if x == y => PoolTarget::Opaque(*x),
-        _ => PoolTarget::Uncertain,
+    fn join_states(a: Self, b: Self) -> Self {
+        Self::join(a, b)
+    }
+
+    fn held_mut(&mut self) -> &mut BTreeMap<usize, HeldCheckout> {
+        &mut self.held
+    }
+
+    fn handles_mut(&mut self) -> &mut BTreeMap<String, HandleTarget> {
+        &mut self.handles
+    }
+
+    fn deferred_mut(&mut self) -> &mut Deferrals {
+        &mut self.deferred
     }
 }

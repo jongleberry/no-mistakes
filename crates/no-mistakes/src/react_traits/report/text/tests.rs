@@ -1,12 +1,13 @@
 use super::{
     callsite_props, print_results, print_results_md, print_usages, print_usages_md,
     print_violations, print_violations_md, render_results, render_results_md, render_usages,
-    render_usages_md, render_violations, render_violations_md, target_label,
+    render_usages_md, render_violations, render_violations_md, target_label, NO_FETCH_FIX,
 };
 use crate::react_traits::report::types::{
     AggregatedFacts, Callsite, ComponentFacts, ComponentRef, Environment, FetchCall, UsagesReport,
     UsagesTarget, Violation,
 };
+use crate::react_traits::ReactSuppressionTarget;
 
 fn make_facts(name: &str, file: &str) -> ComponentFacts {
     ComponentFacts {
@@ -23,7 +24,8 @@ fn make_facts(name: &str, file: &str) -> ComponentFacts {
         dependencies: vec![],
         children: vec![],
         returns_only_null: false,
-        unresolved_children: Vec::new(),
+        rendered: Vec::new(),
+        import_specifiers: Default::default(),
         inherited_from_children: None,
     }
 }
@@ -123,10 +125,14 @@ fn print_violations_outputs_violations() {
         file: "app/components/Fetcher.tsx".to_string(),
         rule: "assert-no-fetch".to_string(),
         detail: Some("GET /api/users".to_string()),
+        fetch: Some(ReactSuppressionTarget {
+            file: "app/components/use-users.ts".to_string(),
+            line: 4,
+        }),
     }];
     assert_eq!(
         render_violations(&violations),
-        "app/components/Fetcher.tsx#Fetcher: assert-no-fetch GET /api/users\n"
+        format!("app/components/Fetcher.tsx#Fetcher: assert-no-fetch GET /api/users at app/components/use-users.ts:4; {NO_FETCH_FIX}\n")
     );
     print_violations(&violations);
 }
@@ -138,10 +144,11 @@ fn print_violations_no_detail() {
         file: "app/components/Fetcher.tsx".to_string(),
         rule: "assert-no-fetch".to_string(),
         detail: None,
+        fetch: None,
     }];
     assert_eq!(
         render_violations(&violations),
-        "app/components/Fetcher.tsx#Fetcher: assert-no-fetch\n"
+        format!("app/components/Fetcher.tsx#Fetcher: assert-no-fetch; {NO_FETCH_FIX}\n")
     );
     print_violations(&violations);
 }
@@ -153,6 +160,7 @@ fn violation_json_shape_remains_public_four_fields() {
         file: "app/components/Fetcher.tsx".to_string(),
         rule: "assert-no-fetch".to_string(),
         detail: None,
+        fetch: None,
     };
 
     assert_eq!(
@@ -176,6 +184,7 @@ fn aggregated_facts_keeps_the_public_seven_field_literal_shape() {
         uses_context_provider: false,
         uses_suspense: false,
         has_fetch: false,
+        incomplete_files: Vec::new(),
     };
 }
 
@@ -195,6 +204,7 @@ fn usages_report() -> UsagesReport {
         stories: Some(vec!["app/Widget.stories.tsx".into()]),
         tests: Some(vec!["app/Widget.test.tsx".into()]),
         prop_types: Some(vec!["WidgetProps".into()]),
+        incomplete_files: Vec::new(),
     }
 }
 
@@ -241,6 +251,7 @@ app/Widget.tsx#Widget
         file: "app/Widget.tsx".into(),
         rule: "assert-no-fetch".into(),
         detail: None,
+        fetch: None,
     };
     assert_eq!(
         render_violations_md(std::slice::from_ref(&violation)),
@@ -266,6 +277,7 @@ app/Widget.tsx#Widget
         stories: None,
         tests: None,
         prop_types: None,
+        incomplete_files: Vec::new(),
     };
     assert_eq!(target_label(&file_only), "app/Widget.tsx");
     assert_eq!(callsite_props(&file_only.callsites[0]), "");

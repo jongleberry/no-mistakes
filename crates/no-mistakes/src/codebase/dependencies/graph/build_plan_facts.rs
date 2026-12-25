@@ -7,6 +7,7 @@ fn allowed_requests_language_frontends(allowed: &HashSet<EdgeKind>) -> bool {
         EdgeKind::GoImplements,
         EdgeKind::RustUse,
         EdgeKind::RustMod,
+        EdgeKind::RustReexport,
         EdgeKind::RustPackage,
         EdgeKind::RubyRequire,
         EdgeKind::RubyReference,
@@ -39,6 +40,7 @@ fn graph_plan_needs_config(plan: GraphBuildPlan) -> bool {
         || plan.terraform
         || plan.language_frontends
         || plan.trpc
+        || plan.rust_test_plan
 }
 
 fn effective_ts_fact_plan(
@@ -76,6 +78,18 @@ fn effective_ts_fact_plan(
                 || (plan.http
                     && (!options.rust_packages.is_empty() || !options.dotnet_projects.is_empty())))
     });
+    fact_plan
+}
+
+/// The collector and the builder both ask here, so the collected facts are the
+/// ones the graph requires.
+fn scoped_ts_fact_plan(
+    plan: GraphBuildPlan,
+    options: Option<&GraphConfigOptions>,
+    playwright: crate::codebase::playwright_hooks::PlaywrightGraphScope<'_>,
+) -> TsFactPlan {
+    let mut fact_plan = effective_ts_fact_plan(plan, options);
+    fact_plan.playwright_navigation &= !playwright.no_page_specs;
     fact_plan
 }
 

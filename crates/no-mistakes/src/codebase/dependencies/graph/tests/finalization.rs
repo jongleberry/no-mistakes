@@ -155,6 +155,7 @@ fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
         filter: crate::codebase::test_discovery::compile_project_filter(
             &crate::integration_tests::types::ConfigProject {
                 config: None,
+                run_config: None,
                 workspace: false,
                 policy_name: None,
                 runner_project_arg: None,
@@ -163,6 +164,7 @@ fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
                 exclude: Vec::new(),
                 directory_fallback: None,
                 declared_deadlines: Default::default(),
+                unproven_include: Vec::new(),
                 matcher_warnings: Vec::new(),
                 vitest_concurrent: false,
                 vitest_setup: Vec::new(),

@@ -1,5 +1,5 @@
 use anyhow::{bail, Result};
-use no_mistakes_rule_kernel::config::option_shapes::exactly_one;
+use no_mistakes_rule_kernel::config::option_shapes::{exactly_one, present};
 use serde::Deserialize;
 
 #[derive(Debug, Default, Deserialize, PartialEq, Eq)]
@@ -60,14 +60,6 @@ struct PredicateFields {
     array_includes: Option<Literal>,
     #[serde(default, deserialize_with = "present")]
     array_excludes: Option<Literal>,
-}
-
-// `equals: null` compares with null. An `Option` would read it as an absent field.
-fn present<'de, D>(value: D) -> std::result::Result<Option<Literal>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    Literal::deserialize(value).map(Some)
 }
 
 impl TryFrom<PredicateFields> for ArgumentPredicate {

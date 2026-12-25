@@ -1,3 +1,4 @@
+pub mod config_use;
 pub mod extract;
 pub mod graph;
 mod module_matcher;
@@ -43,6 +44,8 @@ include!("shared_traversal_graph.rs");
 include!("shared_traversal_graph_shared.rs");
 include!("shared_traversal_collect.rs");
 include!("shared_traversal_collect_diagnostics.rs");
+include!("shared_traversal_collect_gaps.rs");
+include!("shared_traversal_collect_launch.rs");
 include!("shared_traversal_collect_cache.rs");
 include!("shared_traversal_collect_roots.rs");
 include!("shared_traversal_provenance.rs");
@@ -62,6 +65,8 @@ mod shared_traversal_facts_tests;
 mod shared_traversal_lazy_graph_tests;
 #[cfg(any(test, feature = "test-support"))]
 mod shared_traversal_test_api;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod shared_traversal_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod traversal;
 

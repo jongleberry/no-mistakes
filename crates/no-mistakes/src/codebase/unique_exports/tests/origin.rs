@@ -21,16 +21,23 @@ fn analyzes_project_from_shared_facts_with_absolute_tsconfig() {
 }
 
 fn source_file(root: &Path, rel: &str, source: &str) -> SourceFile {
+    let path = root.join(rel);
+    let symbols = crate::codebase::ts_symbols::extract_symbols(source, false).unwrap();
     SourceFile {
-        path: root.join(rel),
         rel: rel.to_string(),
-        disabled_lines: crate::codebase::ts_source::disabled_statement_lines(source, RULE_ID),
-        symbols: crate::codebase::ts_symbols::extract_symbols(source, false)
-            .unwrap()
-            .into(),
+        disabled_lines: scan::disabled_lines(
+            &path,
+            &source.into(),
+            &symbols,
+            None,
+            &crate::codebase::analysis_session::AnalysisSession::disabled(),
+        ),
+        path,
+        symbols: symbols.into(),
+        uncounted: Default::default(),
         disabled: false,
         defer_suppression: false,
-        is_nextjs_project: false,
+        nextjs_rel: None,
         is_remix_route_module: false,
     }
 }

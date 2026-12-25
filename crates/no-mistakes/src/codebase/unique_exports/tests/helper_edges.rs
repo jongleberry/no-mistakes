@@ -173,7 +173,6 @@ fn deferred_reexports_keep_named_reexports_lexically_visible() {
     assert!(!explicit[0].suppressed, "{explicit:#?}");
     assert_eq!(explicit[0].suppression_location, None);
     assert_eq!(explicit_origin.file, "src/barrel.ts");
-    assert_eq!(explicit_origin.line, 2);
     assert_eq!(explicit_origin.name, "Shared");
     assert_eq!(explicit_origin.bucket, ExportBucket::Value);
     assert!(!explicit_origin.suppressed);
@@ -253,7 +252,6 @@ fn occurrence(file: &str, line: u32, suppressed: bool) -> ExportOccurrence {
         kind: "value".to_string(),
         origin: ExportOrigin {
             file: file.to_string(),
-            line,
             name: "Dup".to_string(),
             bucket: ExportBucket::Value,
             suppressed,

@@ -1,3 +1,4 @@
+use super::DeviceNames;
 use crate::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -9,6 +10,7 @@ pub fn omitted_spread_starts<'a>(
     object: &'a ObjectExpression<'a>,
     key: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
+    devices: &DeviceNames,
 ) -> BTreeSet<u32> {
     let mut missing = BTreeSet::new();
     let mut stack = vec![object];
@@ -24,8 +26,15 @@ pub fn omitted_spread_starts<'a>(
             };
             if let Some(target) = property_target_object(&spread.argument, bindings, &mut seen) {
                 stack.push(target);
-            } else if spread_omits_key(&spread.argument, key, bindings, &BTreeSet::new(), &mut seen)
-            {
+            } else if spread_omits_key(
+                &spread.argument,
+                key,
+                bindings,
+                &BTreeSet::new(),
+                devices,
+                true,
+                &mut seen,
+            ) {
                 missing.insert(spread.span.start);
             }
         }
@@ -33,11 +42,16 @@ pub fn omitted_spread_starts<'a>(
     missing
 }
 
+/// Whether spreading `expression` cannot define `key`. With `any_value` only the
+/// names decide, because a value never adds a name. Without it, the value beside
+/// another name must be a plain read too.
 pub fn spread_omits_key<'a>(
     expression: &'a Expression<'a>,
     key: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     reassigned: &BTreeSet<String>,
+    devices: &DeviceNames,
+    any_value: bool,
     seen: &mut BTreeSet<String>,
 ) -> bool {
     let mut pending = vec![expression];
@@ -66,19 +80,20 @@ pub fn spread_omits_key<'a>(
                 if reassigned.contains(name) || !seen.insert(name.to_string()) {
                     return false;
                 }
-                let ok = bindings
-                    .get(name)
-                    .is_some_and(|bound| spread_omits_key(bound, key, bindings, reassigned, seen));
+                let ok = bindings.get(name).is_some_and(|bound| {
+                    spread_omits_key(bound, key, bindings, reassigned, devices, any_value, seen)
+                });
                 seen.remove(name);
                 if !ok {
                     return false;
                 }
             }
             Expression::ObjectExpression(object) => {
-                if !object_omits_key(object, key, &mut pending) {
+                if !object_omits_key(object, key, any_value, &mut pending) {
                     return false;
                 }
             }
+            other if devices.descriptor_omits(other, key, bindings) => {}
             _ => return false,
         }
     }
@@ -120,6 +135,7 @@ fn property_key_name(key: &PropertyKey<'_>) -> Option<String> {
 fn object_omits_key<'a>(
     object: &'a ObjectExpression<'a>,
     key: &str,
+    any_value: bool,
     pending: &mut Vec<&'a Expression<'a>>,
 ) -> bool {
     for property in &object.properties {
@@ -128,7 +144,7 @@ fn object_omits_key<'a>(
                 let Some(name) = property_key_name(&p.key) else {
                     return false;
                 };
-                if name == key || !is_pure_read(&p.value) {
+                if name == key || !(any_value || is_pure_read(&p.value)) {
                     return false;
                 }
             }
@@ -156,6 +172,14 @@ fn is_pure_read(expr: &Expression<'_>) -> bool {
             is_pure_read(&unary.argument)
         }
         Expression::BinaryExpression(bin) => is_pure_read(&bin.left) && is_pure_read(&bin.right),
+        Expression::ObjectExpression(object) => object.properties.iter().all(|property| {
+            matches!(property, ObjectPropertyKind::ObjectProperty(p)
+                if !p.key.is_computed() && is_pure_read(&p.value))
+        }),
+        Expression::ArrayExpression(array) => array
+            .elements
+            .iter()
+            .all(|item| item.as_expression().is_some_and(is_pure_read)),
         _ => false,
     }
 }

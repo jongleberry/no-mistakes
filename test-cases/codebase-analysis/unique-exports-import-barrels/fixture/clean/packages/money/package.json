@@ -1,0 +1,4 @@
+{
+  "name": "@fixture/money",
+  "exports": "./src/index.ts"
+}

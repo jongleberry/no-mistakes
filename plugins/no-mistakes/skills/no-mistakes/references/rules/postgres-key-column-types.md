@@ -71,10 +71,10 @@ checked. A handwritten formatVersion 2 snapshot's explicit key facts on a leaf
 are checked as that leaf's own constraints; omit inherited clones to avoid
 duplicate findings. `partitionOf` records the immediate parent, including its
 schema when the parent is outside the catalog's schema.
-Migration-backed checks skip a copied key on an ordinary leaf when an
+Migration-backed checks skip a copied primary or foreign key on an ordinary leaf when an
 ancestor in the selected schema supplies the key and its column types. This applies even
 across intermediate partitions in other schemas. The leaf keeps local keys
-and inherited keys with no visible source. For a composite foreign key, each
+and inherited keys with no visible source. For a composite key, each
 column is checked on the leaf only if no visible ancestor can check it.
 Unresolved column types still produce a warning. Remove stale
 leaf-clone `allow` entries when the finding moves to the parent. If the
@@ -168,8 +168,8 @@ renamed or removed constraint makes the entry stale and reports it.
 supporting indexes. [`postgres-array-columns`](postgres-array-columns.md) checks
 array-valued columns.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. When a checked primary or foreign key has an unresolved column type, the
+A stale allow entry is reported at its own line in the config file, with the
+severity of the rule. Remove the entry to clear the finding. When a checked primary or foreign key has an unresolved column type, the
 rule warns and defers the allowance audit for that constraint. With a complete
 inventory, an unrelated type gap does not protect a stale allowance.
 For other in-scope constraints, every allow

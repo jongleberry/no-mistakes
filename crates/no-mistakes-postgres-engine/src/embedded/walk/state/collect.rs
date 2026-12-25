@@ -98,6 +98,7 @@ pub(crate) fn collect_calls<'a>(
         executor_direct_refs: Default::default(),
         executor_invoked_refs: Default::default(),
         calls: Vec::new(),
+        object_queries: BTreeMap::new(),
         call_spans: Vec::new(),
         imported_names,
         constant_namespaces,
@@ -144,6 +145,8 @@ pub(crate) fn collect_calls<'a>(
         call_fragment_state: Default::default(),
         frozen_aliases: Vec::new(),
         composed_builders: Vec::new(),
+        builder_depths: Default::default(),
+        arrays: super::super::local_arrays::LocalArrays::collect(program, source, head_calls_only),
         site_groups: Default::default(),
     };
     visitor.visit_program(program);

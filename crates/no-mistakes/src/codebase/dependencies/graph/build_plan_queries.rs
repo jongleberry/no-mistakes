@@ -13,6 +13,16 @@ impl GraphBuildPlan {
         self
     }
 
+    /// Whether this plan adds nodes or edges that `narrower` left out and that
+    /// even an unfiltered traversal excludes, such as symbol nodes or calls.
+    /// The standard relationships of `all()` never count.
+    pub fn adds_opt_in_projection(self, mut narrower: Self) -> bool {
+        narrower.include(Self::all());
+        let mut widened = narrower;
+        widened.include(self);
+        widened != narrower
+    }
+
     /// Import-only plans can walk reachable files lazily. Any other domain flag
     /// requires eager facts for the whole visible universe.
     pub fn is_lazy_import_plan(self) -> bool {
@@ -25,6 +35,7 @@ impl GraphBuildPlan {
     pub(crate) fn ts_fact_plan(self) -> TsFactPlan {
         TsFactPlan {
             module_bindings: self.symbol_import_selectors || self.mock_boundaries,
+            module_reads: self.symbols,
             source: self.symbol_import_selectors,
             imports: self.imports
                 || self.route_imports
@@ -48,7 +59,7 @@ impl GraphBuildPlan {
             scoped_transaction_handles: self.scoped_transaction_handles,
             held_client_facts: self.held_client_facts,
             resources: self.resources,
-            module_initialization: self.vitest_barrel_runtime,
+            module_initialization: self.barrel_reexport_selectors,
             symbols: self.symbols
                 || self.symbol_import_selectors
                 || self.barrel_reexport_selectors
@@ -67,6 +78,7 @@ impl GraphBuildPlan {
             process_spawns: self.process,
             trpc_router: self.trpc,
             trpc_calls: self.trpc,
+            playwright_navigation: self.playwright_routes,
             ..TsFactPlan::default()
         }
     }

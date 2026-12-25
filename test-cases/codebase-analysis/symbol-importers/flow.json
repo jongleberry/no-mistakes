@@ -1,0 +1,407 @@
+[
+  {
+    "target": "src/price.ts#price",
+    "nodes": [
+      {
+        "id": "src/barrel/index.ts#price",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/barrel/index.ts",
+        "symbol": "price"
+      },
+      {
+        "id": "src/barrel/outer.ts#price",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/barrel/outer.ts",
+        "symbol": "price"
+      },
+      {
+        "id": "src/barrel/use-namespace-in-object.ts#shelf",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/barrel/use-namespace-in-object.ts",
+        "symbol": "shelf"
+      },
+      {
+        "id": "src/barrel/use-namespace.ts#five",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/barrel/use-namespace.ts",
+        "symbol": "five"
+      },
+      {
+        "id": "src/price.ts#price",
+        "kind": "symbol",
+        "depth": 0,
+        "file": "src/price.ts",
+        "symbol": "price"
+      },
+      {
+        "id": "src/require/import-equals.cts#equals",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/require/import-equals.cts",
+        "symbol": "equals"
+      },
+      {
+        "id": "src/static/named-top-level.ts",
+        "kind": "file",
+        "depth": 1,
+        "file": "src/static/named-top-level.ts"
+      },
+      {
+        "id": "src/static/named.ts#total",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/static/named.ts",
+        "symbol": "total"
+      },
+      {
+        "id": "src/static/namespace-member.ts#cost",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/static/namespace-member.ts",
+        "symbol": "cost"
+      },
+      {
+        "id": "src/static/namespace-reexport-consumer.ts#shipping",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/static/namespace-reexport-consumer.ts",
+        "symbol": "shipping"
+      },
+      {
+        "id": "src/static/namespace-top-level.ts",
+        "kind": "file",
+        "depth": 1,
+        "file": "src/static/namespace-top-level.ts"
+      },
+      {
+        "id": "src/static/renamed.ts#unit",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/static/renamed.ts",
+        "symbol": "unit"
+      }
+    ],
+    "edges": [
+      {
+        "from": "src/barrel/index.ts#price",
+        "to": "src/price.ts#price",
+        "kind": "import"
+      },
+      {
+        "from": "src/barrel/outer.ts#price",
+        "to": "src/price.ts#price",
+        "kind": "import"
+      },
+      {
+        "from": "src/barrel/use-namespace-in-object.ts#shelf",
+        "to": "src/price.ts#price",
+        "kind": "import"
+      },
+      {
+        "from": "src/barrel/use-namespace.ts#five",
+        "to": "src/price.ts#price",
+        "kind": "import"
+      },
+      {
+        "from": "src/require/import-equals.cts#equals",
+        "to": "src/price.ts#price",
+        "kind": "import"
+      },
+      {
+        "from": "src/static/named-top-level.ts",
+        "to": "src/price.ts#price",
+        "kind": "import"
+      },
+      {
+        "from": "src/static/named.ts#total",
+        "to": "src/price.ts#price",
+        "kind": "import"
+      },
+      {
+        "from": "src/static/namespace-member.ts#cost",
+        "to": "src/price.ts#price",
+        "kind": "import"
+      },
+      {
+        "from": "src/static/namespace-reexport-consumer.ts#shipping",
+        "to": "src/price.ts#price",
+        "kind": "import"
+      },
+      {
+        "from": "src/static/namespace-top-level.ts",
+        "to": "src/price.ts#price",
+        "kind": "import"
+      },
+      {
+        "from": "src/static/renamed.ts#unit",
+        "to": "src/price.ts#price",
+        "kind": "import"
+      }
+    ]
+  },
+  {
+    "target": "src/price.ts#tax",
+    "nodes": [
+      {
+        "id": "src/barrel/index.ts#tax",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/barrel/index.ts",
+        "symbol": "tax"
+      },
+      {
+        "id": "src/barrel/outer.ts#tax",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/barrel/outer.ts",
+        "symbol": "tax"
+      },
+      {
+        "id": "src/barrel/shadow.ts#tax",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/barrel/shadow.ts",
+        "symbol": "tax"
+      },
+      {
+        "id": "src/barrel/use-namespace-beside-named.ts#gross",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/barrel/use-namespace-beside-named.ts",
+        "symbol": "gross"
+      },
+      {
+        "id": "src/barrel/use-namespace-mixed.ts#onlyTax",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/barrel/use-namespace-mixed.ts",
+        "symbol": "onlyTax"
+      },
+      {
+        "id": "src/barrel/use-namespace-mixed.ts#total",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/barrel/use-namespace-mixed.ts",
+        "symbol": "total"
+      },
+      {
+        "id": "src/barrel/use-namespace-other.ts#taxes",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/barrel/use-namespace-other.ts",
+        "symbol": "taxes"
+      },
+      {
+        "id": "src/price.ts#tax",
+        "kind": "symbol",
+        "depth": 0,
+        "file": "src/price.ts",
+        "symbol": "tax"
+      },
+      {
+        "id": "src/require/import-equals-and-require.cts#describe",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/require/import-equals-and-require.cts",
+        "symbol": "describe"
+      },
+      {
+        "id": "src/static/named-beside-namespace.ts",
+        "kind": "file",
+        "depth": 1,
+        "file": "src/static/named-beside-namespace.ts"
+      },
+      {
+        "id": "src/static/named-other.ts#due",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/static/named-other.ts",
+        "symbol": "due"
+      },
+      {
+        "id": "src/static/named-top-level-other.ts",
+        "kind": "file",
+        "depth": 1,
+        "file": "src/static/named-top-level-other.ts"
+      },
+      {
+        "id": "src/static/namespace-member-other.ts#vat",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/static/namespace-member-other.ts",
+        "symbol": "vat"
+      },
+      {
+        "id": "src/static/namespace-top-level-other.ts",
+        "kind": "file",
+        "depth": 1,
+        "file": "src/static/namespace-top-level-other.ts"
+      }
+    ],
+    "edges": [
+      {
+        "from": "src/barrel/index.ts#tax",
+        "to": "src/price.ts#tax",
+        "kind": "import"
+      },
+      {
+        "from": "src/barrel/outer.ts#tax",
+        "to": "src/price.ts#tax",
+        "kind": "import"
+      },
+      {
+        "from": "src/barrel/shadow.ts#tax",
+        "to": "src/price.ts#tax",
+        "kind": "import"
+      },
+      {
+        "from": "src/barrel/use-namespace-beside-named.ts#gross",
+        "to": "src/price.ts#tax",
+        "kind": "import"
+      },
+      {
+        "from": "src/barrel/use-namespace-mixed.ts#onlyTax",
+        "to": "src/price.ts#tax",
+        "kind": "import"
+      },
+      {
+        "from": "src/barrel/use-namespace-mixed.ts#total",
+        "to": "src/price.ts#tax",
+        "kind": "import"
+      },
+      {
+        "from": "src/barrel/use-namespace-other.ts#taxes",
+        "to": "src/price.ts#tax",
+        "kind": "import"
+      },
+      {
+        "from": "src/require/import-equals-and-require.cts#describe",
+        "to": "src/price.ts#tax",
+        "kind": "import"
+      },
+      {
+        "from": "src/static/named-beside-namespace.ts",
+        "to": "src/price.ts#tax",
+        "kind": "import"
+      },
+      {
+        "from": "src/static/named-other.ts#due",
+        "to": "src/price.ts#tax",
+        "kind": "import"
+      },
+      {
+        "from": "src/static/named-top-level-other.ts",
+        "to": "src/price.ts#tax",
+        "kind": "import"
+      },
+      {
+        "from": "src/static/namespace-member-other.ts#vat",
+        "to": "src/price.ts#tax",
+        "kind": "import"
+      },
+      {
+        "from": "src/static/namespace-top-level-other.ts",
+        "to": "src/price.ts#tax",
+        "kind": "import"
+      }
+    ]
+  },
+  {
+    "target": "src/dynamic/whole.ts",
+    "nodes": [
+      {
+        "id": "src/dynamic/whole.ts",
+        "kind": "file",
+        "depth": 0,
+        "file": "src/dynamic/whole.ts"
+      },
+      {
+        "id": "src/dynamic/whole.ts#loadModule",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/dynamic/whole.ts",
+        "symbol": "loadModule"
+      },
+      {
+        "id": "src/price.ts",
+        "kind": "file",
+        "depth": 1,
+        "file": "src/price.ts"
+      },
+      {
+        "id": "tests/whole.test.ts",
+        "kind": "file",
+        "depth": 1,
+        "file": "tests/whole.test.ts"
+      }
+    ],
+    "edges": [
+      {
+        "from": "src/dynamic/whole.ts",
+        "to": "src/dynamic/whole.ts#loadModule",
+        "kind": "import"
+      },
+      {
+        "from": "src/dynamic/whole.ts",
+        "to": "src/price.ts",
+        "kind": "dynamic-import"
+      },
+      {
+        "from": "tests/whole.test.ts",
+        "to": "src/dynamic/whole.ts",
+        "kind": "import"
+      }
+    ]
+  },
+  {
+    "target": "src/dynamic/then.ts",
+    "nodes": [
+      {
+        "id": "src/dynamic/then.ts",
+        "kind": "file",
+        "depth": 0,
+        "file": "src/dynamic/then.ts"
+      },
+      {
+        "id": "src/dynamic/then.ts#loadThen",
+        "kind": "symbol",
+        "depth": 1,
+        "file": "src/dynamic/then.ts",
+        "symbol": "loadThen"
+      },
+      {
+        "id": "src/price.ts",
+        "kind": "file",
+        "depth": 1,
+        "file": "src/price.ts"
+      },
+      {
+        "id": "tests/then.test.ts",
+        "kind": "file",
+        "depth": 1,
+        "file": "tests/then.test.ts"
+      }
+    ],
+    "edges": [
+      {
+        "from": "src/dynamic/then.ts",
+        "to": "src/dynamic/then.ts#loadThen",
+        "kind": "import"
+      },
+      {
+        "from": "src/dynamic/then.ts",
+        "to": "src/price.ts",
+        "kind": "dynamic-import"
+      },
+      {
+        "from": "tests/then.test.ts",
+        "to": "src/dynamic/then.ts",
+        "kind": "import"
+      }
+    ]
+  }
+]

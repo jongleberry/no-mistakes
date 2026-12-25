@@ -10,6 +10,7 @@ use no_mistakes_rule_kernel::config::rules::RuleDef;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, InputUncertainty};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use no_mistakes_rule_kernel::validate_options::finish;
 use rayon::prelude::*;
 use std::collections::BTreeSet;
@@ -88,11 +89,11 @@ pub fn diagnostics_with_files_and_sources(
 fn check_file(host: &impl ActionsRuleHost, rel: &str, path: &Path) -> Vec<RuleFinding> {
     let value = match host.parse_yaml_path(path) {
         Ok(value) => value,
-        Err(error) => return vec![unanalyzable(rel, 1, format!("({error})"))],
+        Err(error) => {
+            let fix = "Repair the workflow YAML and run the check again";
+            return vec![unanalyzable(rel, 1, format!("({error})"), fix)];
+        }
     };
-    let doc = host
-        .read_path(path)
-        .ok()
-        .and_then(|source| Document::parse(&source));
+    let doc = reread_source(host, path).and_then(|source| Document::parse(&source));
     check_parsed(rel, &value, doc.as_ref())
 }

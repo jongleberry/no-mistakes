@@ -165,14 +165,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "packages/app/src/widgets/Unshown.tsx#Unshown"
         },
         {
-          "file": "packages/ui/src/Toggle.tsx",
-          "line": 1,
-          "message": "React component `Toggle` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
-          "rule": "require-storybook-stories",
-          "sourceLine": "export function Toggle() {",
-          "target": "packages/ui/src/Toggle.tsx#Toggle"
-        },
-        {
           "file": "packages/ui/src/Unrendered.tsx",
           "line": 1,
           "message": "React component `Unrendered` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",

@@ -46,12 +46,16 @@ root. Catalog roots select runner-config projects and explicit
 projects' include paths (`testDir` and `testMatch` for Playwright).
 `vitest: true` or `playwright: true` includes that merged set, and a named
 list still errors for names present in neither source.
+A Vitest config that is not fully read makes the check `incomplete`
+([Vitest config forms](../tests.md#vitest-config-forms)), unless the root names
+only projects from `tests.vitest.projects`.
 
 Use a callback root to select the function passed at a zero-based argument
 position. The required `files` glob or list selects scheduling sites. An
 unshadowed global can also be qualified with `window` or `globalThis`.
 
 ```yaml
+# Partial: under the rule's `options`
 roots:
   - callbackOf: { global: setTimeout, argument: 0 }
     files: web/**
@@ -89,6 +93,7 @@ catalog, for example `glob: e2e/**/*.spec.ts` or a list of patterns. Use
 fixture:
 
 ```yaml
+# Partial: under the rule's `options`
 roots:
   - vitest: true
   - playwright: true
@@ -144,6 +149,7 @@ Most selectors use one key. A callback root requires two sibling keys,
 `callbackOf` and `files`. These are the accepted shapes:
 
 ```yaml
+# Partial: under the rule's `options`
 roots:
   - callbackOf: { global: setTimeout, argument: 0 }
     files: web/**
@@ -382,7 +388,7 @@ Before open-receiver tracking, only the computed bracket call and ECMAScript
       "line": 3,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.#helper() }"
     },
     {
@@ -391,7 +397,7 @@ Before open-receiver tracking, only the computed bracket call and ECMAScript
       "line": 25,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this['helper']() }"
     },
     {
@@ -400,7 +406,7 @@ Before open-receiver tracking, only the computed bracket call and ECMAScript
       "line": 30,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.#helper() }"
     }
   ]
@@ -421,7 +427,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 3,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.#helper() }"
     },
     {
@@ -430,7 +436,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 25,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this['helper']() }"
     },
     {
@@ -439,7 +445,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 30,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.#helper() }"
     },
     {
@@ -448,7 +454,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 35,
       "import": "this.helper",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.helper() }"
     },
     {
@@ -457,7 +463,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 8,
       "import": "this.helper",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "private invoke() { return this.helper() }"
     }
   ]
@@ -496,6 +502,7 @@ one of `equals`, `arrayIncludes`, or `arrayExcludes` with a string, finite numbe
 boolean, or null. Conditions are conjunctive.
 
 ```yaml
+# Partial: in the rule's entry
 options:
   unknownArguments: finding
   targets:

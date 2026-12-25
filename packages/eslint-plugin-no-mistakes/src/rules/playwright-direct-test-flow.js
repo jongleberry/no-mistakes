@@ -1,52 +1,32 @@
 "use strict";
 
-const { mergeFramePaths, locatorSteps } = require("./playwright-frame-path");
-const { LOCATOR_MATCHERS } = require("./playwright-locator-catalog");
+const { traverse } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
+const { assertion, call, member, subject } = require("./playwright-direct-subject");
 const { assertionKind, imported } = require("./playwright-registration");
 
-const LOCATORS = new Set([
-  "locator",
-  "getByAltText",
-  "getByLabel",
-  "getByPlaceholder",
-  "getByRole",
-  "getByTestId",
-  "getByText",
-  "getByTitle",
-  "filter",
-  "first",
-  "last",
-  "nth",
-]);
 const ACTIONS = new Set([
   "check",
+  "clear",
   "click",
   "dblclick",
   "dragAndDrop",
   "dragTo",
   "fill",
+  "hover",
   "press",
   "pressSequentially",
   "selectOption",
+  "setChecked",
   "setInputFiles",
   "tap",
   "type",
   "uncheck",
 ]);
-const SHARED_MATCHERS = new Set(["toHaveScreenshot", "toMatchAriaSnapshot"]);
-const PAGE_MATCHERS = new Set(["toHaveTitle", "toHaveURL"]);
 const PAGE_READS = new Set(["title", "screenshot"]);
+// `hover` and `setChecked` without `await` do not hide what the rest of the test does.
 const NON_ACTIONS = new Set(["hover", "setChecked", "waitForLoadState", "waitForURL"]);
 const KEYBOARD_ACTIONS = new Set(["down", "up", "press", "type", "insertText"]);
-
-function member(node) {
-  return node?.type === "MemberExpression" && !node.computed && !node.optional ? node : null;
-}
-
-function call(node) {
-  return node?.type === "CallExpression" && !node.optional ? node : null;
-}
 
 function directCall(node, page, context) {
   if (node?.type === "ChainExpression") {
@@ -65,64 +45,6 @@ function directCall(node, page, context) {
   return callee ? { expression, callee } : null;
 }
 
-function subject(node, page, context, path = { scopes: [[]] }) {
-  if (node?.type === "Identifier" && resolveVariable(node, context) === page) return "page";
-  const callee = member(call(node)?.callee);
-  if (!callee) return null;
-  const receiver = subject(callee.object, page, context, path);
-  const { scopes } = path;
-  if (!receiver) return null;
-  const method = callee.property.name;
-  const scope = scopes.at(-1);
-  if (method === "frameLocator" || (method === "contentFrame" && receiver === "locator")) {
-    if (method === "frameLocator") scope.push(...locatorSteps("locator", node.arguments));
-    scopes.push([]);
-    return "frame";
-  }
-  if (receiver === "frame" && ["first", "last", "nth"].includes(method)) {
-    scopes.at(-2).push(...locatorSteps(method, node.arguments));
-    return "frame";
-  }
-  if (receiver === "locator" && ["and", "or"].includes(method)) {
-    const other = { scopes: [[]] };
-    if (subject(node.arguments[0], page, context, other) !== "locator") return null;
-    scopes[scopes.length - 1] = [null];
-    // Frame compatibility matters for destination assertions. A mismatch
-    // still leaves a recognizable locator for actions and reads.
-    path.mismatch ||= other.mismatch || !mergeFramePaths(scopes, other.scopes);
-    return "locator";
-  }
-  if (LOCATORS.has(method)) {
-    scope.push(...locatorSteps(method, node.arguments));
-    return "locator";
-  }
-  if (receiver === "frame" && method === "owner") {
-    scopes.pop();
-    return "locator";
-  }
-  if (receiver === "locator" && method === "describe") return "locator";
-  return null;
-}
-
-function assertion(callee, page, context) {
-  const object = member(callee.object);
-  const expect = call(object?.property.name === "not" ? object.object : callee.object);
-  if (!expect) return null;
-  const kind = assertionKind(expect, page, context);
-  if (!kind) return null;
-  if (kind === "poll") return false;
-  const path = { scopes: [[]] };
-  const target = subject(expect.arguments[0], page, context, path);
-  const matcher = callee.property.name;
-  return (
-    // A possible match only exempts the pending navigation. Earlier deadlines
-    // and the separate interaction requirement remain decidable.
-    (target === "page" || (target === "locator" && !path.mismatch)) &&
-    (SHARED_MATCHERS.has(matcher) ||
-      (target === "page" ? PAGE_MATCHERS.has(matcher) : LOCATOR_MATCHERS.has(matcher)))
-  );
-}
-
 function trial(options) {
   if (options?.type !== "ObjectExpression") return false;
   let value = false;
@@ -132,6 +54,102 @@ function trial(options) {
       value = property.value.value === true;
   }
   return value;
+}
+
+// The callback of `await expect(callback).toPass()`, which runs until its own
+// assertions pass. Undefined for any other call.
+function retriedCallback({ expression, callee }, page, context) {
+  const expect = call(callee.object);
+  if (callee.property.name !== "toPass" || !expect || expression.optional) return undefined;
+  return assertionKind(expect, page, context) ? (expect.arguments[0] ?? null) : undefined;
+}
+
+// Adds the statements to `flow`. False when one of them hides what the test does.
+function scanStatements(statements, page, context, flow) {
+  return statements.every((statement) => {
+    if (statement.type !== "ExpressionStatement") return false;
+    const awaited = statement.expression.type === "AwaitExpression";
+    const expression = awaited ? statement.expression.argument : statement.expression;
+    return scanCall(expression, awaited, page, context, flow);
+  });
+}
+
+// `expect(await page.getByRole("row").count()).toBe(3)` compares a value that can come from
+// the page. `expect(locator)` without `await` compares nothing.
+function comparesValue(callee, page, context) {
+  const object = member(callee.object);
+  const expect = call(object?.property.name === "not" ? object.object : callee.object);
+  const value = expect.arguments[0];
+  let reads = false;
+  if (!subject(value, page, context))
+    traverse(context, value, ({ type }) => {
+      if (type === "AwaitExpression" || type === "CallExpression") reads = true;
+    });
+  return reads;
+}
+
+function scanRetried(callback, page, context, flow) {
+  if (!["FunctionExpression", "ArrowFunctionExpression"].includes(callback?.type)) return false;
+  const { body } = callback;
+  const inside = { ...flow, retried: true };
+  const known =
+    body.type === "BlockStatement"
+      ? scanStatements(body.body, page, context, inside)
+      : // `toPass` awaits the promise that an expression body returns.
+        scanCall(
+          body.type === "AwaitExpression" ? body.argument : body,
+          true,
+          page,
+          context,
+          inside,
+        );
+  Object.assign(flow, inside, { retried: flow.retried });
+  return known;
+}
+
+function scanCall(node, awaited, page, context, flow) {
+  const direct = directCall(node, page, context);
+  if (!direct) return false;
+  const { expression, callee } = direct;
+  const retried = awaited ? retriedCallback(direct, page, context) : undefined;
+  if (retried !== undefined) return scanRetried(retried, page, context, flow);
+  const checked = assertion(callee, page, context);
+  if (checked !== null) {
+    // A retried block runs until a plain comparison holds too.
+    if ((checked && awaited) || (flow.retried && comparesValue(callee, page, context)))
+      flow.pending = undefined;
+    return true;
+  }
+  const target = subject(callee.object, page, context);
+  const method = callee.property.name;
+  if (!target) {
+    const receiver = member(callee.object);
+    if (
+      !awaited ||
+      !KEYBOARD_ACTIONS.has(method) ||
+      receiver?.property.name !== "keyboard" ||
+      subject(receiver.object, page, context) !== "page"
+    )
+      return false;
+    flow.acts = true;
+    return true;
+  }
+  if (target === "page" && method === "goto" && awaited) {
+    if (flow.pending) flow.unchecked.push(flow.pending);
+    flow.pending = expression;
+    flow.navigates = true;
+    return true;
+  }
+  if (target === "page" && method === "waitForURL" && awaited) {
+    flow.pending = undefined;
+    return true;
+  }
+  if (target !== "frame" && ACTIONS.has(method) && awaited) {
+    // Unreadable options can hide a trial run, so the call counts as an action.
+    flow.acts ||= trial(expression.arguments.at(-1)) !== true;
+    return true;
+  }
+  return NON_ACTIONS.has(method) || (target === "page" && PAGE_READS.has(method));
 }
 
 function directTestFlow(node, context) {
@@ -156,55 +174,10 @@ function directTestFlow(node, context) {
   if (!page || page.references.some((reference) => reference.isWrite() && !reference.init))
     return null;
 
-  const unchecked = [];
-  let pending;
-  let navigates = false;
-  let acts = false;
-  for (const statement of callback.body.body) {
-    if (statement.type !== "ExpressionStatement") return null;
-    const awaited = statement.expression.type === "AwaitExpression";
-    const direct = directCall(
-      awaited ? statement.expression.argument : statement.expression,
-      page,
-      context,
-    );
-    if (!direct) return null;
-    const { expression, callee } = direct;
-    const checked = assertion(callee, page, context);
-    if (checked !== null) {
-      if (checked && awaited) pending = undefined;
-      continue;
-    }
-    const target = subject(callee.object, page, context);
-    const method = callee.property.name;
-    if (!target) {
-      const receiver = member(callee.object);
-      if (
-        !awaited ||
-        !KEYBOARD_ACTIONS.has(method) ||
-        receiver?.property.name !== "keyboard" ||
-        subject(receiver.object, page, context) !== "page"
-      )
-        return null;
-      acts = true;
-      continue;
-    }
-    if (target === "page" && method === "goto" && awaited) {
-      if (pending) unchecked.push(pending);
-      pending = expression;
-      navigates = true;
-    } else if (target === "page" && method === "waitForURL" && awaited) {
-      pending = undefined;
-    } else if (target !== "frame" && ACTIONS.has(method) && awaited) {
-      const actionTrial = trial(expression.arguments.at(-1));
-      if (actionTrial === null) return null;
-      acts ||= !actionTrial;
-    } else if (!(NON_ACTIONS.has(method) || (target === "page" && PAGE_READS.has(method)))) {
-      return null;
-    }
-  }
-  if (pending) unchecked.push(pending);
-  return { unchecked, navigates, acts };
+  const flow = { unchecked: [], pending: undefined, navigates: false, acts: false };
+  if (!scanStatements(callback.body.body, page, context, flow)) return null;
+  if (flow.pending) flow.unchecked.push(flow.pending);
+  return flow;
 }
 
 module.exports = { call, directTestFlow, imported, member };

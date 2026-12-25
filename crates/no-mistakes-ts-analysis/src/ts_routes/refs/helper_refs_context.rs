@@ -85,14 +85,14 @@ fn push_helper_refs_from_expression(
     let mut candidates = Vec::new();
     collect_route_helper_callee_names(expr, helper_bindings, local_helpers, &mut candidates);
     let line = byte_offset_to_line(source, offset);
-    refs.extend(candidates.into_iter().filter_map(|candidate| {
-        bound_helper_callee_name(&candidate.callee, helper_bindings).map(|callee| RouteHelperRef {
-            file: file.to_string(),
-            line,
-            callee,
-            wrapper_pattern: (candidate.wrapper_pattern != ROUTE_HELPER_REF_PATTERN_MARKER)
-                .then_some(candidate.wrapper_pattern),
-        })
+    // `candidate.callee` is the file-level name that the call was resolved to. A
+    // local declaration can reuse that name, so it is not looked up again here.
+    refs.extend(candidates.into_iter().map(|candidate| RouteHelperRef {
+        file: file.to_string(),
+        line,
+        callee: candidate.callee,
+        wrapper_pattern: (candidate.wrapper_pattern != ROUTE_HELPER_REF_PATTERN_MARKER)
+            .then_some(candidate.wrapper_pattern),
     }));
 }
 
@@ -128,4 +128,15 @@ fn route_helper_callee_name_from_member(
     };
     let property = no_mistakes_ts_facts::ast::member_property_name(member)?;
     Some(format!("{object}.{property}"))
+}
+
+fn property_key_is_route_href(key: &PropertyKey<'_>) -> bool {
+    match key {
+        PropertyKey::StaticIdentifier(id) => matches!(id.name.as_str(), "href" | "to" | "pathname"),
+        PropertyKey::StaticStringLiteral(s) | PropertyKey::StringLiteral(s) => matches!(
+            no_mistakes_ts_facts::ast::js_literal(s).as_ref(),
+            "href" | "to" | "pathname"
+        ),
+        _ => false,
+    }
 }

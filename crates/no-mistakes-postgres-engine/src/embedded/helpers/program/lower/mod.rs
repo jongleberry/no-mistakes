@@ -1,7 +1,9 @@
 //! Lowers a top-level helper's AST to a [`Program`].
 
+mod columns;
 mod compound;
 mod expr;
+mod params;
 pub(super) mod selection;
 mod stmt;
 mod switch;
@@ -9,10 +11,10 @@ mod template;
 
 pub(crate) use switch::names as throwing_names;
 
-use super::{Mark, Param, Program, Stmt};
+use super::{Mark, Program, Stmt};
 use crate::embedded::tags::SqlTagNames;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
-use oxc_ast::ast::{BindingPattern, FormalParameters, FunctionBody, TSType, TSTypeName};
+use oxc_ast::ast::{FormalParameters, FunctionBody};
 use oxc_span::GetSpan;
 use std::collections::HashSet;
 
@@ -47,8 +49,12 @@ pub(super) struct Scope<'c, 'a> {
 }
 
 impl Scope<'_, '_> {
+    pub(super) fn is_declared(&self, name: &str) -> bool {
+        self.declared.iter().any(|declared| declared == name)
+    }
+
     pub(super) fn is_rebound(&self, name: &str) -> bool {
-        self.declared.iter().any(|declared| declared == name) || (self.ctx.rebound)(name)
+        self.is_declared(name) || (self.ctx.rebound)(name)
     }
 
     pub(super) fn mark(&self, span: oxc_span::Span) -> Mark {
@@ -60,46 +66,20 @@ impl Scope<'_, '_> {
     }
 }
 
-/// `None` for a parameter list the model cannot bind (destructuring, rest,
-/// duplicate names). Statements it cannot model lower to `Opaque` instead.
+/// `None` for a parameter list the model cannot bind (nested or array
+/// destructuring, rest, duplicate names). Statements it cannot model lower to `Opaque` instead.
 pub(crate) fn lower(
     params: &FormalParameters<'_>,
     body: Body<'_, '_>,
     ctx: &Ctx<'_>,
 ) -> Option<Program> {
-    if params.rest.is_some() {
-        return None;
-    }
     let mut scope = Scope {
         ctx,
         params: Vec::new(),
         declared: Vec::new(),
         hoisted: false,
     };
-    for param in &params.items {
-        let BindingPattern::BindingIdentifier(ident) = &param.pattern else {
-            return None;
-        };
-        let name = ident.name.to_string();
-        if scope.declared.contains(&name) {
-            return None;
-        }
-        scope.declared.push(name.clone());
-        scope.params.push(name);
-    }
-    let mut lowered = Vec::with_capacity(params.items.len());
-    for (param, name) in params.items.iter().zip(scope.params.clone()) {
-        let default = param
-            .initializer
-            .as_ref()
-            .map(|default| expr::lower(&mut scope, default));
-        let builder = is_builder_type(param, ctx.builder_types);
-        lowered.push(Param {
-            name,
-            builder,
-            default,
-        });
-    }
+    let lowered = params::lower(&mut scope, params)?;
     let mut body = match body {
         Body::Statements(body) => stmt::block(&mut scope, &body.statements)?,
         Body::Expression(expression) => {
@@ -122,17 +102,9 @@ impl Program {
     pub(crate) fn contributes_sql(&self) -> bool {
         self.body.iter().any(stmt::contributes_sql)
     }
-}
 
-fn is_builder_type(param: &oxc_ast::ast::FormalParameter<'_>, types: &HashSet<String>) -> bool {
-    let Some(annotation) = &param.type_annotation else {
-        return false;
-    };
-    let TSType::TSTypeReference(reference) = &annotation.type_annotation else {
-        return false;
-    };
-    matches!(
-        &reference.type_name,
-        TSTypeName::IdentifierReference(ty) if types.contains(ty.name.as_str())
-    )
+    /// Whether the helper returns a list joined into text.
+    pub(crate) fn returns_join(&self) -> bool {
+        !self.params.iter().any(|param| param.builder) && columns::returned(&self.body)
+    }
 }

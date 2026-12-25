@@ -1,0 +1,149 @@
+//! Reading words that any program may stand in front of.
+
+use super::super::resolve::looks_like_file_path;
+use super::super::runtime::{basename, runtime, Runtime};
+use super::flag::{is_env_file_value, is_force, Flag};
+use super::folder::{folder_flag, Folder};
+use super::head::runner_prefix;
+use super::{Element, Launch};
+
+/// The files run by a shell command string. Any program may name the script,
+/// so only the flags of a package runner or a known runtime are interpreted.
+pub(in super::super) fn shell_launch(
+    elements: Vec<Element>,
+    is_file: &dyn Fn(&str) -> bool,
+) -> Launch {
+    let (substitutions, outer): (Vec<_>, Vec<_>) = elements
+        .into_iter()
+        .partition(|element| matches!(element, Element::Substitution(_)));
+    let (start, folder) = runner_prefix(&outer, is_file);
+    let mut launch = loose_launch(&outer[start..], None, folder, is_file);
+    for element in substitutions {
+        if let Element::Substitution(inner) = element {
+            launch.run_also(shell_launch(inner, is_file));
+        }
+    }
+    launch
+}
+
+/// The first word naming a file that a runtime would run, with only the flags
+/// of a known runtime interpreted. A folder, `outer` or one a flag names, ends
+/// at the first shell operator: the next command starts where the launch did.
+pub(super) fn loose_launch(
+    elements: &[Element],
+    mut current: Option<Runtime>,
+    mut outer: Folder,
+    is_file: &dyn Fn(&str) -> bool,
+) -> Launch {
+    let mut done = Launch::default();
+    let mut launch = Launch::default();
+    let (mut index, mut after_flag, mut installing) = (0, false, false);
+    while let Some(element) = elements.get(index) {
+        index += 1;
+        let word = match element {
+            Element::Word(word) => word.as_str(),
+            Element::Spread => continue,
+            Element::Operator => {
+                done.add(std::mem::take(&mut launch).moved(&outer));
+                (outer, after_flag, installing) = (Folder::Same, false, false);
+                current = None;
+                continue;
+            }
+            Element::Unknown if after_flag => {
+                after_flag = false;
+                continue;
+            }
+            Element::Unknown | Element::Substitution(_) => break,
+        };
+        if current.is_some_and(|runtime| is_force(runtime, installing, word)) {
+            continue;
+        }
+        // `--rcfile x` and `-o pipefail`: the value is not the script.
+        let shell_value = current == Some(Runtime::Shell) && Runtime::Shell.takes_value(word);
+        if shell_value && matches!(elements.get(index), Some(Element::Word(_))) {
+            (index, after_flag) = (index + 1, false);
+            continue;
+        }
+        if word.starts_with('-') {
+            // A shell's flags never name a file that another word would hide.
+            let flags_of = current.filter(|runtime| *runtime != Runtime::Shell);
+            let next = elements.get(index);
+            let flag = loose_flag(flags_of, word, next, &mut launch);
+            after_flag = flag == Flag::Unknown;
+            match flag {
+                Flag::Stop => break,
+                Flag::SkipValue if !matches!(next, Some(Element::Operator)) => index += 1,
+                Flag::SkipValue | Flag::Unknown | Flag::Read => {}
+            }
+            continue;
+        }
+        after_flag = false;
+        // An assignment such as `NODE_ENV=test` sets the environment. What a
+        // substitution prints cannot be read; its own commands are read apart.
+        if word.contains('=') || is_substitution(word) {
+            continue;
+        }
+        installing |= current == Some(Runtime::Deno) && word == "install";
+        let found = runtime(basename(word));
+        let path = outer.path(&launch.folder.path(word));
+        if looks_like_file_path(word) && (found.is_none() || is_file(&path)) {
+            launch.script = Some(word.to_string());
+            break;
+        }
+        current = found.or(current);
+    }
+    done.add(launch.moved(&outer));
+    done
+}
+
+/// Whether the whole word is a `$(…)` or backtick substitution.
+fn is_substitution(word: &str) -> bool {
+    let word = word.trim_matches('"');
+    (word.starts_with("$(") && word.ends_with(')'))
+        || (word.starts_with('`') && word.ends_with('`'))
+}
+
+/// Reads one flag of a command string. Bun's folder flag is applied; a shell's
+/// flags are not read.
+fn loose_flag(
+    runtime: Option<Runtime>,
+    word: &str,
+    next: Option<&Element>,
+    launch: &mut Launch,
+) -> Flag {
+    let folder = (runtime == Some(Runtime::Bun))
+        .then(|| folder_flag("bun", word, next))
+        .flatten();
+    let attached = word.split_once('=');
+    if let Some(folder) = folder {
+        launch.folder = folder;
+        return if attached.is_some() {
+            Flag::Read
+        } else {
+            Flag::SkipValue
+        };
+    }
+    if is_env_file_value(runtime, word, next) {
+        return Flag::SkipValue;
+    }
+    let name = attached.map_or(word, |(flag, _)| flag);
+    if runtime.is_some_and(|runtime| runtime.is_inline(name)) {
+        return Flag::Stop;
+    }
+    let loads = runtime.is_some_and(|runtime| runtime.loads(name));
+    if let Some((_, value)) = attached {
+        if loads {
+            launch.loaded.push(value.to_string());
+        }
+        Flag::Read
+    } else if runtime.is_some_and(|runtime| runtime.takes_value(word)) {
+        if let Some(Element::Word(value)) = next {
+            if loads {
+                launch.loaded.push(value.clone());
+            }
+        }
+        Flag::SkipValue
+    } else {
+        Flag::Unknown
+    }
+}

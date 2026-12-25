@@ -1,0 +1,31 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: usual-spelling
+        shell: bash
+        run: |
+          echo it\'s done
+          tar -xf a.tar
+      - name: env
+        shell: /usr/bin/env bash {0}
+        run: |
+          echo it\'s done
+          tar -xf a.tar
+      - name: env-with-options-of-bash
+        shell: env bash -euo pipefail {0}
+        run: |
+          echo it\'s done
+          tar -xf a.tar
+      - name: env-with-its-own-options
+        shell: /usr/bin/env -i -u CI LANG=C bash {0}
+        run: |
+          echo it\'s done
+          tar -xf a.tar
+      - name: env-split-string
+        shell: /usr/bin/env -S bash -e {0}
+        run: |
+          echo it\'s done
+          tar -xf a.tar

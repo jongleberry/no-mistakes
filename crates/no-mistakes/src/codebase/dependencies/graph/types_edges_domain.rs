@@ -19,6 +19,7 @@ fn language_frontend_str(kind: &EdgeKind) -> Option<&'static str> {
         EdgeKind::GoImplements => "go-implements",
         EdgeKind::RustUse => "rust-use",
         EdgeKind::RustMod => "rust-mod",
+        EdgeKind::RustReexport => "rust-reexport",
         EdgeKind::RustPackage => "rust-package",
         EdgeKind::RubyRequire => "ruby-require",
         EdgeKind::RubyReference => "ruby-ref",
@@ -38,8 +39,11 @@ fn language_frontend_str(kind: &EdgeKind) -> Option<&'static str> {
 
 fn other_domain_str(kind: &EdgeKind) -> &'static str {
     match kind {
+        EdgeKind::TrpcCall => "trpc-call",
+        EdgeKind::TrpcProcedure => "trpc-procedure",
         EdgeKind::HttpCall => "http",
         EdgeKind::ProcessSpawn => "process",
+        EdgeKind::UnreadableLaunch => "unreadable-launch",
         EdgeKind::AssetImport => "asset",
         EdgeKind::Resource => "resource",
         EdgeKind::ReactRender => "react-render",

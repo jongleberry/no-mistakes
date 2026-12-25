@@ -51,6 +51,15 @@ The rule reports `key.json` because the class needs the field name immediately.
 It leaves `value.json` unreported because the module never constructs or exports
 `Panel`. An import-only boundary follows neither file read.
 
+## Pages a Playwright spec opens
+
+A boundary that is not limited to imports also follows a Playwright spec to the
+pages it opens, because a spec depends on a page it never imports. This includes
+a page that a page object, fixture or helper opens for the spec. In the
+[saved fixture](../../fixtures/test-plan/playwright-page-objects), the spec calls
+`new SettingsPage(page).open()`, and the boundary around `app/settings` reports the
+spec. An import-only boundary stays quiet.
+
 ## Valid example
 
 The public-boundary import in the compliant example passes because its selected
@@ -89,7 +98,7 @@ ignore compile-time type-only imports and workspace type imports. Omitting
 routes, tests, queues, resources, and Playwright edges; keep that broader
 behavior only when the boundary intentionally spans those domains.
 
-Unused `exceptions[].allowedFiles` entries produce non-failing `unused-allow-entry` advisories by default only when all matching source roots and target files were checked with no graph parse failures and no unresolved resource read: a dynamic path, pattern or `cwd`, or a glob that cannot be parsed. Overlapping exceptions are all credited when they suppress a forbidden dependency. Remove stale entries; narrowed scopes stay silent.
+Unused `exceptions[].allowedFiles` entries produce non-failing `unused-allow-entry` advisories by default only when all matching source roots and target files were checked with no graph parse failures and no unresolved resource read: a dynamic path, pattern or `cwd`, or a glob that cannot be parsed. Such a read inside a module-level callback, such as a test body, counts only for a rule that reaches that file. Overlapping exceptions are all credited when they suppress a forbidden dependency. Remove stale entries; narrowed scopes stay silent.
 
 Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
 `ignore` omits them. See [allow-entry hygiene](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/suppressions.md#allow-entry-hygiene).

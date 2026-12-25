@@ -4,6 +4,7 @@ use super::bindings::{
 use super::bindings_calls::{inline_require_callee, nested_fs_promise_callee};
 use super::{ResourceCall, ResourceCallKind, ResourceDiagnosticKind, ResourceVisitor};
 use oxc_ast::ast::{CallExpression, Expression};
+use oxc_span::GetSpan;
 
 impl ResourceVisitor<'_> {
     pub(super) fn record_call(&mut self, call: &CallExpression<'_>) {
@@ -36,6 +37,7 @@ impl ResourceVisitor<'_> {
             );
             return;
         };
+        self.read_argument = Some(argument.span());
         let cwd = if is_glob {
             match self.static_glob_cwd(call.arguments.get(1)) {
                 Ok(cwd) => cwd,

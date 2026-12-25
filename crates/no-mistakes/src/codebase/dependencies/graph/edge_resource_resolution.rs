@@ -2,6 +2,7 @@ fn resource_resolution_key(
     root: &Path,
     consumer: &Path,
     call: &ResourceCall,
+    module_urls: &ModuleUrlCandidates<'_>,
 ) -> ResourceResolutionKey {
     match call.kind {
         ResourceCallKind::ReadFile | ResourceCallKind::ReadFileSync => {
@@ -9,6 +10,9 @@ fn resource_resolution_key(
         }
         ResourceCallKind::ReadDirectory | ResourceCallKind::ReadDirectorySync => {
             ResourceResolutionKey::Directory(resolve_resource_path(root, consumer, &call.path))
+        }
+        ResourceCallKind::ModuleUrl | ResourceCallKind::WorkerUrl => {
+            ResourceResolutionKey::Emitted(module_urls(consumer, call))
         }
         ResourceCallKind::Glob | ResourceCallKind::GlobSync => {
             if let Some(key) = module_glob_key(consumer, &call.path) {
@@ -73,12 +77,9 @@ fn expand_resource_key(
 /// The range of byte-ordered `candidates` that holds every target of `key`.
 fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
     match key {
-        ResourceResolutionKey::Exact(path) => {
-            let found = candidates.binary_search_by(|candidate| {
-                crate::codebase::ts_source::cmp_os_str_paths(candidate, path)
-            });
-            found.map_or(&[], |index| &candidates[index..=index])
-        }
+        ResourceResolutionKey::Exact(path) => exact_candidate(path, candidates),
+        // Each name is looked up on its own in `matching_targets`.
+        ResourceResolutionKey::Emitted(_) => candidates,
         ResourceResolutionKey::Directory(directory) => paths_with_prefix(candidates, directory),
         ResourceResolutionKey::Glob { cwd, pattern } => {
             let directory = cwd.join(literal_directory(pattern));
@@ -86,6 +87,20 @@ fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) ->
             paths_with_prefix(candidates, &directory)
         }
     }
+}
+
+/// `path` and the TypeScript sources that emit it, where they exist. A build can
+/// leave both on disk, and a change to either counts.
+fn emitted_targets(path: &Path, candidates: &[PathBuf]) -> Vec<PathBuf> {
+    let paths = emitted_module_paths(path);
+    let found = paths.iter().flat_map(|path| exact_candidate(path, candidates));
+    found.cloned().collect()
+}
+
+fn exact_candidate<'a>(path: &Path, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
+    let found = candidates
+        .binary_search_by(|candidate| crate::codebase::ts_source::cmp_os_str_paths(candidate, path));
+    found.map_or(&[], |index| &candidates[index..=index])
 }
 
 /// The directories that a glob spells out. Every match is below them. The last
@@ -96,12 +111,17 @@ fn literal_directory(pattern: &str) -> &str {
     literal.rfind('/').map_or("", |end| &literal[..=end])
 }
 
-fn matching_targets(key: &ResourceResolutionKey, candidates: &[PathBuf]) -> Option<Vec<PathBuf>> {
-    let candidates = candidates.iter();
+fn matching_targets(key: &ResourceResolutionKey, all: &[PathBuf]) -> Option<Vec<PathBuf>> {
+    let candidates = all.iter();
     let mut targets: Vec<_> = match key {
         ResourceResolutionKey::Exact(path) => {
             candidates.filter(|candidate| *candidate == path).cloned().collect()
         }
+        ResourceResolutionKey::Emitted(paths) => paths
+            .iter()
+            .map(|path| emitted_targets(path, all))
+            .find(|found| !found.is_empty())
+            .unwrap_or_default(),
         ResourceResolutionKey::Directory(directory) => candidates
             .filter(|candidate| candidate.parent() == Some(directory))
             .cloned()
@@ -138,7 +158,7 @@ fn glob_targets(
     Some(targets)
 }
 
-/// Preserve the lexical path stored in the graph, but never permit a tracked
+/// Preserve the lexical path stored in the graph, but never permit a visible
 /// path that resolves through a symlink outside the analysis root to become a
 /// resource target. Deleted tracked paths have no canonical target, so their
 /// nearest existing ancestor establishes containment for the phantom node.

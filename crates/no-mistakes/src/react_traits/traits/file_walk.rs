@@ -1,6 +1,7 @@
+use crate::codebase::ts_source::facts::react_analysis::component::RenderedChild;
 use crate::react_traits::analyze::components::ComponentDef;
-use crate::react_traits::analyze::import_table::ImportTables;
-use crate::react_traits::analyze::jsx_children::{jsx_element_child, unresolved_jsx_element_child};
+use crate::react_traits::analyze::import_table::ImportTable;
+use crate::react_traits::analyze::jsx_children::jsx_element_child;
 use crate::react_traits::analyze::jsx_resolve::collect_local_components;
 use crate::react_traits::traits::{context, memo, props, state, suspense};
 use oxc_ast::ast::{
@@ -12,7 +13,7 @@ mod wrappers;
 use oxc_span::Span;
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub(crate) struct FileTraitHits {
     pub null_only: crate::fx::FxHashSet<Span>,
@@ -22,8 +23,7 @@ pub(crate) struct FileTraitHits {
     pub uses_context_provider: Vec<bool>,
     pub uses_suspense_jsx: Vec<bool>,
     pub has_props: Vec<bool>,
-    pub children: Vec<Vec<(PathBuf, String)>>,
-    pub unresolved_children: Vec<Vec<(String, String)>>,
+    pub(crate) children: Vec<Vec<RenderedChild>>,
 }
 
 fn within(node_span: Span, component_span: Span) -> bool {
@@ -35,7 +35,7 @@ struct FileTraitVisitor<'a> {
     returns: Option<bool>,
     spans: &'a [Span],
     hits: FileTraitHits,
-    imports: &'a ImportTables,
+    imports: &'a ImportTable,
     local_components: &'a HashMap<String, String>,
     file_path: &'a Path,
     dynamic_names: &'a [HashSet<String>],
@@ -139,18 +139,10 @@ impl<'a> Visit<'a> for FileTraitVisitor<'a> {
     }
 
     fn visit_jsx_element(&mut self, elem: &oxc_ast::ast::JSXElement<'a>) {
-        let imports = self.imports;
-        let child = jsx_element_child(
-            elem,
-            &imports.resolved,
-            self.local_components,
-            self.file_path,
-        );
-        let unresolved = unresolved_jsx_element_child(elem, &imports.unresolved);
-        if child.is_some() || unresolved.is_some() {
+        let child = jsx_element_child(elem, self.imports, self.local_components, self.file_path);
+        if let Some(child) = child {
             for i in self.containing_indices(elem.span) {
-                self.hits.children[i].extend(child.clone());
-                self.hits.unresolved_children[i].extend(unresolved.clone());
+                self.hits.children[i].push(child.clone());
             }
         }
         walk::walk_jsx_element(self, elem);
@@ -161,7 +153,7 @@ pub(crate) fn collect_file_trait_hits(
     program: &Program<'_>,
     defs: &[ComponentDef],
     dynamic_names: &[HashSet<String>],
-    imports: &ImportTables,
+    imports: &ImportTable,
     file_path: &Path,
 ) -> FileTraitHits {
     crate::diagnostics::record_ast_walk();
@@ -181,7 +173,6 @@ pub(crate) fn collect_file_trait_hits(
             uses_suspense_jsx: vec![false; n],
             has_props: vec![false; n],
             children: vec![Vec::new(); n],
-            unresolved_children: vec![Vec::new(); n],
         },
         imports,
         local_components: &local_components,

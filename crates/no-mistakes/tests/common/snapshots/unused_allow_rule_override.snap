@@ -9,9 +9,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/advisory-violation.jsx",
           "line": 1,
-          "message": "src/advisory-violation.jsx: file uses .jsx extension — align with scope policy",
+          "message": "src/advisory-violation.jsx: file uses the .jsx extension, which scope `src` bans; use an extension other than .jsx, or add the file to `allowlist`",
           "rule": "file-extension-policy",
-          "sourceLine": "export const violation = 4;"
+          "sourceLine": "export const violation = 4;",
+          "target": ".jsx"
         }
       ],
       "codebase": [],

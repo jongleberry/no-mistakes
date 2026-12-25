@@ -2,7 +2,7 @@ use super::{
     ArgumentConditions, ExactTarget, FunctionSelector, FunctionTarget, GlobalTarget,
     ModuleExportSelector, ModuleExportTarget, Target, TerminalTarget,
 };
-use no_mistakes_rule_kernel::config::option_shapes::exactly_one;
+use no_mistakes_rule_kernel::config::option_shapes::{exactly_one, present};
 use serde::Deserialize;
 
 const TARGET_SHAPES: &str =
@@ -16,10 +16,15 @@ const TARGET_SHAPES: &str =
     expecting = "a mapping with one of `global`, `exact`, `terminal`, `moduleExport` or `function`"
 )]
 pub(super) struct TargetFields {
+    #[serde(default, deserialize_with = "present")]
     global: Option<String>,
+    #[serde(default, deserialize_with = "present")]
     exact: Option<String>,
+    #[serde(default, deserialize_with = "present")]
     terminal: Option<String>,
+    #[serde(default, deserialize_with = "present")]
     module_export: Option<ModuleExportSelector>,
+    #[serde(default, deserialize_with = "present")]
     function: Option<FunctionSelector>,
     when_arguments: Option<ArgumentConditions>,
 }

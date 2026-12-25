@@ -85,7 +85,6 @@ pub fn evaluate_with_deferred(
     let audit_unused = catalog.can_audit_shape_inventory_allowances()
         || (!compiled.allow_enum_types && catalog.can_audit_relation_allowances());
     let mut findings = allow.with_unused_audit(audit_unused).apply_with(
-        path,
         findings,
         |finding| finding,
         |finding| finding,
@@ -128,7 +127,7 @@ fn add_key_finding(
     scan: &mut super::evidence::Scan,
 ) {
     let covered = match key_kind {
-        KeyKind::Primary(_) => None,
+        KeyKind::Primary(_) => catalog.covered_primary_columns(&table.name),
         KeyKind::Foreign { name, .. } => catalog.covered_key_columns(&table.name, name),
     };
     let mut unresolved = false;

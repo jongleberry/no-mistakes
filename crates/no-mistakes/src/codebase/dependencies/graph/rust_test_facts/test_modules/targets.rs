@@ -12,6 +12,8 @@ pub struct RustTestModuleTarget {
     pub module_path: Option<String>,
     pub unjudgeable_macro: bool,
     pub exact_tests: Vec<String>,
+    /// Whether the file, or a module below it, may hold a test.
+    pub(in super::super) holds_tests: bool,
 }
 
 pub(super) fn target_for_node(
@@ -74,6 +76,7 @@ pub(super) fn target_for_node(
         target_flag: seed.flag,
         target_name: seed.name.to_string(),
         exact_tests: Vec::new(),
+        holds_tests: true,
         module_path,
         unjudgeable_macro,
     })

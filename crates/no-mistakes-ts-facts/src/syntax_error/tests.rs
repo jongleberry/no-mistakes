@@ -1,5 +1,5 @@
-use super::{describe, located, unlocated};
-use oxc_diagnostics::OxcDiagnostic;
+use super::{describe, located, split_position, unlocated};
+use oxc_diagnostics::{LabeledSpan, OxcDiagnostic};
 use oxc_span::Span;
 
 #[test]
@@ -11,6 +11,28 @@ fn a_syntax_error_has_a_line_and_a_column_in_characters() {
         describe(source, &[error]),
         "2:14: syntax error: Unexpected token"
     );
+}
+
+#[test]
+fn the_other_places_and_the_advice_of_the_parser_are_kept() {
+    let source = "const a = {\n  b: 1\n";
+    let label = |offset: u32, text: &str| LabeledSpan::at(Span::new(offset, offset), text);
+    let error = OxcDiagnostic::error("Expected `}` but found `EOF`")
+        .with_labels([label(19, "`}` expected"), label(10, "Opened here")])
+        .with_help("Add a `}`");
+    assert_eq!(
+        describe(source, &[error]),
+        "3:1: syntax error: Expected `}` but found `EOF` (Opened here: 1:11; Add a `}`)"
+    );
+}
+
+#[test]
+fn a_position_can_stand_behind_the_path() {
+    let error = "/repo/src/bad.ts:1:14: syntax error: Unexpected token";
+    let text = "syntax error: Unexpected token";
+    assert_eq!(split_position(error), (Some("1:14"), text));
+    assert_eq!(split_position(text), (None, text));
+    assert_eq!(split_position("no such file"), (None, "no such file"));
 }
 
 #[test]

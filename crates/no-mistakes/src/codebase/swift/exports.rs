@@ -65,7 +65,7 @@ pub(crate) fn extract_export_facts(
     is_main_file: bool,
 ) -> SwiftExportFacts {
     let mut out = SwiftExportFacts::default();
-    if tree.root_node().has_error() {
+    if no_mistakes_rule_kernel::syntax::has_syntax_error(tree.root_node()) {
         out.unanalyzable.push((
             first_tree_error_line(tree.root_node()),
             "Swift syntax error prevents static proof of production consumers".to_owned(),

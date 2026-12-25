@@ -73,6 +73,9 @@ test("reverse query declarations export bounded collection diagnostics", () => {
     "missing-symbols",
     "computed-created-require",
     "incomplete-cjs-exports",
+    "unread-include",
+    "computed-import",
+    "unresolved-glob",
   ]) {
     assert.ok(declarations.includes(`| "${reason}"`));
   }
@@ -82,6 +85,9 @@ test("reverse query declarations export bounded collection diagnostics", () => {
   for (const name of ["ImportersResult", "DeadExportsResult", "CallSitesResult"]) {
     assert.match(declarations, new RegExp(`export interface ${name} extends QueryDiagnostics`));
   }
+  const deadExport = /^export interface DeadExportResult \{([^}]+)\}/m.exec(declarations);
+  assert.ok(deadExport);
+  assert.match(deadExport[1], /^  uncertain\?: boolean;$/m);
   const callSite = /^export interface CallSite \{([^}]+)\}/m.exec(declarations);
   assert.ok(callSite);
   const members = callSite[1].replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, "");

@@ -14,7 +14,10 @@ pub(super) fn check_selection_with_facts(
     root: &Path,
     config: &NoMistakesConfig,
     facts: &CheckFactMap,
-    snapshot: &crate::playwright::fsutil::VisiblePathSnapshot,
+    (snapshot, session): (
+        &crate::playwright::fsutil::VisiblePathSnapshot,
+        &crate::codebase::analysis_session::AnalysisSession,
+    ),
     selection: &selection::RuleSelection,
     settings: &config::Settings,
 ) -> Result<PlaywrightCheckOutput> {
@@ -43,8 +46,9 @@ pub(super) fn check_selection_with_facts(
             settings,
             test_policy,
             unique_policy,
+            false,
             facts,
-            snapshot,
+            (snapshot, session),
         )
     } else {
         analyze_selectors_with_policy_and_facts_from_snapshot(
@@ -53,7 +57,7 @@ pub(super) fn check_selection_with_facts(
             test_policy,
             unique_policy,
             facts,
-            snapshot,
+            (snapshot, session),
         )
     }?;
     let report = crate::playwright::rule_findings::findings_from_report_with_effort(

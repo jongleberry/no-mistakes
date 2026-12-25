@@ -1,6 +1,8 @@
 use super::{RouteReachableFiles, TsFactLookup};
+use crate::codebase::analysis_session::parsing::unread::failure;
 use crate::codebase::ts_source::facts::{TsFactMap, TsFactPlan, TsFileFacts};
 use anyhow::Result;
+use no_mistakes_ts_facts::unread::Unread;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -50,12 +52,10 @@ impl<'a> FallbackTsFactLookup<'a> {
 pub(crate) fn playwright_fetch_parse_error(
     fallback: &TsFactMap,
     path: &Path,
-) -> Option<Result<crate::fetch::file_facts::ParsedFileFacts, String>> {
+) -> Option<Result<crate::fetch::file_facts::ParsedFileFacts, Unread>> {
     let facts = fallback.get(path)?;
-    let error = facts.parse_error.as_ref()?;
-    Some(Err(no_mistakes_ts_facts::syntax_error::located(path.display(), error)))
+    failure(facts.parse_error.as_deref(), facts.operational_error.as_deref()).map(Err)
 }
-
 
 impl TsFactLookup for FallbackTsFactLookup<'_> {
     fn integration_route_links(
@@ -148,7 +148,7 @@ impl TsFactLookup for FallbackTsFactLookup<'_> {
     fn get_playwright_fetch_facts(
         &self,
         path: &Path,
-    ) -> Option<Result<crate::fetch::file_facts::ParsedFileFacts, String>> {
+    ) -> Option<Result<crate::fetch::file_facts::ParsedFileFacts, Unread>> {
         if !self.reuse_primary_playwright_cache {
             return None;
         }

@@ -136,7 +136,9 @@ no-mistakes check --root . --format json
 
 Use this before finishing an agent edit when the repository has configured
 rules. `check` runs React, queue, integration, filesystem, Playwright, unique
-export, and codebase rules that are enabled in config.
+export, and codebase rules that are enabled in config. A queue policy is enabled
+by [its own key](../configuration/queues.md#policies-that-need-no-globs); the
+other queue findings need producer or worker globs.
 
 ## PostgreSQL schema supplements
 

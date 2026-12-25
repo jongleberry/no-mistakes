@@ -1,4 +1,4 @@
-use std::ops::Range;
+use std::{borrow::Cow, ops::Range};
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct Word {
@@ -10,9 +10,36 @@ pub struct Word {
     /// The first simple reference outside quotes, as (byte offset, byte length).
     pub bare_expansion: Option<(usize, usize)>,
     pub parameter_expansions: Vec<(usize, usize)>,
-    /// Part of a function definition's header, `name()` or `function name`:
-    /// it declares a name and runs nothing.
+    /// Part of a function definition's header, `name()` or `function name`,
+    /// or of a `case` pattern: it runs nothing.
     pub header: bool,
+    pub quotes: ScriptQuotes,
+}
+
+impl Word {
+    /// The script a shell receives when it is handed this word to run. `text`
+    /// keeps the backslashes that Bash removes inside `"…"`, except in words
+    /// read along with their nested commands, which already lack them. They are
+    /// removed here only when the word holds a `\"`.
+    pub fn script(&self) -> Cow<'_, str> {
+        if !self.quotes.escaped() {
+            return Cow::Borrowed(&self.text);
+        }
+        let chars: Vec<char> = self.text.chars().collect();
+        Cow::Owned(shell_syntax::unescape_quoted(&chars))
+    }
+
+    /// Every expansion in this script sits between its own `\"` quotes, as in
+    /// `sh -c "echo \"$X\""`: the commands it runs can still be read.
+    pub fn script_commands_are_written(&self) -> bool {
+        self.quotes.holds_every_expansion()
+    }
+
+    /// The word holds a `\"`. A script with one that also expands something
+    /// outside its quotes is reported as dynamic and judged all the same.
+    pub fn holds_escaped_quotes(&self) -> bool {
+        self.quotes.escaped()
+    }
 }
 
 pub struct Command {
@@ -24,10 +51,15 @@ pub struct Command {
     pub words: Vec<Word>,
 }
 
+mod dialect;
+pub(super) use dialect::Dialect;
 mod expansion;
 mod heredoc_body;
 pub use heredoc_body::next_substitution;
 mod scan;
+pub(crate) use scan::case_patterns;
+mod script_quotes;
+pub use script_quotes::ScriptQuotes;
 mod shell_syntax;
 
 pub struct HeredocBody {
@@ -43,6 +75,8 @@ pub struct Parse {
     /// Nested bodies as `(line, char_start, body)` in the parent script. For a
     /// here-document substitution, `char_start` is the `<<` operator's offset.
     pub substitutions: Vec<(usize, usize, String)>,
+    /// The `char_start` of each of those that is `<(...)` or `>(...)`.
+    pub(super) process_substitutions: Vec<usize>,
     pub(super) skip_lines: Vec<usize>,
     // Character offsets in the unmodified shell source.
     pub heredoc_ranges: Vec<Range<usize>>,
@@ -58,35 +92,33 @@ pub fn parse(script: &str) -> Parse {
 }
 
 pub fn parse_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
-    scan::run(script, strict, collect_skips, false)
+    let dialect = Dialect::Plain { literal: false };
+    scan::run(script, strict, collect_skips, false, dialect)
+}
+
+/// `parse_ordered` for a rule that also reads nested commands.
+pub(super) fn parse_step(
+    script: &str,
+    dialect: Dialect,
+    strict: bool,
+    collect_skips: bool,
+) -> Parse {
+    scan::run(script, strict, collect_skips, false, dialect)
 }
 
 pub fn parse_with_quoted_variadics(script: &str) -> Parse {
-    scan::run(script, false, false, true)
+    parse_variadics_step(script, false)
+}
+
+/// `literal`: the step's shell is not a Bourne one, so `\` escapes no quote.
+pub fn parse_variadics_step(script: &str, literal: bool) -> Parse {
+    scan::run(script, false, false, true, Dialect::Plain { literal })
 }
 
 pub fn expansion_char_end(chars: &[char], start: usize) -> usize {
     let mut word = String::new();
     let mut line = 1;
     expansion::take_expansion(chars, start, &mut word, &mut line).0
-}
-
-fn skip_arithmetic(chars: &[char], mut index: usize, line: &mut usize) -> usize {
-    index += 2;
-    let mut depth = 2i32;
-    while index < chars.len() && depth > 0 {
-        let ch = chars[index];
-        if ch == '\n' {
-            *line += 1;
-        }
-        if ch == '(' {
-            depth += 1;
-        } else if ch == ')' {
-            depth -= 1;
-        }
-        index += 1;
-    }
-    index
 }
 
 fn push_char(word: &mut String, word_line: &mut usize, line: usize, ch: char) {
@@ -112,10 +144,21 @@ fn flush_command(current: &mut Command, commands: &mut Vec<Command>, wordless: b
     }
 }
 
-mod lead;
+pub mod lead;
 
 pub fn command_at(words: &[Word]) -> Option<(String, usize)> {
     lead::command_at(words)
+}
+
+/// The folders that `env -C` and `sudo -D` move to before the command.
+pub fn command_folders(words: &[Word]) -> Vec<lead::Folder<'_>> {
+    lead::folders(words)
+}
+
+/// The index past the options of the launcher `name` and their values, which
+/// start at `index`.
+pub fn skip_options(name: &str, words: &[Word], index: usize) -> usize {
+    lead::skip_options(name, words, index, &mut Vec::new())
 }
 
 pub fn is_assignment(text: &str) -> bool {

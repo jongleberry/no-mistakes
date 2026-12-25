@@ -27,6 +27,7 @@ pub(super) struct Request<'a> {
     pub(super) shared: &'a CheckFactMap,
     pub(super) dependency_cache: &'a DashMap<PathBuf, Arc<Vec<PathBuf>>>,
     pub(super) defer_suppression: bool,
+    pub(super) named_roots: &'a [PathBuf],
 }
 
 pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResult> {
@@ -42,6 +43,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         shared,
         dependency_cache,
         defer_suppression,
+        named_roots,
     } = request;
     let Some(file_facts) = shared.ts.get(&file) else {
         anyhow::bail!("missing shared facts for {}", file.display());
@@ -110,6 +112,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
             file_universe: Some(visible_files),
             shared: Some(shared),
             file_cache: None,
+            named_roots,
         },
         &file,
         &mocks,

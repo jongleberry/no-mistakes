@@ -276,7 +276,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/dynamic.ts",
           "line": 2,
-          "message": "src/dynamic.ts:2: executed SQL is not statically recoverable for generated column predicates",
+          "message": "src/dynamic.ts:2: executed SQL is not statically recoverable for generated column predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "export function read(text: string) { return query(text); }",
           "target": "unanalyzable"
@@ -1567,7 +1567,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "stale.yml",
           "import": "orders.created_at",
           "line": 9,
-          "message": "stale postgres-generated-column-predicates extraGeneratedColumns entry: orders.created_at",
+          "message": "stale postgres-generated-column-predicates extraGeneratedColumns entry: orders.created_at; the catalog already lists the column as generated, so remove the entry",
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "- {table: orders, column: created_at, sourceColumn: id}",
           "target": "created_at"

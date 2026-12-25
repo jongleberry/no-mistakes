@@ -5,22 +5,39 @@ use std::fmt::Display;
 
 const LABEL: &str = "syntax error: ";
 
-/// `line:column: syntax error: message` for the first diagnostic.
+/// `line:column: syntax error: message (details)` for the first diagnostic.
 ///
-/// The parser does not know the repository root, so the text has no path.
-/// [`located`] puts the path in front of it.
+/// The details are the other places the parser names, such as an opening
+/// bracket, and its advice. The parser does not know the repository root, so the
+/// text has no path. [`located`] puts the path in front of it.
 pub fn describe(source: &str, diagnostics: &[OxcDiagnostic]) -> String {
     let Some(error) = diagnostics.first() else {
         return format!("{LABEL}the parser stopped without a message");
     };
     let message = printable(&error.message);
-    match error.labels.iter().next() {
+    let details = details(source, error);
+    match error.labels.first() {
         Some(label) => {
-            let (line, column) = position(source, label.offset() as usize);
-            format!("{line}:{column}: {LABEL}{message}")
+            let place = position(source, label.offset() as usize);
+            format!("{place}: {LABEL}{message}{details}")
         }
-        None => format!("{LABEL}{message}"),
+        None => format!("{LABEL}{message}{details}"),
     }
+}
+
+/// The first label is left out: its place is in front, and its text repeats the
+/// message ("Expected `:` but found `<`", "`:` expected").
+fn details(source: &str, error: &OxcDiagnostic) -> String {
+    let places = error.labels.iter().skip(1).map(|label| {
+        let place = position(source, label.offset() as usize);
+        format!("{}: {place}", printable(label.label().unwrap_or("see")))
+    });
+    let advice = error.help.iter().map(|help| printable(help));
+    let details: Vec<_> = places.chain(advice).collect();
+    if details.is_empty() {
+        return String::new();
+    }
+    format!(" ({})", details.join("; "))
 }
 
 /// The text of a parse failure that names its file once, as `path`.
@@ -49,6 +66,18 @@ pub fn unlocated(error: &str) -> Option<&str> {
     Some(&error[text..])
 }
 
+/// Splits a syntax error into its `line:column`, if it has one, and its text.
+/// Any other error has no position.
+pub fn split_position(error: &str) -> (Option<&str>, &str) {
+    match unlocated(error) {
+        Some(text) if text.starts_with(LABEL) => (None, text),
+        Some(text) => text
+            .split_once(": ")
+            .map_or((None, text), |(position, text)| (Some(position), text)),
+        None => (None, error),
+    }
+}
+
 /// The parser quotes the source, which can hold a control character.
 fn printable(message: &str) -> String {
     let mut text = String::with_capacity(message.len());
@@ -62,7 +91,8 @@ fn printable(message: &str) -> String {
     text
 }
 
-fn position(source: &str, offset: usize) -> (usize, usize) {
+/// The `line:column` of a byte offset, with the column in characters.
+fn position(source: &str, offset: usize) -> String {
     let before = &source.as_bytes()[..offset.min(source.len())];
     let line_start = before
         .iter()
@@ -73,7 +103,7 @@ fn position(source: &str, offset: usize) -> (usize, usize) {
         .chars()
         .count()
         + 1;
-    (line, column)
+    format!("{line}:{column}")
 }
 
 #[cfg(test)]

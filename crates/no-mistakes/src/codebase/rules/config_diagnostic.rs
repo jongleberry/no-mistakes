@@ -3,18 +3,23 @@
 //! A config with no loaded path stays `.no-mistakes.yml:1`. Programmatic
 //! values must not borrow a neighboring file on disk.
 
-mod rule_line;
-
 use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::source_locations::{ConfigLocations, ConfigPath};
-use crate::config::v2::schema::RuleDef;
+use crate::config::v2::schema::{loaded_path::config_slash_path, RuleDef};
 use crate::config::v2::NoMistakesConfig;
 use std::path::Path;
 use std::sync::Arc;
 
+mod baseline;
+mod entries;
+mod rule_line;
+pub(crate) use baseline::baseline_rows;
+pub(crate) use entries::{config_entries, config_file, loaded_config_file};
+
 const FALLBACK_FILE: &str = ".no-mistakes.yml";
 
+#[derive(Clone)]
 pub(crate) struct ConfigAnchor {
     file: String,
     locations: Option<Arc<ConfigLocations>>,
@@ -50,7 +55,7 @@ impl ConfigAnchor {
             .and_then(|path| config.config_provenance.origin(path))
         {
             return Self {
-                file: crate::codebase::ts_source::relative_slash_path(root, path),
+                file: config_slash_path(root, path),
                 locations: sources.and_then(|sources| sources.config_locations(path)),
                 rule_path: Some(local),
             };
@@ -171,15 +176,13 @@ impl ConfigAnchor {
     }
 
     fn located(&self, key: &str, item: Option<usize>) -> usize {
-        let Some(locations) = self.locations.as_deref() else {
-            return 1;
-        };
-        let Some(rule) = self.rule_path.clone() else {
+        let (Some(locations), Some(rule)) = (self.locations.as_deref(), self.rule_path.clone())
+        else {
             return 1;
         };
         let mut path = key
             .split('.')
-            .fold(rule.clone().key("options"), |path, key| path.key(key));
+            .fold(rule.key("options"), |path, key| path.key(key));
         if let Some(item) = item {
             path = path.index(item);
         }
@@ -187,10 +190,7 @@ impl ConfigAnchor {
             return line;
         }
         // A missing key is reported on the rule entry, not on line 1.
-        locations
-            .line(&rule.clone().key("rule"))
-            .or_else(|| locations.line(&rule))
-            .unwrap_or(1)
+        self.rule_line()
     }
 }
 

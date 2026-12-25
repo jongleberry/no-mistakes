@@ -56,8 +56,9 @@ Polling a URL string does not satisfy a web-first assertion.
 
 ## Fix
 
-Add a user action such as `click`, `fill`, or `press`. Opening the page,
-inspecting it, and hovering leave the interaction requirement unsatisfied.
+Add an awaited user action such as `click`, `fill`, `clear`, `hover`, `setChecked` or
+`press`. Opening the page, inspecting it, and an action with `trial: true` leave the
+interaction requirement unsatisfied.
 
 ## Suppression
 
@@ -71,6 +72,10 @@ test("opens the status page", async ({ page }) => {
 ```
 
 The lint also supports `no-mistakes-disable-line` and `no-mistakes-disable-file`.
+
+The callback of an awaited `expect(async () => { … }).toPass()` is read like the test body:
+an action inside it counts. A callback passed by name, or one with a declaration, a branch, a
+`return` or a helper call, is not judged, and neither is the rest of that test.
 
 ## Related rules
 

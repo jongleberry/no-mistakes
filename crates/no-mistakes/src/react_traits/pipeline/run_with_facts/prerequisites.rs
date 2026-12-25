@@ -1,24 +1,15 @@
 use super::{ComponentFacts, HashMap, HashSet, Path, PathBuf, Result};
+use no_mistakes_ts_facts::unread::Unread;
 
-type Sources<'a> = HashMap<PathBuf, &'a crate::codebase::check_facts::CheckFileFacts>;
-pub(super) fn source_index(shared: &crate::codebase::check_facts::CheckFactMap) -> Sources<'_> {
-    shared
-        .ts
-        .iter()
-        .map(|(path, facts)| {
-            (
-                crate::codebase::ts_source::normalize_discovery_path(path),
-                facts.as_ref(),
-            )
-        })
-        .collect()
-}
-
+/// The unread files below `facts`. The components come from the linked cache,
+/// because shared facts hold them without their children.
 pub(super) fn child_failures<'a>(
     facts: &ComponentFacts,
     root: &Path,
-    sources: &Sources<'a>,
-) -> Vec<(PathBuf, &'a str)> {
+    file_cache: &HashMap<PathBuf, std::sync::Arc<Vec<ComponentFacts>>>,
+    child_path_index: &HashMap<String, PathBuf>,
+    unread: &'a HashMap<PathBuf, Unread>,
+) -> Vec<(PathBuf, &'a Unread)> {
     let mut failures = Vec::new();
     let mut pending = facts.children.iter().collect::<Vec<_>>();
     let mut seen = HashSet::new();
@@ -29,19 +20,12 @@ pub(super) fn child_failures<'a>(
         if !seen.insert((path.clone(), child.name.as_str())) {
             continue;
         }
-        let Some(facts) = sources.get(&path) else {
-            continue;
-        };
-        if let Some(error) = &facts.parse_error {
-            failures.push((path, error.as_str()));
+        if let Some(failure) = unread.get(&path) {
+            failures.push((path, failure));
             continue;
         }
-        if let Some(component) = facts.react.as_ref().and_then(|analysis| {
-            analysis
-                .components
-                .iter()
-                .find(|facts| facts.name == child.name)
-        }) {
+        let component = super::lookup_child_component(child, file_cache, child_path_index);
+        if let Some(component) = component {
             pending.extend(component.children.iter());
         }
     }
@@ -52,9 +36,10 @@ pub(super) fn child_failures<'a>(
 
 pub(super) fn accept(
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
-    failures: &[(PathBuf, &str)],
+    failures: &[(PathBuf, &Unread)],
 ) -> Result<bool> {
-    for (file, message) in failures {
+    for (file, failure) in failures {
+        let message = failure.message();
         match session {
             Some(session) if session.partial_checks_enabled() => {
                 session.record_check_failure(crate::codebase::check_outcome::CheckFailure {

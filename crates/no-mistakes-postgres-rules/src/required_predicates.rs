@@ -1,6 +1,7 @@
 //! Required predicates for prepared PostgreSQL statements and catalogs.
 use anyhow::Result;
 use no_mistakes_postgres_engine::{AllowEntry, EmbeddedSqlOptions};
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use serde::Deserialize;
 #[cfg(test)]
 #[macro_use]
@@ -32,7 +33,7 @@ struct CompiledRelation {
 }
 
 #[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct PartitionExemption {
     pub table: String,
     pub reason: String,
@@ -70,9 +71,16 @@ pub struct CompiledOptions {
     pub partition_keys: bool,
     partition_key_exemptions: Vec<PartitionExemption>,
     allow: Vec<AllowEntry>,
+    config: ConfigEntries,
 }
 
 impl CompiledOptions {
+    /// Report stale entries at their lines in the config.
+    pub fn with_config_entries(mut self, config: ConfigEntries) -> Self {
+        self.config = config;
+        self
+    }
+
     pub fn is_empty(&self) -> bool {
         self.relations.is_empty() && !self.partition_keys
     }
@@ -103,6 +111,7 @@ pub fn compile_with_scope<S>(
         partition_keys,
         partition_key_exemptions: opts.partition_key_exemptions.clone(),
         allow: opts.allow.clone(),
+        config: ConfigEntries::default(),
     };
     Ok((scope, compiled))
 }

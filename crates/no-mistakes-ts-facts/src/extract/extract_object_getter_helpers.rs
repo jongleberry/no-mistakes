@@ -32,7 +32,6 @@ fn record_object_getter_read(
         target_identity: CallTargetIdentity::RepositoryFunction,
         callee_binding_scope: Some(binding_scope),
         static_arg: None,
-        static_cwd: None,
     });
 }
 
@@ -88,7 +87,6 @@ fn record_object_setter_assignment(
         target_identity: CallTargetIdentity::RepositoryFunction,
         callee_binding_scope: Some(binding_scope),
         static_arg: None,
-        static_cwd: None,
     });
     true
 }

@@ -19,7 +19,12 @@ pub(crate) fn check_with_files_sources_and_facts(
     super::run_prepared_file_rule(
         super::PreparedRuleContext::new(root, config, all_files, sources, facts),
         RULE_ID,
-        |rule| Ok(compile_options(&rule.try_rule_options()?)),
+        |rule| {
+            let mut compiled = compile_options(&rule.try_rule_options()?);
+            compiled.eval.config =
+                super::config_diagnostic::config_entries(root, config, sources, rule);
+            Ok(compiled)
+        },
         scan,
     )
 }
@@ -45,5 +50,6 @@ fn scan(
         sources,
         &opts.eval,
         audit_stale,
+        facts.migration_histories(),
     ))
 }

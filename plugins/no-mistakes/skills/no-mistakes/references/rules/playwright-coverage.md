@@ -24,11 +24,22 @@ With more than one `type: nextjs` project configured, each rule application
 must be bound to the app it covers — either via `projects:`:
 
 ```yaml
+projects:
+  web:
+    type: nextjs
+    root: web
+  admin:
+    type: nextjs
+    root: admin
 rules:
   - rule: playwright-coverage
     projects: [web]
     tests:
       playwright: [web]
+  - rule: playwright-coverage
+    projects: [admin]
+    tests:
+      playwright: [admin]
 ```
 
 or via [`tests.playwright.apps.<project>.project`](../docs/configuration/tests.md#multiple-frontend-apps).
@@ -157,7 +168,7 @@ cross-file binding. Those shapes are not uncovered-selector findings. The
 diagnostic names the rewrite:
 
 ```text
-web/app/page.tsx:12: selector [data-testid="{id}"] is unanalyzable at effort low; use a literal test id such as data-pw="save-button", or a prop with a literal default
+web/app/page.tsx:12: selector [data-testid="{id}"] is unanalyzable at effort low; use a literal test id such as data-testid="save-button", or a prop with a literal default
 ```
 
 The shared `unanalyzable` policy controls that diagnostic: `report` fails,

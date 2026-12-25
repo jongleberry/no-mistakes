@@ -8,7 +8,7 @@ use crate::codebase::postgres::statements::SqlBoundFact;
 use crate::codebase::postgres::AllowList;
 use crate::codebase::postgres::SqlStatementFileFacts;
 use crate::codebase::rules::{LocatedRuleFinding, PostgresFindings};
-use crate::codebase::ts_source::{matching_disable_directive, SourceStore};
+use crate::codebase::ts_source::{written_disable_directive, SourceStore};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -129,7 +129,7 @@ fn merge(
             &no_mistakes_invocation::RepoPath::resolve_native_path(root, Path::new(&finding.file)),
         );
         let disabled = source.as_deref().is_some_and(|source| {
-            matching_disable_directive(source, u32::try_from(finding.line).ok(), RULE_ID).is_some()
+            written_disable_directive(source, u32::try_from(finding.line).ok(), RULE_ID).is_some()
         });
         if disabled
             || finding

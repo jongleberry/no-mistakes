@@ -1,6 +1,7 @@
 use super::super::TestProject;
 use super::{
-    merge_project, parse_options, Cause, ParsedOptions, ProjectFailures, UnresolvedProjects,
+    merge_project, parse_options, Cause, DeviceNames, ParsedOptions, ProjectFailures,
+    UnresolvedProjects,
 };
 use oxc_ast::ast::{Expression, ObjectExpression};
 use std::collections::BTreeMap;
@@ -11,6 +12,7 @@ pub(super) struct ProjectLoopInputs<'a> {
     pub(super) path: &'a Path,
     pub(super) config_dir: &'a Path,
     pub(super) bindings: &'a BTreeMap<String, &'a Expression<'a>>,
+    pub(super) devices: &'a DeviceNames,
     pub(super) root_options: &'a ParsedOptions,
     pub(super) root_unknown: bool,
     pub(super) missing_error: &'a dyn Fn() -> anyhow::Error,
@@ -38,7 +40,14 @@ pub(super) fn collect_project_entries(
                 super::super::ast_nav::Property::Unknown(_)
             )
         };
-        match parse_options(project_object, inputs.source, inputs.path, inputs.bindings) {
+        let options = parse_options(
+            project_object,
+            inputs.source,
+            inputs.path,
+            inputs.bindings,
+            inputs.devices,
+        );
+        match options {
             Ok(options)
                 if options.needs_directory_recovery(inputs.graph, || {
                     inputs.root_unknown || unknown_dir()
@@ -99,4 +108,18 @@ fn copy_missing_browser_settings(project: &mut TestProject, rec: &TestProject) {
     if project.test_id_attribute.is_none() {
         project.test_id_attribute = rec.test_id_attribute.clone();
     }
+    // The graph reader follows imports, so it decides what is still unread.
+    let (base_known, id_known) = (
+        project.base_url.is_some(),
+        project.test_id_attribute.is_some(),
+    );
+    project.unreadable_browser_settings = rec
+        .unreadable_browser_settings
+        .iter()
+        .filter(|reading| match reading.key {
+            "baseURL" => !base_known,
+            _ => !id_known,
+        })
+        .cloned()
+        .collect();
 }

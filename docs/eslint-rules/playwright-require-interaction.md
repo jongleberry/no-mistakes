@@ -29,6 +29,9 @@ test("filters orders", async ({ page }) => {
 });
 ```
 
+An action with `trial: true`, such as `hover({ trial: true })`, does not help: Playwright
+then only checks that the action is possible.
+
 ## Allowed
 
 ```ts
@@ -40,6 +43,9 @@ test("filters orders", async ({ page }) => {
 });
 ```
 
+An awaited `hover()`, `clear()` or `setChecked()` is a user action too, like a click or a
+fill.
+
 The lint analyzes inline callbacks containing direct call statements from a
 named `test` import in a selected module. It skips callbacks with declarations,
 helper calls, branches, or computed keys. A reachable direct `beforeEach` or
@@ -48,6 +54,10 @@ regardless of the hook's contents. A hook skipped by a literal condition,
 such as `false && test.beforeEach(setup)`, does not exempt the test.
 The rule skips tests in suites registered only behind a literal false condition,
 such as `if (false) { test.describe("orders", registerOrders); }`.
+
+The callback of an awaited `expect(async () => { … }).toPass()` is read like the test body:
+an action inside it counts. A callback passed by name, or one with a declaration, a branch, a
+`return` or a helper call, is not judged, and neither is the rest of that test.
 
 ## Related rules
 

@@ -1,5 +1,5 @@
 use anyhow::{Context, Result};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -10,6 +10,8 @@ use crate::config::v2::{find_config_root, load_v2_config};
 mod conversion;
 #[path = "config/discovery.rs"]
 mod discovery;
+#[path = "config/filesystem.rs"]
+mod filesystem;
 #[path = "config/prepared.rs"]
 mod prepared;
 #[path = "config/project.rs"]
@@ -19,21 +21,16 @@ mod project_inference;
 #[path = "config/rule_application.rs"]
 mod rule_application;
 
+pub use filesystem::FilesystemConfig;
 #[doc(hidden)]
 pub use prepared::config_from_loaded_v2;
 pub use project::{InferredRoots, ProjectConfig};
 pub use project_inference::{
     infer_nextjs_root, infer_nextjs_root_from_visible, infer_remix_root,
     infer_remix_root_from_visible, infer_vitejs_root, infer_vitejs_root_from_visible,
+    is_remix_vite_config,
 };
 pub use rule_application::RuleApplicationConfig;
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct FilesystemConfig {
-    #[serde(default)]
-    pub skip_directories: Vec<String>,
-}
 
 #[derive(Debug, Clone, Deserialize, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]
@@ -153,33 +150,6 @@ impl Config {
         roots.sort();
         roots.dedup();
         roots
-    }
-
-    pub fn augment_from_gitignore(&mut self, root: &Path) {
-        let Ok(content) =
-            std::fs::read_to_string(crate::config::resolve(root, Path::new(".gitignore")))
-        else {
-            return;
-        };
-
-        for line in content.lines() {
-            let trimmed = line.trim();
-            if trimmed.is_empty()
-                || trimmed.starts_with('#')
-                || trimmed.starts_with('!')
-                || trimmed.contains('/')
-                || trimmed.contains('*')
-                || trimmed.contains('?')
-                || trimmed.contains('[')
-            {
-                continue;
-            }
-
-            let directory = trimmed.to_string();
-            if !self.filesystem.skip_directories.contains(&directory) {
-                self.filesystem.skip_directories.push(directory);
-            }
-        }
     }
 }
 

@@ -185,6 +185,7 @@ pub(super) fn collect(root: &Path, facts: &CheckFactMap) -> Vec<RatchetSqlSite> 
                         },
                         line,
                         fingerprint: crate::check_ratchet::fingerprint([key]),
+                        legacy_fingerprints: Vec::new(),
                         unproven: false,
                         uncertain: false,
                         exemption: reasons.get(&start).cloned(),

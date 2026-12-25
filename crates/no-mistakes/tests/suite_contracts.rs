@@ -10,14 +10,20 @@ mod check_json_snapshot;
 mod ci_complexity_gate;
 #[path = "ci_coverage_patch_gate.rs"]
 mod ci_coverage_patch_gate;
+#[path = "cli_check_documented_suppressions.rs"]
+mod cli_check_documented_suppressions;
 #[path = "docs_coverage.rs"]
 mod docs_coverage;
+#[path = "docs_printed_configs.rs"]
+mod docs_printed_configs;
 #[path = "docs_queue_declines.rs"]
 mod docs_queue_declines;
 #[path = "support/docs_rule_pages.rs"]
 mod docs_rule_pages;
 #[path = "docs_rule_snippet_execution.rs"]
 mod docs_rule_snippet_execution;
+#[path = "docs_rule_targets.rs"]
+mod docs_rule_targets;
 #[path = "dynamodb_engine_contract.rs"]
 mod dynamodb_engine_contract;
 #[path = "impacted_checks_contract.rs"]

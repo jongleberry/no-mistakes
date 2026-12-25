@@ -1,8 +1,8 @@
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::{
-    vitest_import_calls, GraphFiles, TsFactLookup, VitestReceiver,
+    module_references, vitest_import_calls, GraphFiles, TsFactLookup, VitestReceiver,
 };
-use crate::codebase::ts_resolver::{normalize_path, ImportClassification, ScopedImportResolver};
+use crate::codebase::ts_resolver::{ImportClassification, ScopedImportResolver};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use crate::fx::PathSet;
@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "closure_edges_injected.rs"]
 mod injected;
+#[path = "closure_edges_paths.rs"]
+mod paths;
 
 pub(super) fn frontier_facts_complete(frontier: &[PathBuf], facts: &dyn TsFactLookup) -> bool {
     frontier.iter().all(|path| {
@@ -141,14 +143,14 @@ pub(super) fn extract_resolved_targets(
                 .and_then(|target| lookup.visible_path(&target))
             {
                 targets.push(resolved.to_path_buf());
-            } else if let Some(asset) = existing_relative_asset(path, &imp.specifier)
+            } else if let Some(asset) = paths::existing_relative_asset(path, &imp.specifier)
                 .and_then(|target| lookup.visible_path(&target))
             {
                 targets.push(asset.to_path_buf());
             }
         }
     };
-    for extracted in &facts.imports {
+    for extracted in module_references(facts) {
         resolve_import(extracted);
         if let Some(type_import) = extracted.mixed_type_operation() {
             resolve_import(&type_import);
@@ -167,6 +169,9 @@ pub(super) fn extract_resolved_targets(
         );
         push_classification_targets(&classification, lookup, &mut targets);
     }
+    targets.extend(paths::module_url_scripts(
+        path, facts, resolver, workspace, lookup,
+    ));
     targets
 }
 
@@ -187,13 +192,4 @@ fn push_classification_targets(
             targets.push(visible.to_path_buf());
         }
     }
-}
-
-fn existing_relative_asset(importer: &Path, specifier: &str) -> Option<PathBuf> {
-    let path_part = specifier.split(['?', '#']).next().unwrap_or(specifier);
-    if !(path_part.starts_with("./") || path_part.starts_with("../")) {
-        return None;
-    }
-    let candidate = normalize_path(&importer.parent()?.join(path_part));
-    (!is_indexable(&candidate) && candidate.is_file()).then_some(candidate)
 }

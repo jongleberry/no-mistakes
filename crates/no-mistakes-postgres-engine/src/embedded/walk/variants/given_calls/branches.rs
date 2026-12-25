@@ -58,18 +58,23 @@ impl ScopeVisitor<'_> {
     }
 
     /// Keeps what the calls in both arms did. `leaves`: the code after the branch
-    /// does not run after that arm, so only what a loop or a callback repeats in
-    /// there can still be seen.
+    /// does not run after that arm, so past the branch only what a loop or a
+    /// callback repeats in there can still be seen. When only one arm leaves
+    /// inside a `try`, its texts and exit kinds are also saved for `catch` and
+    /// `finally`.
     pub(in crate::embedded::walk::variants) fn join_given(
         &mut self,
         left: &GivenTexts,
         right: &GivenTexts,
-        leaves: (bool, bool),
+        leaves: (
+            Option<super::super::GivenExits>,
+            Option<super::super::GivenExits>,
+        ),
     ) {
         if let Some(frame) = self.try_leaving_given.last_mut() {
             match leaves {
-                (true, false) if !left.is_empty() => frame.push(left.clone()),
-                (false, true) if !right.is_empty() => frame.push(right.clone()),
+                (Some(exits), None) if !left.is_empty() => frame.push((left.clone(), exits)),
+                (None, Some(exits)) if !right.is_empty() => frame.push((right.clone(), exits)),
                 _ => {}
             }
         }
@@ -85,7 +90,7 @@ impl ScopeVisitor<'_> {
             if left.0 != right.0 {
                 continue;
             }
-            let steps = joined(left.1, right.1, leaves);
+            let steps = joined(left.1, right.1, (leaves.0.is_some(), leaves.1.is_some()));
             let text = self.imported_sites.borrow_mut().after(&left.0, steps);
             self.set_given(*index, name, text);
         }

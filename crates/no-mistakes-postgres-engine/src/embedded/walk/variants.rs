@@ -7,6 +7,7 @@ mod append_effects;
 mod conditional;
 pub(in crate::embedded::walk) mod conditions;
 pub(super) mod control;
+pub(in crate::embedded::walk) use control::GivenExits;
 mod effects;
 pub(super) mod escape_effects;
 mod expression;

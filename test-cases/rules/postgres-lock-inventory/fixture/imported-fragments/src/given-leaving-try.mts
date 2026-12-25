@@ -263,7 +263,7 @@ export async function queryAfterCatchFallthrough(id: string, x: boolean) {
       return;
     }
   } catch {}
-  await query(s); // LOCK
+  await query(s); // CLEAN
 }
 
 export async function lockedCountNotDoubled(id: string, x: boolean, release: () => void) {
@@ -320,4 +320,235 @@ export async function nestedTryLeaving(id: string, x: boolean, release: () => vo
   } finally {
     await query(s); // LOCK
   }
+}
+
+export async function catchRethrowIntoOuterCatch(id: string, work: () => Promise<void>) {
+  const s = orderById(id);
+  try {
+    try {
+      await work();
+    } catch (e) {
+      lockRows(s);
+      throw e;
+    }
+  } catch {
+    await query(s); // LOCK
+  }
+}
+
+export async function catchRethrowIntoOuterFinally(id: string, work: () => Promise<void>) {
+  const s = orderById(id);
+  try {
+    try {
+      await work();
+    } catch (e) {
+      lockRows(s);
+      throw e;
+    }
+  } finally {
+    await query(s); // LOCK
+  }
+}
+
+export async function catchRethrowWithFinallyIntoOuterCatch(
+  id: string,
+  work: () => Promise<void>,
+  release: () => void,
+) {
+  const s = orderById(id);
+  try {
+    try {
+      await work();
+    } catch (e) {
+      lockRows(s);
+      throw e;
+    } finally {
+      release();
+    }
+  } catch {
+    await query(s); // LOCK
+  }
+}
+
+export async function catchBreakInLoop(
+  id: string,
+  items: string[],
+  work: (item: string) => Promise<void>,
+) {
+  const s = orderById(id);
+  for (const item of items) {
+    try {
+      await work(item);
+    } catch {
+      lockRows(s);
+      break;
+    }
+  }
+  await query(s); // GAP
+}
+
+export async function catchBreakReassignedInLoop(
+  fallback: string,
+  ids: string[],
+  work: (id: string) => Promise<void>,
+) {
+  let s = orderById(fallback);
+  for (const id of ids) {
+    s = orderById(id);
+    try {
+      await work(id);
+    } catch {
+      lockRows(s);
+      break;
+    }
+  }
+  await query(s); // GAP
+}
+
+export async function catchBreakWithFinallyInLoop(
+  id: string,
+  items: string[],
+  work: (item: string) => Promise<void>,
+  release: () => void,
+) {
+  const s = orderById(id);
+  for (const item of items) {
+    try {
+      await work(item);
+    } catch {
+      lockRows(s);
+      break;
+    } finally {
+      release();
+    }
+  }
+  await query(s); // GAP
+}
+
+export async function catchContinueInLoop(
+  id: string,
+  items: string[],
+  work: (item: string) => Promise<void>,
+) {
+  const s = orderById(id);
+  for (const item of items) {
+    try {
+      await work(item);
+    } catch {
+      lockRows(s);
+      continue;
+    }
+  }
+  await query(s); // GAP
+}
+
+export async function catchReturnInCallback(
+  id: string,
+  items: string[],
+  work: (item: string) => void,
+) {
+  const s = orderById(id);
+  items.forEach((item) => {
+    try {
+      work(item);
+    } catch {
+      lockRows(s);
+      return;
+    }
+  });
+  await query(s); // GAP
+}
+
+export async function catchBreakInSwitchInsideLoop(
+  ids: string[],
+  kind: string,
+  work: (id: string) => Promise<void>,
+) {
+  for (const id of ids) {
+    const s = orderById(id);
+    switch (kind) {
+      case "a":
+        try {
+          await work(id);
+        } catch {
+          lockRows(s);
+          break;
+        }
+        break;
+    }
+    await query(s); // LOCK
+  }
+}
+
+export async function queryAfterCatchFallthroughThrow(id: string, x: boolean) {
+  const s = orderById(id);
+  try {
+    if (x) {
+      lockRows(s);
+      throw new Error("stop");
+    }
+  } catch {}
+  await query(s); // LOCK
+}
+
+export async function queryAfterCatchFallthroughReturnExpr(id: string, x: boolean) {
+  const s = orderById(id);
+  try {
+    if (x) {
+      lockRows(s);
+      return await query(s); // LOCK
+    }
+  } catch {}
+  await query(s); // LOCK
+}
+
+export async function queryAfterCatchFallthroughContinue(ids: string[], x: boolean) {
+  for (const id of ids) {
+    const s = orderById(id);
+    try {
+      if (x) {
+        lockRows(s);
+        continue;
+      }
+    } catch {}
+    await query(s); // CLEAN
+  }
+}
+
+export async function nestedTryReturnIntoOuterCatchFallthrough(
+  id: string,
+  x: boolean,
+  release: () => void,
+) {
+  const s = orderById(id);
+  try {
+    try {
+      if (x) {
+        lockRows(s);
+        return;
+      }
+    } finally {
+      release();
+    }
+  } catch {}
+  await query(s); // CLEAN
+}
+
+export async function nestedTryThrowIntoOuterCatchFallthrough(
+  id: string,
+  x: boolean,
+  release: () => void,
+) {
+  const s = orderById(id);
+  try {
+    try {
+      if (x) {
+        lockRows(s);
+        throw new Error("stop");
+      }
+    } finally {
+      release();
+    }
+  } catch {}
+  await query(s); // LOCK
 }

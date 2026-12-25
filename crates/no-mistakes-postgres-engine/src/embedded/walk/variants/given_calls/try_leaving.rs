@@ -1,64 +1,154 @@
-//! `try`/`catch`/`finally` scoping for `given` texts of leaving arms.
+//! `try`/`catch`/`finally` exit propagation for `given` texts of leaving arms.
 
 use super::super::super::ScopeVisitor;
+use super::super::GivenExits;
 use super::GivenTexts;
+use crate::embedded::helpers::GivenStep;
+
+pub(in crate::embedded::walk) type TryLeaving = Vec<(GivenTexts, GivenExits)>;
 
 impl ScopeVisitor<'_> {
-    pub(in crate::embedded::walk) fn pop_try_leaving_given(&mut self) -> Vec<GivenTexts> {
-        let leaving = self.try_leaving_given.pop().unwrap_or_default();
-        if let Some(outer) = self.try_leaving_given.last_mut() {
-            outer.extend(leaving.iter().cloned());
-        }
-        leaving
+    pub(in crate::embedded::walk) fn take_try_leaving_given(&mut self) -> TryLeaving {
+        self.try_leaving_given.pop().unwrap_or_default()
     }
 
-    pub(in crate::embedded::walk) fn join_try_leaving_given(&mut self, leaving: &[GivenTexts]) {
-        for arm in leaving {
-            let current = self.given_texts();
-            self.join_given(&current, arm, (false, false));
+    pub(in crate::embedded::walk) fn propagate_try_leaving(
+        &mut self,
+        leaving: &[(GivenTexts, GivenExits)],
+        caught: bool,
+    ) {
+        let Some(outer) = self.try_leaving_given.last_mut() else {
+            return;
+        };
+        for (texts, exits) in leaving {
+            let exits = if caught { exits.past_catch() } else { *exits };
+            if exits.any() && !texts.is_empty() {
+                outer.push((texts.clone(), exits));
+            }
         }
+    }
+
+    pub(in crate::embedded::walk) fn push_outer_try_leaving(
+        &mut self,
+        texts: &GivenTexts,
+        exits: GivenExits,
+    ) {
+        if exits.any() && !texts.is_empty() {
+            if let Some(outer) = self.try_leaving_given.last_mut() {
+                outer.push((texts.clone(), exits));
+            }
+        }
+    }
+
+    pub(in crate::embedded::walk) fn join_try_leaving_where(
+        &mut self,
+        leaving: &[(GivenTexts, GivenExits)],
+        keep: impl Fn(GivenExits) -> bool,
+    ) {
+        for (arm, exits) in leaving {
+            if keep(*exits) {
+                let current = self.given_texts();
+                self.join_given(&current, arm, (None, None));
+            }
+        }
+    }
+
+    pub(in crate::embedded::walk) fn apply_phase_delta(
+        &mut self,
+        base: &GivenTexts,
+        phase_in: &GivenTexts,
+        phase_out: &GivenTexts,
+    ) -> GivenTexts {
+        let mut updated = Vec::new();
+        for (index, name, base_text) in base {
+            let Some((_, _, out_text)) = find_entry(phase_out, *index, name) else {
+                continue;
+            };
+            let text = match find_entry(phase_in, *index, name) {
+                Some((_, _, in_text)) => self
+                    .combine_delta(base_text, in_text, out_text, false)
+                    .unwrap_or_else(|| out_text.clone()),
+                None => out_text.clone(),
+            };
+            updated.push((*index, name.clone(), text));
+        }
+        updated
+    }
+
+    pub(in crate::embedded::walk) fn after_exiting_catch(
+        &mut self,
+        normal: &GivenTexts,
+        throwing: &GivenTexts,
+        catch_in: &GivenTexts,
+        catch_out: &GivenTexts,
+        exits: GivenExits,
+    ) -> GivenTexts {
+        if exits.reaches_after_try() {
+            return self.apply_phase_delta(throwing, catch_in, catch_out);
+        }
+        let mut updated = Vec::new();
+        for (index, name, normal_text) in normal {
+            let text = match (
+                find_entry(catch_in, *index, name),
+                find_entry(catch_out, *index, name),
+            ) {
+                (Some((_, _, in_text)), Some((_, _, out_text))) => self
+                    .combine_delta(normal_text, in_text, out_text, true)
+                    .unwrap_or_else(|| normal_text.clone()),
+                _ => normal_text.clone(),
+            };
+            updated.push((*index, name.clone(), text));
+        }
+        updated
     }
 
     pub(in crate::embedded::walk) fn restore_after_finally(
         &mut self,
         after: &GivenTexts,
         finally_in: &GivenTexts,
+        finally_out: &GivenTexts,
     ) {
-        for (index, name, after_text) in after {
-            let Some(current) = self
-                .scopes
-                .get(*index)
-                .and_then(|scope| scope.get(name))
-                .and_then(|binding| binding.sql.as_deref())
-            else {
-                continue;
-            };
-            let Some((_, _, in_text)) = finally_in
-                .iter()
-                .find(|(idx, known, _)| idx == index && known == name)
-            else {
-                continue;
-            };
-            let (after_split, in_split, cur_split) = {
-                let sites = self.imported_sites.borrow();
-                (
-                    sites.split(after_text),
-                    sites.split(in_text),
-                    sites.split(current),
-                )
-            };
-            if cur_split.0 == after_split.0
-                && in_split.0 == after_split.0
-                && cur_split.1.starts_with(&in_split.1)
-            {
-                let mut steps = after_split.1;
-                steps.extend_from_slice(&cur_split.1[in_split.1.len()..]);
-                let text = self
-                    .imported_sites
-                    .borrow_mut()
-                    .after(&after_split.0, steps);
-                self.set_given(*index, name, text);
-            }
-        }
+        let next = self.apply_phase_delta(after, finally_in, finally_out);
+        self.restore_given(&next);
     }
+
+    fn combine_delta(
+        &mut self,
+        base_text: &str,
+        in_text: &str,
+        out_text: &str,
+        only_repeating: bool,
+    ) -> Option<String> {
+        let (base_split, in_split, out_split) = {
+            let sites = self.imported_sites.borrow();
+            (
+                sites.split(base_text),
+                sites.split(in_text),
+                sites.split(out_text),
+            )
+        };
+        if out_split.0 != base_split.0
+            || in_split.0 != base_split.0
+            || !out_split.1.starts_with(&in_split.1)
+        {
+            return None;
+        }
+        let delta = &out_split.1[in_split.1.len()..];
+        if only_repeating && !delta.iter().any(GivenStep::repeats) {
+            return None;
+        }
+        let mut steps = base_split.1;
+        steps.extend_from_slice(delta);
+        Some(self.imported_sites.borrow_mut().after(&base_split.0, steps))
+    }
+}
+
+fn find_entry<'a>(
+    texts: &'a GivenTexts,
+    index: usize,
+    name: &str,
+) -> Option<&'a (usize, String, String)> {
+    texts
+        .iter()
+        .find(|(known_index, known_name, _)| *known_index == index && known_name == name)
 }

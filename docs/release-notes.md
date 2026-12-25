@@ -549,6 +549,36 @@ review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
 
+### Some findings move to the line a comment can suppress
+
+These findings used to name a line where the documented suppression comment
+did not work. A comment placed at the old line no longer covers them, so
+`no-mistakes check` can exit 1 with unchanged code:
+
+- [`github-actions-job-timeouts`](rules/github-actions-job-timeouts.md): a step
+  finding is on the step's own `timeout-minutes`, not on the first one in the
+  file.
+- [`postgres-fk-index`](rules/postgres-fk-index.md) and
+  [`postgres-require-fk-on-delete`](rules/postgres-require-fk-on-delete.md): a
+  `FOREIGN KEY` clause in `CREATE TABLE` is reported on its own line, not on the
+  first line of the statement. `fk-index-allow` on the first line still covers
+  the clause.
+- [`vitest-ci-path-coverage`](rules/vitest-ci-path-coverage.md): when no
+  workflow has a path filter, the finding is in the no-mistakes config file, not
+  in `.github/workflows`.
+
+A saved baseline holds the old place of the job timeout and Vitest findings. Run
+`no-mistakes check --write-baseline --allow-growth` once and review the change;
+the moved findings count as new entries.
+
+[`package-json-nested-workspace-coverage`](rules/package-json-nested-workspace-coverage.md)
+now reports a `package.json` that cannot be parsed in or below a configured
+root. It used to skip the file. Leave out a template with the rule entry's
+`exclude`.
+
+The [saved example](../fixtures/check/documented-suppressions/suppressed) shows
+where each comment goes.
+
 ### Baseline and allowlist rows for deleted files fail `check`
 
 `no-mistakes check` can now exit 1 where it exited 0, without a change in the

@@ -846,7 +846,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/002_change.sql",
           "line": 15,
-          "message": "replies.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_create.sql:17",
+          "message": "replies.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_create.sql:22",
           "rule": "postgres-fk-index",
           "sourceLine": "DROP INDEX replies_post_id_idx;",
           "target": "replies.post_id"

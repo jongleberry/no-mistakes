@@ -2,9 +2,10 @@
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
-A foreign key that never had an index is a finding on its own statement or inline
-declaration, including when earlier statements reuse its column names. When a
-later statement drops the last index, the finding is on that statement instead.
+A foreign key that never had an index is a finding on its own column or clause in
+`CREATE TABLE`, and on the first line of the statement in `ALTER TABLE`,
+including when earlier statements reuse its column names. When a later statement
+drops the last index, the finding is on that statement instead.
 
 Requires each foreign-key leading column in configured SQL files to have a
 btree or hash index that PostgreSQL can use for parent DELETE/RESTRICT probes.
@@ -123,7 +124,8 @@ CREATE TABLE comments (
 ```
 
 Fix: add a leading btree/hash index, put `-- fk-index-allow: <reason>` on the
-foreign-key line, or add `table.column` to `allowedColumns`.
+reported line (see [Suppression](#suppression)), or add `table.column` to
+`allowedColumns`.
 
 ```sql
 CREATE INDEX comments_post_id_idx ON comments (post_id);
@@ -233,9 +235,19 @@ repository `unanalyzable` policies override these defaults.
 
 ## Suppression
 
-Use `no-mistakes-disable-next-line postgres-fk-index` for a one-off. Prefer the
+Use `-- no-mistakes-disable-next-line postgres-fk-index` for a one-off. Prefer the
 configured SQL directive or allowlist when the exception is part of schema
 policy.
+
+Both comments belong to the line the finding names:
+
+- In `CREATE TABLE`, the line of the column or of the `FOREIGN KEY` or
+  `CONSTRAINT` clause. `fk-index-allow` on the `CREATE TABLE` line also covers
+  the table's `FOREIGN KEY` clauses, but not a column's `REFERENCES`.
+- In `ALTER TABLE`, the first line of the statement, for every key it adds.
+- For a dropped index, the first line of the statement that drops it.
+  `fk-index-allow` on the lines above, where the key is declared, covers the drop
+  too. A disable comment there does not.
 
 ## Related rules
 

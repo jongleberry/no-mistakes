@@ -1,0 +1,41 @@
+name: CI
+on: push
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: pnpm lint
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: pnpm test
+        timeout-minutes: 15
+      - name: Quoted key
+        run: pnpm test:quoted
+        "timeout-minutes": 16
+      - { name: Flow step, run: pnpm test:flow, timeout-minutes: 17 }
+      - name: From an input
+        run: pnpm test:input
+        timeout-minutes: ${{ inputs.minutes }}
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps: &build-steps
+      - &slow-step
+        name: Build
+        run: pnpm build
+        timeout-minutes: 18
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: pnpm clean
+      - *slow-step
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps: *build-steps

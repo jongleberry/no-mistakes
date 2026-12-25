@@ -1,28 +1,29 @@
 use super::package_glob::PackageGlob;
 use super::registry::{invalid_glob, Registry};
-use super::{push, CooldownEntry, ExcludeEntry, FileKind, Issue, Options};
+use super::{push, ExcludeEntry, FileKind, Issue, Options};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
-struct Exemptions<'a> {
-    exact: HashSet<&'a str>,
-    globs: Vec<PackageGlob>,
+pub(super) struct Exemptions<'a> {
+    pub(super) exact: HashSet<&'a str>,
+    pub(super) globs: Vec<PackageGlob>,
 }
 
 impl<'a> Exemptions<'a> {
-    fn insert(
+    pub(super) fn insert(
         &mut self,
         issues: &mut Vec<Issue>,
         file: FileKind,
         value: &'a str,
         registry: &Registry,
+        location: Option<&str>,
     ) {
         if PackageGlob::is_glob(value) {
             if let Some(glob) = PackageGlob::new(value) {
-                registry.check_glob(issues, file, value, &glob);
+                registry.check_glob(issues, file, value, &glob, location);
                 self.globs.push(glob);
             } else {
-                invalid_glob(issues, file, value);
+                invalid_glob(issues, file, value, location);
             }
         } else {
             self.exact.insert(value);
@@ -40,8 +41,12 @@ impl<'a> Exemptions<'a> {
         }
     }
 
-    fn covers(&self, name: &str) -> bool {
+    pub(super) fn covers(&self, name: &str) -> bool {
         self.exact.contains(name) || self.globs.iter().any(|glob| glob.matches(name))
+    }
+
+    pub(super) fn is_empty(&self) -> bool {
+        self.exact.is_empty() && self.globs.is_empty()
     }
 }
 
@@ -66,7 +71,7 @@ pub(super) fn exclude(
         if !seen.insert(name) {
             push(issues, FileKind::Workspace, name, "duplicates");
         }
-        exemptions.insert(issues, FileKind::Workspace, name, registry);
+        exemptions.insert(issues, FileKind::Workspace, name, registry, None);
     }
     for name in registry
         .permanent
@@ -87,33 +92,6 @@ pub(super) fn exclude(
             name,
             &format!("is missing from {exclude_key}"),
         );
-    }
-}
-
-pub(super) fn dependabot(issues: &mut Vec<Issue>, cooldown: &[CooldownEntry], registry: &Registry) {
-    let mut exemptions = Exemptions::default();
-    for entry in cooldown {
-        match entry {
-            CooldownEntry::Pattern(pattern) => {
-                exemptions.insert(issues, FileKind::Dependabot, pattern, registry);
-            }
-            CooldownEntry::Other => push(
-                issues,
-                FileKind::Dependabot,
-                "cooldown.exclude",
-                "must be a string glob pattern",
-            ),
-        }
-    }
-    for name in registry.permanent.keys() {
-        if !exemptions.covers(name) {
-            push(
-                issues,
-                FileKind::Dependabot,
-                name,
-                "is not covered by npm cooldown.exclude",
-            );
-        }
     }
 }
 
@@ -145,7 +123,7 @@ pub(super) fn graph(
         if complete && !active_names.contains(name) {
             push(
                 issues,
-                FileKind::Config("permanentPackages", *index),
+                FileKind::Config("permanentPackages", (*index).into()),
                 name,
                 "is registered but absent from package manifests and the lockfile; remove the entry",
             );

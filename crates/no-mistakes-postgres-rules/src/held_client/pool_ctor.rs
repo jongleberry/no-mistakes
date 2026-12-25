@@ -33,11 +33,14 @@ fn follow_pool_ctor(
     }
     let file = project.file(file_id);
     let Some(export) = file.exports.iter().find(|e| e.exported == export_name) else {
+        let from_package =
+            |spec: &String| options.is_pool_module(spec) && options.is_constructor(export_name);
         return export_name != "default"
-            && file
-                .star_reexports
-                .iter()
-                .any(|&star| follow_pool_ctor(project, options, star, export_name, visited));
+            && (file.star_packages.iter().any(from_package)
+                || file
+                    .star_reexports
+                    .iter()
+                    .any(|&star| follow_pool_ctor(project, options, star, export_name, visited)));
     };
     if let Some(spec) = &export.reexport_specifier {
         if options.is_pool_module(spec) && options.is_constructor(export.local.as_str()) {

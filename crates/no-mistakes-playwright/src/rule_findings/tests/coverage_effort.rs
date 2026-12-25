@@ -38,6 +38,7 @@ fn low_coverage_skips_recovered_uncovered_selectors() {
                 helper_references: vec![],
                 line: 4,
                 literal_exact: true,
+                uncertain: false,
             },
             CoverageSelector {
                 possible_tests: Vec::new(),
@@ -52,8 +53,10 @@ fn low_coverage_skips_recovered_uncovered_selectors() {
                 helper_references: vec![],
                 line: 9,
                 literal_exact: false,
+                uncertain: false,
             },
         ],
+        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![],
         fetch_apis: vec![],
     };
@@ -116,7 +119,9 @@ fn low_coverage_skips_unanalyzable_when_selector_coverage_is_disabled() {
             helper_references: vec![],
             line: 9,
             literal_exact: false,
+            uncertain: false,
         }],
+        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![],
         fetch_apis: vec![],
     };

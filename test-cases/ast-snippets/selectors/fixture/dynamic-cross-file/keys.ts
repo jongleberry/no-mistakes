@@ -1,0 +1,9 @@
+export const KEY = 'save';
+export const KEYS = { first: 'save' };
+export const IDS = { save: 'far-save', drop: 'far-drop' };
+export const ONLY = { save: 'only-save' };
+export const { save: picked, ...others } = IDS;
+export const HIDDEN = { save: 'hidden-save', drop: 'hidden-drop' };
+HIDDEN.drop = window.name;
+const LOCAL = 'drop';
+export const chosen = IDS[LOCAL];

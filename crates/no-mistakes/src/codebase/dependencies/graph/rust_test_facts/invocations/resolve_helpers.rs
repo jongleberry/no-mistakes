@@ -1,13 +1,14 @@
+use super::resolve_index::Module;
 use super::types::{
     RustCallableDecl, RustFileInvocations, RustLocalBinding, RustLocalKind, RustUseBinding,
 };
 use crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex;
 use crate::fx::{fx_map, FxHashMap};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub(super) enum RustDeclLookup<'a> {
     Found(&'a RustCallableDecl),
-    Ambiguous,
+    Ambiguous(Vec<&'a RustCallableDecl>),
     NotFound,
 }
 
@@ -42,7 +43,7 @@ pub(super) fn match_decl<'a>(
     match matches.as_slice() {
         [] => RustDeclLookup::NotFound,
         [only] => RustDeclLookup::Found(only),
-        _ => RustDeclLookup::Ambiguous,
+        _ => RustDeclLookup::Ambiguous(matches),
     }
 }
 
@@ -85,16 +86,20 @@ pub(super) fn is_external_crate_head(
     })
 }
 
-pub(super) type ChildModMap = FxHashMap<(PathBuf, Vec<String>, String), PathBuf>;
-/// Maps a child module file to `Some((parent_file, parent_mod_path))` if declared
-/// by a single parent, or `None` if ambiguously declared by multiple parents.
-pub(super) type ParentModMap = FxHashMap<PathBuf, Option<(PathBuf, Vec<String>)>>;
+/// Maps `(declaring file, inline mod path, child name)` to every resolved
+/// module file in path order. `#[cfg]` alternatives under one name are kept.
+pub(super) type ChildModMap = FxHashMap<(PathBuf, Vec<String>, String), Vec<PathBuf>>;
+/// Maps a module file to every module that declares it, in path order. `mod
+/// common;` in each test file gives `common` one parent per test crate.
+pub(super) type ParentModMap = FxHashMap<PathBuf, Vec<Module>>;
+/// Maps a file to the name and root file of every crate it is part of.
+pub(super) type FileCrateMap = FxHashMap<PathBuf, Vec<(String, PathBuf)>>;
 
 pub(super) fn build_mod_links(
     files: &FxHashMap<PathBuf, RustFileInvocations>,
     target_roots: &FxHashMap<PathBuf, String>,
 ) -> (ChildModMap, ParentModMap) {
-    let mut children = fx_map();
+    let mut children: ChildModMap = fx_map();
     let mut parents: ParentModMap = fx_map();
     for (file, parsed) in files {
         let Some(dir) = file.parent() else { continue };
@@ -111,8 +116,13 @@ pub(super) fn build_mod_links(
                 sub_dir.push(seg);
             }
             let target = if let Some(explicit) = ext.explicit_path.as_deref() {
-                let p = crate::codebase::ts_resolver::normalize_path(&sub_dir.join(explicit));
-                files.contains_key(&p).then_some(p)
+                super::super::modules::explicit_mod_path(
+                    file,
+                    !ext.mod_path.is_empty(),
+                    &sub_dir,
+                    Path::new(explicit),
+                )
+                .filter(|p| files.contains_key(p))
             } else {
                 let matched: Vec<PathBuf> = [
                     sub_dir.join(format!("{}.rs", ext.name)),
@@ -127,22 +137,53 @@ pub(super) fn build_mod_links(
                 }
             };
             if let Some(target) = target {
-                children.insert(
-                    (file.clone(), ext.mod_path.clone(), ext.name.clone()),
-                    target.clone(),
-                );
+                children
+                    .entry((file.clone(), ext.mod_path.clone(), ext.name.clone()))
+                    .or_default()
+                    .push(target.clone());
                 let link = (file.clone(), ext.mod_path.clone());
-                match parents.get_mut(&target) {
-                    None => {
-                        parents.insert(target, Some(link));
-                    }
-                    Some(existing) if existing.as_ref() != Some(&link) => {
-                        *existing = None;
-                    }
-                    _ => {}
-                }
+                parents.entry(target).or_default().push(link);
             }
         }
     }
+    for targets in children.values_mut() {
+        targets.sort();
+        targets.dedup();
+    }
+    for declaring in parents.values_mut() {
+        declaring.sort();
+        declaring.dedup();
+    }
     (children, parents)
+}
+
+/// Shared head-of-path decision for a `use` binding, used by both the item
+/// resolver (`resolve_path_inner`) and the type/module resolver
+/// (`resolve_type_path`) so precedence rules live in one place.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum UseHeadDecision {
+    /// Expand the head through the binding's segments.
+    Expand,
+    /// A local module or item of the same name takes precedence over a
+    /// self-referential binding (`mod config; use config::config;`).
+    PreferLocal,
+    /// A top-level binding and a local item collide without a namespace rule
+    /// to separate them.
+    Collision,
+}
+
+pub(super) fn decide_use_head(
+    binding: &RustUseBinding,
+    head: &str,
+    rest_non_empty: bool,
+    has_local: bool,
+) -> UseHeadDecision {
+    let self_referential = binding.segments.first().map(String::as_str) == Some(head);
+    if has_local && self_referential && rest_non_empty {
+        return UseHeadDecision::PreferLocal;
+    }
+    if binding.block_id == 0 && has_local && !self_referential {
+        return UseHeadDecision::Collision;
+    }
+    UseHeadDecision::Expand
 }

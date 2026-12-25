@@ -76,6 +76,24 @@ fn module_directory(file: &Path, declaration: &Module, directory_owned: bool) ->
     Some(base.join(&declaration.directory))
 }
 
+/// Resolve the file named by a `#[path = "..."]` attribute on a `mod` item.
+/// Outside an inline module, Rust reads the path relative to the declaring
+/// file's directory; inside an inline module, relative to that inline
+/// module's directory (`inline_base`).
+pub(in super::super) fn explicit_mod_path(
+    file: &Path,
+    in_inline_mod: bool,
+    inline_base: &Path,
+    explicit: &Path,
+) -> Option<PathBuf> {
+    let directory = if in_inline_mod {
+        inline_base
+    } else {
+        file.parent()?
+    };
+    Some(normalize_path(&directory.join(explicit)))
+}
+
 /// The file a `path` attribute on `declaration` names.
 fn named_file<'a>(
     file: &Path,
@@ -84,12 +102,6 @@ fn named_file<'a>(
     path: &Path,
     files: &'a PathSet,
 ) -> Option<&'a Path> {
-    let directory = if declaration.scope.is_empty() {
-        file.parent()?
-    } else {
-        base
-    };
-    files
-        .get(&normalize_path(&directory.join(path)))
-        .map(PathBuf::as_path)
+    let resolved = explicit_mod_path(file, !declaration.scope.is_empty(), base, path)?;
+    files.get(&resolved).map(PathBuf::as_path)
 }

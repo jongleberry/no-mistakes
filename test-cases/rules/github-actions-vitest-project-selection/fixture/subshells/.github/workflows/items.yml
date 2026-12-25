@@ -10,3 +10,5 @@ jobs:
         run: (vitest run --project items -t "smoke)")
       - name: quoted parentheses in name filter
         run: (cd web && vitest run --project items -t '(smoke)')
+      - name: escaped space in name filter
+        run: pnpm vitest run --project items -t renders\ form

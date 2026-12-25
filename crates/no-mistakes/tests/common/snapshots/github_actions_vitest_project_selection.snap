@@ -308,6 +308,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/items.yml",
+          "line": 14,
+          "message": ".github/workflows/items.yml:14: job `unit` step 4 narrows Vitest project `items` with test name filter `renders form`. Whole-project selection is required for this project. Drop the name filter, or set nameFilters to allow when a non-file filter is intentional.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "run: pnpm vitest run --project items -t renders\\ form",
+          "target": "renders form"
+        },
+        {
+          "file": ".github/workflows/items.yml",
           "line": 8,
           "message": ".github/workflows/items.yml:8: job `unit` step 1 narrows Vitest project `items` with test name filter `smoke`. Whole-project selection is required for this project. Drop the name filter, or set nameFilters to allow when a non-file filter is intentional.",
           "rule": "github-actions-vitest-project-selection",

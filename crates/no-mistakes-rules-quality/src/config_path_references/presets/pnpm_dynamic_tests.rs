@@ -142,6 +142,11 @@ fn unquoted_braces_are_ignored_quoted_stay_folders_and_guards_keep_written_text(
         "pnpm --filter @acme/{web,api} build",
         "pnpm --filter=@acme/{1..3} build",
         r#"test -d "./apps/$(pick)" && pnpm --filter "./apps/$(pick)" build"#,
+        r#"pnpm --filter "$(git diff --name-only | awk -F/ '{print $2}')" build"#,
+        r#"pnpm --filter "$(jq -r '.[] | {name}' x.json)" build"#,
+        r#"pnpm --filter "@acme/$(git diff --name-only | awk '{print $2}')" build"#,
+        r#"pnpm --filter "...[$(git merge-base HEAD '@{u}')]" build"#,
+        r#"pnpm --filter "[$(git rev-parse 'HEAD^{commit}')]" build"#,
     ] {
         let (findings, unread) = run_push(&files, quiet);
         assert!(

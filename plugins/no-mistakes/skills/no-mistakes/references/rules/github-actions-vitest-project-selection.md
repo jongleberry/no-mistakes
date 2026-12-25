@@ -54,12 +54,14 @@ to four levels deep). An invocation on the line of its `case` pattern
 `vitest)` is not an invocation.
 The rule skips text inside here-documents, including when a line opens several.
 If a closing delimiter is missing, the rule still checks earlier invocations.
-Redirects such as `>test.log`, `2>&1`, or `>"$(date +%s).log"` and their
-targets are not arguments, so they are never a positional file, and flags after
-them still count; commands inside a command substitution are still checked. A
-process substitution is not parsed as one, and its words stay arguments:
-`> >(tee logs/v.log)` reports `logs/v.log)` as a positional file. What follows a
-`;`, `|` or `&` inside it is read as a command of its own.
+Redirects such as `>test.log`, `2>&1`, `>"$(date +%s).log"`, or
+`> >(tee logs/v.log)` and their targets are not arguments, so they are never a
+positional file, and flags after them still count; commands inside a command or
+process substitution are still checked. Valid Bourne scripts are parsed with
+`tree-sitter-bash`, so backslash escapes outside quotes (such as
+`--outputFile reports/my\ dir/a.json` or `-t renders\ form`) are removed as Bash
+does. Scripts that do not parse as valid Bash fall back to the older scanner,
+which keeps backslashes outside line continuations.
 
 A positional test file is a finding for a configured project selected with
 `--project` or `--project=<name>`. The same file is a finding when the command

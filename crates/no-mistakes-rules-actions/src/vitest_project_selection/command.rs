@@ -18,7 +18,7 @@ pub(super) fn vitest_argv(script: &str) -> Vec<Vec<Word>> {
 }
 
 fn collect(script: &str, line_offset: usize, depth: usize, out: &mut Vec<Vec<Word>>) {
-    let parsed = words::parse_ordered(script, true, false);
+    let parsed = words::parse_bourne_ordered(script, true, false);
     for command in parsed.commands {
         let words: Vec<Word> = command
             .words

@@ -79,9 +79,30 @@ fn command_substitutions_keep_flag_values_whole_and_scan_nested_runs() {
         ),
         ["a.test.ts"]
     );
+    assert!(arguments("vitest run --project widgets > >(tee logs/v.log)", &allow).is_empty());
+}
+
+#[test]
+fn backslash_escaped_spaces_keep_arguments_together() {
+    let allow = widgets();
+    let reject = reject();
+    for script in [
+        r"pnpm vitest run --project widgets --outputFile reports/my\ dir/a.json",
+        r"pnpm vitest run --project widgets --exclude src/legacy\ code/x.test.ts",
+        r"pnpm vitest run --project widgets --root ./My\ App/web",
+    ] {
+        assert!(arguments(script, &allow).is_empty(), "{script}");
+    }
     assert_eq!(
-        arguments("vitest run --project widgets > >(tee logs/v.log)", &allow),
-        ["logs/v.log)"]
+        arguments(r"pnpm vitest run --project items -t renders\ form", &reject),
+        ["renders form"]
+    );
+    assert_eq!(
+        arguments(
+            r"pnpm vitest run --project unit\ tests src/a.test.ts",
+            &[("unit tests", NameFilters::Allow)]
+        ),
+        ["src/a.test.ts"]
     );
 }
 

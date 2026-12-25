@@ -71,6 +71,11 @@ jobs:
       - run: pnpm --filter '!./apps/gone' --filter='!{./apps/gone}' build
       - run: pnpm --filter "$APP" --filter=${{ matrix.app }} build
       - run: pnpm --filter=@acme/{web,api} build
+      - run: pnpm --filter "$(git diff --name-only | awk -F/ '{print $2}')" build
+      - run: pnpm --filter "$(jq -r '.[] | {name}' x.json)" build
+      - run: pnpm --filter "@acme/$(git diff --name-only | awk '{print $2}')" build
+      - run: pnpm --filter "...[$(git merge-base HEAD '@{u}')]" build
+      - run: pnpm --filter "[$(git rev-parse 'HEAD^{commit}')]" build
   passed_on:
     runs-on: ubuntu-latest
     steps:

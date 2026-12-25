@@ -91,11 +91,11 @@ fn workspace_filters_in_script(
             start = folder::enter(start.as_deref(), &option);
         }
         for word in arguments.selectors {
-            let selector_text = collapsed.restore(word.text);
             let before = word.after_dynamic.map(|text| collapsed.restore(text));
-            let path = match selector::classify(&selector_text, word.dynamic, word.unquoted_brace) {
+            let path = match selector::classify(word.text, word.dynamic, word.unquoted_brace) {
                 selector::Target::Ignore => continue,
                 selector::Target::Dynamic => {
+                    let selector_text = collapsed.restore(word.text);
                     if !guard::is_guarded(source, pnpm_start, &selector_text) {
                         filters.push(WorkspaceFilter::Dynamic {
                             at: at.clone(),
@@ -104,9 +104,10 @@ fn workspace_filters_in_script(
                     }
                     continue;
                 }
-                selector::Target::Path(path) => path,
+                selector::Target::Path(path) => collapsed.restore(path),
             };
-            if guard::is_guarded(source, pnpm_start, path)
+            let selector_text = collapsed.restore(word.text);
+            if guard::is_guarded(source, pnpm_start, &path)
                 || (before.is_some() && guard::is_guarded(source, pnpm_start, &selector_text))
             {
                 continue;
@@ -116,7 +117,7 @@ fn workspace_filters_in_script(
                 label: None,
                 matching: PathMatch::folder(path.contains(['*', '?', '{'])),
                 base_dir: BaseDir::Root,
-                value: path.to_string(),
+                value: path.into_owned(),
             };
             filters.push(match (before, &start) {
                 (Some(before), folder) => WorkspaceFilter::AfterDynamic {

@@ -19,12 +19,12 @@ narrows the project in the same way, and so does an invocation inside a plain
 subshell (`(vitest …)`, `(cd web && vitest …)`), inside a command substitution
 (`$(vitest …)`), or on the line of its `case` pattern (`unit) vitest … ;;`).
 The subshell's closing `)` is not attached to the last argument.
-A redirect target such as `>test.log` or `>"$(date +%s).log"` is not an
-argument, so writing output to a file does not narrow the run; commands inside
-a command substitution are still checked. A process substitution is not parsed
-as one, and its words stay arguments: `> >(tee logs/v.log)` reports
-`logs/v.log)` as a positional file. What follows a `;`, `|` or `&` inside it is
-read as a command of its own.
+A redirect target such as `>test.log`, `>"$(date +%s).log"`, or
+`> >(tee logs/v.log)` is not an argument, so writing output to a file or
+process substitution does not narrow the run; commands inside a command or
+process substitution are still checked. Valid Bourne scripts are parsed with
+`tree-sitter-bash`, so backslash escapes outside quotes (such as
+`--outputFile reports/my\ dir/a.json`) are removed as Bash does.
 
 ## Valid example
 

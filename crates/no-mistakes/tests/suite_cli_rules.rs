@@ -19,6 +19,8 @@ mod cli_check_playwright_setup_failure;
 mod cli_check_production_exports_class_extends;
 #[path = "cli_check_production_exports_dynamic_selectors.rs"]
 mod cli_check_production_exports_dynamic_selectors;
+#[path = "cli_check_production_exports_import_meta_glob.rs"]
+mod cli_check_production_exports_import_meta_glob;
 #[path = "cli_check_production_exports_importer_gaps.rs"]
 mod cli_check_production_exports_importer_gaps;
 #[path = "cli_check_production_exports_issue_3175_3176.rs"]

@@ -200,6 +200,47 @@ a line and specifier with an unproven one, also keep the advisory. A proven name
 the target does not export, or a specifier that does not resolve, is also still reported.
 Rewrite the import into one of the forms above, or use a static import.
 
+## `import.meta.glob`
+
+| Form | Consumed exports of each matched file |
+| --- | --- |
+| `import.meta.glob("./pages/*.ts", { import: "title" })` | `title` |
+| The same without `import`, or with `import: "*"` | Every runtime export |
+
+`eager` and lazy globs count alike, and a glob that matches a barrel also
+consumes what the barrel re-exports. A glob loads values, so it does not consume
+an `interface` or a `type` alias. A whole-module glob in a test names no export,
+so it does not make an export test-only; `{ import: "title" }` in a test does.
+`query` and `as` are not read: a `?raw` glob counts like any other.
+
+These calls follow `options.unanalyzable` when production can load the file with
+the call and the pattern may match a JS/TS file:
+
+- An alias that no tsconfig `paths` entry names, in a pattern, an exclusion or
+  the `base`. Add the alias to `paths`. With such an exclusion, what the other
+  patterns match still counts as loaded.
+- A call that cannot be read, such as a pattern built at run time, or a pattern
+  that starts with `**`, which Vite scans from the filesystem root. Use a literal
+  pattern that starts with `./`, `../` or `/`.
+
+The same calls in tests, tools and other files that production does not load are
+not reported.
+
+An export that only tests import is unanalyzable too, instead of reported as
+test-only, when such a production glob may load its file. The message names the
+glob. Do not remove the export: fix the glob first. The finding stays when the
+glob cannot use the export:
+
+- its patterns end in another file extension;
+- its `**` pattern does not match the file;
+- it is a template that starts with another relative folder;
+- its `import` option names another export, also in a `**` pattern, and every
+  option of the call can be read;
+- the export is a type alias or an interface.
+
+A glob whose patterns end in other extensions, such as `@assets/*.svg` or
+`**/*.{png,svg}`, adds nothing. To narrow a whole-module glob, name the export with `import`.
+
 ## Type-only references
 
 A type-only reference (`import type { X }`, an inline `type` specifier,

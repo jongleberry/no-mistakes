@@ -5,7 +5,21 @@ Flags drift between pnpm `minimumReleaseAgeExclude` (or Bun `bunfig.toml`
 is set), the exemption registries in the rule's YAML options, Dependabot npm
 `cooldown.exclude`, and the active package graph.
 
-Empty options report nothing.
+Empty options report nothing. Any one of `permanentPackages`,
+`temporaryGroups`, `temporarySelectors` or `scopedPrefixes` turns on the whole
+comparison. With `scopedPrefixes` alone, the registry is empty, so each listed
+release-age exclusion is also reported as unregistered.
+
+`scopedPrefixes` reports every active package under a prefix that is missing
+from `permanentPackages`. It skips a name that only has `workspace:`, `link:`
+or `file:` sources, in manifests and lockfile, since pnpm and Bun never download
+it. A `catalog:` spec counts as what its catalog holds. One registry spec or lockfile version puts the name back; a
+`peerDependencies` range alone does not. Such a name may still be registered: it
+counts as present.
+
+Limit: Bun also takes a workspace package from a plain range such as `*` or
+`^1.0.0`, which the rule reads as a registry range. Write `workspace:*`, or list
+the name in `permanentPackages`.
 
 ```yaml
 rules:

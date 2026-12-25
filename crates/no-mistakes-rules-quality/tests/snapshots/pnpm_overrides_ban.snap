@@ -259,6 +259,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "fail_resolutions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package.json",
+          "line": 4,
+          "message": "package.json: \"resolutions\" in a root package.json is banned. Fix dependency metadata upstream or upgrade the parent dependency instead.",
+          "rule": "pnpm-overrides-ban",
+          "sourceLine": "\"resolutions\": {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "fail_workspace": {
     "exitCode": 1,
     "report": {
@@ -313,6 +341,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ]
         }
       ],
+      "warnings": []
+    }
+  },
+  "member_resolutions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "nested/package.json",
+          "line": 3,
+          "message": "nested/package.json: \"resolutions\" in a root package.json is banned. Fix dependency metadata upstream or upgrade the parent dependency instead.",
+          "rule": "pnpm-overrides-ban",
+          "sourceLine": "\"resolutions\": {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-overrides-ban"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "nested_resolutions": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

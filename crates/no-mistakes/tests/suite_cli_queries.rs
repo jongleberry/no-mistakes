@@ -127,10 +127,10 @@ mod cli_fetches;
 mod cli_fetches2;
 #[path = "cli_gitignore_tsconfig.rs"]
 mod cli_gitignore_tsconfig;
-#[path = "cli_test_plan_playwright_barrel_edge_cases.rs"]
-mod cli_test_plan_playwright_barrel_edge_cases;
 #[path = "cli_test_plan_export_name_forms.rs"]
 mod cli_test_plan_export_name_forms;
+#[path = "cli_test_plan_playwright_barrel_edge_cases.rs"]
+mod cli_test_plan_playwright_barrel_edge_cases;
 #[path = "cli_test_plan_playwright_http_export_precision.rs"]
 mod cli_test_plan_playwright_http_export_precision;
 #[path = "cli_test_plan_playwright_http_wrappers.rs"]

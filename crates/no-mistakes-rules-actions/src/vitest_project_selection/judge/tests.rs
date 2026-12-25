@@ -196,6 +196,13 @@ fn wrappers_quotes_and_bare_files_follow_the_command() {
             ";; vitest run --project widgets \\\nsrc/wid\\gets.test.ts",
             &allow
         ),
+        ["src/wid\\gets.test.ts"]
+    );
+    assert_eq!(
+        arguments(
+            ";; vitest run --project widgets \\\nsrc/widgets.test.ts",
+            &allow
+        ),
         file
     );
     assert!(arguments("vitest \\", &allow).is_empty());

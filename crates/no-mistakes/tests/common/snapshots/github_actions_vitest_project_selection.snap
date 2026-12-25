@@ -281,6 +281,75 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "subshells": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/items.yml",
+          "line": 10,
+          "message": ".github/workflows/items.yml:10: job `unit` step 2 narrows Vitest project `items` with test name filter `smoke)`. Whole-project selection is required for this project. Drop the name filter, or set nameFilters to allow when a non-file filter is intentional.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "run: (vitest run --project items -t \"smoke)\")",
+          "target": "smoke)"
+        },
+        {
+          "file": ".github/workflows/items.yml",
+          "line": 12,
+          "message": ".github/workflows/items.yml:12: job `unit` step 3 narrows Vitest project `items` with test name filter `(smoke)`. Whole-project selection is required for this project. Drop the name filter, or set nameFilters to allow when a non-file filter is intentional.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "run: (cd web && vitest run --project items -t '(smoke)')",
+          "target": "(smoke)"
+        },
+        {
+          "file": ".github/workflows/items.yml",
+          "line": 8,
+          "message": ".github/workflows/items.yml:8: job `unit` step 1 narrows Vitest project `items` with test name filter `smoke`. Whole-project selection is required for this project. Drop the name filter, or set nameFilters to allow when a non-file filter is intentional.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "run: (cd web && vitest run -t smoke --project items)",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 12,
+          "message": ".github/workflows/widgets.yml:12: job `unit` step 3 narrows Vitest project `widgets` with positional test file `a.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "run: (cd web && vitest run a.test.ts --project widgets)",
+          "target": "a.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 16,
+          "message": ".github/workflows/widgets.yml:16: job `unit` step 5 narrows Vitest project `widgets` with positional test file `b.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "run: out=$(vitest run --project widgets b.test.ts)",
+          "target": "b.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 8,
+          "message": ".github/workflows/widgets.yml:8: job `unit` step 1 narrows Vitest project `widgets` with positional test file `a.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "run: (vitest run a.test.ts)",
+          "target": "a.test.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-vitest-project-selection"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "suppressions": {
     "exitCode": 1,
     "report": {

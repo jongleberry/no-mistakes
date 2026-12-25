@@ -406,9 +406,10 @@ fn ignore_gives_every_import_finding_that_report_gives() {
     );
     let root = crate::codebase::ts_resolver::normalize_path(&root);
     let mut configs = 0;
-    for entry in std::fs::read_dir(&root).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_none_or(|extension| extension != "yml") {
+    for path in crate::codebase::ts_source::discover_visible_paths(&root) {
+        if path.parent() != Some(root.as_path())
+            || path.extension().is_none_or(|extension| extension != "yml")
+        {
             continue;
         }
         let imports = |policy| {

@@ -56,6 +56,8 @@ pub struct EmbeddedSqlRuleOptions {
     pub executor_options: Vec<crate::ExecutorOption>,
     pub trusted_sql_tags: Vec<TrustedSqlTag>,
     pub sql_literal_helpers: Vec<String>,
+    /// Read only by the two lock-comment rules, which validate it.
+    pub library_functions: Vec<crate::options::LibraryFunction>,
     pub raw_sql_tags: Vec<TrustedSqlTag>,
     pub sql_identifier_assertions: Vec<SqlIdentifierAssertion>,
     pub include: Vec<String>,

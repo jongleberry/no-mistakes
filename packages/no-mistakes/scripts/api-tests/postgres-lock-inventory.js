@@ -10,6 +10,9 @@ test("PostgreSQL lock inventory DTOs and async facade are public", () => {
   const index = readFileSync(join(packageRoot, "index.d.ts"), "utf8");
   const api = readFileSync(join(packageRoot, "index-postgres-lock-inventory.d.ts"), "utf8");
   const diagnostics = readFileSync(join(packageRoot, "diagnostics-types.d.ts"), "utf8");
+  assert.ok(
+    declarations.includes("libraryFunctions?: { name: string; statementArgument?: number }[];"),
+  );
 
   for (const name of [
     "PostgresLockInventoryOptions",

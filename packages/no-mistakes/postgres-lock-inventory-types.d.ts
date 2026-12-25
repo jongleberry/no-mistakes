@@ -22,6 +22,8 @@ export interface PostgresLockInventoryRuleOptions {
   executorOptionProperties?: string[];
   executorOptions?: { name: string }[];
   trustedSqlTags?: { module: string; name: string }[];
+  /** Which argument of a function from `importSpecifier` is SQL, counted from zero; without `statementArgument`, none is. */
+  libraryFunctions?: { name: string; statementArgument?: number }[];
   /** Repository-relative path to the JSON baseline. Defaults to `.no-mistakes/postgres-locks.json`. */
   baselineFile?: string;
   /** Alias for `baselineFile`. */

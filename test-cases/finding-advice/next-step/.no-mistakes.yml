@@ -1,0 +1,54 @@
+version: 2
+projects:
+  web: { type: nextjs, root: web }
+tests:
+  playwright:
+    configs: playwright.config.ts
+    frontendRoot: web/app
+    selectors: { testIds: [data-testid] }
+rules:
+  - { rule: playwright-unique-test-ids, scope: repository, options: { effort: low } }
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: [config/app.yml]
+          bannedKeys: [app]
+          valueAssertions:
+            - { key: runtime.mode, kind: equals, value: strict }
+            - { key: runtime.level, kind: equals, value: 3 }
+  - { rule: complexity, scope: repository, include: ["src/lib.rs"], options: { max: 10 } }
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["src/domain/**"]
+      forbiddenFiles: ["src/server/**"]
+      forbiddenModules: ["node:fs", "left-pad"]
+  - rule: doc-consistency
+    scope: repository
+    options:
+      bannedSubstrings: ["legacy API"]
+  - rule: file-extension-policy
+    scope: repository
+    options:
+      scopes: [{ path: scripts, bannedExtensions: [.cjs, .js] }]
+  - rule: github-actions-no-required-pr-path-filters
+    scope: repository
+    options: { workflows: [.github/workflows/ci.yml] }
+  - rule: github-actions-cache-setup-policy
+    scope: repository
+    options:
+      caches: [{ uses: actions/cache, path: .cache/w, keyPattern: '^w-v[0-9]+$' }]
+  - rule: workflow-topology-policy
+    scope: repository
+    options:
+      jobInventory: { .github/workflows/ci.yml: [build, test] }
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots: [{ glob: "src/domain/**" }]
+      targets: [{ global: fetch }]
+  - rule: test-correspondence
+    scope: repository
+    include: ["src/domain/**"]
+    options: { language: typescript, direction: both, checks: [location] }

@@ -7,7 +7,8 @@
 //! the fixture root and inside the checkout become `<repo>`. Arrays are sorted
 //! so `--jobs` cannot change the committed file. Each finding with a file and
 //! line also gets `sourceLine`, the trimmed text of that fixture line, so a
-//! finding on the wrong line shows up in a snapshot diff. The child passes
+//! finding on the wrong line shows up in a snapshot diff. A stale baseline finding
+//! whose line does not name its entry fails the helper. The child passes
 //! `--lock-timeout 0` and waits for the machine-wide invocation lock. A report
 //! whose `error.exitCode` is 75 fails the helper: a lock timeout is not a
 //! snapshot difference. The redaction tokens are part
@@ -33,6 +34,8 @@ use check_json_normalize::sort_value;
 mod paths;
 #[path = "check_json_runtime.rs"]
 mod runtime;
+#[path = "check_json_stale_rows.rs"]
+mod stale_rows;
 use runtime::{assert_job_parity, run_normalized, snapshot_limiter};
 #[cfg(test)]
 #[path = "check_json_snapshot_tests.rs"]
@@ -117,6 +120,7 @@ pub fn assert_saved_fixture_checked(
             .unwrap_or_else(|e| e.into_inner())
             .unwrap();
         assert_job_parity(label, &jobs_one, &jobs_two);
+        stale_rows::assert_stale_rows(label, &jobs_one);
         if clean {
             assert_eq!(jobs_one["exitCode"], 0, "{label} must be clean: {jobs_one}");
             for category in [

@@ -8,6 +8,13 @@ pub trait SqlFactContext: Sync {
     fn prepared(&self) -> &CheckFactMap;
     fn record_sql_verdict(&self, verdict: SqlObligationVerdict);
     #[doc(hidden)]
+    fn unrecoverable_sql_message(&self, problem: &str) -> String {
+        if self.is_low_sql() {
+            return self.sql_unanalyzable_message(problem);
+        }
+        no_mistakes_postgres_engine::rule_options::unrecoverable_sql(problem)
+    }
+    #[doc(hidden)]
     fn is_low_sql(&self) -> bool {
         self.low_sql_application().is_some()
     }

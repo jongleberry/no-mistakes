@@ -294,8 +294,10 @@ fn analyze_project_with_facts_applies_options_per_rule_application() {
 
     let findings = analyze_project_with_facts(&root, None, None, &facts).unwrap();
 
-    assert!(findings.iter().any(|finding| finding.file == "strict/a.ts"));
-    assert!(!findings.iter().any(|finding| finding.file == "loose/a.ts"));
+    assert!(findings.iter().any(|finding| finding.file == "strict/b.ts"));
+    assert!(!findings
+        .iter()
+        .any(|finding| finding.file.starts_with("loose/")));
 }
 
 #[test]

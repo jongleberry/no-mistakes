@@ -140,10 +140,10 @@ test("JavaScript API finalization has its own artifact consumer and bounded gate
   const requiredApi = data.reportedTestDurationSeconds + data.startupTeardownReserveSeconds;
   assert.ok(requiredApi > data.apiStepTimeoutSeconds);
   assert.ok(api >= requiredApi);
-  assert.equal(api, 240);
+  assert.equal(api, 420);
   const historicalSerialRequired =
     elapsed(data.startedAt, step(data, apiName).startedAt) + api + data.postJobReserveSeconds;
-  assert.equal(historicalSerialRequired, 908);
+  assert.equal(historicalSerialRequired, 1088);
   assert.ok(jobBudget(consumer) >= api + data.postJobReserveSeconds);
   assert.equal(jobBudget(consumer), 1500);
   assert.match(consumer, /needs: \[changes, linux-runtime\]/);
@@ -160,8 +160,28 @@ test("JavaScript API finalization has its own artifact consumer and bounded gate
     historicalSerialRequired > jobBudget(gate),
     "historical serial work is not a parallel gate deadline",
   );
-  assert.equal(jobBudget(job("javascript-shards")), 480);
   assert.throws(() => job("javascript-coverage"), /javascript-coverage/);
+});
+
+test("JavaScript and Linux N-API test steps leave room for a slow runner in both workflows", () => {
+  // Run 51594105661 passed all 525 N-API tests in 241.71 seconds and was stopped at 240.
+  const slowestPassingSeconds = 241.71;
+  // Run 51580538010 spent 168 seconds on checkout and setup before its JavaScript tests.
+  const slowestSetupSeconds = 168;
+  const main = readFileSync(path.join(root, ".github/workflows/javascript-main.yml"), "utf8");
+  for (const [source, jobName, stepName] of [
+    [workflow, "linux-api-tests", apiName],
+    [workflow, "javascript-shards", "Run JavaScript tests"],
+    [workflow, "javascript-shards", "Run plain JavaScript tests"],
+    [main, "linux-api-tests", apiName],
+    [main, "javascript-shards", "Run plain JavaScript tests"],
+  ]) {
+    const body = workflowJob(source, jobName);
+    const budget = stepBudget(body, stepName);
+    assert.ok(budget >= 1.5 * slowestPassingSeconds, `${jobName}: ${stepName} is too tight`);
+    assert.ok(budget <= 420, `${jobName}: ${stepName} must still stop a hanging test`);
+    assert.ok(jobBudget(body) >= slowestSetupSeconds + budget, `${jobName} cuts ${stepName} short`);
+  }
 });
 
 test("component job deadlines bound their steps while gates only aggregate results", () => {

@@ -96,6 +96,15 @@ fn compile_patterns(option: &str, patterns: &[String]) -> Result<Vec<Regex>> {
 }
 
 impl Compiled {
+    /// Report stale entries at their lines in the config.
+    pub fn with_config_entries(
+        mut self,
+        config: no_mistakes_rule_kernel::config_entries::ConfigEntries,
+    ) -> Self {
+        self.allow = self.allow.with_config_entries(config);
+        self
+    }
+
     pub fn can_audit_exemptions(
         &self,
         catalog: &no_mistakes_postgres_engine::SchemaCatalog,

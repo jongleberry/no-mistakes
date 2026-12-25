@@ -1,12 +1,16 @@
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::import_lookup::ImportSources;
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
+use crate::imports::relative_string;
 use crate::react_traits::analyze::file::analyze_file;
 use crate::react_traits::analyze::link::link_components;
-use crate::react_traits::pipeline::glob::expand_globs_from_files;
-use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts, FileConfig, RootConfig};
+use crate::react_traits::pipeline::glob::{expand_globs_from_files, targets_or_default};
+use crate::react_traits::report::types::{
+    AggregatedFacts, ComponentFacts, FileConfig, Reported, RootConfig,
+};
 use anyhow::Result;
 use rayon::prelude::*;
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -16,7 +20,7 @@ pub fn run_analyze(
     config_path: Option<&Path>,
     targets: &[String],
     depth: Option<usize>,
-) -> Result<Vec<ComponentFacts>> {
+) -> Result<Reported<ComponentFacts>> {
     run_analyze_with_tsconfig(root, config_path, None, targets, depth)
 }
 
@@ -27,7 +31,7 @@ pub fn run_analyze_with_tsconfig(
     tsconfig: Option<&Path>,
     targets: &[String],
     depth: Option<usize>,
-) -> Result<Vec<ComponentFacts>> {
+) -> Result<Reported<ComponentFacts>> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let observer = crate::diagnostics::current();
     let snapshot = Arc::new(VisiblePathSnapshot::new_observed(&root, observer));
@@ -71,18 +75,7 @@ pub(crate) fn discover_react_files_from_visible(
     visible_paths: &[PathBuf],
 ) -> Result<Vec<PathBuf>> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
-    let default_targets;
-    let targets = if targets.is_empty() {
-        default_targets = vec![
-            "**/*.tsx".to_string(),
-            "**/*.ts".to_string(),
-            "**/*.jsx".to_string(),
-            "**/*.js".to_string(),
-        ];
-        default_targets.as_slice()
-    } else {
-        targets
-    };
+    let targets = &*targets_or_default(targets);
     // Expand globs from root first; only fall back to frontend_root when root yields no matches.
     // Skip the frontend_root.exists() gate entirely when patterns match at root level.
     let from_root = expand_globs_from_files(&root, targets, visible_paths)?;
@@ -100,7 +93,7 @@ pub(crate) fn run_analyze_inner_from_visible(
     _depth: Option<usize>,
     visible_paths: &[PathBuf],
     (session, sources, tsconfig): (&AnalysisSession, Option<&SourceStore>, Option<&Path>),
-) -> Result<Vec<ComponentFacts>> {
+) -> Result<Reported<ComponentFacts>> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let visible_files = visible_paths
         .iter()
@@ -110,53 +103,63 @@ pub(crate) fn run_analyze_inner_from_visible(
     let imports = ImportSources::from_visible(&root, visible_paths, session, tsconfig)?;
     let lookup = imports.lookup(session);
 
-    let mut file_cache: HashMap<PathBuf, Vec<ComponentFacts>> = HashMap::new();
     let observer = crate::diagnostics::current();
-    let analyses = files
+    let analyses: Vec<_> = files
         .par_iter()
         .map(|file| {
             crate::diagnostics::with_observer(observer.clone(), || {
-                analyze_file(file, &root, sources).map(|analysis| {
-                    let components = link_components(&analysis.components, &root, file, &lookup);
-                    (file.clone(), components)
-                })
+                analyze_file(file, &root, sources, session)
+                    .map(|analysis| link_components(&analysis.components, &root, file, &lookup))
             })
         })
-        .collect::<Result<Vec<_>>>()?;
+        .collect();
 
+    let mut file_cache: HashMap<PathBuf, Vec<ComponentFacts>> = HashMap::new();
+    let mut unread = UnreadFiles::new();
+    let mut unread_targets = Vec::new();
     let mut results = Vec::new();
-    for (file, components) in analyses {
-        file_cache.insert(
-            crate::codebase::ts_resolver::normalize_path(&file),
-            components.clone(),
-        );
-        results.extend(components);
+    for (file, analysis) in files.iter().zip(analyses) {
+        let path = crate::codebase::ts_resolver::normalize_path(file);
+        match analysis {
+            Ok(components) => {
+                file_cache.insert(path, components.clone());
+                results.extend(components);
+            }
+            Err(failure) => {
+                let failure = failure.at(relative_string(&root, file));
+                unread_targets.push(failure.file.clone());
+                unread.insert(path, failure);
+            }
+        }
     }
 
-    let mut all_results = Vec::new();
-    for mut facts in results {
-        let agg = aggregate_children_inner(
-            &facts,
-            &mut file_cache,
-            &root,
-            &ChildInputs {
-                visible_files: &visible_files,
-                sources,
-                lookup: &lookup,
-            },
-            &mut HashSet::new(),
-        )?;
+    let unread = RefCell::new(unread);
+    let inputs = ChildInputs {
+        visible_files: &visible_files,
+        sources,
+        lookup: &lookup,
+        session,
+        unread: &unread,
+    };
+    for facts in &mut results {
+        let visited = &mut HashSet::new();
+        let agg = aggregate_children_inner(facts, &mut file_cache, &root, &inputs, visited);
         if agg != AggregatedFacts::default() {
             facts.inherited_from_children = Some(agg);
         }
-        all_results.push(facts);
     }
 
-    Ok(all_results)
+    let mut incomplete_files: Vec<_> = unread.into_inner().into_values().collect();
+    incomplete_files.sort();
+    Ok(Reported {
+        items: results,
+        incomplete_files,
+        unread_targets,
+    })
 }
 
 mod aggregate;
-use aggregate::{aggregate_children_inner, ChildInputs};
+use aggregate::{aggregate_children_inner, ChildInputs, UnreadFiles};
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

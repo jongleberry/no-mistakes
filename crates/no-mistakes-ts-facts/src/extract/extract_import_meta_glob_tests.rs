@@ -107,9 +107,20 @@ fn options_apply_in_property_order_with_inline_spreads() {
             globs.iter().all(|other| other == glob),
             "{importer}: {globs:?}"
         );
+        // Only `option-import-literal` and the spread carry a readable `import`.
         assert_eq!(
-            (glob.base.as_deref(), glob.eager, glob.exhaustive),
-            (base, eager, exhaustive),
+            (
+                glob.base.as_deref(),
+                glob.eager,
+                glob.exhaustive,
+                glob.import_name.is_some()
+            ),
+            (
+                base,
+                eager,
+                exhaustive,
+                ["option-import-literal", "spread-other-options"].contains(&importer)
+            ),
             "{importer}"
         );
     }

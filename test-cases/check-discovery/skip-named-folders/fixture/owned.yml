@@ -1,0 +1,14 @@
+filesystem:
+  skipDirectories: [web/gen]
+projects:
+  gen:
+    root: web/gen
+rules:
+  - rule: complexity
+    projects: [gen]
+    options: {max: 1}
+  - rule: no-empty-or-comments-only-files
+    projects: [gen]
+  - rule: rust-max-lines-per-file
+    scope: repository
+    options: {roots: [web/gen], srcMax: 1}

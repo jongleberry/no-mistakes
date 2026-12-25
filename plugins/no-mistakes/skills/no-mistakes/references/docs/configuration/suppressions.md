@@ -394,14 +394,15 @@ selectors must match the same finding. A finding in another function cannot
 mark that entry used. Existing file-only allowances still suppress the whole
 file and are still reported when unused under `reportUnusedAllowEntries`.
 
-Existing PostgreSQL catalog allow lists use the shared usage accounting while
-keeping their established stale messages, locations, and severity. Existing
-workflow-timeout, Markdown-eval, Storybook, tsconfig, and SQL allow-list
-reporters retain their established diagnostic contracts, including their
-existence-based checks where applicable. They no longer call an entry stale
-solely because its files were outside the checked scope. Existing in-scope
-stale findings can therefore still fail `check`; the new advisory diagnostic
-does not demote them or duplicate their reports.
+Existing PostgreSQL catalog, SQL, workflow-timeout, Storybook, tsconfig, and
+Markdown-eval allow lists keep reporting under the ID and severity of their own
+rule, not as `unused-allow-entry`. Where such a rule reports a stale PostgreSQL,
+workflow-timeout, Storybook, or `tsconfig-file-coverage` entry, the finding is on
+the line of that entry in the config file, and the message says to remove it.
+Existence-based checks still apply where a rule has them. These rules no longer
+call an entry stale solely because its files were outside the checked scope.
+Existing in-scope stale findings can therefore still fail `check`; the new
+advisory diagnostic does not demote them or duplicate their reports.
 
 Policy vocabularies such as allowed SQL types, accepted YAML keys, and permitted
 manifest fields define valid input rather than individual finding exceptions.
@@ -426,7 +427,7 @@ use the same finding-based accounting:
 | `duplication` | `exceptions`, `baselineFile` | The clone scope was fully checked, including both sides of potential clone pairs, or one of the two files was deleted. The scope of `baselineFile` is the application's `include`. For `exceptions`, files outside `include` count as unchecked. |
 | `coverage-patch` | `exceptions`, `baselineFile` | The entry's file was deleted. For `exceptions`, complete LCOV evidence for a changed file is enough too. |
 | `no-cross-package-relative-imports` | `allow` | Candidate importers for the package pair were checked successfully. |
-| `postgres-held-client-imported-calls` | `allowModules` | The TypeScript call analysis covers the whole configured scope and its available supporting graph facts. |
+| `postgres-held-client-imported-calls` | `allowModules` | The scope has a TypeScript or JavaScript file, and every file in it was read, also those in other languages. |
 | `postgres-materialized-view-shape` | `allowBaseTables`, `allow` | The catalog and view-analysis evidence are complete. |
 | `test-fixture-size-cap` | `exemptions` | All matching fixture files were analyzed successfully. |
 

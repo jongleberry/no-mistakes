@@ -2,7 +2,8 @@ mod edges;
 mod scc;
 
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::validate_options::{invalid, option};
+use no_mistakes_rule_kernel::source_access::RuleSources;
+use no_mistakes_rule_kernel::validate_options::{invalid, option, ConfigPath};
 use crate::codebase::package_deps::ALL_DEPENDENCY_FIELDS;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::codebase::workspaces;
@@ -131,13 +132,22 @@ fn scan_workspace(
         let dir = package_dirs
             .get(first)
             .expect("cycle packages are collected from the workspace graph");
-        let file = relative_slash_path(root, &dir.join("package.json"));
+        let manifest = dir.join("package.json");
+        let file = relative_slash_path(root, &manifest);
+        let line = dependency_types
+            .iter()
+            .filter_map(|field| {
+                let key = ConfigPath::default().key(*field).key(&cycle[1]);
+                sources.key_line(&manifest, &key)
+            })
+            .min()
+            .unwrap_or(1);
         findings.push(RuleFinding {
             causes: Vec::new(),
             uncovered_lines: Vec::new(),
             rule: RULE_ID.to_string(),
             file: file.clone(),
-            line: 1,
+            line,
             message: format!(
                 "{file}: workspace package cycle detected: {}",
                 cycle.join(" -> ")

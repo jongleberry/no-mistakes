@@ -2,14 +2,19 @@
 
 use super::launch::Launch;
 use super::resolve::{looks_like_file_path, resolve_entry_file};
-use super::SpawnEdge;
+use super::{LaunchGap, SpawnEdge};
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 
 pub(super) struct SpawnContext<'a> {
     pub(super) file_path: &'a Path,
+    pub(super) source: &'a str,
     pub(super) root: &'a Path,
     pub(super) visible_files: Option<&'a dyn crate::ts_resolver::VisiblePathLookup>,
     pub(super) semantic: Option<&'a oxc_semantic::Semantic<'a>>,
+    /// Where the launch being read starts.
+    pub(super) at: Cell<u32>,
+    pub(super) gaps: RefCell<Vec<LaunchGap>>,
 }
 
 impl SpawnContext<'_> {
@@ -26,6 +31,9 @@ impl SpawnContext<'_> {
         offset: Option<u32>,
         out: &mut Vec<SpawnEdge>,
     ) {
+        if !launch.unreadable.is_empty() {
+            self.record_gap(launch.unreadable);
+        }
         // A bare loaded name, as in `--import tsx`, is a package.
         let loaded = launch.loaded.iter().filter(|m| looks_like_file_path(m));
         for token in launch.script.iter().chain(loaded) {
@@ -37,5 +45,15 @@ impl SpawnContext<'_> {
                 });
             }
         }
+    }
+
+    fn record_gap(&self, names: Vec<String>) {
+        let before = &self.source.as_bytes()[..self.at.get() as usize];
+        let line = before.iter().filter(|byte| **byte == b'\n').count() + 1;
+        self.gaps.borrow_mut().push(LaunchGap {
+            spawner: self.file_path.to_path_buf(),
+            line: line as u32,
+            names,
+        });
     }
 }

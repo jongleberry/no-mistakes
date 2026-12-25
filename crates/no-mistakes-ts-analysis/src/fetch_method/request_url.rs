@@ -25,19 +25,22 @@ pub(super) fn extract_const_request_url(
             normalized: normalize_template(t),
             has_expressions: !t.expressions.is_empty(),
         }),
-        Expression::NewExpression(url_new) => local_origin_url(url_new, lookup),
+        Expression::NewExpression(url_new) => {
+            extract_local_origin_url(url_new, |id| lookup.is_bound(id))
+                .map(ConstRequestUrl::LocalOriginUrl)
+        }
         _ => None,
     }
 }
 
-fn local_origin_url(
+pub(crate) fn extract_local_origin_url(
     url_new: &NewExpression<'_>,
-    lookup: &mut dyn BindingLookup,
-) -> Option<ConstRequestUrl> {
+    mut is_bound: impl FnMut(&oxc_ast::ast::IdentifierReference<'_>) -> bool,
+) -> Option<String> {
     let Expression::Identifier(callee) = unwrap_ts_wrappers(&url_new.callee) else {
         return None;
     };
-    if callee.name != "URL" || lookup.is_bound(callee) {
+    if callee.name != "URL" || is_bound(callee) {
         return None;
     }
     let base = unwrap_ts_wrappers(url_new.arguments.get(1)?.as_expression()?);
@@ -48,10 +51,10 @@ fn local_origin_url(
         return None;
     }
     let local_base = match unwrap_ts_wrappers(&base_member.object) {
-        Expression::Identifier(id) => id.name == "location" && !lookup.is_bound(id),
+        Expression::Identifier(id) => id.name == "location" && !is_bound(id),
         Expression::StaticMemberExpression(m) if m.property.name == "location" => {
             matches!(unwrap_ts_wrappers(&m.object), Expression::Identifier(id)
-                if id.name == "window" && !lookup.is_bound(id))
+                if id.name == "window" && !is_bound(id))
         }
         _ => false,
     };
@@ -64,5 +67,5 @@ fn local_origin_url(
         Expression::TemplateLiteral(t) => normalize_template(t),
         _ => return None,
     };
-    (!path.starts_with("//")).then_some(ConstRequestUrl::LocalOriginUrl(path))
+    (!path.starts_with("//")).then_some(path)
 }

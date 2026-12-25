@@ -183,3 +183,48 @@ fn server_contracts_checks_known_methods_against_all_routes() {
         "known methods should not produce unjudged entries: {json}"
     );
 }
+
+#[test]
+fn server_contracts_handles_star_routes_without_false_mismatches() {
+    let root = fixture_root().parent().unwrap().join("star-route");
+    let json = run_json(&[
+        "server",
+        "contracts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    let refs = json["clientRefs"].as_array().unwrap();
+    assert_eq!(refs.len(), 5, "expected five client refs: {json}");
+    for (index, route) in [
+        (0, "/items"),
+        (1, "/items"),
+        (2, "/dual"),
+        (3, "/dual"),
+        (4, "/dual"),
+    ] {
+        assert_eq!(refs[index]["matchedRoute"], route, "ref {index}: {json}");
+    }
+
+    let mismatches = json["mismatches"].as_array().unwrap();
+    assert_eq!(
+        mismatches.len(),
+        1,
+        "only exact GET /dual should mismatch: {json}"
+    );
+    assert_eq!(mismatches[0]["line"], 6);
+    assert_eq!(mismatches[0]["route"], "/dual");
+    assert_eq!(mismatches[0]["missingParams"], serde_json::json!(["bad"]));
+
+    let unjudged = json["unjudged"].as_array().unwrap();
+    assert_eq!(unjudged.len(), 2, "expected two unjudged refs: {json}");
+    assert_eq!(unjudged[0]["line"], 4);
+    assert_eq!(unjudged[0]["route"], "/items");
+    assert_eq!(unjudged[0]["queryParams"], serde_json::json!(["page"]));
+    assert_eq!(unjudged[0]["reason"], "unknown-fetch-method");
+    assert_eq!(unjudged[1]["line"], 8);
+    assert_eq!(unjudged[1]["route"], "/dual");
+    assert_eq!(unjudged[1]["queryParams"], serde_json::json!(["page"]));
+    assert_eq!(unjudged[1]["reason"], "unknown-fetch-method");
+}

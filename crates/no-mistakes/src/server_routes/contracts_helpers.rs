@@ -14,8 +14,8 @@ impl ClientContractCollector<'_> {
         let route_path = path_without_query(pattern);
         let file = relative_string(self.root, path);
         let matched_route = if let Some(method) = method {
-            let matched = matching_route(self.patterns, &route_path, Some(method));
-            if let Some(route) = matched {
+            let matched = matching_route(self.patterns, &route_path, method);
+            if let Some(route) = matched.filter(|route| !is_unextracted_star_route(route)) {
                 let missing = missing_query_params(&query_params, &route.query_params);
                 if !missing.is_empty() {
                     self.mismatches.push(QueryParamMismatch {
@@ -31,10 +31,10 @@ impl ClientContractCollector<'_> {
         } else {
             let candidates = matching_routes(self.patterns, &route_path);
             if let Some(first) = candidates.first() {
-                let has_all_route = candidates
+                let has_wildcard_route = candidates
                     .iter()
-                    .any(|route| route.method.eq_ignore_ascii_case("all"));
-                let definitely_missing: Vec<String> = if has_all_route {
+                    .any(|route| is_wildcard_method(&route.method));
+                let definitely_missing: Vec<String> = if has_wildcard_route {
                     Vec::new()
                 } else {
                     query_params
@@ -65,7 +65,7 @@ impl ClientContractCollector<'_> {
                         let any_missing = candidates
                             .iter()
                             .any(|route| !route.query_params.iter().any(|p| p == *param));
-                        if has_all_route {
+                        if has_wildcard_route {
                             any_missing
                         } else {
                             any_reads && any_missing
@@ -95,29 +95,36 @@ impl ClientContractCollector<'_> {
     }
 }
 
+fn is_wildcard_method(method: &str) -> bool {
+    method.eq_ignore_ascii_case("all") || method == "*"
+}
+
+fn is_unextracted_star_route(route: &ServerRoute) -> bool {
+    route.method == "*" && route.query_params.is_empty()
+}
+
 fn matching_route<'a>(
     patterns: &[(&'a ServerRoute, String)],
     route_path: &str,
-    method: Option<&str>,
+    method: &str,
 ) -> Option<&'a ServerRoute> {
-    match method {
-        Some(method) => patterns
-            .iter()
-            .find_map(|(route, pattern)| {
-                (route.method.eq_ignore_ascii_case(method) && matcher::matches(route_path, pattern))
+    patterns
+        .iter()
+        .find_map(|(route, pattern)| {
+            (route.method.eq_ignore_ascii_case(method) && matcher::matches(route_path, pattern))
+                .then_some(*route)
+        })
+        .or_else(|| {
+            patterns.iter().find_map(|(route, pattern)| {
+                (route.method.eq_ignore_ascii_case("all") && matcher::matches(route_path, pattern))
                     .then_some(*route)
             })
-            .or_else(|| {
-                patterns.iter().find_map(|(route, pattern)| {
-                    (route.method.eq_ignore_ascii_case("all")
-                        && matcher::matches(route_path, pattern))
-                    .then_some(*route)
-                })
-            }),
-        None => patterns
-            .iter()
-            .find_map(|(route, pattern)| matcher::matches(route_path, pattern).then_some(*route)),
-    }
+        })
+        .or_else(|| {
+            patterns.iter().find_map(|(route, pattern)| {
+                (route.method == "*" && matcher::matches(route_path, pattern)).then_some(*route)
+            })
+        })
 }
 
 fn matching_routes<'a>(

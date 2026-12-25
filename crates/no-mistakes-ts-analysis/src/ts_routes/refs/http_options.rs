@@ -8,30 +8,12 @@ fn local_url(call: &oxc_ast::ast::CallExpression, bindings: &RouterBindings<'_>)
 }
 
 fn local_url_arg(arg: &Argument, bindings: &RouterBindings<'_>) -> Option<String> {
-    if bindings.url_shadowed {
-        return None;
-    }
-    let Argument::NewExpression(url) = arg else {
-        return None;
-    };
-    if !matches!(&url.callee, Expression::Identifier(id) if id.name == "URL") {
-        return None;
-    }
-    let Argument::StaticMemberExpression(base) = url.arguments.get(1)? else {
+    let Expression::NewExpression(url) =
+        no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(arg.as_expression()?)
+    else {
         return None;
     };
-    let local = match &base.object {
-        Expression::Identifier(id) => id.name == "location",
-        Expression::StaticMemberExpression(member) => {
-            member.property.name == "location"
-                && matches!(&member.object, Expression::Identifier(id) if id.name == "window")
-        }
-        _ => false,
-    };
-    if !local || base.property.name != "origin" {
-        return None;
-    }
-    first_arg_pattern(&url.arguments).filter(|path| !path.starts_with("//"))
+    crate::fetch_method::extract_local_origin_url(url, |_| bindings.url_shadowed)
 }
 
 fn fetch_request_pattern<'a>(

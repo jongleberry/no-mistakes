@@ -19,6 +19,7 @@ mod semantic_collect;
 mod tests;
 
 use env::{ConstValue, EnvLookup, ScopeIndex};
+pub(crate) use request_url::extract_local_origin_url;
 
 /// Cached `oxc_semantic` scope facts for one parsed TypeScript/JavaScript program.
 ///

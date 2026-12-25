@@ -1,4 +1,4 @@
-//! Go `defer` statement lowering.
+//! Go `defer` and `go` statement lowering.
 use super::super::model::{BindingKind, StmtIr};
 use super::exprs::{extract_expr_effects, lower_call};
 use super::names::hide;
@@ -23,6 +23,25 @@ pub(super) fn extract_defer_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<
     }
     lower_call(call, None, BindingKind::Unknown, ctx, &mut body);
     out.push(StmtIr::Defer { body: body.into() });
+}
+
+/// Lowers `go call(args)`: the arguments are evaluated before the goroutine starts.
+pub(super) fn extract_go_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
+    let Some(call) = node.named_child(0) else {
+        return;
+    };
+    lower_arg_effects(call, ctx, out);
+    let function = call.child_by_field_name("function");
+    if let Some(start) = function.filter(|function| function.kind() == "call_expression") {
+        extract_expr_effects(start, ctx, out);
+    }
+    let mut arm = vec![StmtIr::GoroutineStart];
+    lower_call(call, None, BindingKind::Unknown, ctx, &mut arm);
+    arm.push(StmtIr::GoroutineEnd);
+    out.push(StmtIr::Branch {
+        arms: vec![arm],
+        exhaustive: false,
+    });
 }
 
 /// Gives the parameters of a called function literal the values of its arguments.

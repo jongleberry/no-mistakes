@@ -1,0 +1,15 @@
+{
+  "headers": [
+    {{ range .Headers }}
+    {
+      "key": "Content-Security-Policy-Report-Only",
+      "value": "{{ .NextPolicy }}"
+    },
+    { "policy": "default-src 'self'; img-src https://cdn.example.com" },
+    {
+      "key": "Content-Security-Policy-Report-Only"
+    },
+    { "policy": "default-src 'self'; img-src https://cdn.example.com" }
+    {{ end }}
+  ]
+}

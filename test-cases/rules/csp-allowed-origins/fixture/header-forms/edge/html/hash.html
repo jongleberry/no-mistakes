@@ -1,0 +1,9 @@
+<!doctype html>
+<!-- <meta http-equiv="Content-Security-Policy" content="img-src 'self'"> -->
+<title>It's a "page"</title>
+<meta content="default-src &#39;self&#39;; script-src 'sha256-RFWPLDbv2BY+rCkDzsE+0fr8ylGr2R2faWMhq4lfEQc='; img-src https://cdn.example.com" http-equiv=Content-Security-Policy>
+<style>a { content: "img-src 'self'"; }</style>
+<script>
+  const next = { "Content-Security-Policy-Report-Only": "default-src 'self'; img-src 'self'" };
+  const csp = "default-src 'self'; img-src https://cdn.example.com";
+</script>

@@ -11,15 +11,15 @@ use std::sync::Arc;
 #[test]
 fn empty_config_returns_no_language_queue_sites() {
     let session = AnalysisSession::disabled();
-    let (producers, workers) = language_queue_sites(
+    let sites = language_queue_sites(
         Path::new("/repo"),
         &session,
         &NoMistakesConfig::default(),
         None,
     )
     .unwrap();
-    assert!(producers.is_empty());
-    assert!(workers.is_empty());
+    assert!(sites.producers.is_empty());
+    assert!(sites.workers.is_empty());
 }
 
 #[test]
@@ -103,10 +103,9 @@ projects:
 "#,
     )
     .unwrap();
-    let (producers, workers) =
-        language_queue_sites(Path::new("/repo"), &session, &config, None).unwrap();
-    assert!(producers.is_empty());
-    assert!(workers.is_empty());
+    let sites = language_queue_sites(Path::new("/repo"), &session, &config, None).unwrap();
+    assert!(sites.producers.is_empty());
+    assert!(sites.workers.is_empty());
 }
 
 #[test]

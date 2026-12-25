@@ -24,8 +24,13 @@ pub(in crate::statements::mutations) fn push_group(
     positions: super::super::value::PlaceholderPositions<'_>,
     out: &mut Vec<Vec<SqlRelationPredicateFact>>,
 ) {
-    let relations =
+    let mut relations =
         super::super::predicates::write_relations(sql, tables, selection, ctes, positions);
+    let predicate: std::sync::Arc<str> =
+        super::super::select::where_and_join_text(selection, tables).into();
+    for relation in &mut relations {
+        relation.write = Some((predicate.clone(), Default::default()));
+    }
     if !relations.is_empty() {
         out.push(relations);
     }

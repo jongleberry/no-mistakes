@@ -17,10 +17,10 @@ impl ScopeVisitor<'_> {
         scope_index: usize,
         name: &str,
     ) {
-        self.call_fragment_state
-            .builders
-            .remove(&(scope_index, name.to_string()));
+        let text = (scope_index, name.to_string());
+        self.call_fragment_state.builders.remove(&text);
         let key = self.plain_key(name);
+        self.query_starts.forget(&text, &key);
         self.call_fragment_state.function_returns.remove(&key);
     }
 
@@ -40,11 +40,14 @@ impl ScopeVisitor<'_> {
         let key = (scope_index, name.clone());
         match assign.operator {
             AssignmentOperator::Addition => {
+                self.query_starts.grow(&key);
                 self.append_assignment_expr(key, &assign.right, assign.span.start);
             }
             AssignmentOperator::LogicalOr
             | AssignmentOperator::LogicalAnd
             | AssignmentOperator::LogicalNullish => {
+                let function = self.plain_key(&name);
+                self.query_starts.forget(&key, &function);
                 let alt = partial::expr_fragments(self, &assign.right, None, None);
                 if !alt.is_empty() {
                     let mut rhs = BuilderTrace::from_fragments(alt);
@@ -58,6 +61,7 @@ impl ScopeVisitor<'_> {
             }
             AssignmentOperator::Assign => {
                 if let Some(parts) = self_addition_parts(&assign.right, &name) {
+                    self.query_starts.grow(&key);
                     for part in parts {
                         self.append_assignment_expr(key.clone(), part, assign.span.start);
                     }

@@ -13,11 +13,21 @@ pub struct CoverageFindingOptions {
     pub selectors: bool,
 }
 
+/// `options.unanalyzable` of each rule.
+#[derive(Clone, Copy, Default)]
+pub struct UncertainValues {
+    pub unique_test_ids: Unanalyzable,
+    pub unique_html_ids: Unanalyzable,
+    pub coverage: Unanalyzable,
+}
+
 #[derive(Clone, Copy, Default)]
 pub struct LowEffortFindings {
     pub unique_test_ids: Option<Unanalyzable>,
     pub unique_html_ids: Option<Unanalyzable>,
     pub coverage: Option<Unanalyzable>,
+    /// What to do at max effort with a value that an element may never get.
+    pub uncertain: UncertainValues,
     /// HTML IDs collected only for coverage are not configured test-ID hooks.
     pub configured_html_id_selector: bool,
 }
@@ -47,6 +57,13 @@ pub fn findings_from_report_with_effort(
             unique_test_ids,
             unique_html_ids,
         ));
+        emit::possible_duplicates(
+            &mut diagnostics,
+            &report.possible_duplicate_selectors,
+            unique_test_ids,
+            unique_html_ids,
+            low.uncertain,
+        );
     }
     if unique_test_ids {
         emit::unanalyzable(
@@ -65,6 +82,9 @@ pub fn findings_from_report_with_effort(
         );
     }
     if coverage.enabled && coverage.selectors {
+        if low.coverage.is_none() {
+            emit::uncertain_coverage(&mut diagnostics, report, low.uncertain.coverage);
+        }
         emit::unanalyzable(
             &mut diagnostics,
             report,

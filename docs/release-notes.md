@@ -207,6 +207,48 @@ is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
 
+### Playwright selector rules read more values and report uncertain ones
+
+[Playwright coverage](rules/playwright-coverage.md),
+[unique test ids](rules/playwright-unique-test-ids.md) and
+[unique HTML ids](rules/playwright-unique-html-ids.md) can now fail where they
+passed. They also read:
+
+- a constant at the top of a file, and one written in backticks
+- a member of an object map: `IDS.save`, `IDS[KEY]` or `const { save } = IDS`
+- a direct call of a helper, and what a helper returns inside `switch`, a loop
+  or `try`
+- a name exported with `export { NAME }`
+
+Give the element a locator or its own id, as for any other value.
+
+Inside a function or block, a write that always runs now starts the name again
+from what it gives. After `let id = "draft"; id = "final"`, only `final` is read,
+so a test plan no longer selects a spec that looks for `draft`. A string stays
+when the name may keep it, as in the head of a loop, or when the new value is
+made from it, as in `id += "-x"`, where it is uncertain.
+
+An element may never get one of several results of a call with parameters, a
+member picked by an imported key, or the first value of a name at the top of a
+module that something writes. Such a value is now reported as unanalyzable, also
+at `effort: max`. The first message is from the coverage rule, the second from
+the two unique rules:
+
+```text
+selector [data-testid="row-empty"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant
+selector [data-testid="row-empty"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant
+```
+
+Use a literal, or set `options.unanalyzable` to `advise` or `ignore`. Some of
+these values were ordinary findings before. A constant that a prop or parameter
+of the same name shadows is no longer read. A baseline keyed on a target such as
+`{makeId()}` needs updating.
+
+`playwright check --assert-unique-test-ids` and `--assert-unique-html-ids` read
+the same values. They can list more repeats in `duplicateSelectors` and exit 1
+where they exited 0. An uncertain repeat is in `possibleDuplicateSelectors`
+instead. They exit 0 for it, where some of them exited 1.
+
 ### `tsconfig-alias-folder-mapping` reads `baseDir` from the repository root
 
 The rule now compares the folder that a `paths` target names, not its text. An

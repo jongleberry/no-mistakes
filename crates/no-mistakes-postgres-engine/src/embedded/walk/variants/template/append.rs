@@ -1,3 +1,4 @@
+use super::super::super::{frozen_alias, imported};
 use super::{combine, expression, Recovered, ScopeVisitor};
 use crate::embedded::first_call_argument;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -38,14 +39,29 @@ pub(super) fn recover(
                     super::ClauseMode::Append,
                 )
             })
-            .or_else(|| super::relation_name(visitor, arg, &versions))?;
+            .or_else(|| super::relation_name(visitor, arg, &versions))
+            .or_else(|| imported_text(visitor, arg))?;
         visitor.mark_append_call(&mut suffix, link);
         versions = combine(versions, suffix)?;
     }
     Some(versions)
 }
 
-fn receiver<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {
+/// An imported string constant leaves the hole that `query.append(TEXT)` leaves.
+fn imported_text(visitor: &ScopeVisitor<'_>, arg: &Expression<'_>) -> Option<Vec<Recovered>> {
+    let Expression::Identifier(name) = unwrap_ts_wrappers(arg) else {
+        return None;
+    };
+    if visitor.lookup(name.name.as_str()).is_some() {
+        return None;
+    }
+    let hole = imported::constants::appended_identifier(visitor, name)?;
+    Some(frozen_alias::hole(visitor, hole, name.span.start))
+}
+
+pub(in crate::embedded::walk) fn receiver<'a>(
+    call: &'a CallExpression<'a>,
+) -> Option<&'a Expression<'a>> {
     if call.optional {
         return None;
     }

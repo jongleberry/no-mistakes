@@ -29,6 +29,7 @@ impl DepGraph {
             vitest_setup_projects: Vec::new(),
             effective_edges: OnceLock::new(),
             go: Default::default(),
+            launch_gaps: Vec::new(),
             native_syntax_gaps: fx_map(),
             parse_errors: HashMap::new(),
             resource_edge_details: fx_map(),
@@ -37,6 +38,7 @@ impl DepGraph {
             resource_diagnostics: Vec::new(),
             playwright_navigations: Default::default(),
             skipped_http_helpers: Vec::new(),
+            browser_setting_warnings: Vec::new(),
             import_targets: fx_map(),
             root_mock_boundaries: fx_map(),
         };

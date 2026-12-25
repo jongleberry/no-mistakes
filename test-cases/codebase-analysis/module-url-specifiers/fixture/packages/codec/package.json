@@ -1,0 +1,7 @@
+{
+  "name": "@gallery/codec",
+  "type": "module",
+  "exports": {
+    "./worker": "./src/codec.worker.ts"
+  }
+}

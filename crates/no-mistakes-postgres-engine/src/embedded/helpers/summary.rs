@@ -60,13 +60,17 @@ pub enum SiteArg {
     Undefined,
     /// An object literal whose properties are all values the walk can classify.
     Object(Vec<(String, SiteArg)>),
-    /// An object that holds a fragment, and has other properties that are not
-    /// known. Any other object with unknown properties is a [`Self::Scalar`].
+    /// An object that holds a fragment or a [`Self::Hidden`], and has other
+    /// properties that are not known. Any other object with unknown properties is
+    /// a [`Self::Scalar`].
     OpenObject(Vec<(String, SiteArg)>),
     /// An array literal whose elements are all classifiable values.
     Array(Vec<SiteArg>),
     /// An identifier or number. It never contributes SQL text.
     Scalar,
+    /// A value that is not known and may be a builder of the helper that makes
+    /// the call, or hold one. The callee may carry it around, but has no text.
+    Hidden,
     /// A SQL builder whose text precedes the call's hole.
     Builder,
     /// A SQL fragment whose text is known, given to be read (see [`ImportedSite::base`]).
@@ -106,6 +110,8 @@ pub struct ImportedSite {
 pub struct PendingImportedSql {
     /// The executor call's source span, as recorded in `call_spans`.
     pub span: (u32, u32),
+    /// The arm of the call's object query that this completes, instead of the call.
+    pub arm: Option<usize>,
     /// The call with hole markers still in `sql_text`.
     pub template: EmbeddedSqlCall,
     pub sites: Vec<(usize, ImportedSite)>,

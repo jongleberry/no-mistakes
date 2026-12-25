@@ -36,10 +36,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "Events.idx_a",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a",
+          "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/allowed-case-variant-unquoted.yml",
+          "line": 7,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a; nothing needs it, so remove the entry",
           "rule": "postgres-redundant-index",
+          "sourceLine": "- Events.idx_a",
           "target": "Events.idx_a"
         },
         {
@@ -185,6 +186,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "drop_table_spelling": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0001.sql",
+          "line": 5,
+          "message": "\"Kept\".kept_a: redundant index — its columns are a strict prefix of kept_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX kept_a ON \"Kept\" (a);",
+          "target": "\"Kept\".kept_a"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "dropped_case_variant_table_allowed_index": {
     "exitCode": 1,
     "report": {
@@ -195,10 +225,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "Events.idx_a",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a",
+          "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/allowed-events-idx-a.yml",
+          "line": 7,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a; nothing needs it, so remove the entry",
           "rule": "postgres-redundant-index",
+          "sourceLine": "- Events.idx_a",
           "target": "Events.idx_a"
         },
         {
@@ -498,6 +529,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "qualified_drop_stale_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/qualified-drop-stale-allow.yml",
+          "line": 8,
+          "message": "stale postgres-redundant-index allowedIndexes entry: named.named_a; nothing needs it, so remove the entry",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "- named.named_a",
+          "target": "named.named_a"
+        },
+        {
+          "file": "migrations/0001.sql",
+          "line": 11,
+          "message": "audit.audited_kept.audited_kept_a: redundant index — its columns are a strict prefix of audited_kept_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX audited_kept_a ON audit.audited_kept (a);",
+          "target": "audit.audited_kept.audited_kept_a"
+        },
+        {
+          "file": "migrations/0001.sql",
+          "line": 17,
+          "message": "other.other_a: redundant index — its columns are a strict prefix of other_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX other_a ON other (a);",
+          "target": "other.other_a"
+        },
+        {
+          "file": "migrations/0001.sql",
+          "line": 19,
+          "message": "app_table.app_a: redundant index — its columns are a strict prefix of app_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX app_a ON app_table (a);",
+          "target": "app_table.app_a"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "quoted_table_allowed_indexes": {
     "exitCode": 1,
     "report": {
@@ -508,10 +592,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "Events.idx_a",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a",
+          "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/allowed-quoted-table.yml",
+          "line": 7,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a; nothing needs it, so remove the entry",
           "rule": "postgres-redundant-index",
+          "sourceLine": "- Events.idx_a",
           "target": "Events.idx_a"
         },
         {
@@ -544,10 +629,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "Events.idx_a",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a",
+          "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/allowed-events-idx-a.yml",
+          "line": 7,
+          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a; nothing needs it, so remove the entry",
           "rule": "postgres-redundant-index",
+          "sourceLine": "- Events.idx_a",
           "target": "Events.idx_a"
         },
         {
@@ -633,10 +719,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "events.idx_never_matched",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: events.idx_never_matched",
+          "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/stale-never.yml",
+          "line": 7,
+          "message": "stale postgres-redundant-index allowedIndexes entry: events.idx_never_matched; nothing needs it, so remove the entry",
           "rule": "postgres-redundant-index",
+          "sourceLine": "allowedIndexes: [events.idx_never_matched]",
           "target": "events.idx_never_matched"
         }
       ],

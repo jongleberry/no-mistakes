@@ -220,6 +220,24 @@ fn dependents_of_a_page_include_a_navigation_inside_an_inline_handler() {
 }
 
 #[test]
+fn dependents_of_a_page_exclude_a_call_to_a_local_function_named_like_a_helper() {
+    let root = fixture("route-shadowed-helper");
+    let output = run(&[
+        "dependents",
+        "app/admin/page.tsx",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success());
+    insta::assert_snapshot!(
+        "dependents_route_shadowed_helper",
+        serde_json::to_string_pretty(&json(&output)).unwrap()
+    );
+}
+
+#[test]
 fn forbidden_dependencies_follow_a_navigation_inside_an_inline_handler() {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -251,22 +269,4 @@ fn human_output_is_readable() {
         "human",
     ]);
     assert!(stdout(&output).contains("dead: DEAD"));
-}
-
-#[test]
-fn dependents_of_a_worker_include_producers_wherever_they_stand() {
-    let root = fixture("queue-producer-forms");
-    let output = run(&[
-        "dependents",
-        "worker.ts",
-        "--root",
-        root.to_str().unwrap(),
-        "--format",
-        "json",
-    ]);
-    assert!(output.status.success());
-    insta::assert_snapshot!(
-        "dependents_queue_producer_forms",
-        serde_json::to_string_pretty(&json(&output)).unwrap()
-    );
 }

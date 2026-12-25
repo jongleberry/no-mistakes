@@ -1,8 +1,45 @@
+/// The resolve inputs a glob match needs, shared by the edge builder, the
+/// reverse symbol index and the reverse query diagnostics.
+pub(crate) struct GlobMatchInputs<'a> {
+    pub(crate) root: &'a Path,
+    tsconfig: &'a TsConfig,
+    tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+    pub(crate) graph_files: &'a GraphFiles,
+}
+
+impl<'a> GlobMatchInputs<'a> {
+    pub(crate) fn new(
+        root: &'a Path,
+        tsconfig: &'a TsConfig,
+        tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+        graph_files: &'a GraphFiles,
+    ) -> Self {
+        Self {
+            root,
+            tsconfig,
+            tsconfig_catalog,
+            graph_files,
+        }
+    }
+}
+
+impl<'a> From<&GraphEdgeBuildInputs<'a>> for GlobMatchInputs<'a> {
+    fn from(inputs: &GraphEdgeBuildInputs<'a>) -> Self {
+        Self::new(
+            inputs.root,
+            inputs.tsconfig,
+            inputs.tsconfig_catalog,
+            inputs.graph_files,
+        )
+    }
+}
+
 fn append_glob_edges(
     inputs: &GraphEdgeBuildInputs<'_>,
     imports: &ParsedImports<'_>,
     pass: &mut ImportPass,
 ) {
+    let glob_inputs = &GlobMatchInputs::from(inputs);
     let per_file = imports
         .par_iter()
         .map(|(path, facts, _)| {
@@ -10,12 +47,12 @@ fn append_glob_edges(
             let mut unresolved = Vec::new();
             let mut seen_unresolved = crate::fx::fx_set();
             for glob in &facts.namespaces.import_meta_globs {
-                for (input, line) in unresolved_alias_inputs(inputs, path, glob) {
+                for (input, line) in unresolved_alias_inputs(glob_inputs, path, glob) {
                     if seen_unresolved.insert((line, input.clone())) {
                         unresolved.push((input, line));
                     }
                 }
-                let Some(rules) = glob_rules(inputs, path, &glob.patterns, glob.base.as_deref())
+                let Some(rules) = glob_rules(glob_inputs, path, &glob.patterns, glob.base.as_deref())
                 else {
                     continue;
                 };
@@ -74,14 +111,15 @@ fn glob_includes(rules: &[GlobRule], target: &Path, exhaustive: bool) -> bool {
 }
 
 /// Judges each pattern alone: a positive pattern with no known root is left out
-/// (extraction already recorded the call as computed), but an exclusion that
-/// cannot be resolved, or an unresolvable `base` option, drops the whole call
-/// because it may exclude any match. Braces expand after the root is chosen, as
-/// in Vite, so every alternative gets its own `/` split and its own leading-dot
-/// check.
+/// — extraction records only a positive `**` pattern as computed, while an
+/// alias input no `paths` entry names is kept as an unresolved glob fact — but
+/// an exclusion that cannot be resolved, or an unresolvable `base` option,
+/// drops the whole call because it may exclude any match. Braces expand after
+/// the root is chosen, as in Vite, so every alternative gets its own `/` split
+/// and its own leading-dot check.
 // Keep directory names (including Next.js bracket segments) out of the glob grammar.
 fn glob_rules(
-    inputs: &GraphEdgeBuildInputs<'_>,
+    inputs: &GlobMatchInputs<'_>,
     importer: &Path,
     patterns: &[String],
     base_option: Option<&str>,

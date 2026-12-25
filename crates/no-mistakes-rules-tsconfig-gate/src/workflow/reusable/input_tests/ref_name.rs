@@ -1,5 +1,24 @@
 use super::*;
 
+fn assert_selected(parsed: &ParsedWorkflowSet, tracked: &[&str], selected: &[&str]) {
+    let owned = |names: &[&str]| {
+        names
+            .iter()
+            .map(ToString::to_string)
+            .collect::<BTreeSet<_>>()
+    };
+    let tracked = owned(tracked);
+    let project_inputs = tracked
+        .iter()
+        .map(|project| (project.clone(), BTreeSet::from([project.clone()])))
+        .collect();
+
+    assert_eq!(
+        collect_ci_projects_with_stats(parsed, &tracked, &project_inputs).0,
+        owned(selected)
+    );
+}
+
 #[test]
 fn exact_ref_name_is_forwarded_to_reusable_workflow_conditions() {
     let parsed = ParsedWorkflowSet {
@@ -14,23 +33,15 @@ fn exact_ref_name_is_forwarded_to_reusable_workflow_conditions() {
             ),
         ],
     };
-    let tracked = BTreeSet::from([
-        "direct-matching/tsconfig.json".to_string(),
-        "direct-mismatching/tsconfig.json".to_string(),
-        "matching/tsconfig.json".to_string(),
-        "mismatching/tsconfig.json".to_string(),
-    ]);
-    let project_inputs = tracked
-        .iter()
-        .map(|project| (project.clone(), BTreeSet::from([project.clone()])))
-        .collect();
-
-    assert_eq!(
-        collect_ci_projects_with_stats(&parsed, &tracked, &project_inputs).0,
-        BTreeSet::from([
-            "direct-matching/tsconfig.json".to_string(),
-            "matching/tsconfig.json".to_string(),
-        ])
+    assert_selected(
+        &parsed,
+        &[
+            "direct-matching/tsconfig.json",
+            "direct-mismatching/tsconfig.json",
+            "matching/tsconfig.json",
+            "mismatching/tsconfig.json",
+        ],
+        &["direct-matching/tsconfig.json", "matching/tsconfig.json"],
     );
 }
 
@@ -48,23 +59,15 @@ fn exact_pull_request_event_base_ref_reaches_direct_and_reusable_conditions() {
             ),
         ],
     };
-    let tracked = BTreeSet::from([
-        "direct-matching/tsconfig.json".to_string(),
-        "direct-mismatching/tsconfig.json".to_string(),
-        "matching/tsconfig.json".to_string(),
-        "mismatching/tsconfig.json".to_string(),
-    ]);
-    let project_inputs = tracked
-        .iter()
-        .map(|project| (project.clone(), BTreeSet::from([project.clone()])))
-        .collect();
-
-    assert_eq!(
-        collect_ci_projects_with_stats(&parsed, &tracked, &project_inputs).0,
-        BTreeSet::from([
-            "direct-matching/tsconfig.json".to_string(),
-            "matching/tsconfig.json".to_string(),
-        ])
+    assert_selected(
+        &parsed,
+        &[
+            "direct-matching/tsconfig.json",
+            "direct-mismatching/tsconfig.json",
+            "matching/tsconfig.json",
+            "mismatching/tsconfig.json",
+        ],
+        &["direct-matching/tsconfig.json", "matching/tsconfig.json"],
     );
 }
 
@@ -76,18 +79,10 @@ fn pull_request_merge_refs_report_branch_type_to_conditions() {
             "on:\n  pull_request:\n    types: [synchronize]\n    branches: [main]\njobs:\n  branch:\n    if: github.ref_type == 'branch'\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit --project branch/tsconfig.json\n  nonbranch:\n    if: github.ref_type != 'branch'\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit --project nonbranch/tsconfig.json\n",
         )],
     };
-    let tracked = BTreeSet::from([
-        "branch/tsconfig.json".to_string(),
-        "nonbranch/tsconfig.json".to_string(),
-    ]);
-    let project_inputs = tracked
-        .iter()
-        .map(|project| (project.clone(), BTreeSet::from([project.clone()])))
-        .collect();
-
-    assert_eq!(
-        collect_ci_projects_with_stats(&parsed, &tracked, &project_inputs).0,
-        BTreeSet::from(["branch/tsconfig.json".to_string()])
+    assert_selected(
+        &parsed,
+        &["branch/tsconfig.json", "nonbranch/tsconfig.json"],
+        &["branch/tsconfig.json"],
     );
 }
 
@@ -105,22 +100,14 @@ fn non_pull_request_base_ref_is_the_empty_string() {
             ),
         ],
     };
-    let tracked = BTreeSet::from([
-        "direct-empty/tsconfig.json".to_string(),
-        "direct-nonempty/tsconfig.json".to_string(),
-        "empty/tsconfig.json".to_string(),
-        "nonempty/tsconfig.json".to_string(),
-    ]);
-    let project_inputs = tracked
-        .iter()
-        .map(|project| (project.clone(), BTreeSet::from([project.clone()])))
-        .collect();
-
-    assert_eq!(
-        collect_ci_projects_with_stats(&parsed, &tracked, &project_inputs).0,
-        BTreeSet::from([
-            "direct-empty/tsconfig.json".to_string(),
-            "empty/tsconfig.json".to_string(),
-        ])
+    assert_selected(
+        &parsed,
+        &[
+            "direct-empty/tsconfig.json",
+            "direct-nonempty/tsconfig.json",
+            "empty/tsconfig.json",
+            "nonempty/tsconfig.json",
+        ],
+        &["direct-empty/tsconfig.json", "empty/tsconfig.json"],
     );
 }

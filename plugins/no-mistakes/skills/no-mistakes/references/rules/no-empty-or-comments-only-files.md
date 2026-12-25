@@ -12,7 +12,13 @@ comments or whitespace.
 
 ## Options and defaults
 
-`extensions` defaults to `.ts`, `.mts`, `.cts`, `.tsx`, `.js`, `.jsx`, `.sql`, `.rs`, and `.css`. `.mjs` and `.cjs` are not included. `intentionallyEmpty` defaults to an empty list of exceptions. Use
+`extensions` defaults to `.ts`, `.mts`, `.cts`, `.tsx`, `.js`, `.jsx`, `.sql`, `.rs`, and `.css`. `.mjs` and `.cjs` are not included.
+Comment-only files are recognized for those, `.mjs`, `.cjs`, `.md`, `.html`,
+`.htm`, `.scss`, `.py`, `.pyi`, `.sh`, `.bash`, `.yml` and `.yaml`; add the ones
+you want to `extensions`. A shebang line is a comment. A Python docstring, a YAML
+`null` or `---` document, and Python or shell source that does not parse are
+content. A file of any other type, such as `.zsh`, `.toml` or `.xml`, is
+reported only when it is empty. A leading byte order mark is ignored. `intentionallyEmpty` defaults to an empty list of exceptions. Use
 the common rule `include` and `exclude` fields to narrow the file scope.
 
 With `reportUnusedAllowEntries: report` (or `advise`), an

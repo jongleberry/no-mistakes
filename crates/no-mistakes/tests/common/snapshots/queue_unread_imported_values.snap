@@ -1,0 +1,138 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "broken": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "queues",
+          "file": "src/legacy/job-names.ts",
+          "message": "failed to parse src/legacy/job-names.ts: parsing src/legacy/job-names.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "queues",
+          "file": "src/legacy/plain-default.ts",
+          "message": "failed to parse src/legacy/plain-default.ts: parsing src/legacy/plain-default.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "queues",
+          "file": "src/legacy/riders.ts",
+          "message": "failed to parse src/legacy/riders.ts: parsing src/legacy/riders.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "queues",
+          "file": "src/legacy/sweeps.ts",
+          "message": "failed to parse src/legacy/sweeps.ts: parsing src/legacy/sweeps.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 28, end: 29 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 23, end: 24 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/letters.ts",
+          "job": null,
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing attempts",
+          "queueFile": "src/letters.ts",
+          "queueName": "letters",
+          "sourceLine": "export const sendLetter = (id: string) => send({ id }, {});"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing attempts",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        },
+        {
+          "file": "src/uploads.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 7,
+          "message": "./legacy/sweeps#sweepUploads can run concurrently under ordering keys \"daily\" at src/uploads.ts:7 and \"hourly\" at src/uploads.ts:8. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await uploadQueue.add(\"daily\", {}, { attempts: 1, ordering: { key: \"daily\" } });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: src/exports.ts:15 single-flight-ordering was not judged for `src/sweep-default.ts#default` because its defining export did not resolve",
+        "queues-check: src/legacy/case-names.ts:1 the queue checks skipped this file because it does not parse. No link to a queue was found in its text, so the other files are judged without it. This file itself is not checked until it parses.",
+        "queues-check: src/legacy/ordering-keys.ts:1 the queue checks skipped this file because it does not parse. No link to a queue was found in its text, so the other files are judged without it. This file itself is not checked until it parses.",
+        "queues-check: src/legacy/wrapper-jobs.ts:1 the queue checks skipped this file because it does not parse. No link to a queue was found in its text, so the other files are judged without it. This file itself is not checked until it parses."
+      ]
+    }
+  },
+  "fixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/exports.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 7,
+          "message": "src/legacy/plain-default.ts#default can run concurrently under ordering keys \"daily\" at src/exports.ts:7 and \"hourly\" at src/exports.ts:8. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await exportQueue.add(\"daily\", {}, { attempts: 1, ordering: { key: \"daily\" } });"
+        },
+        {
+          "file": "src/letters.ts",
+          "job": "send",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing attempts",
+          "queueFile": "src/letters.ts",
+          "queueName": "letters",
+          "sourceLine": "export const sendLetter = (id: string) => send({ id }, {});"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "place",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing attempts",
+          "queueFile": "src/orders.ts",
+          "queueName": "orders",
+          "sourceLine": "await ordersQueue.add(\"place\", { id });"
+        },
+        {
+          "file": "src/tenants.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 8,
+          "message": "@shop/cleanup#sweepTenants can run concurrently under ordering keys \"daily\" at src/tenants.ts:8 and \"hourly\" at src/tenants.ts:9. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await tenantQueue.add(DAILY, {}, { attempts: 1, ordering: { key: \"daily\" } });"
+        },
+        {
+          "file": "src/uploads.ts",
+          "job": null,
+          "kind": "single-flight-ordering",
+          "line": 7,
+          "message": "src/legacy/sweeps.ts#sweepUploads can run concurrently under ordering keys \"daily\" at src/uploads.ts:7 and \"hourly\" at src/uploads.ts:8. Use one ordering key for both enqueues.",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await uploadQueue.add(\"daily\", {}, { attempts: 1, ordering: { key: \"daily\" } });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

@@ -425,7 +425,7 @@ fn playwright_fetch_parse_error_keeps_missing_and_parse_channels() {
         Err(error) => error,
         Ok(_) => panic!("parse errors are Err"),
     };
-    assert!(error.contains("boom"));
+    assert!(error.message().contains("boom"));
 }
 
 #[test]
@@ -460,7 +460,7 @@ fn fallback_lookup_uses_fallback_fetch_when_primary_has_no_facts() {
         Err(error) => error,
         Ok(_) => panic!("fallback parse error is retained"),
     };
-    assert!(error.contains("fallback"));
+    assert!(error.message().contains("fallback"));
 
     let lookup = FallbackTsFactLookup::new(
         &primary,
@@ -476,7 +476,7 @@ fn fallback_lookup_uses_fallback_fetch_when_primary_has_no_facts() {
         Err(error) => error,
         Ok(_) => panic!("fallback parse error is retained"),
     };
-    assert!(error.contains("fallback"));
+    assert!(error.message().contains("fallback"));
 }
 
 #[test]

@@ -4,7 +4,7 @@ mod unnest;
 use super::super::super::value::{is_placeholder_ident_at, PlaceholderPositions};
 use crate::idents::{ident_key, unwrap_expr};
 use crate::statements::SqlBoundOutput;
-use sqlparser::ast::{DataType, Expr, Select, SelectItem, Value};
+use sqlparser::ast::{DataType, Expr, Select, SelectItem, SelectItemQualifiedWildcardKind, Value};
 
 pub(super) fn select(
     select: &Select,
@@ -40,6 +40,21 @@ pub(super) fn select(
         })
         .collect::<Option<Vec<_>>>()
         .unwrap_or_default()
+}
+
+/// Whether the projection is only `*`, or `alias.*` of the one FROM item. The alias can also
+/// name an enclosing row, and `(row).*` returns the fields of a composite value.
+pub(super) fn item_columns(select: &Select, items: &[crate::SqlBoundItem]) -> bool {
+    let ([projected], [item]) = (select.projection.as_slice(), items) else {
+        return false;
+    };
+    match projected {
+        SelectItem::Wildcard(_) => true,
+        SelectItem::QualifiedWildcard(SelectItemQualifiedWildcardKind::ObjectName(name), _) => {
+            name.0.len() == 1 && crate::idents::object_name_ident(name).map(ident_key) == item.alias
+        }
+        _ => false,
+    }
 }
 
 // A custom cast or function may vary for each duplicate source row. Only direct values and

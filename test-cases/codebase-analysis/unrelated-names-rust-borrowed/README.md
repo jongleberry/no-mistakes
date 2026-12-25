@@ -7,6 +7,9 @@
   dependency that is not listed) and of `loner` (which nothing lists);
 - an `include!` and a `cfg_attr` path in `app`, and an `include!` in `loner`.
 
+`tool`, `loner` and `kit/fuzz` depend on `app`, so names in a file that they
+compile can be the ones of `app`.
+
 A package inside another one is its own package. `kit/fuzz`, which the
 workspace excludes, takes files of `kit`, and `app` takes a test of `nested`,
 a package in its own folder. `kit/plain` only takes its own file, so names there

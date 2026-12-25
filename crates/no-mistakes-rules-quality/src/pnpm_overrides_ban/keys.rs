@@ -20,7 +20,7 @@ pub(super) fn yaml_top_level_key_line(source: &str, key: &str) -> usize {
         .unwrap_or(1)
 }
 
-pub(super) fn json_key_line(source: &str, key: &str) -> usize {
+pub(crate) fn json_key_line(source: &str, key: &str) -> usize {
     json_quoted_key_after(source, &format!("\"{key}\""), 0).unwrap_or(1)
 }
 

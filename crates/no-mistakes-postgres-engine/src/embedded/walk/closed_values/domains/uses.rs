@@ -5,6 +5,7 @@ use super::{
 use finish::Element;
 use oxc_ast::ast::{BinaryExpression, BinaryOperator};
 use oxc_ast_visit::{walk, Visit};
+mod arguments;
 mod callbacks;
 mod copies;
 mod finds;
@@ -22,6 +23,7 @@ pub(super) struct Uses {
     /// `const copy = list.filter(..)`, checked like `locals`.
     copies: Vec<(String, u32, u32, u32)>,
     callbacks: callbacks::Callbacks,
+    arguments: arguments::Arguments,
     pub(super) safe: FxHashSet<u32>,
     elements: Vec<Element>,
     pub(super) references: FxHashMap<String, std::collections::BTreeSet<u32>>,
@@ -32,6 +34,7 @@ pub(super) struct Uses {
 }
 impl<'a> Visit<'a> for Uses {
     fn enter_node(&mut self, kind: oxc_ast::AstKind<'a>) {
+        self.arguments.enter(kind);
         self.shadows.enter(kind);
         self.callbacks.enter(kind);
     }

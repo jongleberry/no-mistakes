@@ -17,7 +17,7 @@ visible in review.
 | Runner | Settings and calls |
 | --- | --- |
 | Bun | Literal `retry` counts in options on `test` or `it` imported from `bun:test`. |
-| Vitest | `test.retry` in configuration, including inline project configuration, and `retry` in test and suite options. |
+| Vitest | `test.retry` in configuration, including `mergeConfig` layers, configuration callbacks and inline project configuration, and `retry` in the options of `test`, `it`, `describe` and `suite`, also through `each`, `for`, `skipIf`, `runIf` and `extend`. |
 | Playwright | `retries` in configuration, inline projects, selected config factories, and `test.describe.configure()` calls on Playwright's `test` or local fixtures extended from it. |
 | Jest | `jest.retryTimes()`. |
 | GitHub Actions | The `nick-fields/retry` and `Wandalen/wretry.action` actions, and Bash or `sh` rerun loops containing a configured test command. |
@@ -59,6 +59,14 @@ The rule checks static settings and calls. It reports a recognized retry
 setting with an unknown count. If it cannot establish whether a receiver
 is a Playwright test, the report can mark the analysis incomplete.
 Reruns inside external scripts can escape detection.
+
+A config that chooses between settings, such as retries in CI and none locally,
+is judged once for each branch. Retries in one branch hide a flaky test there,
+so another branch without them does not excuse the config. Conditions with the
+same text count as one condition, so a condition that changes between two reads
+is not covered. The
+[saved example](../../test-cases/rules/test-no-retries/fixture/choices) shows
+the forms.
 
 A settings file that cannot be read as UTF-8 also marks the analysis
 incomplete, because its retries are unknown. A file-level disable comment still

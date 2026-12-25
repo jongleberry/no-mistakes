@@ -91,14 +91,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/tests/brightness.rs",
           "line": 1,
-          "message": "src/tests/brightness.rs: source has no corresponding test",
+          "message": "src/tests/brightness.rs: source has no corresponding test; add one, for example src/tests/brightness_tests.rs",
           "rule": "test-correspondence",
           "sourceLine": "pub fn brightness() -> u8 {"
         },
         {
           "file": "src/tests/mod.rs",
           "line": 1,
-          "message": "src/tests/mod.rs: source has no corresponding test",
+          "message": "src/tests/mod.rs: source has no corresponding test; add one, for example src/tests/mod_tests.rs",
           "rule": "test-correspondence",
           "sourceLine": "pub mod brightness;"
         }

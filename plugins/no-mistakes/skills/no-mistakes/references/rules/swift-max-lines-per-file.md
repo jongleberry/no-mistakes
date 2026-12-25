@@ -82,7 +82,8 @@ has no low implementation) and runs the rule at `max`.
 Selected `.swift` files that cannot be read as valid UTF-8 or fail Swift syntax
 parsing (including unclosed nested block comments that `tree-sitter-swift`
 falls back to parsing as `custom_operator` tokens containing `/*`, `*/`, or
-`//`) produce an `unanalyzable` diagnostic instead of silently passing.
+`//`) produce an `unanalyzable` diagnostic instead of silently passing. For a
+file that compiles, see [Swift files that cannot be parsed](../limits-and-fallbacks.md#swift-files-that-cannot-be-parsed).
 
 The shared `options.unanalyzable` setting inherits the repository policy:
 `report` (the default) fails, `advise` emits non-failing advice, and `ignore`

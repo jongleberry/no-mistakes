@@ -14,7 +14,14 @@ impl FlowIndex {
         subset: u8,
     ) -> Option<BatchProof> {
         match response.requests.as_slice() {
-            [Some(request)] => scope.batch_paths.proof(self, call, request, subset),
+            [Some(request)] => scope
+                .batch_paths
+                .proof(self, call, request, subset)
+                // An untracked write may have replaced the full batch.
+                .filter(|proof| {
+                    !matches!(proof, BatchProof::FullBatch)
+                        || !scope.untracked_writes.contains(request)
+                }),
             _ => None,
         }
     }

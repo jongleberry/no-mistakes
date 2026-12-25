@@ -1,6 +1,6 @@
 use super::EmbeddedSqlFileFacts;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{CallExpression, Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_span::Span;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,6 +72,11 @@ pub fn member_query_text<'a>(call: &'a CallExpression<'a>) -> Option<&'a Express
     else {
         return None;
     };
+    text_of(object)
+}
+
+/// The `text` property that wins, unless something after it may replace it.
+pub(super) fn text_of<'b, 'a>(object: &'b ObjectExpression<'a>) -> Option<&'b Expression<'a>> {
     for property in object.properties.iter().rev() {
         let property = match property {
             ObjectPropertyKind::ObjectProperty(property) => property,

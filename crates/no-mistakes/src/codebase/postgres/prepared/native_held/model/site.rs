@@ -12,9 +12,10 @@ pub(crate) enum SiteKind {
     Concurrent {
         modules: Vec<String>,
     },
-    /// I/O after a call that may have given the connection back.
+    /// I/O after a call or branch where a connection may have been released or failed already.
     MaybeReleased {
         modules: Vec<String>,
+        by_call: bool,
     },
     UnresolvedHelper,
     UncertainPool,

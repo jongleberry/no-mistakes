@@ -423,7 +423,9 @@ calls after it. So does a call that receives the connection, such as `defer
 rollback(ctx, tx)`, because it may release it, and a test of the checkout's error that
 is not a plain `err != nil` right after it. A call outside `defer` is still reported
 there, except for a
-[Go request after a call that receives the connection](#a-request-after-a-call-that-receives-the-connection). The exception is a Go `if err != nil` on a return that leaves that `err` nil:
+[Go request after a call that receives the connection](#a-request-after-a-call-that-receives-the-connection),
+or when the checkout is stored in a field or reaches a non-plain or non-adjacent
+error check. Another exception is a Go `if err != nil` on a return that leaves that `err` nil:
 `return nil` with a named result, or an inner `err :=` that hides it. A returned field
 that is often nil, such as `return res.Err`, is not told apart from an error, so a
 transaction left open there is missed.
@@ -585,6 +587,12 @@ another file:
 | Cannot be read: another package, a method, or a parameter or variable | `unanalyzable`           |
 
 A variable or parameter hides a function of the package with the same name.
+
+A Go request also goes through `unanalyzable` when the connection is stored in a
+field (such as `s.conn, err = s.pool.Acquire(ctx)`), or inside an `if` that tests
+the checkout's error with something other than a plain `err != nil` right after
+the checkout (such as `errors.Is(err, context.DeadlineExceeded)` or after an
+intervening statement). A request after that `if` is still reported.
 
 A request that such a function makes itself is judged by what comes before it in
 the function, when the function is in the same file as the call. It is reported while the function still holds the connection, such

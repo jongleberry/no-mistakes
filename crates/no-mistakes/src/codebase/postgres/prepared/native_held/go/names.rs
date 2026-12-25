@@ -134,6 +134,7 @@ fn used_names(stmt: &mut StmtIr) -> Vec<&mut String> {
             .iter_mut()
             .chain(call.arg_names.iter_mut().flatten())
             .collect(),
+        StmtIr::Handoff { args } => args.iter_mut().collect(),
         _ => Vec::new(),
     }
 }

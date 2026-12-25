@@ -63,6 +63,14 @@ pub(super) fn call_arg_names(call: Node<'_>, ctx: &GoCtx<'_>) -> Vec<Option<Stri
         .collect()
 }
 
+/// Records the named arguments of a Go call that is not emitted as `StmtIr::Call`.
+pub(super) fn push_handoff(arg_names: Vec<Option<String>>, out: &mut Vec<StmtIr>) {
+    let args: Vec<String> = arg_names.into_iter().flatten().collect();
+    if !args.is_empty() {
+        out.push(StmtIr::Handoff { args });
+    }
+}
+
 pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
     let (Some(lhs), Some(rhs)) = (
         node.child_by_field_name("left"),

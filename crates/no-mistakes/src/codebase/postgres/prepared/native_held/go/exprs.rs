@@ -1,7 +1,7 @@
 //! Go expression and call lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
 use super::package_io::record_assigned;
-use super::paths::{call_arg_names, lower_arg_effects, selector_call, selector_path};
+use super::paths::{call_arg_names, lower_arg_effects, push_handoff, selector_call, selector_path};
 use super::receivers::lower_computed_call;
 use super::stmts::extract_block;
 use super::types::{is_acquire_method, is_query_method, is_release_method};
@@ -142,6 +142,7 @@ pub(super) fn lower_call(
                 requires_pool_release: false,
                 requires_await_release: false,
             });
+            push_handoff(arg_names, out);
             return;
         }
         if is_query_method(&method) {
@@ -150,6 +151,7 @@ pub(super) fn lower_call(
                 callee,
                 pool: recv,
             });
+            push_handoff(arg_names, out);
             push_binding_fallback(target, kind, out);
             return;
         }
@@ -159,6 +161,7 @@ pub(super) fn lower_call(
                 pool: None,
                 awaited: true,
             });
+            push_handoff(arg_names, out);
             return;
         }
         out.push(StmtIr::Call(CallIr {
@@ -181,6 +184,9 @@ pub(super) fn lower_call(
         }));
     } else if func.kind() == "selector_expression" {
         lower_computed_call(expr, func, ctx, out);
+        push_handoff(arg_names, out);
+    } else {
+        push_handoff(arg_names, out);
     }
     push_binding_fallback(target, kind, out);
 }

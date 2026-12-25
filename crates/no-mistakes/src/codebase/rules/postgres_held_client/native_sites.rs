@@ -80,24 +80,32 @@ impl Emitter<'_> {
                 passes_held_pool: false,
                 ..
             } => {}
-            SiteKind::Concurrent { modules } | SiteKind::MaybeReleased { modules } => {
-                let is_listed = |m: &String| {
-                    self.compiled.is_external_module(m) && !self.options.allow_modules.contains(m)
-                };
-                if modules.iter().any(is_listed) {
-                    let body = if matches!(site.kind, SiteKind::Concurrent { .. }) {
-                        format!(
+            SiteKind::Concurrent { modules } | SiteKind::MaybeReleased { modules, .. } => {
+                if modules.iter().any(|m| self.compiled.is_external_module(m)) {
+                    let body = match &site.kind {
+                        SiteKind::Concurrent { .. } => format!(
                             "Could not prove whether the {driver} connection is held until the goroutine with `{}` ends",
                             site.callee
-                        )
-                    } else {
-                        format!(
+                        ),
+                        SiteKind::MaybeReleased { by_call: true, .. } => format!(
                             "Could not prove whether the {driver} connection is still held at `{}`, because an earlier call received it",
                             site.callee
-                        )
+                        ),
+                        _ => format!(
+                            "Could not prove whether the {driver} connection is still held at `{}`",
+                            site.callee
+                        ),
                     };
                     let item = self.make(file, site.line, &body, callee, "unanalyzable");
                     self.diagnostics.unanalyzable(self.policy, item);
+                } else {
+                    for (index, _) in modules
+                        .iter()
+                        .flat_map(|m| self.compiled.allow_entries(m))
+                        .filter(|(_, external)| *external)
+                    {
+                        self.usage.inspect(|usage| usage.mark(index));
+                    }
                 }
             }
             SiteKind::UncertainPool => {

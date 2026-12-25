@@ -64,6 +64,17 @@ fn before_call(passed: &[(usize, Option<Param>)], st: &mut State) -> Vec<usize> 
     quiet
 }
 
+/// Notes checkouts passed to a Go call that was not lowered as `StmtIr::Call`.
+pub(super) fn note_handoff(lang: NativeLang, args: &[String], st: &mut State) {
+    if lang != NativeLang::Go {
+        return;
+    }
+    for name in args {
+        let ids = targets(st, name);
+        st.deferred.handed.extend(ids);
+    }
+}
+
 /// Evaluates a Go request whose result is assigned.
 pub(super) fn eval_request(lang: NativeLang, call: &CallIr, st: &State, sites: &mut Vec<Site>) {
     let from = sites.len();
@@ -103,10 +114,16 @@ pub(super) fn judge(st: &State, sites: &mut Vec<Site>, from: usize) {
         return;
     }
     let handed = &st.deferred.handed;
-    if !st
+    let by_call = st
         .held
         .keys()
-        .all(|id| ended.contains(id) || handed.contains(id))
+        .all(|id| ended.contains(id) || handed.contains(id));
+    let uncertain = &st.deferred.uncertain;
+    if !by_call
+        && !st
+            .held
+            .keys()
+            .all(|id| ended.contains(id) || handed.contains(id) || uncertain.contains(id))
     {
         return;
     }
@@ -114,7 +131,7 @@ pub(super) fn judge(st: &State, sites: &mut Vec<Site>, from: usize) {
         if let Some(mut modules) = modules(&site.kind) {
             // The bare and the assigned form of one request are one site.
             modules.sort();
-            site.kind = SiteKind::MaybeReleased { modules };
+            site.kind = SiteKind::MaybeReleased { modules, by_call };
         }
     }
 }

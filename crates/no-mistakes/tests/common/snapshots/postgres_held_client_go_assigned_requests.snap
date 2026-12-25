@@ -28,6 +28,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "tx, err := tx.Begin(ctx) // unproven",
           "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "<dynamic>.Begin",
+          "line": 102,
+          "message": "Could not prove pool identity for `<dynamic>.Begin` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_ = newStore().Begin(ctx, tx) // unproven",
+          "target": "unanalyzable"
         }
       ],
       "skills": [
@@ -400,6 +409,213 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "tx, err := tx.Begin(ctx) // unproven",
           "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "<dynamic>.Begin",
+          "line": 102,
+          "message": "Could not prove pool identity for `<dynamic>.Begin` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_ = newStore().Begin(ctx, tx) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 103,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 110,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 147,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "resp, err := http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 151,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 157,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 158,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "http.Get(undecidedURL)        // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 161,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 170,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 171,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "http.Get(undecidedURL)        // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 174,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 23,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 29,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 35,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 41,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 53,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 59,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 65,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 71,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 77,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 85,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 91,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "http.Get",
+          "line": 97,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = http.Get(undecidedURL) // unproven",
+          "target": "unanalyzable"
         }
       ],
       "skills": [
@@ -438,6 +654,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Could not prove which pgxpool pool `tx.Begin` acquires from, so its checkout is not tracked",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "tx, err := tx.Begin(ctx) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "undecided.go",
+          "import": "<dynamic>.Begin",
+          "line": 102,
+          "message": "Could not prove pool identity for `<dynamic>.Begin` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_ = newStore().Begin(ctx, tx) // unproven",
           "target": "unanalyzable"
         }
       ],

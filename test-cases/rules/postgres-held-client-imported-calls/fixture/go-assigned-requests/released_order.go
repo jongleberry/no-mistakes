@@ -217,7 +217,7 @@ func Saved(ctx context.Context, pool *pgxpool.Pool) {
 	http.Get(placed) // unproven
 }
 
-// A commit in the other arm has not run when the request does.
+// In a loop, a commit in the other arm may have run in an earlier iteration.
 
 func commitOrTell(ctx context.Context, tx pgx.Tx, rows []bool) {
 	for _, done := range rows {

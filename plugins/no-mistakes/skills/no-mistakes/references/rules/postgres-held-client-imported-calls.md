@@ -661,8 +661,10 @@ when its result is assigned. A request through a client, such as
 reported, so check those by hand.
 
 "Could not prove whether the pgxpool connection is still held at `http.Get`"
-means that an earlier call received the connection and the rule cannot tell
-whether that call released it. Release it where the reader can see it, with
+(with or without "because an earlier call received it") means that either an
+earlier call received the connection and the rule cannot tell whether that call
+released it, or the checkout is stored in a field or reached through a non-plain
+or non-adjacent error check. Release it where the reader can see it, with
 `conn.Release()` or `tx.Commit(ctx)` in the same function, or in a function of
 the same package that does so once, with no condition, or with `defer`. A parameter or variable with the
 name of such a function is not read. Inside the function, make the request after

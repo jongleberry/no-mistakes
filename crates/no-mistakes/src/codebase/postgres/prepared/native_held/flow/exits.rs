@@ -48,6 +48,12 @@ pub(super) fn note_release<S: FlowState>(st: &mut S, stmt: &StmtIr) {
                 st.deferred_mut().unsure.extend(ids);
             }
         }
+        StmtIr::Handoff { args } => {
+            for name in args {
+                let ids = targets(st, name);
+                st.deferred_mut().unsure.extend(ids);
+            }
+        }
         _ => {}
     }
 }
@@ -72,7 +78,10 @@ pub(super) fn run_deferred<E: Engine>(engine: &mut E, st: &mut E::S) {
     set_aside(st, &mut undecided);
     for entry in pending.into_iter().rev() {
         st.deferred_mut().returns_nil.clone_from(&nil);
-        if matches!(entry.body[..], [StmtIr::Release { .. }]) {
+        if matches!(
+            entry.body[..],
+            [StmtIr::Release { .. }] | [StmtIr::Release { .. }, StmtIr::Handoff { .. }]
+        ) {
             st.held_mut().append(&mut undecided);
         }
         let before = entry.ends.is_some().then(|| st.held_mut().clone());

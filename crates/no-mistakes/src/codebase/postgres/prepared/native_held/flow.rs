@@ -124,7 +124,7 @@ impl Engine for Direct<'_> {
                             scoped_checkouts.push(id);
                         }
                     } else {
-                        st.deferred.unsure.insert(id);
+                        st.deferred.mark_uncertain(id);
                     }
                 } else if st.handles.contains_key(pool) {
                     if let Some(name) = binding {
@@ -156,6 +156,7 @@ impl Engine for Direct<'_> {
             } => st.release(handle, pool.as_deref(), *awaited),
             StmtIr::ScopedAcquire { .. } => return eval_scoped_acquire(self, stmt, st, throws),
             StmtIr::Call(call) => eval_handoff(lang, call, st, sites),
+            StmtIr::Handoff { args } => handoff::note_handoff(lang, args, st),
             StmtIr::PackageIo(call) => eval_request(lang, call, st, sites),
             StmtIr::Unanalyzable { line, callee } if !st.deferred.running => {
                 sites.push(unproven_acquisition(lang, *line, callee, st));

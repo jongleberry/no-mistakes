@@ -112,8 +112,9 @@ fn eval_stmt<E: Engine>(
     match stmt {
         StmtIr::MayThrow | StmtIr::Undecided => FlowOut::normal(),
         StmtIr::MaybeAbsent { handle } => {
-            let ids = targets(st, handle);
-            st.deferred_mut().unsure.extend(ids);
+            for id in targets(st, handle) {
+                st.deferred_mut().mark_uncertain(id);
+            }
             FlowOut::normal()
         }
         StmtIr::Absent { handle } => {

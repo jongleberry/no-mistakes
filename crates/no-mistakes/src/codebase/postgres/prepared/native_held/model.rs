@@ -150,6 +150,11 @@ pub(crate) enum StmtIr {
         propagates_return: bool,
     },
     Call(CallIr),
+    /// A Go call lowered to something else (acquire, query, release, computed) that still passes
+    /// argument names which may be held connections.
+    Handoff {
+        args: Vec<String>,
+    },
     /// A call that does I/O and takes no pool, whatever its arguments are called.
     PackageIo(CallIr),
     /// What follows runs in a goroutine, up to `GoroutineEnd`.

@@ -38,12 +38,21 @@ pub(super) struct Deferrals {
     pub(super) released: BTreeSet<usize>,
     /// The checkouts that may have failed or ended already, or that no name in the code stands for.
     pub(super) unsure: BTreeSet<usize>,
+    /// The checkouts that have no tracked name or reached a `MaybeAbsent` branch on this path.
+    pub(super) uncertain: BTreeSet<usize>,
     /// The Go checkouts that a call received and may have given back.
     pub(super) handed: BTreeSet<usize>,
     /// The Go checkouts that a helper gave back on every path that still holds them here.
     pub(super) given_back: BTreeSet<usize>,
     /// The error types that the handlers an error went past would have taken, for each checkout.
     pub(super) passed: BTreeMap<usize, BTreeSet<String>>,
+}
+
+impl Deferrals {
+    pub(super) fn mark_uncertain(&mut self, id: usize) {
+        self.unsure.insert(id);
+        self.uncertain.insert(id);
+    }
 }
 
 /// The deferred bodies and held checkouts of one path into a join.
@@ -79,6 +88,7 @@ pub(super) fn join_deferrals<H>(
     Deferrals {
         handed: on_both(|path| &path.handed | &path.given_back),
         given_back: on_both(|path| path.given_back.clone()),
+        uncertain: on_both(|path| &(&path.uncertain | &path.handed) | &path.given_back),
         passed: passed.collect(),
         pending: join_deferred((&a.pending, a_held), (&b.pending, b_held)),
         released: &a.released | &b.released,

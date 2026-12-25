@@ -30,9 +30,13 @@ pub(super) fn helper_sites(
         return;
     }
     if others.is_empty() {
-        let from = sites.len();
-        sites.push(site(requests, passes_held_pool));
-        judge(st, sites, from);
+        let mut judged = vec![site(requests, false)];
+        judge(st, &mut judged, 0);
+        if judged == [site(requests, false)] {
+            sites.push(site(requests, passes_held_pool));
+        } else {
+            sites.append(&mut judged);
+        }
         return;
     }
     let mut judged = vec![site(requests, false)];

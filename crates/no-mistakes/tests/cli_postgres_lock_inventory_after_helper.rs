@@ -92,10 +92,50 @@ fn query_after_helper_forms_keep_clean_locks_and_mutating_or_opaque_gaps() {
             line
         })
         .collect();
-    for line in [66, 84, 105, 112, 119, 129, 141, 156, 162, 168, 174] {
-        assert!(
-            advisory_lines.contains(&line),
-            "missing lock-reason advisory on line {line}: {advisory_lines:?}\n{reason:#?}"
-        );
-    }
+    assert_eq!(
+        advisory_lines,
+        vec![66, 84, 105, 111, 112, 118, 119, 129, 138, 141, 148, 156, 161, 162, 167, 168, 174],
+        "{reason:#?}"
+    );
+}
+
+#[test]
+fn query_after_helper_edges_keep_loop_renewals_and_flag_escapes() {
+    let root = rules_path("postgres-lock-inventory", "fixture", "query-after-helper");
+    let inv = check_report(&root, "edge-forms.yml");
+    let expected_locks = [23, 41, 50, 138, 145, 173, 182, 188, 194];
+    let expected_gaps = [
+        32, 60, 82, 95, 101, 107, 113, 119, 124, 125, 130, 131, 151, 153, 159, 160, 165, 166, 202,
+        204,
+    ];
+    let mut expected_inv: Vec<_> = expected_locks
+        .into_iter()
+        .map(|line| ("src/edges.ts".to_owned(), line, "for-update".to_owned()))
+        .chain(
+            expected_gaps
+                .into_iter()
+                .map(|line| ("src/edges.ts".to_owned(), line, "unanalyzable".to_owned())),
+        )
+        .collect();
+    expected_inv.sort();
+    assert_eq!(finding_tuples(&inv["rules"]), expected_inv, "{inv:#?}");
+    assert!(inv["advisories"].as_array().unwrap().is_empty(), "{inv:#?}");
+
+    let reason = check_report(&root, "edge-forms-lock-reason.yml");
+    let lock_lines: Vec<u64> = finding_tuples(&reason["rules"])
+        .into_iter()
+        .map(|(_, line, target)| {
+            assert_eq!(target, "for-update");
+            line
+        })
+        .collect();
+    assert_eq!(lock_lines, expected_locks, "{reason:#?}");
+    let advisory_lines: Vec<u64> = finding_tuples(&reason["advisories"])
+        .into_iter()
+        .map(|(_, line, target)| {
+            assert_eq!(target, "unanalyzable");
+            line
+        })
+        .collect();
+    assert_eq!(advisory_lines, expected_gaps, "{reason:#?}");
 }

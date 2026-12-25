@@ -141,7 +141,9 @@ impl ScopeVisitor<'_> {
             return;
         };
         if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) {
-            boundary::note_inventory_object(self, identity, object);
+            if self.executor_options.preserve_sql_receiver_identity {
+                boundary::note_inventory_object(self, identity, object);
+            }
             let Some(Some((_, value))) = receiver_with_property(
                 self,
                 init,

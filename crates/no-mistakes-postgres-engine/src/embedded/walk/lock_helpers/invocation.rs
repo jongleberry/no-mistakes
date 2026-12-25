@@ -6,14 +6,14 @@ impl ScopeVisitor<'_> {
         &mut self,
         call: &CallExpression<'_>,
         helpers: std::ops::Range<usize>,
-        has_inventory_invocation: bool,
+        invocations: std::ops::Range<usize>,
     ) {
         let deferred = self.imported_lock_helpers[helpers]
             .iter()
             .filter(|invocation| invocation.deferred_receiver_escape())
             .map(|invocation| invocation.executor)
             .collect::<Vec<_>>();
-        self.revoke_namespace_arguments_for_call(call, &deferred, has_inventory_invocation);
+        self.revoke_namespace_arguments_for_call(call, &deferred, invocations);
     }
 
     pub(super) fn record_unknown_lock_helper(&mut self, call: &CallExpression<'_>, name: &str) {

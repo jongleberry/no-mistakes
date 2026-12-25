@@ -128,7 +128,7 @@ impl<'a> BodyWalker<'a, '_> {
             return;
         }
         match unwrap_ts_wrappers(expr) {
-            Expression::Identifier(_) => {}
+            Expression::Identifier(id) => self.note_arguments_read(id.name.as_str()),
             Expression::LogicalExpression(l) => {
                 self.visit_quiet(&l.left);
                 self.visit_quiet(&l.right);

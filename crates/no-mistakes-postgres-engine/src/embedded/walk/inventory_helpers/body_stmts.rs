@@ -101,10 +101,12 @@ impl<'a> BodyWalker<'a, '_> {
 
     pub(super) fn walk_function_scoped(&mut self, func: &Function<'a>) {
         self.push_scope();
+        self.nested_fn_depth += 1;
         self.walk_params_and_shadow(&func.params);
         if let Some(body) = &func.body {
             self.walk_statements(&body.statements);
         }
+        self.nested_fn_depth -= 1;
         self.pop_scope();
     }
 

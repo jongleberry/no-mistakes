@@ -55,6 +55,7 @@ impl ScopeVisitor<'_> {
             scopes: vec![FxHashMap::default()],
             own_scope_index: 0,
             rest_name: None,
+            nested_fn_depth: 0,
         };
         walker.walk_statements(&program.body);
         let effects = walker.helper.effects;

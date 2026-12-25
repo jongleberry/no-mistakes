@@ -107,7 +107,9 @@ pub(in crate::embedded::walk) fn option_vars(
     visitor: &ScopeVisitor<'_>,
     id: &IdentifierReference<'_>,
 ) -> Vec<(EmbeddedSqlCall, String)> {
-    if !visitor.executor_options.track_transaction_helpers {
+    if !visitor.executor_options.track_transaction_helpers
+        || !visitor.executor_options.preserve_sql_receiver_identity
+    {
         return Vec::new();
     }
     let Some(identity) = visitor

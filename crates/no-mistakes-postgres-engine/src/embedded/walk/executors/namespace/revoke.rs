@@ -1,6 +1,6 @@
 use super::{super::ScopeVisitor, aggregate::is_plain_object, Escape, EscapeKind, Origin};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, Expression, VariableDeclarator};
+use oxc_ast::ast::{BindingPattern, Expression, ObjectPropertyKind, VariableDeclarator};
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn begin_const_object_exemption(
@@ -17,13 +17,43 @@ impl ScopeVisitor<'_> {
         else {
             return None;
         };
-        if !is_plain_object(obj) {
+        if !is_plain_object(obj)
+            || obj.properties.iter().any(|p| {
+                matches!(
+                    p,
+                    ObjectPropertyKind::ObjectProperty(prop)
+                        if self.has_nested_or_compound_receiver(&prop.value, false)
+                )
+            })
+        {
             return None;
         }
         self.member_query_proof
             .exempt_object_spans
             .insert(obj.span.start);
         Some(obj.span.start)
+    }
+
+    fn has_nested_or_compound_receiver(&self, expr: &Expression<'_>, in_compound: bool) -> bool {
+        match unwrap_ts_wrappers(expr) {
+            Expression::ConditionalExpression(value) => {
+                self.has_nested_or_compound_receiver(&value.consequent, true)
+                    || self.has_nested_or_compound_receiver(&value.alternate, true)
+            }
+            Expression::LogicalExpression(value) => {
+                self.has_nested_or_compound_receiver(&value.left, true)
+                    || self.has_nested_or_compound_receiver(&value.right, true)
+            }
+            Expression::SequenceExpression(value) => value
+                .expressions
+                .last()
+                .is_some_and(|last| self.has_nested_or_compound_receiver(last, true)),
+            other => {
+                !self.aggregate_all_origins(other).is_empty()
+                    || !self.aggregate_member_origins(other).is_empty()
+                    || (in_compound && !self.member_origins(other).is_empty())
+            }
+        }
     }
 
     pub(in crate::embedded::walk) fn end_const_object_exemption(&mut self, span: Option<u32>) {
@@ -43,31 +73,35 @@ impl ScopeVisitor<'_> {
         }
         match unwrap_ts_wrappers(receiver) {
             Expression::ConditionalExpression(value) => {
-                self.revoke_receiver_at(&value.consequent, kind, call_span);
-                self.revoke_receiver_at(&value.alternate, kind, call_span);
+                self.revoke_receiver_at(&value.consequent, kind, None);
+                self.revoke_receiver_at(&value.alternate, kind, None);
                 return;
             }
             Expression::LogicalExpression(value) => {
-                self.revoke_receiver_at(&value.left, kind, call_span);
-                self.revoke_receiver_at(&value.right, kind, call_span);
+                self.revoke_receiver_at(&value.left, kind, None);
+                self.revoke_receiver_at(&value.right, kind, None);
                 return;
             }
             Expression::SequenceExpression(value) => {
                 if let Some(last) = value.expressions.last() {
-                    self.revoke_receiver_at(last, kind, call_span);
+                    self.revoke_receiver_at(last, kind, None);
                 }
                 return;
             }
             _ => {}
         }
         let mut origins = self.member_origins(receiver);
-        if origins.is_empty() {
-            origins = self.aggregate_member_origins(receiver).to_vec();
-        }
-        for origin in self.aggregate_all_origins(receiver) {
-            if !origins.contains(&origin) {
-                origins.push(origin);
+        if self.executor_options.preserve_sql_receiver_identity {
+            if origins.is_empty() {
+                origins = self.aggregate_member_origins(receiver).to_vec();
             }
+            for origin in self.aggregate_all_origins(receiver) {
+                if !origins.contains(&origin) {
+                    origins.push(origin);
+                }
+            }
+        } else if origins.is_empty() && kind == EscapeKind::MemberWrite {
+            origins = self.aggregate_member_origins(receiver).to_vec();
         }
         self.push_escape_origins(origins, kind, call_span);
     }
@@ -95,6 +129,15 @@ impl ScopeVisitor<'_> {
         let event = self.member_query_proof.next_event;
         self.member_query_proof.next_event += 1;
         for origin in origins {
+            let origin_depth = match &origin {
+                Origin::Binding(scope_id, _) => self
+                    .member_query_proof
+                    .scope_loop_depths
+                    .get(scope_id)
+                    .copied()
+                    .unwrap_or(0),
+                Origin::Module(_) | Origin::Export(_, _) => 0,
+            };
             self.member_query_proof
                 .escapes
                 .entry(origin)
@@ -102,7 +145,7 @@ impl ScopeVisitor<'_> {
                 .push(Escape {
                     owner,
                     event,
-                    in_loop: self.loop_depth > 0,
+                    in_loop: self.loop_depth > origin_depth,
                     kind,
                     call_span,
                 });

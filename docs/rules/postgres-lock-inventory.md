@@ -22,8 +22,9 @@ A transaction keeps its `.query` after a call to a configured executor or to a
 helper that was read completely and does not write to or return the
 transaction, so later static `tx.query(...)` calls are still read and any
 `FOR UPDATE` there is listed as a lock. A helper that assigns `tx.query`,
-returns the transaction, or cannot be read still leaves later `tx.query(...)`
-calls unresolved.
+returns the transaction, or cannot be read (including a helper taking the
+transaction in a rest parameter or reading `arguments`) still leaves later
+`tx.query(...)` calls unresolved.
 
 An unrecognized use of a tracked transaction produces a gap at that use.
 Examples include `let run = tx.query`, `new Repo(tx)` and `tx.execute(sql)`,

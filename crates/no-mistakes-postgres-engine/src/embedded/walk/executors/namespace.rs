@@ -45,6 +45,7 @@ pub(crate) struct MemberQueryProof {
     pub(in crate::embedded::walk) choices: FxHashMap<u32, FxHashMap<String, Choice>>,
     pub(in crate::embedded::walk) typed: crate::embedded::receiver_types::Pending,
     pub(in crate::embedded::walk) scope_ids: Vec<u32>,
+    pub(in crate::embedded::walk) scope_loop_depths: FxHashMap<u32, usize>,
     pub(in crate::embedded::walk) next_scope_id: u32,
     pub(in crate::embedded::walk) function_ids: Vec<u32>,
     pub(in crate::embedded::walk) next_function_id: u32,
@@ -55,7 +56,7 @@ pub(crate) struct MemberQueryProof {
     pub(super) aliases: HashMap<(u32, String), Vec<Origin>>,
     pub(super) escapes: HashMap<Origin, Vec<Escape>>,
     pub(super) exempt_object_spans: crate::fx::FxHashSet<u32>,
-    pub(super) call_object_spans: FxHashMap<u32, (u32, u32)>,
+    pub(super) call_object_spans: FxHashMap<u32, ((u32, u32), crate::fx::FxHashSet<String>)>,
     pub(in crate::embedded::walk) fresh_parameters: crate::fx::FxHashSet<u32>,
     pub(in crate::embedded::walk) immediate: Option<u32>,
     pub(in crate::embedded::walk) immediate_owners: FxHashMap<u32, (Option<u32>, Option<u32>)>,
@@ -71,6 +72,15 @@ pub(crate) struct MemberQueryProof {
 }
 
 impl ScopeVisitor<'_> {
+    pub(in crate::embedded::walk) fn push_member_scope(&mut self) {
+        self.member_query_proof.next_scope_id += 1;
+        let id = self.member_query_proof.next_scope_id;
+        self.member_query_proof.scope_ids.push(id);
+        self.member_query_proof
+            .scope_loop_depths
+            .insert(id, self.loop_depth);
+    }
+
     pub(in crate::embedded::walk) fn namespace_expression(
         &self,
         expression: &Expression<'_>,

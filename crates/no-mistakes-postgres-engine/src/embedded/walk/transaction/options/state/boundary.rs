@@ -30,23 +30,44 @@ pub(super) fn note_inventory_object(
     identity: std::num::NonZeroU32,
     object: &oxc_ast::ast::ObjectExpression<'_>,
 ) {
-    let entries: Vec<_> = object
-        .properties
-        .iter()
-        .filter_map(|prop| {
-            let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(prop) = prop else {
-                return None;
-            };
-            let key = prop
-                .key
-                .static_name()
-                .filter(|_| !prop.key.is_computed())?
-                .as_str()?
-                .to_owned();
-            let value = super::value_receiver(visitor, &prop.value)?;
-            Some((super::captured(visitor, value)?.0, key))
-        })
-        .collect();
+    use oxc_ast::ast::ObjectPropertyKind;
+    let mut entries: Vec<(super::Captured, String)> = Vec::new();
+    for prop in &object.properties {
+        match prop {
+            ObjectPropertyKind::SpreadProperty(_) => {
+                entries.clear();
+            }
+            ObjectPropertyKind::ObjectProperty(prop) => {
+                let Some(key) = prop
+                    .key
+                    .static_name()
+                    .filter(|_| !prop.key.is_computed())
+                    .and_then(|name| name.as_str().map(str::to_owned))
+                else {
+                    entries.clear();
+                    continue;
+                };
+                entries.retain(|(_, existing)| existing != &key);
+                if let Some(captured) = super::value_receiver(visitor, &prop.value)
+                    .and_then(|value| super::captured(visitor, value))
+                {
+                    entries.push((captured.0, key));
+                }
+            }
+            ObjectPropertyKind::MethodProperty(method) => {
+                let Some(key) = method
+                    .key
+                    .static_name()
+                    .filter(|_| !method.key.is_computed())
+                    .and_then(|name| name.as_str().map(str::to_owned))
+                else {
+                    entries.clear();
+                    continue;
+                };
+                entries.retain(|(_, existing)| existing != &key);
+            }
+        }
+    }
     if !entries.is_empty() {
         visitor
             .transaction_options

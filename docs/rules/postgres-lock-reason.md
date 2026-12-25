@@ -186,6 +186,14 @@ The function that opens a transaction is held to the same standard: a use of the
 transaction that `postgres-lock-inventory` counts as a gap there is an advisory
 here too.
 
+A transaction keeps its `.query` after a call to a configured executor or to a
+helper that was read completely and does not write to or return the
+transaction, so later static `tx.query(...)` calls are still checked and any
+`FOR UPDATE` there requires a `lock-reason:` comment. A helper that assigns
+`tx.query`, returns the transaction, or cannot be read (including a helper
+taking the transaction in a rest parameter or reading `arguments`) still causes
+`cannot verify` on later `tx.query(...)` calls.
+
 An argument can be SQL unless its shape shows that it is not. These cannot be: a
 number, a boolean, `null`, `undefined`, a regular expression, a comparison or
 other arithmetic, a single word such as `'sp1'`, a template or sum that starts

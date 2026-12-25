@@ -62,6 +62,7 @@ pub struct InventoryHelper {
     pub effects: Vec<InventoryEffect>,
     pub rest_param: Option<usize>,
     pub rest_uses: Vec<(u32, u32)>,
+    pub reads_arguments: bool,
     pub alias: Option<HelperCallee>,
 }
 

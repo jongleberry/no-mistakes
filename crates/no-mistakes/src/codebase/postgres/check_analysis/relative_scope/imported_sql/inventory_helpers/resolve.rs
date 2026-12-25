@@ -56,13 +56,14 @@ pub(super) fn walk_helper(
         walk_helper(shared, &target_path, alias, slot, depth + 1, ctx);
         return;
     }
+    if helper.reads_arguments {
+        *ctx.receiver_escaped = true;
+    }
     if helper
         .rest_param
         .is_some_and(|rest| slot.arg_index() >= rest)
     {
-        if !helper.rest_uses.is_empty() {
-            *ctx.receiver_escaped = true;
-        }
+        *ctx.receiver_escaped = true;
         for &span in &helper.rest_uses {
             ctx.route.push((target_path.clone(), span));
             ctx.gaps.push(ctx.route.clone());

@@ -53,26 +53,27 @@ impl ScopeVisitor<'_> {
         arguments: &[Argument<'_>],
         deferred_transactions: &[usize],
     ) {
-        self.revoke_args(callee, arguments, deferred_transactions, false, None);
+        self.revoke_args(callee, arguments, deferred_transactions, false, None, 0..0);
     }
 
     pub(in crate::embedded::walk) fn revoke_namespace_arguments_for_call(
         &mut self,
         call: &CallExpression<'_>,
         deferred_transactions: &[usize],
-        has_inventory_invocation: bool,
+        invocations: std::ops::Range<usize>,
     ) {
         let skip_escape = self.executor_options.preserve_sql_receiver_identity
             && self.is_trusted_inventory_call(call);
         let call_span = (self.executor_options.preserve_sql_receiver_identity
-            && has_inventory_invocation)
-            .then_some((call.span.start, call.span.end));
+            && !invocations.is_empty())
+        .then_some((call.span.start, call.span.end));
         self.revoke_args(
             &call.callee,
             &call.arguments,
             deferred_transactions,
             skip_escape,
             call_span,
+            invocations,
         );
     }
 
@@ -83,6 +84,7 @@ impl ScopeVisitor<'_> {
         deferred_transactions: &[usize],
         skip_escape: bool,
         call_span: Option<(u32, u32)>,
+        invocations: std::ops::Range<usize>,
     ) {
         // An exact Function.bind receiver is copied, not handed to an opaque helper.
         if self.valid_query_bind(callee, arguments) {
@@ -101,7 +103,11 @@ impl ScopeVisitor<'_> {
                 }
                 if !skip_escape {
                     let kind = self.namespace_argument_escape(callee, index);
-                    let span = (kind != EscapeKind::MemberWrite)
+                    let recorded = !matches!(argument, Argument::SpreadElement(_))
+                        && self.inventory_helper_invocations[invocations.clone()]
+                            .iter()
+                            .any(|inv| inv.slot.as_ref().is_some_and(|s| s.arg_index() == index));
+                    let span = (kind != EscapeKind::MemberWrite && recorded)
                         .then_some(call_span)
                         .flatten();
                     self.revoke_receiver_at(expression, kind, span);

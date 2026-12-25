@@ -44,6 +44,7 @@ pub(super) struct BodyWalker<'a, 'out> {
     pub scopes: Vec<FxHashMap<String, ScopeBinding>>,
     pub own_scope_index: usize,
     pub rest_name: Option<String>,
+    pub nested_fn_depth: usize,
 }
 
 pub(super) fn summarize_function<'a>(
@@ -83,6 +84,7 @@ pub(super) fn summarize_function<'a>(
         scopes,
         own_scope_index,
         rest_name,
+        nested_fn_depth: 0,
     };
     for param in &params.items {
         walker.visit_binding_pattern(&param.pattern);
@@ -167,6 +169,15 @@ impl BodyWalker<'_, '_> {
                 .iter()
                 .skip(self.own_scope_index + 1)
                 .any(|scope| scope.contains_key(name))
+    }
+
+    pub(super) fn note_arguments_read(&mut self, name: &str) {
+        if name == "arguments"
+            && self.nested_fn_depth == 0
+            && self.lookup_binding("arguments").is_none()
+        {
+            self.helper.reads_arguments = true;
+        }
     }
 
     pub(super) fn mark_unresolved(&mut self, origin: ExecutorOrigin, span: oxc_span::Span) {

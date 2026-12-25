@@ -24,47 +24,50 @@ impl<'a> ScopeVisitor<'a> {
                 no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&assign.right),
                 ast::Expression::Identifier(_)
             )
-            && !self.receiver_origins(&assign.right).is_empty();
+            && !self.receiver_origins(&assign.right).is_empty()
+            && self.aggregate_all_origins(&assign.right).is_empty();
         let mut opaque_reassignment = None;
-        let alias_origins = if let AssignmentTarget::AssignmentTargetIdentifier(ident) =
-            &assign.left
-        {
-            let mut origins = self.receiver_alias_origins(ident.name.as_str());
-            let right_origins = self.receiver_origins(&assign.right);
-            if self.executor_options.preserve_sql_receiver_identity && right_origins.is_empty() {
-                let was_tracked = !origins.is_empty()
-                    || self
-                        .binding(ident.name.as_str())
-                        .is_some_and(|b| b.executor_alias == Some(true))
-                    || super::super::transaction_flow::scoped_transaction(
-                        self,
-                        ident.name.as_str(),
-                        ident.span.start,
-                    )
-                    .is_some()
-                    || self.is_transaction_candidate_name(ident.name.as_str());
-                if was_tracked {
-                    if let Some(scope_id) = self.capture_scope(ident.name.as_str()) {
-                        let self_origin = crate::embedded::walk::executors::Origin::Binding(
-                            scope_id,
-                            ident.name.to_string(),
-                        );
-                        if !origins.contains(&self_origin) {
-                            origins.push(self_origin);
+        let alias_origins =
+            if let AssignmentTarget::AssignmentTargetIdentifier(ident) = &assign.left {
+                let mut origins = self.receiver_alias_origins(ident.name.as_str());
+                let right_origins = self.receiver_origins(&assign.right);
+                if self.executor_options.preserve_sql_receiver_identity
+                    && right_origins.is_empty()
+                    && !self.is_benign_receiver_reassignment(&assign.right)
+                {
+                    let was_tracked = !origins.is_empty()
+                        || self
+                            .binding(ident.name.as_str())
+                            .is_some_and(|b| b.executor_alias == Some(true))
+                        || super::super::transaction_flow::scoped_transaction(
+                            self,
+                            ident.name.as_str(),
+                            ident.span.start,
+                        )
+                        .is_some()
+                        || self.is_transaction_candidate_name(ident.name.as_str());
+                    if was_tracked {
+                        if let Some(scope_id) = self.capture_scope(ident.name.as_str()) {
+                            let self_origin = crate::embedded::walk::executors::Origin::Binding(
+                                scope_id,
+                                ident.name.to_string(),
+                            );
+                            if !origins.contains(&self_origin) {
+                                origins.push(self_origin);
+                            }
+                            opaque_reassignment = Some((scope_id, ident.name.to_string()));
                         }
-                        opaque_reassignment = Some((scope_id, ident.name.to_string()));
                     }
                 }
-            }
-            for origin in right_origins {
-                if !origins.contains(&origin) {
-                    origins.push(origin);
+                for origin in right_origins {
+                    if !origins.contains(&origin) {
+                        origins.push(origin);
+                    }
                 }
-            }
-            origins
-        } else {
-            Vec::new()
-        };
+                origins
+            } else {
+                Vec::new()
+            };
         if !tracked_alias {
             self.revoke_query_receiver(&assign.right);
         }
@@ -124,6 +127,47 @@ impl<'a> ScopeVisitor<'a> {
             resolve::functions::reassigned::for_each_assigned_name(&assign.left, &mut |name| {
                 self.mark_dynamic(name);
             });
+        }
+    }
+
+    fn is_benign_receiver_reassignment(&self, expr: &ast::Expression<'_>) -> bool {
+        let unwrapped = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr);
+        match unwrapped {
+            ast::Expression::NullLiteral(_) => true,
+            ast::Expression::Identifier(id) => {
+                id.name == "undefined" && self.lookup("undefined").is_none()
+            }
+            ast::Expression::UnaryExpression(u) => u.operator == ast::UnaryOperator::Void,
+            _ => {
+                let inner = match unwrapped {
+                    ast::Expression::AwaitExpression(a) => {
+                        no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&a.argument)
+                    }
+                    other => other,
+                };
+                let callee = match inner {
+                    ast::Expression::CallExpression(c) => Some(&c.callee),
+                    ast::Expression::NewExpression(n) => Some(&n.callee),
+                    _ => None,
+                };
+                callee.is_some_and(|callee| {
+                    match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(callee) {
+                        ast::Expression::Identifier(id) => {
+                            self.scoped.factories.contains(id.name.as_str())
+                                && self.binding(id.name.as_str()).is_none()
+                        }
+                        ast::Expression::StaticMemberExpression(member) => {
+                            self.namespace_expression(&member.object)
+                                && self
+                                    .executor_options
+                                    .executor_factory_names
+                                    .iter()
+                                    .any(|f| f == member.property.name.as_str())
+                        }
+                        _ => false,
+                    }
+                })
+            }
         }
     }
 }

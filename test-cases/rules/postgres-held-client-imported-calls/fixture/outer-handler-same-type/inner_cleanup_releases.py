@@ -96,3 +96,48 @@ def finally_on_one_path(pool: ConnectionPool, items, flag):
                 pool.putconn(conn)
     except psycopg.Error:
         courier.send()  # reported: external-call
+
+
+# The body releases and the `finally` releases once more. An error from the loop passes through it.
+
+
+def released_in_body_and_finally(pool: ConnectionPool, items):
+    conn = pool.getconn()
+    try:
+        try:
+            for item in items:
+                pass
+            pool.putconn(conn)
+        finally:
+            pool.putconn(conn)
+    except psycopg.Error:
+        courier.send()
+
+
+def released_in_body_then_guarded(pool: ConnectionPool, items):
+    conn = pool.getconn()
+    try:
+        try:
+            for item in items:
+                pass
+            pool.putconn(conn)
+            conn = None
+        finally:
+            if conn is not None:
+                pool.putconn(conn)
+    except psycopg.Error:
+        courier.send()
+
+
+def released_in_body_and_on_one_path(pool: ConnectionPool, items, flag):
+    conn = pool.getconn()
+    try:
+        try:
+            for item in items:
+                pass
+            pool.putconn(conn)
+        finally:
+            if flag:
+                pool.putconn(conn)
+    except psycopg.Error:
+        courier.send()  # reported: external-call

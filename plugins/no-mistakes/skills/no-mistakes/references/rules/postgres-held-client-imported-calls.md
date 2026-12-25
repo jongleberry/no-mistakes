@@ -633,7 +633,9 @@ So are the fields of a variable that shows its struct type, such as
 `func Load(ctx context.Context, pool *pgxpool.Pool)`.
 A Go variable that hides another and gets a value of unknown type, as in
 `s := pick()`, does not have the fields of the outer one. "Could not prove which
-pool" on `s.pool` then needs a declared type: `var s *Store = pick()`.
+pool" on `s.pool`, or on a call to a function that queries it, then needs a
+declared type: `var s *Store = pick()`. A range variable and a declaration
+without a value keep those fields.
 
 Release with `defer`, `using`, `with` or `finally` instead of on the last line
 of a `try` or `do` block: an error before that line, also from `yield conn` or

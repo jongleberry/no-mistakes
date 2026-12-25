@@ -92,6 +92,17 @@ pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut
                     }
                 }
             }
+            for key in summary.unproven_pools.difference(&summary.pool_params) {
+                let target = resolve_call_arg(call, key).and_then(|arg| st.pools.get(arg));
+                if target.is_some_and(|pool| st.pool_conflicts(pool) != Some(false)) {
+                    sites.push(Site {
+                        lang,
+                        line: call.line,
+                        callee: call.callee.clone(),
+                        kind: SiteKind::UncertainPool,
+                    });
+                }
+            }
             helper_sites(lang, call, summary, passes_held, st, sites);
             let from = sites.len();
             summary.package_io.clone().record(lang, call, st, sites);

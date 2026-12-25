@@ -5,7 +5,8 @@ use super::declare::{summarize_declare, summarize_hide};
 use super::exits::{merge_opt_state, release_scoped};
 use super::package_io::PackageIo;
 use super::state::{HandleTarget, HelperSummary, ParamKey};
-use super::summary_state::{record_keys, summarize_call, SummaryState};
+use super::summary_calls::{record_keys, summarize_call, summarize_query};
+use super::summary_state::SummaryState;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn summarize_helpers(
@@ -75,6 +76,13 @@ impl Engine for Summary<'_> {
         &mut self.mode
     }
 
+    fn without_findings<R>(&mut self, run: impl FnOnce(&mut Self) -> R) -> R {
+        let known = self.out.clone();
+        let result = run(self);
+        *self.out = known;
+        result
+    }
+
     fn step(
         &mut self,
         stmt: &StmtIr,
@@ -119,11 +127,7 @@ impl Engine for Summary<'_> {
                     }
                 }
             }
-            StmtIr::PoolQuery { pool, .. } => {
-                if let Some(keys) = st.aliases.get(pool) {
-                    record_keys(keys, &st.held_keys(), self.out);
-                }
-            }
+            StmtIr::PoolQuery { pool, .. } => summarize_query(pool, st, self.out),
             StmtIr::Release {
                 handle,
                 pool,

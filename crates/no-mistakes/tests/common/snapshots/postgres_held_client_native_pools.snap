@@ -2722,6 +2722,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "held-pool-query"
         },
         {
+          "file": "driver/valued.go",
+          "import": "touchApp",
+          "line": 136,
+          "message": "Could not prove pool identity for `touchApp` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "touchApp(ctx, true)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "touchTwoDeep",
+          "line": 137,
+          "message": "Could not prove pool identity for `touchTwoDeep` while holding a pgxpool connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "touchTwoDeep(ctx)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "hidden/gates.go",
           "import": "pool.Acquire",
           "line": 40,
@@ -5254,6 +5272,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "InnerCleanupReleases.cs",
           "import": "Courier.SendAsync",
+          "line": 132,
+          "message": "Release the Npgsql connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Courier.SendAsync(); // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "InnerCleanupReleases.cs",
+          "import": "Courier.SendAsync",
           "line": 67,
           "message": "Release the Npgsql connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
@@ -5318,6 +5345,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "checkout_before_outer_try.py",
           "import": "courier.send",
           "line": 95,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "checkout_in_outer_try.py",
+          "import": "courier.send",
+          "line": 18,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "checkout_in_outer_try.py",
+          "import": "courier.send",
+          "line": 31,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()  # reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "inner_cleanup_releases.py",
+          "import": "courier.send",
+          "line": 143,
           "message": "Release the psycopg/asyncpg connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "courier.send()  # reported: external-call",

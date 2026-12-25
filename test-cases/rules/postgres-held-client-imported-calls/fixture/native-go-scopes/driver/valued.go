@@ -4,16 +4,16 @@ import (
 	"context"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"golang.org/x/sync/semaphore"
 )
 
 type Cache struct {
 	pool *pgxpool.Pool
 }
 
-// The pool of a Limits is no database pool.
 type Limits struct {
-	pool *semaphore.Weighted
+	pool interface { // no database pool
+		Acquire(ctx context.Context) (int, error)
+	}
 }
 
 // A new variable with a value does not have the fields of the one it hides. In each
@@ -116,4 +116,28 @@ func Close(ctx context.Context) {
 	conn, _ := app.pool.Acquire(ctx)
 	defer conn.Release()
 	flush(ctx)
+}
+
+func (s *Cache) traced() *Cache { return &Cache{pool: s.pool} }
+
+func touchApp(ctx context.Context, trace bool) {
+	if trace {
+		app := app.traced()
+		_, _ = app.pool.Exec(ctx, "SELECT 1")
+	}
+}
+
+func touchTwoDeep(ctx context.Context) { touchApp(ctx, true) }
+
+// Traced is reported twice as unproven: the helper queries a pool that may be the held one.
+func Traced(ctx context.Context) {
+	conn, _ := app.pool.Acquire(ctx)
+	defer conn.Release()
+	touchApp(ctx, true)
+	touchTwoDeep(ctx)
+}
+
+// Untraced is quiet: it holds nothing at the call.
+func Untraced(ctx context.Context) {
+	touchApp(ctx, false)
 }

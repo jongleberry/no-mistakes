@@ -67,4 +67,69 @@ public class InnerCleanupReleases
             await Courier.SendAsync(); // reported: external-call
         }
     }
+
+    public async Task ReleasedInBodyAndFinally(NpgsqlDataSource pool, int[] items)
+    {
+        var conn = await pool.OpenConnectionAsync();
+        try
+        {
+            try
+            {
+                foreach (var item in items)
+                {
+                }
+                await conn.DisposeAsync();
+            }
+            finally
+            {
+                await conn.DisposeAsync();
+            }
+        }
+        catch (NpgsqlException)
+        {
+            await Courier.SendAsync();
+        }
+    }
+
+    public async Task ReleasedInBodyAndByUsing(NpgsqlDataSource pool, int[] items)
+    {
+        var conn = await pool.OpenConnectionAsync();
+        try
+        {
+            await using (conn)
+            {
+                foreach (var item in items)
+                {
+                }
+                await conn.DisposeAsync();
+            }
+        }
+        catch (NpgsqlException)
+        {
+            await Courier.SendAsync();
+        }
+    }
+
+    public async Task CheckoutInOuterTry(NpgsqlDataSource pool, int[] items, bool ready)
+    {
+        try
+        {
+            var conn = await pool.OpenConnectionAsync();
+            if (ready)
+            {
+                foreach (var item in items)
+                {
+                }
+                await conn.DisposeAsync();
+            }
+            else
+            {
+                await conn.DisposeAsync();
+            }
+        }
+        catch (NpgsqlException)
+        {
+            await Courier.SendAsync(); // reported: external-call
+        }
+    }
 }

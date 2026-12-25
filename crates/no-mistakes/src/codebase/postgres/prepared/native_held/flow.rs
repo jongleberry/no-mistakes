@@ -13,6 +13,7 @@ mod handler_entry;
 mod handoff;
 mod helper_sites;
 mod helper_summary;
+mod loops;
 mod outcome;
 mod package_io;
 mod pool_target;
@@ -20,11 +21,11 @@ mod raised;
 mod scoped;
 mod state;
 mod summary;
+mod summary_calls;
 mod summary_state;
 mod try_stmt;
 use calls::{dedup_sites, record_pool_conflict};
 use control::{eval_block, Engine, FlowOut, Mode, Throws};
-use exits::merge_opt_state;
 use handoff::{eval_handoff, eval_request};
 use scoped::{
     eval_copy, eval_create_closed, eval_open_closed, eval_pool_query, eval_scoped_acquire,
@@ -75,6 +76,13 @@ impl Engine for Direct<'_> {
 
     fn mode(&mut self) -> &mut Mode {
         &mut self.mode
+    }
+
+    fn without_findings<R>(&mut self, run: impl FnOnce(&mut Self) -> R) -> R {
+        let known = self.sites.len();
+        let result = run(self);
+        self.sites.truncate(known);
+        result
     }
 
     fn step(
@@ -166,35 +174,5 @@ impl Engine for Direct<'_> {
             _ => {}
         }
         FlowOut::normal()
-    }
-}
-
-impl Direct<'_> {
-    /// Runs the body again when its first run changes what a later iteration starts from.
-    fn eval_loop(
-        &mut self,
-        body: &[StmtIr],
-        st: &mut State,
-        mut throws: Throws<'_, State>,
-    ) -> FlowOut<State> {
-        let mut out = FlowOut::normal();
-        for _ in 0..2 {
-            let entry = st.clone();
-            let mut iteration = entry.clone();
-            let step = eval_block(self, body, &mut iteration, false, throws.as_deref_mut());
-            merge_opt_state(&mut out.returns, step.returns);
-            if !step.fell_through {
-                break;
-            }
-            *st = State::join(entry.clone(), iteration);
-            if st.held == entry.held
-                && st.pools == entry.pools
-                && st.non_pools == entry.non_pools
-                && st.handles == entry.handles
-            {
-                break;
-            }
-        }
-        out
     }
 }

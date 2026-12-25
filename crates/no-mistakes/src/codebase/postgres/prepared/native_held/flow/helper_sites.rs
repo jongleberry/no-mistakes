@@ -2,7 +2,7 @@
 use super::super::model::{CallIr, NativeLang, Site, SiteKind};
 use super::handoff::judge;
 use super::state::{HelperSummary, State};
-use super::summary_state::extend_unique;
+use super::summary_calls::extend_unique;
 
 /// Records them at the call. Only the requests of a helper are judged: its other calls stay.
 pub(super) fn helper_sites(

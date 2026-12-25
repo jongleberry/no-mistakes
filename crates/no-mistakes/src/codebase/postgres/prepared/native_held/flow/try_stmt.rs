@@ -100,6 +100,12 @@ pub(super) fn eval_try<E: Engine>(
         if let Some(left) = finally_raised.as_mut() {
             cleanup.leaves(left);
         }
+        if let Some(mut state) = cleanup.unseen(st, engine.mode()) {
+            cleanup.reaches(&mut state);
+            for mut left in dry_run(engine, finally_body, state).into_iter().flatten() {
+                cleanup.leaves(&mut left);
+            }
+        }
         cleanup.forget(&mut engine.mode().undecided, &undecided_before);
         merge_opt_state(&mut returns, finally_returns);
         merge_opt_state(&mut uncaught, finally_raised);
@@ -109,6 +115,18 @@ pub(super) fn eval_try<E: Engine>(
         merge_opt_state(acc, uncaught);
     }
     fall_through(fallthrough, returns, st)
+}
+
+/// The states that leave a `finally` body which starts from `state`: at its end, by a return and by
+/// an error. Nothing else changes.
+fn dry_run<E: Engine>(engine: &mut E, body: &[StmtIr], mut state: E::S) -> [Option<E::S>; 3] {
+    let mode = engine.mode().clone();
+    settle(engine, [&mut state]);
+    let mut raised = None;
+    let out = engine
+        .without_findings(|engine| eval_block(engine, body, &mut state, false, Some(&mut raised)));
+    *engine.mode() = mode;
+    [out.fell_through.then_some(state), out.returns, raised]
 }
 
 /// Runs a handler or `finally` body. A call in it was taken to succeed because the body still had

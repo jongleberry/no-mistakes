@@ -44,18 +44,24 @@ pub(super) fn summarize_hide(
 ) {
     let inherits = outer.filter(|_| st.imports_driver);
     let mut aliases = renamed(&st.aliases, inherits, binding);
+    let mut hidden = renamed(&st.hidden, inherits, binding);
     if !keeps_fields {
-        aliases.retain(|(name, _)| name == binding);
+        let (own, fields) = aliases.into_iter().partition(|(name, _)| name == binding);
+        aliases = own;
+        hidden.extend::<Vec<_>>(fields);
     }
     st.clear_binding(binding);
     st.aliases.retain(|name, _| !is_field(name, binding));
+    st.hidden.retain(|name, _| !is_field(name, binding));
     st.aliases.extend(aliases);
+    st.hidden.extend(hidden);
 }
 
 pub(super) fn summarize_declare(binding: &str, source: &str, st: &mut SummaryState) {
     let aliases = fields(&st.aliases, source, binding);
     if !aliases.is_empty() {
         st.aliases.retain(|name, _| !is_field(name, binding));
+        st.hidden.retain(|name, _| !is_field(name, binding));
         st.aliases.extend(aliases);
     }
 }

@@ -81,7 +81,7 @@ pub(crate) enum StmtIr {
         binding: String,
     },
     /// `binding` is a new Go variable. Until its value is known, a file with a driver reads it like
-    /// `outer`, the name that it hides, with its fields only where no value is assigned.
+    /// `outer`, the name that it hides, where `keeps_fields` says that no value is assigned.
     Hide {
         binding: String,
         outer: Option<String>,

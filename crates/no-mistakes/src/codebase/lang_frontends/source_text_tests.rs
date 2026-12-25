@@ -29,8 +29,8 @@ fn python_accepts_other_encodings_only_when_a_leading_comment_names_one() {
 #[test]
 fn manifest_encoding_policy_matches_each_toolchain() {
     let latin1 = b"// caf\xe9\n";
-    let utf16_le = b"\xFF\xFEm\0";
-    let utf16_be = b"\xFE\xFF\0m";
+    let little_endian = b"\xFF\xFEm\0";
+    let big_endian = b"\xFE\xFF\0m";
     for (manifest, accepts_latin1) in [
         ("go.mod", true),
         ("pom.xml", true),
@@ -42,7 +42,7 @@ fn manifest_encoding_policy_matches_each_toolchain() {
     ] {
         let path = Path::new(manifest);
         assert_eq!(compiler_accepts(path, latin1), accepts_latin1, "{manifest}");
-        assert!(!compiler_accepts(path, utf16_le), "{manifest} utf16le");
-        assert!(!compiler_accepts(path, utf16_be), "{manifest} utf16be");
+        assert!(!compiler_accepts(path, little_endian), "{manifest} utf16le");
+        assert!(!compiler_accepts(path, big_endian), "{manifest} utf16be");
     }
 }

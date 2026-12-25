@@ -65,11 +65,7 @@ pub(crate) fn merge_targets(
 }
 
 /// Record that one request reads `path` with `target`.
-pub fn add_target(
-    targets: &mut SqlRelationTargets,
-    path: &Path,
-    target: &TemplateRelationOptions,
-) {
+pub fn add_target(targets: &mut SqlRelationTargets, path: &Path, target: &TemplateRelationOptions) {
     let lists = targets.entry(path.to_path_buf()).or_default();
     if !lists.iter().any(|list| list == target) {
         lists.push(target.clone());

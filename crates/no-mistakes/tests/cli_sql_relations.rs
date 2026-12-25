@@ -322,13 +322,13 @@ fn executors_combine_with_sql_tags_without_duplicate_unread_rows() {
         "{combined:#?}"
     );
 
-    let executors_only = run_executors(&[
-        "src/with-tags.ts",
-        "--import-specifier",
-        "@example/db",
-    ]);
+    let executors_only = run_executors(&["src/with-tags.ts", "--import-specifier", "@example/db"]);
     assert_eq!(
-        rows(&executors_only, "relations", &["line", "relation", "access"]),
+        rows(
+            &executors_only,
+            "relations",
+            &["line", "relation", "access"]
+        ),
         [
             "5 items read",
             "7 orders read",

@@ -111,8 +111,12 @@ pub fn template_relations_with_options(
         let mut embedded_opts = executors.clone().with_trusted_sql_tags(&options.tags);
         let track_builders = !options.tags.is_empty() && source.contains("append");
         embedded_opts.track_composed_builders = track_builders;
-        let embedded =
-            crate::embedded::extract_embedded_sql_from_program(path, program, source, &embedded_opts);
+        let embedded = crate::embedded::extract_embedded_sql_from_program(
+            path,
+            program,
+            source,
+            &embedded_opts,
+        );
         let chains = if track_builders {
             chains::from_builders(&embedded.composed_builders)
         } else {

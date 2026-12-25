@@ -153,5 +153,5 @@ fn a_report_without_a_tag_is_rejected_before_any_file_is_read() {
     );
 }
 
-#[path = "sql_relations_tests/executors.rs"]
+#[path = "sql_relations_tests/executors_tests.rs"]
 mod executors;

@@ -25,10 +25,7 @@ pub(super) fn read(
             }
             for variant in &call.variants {
                 let complete = !variant.variants_truncated
-                    && is_complete(
-                        &variant.sql_text,
-                        &variant.recovered_placeholder_positions,
-                    );
+                    && is_complete(&variant.sql_text, &variant.recovered_placeholder_positions);
                 read_sql(
                     &variant.sql_text,
                     call.line,

@@ -1,0 +1,11 @@
+{
+  "files": 263,
+  "parsed_files": 71,
+  "imports": 66,
+  "enqueues": 7,
+  "workers": 6,
+  "route_handlers": 89,
+  "edges": 481,
+  "queue_edges": 266,
+  "glob_matches": 263
+}

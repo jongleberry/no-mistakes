@@ -14,6 +14,7 @@ ignorePaths:
   - "crates/**/target/**"
 words:
   - navigations
+  - nxignore
   - moby
   - buildkit
   - combinators
@@ -210,6 +211,7 @@ words:
   - subdirs
   - subpackages
   - subpaths
+  - subshell
   - subshells
   - tableoid
   - tablesample

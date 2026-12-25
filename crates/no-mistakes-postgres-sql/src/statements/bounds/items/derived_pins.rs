@@ -9,39 +9,34 @@ pub(super) fn push(items: &mut [SqlBoundItem]) {
         }
         let alternatives = item.pin_alternatives;
         let aliases = item.column_aliases.clone();
-        let pins: Vec<SqlBoundPin> = item
-            .pins
-            .iter()
-            .filter(|pin| portable(pin))
-            .cloned()
-            .collect();
-        if !pins.is_empty() {
-            if let SqlBoundItemKind::Query(query) = &mut item.kind {
-                let mut planned: BTreeMap<Vec<usize>, Vec<(String, SqlBoundPin)>> = BTreeMap::new();
-                let mut rejections = Vec::new();
-                for pin in &pins {
-                    let Some(column) = expression::column(pin) else {
-                        continue;
-                    };
-                    let Some(ordinal) = ordinal(query, &aliases, &column) else {
-                        outputs::wildcard(query, &aliases, &column, pin, &mut planned);
-                        continue;
-                    };
-                    let mut path = Vec::new();
-                    plan(
-                        query,
-                        ordinal,
-                        pin,
-                        &mut path,
-                        &mut planned,
-                        &mut rejections,
-                    );
+        let mut null_rejected = Vec::new();
+        if let SqlBoundItemKind::Query(query) = &mut item.kind {
+            let mut planned: BTreeMap<Vec<usize>, Vec<(String, SqlBoundPin)>> = BTreeMap::new();
+            let mut rejections = Vec::new();
+            for (pin_index, pin) in item.pins.iter().enumerate().filter(|(_, p)| portable(p)) {
+                let Some(column) = expression::column(pin) else {
+                    continue;
+                };
+                let Some(ordinal) = ordinal(query, &aliases, &column) else {
+                    outputs::wildcard(query, &aliases, &column, pin, &mut planned);
+                    continue;
+                };
+                let mut path = Vec::new();
+                if plan(
+                    query,
+                    ordinal,
+                    pin,
+                    &mut path,
+                    &mut planned,
+                    &mut rejections,
+                ) {
+                    null_rejected.push(pin_index);
                 }
-                apply(query, alternatives, &planned);
-                null_arm::apply(query, alternatives, &rejections);
             }
+            apply(query, alternatives, &planned);
+            null_arm::apply(query, alternatives, &rejections);
         }
-        unmapped::keep_queries(item);
+        unmapped::keep_queries(item, &null_rejected);
     }
 }
 
@@ -80,9 +75,9 @@ fn plan(
     path: &mut Vec<usize>,
     planned: &mut BTreeMap<Vec<usize>, Vec<(String, SqlBoundPin)>>,
     rejections: &mut Vec<(Vec<usize>, Option<usize>)>,
-) {
+) -> bool {
     if null_arm::note(query, output, pin, path, rejections) {
-        return;
+        return true;
     }
     if let Some((index, column)) = query
         .outputs
@@ -100,26 +95,29 @@ fn plan(
                 .or_default()
                 .push((column, pin.clone()));
             path.pop();
-            return;
+            return false;
         }
         let Some((inner, next)) = projected_query(query, index, &column) else {
-            return;
+            return false;
         };
         path.push(index);
-        plan(inner, next, pin, path, planned, rejections);
+        let null_only = plan(inner, next, pin, path, planned, rejections);
         path.pop();
-        return;
+        return null_only;
     }
     if !set_operation(query) || query.outputs.len() <= output {
-        return;
+        return false;
     }
+    let (mut arms, mut all_null) = (false, true);
     for (index, item) in query.items.iter().enumerate() {
         if let SqlBoundItemKind::Query(inner) = &item.kind {
+            arms = true;
             path.push(index);
-            plan(inner, output, pin, path, planned, rejections);
+            all_null &= plan(inner, output, pin, path, planned, rejections);
             path.pop();
         }
     }
+    arms && all_null
 }
 
 /// `source_column` names the inner output. A caller-sized item has no output to follow.

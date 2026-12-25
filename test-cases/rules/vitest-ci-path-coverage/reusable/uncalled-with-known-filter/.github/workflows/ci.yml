@@ -1,0 +1,15 @@
+name: CI
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            billing:
+              - "billing/**"

@@ -31,19 +31,23 @@ pub(crate) fn collect_app_selector_occurrences_from_visible(
         .map(|path| crate::codebase::ts_resolver::normalize_path(path))
         .collect::<crate::fx::PathSet>();
     let sources = snapshot.source_store_for(root);
+    let export_cache = selectors::StaticExportCache::default();
     let app_selectors = source_files
         .par_iter()
         .try_fold(Vec::new, |mut app_selectors, path| -> Result<_> {
             crate::ast::with_request_parse_cache(|| {
                 let source = crate::playwright::fsutil::read_snapshot_source(snapshot, root, path)
                     .context(format!("reading selector source {}", path.display()))?;
-                app_selectors.extend(selectors::extract_app_selectors_with_regexes_from_visible(
-                    path,
-                    &source,
-                    selector_regexes,
-                    &visible_files,
-                    Some(sources.as_ref()),
-                )?);
+                app_selectors.extend(
+                    selectors::extract_app_selectors_with_regexes_from_visible_cached(
+                        path,
+                        &source,
+                        selector_regexes,
+                        &visible_files,
+                        Some(sources.as_ref()),
+                        &export_cache,
+                    )?,
+                );
                 Ok(app_selectors)
             })
         })

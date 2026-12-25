@@ -123,11 +123,14 @@ fn selector_refs_skip_non_string_jsx_expressions_and_keep_as_strings() {
     let source = r#"export const Page = () => <div data-pw={true} data-el=<span /> data-frag=<></> data-ok={"hit" as const} data-none={1 as any} />; "#;
     crate::ast::with_program(Path::new("fixture.tsx"), source, |program, source| {
         let mut refs = Vec::new();
-        struct Collector<'a, 'b> {
+        let values = crate::selectors::FileValues::new(Path::new("fixture.tsx"), program);
+        let scoped_defaults = crate::selectors::scoped_defaults::ScopedDefaults::collect(&values);
+        struct Collector<'a, 'b, 's, 'p> {
             source: &'a str,
             refs: &'b mut Vec<crate::analysis::types::SelectorRef>,
+            scoped_defaults: &'s crate::selectors::scoped_defaults::ScopedDefaults<'s, 'p>,
         }
-        impl<'a> Visit<'a> for Collector<'a, '_> {
+        impl<'a> Visit<'a> for Collector<'a, '_, '_, '_> {
             fn visit_jsx_opening_element(&mut self, opening: &JSXOpeningElement<'a>) {
                 let attrs = [
                     "data-pw".to_string(),
@@ -145,7 +148,7 @@ fn selector_refs_skip_non_string_jsx_expressions_and_keep_as_strings() {
                         component_selector_attributes: &component_attrs,
                         html_ids: false,
                     },
-                    &[],
+                    self.scoped_defaults,
                 );
                 if !refs.is_empty() {
                     *self.refs = refs;
@@ -156,6 +159,7 @@ fn selector_refs_skip_non_string_jsx_expressions_and_keep_as_strings() {
         Collector {
             source,
             refs: &mut refs,
+            scoped_defaults: &scoped_defaults,
         }
         .visit_program(program);
         assert!(

@@ -206,8 +206,14 @@ dependency declarations, `Package.resolved` pins, `.csproj` package references,
 such as `packages.net10.0-maccatalyst.arm64.lock.json`) changes seed their owning
 projects and downstream dependents. Unsupported dynamic declarations,
 malformed files, and missing revisions emit typed warnings and require explicit
-global fallback opt-in for full-suite selection. Diff-only mode also needs
-`--head` before the new file content can be compared.
+global fallback opt-in for full-suite selection, except for `Package.swift` as
+described below. Diff-only mode also needs `--head` before the new file content
+can be compared.
+
+An unsupported dynamic declaration in `Package.swift` still seeds the owning
+package and its downstream dependents, because a plan prefers one test too many
+to a missed one. A configured `fullSuiteTriggers` pattern that matches the
+manifest also still selects the full suite, without the global fallback.
 
 ## Breaking Change: Implicit Git Removed
 

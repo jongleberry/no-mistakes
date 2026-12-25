@@ -188,9 +188,7 @@ impl PerItemParamIndex {
                 root, config, graph, facts, session,
             ),
             file_eager,
-            mutated_exported_objects: super::resolve_member::collect_mutated_exported_objects(
-                graph, facts,
-            ),
+            mutated_exports: super::resolve_member::collect_mutated_exports(graph, facts),
         }
     }
 }

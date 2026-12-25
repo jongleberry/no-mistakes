@@ -281,7 +281,8 @@ rules:
   SQL, `advise` emits a non-failing advisory, and `ignore` omits residual
   diagnostics. Complete statements can still produce findings when another
   statement in the file cannot be parsed. Legacy `unanalyzableSql` (`fail`, `advise`, `ignore`) is accepted
-  as an alias when `unanalyzable` is not set.
+  as an alias when `unanalyzable` is not set. For SQL that was read in full but
+  does not parse, the finding says so: rewrite the SQL.
 
 A `projects: [<name>]` entry inherits
 [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when

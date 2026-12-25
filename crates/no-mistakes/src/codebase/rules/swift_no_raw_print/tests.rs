@@ -1,4 +1,5 @@
 use super::*;
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
@@ -100,11 +101,72 @@ fn invalid_allow_glob_errors() {
 }
 
 #[test]
-fn skips_missing_source() {
-    let root = fixture("fail");
-    let missing = root.join("missing.swift");
-    let findings = check_with_files(&root, &config("{}"), &[missing]).unwrap();
-    assert!(findings.is_empty(), "{findings:?}");
+fn unreadable_selected_source_follows_policy_and_records_gap() {
+    let root = crate::test_support::rule_fixture_root("unreadable-selected-files");
+    let missing = root.join("Sources/PrintMissing.swift");
+    let allowed = root.join("Sources/PrintAllowed.swift");
+    let latin1 = root.join("Sources/PrintLatin1.swift");
+    let unselected = root.join("notes/unselected.txt");
+    let files = vec![missing.clone(), allowed, latin1, unselected];
+    let sources = super::super::source_store_for_files(&files);
+    let run_policy = |yaml: &str| {
+        let mut config = config(yaml);
+        config.report_unused_allow_entries = crate::config::v2::DisableDirectivePolicy::Ignore;
+        config.rules[0].include = vec!["Sources/Print*.swift".into()];
+        let session = AnalysisSession::disabled();
+        let out =
+            diagnostics_prepared(&root, &config, &files, &sources, Some(&session), false).unwrap();
+        (out, session.check_file_analysis_gaps())
+    };
+    let (report, report_gaps) = run_policy("allow: [Sources/PrintAllowed.swift]");
+    assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
+    assert_eq!(report.findings[0].file, "Sources/PrintMissing.swift");
+    assert_eq!(report.findings[0].target.as_deref(), Some("unanalyzable"));
+    assert!(report.findings[0].message.contains("cannot read source"));
+    assert!(report.advisories.is_empty());
+    assert_eq!(report_gaps, vec![(RULE_ID.to_string(), missing.clone())]);
+
+    let (advise, advise_gaps) =
+        run_policy("unanalyzable: advise\nallow: [Sources/PrintAllowed.swift]");
+    assert!(advise.findings.is_empty());
+    assert_eq!(advise.advisories, report.findings);
+    assert_eq!(advise_gaps, vec![(RULE_ID.to_string(), missing.clone())]);
+
+    let (ignore, ignore_gaps) =
+        run_policy("unanalyzable: ignore\nallow: [Sources/PrintAllowed.swift]");
+    assert!(ignore.findings.is_empty() && ignore.advisories.is_empty());
+    assert_eq!(ignore_gaps, vec![(RULE_ID.to_string(), missing)]);
+
+    let allowed_missing = [root.join("Sources/PrintMissing.swift")];
+    let allowed_sources = super::super::source_store_for_files(&allowed_missing);
+    let session = AnalysisSession::disabled();
+    let out = diagnostics_prepared(
+        &root,
+        &config("allow: [Sources/PrintMissing.swift]"),
+        &allowed_missing,
+        &allowed_sources,
+        Some(&session),
+        false,
+    )
+    .unwrap();
+    assert!(out.findings.is_empty() && out.advisories.is_empty());
+    assert!(session.check_file_analysis_gaps().is_empty());
+
+    let unselected_only = [root.join("notes/unselected.txt")];
+    let unselected_sources = super::super::source_store_for_files(&unselected_only);
+    let session = AnalysisSession::disabled();
+    let out = diagnostics_prepared(
+        &root,
+        &config("{}"),
+        &unselected_only,
+        &unselected_sources,
+        Some(&session),
+        false,
+    )
+    .unwrap();
+    assert!(out.findings.is_empty() && out.advisories.is_empty());
+    assert!(session.check_file_analysis_gaps().is_empty());
+    assert_eq!(unselected_sources.physical_read_count(), 0);
 }
 
 #[test]

@@ -84,6 +84,6 @@ fn aggregate_vitest_ci_coverage_reuses_the_request_snapshot() {
         .and_then(|source| source.split("None =>").next())
         .expect("coverage prepared-catalog branch");
     assert!(!aggregate_coverage.contains("load_projects("));
-    assert!(workflows.contains("discover_workflow_files_from_snapshot"));
+    assert!(workflows.contains("ParsedWorkflowSet::load_from_snapshot_and_sources("));
     assert!(!workflows.contains("discover_workflow_files(root"));
 }

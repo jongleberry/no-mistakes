@@ -1,6 +1,7 @@
-use super::{ FORBIDDEN_KEYS, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use super::{FORBIDDEN_KEYS, RULE_ID};
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::{Mapping, Value};
 use std::path::Path;
 
@@ -10,10 +11,14 @@ pub(super) fn check_file(
     root: &Path,
     path: &Path,
     sources: &SourceStore,
+    session: Option<&AnalysisSession>,
     defer_suppression: bool,
 ) -> Vec<RuleFinding> {
-    let Some(source) = super::super::read_language_source(sources, path) else {
-        return Vec::new();
+    let source = match super::super::source_access::read_selected_source(
+        root, path, RULE_ID, sources, session,
+    ) {
+        Ok(source) => source,
+        Err(finding) => return vec![*finding],
     };
     let file = relative_slash_path(root, path);
     if !defer_suppression && crate::codebase::ts_source::has_disable_file_comment(&source, RULE_ID)

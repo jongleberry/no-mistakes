@@ -24,6 +24,7 @@ pub(crate) fn check_with_files_sources_and_facts(
         |rule| {
             let opts: Options = rule.try_rule_options()?;
             let mut compiled = compile_options(&opts);
+            compiled.config = super::config_diagnostic::config_entries(root, config, sources, rule);
             let selection = std::sync::OnceLock::new();
             compiled.missing = super::allow_audit::missing_file_findings(
                 root,
@@ -71,6 +72,7 @@ fn scan(
         root,
         &prepared,
         &opts.allowed_migrations,
+        &opts.config,
     );
     findings.extend(opts.missing.iter().cloned());
     Ok(findings)

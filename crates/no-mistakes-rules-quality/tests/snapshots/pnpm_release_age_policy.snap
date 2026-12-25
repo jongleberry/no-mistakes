@@ -61,6 +61,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "@acme/*"
         },
         {
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/duplicate-selectors.yml",
+          "line": 13,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/duplicate-selectors.yml: \"demo-temporary-package@9.9.9\" duplicates another temporary selector",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "- selectors:",
+          "target": "demo-temporary-package@9.9.9"
+        },
+        {
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/duplicate-selectors.yml",
+          "line": 9,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/duplicate-selectors.yml: \"demo-temporary-package@9.9.9\" duplicates another temporary selector",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "- selectors:",
+          "target": "demo-temporary-package@9.9.9"
+        },
+        {
           "file": "pnpm-workspace.yaml",
           "line": 1,
           "message": "pnpm-workspace.yaml: \"@acme/core\" is not in a release-age exemption registry",
@@ -75,14 +91,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "pnpm-release-age-policy",
           "sourceLine": "minimumReleaseAgeExclude:",
           "target": "acme-lib"
-        },
-        {
-          "file": "pnpm-workspace.yaml",
-          "line": 1,
-          "message": "pnpm-workspace.yaml: \"demo-temporary-package@9.9.9\" duplicates another temporary selector",
-          "rule": "pnpm-release-age-policy",
-          "sourceLine": "minimumReleaseAgeExclude:",
-          "target": "demo-temporary-package@9.9.9"
         }
       ],
       "skills": [
@@ -229,11 +237,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "pnpm-lock.yaml",
-          "line": 1,
-          "message": "pnpm-lock.yaml: \"demo-temporary-package@9.9.9\" is absent from lockfile packages",
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/registered.yml",
+          "line": 12,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/registered.yml: \"demo-temporary-package@9.9.9\" is absent from lockfile packages; remove the entry",
           "rule": "pnpm-release-age-policy",
-          "sourceLine": "lockfileVersion: '9.0'",
+          "sourceLine": "- demo-temporary-package@9.9.9",
           "target": "demo-temporary-package@9.9.9"
         }
       ],
@@ -290,6 +298,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "@acme/*"
         },
         {
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
+          "line": 10,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"demo-temporary-package@^9.9.9\" must be an exact package@version selector",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "- selectors:",
+          "target": "demo-temporary-package@^9.9.9"
+        },
+        {
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
+          "line": 10,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"temporaryGroups\" eligibleForRemovalAt must be canonical YYYY-MM-DDTHH:mm:ssZ",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "- selectors:",
+          "target": "temporaryGroups"
+        },
+        {
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
+          "line": 14,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"demo-temporary-package@9.9.9\" duplicates another temporary selector",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "- selectors:",
+          "target": "demo-temporary-package@9.9.9"
+        },
+        {
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
+          "line": 14,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"temporaryGroups\" eligibleForRemovalAt must be canonical YYYY-MM-DDTHH:mm:ssZ",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "- selectors:",
+          "target": "temporaryGroups"
+        },
+        {
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
+          "line": 7,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"temporaryGroups\" eligibleForRemovalAt must be canonical YYYY-MM-DDTHH:mm:ssZ",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "- selectors: []",
+          "target": "temporaryGroups"
+        },
+        {
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
+          "line": 7,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"temporaryGroups\" reason must be non-empty",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "- selectors: []",
+          "target": "temporaryGroups"
+        },
+        {
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml",
+          "line": 7,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/invalid-groups.yml: \"temporaryGroups\" selectors must contain at least one exact package@version selector",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "- selectors: []",
+          "target": "temporaryGroups"
+        },
+        {
           "file": "pnpm-workspace.yaml",
           "line": 1,
           "message": "pnpm-workspace.yaml: \"@acme/core\" is not in a release-age exemption registry",
@@ -304,46 +368,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "pnpm-release-age-policy",
           "sourceLine": "minimumReleaseAgeExclude:",
           "target": "acme-lib"
-        },
-        {
-          "file": "pnpm-workspace.yaml",
-          "line": 1,
-          "message": "pnpm-workspace.yaml: \"demo-temporary-package@9.9.9\" duplicates another temporary selector",
-          "rule": "pnpm-release-age-policy",
-          "sourceLine": "minimumReleaseAgeExclude:",
-          "target": "demo-temporary-package@9.9.9"
-        },
-        {
-          "file": "pnpm-workspace.yaml",
-          "line": 1,
-          "message": "pnpm-workspace.yaml: \"demo-temporary-package@^9.9.9\" must be an exact package@version selector",
-          "rule": "pnpm-release-age-policy",
-          "sourceLine": "minimumReleaseAgeExclude:",
-          "target": "demo-temporary-package@^9.9.9"
-        },
-        {
-          "file": "pnpm-workspace.yaml",
-          "line": 1,
-          "message": "pnpm-workspace.yaml: \"temporaryGroups\" eligibleForRemovalAt must be canonical YYYY-MM-DDTHH:mm:ssZ",
-          "rule": "pnpm-release-age-policy",
-          "sourceLine": "minimumReleaseAgeExclude:",
-          "target": "temporaryGroups"
-        },
-        {
-          "file": "pnpm-workspace.yaml",
-          "line": 1,
-          "message": "pnpm-workspace.yaml: \"temporaryGroups\" reason must be non-empty",
-          "rule": "pnpm-release-age-policy",
-          "sourceLine": "minimumReleaseAgeExclude:",
-          "target": "temporaryGroups"
-        },
-        {
-          "file": "pnpm-workspace.yaml",
-          "line": 1,
-          "message": "pnpm-workspace.yaml: \"temporaryGroups\" selectors must contain at least one exact package@version selector",
-          "rule": "pnpm-release-age-policy",
-          "sourceLine": "minimumReleaseAgeExclude:",
-          "target": "temporaryGroups"
         }
       ],
       "skills": [
@@ -590,11 +614,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
-          "file": "pnpm-lock.yaml",
-          "line": 1,
-          "message": "pnpm-lock.yaml: \"demo-temporary-package@9.9.9\" is absent from lockfile packages",
+          "file": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/registered-dependabot-path.yml",
+          "line": 12,
+          "message": "<repo>/test-cases/rules/pnpm-release-age-policy/configs/registered-dependabot-path.yml: \"demo-temporary-package@9.9.9\" is absent from lockfile packages; remove the entry",
           "rule": "pnpm-release-age-policy",
-          "sourceLine": "---",
+          "sourceLine": "- demo-temporary-package@9.9.9",
           "target": "demo-temporary-package@9.9.9"
         }
       ],

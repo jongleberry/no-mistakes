@@ -1164,9 +1164,9 @@ place for it, so they write a warning to stderr. Pass
 of `analyzeProject()`, to get `ReactAnalyzeReport`
 (`{ components, incompleteFiles }`) or `ReactCheckReport`
 (`{ findings, incompleteFiles }`). Without it, `reactCheck()` rejects when a
-target itself cannot be read, because an empty array would look like a pass. It
-does not reject for an unread component that a target renders: the array can be
-empty, and only the warning says that the component was not checked. The
+target cannot be judged, because an empty array would look like a pass: the
+target itself cannot be read, or it has no violation and a component below it
+cannot be read. The
 Playwright calls still reject for a file that does not parse when it is under the
 selector roots, or when a route reaches it and a test uses a text locator that
 matches app text.
@@ -1190,7 +1190,10 @@ matcher uncertainty in their existing `warnings` field; see
 [Playwright file matchers](configuration/tests.md#playwright-file-matchers).
 `playwrightCheck()` includes an optional `warnings` array for the same uncertainty;
 the field is omitted when all configured matchers can be analyzed. Import
-`PlaywrightCoverageReport` to name the warning-bearing result.
+`PlaywrightCoverageReport` to name the warning-bearing result. An optional
+`browserSettingWarnings` array names each `baseURL` or `testIdAttribute` that
+cannot be read and cost a match. It leaves the test selection certain, so treat
+only `warnings` as a failure, as the CLI does.
 Route, selector and fetch rows expose optional `possibleTests: string[]` for
 files with uncertain selection. These files contribute no confirmed coverage.
 `playwrightEdges()` returns `PlaywrightEdgesReport` with optional

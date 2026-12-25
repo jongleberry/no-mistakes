@@ -46,7 +46,8 @@ impl<'a> QueueVisitor<'a> {
                 let index = self.push_worker(decorator.span.start, name, None, true);
                 if let Some(process) = process {
                     let span = process.span;
-                    self.processor_spans.push((span.start, span.end, index));
+                    self.processor_spans
+                        .push((span.start, span.end, decorator.span.start));
                     self.note_rate_limit_method(span.start, index);
                 }
             }
@@ -74,7 +75,7 @@ impl<'a> QueueVisitor<'a> {
         if let Some(arg) = arguments.get(1) {
             self.note_constructor_rate_limit_processor(callee, arg, index);
             let span: Span = arg.span();
-            self.processor_spans.push((span.start, span.end, index));
+            self.processor_spans.push((span.start, span.end, start));
         }
     }
 
@@ -109,6 +110,7 @@ impl<'a> QueueVisitor<'a> {
         });
         let index = self.facts.workers.len() - 1;
         self.worker_rate_limit.note_worker_span(start, index);
+        self.workers.record(start, index);
         index
     }
 
@@ -154,18 +156,18 @@ impl<'a> QueueVisitor<'a> {
         )
     }
 
-    /// A class worker that hands its job object on may handle other names there.
+    /// Notes a call that hands on the job object; only a class worker counts it.
     pub(super) fn note_job_handed_on(&mut self, call: &CallExpression<'_>) {
-        let Some(&index) = self.worker_stack.last() else {
+        if !self.workers.inside() {
             return;
-        };
+        }
         let handed_on = call
             .arguments
             .iter()
             .filter_map(Argument::as_expression)
             .any(|arg| self.tracks_job_object(arg.get_inner_expression()));
-        if handed_on && self.facts.workers[index].class_worker {
-            self.dispatch_dynamic_workers.insert(index);
+        if handed_on {
+            self.workers.note_handed_on();
         }
     }
 }

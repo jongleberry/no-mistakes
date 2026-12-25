@@ -27,12 +27,12 @@ pub(super) fn run(
     let child_path_index = super::child_path_index(&root, &file_cache);
     let name = |path: &Path, failure: &Unread| failure.at(relative_string(&root, path));
     let mut incomplete_files = BTreeSet::new();
-    let mut unread_targets = Vec::new();
+    let mut unjudged_files = Vec::new();
     let mut all_results = Vec::new();
     for file in files {
         if let Some(failure) = unread.get(&file) {
             let failure = name(&file, failure);
-            unread_targets.push(failure.file.clone());
+            unjudged_files.push(failure.file.clone());
             incomplete_files.insert(failure);
             continue;
         }
@@ -64,7 +64,7 @@ pub(super) fn run(
     Ok(Reported {
         items: all_results,
         incomplete_files: incomplete_files.into_iter().collect(),
-        unread_targets,
+        unjudged_files,
     })
 }
 

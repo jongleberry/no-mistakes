@@ -4,6 +4,7 @@
 use super::helpers::{self, filter_importers, is_story, is_test, split_target};
 use super::link::{Linker, Symbols};
 use super::read;
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::import_lookup::ImportInputs;
 use crate::codebase::ts_source::facts::react_analysis::usages::UsageFileFacts;
 use crate::imports::relative_string;
@@ -13,6 +14,34 @@ use anyhow::Result;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
+/// The prop types of a broken target. The reports of a request share one parse.
+#[derive(Clone)]
+struct RecoveredPropTypes(Option<Vec<String>>);
+
+/// The prop types of a target that does not parse, read as the separate call reads
+/// them. `None` for a target that parses: its export names are known already.
+fn recovered_prop_types(
+    root: &Path,
+    shared: &crate::codebase::check_facts::CheckFactMap,
+    session: &AnalysisSession,
+    target: &Path,
+) -> Option<Vec<String>> {
+    let facts = shared.ts.get(target)?;
+    facts.parse_error.as_ref()?;
+    // The session keeps this read too, so asking first costs no parse.
+    read::reread_file(root, target, facts, session).err()?;
+    let recovered = session.keep_read(root, target, || {
+        // A failed read is not lost: without names, the caller reads the exports of
+        // the target, and that puts it in `incompleteFiles`.
+        // ast-grep-ignore: no-discarded-source-read
+        let source = session.read_source(target).ok();
+        RecoveredPropTypes(
+            source.and_then(|source| helpers::declared_prop_type_names(target, &source)),
+        )
+    });
+    recovered?.0
+}
 
 fn prepared_target_path(root: &Path, target_abs: &Path) -> PathBuf {
     let path = root
@@ -86,7 +115,8 @@ pub fn run_usages_with_loaded_config_and_facts(
         } else {
             helpers::target_file(&candidate, &target_abs)
         };
-        helpers::prop_type_names_or_unread(symbols(&target))
+        recovered_prop_types(&root, shared, resolution.session, &target)
+            .unwrap_or_else(|| helpers::prop_type_names_or_unread(symbols(&target)))
     });
     Ok(UsagesReport {
         target: UsagesTarget {

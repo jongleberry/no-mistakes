@@ -970,6 +970,17 @@ declarations, test files, test-helper/mock/fixture directories (`test-helpers`,
 config files. A server project with no `root` uses the plan's `--root`
 directory. A plan can still return sampled specs alongside this warning.
 
+`playwright-browser-setting-unreadable` means that a project's `baseURL` or
+`testIdAttribute` cannot be read statically, for example
+`baseURL: process.env.BASE_URL`, and that this cost a match: a spec opens an
+absolute URL of the app that matches nothing although its path is a known route, or
+a `getByTestId` call matches no selector in any app. The URL can be in the spec or
+in a page object, fixture or helper that it uses; the message gives the file and
+line. The plan can miss the specs that the message names: apply the fix, or run
+them too. There is one warning for each config line. See
+[`playwright check`](playwright-check.md) for the fixes and for the origins that
+count as the app.
+
 `playwright-http-helper-skipped` identifies a configured helper call whose URL
 could not be linked statically. It includes the call's file, line, and reason
 even when another spec reaches the changed backend through a static call.

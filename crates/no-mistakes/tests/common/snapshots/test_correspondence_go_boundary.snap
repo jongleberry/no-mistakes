@@ -21,7 +21,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app/widget.go",
           "line": 1,
-          "message": "app/widget.go: source has no corresponding test",
+          "message": "app/widget.go: source has no corresponding test; add one, for example app/widget_test.go",
           "rule": "test-correspondence",
           "sourceLine": "package app"
         }

@@ -1,0 +1,47 @@
+version: 2
+rules:
+  - rule: package-json-registry-only
+    scope: repository
+  - rule: package-json-required-fields
+    scope: repository
+    include: [packages/a/package.json]
+    options:
+      type: module
+      license: UNLICENSED
+  - rule: package-json-nested-workspace-coverage
+    scope: repository
+    options:
+      roots: ["apps/*"]
+      dependencyNamePrefixes: ['@acme/']
+  - rule: workspace-package-cycles
+    scope: repository
+    options:
+      dependencyTypes: [dependencies]
+  - rule: forbidden-workspace-closure
+    scope: repository
+    options:
+      packages: ['@acme/a']
+      forbidden: ['@acme/b']
+      dependencyTypes: [dependencies]
+  - rule: config-path-references
+    scope: repository
+    options:
+      files: [config/paths.yml]
+      keys: [paths.required, paths.entry]
+      baseDir: root
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - { name: regions, kind: yaml-sequence, file: config/paths.yml, key: regions, minSize: 1 }
+        - { name: zones, kind: yaml-sequence, file: config/paths.yml, key: zones }
+      comparisons:
+        - { left: regions, right: zones }
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options:
+      workspaceYaml: pnpm-workspace.yaml
+      dependabotPath: .github/dependabot.yml
+      lockfilePath: pnpm-lock.yaml
+      permanentPackages:
+        - { name: gone-lib, reason: first party }

@@ -738,11 +738,14 @@ does not prove which one. The rule reads the table and reports the call through
 `options.unanalyzable` when one member reaches a configured sink, or when a
 member or the table cannot be read. It is never an ordinary finding.
 
-- The same holds for `const load = loaders[kind]`, `ids.map(loaders[kind])`,
+- The same holds for `const load = loaders[kind]`, `let load = loaders[kind]`,
+  `const { [kind]: pick } = loaders`, `ids.map(loaders[kind])`,
   `loaders[kind]?.(id)`, a nested table, an array read by index, and every arm of
   `(loaders[kind] ?? read)(id)` or a conditional.
 - When a key picks an object, `stores[kind].load(id)` or
   `const store = stores[kind]`, the rule judges `load` of every store it can read.
+  A method named in `functions` or `transactionFunctions` is matched by name, so
+  `rows[index].save()` is reported with `functions: [save]`.
 - A table cannot be read when it is a parameter, a `this` field, built by a
   function of this repository, or changed after its declaration. The rule reads
   the argument of `Object.freeze` and `Object.seal`. A function that a CommonJS
@@ -756,8 +759,11 @@ member or the table cannot be read. It is never an ordinary finding.
   `wrap({ item: read })`, or when an effect selector names the package's module.
   It is also reported when code gives the object a member of its own,
   `app.item = run`, `app[key] = run` or `Object.assign(app, { .. })`. Setup lines
-  do not count: a write below a member, `app.locals.title = title`, and plain data
-  in a member, `logger.level = "debug"` or `= process.env.LOG_LEVEL`.
+  do not count: a write below a member, `app.locals.title = title`, keeps
+  `app[kind](id)` quiet, and plain data in a member, `logger.level = "debug"` or
+  `= process.env.LOG_LEVEL`, keeps `logger[level](text)` quiet. Storing a
+  function below a member (`app.locals.item = run`) still reports a call that
+  picks from that member (`app.locals[kind](id)`).
 - A table is quiet when all its members are known and none reaches a sink.
   Local functions, exports of a package, globals and plain data are all known.
 - Loops over a finite list, chunk loops and keyset pages are exempt here too.
@@ -773,7 +779,11 @@ These stay quiet although the function is not known:
 - `stores[kind].load(id)` for a store that the rule cannot read, as for
   `store.load(id)`: a parameter, or an object that a call or `new` made, as in
   `queues[kind].add(id)`. Also `const { load } = stores[kind]`, and
-  `loaders[kind].call(self, id)`.
+  `loaders[kind].call(self, id)`. This holds unless the method name is listed in
+  `functions` or `transactionFunctions` (matched by name, so
+  `rows[index].save()` is reported with `functions: [save]`).
+- A table call inside a helper function that the loop calls, such as
+  `const dispatch = (kind, id) => loaders[kind](id)` called from the loop.
 - `users.find(filters[kind])` when `users` has no array type or array literal and
   the table cannot be read, because `find` can be a repository method that takes
   data. The same holds for the other array methods, except `forEach` and `flatMap`.

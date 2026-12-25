@@ -1,7 +1,7 @@
 //! The members of a table, or `None` when some of them cannot be listed.
 use super::super::resolve_member::has_receiver_mutation;
 use super::bound::{bound_value, frozen_object, grows};
-use super::changed::is_changed;
+use super::changed::{has_member_mutation, is_changed};
 use super::import::{import_of, import_value, required};
 use super::judge::Origin;
 use super::module::imported;
@@ -79,9 +79,19 @@ fn nested<'a>(
 ) -> Option<Vec<Member<'a>>> {
     let module = key.and_then(|key| {
         let module = import_value(origin, base).filter(|module| module.export.is_none())?;
-        Some(module.member(key))
+        Some((key, module.member(key)))
     });
-    if let Some(import) = module {
+    if let Some((key, import)) = module {
+        if let ValueExpression::Named {
+            name,
+            scope: binding,
+            ..
+        } = base
+        {
+            if has_member_mutation(origin.ts, name, binding.unwrap_or(0), key) {
+                return None;
+            }
+        }
         return imported(scope, origin, &import);
     }
     let mut found = Vec::new();

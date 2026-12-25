@@ -8,11 +8,15 @@ pub(super) fn bound_value<'a>(
     name: &str,
     binding: usize,
 ) -> Option<&'a ValueExpression> {
-    let mut bindings = origin.ts.value_flow.bindings.iter();
-    let unchanged = bindings.any(|bound| {
-        bound.scope == binding && bound.name == name && bound.invalidated_at.is_none()
-    });
-    declared_value(origin, name, binding).filter(|_| unchanged)
+    let flow = &origin.ts.value_flow;
+    let bound = flow
+        .bindings
+        .iter()
+        .find(|bound| bound.scope == binding && bound.name == name)?;
+    if !bound.immutable || bound.invalidated_at.is_some() {
+        return None;
+    }
+    resolved_value(origin, name, binding, &bound.value)
 }
 
 /// The value that a `const` was declared with, whatever its members are now.
@@ -21,10 +25,22 @@ pub(super) fn declared_value<'a>(
     name: &str,
     binding: usize,
 ) -> Option<&'a ValueExpression> {
+    let bound = origin
+        .ts
+        .value_flow
+        .bindings
+        .iter()
+        .find(|bound| bound.scope == binding && bound.name == name && bound.immutable)?;
+    resolved_value(origin, name, binding, &bound.value)
+}
+
+fn resolved_value<'a>(
+    origin: Origin<'a>,
+    name: &str,
+    binding: usize,
+    fallback: &'a ValueExpression,
+) -> Option<&'a ValueExpression> {
     let flow = &origin.ts.value_flow;
-    let mut bindings = flow.bindings.iter();
-    let bound =
-        bindings.find(|bound| bound.scope == binding && bound.name == name && bound.immutable)?;
     let known = (binding, name.to_string());
     if let Some(value) = origin.ts.table_calls.known_values.get(&known) {
         return Some(value);
@@ -35,7 +51,7 @@ pub(super) fn declared_value<'a>(
     ]
     .into_iter()
     .find_map(|bindings| bindings.get(&binding)?.get(name))
-    .or(Some(&bound.value))
+    .or(Some(fallback))
 }
 
 /// The call or `new` at one place of the file.

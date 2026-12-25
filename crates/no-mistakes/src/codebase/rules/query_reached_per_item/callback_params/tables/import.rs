@@ -1,9 +1,9 @@
 //! The module, and the export of it, that a value names.
-use super::super::resolve_import::find_import_binding;
+use super::super::resolve_import::static_import;
 use super::bound::declared_value;
 use super::judge::Origin;
 use super::TableScope;
-use crate::codebase::dependencies::extract::{ImportKind, ImportedBindingKind, ValueExpression};
+use crate::codebase::dependencies::extract::{ImportKind, ValueExpression};
 use crate::codebase::dependencies::graph::ImportTarget;
 use std::path::Path;
 
@@ -56,22 +56,22 @@ pub(super) fn import_of<'a>(
     name: &str,
     binding: Option<usize>,
 ) -> Option<Import<'a>> {
+    if let Some((specifier, export)) = static_import(origin.ts, name, binding) {
+        return Some(Import {
+            specifier,
+            export: export.map(str::to_string),
+            kind: ImportKind::Static,
+        });
+    }
     if !matches!(binding, None | Some(0)) {
         return None;
     }
-    let Some(import) = find_import_binding(origin.ts, name) else {
-        let loaded = origin.ts.table_calls.import_equals.get(name);
-        return loaded.map(|specifier| Import::required(specifier));
-    };
-    Some(Import {
-        specifier: &import.specifier,
-        export: match import.kind {
-            ImportedBindingKind::Named => Some(import.imported.clone()),
-            ImportedBindingKind::Default => Some("default".to_string()),
-            ImportedBindingKind::Namespace => None,
-        },
-        kind: ImportKind::Static,
-    })
+    origin
+        .ts
+        .table_calls
+        .import_equals
+        .get(name)
+        .map(|specifier| Import::required(specifier))
 }
 
 /// The module that the call at one place loads, when it is `require(..)`.

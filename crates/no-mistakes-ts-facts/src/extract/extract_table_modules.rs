@@ -42,14 +42,36 @@ impl ImportCollector {
 
     /// `log.level = "debug"` puts no function on `log`.
     fn record_table_data_write(&mut self, assignment: &AssignmentExpression<'_>) {
-        if self.collects_table_calls()
-            && (self.is_plain_data(&assignment.right)
-                || !(assignment.operator.is_assign() || assignment.operator.is_logical()))
+        if !self.collects_table_calls() {
+            return;
+        }
+        if self.is_plain_data(&assignment.right)
+            || !(assignment.operator.is_assign() || assignment.operator.is_logical())
         {
-            self.table_calls
-                .facts
-                .data_writes
-                .insert(assignment.span.start);
+            self.table_calls.data_writes.insert(assignment.span.start);
+        }
+        self.record_table_alias_assignment(assignment);
+    }
+
+    /// `let load; load = loaders[kind];`
+    fn record_table_alias_assignment(&mut self, assignment: &AssignmentExpression<'_>) {
+        let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left else {
+            return;
+        };
+        let Some(scope) = self.callee_binding_scope(id.name.as_str()) else {
+            return;
+        };
+        let rhs = self.table_callee(&assignment.right);
+        let key = (scope, id.name.to_string());
+        if let Some(existing) = self.table_calls.aliases.remove(&key) {
+            let other = rhs.unwrap_or_else(|| self.value_expression(&assignment.right));
+            let combined = ValueExpression::Either(
+                std::sync::Arc::new(existing),
+                std::sync::Arc::new(other),
+            );
+            self.table_calls.aliases.insert(key, combined);
+        } else if let Some(callee) = rhs {
+            self.table_calls.aliases.insert(key, callee);
         }
     }
 

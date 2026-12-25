@@ -124,6 +124,12 @@ fn query_reached_per_item_table_shapes_check_json_snapshot() {
             ),
         ),
         (
+            "src/members.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/members.ts"
+            ),
+        ),
+        (
             "src/picked.ts",
             include_str!(
                 "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/picked.ts"

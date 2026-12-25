@@ -24,13 +24,15 @@ pub struct PerItemTableCalls {
     pub required: FxHashMap<(u32, u32), String>,
     /// The module of each `import name = require(..)`, by name.
     pub import_equals: FxHashMap<String, String>,
-    /// Where an assignment writes data that holds no function.
-    pub data_writes: FxHashSet<u32>,
+    /// Sorted exported type, interface, and enum names (skipped in namespace tables).
+    pub exported_types: Vec<String>,
 }
 
 #[derive(Default)]
 struct TableCallState {
     facts: PerItemTableCalls,
+    /// Where an assignment writes data that holds no function.
+    data_writes: FxHashSet<u32>,
     /// `const load = table[key]`.
     aliases: FxHashMap<(usize, String), ValueExpression>,
     /// `const method = on ? "add" : "remove"`.
@@ -54,19 +56,26 @@ impl ImportCollector {
             let literal = constant && declarator.init.as_ref().is_some_and(bounded_array_literal);
             let annotation = declarator.type_annotation.as_deref();
             self.record_array_binding(&declarator.id, annotation, literal);
-            if !constant {
+            let Some(init) = declarator.init.as_ref() else {
+                continue;
+            };
+            if let BindingPattern::ObjectPattern(object) = &declarator.id {
+                self.record_table_destructured(object, init);
                 continue;
             }
-            let (Some(name), Some(init)) = (
-                binding_identifier_name(&declarator.id),
-                declarator.init.as_ref(),
-            ) else {
+            let Some(name) = binding_identifier_name(&declarator.id) else {
                 continue;
             };
             let Some(scope) = self.callee_binding_scope(name) else {
                 continue;
             };
             let binding = (scope, name.to_string());
+            if !constant {
+                if let Some(callee) = self.table_callee(init) {
+                    self.table_calls.aliases.insert(binding, callee);
+                }
+                continue;
+            }
             if let Expression::NewExpression(new) = crate::syntax_helpers::unwrap_ts_wrappers(init)
             {
                 let made = ValueExpression::Call(new.span.start, new.span.end);

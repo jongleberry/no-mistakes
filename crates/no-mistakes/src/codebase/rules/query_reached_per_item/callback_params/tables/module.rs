@@ -1,12 +1,12 @@
 //! The members of a table that another module of this repository exports.
 use super::super::resolve_member::resolve_exported_value;
 use super::super::usable_ts;
-use super::bound::bound_value;
+use super::import::Import;
 use super::judge::Origin;
-use super::import::{import_of, Import};
 use super::read::{local, Member};
 use super::TableScope;
 use crate::codebase::dependencies::extract::ValueExpression;
+use crate::codebase::ts_source::facts::TsFileFacts;
 use std::path::Path;
 
 pub(super) fn imported<'a>(
@@ -41,15 +41,7 @@ fn namespace<'a>(
     Some(
         ts.exported_bindings
             .iter()
-            .filter(|export| {
-                // Types and classes are exports too, and neither is a call here.
-                import_of(origin, &export.local, Some(0)).is_some()
-                    || bound_value(origin, &export.local, 0).is_some()
-                    || ts
-                        .callable_bindings
-                        .iter()
-                        .any(|(scope, name, _)| *scope == 0 && *name == export.local)
-            })
+            .filter(|export| !is_non_value_export(ts, &export.local))
             .map(|export| Member {
                 origin,
                 key: export.exported.clone(),
@@ -62,6 +54,18 @@ fn namespace<'a>(
             })
             .collect(),
     )
+}
+
+/// Types and classes are exports too, and neither is a call here.
+fn is_non_value_export(ts: &TsFileFacts, local: &str) -> bool {
+    ts.class_scopes
+        .binary_search_by(|scope| scope.as_str().cmp(local))
+        .is_ok()
+        || ts
+            .table_calls
+            .exported_types
+            .binary_search_by(|scope| scope.as_str().cmp(local))
+            .is_ok()
 }
 
 /// The file that declares an export, and the name it has there.

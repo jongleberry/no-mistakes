@@ -4,6 +4,7 @@ pub(super) struct AssignmentTiming {
     pub(super) started_at: u32,
     pub(super) context: Option<CallableId>,
     pub(super) completed: ValueAssignedMutation,
+    pub(super) non_data: bool,
 }
 impl ValueAssignedMutation {
     /// A single module/callable writer, or no unique writer for mixed writes.
@@ -46,11 +47,7 @@ impl ValueMutationHistory {
         replacement: Option<bool>,
         proof: (Option<u32>, Option<super::identity_metadata::FreshCapture>),
     ) {
-        let AssignmentTiming {
-            started_at,
-            context,
-            completed: initial,
-        } = timing;
+        let AssignmentTiming { started_at, context, completed: initial, non_data } = timing;
         let (region, capture) = proof;
         self.has_assignments = true;
         let mut node = self;
@@ -71,6 +68,7 @@ impl ValueMutationHistory {
             node = node.record_child(segment);
         }
         node.record_summary(started_at, context);
+        node.has_non_data_assignment |= non_data;
         let assigned = node.assigned.get_or_insert_with(Default::default);
         if let Some(fresh) = replacement {
             assigned

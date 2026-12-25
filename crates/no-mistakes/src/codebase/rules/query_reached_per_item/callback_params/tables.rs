@@ -22,7 +22,7 @@ mod module;
 mod named;
 mod read;
 
-pub(super) use changed::extends_object;
+pub(super) use changed::{has_any_builtin_mutator, path_prefix, record_export_mutations};
 pub(in super::super) use emit::emit_table_calls;
 
 /// Every function that one call can pick.

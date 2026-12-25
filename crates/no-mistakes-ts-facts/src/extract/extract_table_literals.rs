@@ -19,6 +19,49 @@ impl ImportCollector {
         }
     }
 
+    /// `const { [kind]: pick = fallback } = loaders`.
+    fn record_table_destructured(
+        &mut self,
+        object: &oxc_ast::ast::ObjectPattern<'_>,
+        init: &Expression<'_>,
+    ) {
+        if self.names_builtin_object(init) {
+            return;
+        }
+        for property in &object.properties {
+            let Some(key_expr) = property.key.as_expression() else {
+                continue;
+            };
+            let keys = self.literal_keys(key_expr);
+            if keys.as_ref().is_some_and(|keys| keys.len() <= 1) {
+                continue;
+            }
+            let (name, default) = match &property.value {
+                BindingPattern::BindingIdentifier(id) => (id.name.as_str(), None),
+                BindingPattern::AssignmentPattern(pat) => match &pat.left {
+                    BindingPattern::BindingIdentifier(id) => (id.name.as_str(), Some(&pat.right)),
+                    _ => continue,
+                },
+                _ => continue,
+            };
+            let Some(scope) = self.callee_binding_scope(name) else {
+                continue;
+            };
+            let mut callee = self.member_value(init, keys);
+            if let Some(default) = default {
+                let mut picked = true;
+                let fallback = self.callee_arm(default, &mut picked);
+                callee = ValueExpression::Either(
+                    std::sync::Arc::new(callee),
+                    std::sync::Arc::new(fallback),
+                );
+            }
+            self.table_calls
+                .aliases
+                .insert((scope, name.to_string()), callee);
+        }
+    }
+
     /// An object literal, alone or as the argument of `Object.freeze` or
     /// `Object.seal`, which return it.
     fn table_object<'b, 'a>(

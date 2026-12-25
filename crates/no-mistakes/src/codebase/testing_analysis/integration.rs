@@ -76,7 +76,7 @@ pub(crate) struct FileAnalysis {
 }
 
 pub(crate) use no_mistakes_rules_testing::vitest_project_merge::{
-    JestMatchers, ModuleNameMapping, UnreadJestOption,
+    JestMatchers, ModuleNameMapping, UnreadJestOption, UnreadJestReason,
 };
 
 pub(crate) type ConfigProject = no_mistakes_rules_testing::vitest_project_merge::ConfigProject<

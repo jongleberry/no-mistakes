@@ -89,6 +89,10 @@ pub(super) fn materialize_project(
         ctx.visible_files,
         &mut compiler,
     )?;
+    let unproven_include = options
+        .widen_for_plan
+        .then(|| super::test_match::widen_roots_globs(ctx.root, &effective_roots))
+        .unwrap_or_default();
 
     let for_rules = written.map_or_else(|| options.clone(), |written| *written);
 
@@ -139,7 +143,7 @@ pub(super) fn materialize_project(
         jest,
         directory_fallback: None,
         declared_deadlines: options.deadlines,
-        unproven_include: Vec::new(),
+        unproven_include,
         matcher_warnings: compiler.warnings,
         vitest_concurrent: false,
         vitest_setup: setups,

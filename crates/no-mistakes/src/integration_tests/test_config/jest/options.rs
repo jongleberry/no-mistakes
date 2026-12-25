@@ -1,7 +1,10 @@
 //! The options of a Jest config or of one inline project, as they are written.
 
-use crate::integration_tests::types::{DeclaredDeadlines, UnreadJestOption, VitestSetupDependency};
-use std::path::Path;
+use crate::integration_tests::types::{
+    DeclaredDeadlines, UnreadJestOption, UnreadJestReason, VitestSetupDependency,
+};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 #[derive(Default, Clone)]
 pub(in crate::integration_tests::test_config) struct JestRawOptions {
@@ -11,6 +14,12 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
     pub(in crate::integration_tests::test_config) test_match: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) test_match_has_dynamic: bool,
     pub(in crate::integration_tests::test_config) test_regex_has_dynamic: bool,
+    /// Widens `unproven_include` for `tests plan` without affecting `check` test filters.
+    pub(in crate::integration_tests::test_config) widen_for_plan: bool,
+    /// Per-object `testMatch` lists for partly read configs, so negations stay scoped.
+    pub(in crate::integration_tests::test_config) written_test_matches: Vec<Vec<String>>,
+    pub(in crate::integration_tests::test_config) test_match_lines:
+        BTreeMap<String, (PathBuf, u32)>,
     pub(in crate::integration_tests::test_config) test_regex: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) test_path_ignore_patterns: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) setup_files: Vec<VitestSetupDependency>,
@@ -41,6 +50,11 @@ impl JestRawOptions {
         }
         self.test_match_has_dynamic |= other.test_match_has_dynamic;
         self.test_regex_has_dynamic |= other.test_regex_has_dynamic;
+        self.widen_for_plan |= other.widen_for_plan;
+        self.written_test_matches.extend(other.written_test_matches);
+        for (pattern, location) in other.test_match_lines {
+            self.test_match_lines.entry(pattern).or_insert(location);
+        }
         self.root_dir = self.root_dir.take().or(other.root_dir);
         self.setup_files.extend(other.setup_files);
         self.global_setup.extend(other.global_setup);
@@ -49,11 +63,21 @@ impl JestRawOptions {
 
     /// A later value of an option replaces an earlier one that could not be read.
     pub(super) fn set_unread(&mut self, key: &'static str, at: Option<(&Path, u32)>) {
+        self.set_unread_with_reason(key, at, UnreadJestReason::Unreadable);
+    }
+
+    pub(super) fn set_unread_with_reason(
+        &mut self,
+        key: &'static str,
+        at: Option<(&Path, u32)>,
+        reason: UnreadJestReason,
+    ) {
         self.unread.retain(|unread| unread.key != key);
         self.unread.extend(at.map(|(path, line)| UnreadJestOption {
             key,
             path: path.to_path_buf(),
             line,
+            reason,
         }));
     }
 }

@@ -5,7 +5,7 @@ pub(crate) use crate::codebase::testing_analysis::integration::{
     CallTarget, ConfigProject, DeadlineDeclaration, DeadlineInheritance, DeadlineUnknownReason,
     DeadlineValue, DeclaredDeadlines, FileAnalysis, Framework, FunctionInfo, FunctionKey,
     ImportBinding, ImportedName, JestMatchers, ModuleNameMapping, TestCase, UnreadJestOption,
-    VitestSetupDependency, VitestSetupField,
+    UnreadJestReason, VitestSetupDependency, VitestSetupField,
 };
 
 use serde::Serialize;

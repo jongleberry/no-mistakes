@@ -13,8 +13,8 @@ pub struct ModuleNameMapping {
 pub struct JestMatchers {
     pub include: Vec<String>,
     pub exclude: Vec<String>,
-    /// Whether a matcher has a readable pattern. Without one, tests with a default name can
-    /// belong to it.
+    /// Whether a `testMatch` or `testRegex` pattern is written, even one that cannot be
+    /// compiled. Without one, tests with a default name can belong to it.
     pub names_tests: bool,
     /// The setup files that run in each test file, so not `globalSetup`.
     pub setup_files: Vec<std::path::PathBuf>,
@@ -25,12 +25,23 @@ pub struct JestMatchers {
     pub unread: Vec<UnreadJestOption>,
 }
 
+/// Why a Jest option could not be applied as written.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum UnreadJestReason {
+    #[default]
+    Unreadable,
+    Assigned,
+    MultipleFolders,
+    UnsupportedPattern(String),
+}
+
 /// A Jest option that is written but that the parser cannot read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnreadJestOption {
     pub key: &'static str,
     pub path: std::path::PathBuf,
     pub line: u32,
+    pub reason: UnreadJestReason,
 }
 
 #[derive(Debug, Clone)]

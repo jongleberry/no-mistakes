@@ -28,6 +28,11 @@ fn check_json_snapshot_rule_scope_keeps_findings_of_other_rules() {
             ("projects", "project-scope", ".no-mistakes.yml"),
             ("include-adds", "project-scope", "include-adds.yml"),
             ("include-replaces", "project-scope", "include-replaces.yml"),
+            (
+                "conditional-jest-assignment",
+                "jest-conditional-assignment-stories",
+                ".no-mistakes.yml",
+            ),
         ],
     );
 }
@@ -209,6 +214,8 @@ fn check_json_snapshot_jest_setup_forms_are_read_or_their_config_is_reported() {
         "root-setup-glob",
         "nested-root-dir",
         "filter-ignore",
+        "object-assign-root-dir",
+        "extglob-matcher",
     ]
     .map(|name| (name, format!("{name}.yml")));
     let mut cases = configs
@@ -219,6 +226,16 @@ fn check_json_snapshot_jest_setup_forms_are_read_or_their_config_is_reported() {
         "filter-disabled",
         "jest-filter-disabled",
         "filter-disabled.yml",
+    ));
+    cases.push((
+        "negated-partly-read",
+        "jest-negated-partly-read",
+        ".no-mistakes.yml",
+    ));
+    cases.push((
+        "unsupported-test-match",
+        "jest-unsupported-test-match",
+        ".no-mistakes.yml",
     ));
     assert_configs("jest_setup_forms", &cases);
 }

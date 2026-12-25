@@ -65,7 +65,8 @@ impl Unjudged {
                 Self::Anywhere => {}
                 Self::Folder(folder) if !folder.starts_with(root) || folder == root => {}
                 Self::Folder(folder) => {
-                    let inside = format!("{}/**", relative_slash_path(root, folder));
+                    let rel = relative_slash_path(root, folder);
+                    let inside = format!("{}/**", crate::codebase::test_discovery::literal_path_glob(&rel));
                     data.filter.required = Some(build_globset(&[inside])?);
                 }
                 Self::Named(filter) => data.filter = filter.clone(),

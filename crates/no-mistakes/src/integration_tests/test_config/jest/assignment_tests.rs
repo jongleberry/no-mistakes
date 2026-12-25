@@ -37,6 +37,7 @@ fn an_assigned_matcher_is_added_to_the_one_in_the_object() {
 
 #[test]
 fn an_assignment_that_is_not_certain_selects_every_file() {
+    use crate::codebase::test_discovery::compile_candidate_filter;
     for source in [
         r#"const config = {}; if (process.env.CI) config.testMatch = ["**/*.check.ts"]; export default config;"#,
         r#"const config = {}; config.testMatch = readPatterns(); export default config;"#,
@@ -44,7 +45,18 @@ fn an_assignment_that_is_not_certain_selects_every_file() {
         r#"const config = {}; config[key] = ["**/*.check.ts"]; export default config;"#,
         r#"const web = {}; web.testMatch = ["**/*.check.ts"]; export default { projects: [web] };"#,
     ] {
-        assert_eq!(tests(source), FILES, "{source}");
+        let project = parse_one("jest.config.ts", source, &FILES);
+        let plan_filter = compile_candidate_filter(&project).unwrap();
+        let planned: Vec<_> = FILES
+            .into_iter()
+            .filter(|f| plan_filter.is_match(f))
+            .collect();
+        assert_eq!(planned, FILES, "plan filter: {source}");
+        let check_filter = compile_project_filter(&project).unwrap();
+        assert!(
+            !check_filter.is_match("src/login.ts"),
+            "check filter must not treat production file as test: {source}"
+        );
     }
 }
 

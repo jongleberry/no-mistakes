@@ -8,6 +8,7 @@ use crate::codebase::check_facts::RunnerConfigFacts;
 use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
+use crate::integration_tests::types::UnreadJestReason;
 use anyhow::Result;
 use std::path::Path;
 
@@ -63,11 +64,13 @@ pub(super) fn find(
                     has_setups,
                 ));
                 let at = (unread.key, unread.line as usize);
-                reported.get_or_insert_with(|| finding(root, &unread.path, at, lost));
+                let why = &unread.reason;
+                reported.get_or_insert_with(|| finding(root, &unread.path, at, lost, why));
             }
         } else if let Some(lost) = readers::lost(root, config, None, true) {
             unjudged.push((Unjudged::Anywhere, Vec::new(), true));
-            reported = Some(finding(root, path, ("config", 1), lost));
+            let why = UnreadJestReason::Unreadable;
+            reported = Some(finding(root, path, ("config", 1), lost, &why));
         }
         let Some(finding) = reported else {
             continue;
@@ -88,24 +91,41 @@ pub(super) fn find(
     Ok(found)
 }
 
-fn finding(root: &Path, file: &Path, at: (&str, usize), lost: &str) -> RuleFinding {
+fn finding(
+    root: &Path,
+    file: &Path,
+    at: (&str, usize),
+    lost: &str,
+    reason: &UnreadJestReason,
+) -> RuleFinding {
     let (key, line) = at;
     let rel = crate::codebase::ts_source::relative_slash_path(root, file);
-    let (name, fix) = match key {
-        "config" => ("config".to_string(), "correct its syntax"),
-        "rootDir" => ("`rootDir`".to_string(), "write it as a literal string"),
-        "setupFiles" | "setupFilesAfterEnv" => {
-            (format!("`{key}`"), "write the files as a literal list in the config object")
-        }
-        _ => (format!("`{key}`"), "write the patterns as a literal list in the config object"),
+    let message = match (key, reason) {
+        ("config", _) => format!("{rel}:{line}: Jest config is unanalyzable, so {lost}; correct its syntax"),
+        ("rootDir", UnreadJestReason::Assigned) => format!(
+            "{rel}:{line}: Jest `rootDir` is assigned after the config object is built, so {lost}; set `rootDir` as a literal string in the config object"
+        ),
+        ("rootDir", UnreadJestReason::MultipleFolders) => format!(
+            "{rel}:{line}: Jest config names several `rootDir` folders in a partly read file, so {lost}; write the config as a plain object or separate project configs"
+        ),
+        ("rootDir", _) => format!("{rel}:{line}: Jest `rootDir` is unanalyzable, so {lost}; write it as a literal string"),
+        (_, UnreadJestReason::UnsupportedPattern(pattern)) => format!(
+            "{rel}:{line}: Jest `{key}` pattern `{pattern}` uses unsupported glob syntax, so {lost}; rewrite it in supported glob syntax"
+        ),
+        ("setupFiles" | "setupFilesAfterEnv", _) => format!(
+            "{rel}:{line}: Jest `{key}` is unanalyzable, so {lost}; write the files as a literal list in the config object"
+        ),
+        _ => format!(
+            "{rel}:{line}: Jest `{key}` is unanalyzable, so {lost}; write the patterns as a literal list in the config object"
+        ),
     };
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
         rule: super::super::RULE_ID.to_string(),
-        file: rel.clone(),
+        file: rel,
         line,
-        message: format!("{rel}:{line}: Jest {name} is unanalyzable, so {lost}; {fix}"),
+        message,
         import: None,
         target: Some(key.to_string()),
     }

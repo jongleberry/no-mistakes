@@ -362,7 +362,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "two-root-dirs.config.js",
           "line": 2,
-          "message": "two-root-dirs.config.js:2: Jest `rootDir` is unanalyzable, so tests that only it names may not be checked; write it as a literal string",
+          "message": "two-root-dirs.config.js:2: Jest config names several `rootDir` folders in a partly read file, so tests that only it names may not be checked; write the config as a plain object or separate project configs",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "const api = { rootDir: \"api\", setupFilesAfterEnv: [\"<rootDir>/jest.setup.js\"] };",
           "target": "rootDir"

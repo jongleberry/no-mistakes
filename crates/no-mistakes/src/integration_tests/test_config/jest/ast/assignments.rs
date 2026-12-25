@@ -1,11 +1,12 @@
 //! Options that a config sets after its object is built, as in `config.testMatch = [...]`.
 
+mod unread;
+
+use self::unread::Unread;
 use super::spreads::Scope;
 use super::{apply_property, factory, setup, shared, unwrap_ts_wrappers, JestRawOptions};
 use crate::codebase::ts_source::line_number;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
-use crate::integration_tests::test_config::jest::JestProjectEntry;
-use crate::integration_tests::types::VitestSetupDependency;
 use anyhow::Result;
 use oxc_ast::ast::{
     AssignmentExpression, AssignmentOperator, CallExpression, Expression, MemberExpression,
@@ -13,7 +14,7 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// An assigned `rootDir` is only marked as unread: a plan keeps the folder that it has.
 const ROOT_DIR: &str = "rootDir";
@@ -55,6 +56,14 @@ pub(super) fn apply(
             let mut one = JestRawOptions::default();
             let value = shared::expression_value(&assignment.right, bindings);
             apply_property(key, value, bindings, source, scope, &mut one)?;
+            if one.test_match_has_dynamic || one.test_regex_has_dynamic {
+                one.widen_for_plan = true;
+                one.test_match_has_dynamic = false;
+                one.test_regex_has_dynamic = false;
+                if one.test_match.as_ref().is_some_and(Vec::is_empty) {
+                    one.test_match = None;
+                }
+            }
             options.add(one);
             applied.insert(assignment.span.start);
         }
@@ -105,7 +114,7 @@ pub(super) fn exported_names(
     names
 }
 
-fn is_config(value: &Expression<'_>, names: &BTreeSet<String>) -> bool {
+pub(super) fn is_config(value: &Expression<'_>, names: &BTreeSet<String>) -> bool {
     match unwrap_ts_wrappers(value) {
         Expression::Identifier(identifier) => names.contains(identifier.name.as_str()),
         Expression::StaticMemberExpression(object) => {
@@ -162,39 +171,5 @@ impl<'a> Visit<'a> for Others<'_> {
                 && target.is_some_and(|target| is_config(target, self.names));
         }
         walk::walk_call_expression(self, call);
-    }
-}
-
-struct Unread {
-    /// `None` is a computed key, which can be any option.
-    key: Option<&'static str>,
-    path: PathBuf,
-    line: u32,
-    setups: Vec<VitestSetupDependency>,
-}
-
-impl Unread {
-    /// Marks what the assignment may change, here and in each inline project it can be for.
-    fn mark(&self, options: &mut JestRawOptions) {
-        let may_set = |name| self.key.is_none_or(|key| key == name);
-        let at = Some((self.path.as_path(), self.line));
-        if may_set("testMatch") {
-            options.test_match.get_or_insert_with(Vec::new);
-            options.test_match_has_dynamic = true;
-            options.set_unread("testMatch", at);
-        }
-        if may_set("testRegex") {
-            options.test_regex_has_dynamic = true;
-            options.set_unread("testRegex", at);
-        }
-        if may_set(ROOT_DIR) {
-            options.set_unread(ROOT_DIR, at);
-        }
-        setup::add(options, self.setups.iter().cloned());
-        for project in options.projects.iter_mut().flatten() {
-            if let JestProjectEntry::Inline(project) = project {
-                self.mark(project);
-            }
-        }
     }
 }

@@ -15,8 +15,8 @@ pub(super) fn matchers(project: &ConfigProject) -> &JestMatchers {
     project.jest.as_deref().expect("a Jest project has its matchers")
 }
 
-/// Whether a config has a matcher with at least one readable pattern, so that a default name is no reason to check
-/// a file.
+/// Whether a config has a written `testMatch` or `testRegex` pattern, even one that cannot be
+/// compiled, so that a default name is no reason to check a file.
 pub(super) fn name_their_tests(paths: &[&Path], facts: &RunnerConfigFacts) -> bool {
     paths.iter().any(|path| {
         projects(path, facts)
@@ -24,7 +24,7 @@ pub(super) fn name_their_tests(paths: &[&Path], facts: &RunnerConfigFacts) -> bo
     })
 }
 
-/// A project with an unread setup file gives no data: its tests are not judged.
+/// A project with an unread setup file gives no data here. See [`super::unjudged`].
 pub(super) fn setup_data(
     path: &Path,
     visible: &crate::fx::PathSet,

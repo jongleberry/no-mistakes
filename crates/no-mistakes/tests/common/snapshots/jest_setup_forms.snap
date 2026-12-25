@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "assigned-root-dir.config.js",
           "line": 2,
-          "message": "assigned-root-dir.config.js:2: Jest `rootDir` is unanalyzable, so tests that only it names may not be checked; write it as a literal string",
+          "message": "assigned-root-dir.config.js:2: Jest `rootDir` is assigned after the config object is built, so tests that only it names may not be checked; set `rootDir` as a literal string in the config object",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "config.rootDir = process.env.JEST_ROOT;",
           "target": "rootDir"
@@ -90,6 +90,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "constant-spread": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/login.test.ts",
+          "import": "other-lib",
+          "line": 3,
+          "message": "dynamic import dependency `other-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"other-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "extglob-matcher": {
     "exitCode": 1,
     "report": {
       "advisories": [],
@@ -321,6 +350,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "negated-partly-read": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/login.ts",
+          "import": "e2e-lib",
+          "line": 2,
+          "message": "dynamic import dependency `e2e-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"e2e-lib\");"
+        },
+        {
+          "file": "unit/app.ts",
+          "import": "unit-lib",
+          "line": 2,
+          "message": "dynamic import dependency `unit-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"unit-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "nested-root-dir": {
     "exitCode": 1,
     "report": {
@@ -333,7 +399,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "config/nested-root-dir.config.js",
           "line": 7,
-          "message": "config/nested-root-dir.config.js:7: Jest `rootDir` is unanalyzable, so tests that only it names may not be checked; write it as a literal string",
+          "message": "config/nested-root-dir.config.js:7: Jest config names several `rootDir` folders in a partly read file, so tests that only it names may not be checked; write the config as a plain object or separate project configs",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "{ rootDir: \"<rootDir>/e2e\" },",
           "target": "rootDir"
@@ -409,6 +475,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "object-assign": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/login.check.ts",
+          "import": "other-lib",
+          "line": 3,
+          "message": "dynamic import dependency `other-lib` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"other-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "object-assign-root-dir": {
     "exitCode": 1,
     "report": {
       "advisories": [],
@@ -846,6 +941,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "module.exports = { rootDir: process.env.JEST_ROOT, roots: [\"src\"], testMatch: [\"**/*.check.ts\"] };",
           "target": "rootDir"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unsupported-test-match": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "jest.config.js",
+          "line": 3,
+          "message": "jest.config.js:3: Jest `testMatch` pattern `**/!(*.e2e).test.ts` uses unsupported glob syntax, so tests that only it names may not be checked; rewrite it in supported glob syntax",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "testMatch: [\"**/!(*.e2e).test.ts\"],",
+          "target": "testMatch"
         }
       ],
       "skills": [

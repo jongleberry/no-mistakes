@@ -278,7 +278,9 @@ below controls low-effort setup diagnostics and unreadable Jest matchers.
   config two findings only when they lose different things. An entry with `tests:`
   does not read Jest configs. These options are reported:
   - `testMatch` or `testRegex`, such as `process.env.PATTERNS.split(",")` or an
-    assignment in an `if`. Fix: write the patterns as a literal list in the config object.
+    assignment in an `if`, or a literal `testMatch` using unsupported glob syntax
+    (such as `!(...)`, brace ranges, or nested extglobs). Fix: write the patterns
+    as a literal list in supported glob syntax.
   - `setupFiles` or `setupFilesAfterEnv`, such as a list with `.filter(Boolean)` or a
     spread of another object's option. Read are strings, constants, a spread of a
     constant list, `require.resolve("./setup.js")` and `path.join(__dirname, "setup.js")`.
@@ -294,9 +296,9 @@ below controls low-effort setup diagnostics and unreadable Jest matchers.
   on the config finding, those tests are still judged.
 - `<rootDir>` is the config's `rootDir`, resolved from the config's folder, and
   that folder without one.
-- Without a written `testMatch` or `testRegex` in any config, tests with default names
-  are checked everywhere.
-  With one, a Jest config without a matcher keeps the default names in its own folder.
+- Without a written `testMatch` or `testRegex` in any Jest config and without a Vitest
+  `include`, tests with default names are checked everywhere. Otherwise, a Jest config
+  without a matcher keeps the default names in its own folder.
 - An entry with `projects` reads a config when its `rootDir`, or without one its
   folder, is inside a project root or contains one. It also reads a config whose
   `rootDir` cannot be read, since that can name any folder. An entry with

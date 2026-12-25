@@ -175,6 +175,9 @@ fn sql_enum_scan_reads_each_sql_file_once() {
         fn parse_yaml_path(&self, path: &Path) -> Result<Arc<serde_yaml::Value>, String> {
             TestInputs.parse_yaml_path(path)
         }
+        fn parse_json_path(&self, path: &Path) -> Result<Arc<serde_json::Value>, String> {
+            TestInputs.parse_json_path(path)
+        }
         fn calls(&self, path: &Path) -> Option<CallFacts<'_>> {
             TestInputs.calls(path)
         }

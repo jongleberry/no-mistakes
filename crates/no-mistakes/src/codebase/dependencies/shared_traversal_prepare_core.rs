@@ -57,6 +57,7 @@ impl SharedTraversalContext {
             &root,
             std::sync::Arc::clone(&root_visible_paths),
             config.filesystem.skip_directories.clone(),
+            config.filesystem.follow_build_output,
         );
         // Discovery stops early once time is up.
         crate::invocation::check_timeout()?;

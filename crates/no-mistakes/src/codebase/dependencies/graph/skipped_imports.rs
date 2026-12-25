@@ -59,29 +59,10 @@ impl GraphFiles {
         facts: &dyn TsFactLookup,
         collect: impl Fn(&[PathBuf]) -> TsFactMap,
     ) -> Result<Option<TsFactMap>> {
-        self.admit_skipped_imports_inner(probe, facts, true, collect)
-    }
-
-    pub(crate) fn admit_skipped_imports_after_prescan(
-        &mut self,
-        probe: SkippedImportProbe<'_>,
-        facts: &dyn TsFactLookup,
-        collect: impl Fn(&[PathBuf]) -> TsFactMap,
-    ) -> Result<Option<TsFactMap>> {
-        self.admit_skipped_imports_inner(probe, facts, false, collect)
-    }
-
-    fn admit_skipped_imports_inner(
-        &mut self,
-        probe: SkippedImportProbe<'_>,
-        facts: &dyn TsFactLookup,
-        run_prescan: bool,
-        collect: impl Fn(&[PathBuf]) -> TsFactMap,
-    ) -> Result<Option<TsFactMap>> {
         if self.is_skipped_tiered_or_probed() || !self.has_skipped_candidates() {
             return Ok(None);
         }
-        if run_prescan && !self.has_any_skipped_import_candidate(&probe, facts) {
+        if !self.has_any_skipped_import_candidate(&probe, facts) {
             self.mark_skipped_probed();
             return Ok(None);
         }

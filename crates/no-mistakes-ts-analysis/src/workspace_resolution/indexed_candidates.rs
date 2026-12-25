@@ -1,7 +1,8 @@
 impl IndexedWorkspaceMap {
     /// The paths that `specifier` names in a workspace package, best first, without
     /// the extensions and index files that an import may leave out.
-    pub(crate) fn named_paths(
+    #[doc(hidden)]
+    pub fn named_paths(
         &self,
         specifier: &str,
         importing_file: &Path,

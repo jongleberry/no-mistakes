@@ -10,7 +10,10 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
     )]
     std::mem::forget(shared);
     for diagnostic in &result.diagnostics {
-        if diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
+        if diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback
+            || diagnostic.kind
+                == crate::codebase::ts_resolver::TsConfigDiagnosticKind::BuildOutputImportsSkipped
+        {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
         }
         if diagnostic.kind

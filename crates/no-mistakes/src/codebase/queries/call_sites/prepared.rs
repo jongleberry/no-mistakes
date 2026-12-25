@@ -11,7 +11,7 @@ pub(super) struct CallSitesAnalysis {
 
 pub(super) fn prepare(target: &Target) -> anyhow::Result<CallSitesAnalysis> {
     let mut prepared = target.prepare_reverse()?;
-    let facts =
+    let (facts, omitted_build_output_imports) =
         super::super::reverse::collect_prepared_reverse_facts(target, &mut prepared, fact_plan())?;
     let graph = build_graph(
         target,
@@ -20,13 +20,10 @@ pub(super) fn prepare(target: &Target) -> anyhow::Result<CallSitesAnalysis> {
         prepared.workspace.clone(),
         &facts,
     )?;
+    let mut shared = shared_diagnostics(target, &prepared.graph_files, &facts);
+    shared.record_build_output_imports_skipped(omitted_build_output_imports);
     Ok(CallSitesAnalysis {
-        diagnostics: for_target(
-            &shared_diagnostics(target, &prepared.graph_files, &facts),
-            target,
-            &prepared.glob_inputs(target),
-            &facts,
-        ),
+        diagnostics: for_target(&shared, target, &prepared.glob_inputs(target), &facts),
         facts,
         graph,
         files: prepared.graph_files,

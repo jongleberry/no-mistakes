@@ -97,7 +97,7 @@ impl OrdinaryCallSitesPlan {
                 let owner = &self.targets[target];
                 let mut plan = TsFactPlan::imports_and_symbols();
                 plan.include(super::fact_plan());
-                let admitted = owner.admit_skipped_imports(
+                let admission = owner.admit_skipped_imports(
                     &mut files,
                     &self.catalog.tsconfig_catalog,
                     &self.catalog.workspace,
@@ -105,7 +105,7 @@ impl OrdinaryCallSitesPlan {
                     plan,
                 )?;
                 // Only a projection that admits files needs facts of its own.
-                let extended = admitted.map(|admitted| {
+                let extended = admission.admitted.map(|admitted| {
                     let mut all = facts.clone();
                     all.extend(admitted);
                     std::sync::Arc::new(all)
@@ -135,7 +135,8 @@ impl OrdinaryCallSitesPlan {
                         facts,
                     )?)
                 };
-                let gaps = shared_diagnostics(&self.targets[target], &files, facts);
+                let mut gaps = shared_diagnostics(&self.targets[target], &files, facts);
+                gaps.record_build_output_imports_skipped(admission.omitted_build_output_imports);
                 Ok((
                     OrdinaryCallSitesProjection {
                         files,

@@ -153,6 +153,7 @@ fn paths_with_prefix<'a>(paths: &'a [PathBuf], prefix: &Path) -> &'a [PathBuf] {
 include!("skipped_prefilter_paths.rs");
 include!("skipped_prefilter.rs");
 include!("skipped_state.rs");
+include!("skipped_build_output.rs");
 include!("skipped_resolver.rs");
 mod skipped_imports;
 pub(crate) use skipped_imports::SkippedImportProbe;

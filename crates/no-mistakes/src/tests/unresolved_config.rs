@@ -19,6 +19,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
         TsConfigDiagnosticKind::SwiftManifestIncomplete => "swift-manifest-incomplete",
         TsConfigDiagnosticKind::SwiftXcodeIncomplete => "swift-xcode-incomplete",
+        TsConfigDiagnosticKind::BuildOutputImportsSkipped => "build-output-imports-skipped",
     }
 }
 

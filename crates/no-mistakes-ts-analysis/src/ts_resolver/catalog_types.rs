@@ -27,6 +27,7 @@ pub enum TsConfigDiagnosticKind {
     DotnetMsbuildFallback,
     SwiftManifestIncomplete,
     SwiftXcodeIncomplete,
+    BuildOutputImportsSkipped,
 }
 
 impl TsConfigDiagnostic {

@@ -68,7 +68,9 @@ test(
     for (const [type, options] of skippedRequests) {
       expected.push(await api[type]({ root: skippedRoot, ...options }));
     }
-    assert.ok(JSON.stringify(expected[0]).includes("src/build/index.ts"));
+    assert.ok(JSON.stringify(expected[0]).includes("src/fixtures/second.ts"));
+    assert.ok(!JSON.stringify(expected[0]).includes("src/build/index.ts"));
+    assert.ok(JSON.stringify(expected[0]).includes("build-output-imports-skipped"));
 
     // One batch, then each report alone: neither may depend on the others.
     const batches = [skippedRequests, ...skippedRequests.map((request) => [request])];
@@ -83,6 +85,21 @@ test(
         batch.map(([type]) => type).join(", "),
       );
     }
+
+    // Opting in via followBuildOutput includes build-output files too.
+    const enabled = await api.analyzeProject({
+      root: skippedRoot,
+      config: "follow-build-output.yml",
+      reports: [
+        { type: "dependents", files: [skippedFile] },
+        { type: "dependencies", files: ["src/cli.ts"] },
+        { type: "importers", file: skippedFile },
+      ],
+    });
+    assert.ok(JSON.stringify(enabled.reports[0].result).includes("src/build/index.ts"));
+    assert.ok(!JSON.stringify(enabled.reports[0].result).includes("build-output-imports-skipped"));
+    assert.ok(JSON.stringify(enabled.reports[1].result).includes("src/build/index.ts"));
+    assert.ok(JSON.stringify(enabled.reports[2].result).includes("src/build/index.ts"));
   },
 );
 

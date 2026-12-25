@@ -83,7 +83,8 @@ fn test_impact(
     // afterwards so the large graph and SymbolIndex are not live together.
     // After the planner: test impact must not see admitted skipped files.
     let plan = crate::codebase::ts_source::facts::TsFactPlan::imports_and_symbols();
-    if let Some(admitted) = ordinary_reverse.admit_skipped_imports(target, &facts, plan)? {
+    let admission = ordinary_reverse.admit_skipped_imports(target, &facts, plan)?;
+    if let Some(admitted) = admission.admitted {
         facts.extend(admitted);
     }
     let ordinary_index = build_reverse_index_from_prepared(target, ordinary_reverse, &facts);
@@ -95,6 +96,7 @@ fn test_impact(
         &facts,
         &target.abs_file,
     );
+    diagnostics.record_build_output_imports_skipped(admission.omitted_build_output_imports);
     Ok((
         TestImpact {
             count: tests.len(),

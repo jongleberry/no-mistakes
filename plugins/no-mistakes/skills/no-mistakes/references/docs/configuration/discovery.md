@@ -94,10 +94,15 @@ policy or make a required config path look missing.
 
 `dependencies`, `dependents`, `related`, `flow`, `importers`, `exports-of`,
 `dead-exports` and `call-sites`, their Node API functions and their
-`analyzeProject` reports add a TS/JS file in `build`, `coverage`, `dist`,
-`fixtures` or `target` when an analyzed file imports it, and then the files that
-one imports. An import keeps its target in an analyzed file when it has one.
-They never add a file that nothing analyzed imports, that
+`analyzeProject` reports always add a tracked TS/JS file in `fixtures` when an
+analyzed file imports it, and then the files that one imports. Tracked TS/JS
+files in the build-output folders (`build`, `coverage`, `dist`, `target`) are
+added only when `filesystem.followBuildOutput: true` is set; with the default
+`false`, those imports are neither followed nor read, and queries that report
+gaps emit one `build-output-imports-skipped` diagnostic per query with the
+count and setting name without changing exit codes (traversal queries also emit
+a stderr warning on the CLI). An import keeps its target in an analyzed file
+when it has one. They never add a file that nothing analyzed imports, that
 `filesystem.skipDirectories` excludes (by name or by path), that Git ignores, or
 that is under `node_modules`, `.git` or `.next`. To keep such a folder out, list
 it in `skipDirectories`.

@@ -5,6 +5,7 @@ enum SkippedCandidateSource {
     Deferred {
         visible_paths: std::sync::Arc<Vec<PathBuf>>,
         skip_directories: std::sync::Arc<[String]>,
+        follow_build_output: bool,
     },
 }
 
@@ -16,7 +17,12 @@ struct SkippedFiles {
     source: SkippedCandidateSource,
     /// Bitmask over [`ADMITTABLE_SKIP_DIRS`] present in `source`.
     candidate_dir_mask: u8,
+    /// Bitmask over [`BUILD_OUTPUT_DIR_MASK`] withheld while
+    /// `filesystem.followBuildOutput` is `false`.
+    withheld_build_output_mask: u8,
     tiers: std::sync::OnceLock<std::sync::Arc<SkippedTiers>>,
+    /// Cached repo-wide count of omitted build-output imports for dependents.
+    omitted_build_output_count: std::sync::OnceLock<usize>,
     /// Imports of this universe resolve in two steps.
     tiered: bool,
     /// Every import of this universe was tried and none admits a candidate.
@@ -39,14 +45,16 @@ impl GraphFiles {
         root: &Path,
         visible_paths: std::sync::Arc<Vec<PathBuf>>,
         skip_directories: Vec<String>,
+        follow_build_output: bool,
     ) {
         let root = crate::codebase::ts_resolver::normalize_path(root);
-        let candidate_dir_mask = crate::codebase::ts_source::skipped_import_candidate_dir_mask(
+        let masks = crate::codebase::ts_source::skipped_import_candidate_dir_masks(
             &root,
             &skip_directories,
+            follow_build_output,
             &visible_paths,
         );
-        self.skipped = if candidate_dir_mask == 0 {
+        self.skipped = if masks.admittable == 0 && masks.withheld_build_output == 0 {
             SkippedFiles::default()
         } else {
             SkippedFiles {
@@ -54,45 +62,13 @@ impl GraphFiles {
                 source: SkippedCandidateSource::Deferred {
                     visible_paths,
                     skip_directories: skip_directories.into(),
+                    follow_build_output,
                 },
-                candidate_dir_mask,
+                candidate_dir_mask: masks.admittable,
+                withheld_build_output_mask: masks.withheld_build_output,
                 ..SkippedFiles::default()
             }
         };
-    }
-
-    pub(crate) fn apply_skip_directories(&mut self, skip_directories: &[String]) {
-        let SkippedCandidateSource::Deferred {
-            visible_paths,
-            skip_directories: current,
-        } = &mut self.skipped.source
-        else {
-            return;
-        };
-        if current.as_ref() == skip_directories {
-            return;
-        }
-        let mask = crate::codebase::ts_source::skipped_import_candidate_dir_mask(
-            &self.skipped.root,
-            skip_directories,
-            visible_paths,
-        );
-        if mask == 0 {
-            self.skipped = SkippedFiles::default();
-        } else {
-            *current = skip_directories.into();
-            self.skipped.candidate_dir_mask = mask;
-            self.skipped.tiers.take();
-            self.skipped.probed = false;
-        }
-    }
-
-    pub(crate) fn skipped_root(&self) -> &Path {
-        &self.skipped.root
-    }
-
-    pub(crate) fn has_skipped_candidates(&self) -> bool {
-        self.skipped.candidate_dir_mask != 0
     }
 
     pub(crate) fn is_skipped_tiered_or_probed(&self) -> bool {
@@ -113,9 +89,11 @@ impl GraphFiles {
             SkippedCandidateSource::Deferred {
                 visible_paths,
                 skip_directories,
+                follow_build_output,
             } => crate::codebase::ts_source::discover_skipped_import_candidates(
                 &self.skipped.root,
                 skip_directories,
+                *follow_build_output,
                 visible_paths,
             ),
         }
@@ -124,6 +102,7 @@ impl GraphFiles {
     /// The universe changed, so what was resolved over it no longer holds.
     fn forget_skipped_resolution(&mut self) {
         self.skipped.tiers.take();
+        self.skipped.omitted_build_output_count = std::sync::OnceLock::new();
         self.skipped.probed = false;
     }
 
@@ -164,22 +143,21 @@ impl GraphFiles {
         })
     }
 
-    fn mark_tiered(
-        &mut self,
-        source: SkippedCandidateSource,
-        tiers: std::sync::Arc<SkippedTiers>,
-    ) {
+    fn mark_tiered(&mut self, source: SkippedCandidateSource, tiers: std::sync::Arc<SkippedTiers>) {
         let candidate_dir_mask = self.skipped.candidate_dir_mask;
+        let withheld_build_output_mask = self.skipped.withheld_build_output_mask;
         self.skipped = SkippedFiles {
             root: self.skipped.root.clone(),
             source,
             candidate_dir_mask,
+            withheld_build_output_mask,
             tiers: std::sync::OnceLock::from(tiers),
+            omitted_build_output_count: std::sync::OnceLock::new(),
             tiered: true,
             probed: false,
         };
     }
-
 }
 
+include!("skipped_state_config.rs");
 include!("skipped_state_universe.rs");

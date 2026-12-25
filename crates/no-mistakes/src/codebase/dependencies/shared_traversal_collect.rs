@@ -144,6 +144,9 @@ pub fn collect_and_filter_entries_prepared(
     let native_gaps = native_gaps(args, shared, allowed.as_ref(), reached, direction)?;
     crate::invocation::check_timeout()?;
     let reached = reached_before_filters(direction, &entries);
+    runtime_diagnostics.extend(build_output_skip_diagnostics(
+        args, shared, allowed.as_ref(), direction, &roots, &entries,
+    ));
     let entries = apply_filters(
         entries,
         args,

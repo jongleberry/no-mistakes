@@ -9,7 +9,8 @@ export type TsConfigDiagnosticKind =
   | "unreadable-launch-folder"
   | "dotnet-msbuild-fallback"
   | "swift-manifest-incomplete"
-  | "swift-xcode-incomplete";
+  | "swift-xcode-incomplete"
+  | "build-output-imports-skipped";
 
 export interface TsConfigDiagnostic {
   kind: TsConfigDiagnosticKind;

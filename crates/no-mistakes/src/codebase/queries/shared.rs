@@ -136,6 +136,7 @@ impl Target {
             &self.root,
             Arc::clone(&visible_paths),
             Vec::new(),
+            true,
         );
         let runtime_workspace = self.dataset.workspace();
         let workspace = runtime_workspace.for_reverse_queries();

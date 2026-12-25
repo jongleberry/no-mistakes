@@ -14,6 +14,7 @@ impl GraphFiles {
                 root: self.skipped.root.clone(),
                 source: self.skipped.source.clone(),
                 candidate_dir_mask: self.skipped.candidate_dir_mask,
+                withheld_build_output_mask: self.skipped.withheld_build_output_mask,
                 ..SkippedFiles::default()
             },
         }

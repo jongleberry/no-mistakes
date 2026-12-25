@@ -4,11 +4,15 @@ These patterns need extra care when using the module-graph tools. When you hit a
 
 ## Built-in skip directories
 
-Files in `build`, `coverage`, `dist`, `fixtures` and `target` join a dependency
-query only when an analyzed TS/JS file imports them. `tests plan`, the
-`testImpact` of `importers --tests`, other languages and imported non-TS/JS
-assets leave these folders out, and an `import.meta.glob` alone adds no file
-from them. See
+Tracked TS/JS files in `fixtures` join a dependency query whenever an analyzed
+TS/JS file imports them. Tracked files in build-output folders (`build`,
+`coverage`, `dist`, `target`) are followed only when
+`filesystem.followBuildOutput: true` is set (default `false`); while off,
+queries that report gaps emit one `build-output-imports-skipped` diagnostic with
+the count and setting name without reading those files or changing exit codes.
+`tests plan`, the `testImpact` of `importers --tests`, other languages and
+imported non-TS/JS assets leave these folders out, and an `import.meta.glob`
+alone adds no file from them. See
 [imported files in built-in skip directories](docs/configuration/discovery.md#imported-files-in-built-in-skip-directories).
 
 ## baseUrl-only imports

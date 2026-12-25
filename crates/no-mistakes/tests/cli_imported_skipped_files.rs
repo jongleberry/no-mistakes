@@ -51,29 +51,143 @@ fn check_graph_rules_keep_their_findings() {
 
 #[test]
 fn reverse_queries_return_config_error_instead_of_dropping_skipped_importers() {
+    for fixture in [
+        "imported-skipped-files-invalid-config",
+        "imported-skipped-files-invalid-follow-build-output",
+    ] {
+        let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis")
+            .join(fixture)
+            .join("fixture");
+        let copy = crate::saved_fixture::materialize_path(&source);
+        let root = copy.path().canonicalize().unwrap();
+        assert!(run("git", &root, &["init", "-q"]).status.success());
+        assert!(run("git", &root, &["add", "-A"]).status.success());
+
+        for args in [
+            &["importers", "src/config.ts"][..],
+            &["exports-of", "src/config.ts"][..],
+            &["dead-exports", "src/config.ts"][..],
+            &["call-sites", "src/config.ts", "read"][..],
+        ] {
+            let output = run(env!("CARGO_BIN_EXE_no-mistakes"), &root, args);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(
+                !output.status.success(),
+                "{fixture} {args:?} should fail on invalid config, stdout={}",
+                String::from_utf8_lossy(&output.stdout)
+            );
+            assert!(
+                stderr.contains(".no-mistakes.yml") || stderr.contains("config"),
+                "{fixture} {args:?} stderr should mention config error: {stderr}"
+            );
+        }
+    }
+}
+
+#[test]
+fn dependencies_and_dependents_warn_when_build_output_is_skipped() {
     let source = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/codebase-analysis/imported-skipped-files-invalid-config/fixture");
+        .join("../../test-cases/codebase-analysis/imported-skipped-files/fixture");
     let copy = crate::saved_fixture::materialize_path(&source);
     let root = copy.path().canonicalize().unwrap();
     assert!(run("git", &root, &["init", "-q"]).status.success());
     assert!(run("git", &root, &["add", "-A"]).status.success());
 
-    for args in [
-        &["importers", "src/config.ts"][..],
-        &["exports-of", "src/config.ts"][..],
-        &["dead-exports", "src/config.ts"][..],
-        &["call-sites", "src/config.ts", "read"][..],
-    ] {
-        let output = run(env!("CARGO_BIN_EXE_no-mistakes"), &root, args);
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(
-            !output.status.success(),
-            "{args:?} should fail on invalid config, stdout={}",
-            String::from_utf8_lossy(&output.stdout)
-        );
-        assert!(
-            stderr.contains(".no-mistakes.yml") || stderr.contains("config"),
-            "{args:?} stderr should mention config error: {stderr}"
-        );
-    }
+    let off = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &root,
+        &["dependencies", "src/cli.ts", "--format", "json"],
+    );
+    assert!(off.status.success());
+    let off_stderr = String::from_utf8_lossy(&off.stderr);
+    assert!(
+        off_stderr.contains("filesystem.followBuildOutput: true"),
+        "expected stderr warning: {off_stderr}"
+    );
+    let off_json: serde_json::Value = serde_json::from_slice(&off.stdout).unwrap();
+    assert_eq!(off_json["files"], serde_json::json!([]));
+    assert_eq!(
+        off_json["diagnostics"][0]["kind"],
+        "build-output-imports-skipped"
+    );
+
+    let flow_off = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &root,
+        &["flow", "src/cli.ts", "--format", "json"],
+    );
+    assert!(flow_off.status.success());
+    let flow_off_json: serde_json::Value = serde_json::from_slice(&flow_off.stdout).unwrap();
+    assert!(!flow_off_json.to_string().contains("src/build/index.ts"));
+
+    let flow_on = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &root,
+        &[
+            "flow",
+            "src/cli.ts",
+            "--config",
+            "follow-build-output.yml",
+            "--format",
+            "json",
+        ],
+    );
+    assert!(flow_on.status.success());
+    let flow_on_json: serde_json::Value = serde_json::from_slice(&flow_on.stdout).unwrap();
+    assert!(flow_on_json.to_string().contains("src/build/index.ts"));
+
+    let enabled_src = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/imported-skipped-files-enabled/fixture");
+    let enabled_copy = crate::saved_fixture::materialize_path(&enabled_src);
+    let enabled_root = enabled_copy.path().canonicalize().unwrap();
+    assert!(run("git", &enabled_root, &["init", "-q"]).status.success());
+    assert!(run("git", &enabled_root, &["add", "-A"]).status.success());
+
+    let deps_on = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &enabled_root,
+        &["dependencies", "src/cli.ts", "--format", "json"],
+    );
+    assert!(deps_on.status.success());
+    let deps_on_json: serde_json::Value = serde_json::from_slice(&deps_on.stdout).unwrap();
+    let paths: Vec<&str> = deps_on_json["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["path"].as_str())
+        .collect();
+    assert_eq!(paths, vec!["src/build/index.ts", "src/config.ts"]);
+    assert_eq!(deps_on_json["diagnostics"], serde_json::json!([]));
+
+    let rev_on = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &enabled_root,
+        &["dependents", "src/config.ts", "--format", "json"],
+    );
+    assert!(rev_on.status.success());
+    assert!(String::from_utf8_lossy(&rev_on.stdout).contains("src/build/index.ts"));
+
+    let imp_on = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &enabled_root,
+        &["importers", "src/config.ts", "--format", "json"],
+    );
+    assert!(imp_on.status.success());
+    let imp_json: serde_json::Value = serde_json::from_slice(&imp_on.stdout).unwrap();
+    assert_eq!(
+        imp_json["directImporters"],
+        serde_json::json!(["src/build/index.ts"])
+    );
+    assert_eq!(imp_json["partial"], false);
+
+    let dead_on = run(
+        env!("CARGO_BIN_EXE_no-mistakes"),
+        &enabled_root,
+        &["dead-exports", "src/config.ts", "--format", "json"],
+    );
+    assert!(dead_on.status.success());
+    let dead_json: serde_json::Value = serde_json::from_slice(&dead_on.stdout).unwrap();
+    assert_eq!(dead_json["anyDead"], false);
+    assert_eq!(dead_json["partial"], false);
 }

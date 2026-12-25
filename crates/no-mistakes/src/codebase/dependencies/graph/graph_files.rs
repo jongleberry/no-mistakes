@@ -146,6 +146,7 @@ impl GraphFiles {
         subset.skipped.root = self.skipped.root.clone();
         subset.skipped.source = self.skipped.source.clone();
         subset.skipped.candidate_dir_mask = self.skipped.candidate_dir_mask;
+        subset.skipped.withheld_build_output_mask = self.skipped.withheld_build_output_mask;
         subset
     }
 }

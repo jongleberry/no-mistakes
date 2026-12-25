@@ -114,6 +114,7 @@
   "DeclaredConfigValue",
   "DeclaredDeadlineSlot",
   "DeclaredDeadlineUnknownReason",
+  "DeclaredFilesystemConfig",
   "DeclaredPayloadCompatibilityOptions",
   "DeclaredPayloadContract",
   "DeclaredPayloadSchema",

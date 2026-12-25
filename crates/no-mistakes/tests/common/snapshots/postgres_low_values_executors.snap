@@ -265,7 +265,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/guarded.mts",
           "line": 10,
-          "message": "src/guarded.mts:10: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)\"",
+          "message": "src/guarded.mts:10: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)\"",
           "rule": "postgres-no-offset",
           "sourceLine": "await query(statement);",
           "target": "offset"
@@ -273,7 +273,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/guarded.mts",
           "line": 19,
-          "message": "src/guarded.mts:19: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
+          "message": "src/guarded.mts:19: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(statement);",
           "target": "offset"
@@ -281,7 +281,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/guarded.mts",
           "line": 26,
-          "message": "src/guarded.mts:26: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
+          "message": "src/guarded.mts:26: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(statement);",
           "target": "offset"
@@ -289,7 +289,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 11,
-          "message": "src/query.mts:11: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)\"",
+          "message": "src/query.mts:11: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return read(statement);",
           "target": "offset"
@@ -297,7 +297,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 18,
-          "message": "src/query.mts:18: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, 2)\"",
+          "message": "src/query.mts:18: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, 2)\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return read(statement);",
           "target": "offset"
@@ -305,7 +305,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 27,
-          "message": "src/query.mts:27: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)\"",
+          "message": "src/query.mts:27: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return read(statement);",
           "target": "offset"
@@ -313,7 +313,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 38,
-          "message": "src/query.mts:38: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)\"",
+          "message": "src/query.mts:38: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)\"",
           "rule": "postgres-no-offset",
           "sourceLine": "await query(statement);",
           "target": "offset"
@@ -321,7 +321,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 45,
-          "message": "src/query.mts:45: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
+          "message": "src/query.mts:45: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(statement);",
           "target": "offset"
@@ -329,7 +329,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 51,
-          "message": "src/query.mts:51: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
+          "message": "src/query.mts:51: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(statement);",
           "target": "offset"
@@ -337,7 +337,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 57,
-          "message": "src/query.mts:57: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
+          "message": "src/query.mts:57: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(statement);",
           "target": "offset"
@@ -345,7 +345,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 63,
-          "message": "src/query.mts:63: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
+          "message": "src/query.mts:63: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(statement);",
           "target": "offset"
@@ -353,7 +353,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reassigned.mts",
           "line": 8,
-          "message": "src/reassigned.mts:8: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
+          "message": "src/reassigned.mts:8: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(statement);",
           "target": "offset"
@@ -361,7 +361,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/renamed.mts",
           "line": 7,
-          "message": "src/renamed.mts:7: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
+          "message": "src/renamed.mts:7: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO group_members (group_id, user_id) VALUES (1, $1)\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(statement);",
           "target": "offset"

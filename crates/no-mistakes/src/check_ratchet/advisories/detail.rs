@@ -75,7 +75,7 @@ pub(super) fn site_with_sql(
     })
 }
 
-pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
+pub(super) fn site(mut input: SiteInput<'_>) -> BaselineSite {
     let source = if input.rule == crate::codebase::rules::no_empty_or_comments_only_files::RULE_ID {
         ""
     } else {
@@ -93,20 +93,9 @@ pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
     };
     let target = normalized_target(input.rule, target, import);
     let import = import.unwrap_or("");
-    let (fp, legacy_fingerprints) = match input.sql {
+    let (fp, legacy_fingerprints) = match input.sql.take() {
         Some((fp, mut legacy)) => {
-            if let Some(old) = input.legacy_message {
-                let fp_old = super::legacy::non_sql_fingerprint(
-                    input.rule,
-                    &input.file,
-                    input.line,
-                    &text,
-                    old,
-                );
-                if !legacy.contains(&fp_old) {
-                    legacy.push(fp_old);
-                }
-            }
+            push_legacy_message(&mut legacy, &input, &text);
             (fp, legacy)
         }
         None => {

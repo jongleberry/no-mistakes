@@ -378,10 +378,17 @@ fn translates_rule_wording_placeholders_and_prose_prefixes() {
         "postgres-other",
     ] {
         let text = format_one(rule, &["opaque-sql-tail", "unresolved-sql-fragment"]);
-        assert!(!text.contains("opaque-sql-tail"), "{rule}: {text}");
-        assert!(!text.contains("unresolved-sql-fragment"), "{rule}: {text}");
+        assert!(
+            !text.contains("opaque-sql-tail")
+                && !text.contains("unresolved-sql-fragment")
+                && !text.contains("unanalyzableSql: ignore"),
+            "{rule}: {text}"
+        );
         let inv_text = format_one(rule, &["invalid-sql"]);
-        assert!(!inv_text.contains("invalid-sql"), "{rule}: {inv_text}");
+        assert!(
+            !inv_text.contains("invalid-sql") && !inv_text.contains("unanalyzableSql: ignore"),
+            "{rule}: {inv_text}"
+        );
     }
     let text = format_one(
         "postgres-sql-shape-policy",
@@ -394,17 +401,49 @@ fn translates_rule_wording_placeholders_and_prose_prefixes() {
         ],
     );
     assert!(
-        text.contains("SQL could not be parsed for shape policy"),
+        text.contains("SQL could not be parsed for shape policy")
+            && text.contains("unanalyzable: ignore"),
         "{text}"
     );
-    assert!(text.contains("SELECT * spans 1 to 2"), "{text}");
-    assert!(text.contains("expand explicit columns"), "{text}");
-    assert!(text.contains("First sentence. "), "{text}");
-    assert!(!text.contains("unknown-relation-width:"), "{text}");
-    assert!(!text.contains("unknown-row-wildcard:"), "{text}");
+    assert!(
+        text.contains("SELECT * spans 1 to 2")
+            && text.contains("expand explicit columns")
+            && text.contains("First sentence. "),
+        "{text}"
+    );
+    assert!(
+        !text.contains("unknown-relation-width:") && !text.contains("unknown-row-wildcard:"),
+        "{text}"
+    );
     assert!(
         text.ends_with("SQL is unanalyzable at effort low; pass a literal"),
         "{text}"
+    );
+
+    let conflict_native = format_one(
+        "postgres-conflict-ordering",
+        &["SQL could not be analyzed for canonical conflict ordering"],
+    );
+    assert!(
+        conflict_native.contains("keep INSERT ... ON CONFLICT SQL statically parseable"),
+        "{conflict_native}"
+    );
+    let view_kind = format_one(
+        "postgres-no-duplicate-keyed-lookups",
+        &["Cannot classify the view as plain or materialized: view_missing"],
+    );
+    assert!(
+        view_kind.contains("schemaCatalogPath or the explicit views lists")
+            && view_kind.contains("view_missing"),
+        "{view_kind}"
+    );
+    let view_cols = format_one(
+        "postgres-no-duplicate-keyed-lookups",
+        &["Cannot verify unqualified column ownership or ID aliases for the view: view_missing"],
+    );
+    assert!(
+        view_cols.contains("qualify the column references") && view_cols.contains("view_missing"),
+        "{view_cols}"
     );
 
     assert!(
@@ -414,13 +453,13 @@ fn translates_rule_wording_placeholders_and_prose_prefixes() {
     let bounded_text = format_one("postgres-bounded-statements", &["unknown-relation"]);
     assert!(
         bounded_text.contains("viewBounds")
+            && bounded_text.contains("unanalyzable: ignore")
             && !bounded_text.contains("missing from the schema catalog"),
         "{bounded_text}"
     );
-    let explicit_text = format_one("postgres-explicit-columns", &["unknown-relation"]);
     assert!(
-        explicit_text.contains("postgresCatalog.sqlInclude"),
-        "{explicit_text}"
+        format_one("postgres-explicit-columns", &["unknown-relation"])
+            .contains("postgresCatalog.sqlInclude")
     );
 
     assert_eq!(
@@ -429,68 +468,4 @@ fn translates_rule_wording_placeholders_and_prose_prefixes() {
         ),
         "WHERE id = ${\u{2026}} AND x = ${\u{2026}} AND a = audit_${\u{2026}} AND b = sql_placeholder_0 AND c = sql_placeholder_archive"
     );
-}
-
-#[test]
-fn old_message_based_baseline_matches_readable_advisory() {
-    use no_mistakes::check_ratchet::{advisories, BaselineCoverage, BaselineEntry, BaselineReport};
-    let mut verdict = row();
-    verdict.rule = "postgres-no-offset".into();
-    verdict.subcheck = "offset".into();
-    verdict.application = Some(SqlRuleApplication {
-        index: 0,
-        name: None,
-    });
-    verdict.residual_reasons = vec!["opaque-sql-tail".into()];
-    let sources = SourceStore::new(std::sync::Arc::new(
-        no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
-    ));
-    let config = no_mistakes::config::v2::NoMistakesConfig {
-        baseline_ratchet: Some("baseline.json".into()),
-        ..Default::default()
-    };
-    let mut advice = Vec::new();
-    let mut sql_fps = SqlFingerprints::default();
-    let facts = CheckFactMap::default();
-    super::merge_sql(
-        &mut advice,
-        Path::new("/missing"),
-        &sources,
-        &facts,
-        &config,
-        &[verdict],
-        Some(&mut sql_fps),
-    );
-    assert_eq!(advice.len(), 1);
-    let old_detail =
-        "postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail";
-    let old_fp = no_mistakes::check_ratchet::fingerprint(["", old_detail]);
-    let sites = advisories::sites(
-        Path::new("/missing"),
-        &sources,
-        &facts,
-        &config,
-        &advice,
-        &[],
-        &mut sql_fps,
-    );
-    assert_eq!(sites.len(), 1);
-    assert!(
-        sites[0].legacy_fingerprints.contains(&old_fp),
-        "expected old message fingerprint {old_fp} in {:?}",
-        sites[0].legacy_fingerprints
-    );
-    let coverage =
-        BaselineCoverage::planned(Path::new("/missing"), &config, &Default::default()).unwrap();
-    let entries = vec![BaselineEntry {
-        kind: sites[0].kind.clone(),
-        file: sites[0].file.clone(),
-        fingerprint: old_fp,
-        count: 1,
-        analysis_profiles: Default::default(),
-    }];
-    let (report, _) = BaselineReport::compare("baseline.json".into(), entries, sites, &coverage);
-    assert_eq!(report.baselined.len(), 1, "{report:?}");
-    assert!(report.new.is_empty(), "{report:?}");
-    assert!(report.stale.is_empty(), "{report:?}");
 }

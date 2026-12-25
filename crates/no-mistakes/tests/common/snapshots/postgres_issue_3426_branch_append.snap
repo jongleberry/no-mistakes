@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/branch-append.ts",
           "line": 9,
-          "message": "src/branch-append.ts:9: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT s.id FROM s JOIN p ON p.id = s.p_id WHERE \"",
+          "message": "src/branch-append.ts:9: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT s.id FROM s JOIN p ON p.id = s.p_id WHERE \"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "await query(st);",
           "target": "catalog-key-order, row-lock-order"

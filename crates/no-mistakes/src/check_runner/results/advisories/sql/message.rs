@@ -4,6 +4,7 @@ mod rule_text;
 pub(super) use legacy::legacy_message;
 
 use no_mistakes::codebase::postgres::{SqlObligationVerdict, SqlResidualReason, SqlVerdictStatus};
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 pub(super) fn format_advisory(
@@ -60,17 +61,18 @@ fn format_reasons(rule: &str, rows: &[&SqlObligationVerdict]) -> String {
             prose.insert(translate_prose(rule, raw));
         }
     }
-    let parts: Vec<&str> = translated
+    let parts: Vec<Cow<'_, str>> = translated
         .into_iter()
+        .map(Cow::Borrowed)
         .chain(prose)
-        .chain(low_tier)
+        .chain(low_tier.into_iter().map(Cow::Borrowed))
         .collect();
     let mut out = String::new();
     for part in parts {
         if !out.is_empty() {
             out.push_str(if out.ends_with('.') { " " } else { "; " });
         }
-        out.push_str(part);
+        out.push_str(&part);
     }
     out
 }
@@ -84,23 +86,37 @@ fn translate_reason(rule: &str, reason: SqlResidualReason) -> &'static str {
             rule_text::unparsed_sql(rule).unwrap_or_else(|| reason.explanation())
         }
         SqlResidualReason::UnknownRelation if rule == "postgres-bounded-statements" => {
-            "the row count of a referenced table or view is unknown; add it to the schema catalog if it is missing, set viewBounds for a view, or set unanalyzableSql: ignore"
+            "the row count of a referenced table or view is unknown; add it to the schema catalog if it is missing, set viewBounds for a view, or set unanalyzable: ignore"
         }
         _ => reason.explanation(),
     }
 }
 
-fn translate_prose<'a>(rule: &str, raw: &'a str) -> &'a str {
-    if raw == "SQL could not be analyzed" {
-        return rule_text::unparsed_sql(rule)
-            .unwrap_or(SqlResidualReason::InvalidSql.explanation());
+fn translate_prose<'a>(rule: &str, raw: &'a str) -> Cow<'a, str> {
+    if raw == "SQL could not be analyzed"
+        || raw == "SQL could not be analyzed for canonical conflict ordering"
+    {
+        return Cow::Borrowed(
+            rule_text::unparsed_sql(rule).unwrap_or(SqlResidualReason::InvalidSql.explanation()),
+        );
+    }
+    for reason in [
+        SqlResidualReason::UnclassifiedView,
+        SqlResidualReason::UnverifiedViewColumns,
+    ] {
+        if let Some(view) = raw
+            .strip_prefix(reason.code())
+            .and_then(|rest| rest.strip_prefix(": "))
+        {
+            return Cow::Owned(format!("{} (`{view}`)", reason.explanation()));
+        }
     }
     for prefix in ["unknown-relation-width: ", "unknown-row-wildcard: "] {
         if let Some(rest) = raw.strip_prefix(prefix) {
-            return rest;
+            return Cow::Borrowed(rest);
         }
     }
-    raw
+    Cow::Borrowed(raw)
 }
 
 fn is_low_guidance(raw: &str) -> bool {

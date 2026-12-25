@@ -375,7 +375,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/column-and-row-resolution.sql",
           "line": 162,
-          "message": "followups/column-and-row-resolution.sql:162: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "message": "followups/column-and-row-resolution.sql:162: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_people`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v(id, column2, enabled) CROSS JOIN uncataloged_notes p",
           "target": "whole-row-view-use"
@@ -383,7 +383,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/column-and-row-resolution.sql",
           "line": 210,
-          "message": "followups/column-and-row-resolution.sql:210: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "message": "followups/column-and-row-resolution.sql:210: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_people`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v,",
           "target": "whole-row-view-use"
@@ -391,7 +391,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/followups.sql",
           "line": 112,
-          "message": "followups/followups.sql:112: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "message": "followups/followups.sql:112: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_people`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT j.embedded FROM (view_people v CROSS JOIN unknown_notes n",
           "target": "whole-row-view-use"
@@ -399,7 +399,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/followups.sql",
           "line": 129,
-          "message": "followups/followups.sql:129: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "message": "followups/followups.sql:129: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_people`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v JOIN unknown_notes n ON id = n.owner_id;",
           "target": "whole-row-view-use"
@@ -407,7 +407,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/followups.sql",
           "line": 133,
-          "message": "followups/followups.sql:133: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "message": "followups/followups.sql:133: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_people`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT to_jsonb(v.*) FROM view_people v NATURAL JOIN unknown_notes n;",
           "target": "whole-row-view-use"
@@ -415,7 +415,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/followups.sql",
           "line": 161,
-          "message": "followups/followups.sql:161: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "message": "followups/followups.sql:161: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_people`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "SELECT j.embedded FROM (view_people v CROSS JOIN no_alias_columns n",
           "target": "whole-row-view-use"
@@ -423,7 +423,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/followups.sql",
           "line": 57,
-          "message": "followups/followups.sql:57: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "message": "followups/followups.sql:57: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_people`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM (VALUES (1)) n(owner_id) JOIN view_people v ON v.id = n.owner_id;",
           "target": "whole-row-view-use"
@@ -431,7 +431,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/opaque-natural-left-match.sql",
           "line": 13,
-          "message": "followups/opaque-natural-left-match.sql:13: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "message": "followups/opaque-natural-left-match.sql:13: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_people`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_people v,",
           "target": "whole-row-view-use"
@@ -439,7 +439,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/review-lateral-columns.sql",
           "line": 22,
-          "message": "followups/review-lateral-columns.sql:22: Cannot verify unqualified column ownership or ID aliases for the view: view_ids",
+          "message": "followups/review-lateral-columns.sql:22: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_ids`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_ids v CROSS JOIN pg_catalog.unnest(ARRAY[(SELECT (to_jsonb(v.*)->>'id')::bigint)]) AS k",
           "target": "whole-row-view-use"
@@ -447,7 +447,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/review-round-2.sql",
           "line": 138,
-          "message": "followups/review-round-2.sql:138: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "message": "followups/review-round-2.sql:138: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_people`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_people v",
           "target": "whole-row-view-use"
@@ -455,7 +455,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/review-round-fixes.sql",
           "line": 113,
-          "message": "followups/review-round-fixes.sql:113: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "message": "followups/review-round-fixes.sql:113: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_people`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_people v",
           "target": "whole-row-view-use"
@@ -463,7 +463,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/review-round-fixes.sql",
           "line": 131,
-          "message": "followups/review-round-fixes.sql:131: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "message": "followups/review-round-fixes.sql:131: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_people`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_people v",
           "target": "whole-row-view-use"
@@ -471,7 +471,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/review-round-fixes.sql",
           "line": 139,
-          "message": "followups/review-round-fixes.sql:139: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "message": "followups/review-round-fixes.sql:139: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_people`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_people v",
           "target": "whole-row-view-use"
@@ -479,7 +479,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/review-round-fixes.sql",
           "line": 155,
-          "message": "followups/review-round-fixes.sql:155: Cannot verify unqualified column ownership or ID aliases for the view: view_people",
+          "message": "followups/review-round-fixes.sql:155: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_people`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_people v",
           "target": "whole-row-view-use"
@@ -487,7 +487,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "followups/review-wrapped-inputs.sql",
           "line": 70,
-          "message": "followups/review-wrapped-inputs.sql:70: Cannot verify unqualified column ownership or ID aliases for the view: view_payload",
+          "message": "followups/review-wrapped-inputs.sql:70: cannot verify unqualified column ownership or ID aliases for the view; qualify the column references or provide the view definition in schemaCatalogPath (`view_payload`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "FROM view_payload v",
           "target": "whole-row-view-use"

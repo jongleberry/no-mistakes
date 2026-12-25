@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/execution.ts",
           "line": 6,
-          "message": "src/execution.ts:6: Cannot classify the view as plain or materialized: view_inline",
+          "message": "src/execution.ts:6: cannot classify the view as plain or materialized; add it to schemaCatalogPath or the explicit views lists (`view_inline`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "`SELECT v.name FROM notes n JOIN view_inline v ON v.id = n.owner_id`,",
           "target": "whole-row-view-use"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/helper.ts",
           "line": 5,
-          "message": "src/helper.ts:5: Cannot classify the view as plain or materialized: view_helper",
+          "message": "src/helper.ts:5: cannot classify the view as plain or materialized; add it to schemaCatalogPath or the explicit views lists (`view_helper`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "JOIN view_helper v ON v.id = n.owner_id",
           "target": "whole-row-view-use"
@@ -445,7 +445,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "domain": "advisories",
           "file": "src/suppressed-execution.ts",
           "line": 13,
-          "reason": "src/suppressed-execution.ts:13: Cannot classify the view as plain or materialized: view_inline_suppressed",
+          "reason": "src/suppressed-execution.ts:13: cannot classify the view as plain or materialized; add it to schemaCatalogPath or the explicit views lists (`view_inline_suppressed`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceFile": "src/suppressed-execution.ts",
           "sourceLine": "void query("
@@ -458,7 +458,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "domain": "advisories",
           "file": "src/suppressed-execution.ts",
           "line": 5,
-          "reason": "src/suppressed-execution.ts:5: Cannot classify the view as plain or materialized: view_suppressed",
+          "reason": "src/suppressed-execution.ts:5: cannot classify the view as plain or materialized; add it to schemaCatalogPath or the explicit views lists (`view_suppressed`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceFile": "src/suppressed-execution.ts",
           "sourceLine": "void query(suppressedViewSql());"
@@ -471,7 +471,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "domain": "advisories",
           "file": "src/suppressed-execution.ts",
           "line": 9,
-          "reason": "src/suppressed-execution.ts:9: Cannot classify the view as plain or materialized: view_suppressed",
+          "reason": "src/suppressed-execution.ts:9: cannot classify the view as plain or materialized; add it to schemaCatalogPath or the explicit views lists (`view_suppressed`)",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceFile": "src/suppressed-execution.ts",
           "sourceLine": "suppressedViewSql(),"

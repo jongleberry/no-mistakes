@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-unnest.mts",
           "line": 2,
-          "message": "access-paths/outer-unnest.mts:2: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
+          "message": "access-paths/outer-unnest.mts:2: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzable: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(`",
           "target": "uuid-predicates"
@@ -38,7 +38,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "access-paths/outer-unnest.mts",
           "line": 2,
-          "message": "access-paths/outer-unnest.mts:2: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
+          "message": "access-paths/outer-unnest.mts:2: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzable: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "query(`",
           "target": "uuid-predicates"

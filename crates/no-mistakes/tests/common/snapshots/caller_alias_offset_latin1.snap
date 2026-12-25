@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "provider.ts",
           "line": 7,
-          "message": "provider.ts:7: proved a violation, but remaining SQL is unresolved: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT * FROM ${…} LIMIT 10 OFFSET 5\"",
+          "message": "provider.ts:7: proved a violation, but remaining SQL is unresolved: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…} LIMIT 10 OFFSET 5\"",
           "rule": "postgres-no-offset",
           "target": "offset"
         }

@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: application \"advisory-one\" (#1): SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: application \"advisory-one\" (#1): SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: application \"advisory-two\" (#2): SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: application \"advisory-two\" (#2): SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -55,7 +55,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.ts",
           "line": 2,
-          "message": "query.ts:2: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query.ts:2: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
           "target": "select"
@@ -63,7 +63,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.ts",
           "line": 2,
-          "message": "query.ts:2: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query.ts:2: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
           "target": "returning-star, select-star"
@@ -71,7 +71,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.ts",
           "line": 2,
-          "message": "query.ts:2: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query.ts:2: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
           "target": "relation:items:column:active"
@@ -79,7 +79,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.ts",
           "line": 2,
-          "message": "query.ts:2: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query.ts:2: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
           "target": "not-in-subquery"
@@ -872,15 +872,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be analyzed for canonical conflict ordering",
-          "rule": "postgres-conflict-ordering",
-          "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
-          "target": "native-sql-parse"
-        },
-        {
-          "file": "case.sql",
-          "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -888,7 +880,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -896,7 +888,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -904,8 +896,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-sql-shape-policy",
+          "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "case.sql",
+          "line": 1,
+          "message": "case.sql:1: keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked",
+          "rule": "postgres-conflict-ordering",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
         }
@@ -1151,15 +1151,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query",
           "line": 1,
-          "message": "query:1: SQL could not be analyzed for canonical conflict ordering",
-          "rule": "postgres-conflict-ordering",
-          "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
-          "target": "native-sql-parse"
-        },
-        {
-          "file": "query",
-          "line": 1,
-          "message": "query:1: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query:1: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1167,7 +1159,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query",
           "line": 1,
-          "message": "query:1: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query:1: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1175,7 +1167,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query",
           "line": 1,
-          "message": "query:1: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query:1: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1183,15 +1175,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query",
           "line": 1,
-          "message": "query:1: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query:1: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
         },
         {
-          "file": "query.SQL",
+          "file": "query",
           "line": 1,
-          "message": "query.SQL:1: SQL could not be analyzed for canonical conflict ordering",
+          "message": "query:1: keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked",
           "rule": "postgres-conflict-ordering",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1199,7 +1191,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.SQL",
           "line": 1,
-          "message": "query.SQL:1: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query.SQL:1: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1207,7 +1199,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.SQL",
           "line": 1,
-          "message": "query.SQL:1: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query.SQL:1: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1215,7 +1207,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.SQL",
           "line": 1,
-          "message": "query.SQL:1: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query.SQL:1: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1223,15 +1215,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.SQL",
           "line": 1,
-          "message": "query.SQL:1: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query.SQL:1: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
         },
         {
-          "file": "query.pgsql",
+          "file": "query.SQL",
           "line": 1,
-          "message": "query.pgsql:1: SQL could not be analyzed for canonical conflict ordering",
+          "message": "query.SQL:1: keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked",
           "rule": "postgres-conflict-ordering",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1239,7 +1231,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.pgsql",
           "line": 1,
-          "message": "query.pgsql:1: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query.pgsql:1: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1247,7 +1239,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.pgsql",
           "line": 1,
-          "message": "query.pgsql:1: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query.pgsql:1: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1255,7 +1247,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.pgsql",
           "line": 1,
-          "message": "query.pgsql:1: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query.pgsql:1: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1263,8 +1255,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.pgsql",
           "line": 1,
-          "message": "query.pgsql:1: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "query.pgsql:1: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-sql-shape-policy",
+          "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "query.pgsql",
+          "line": 1,
+          "message": "query.pgsql:1: keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked",
+          "rule": "postgres-conflict-ordering",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
         }
@@ -1453,15 +1453,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be analyzed for canonical conflict ordering",
-          "rule": "postgres-conflict-ordering",
-          "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
-          "target": "native-sql-parse"
-        },
-        {
-          "file": "case.sql",
-          "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1469,7 +1461,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1477,7 +1469,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1485,8 +1477,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-sql-shape-policy",
+          "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "case.sql",
+          "line": 1,
+          "message": "case.sql:1: keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked",
+          "rule": "postgres-conflict-ordering",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
         }
@@ -1595,15 +1595,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be analyzed for canonical conflict ordering",
-          "rule": "postgres-conflict-ordering",
-          "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
-          "target": "native-sql-parse"
-        },
-        {
-          "file": "case.sql",
-          "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1611,7 +1603,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1619,7 +1611,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1627,8 +1619,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-sql-shape-policy",
+          "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "case.sql",
+          "line": 1,
+          "message": "case.sql:1: keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked",
+          "rule": "postgres-conflict-ordering",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
         }
@@ -1737,15 +1737,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be analyzed for canonical conflict ordering",
-          "rule": "postgres-conflict-ordering",
-          "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING; INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
-          "target": "native-sql-parse"
-        },
-        {
-          "file": "case.sql",
-          "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING; INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1753,7 +1745,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING; INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1761,7 +1753,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING; INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
@@ -1769,8 +1761,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "case.sql",
           "line": 1,
-          "message": "case.sql:1: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "case.sql:1: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-sql-shape-policy",
+          "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING; INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
+          "target": "native-sql-parse"
+        },
+        {
+          "file": "case.sql",
+          "line": 1,
+          "message": "case.sql:1: keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked",
+          "rule": "postgres-conflict-ordering",
           "sourceLine": "INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING; INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;",
           "target": "native-sql-parse"
         }

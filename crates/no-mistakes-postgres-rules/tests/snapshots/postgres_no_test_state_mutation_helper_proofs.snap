@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/proofs.test.ts",
           "line": 11,
-          "message": "tests/proofs.test.ts:11: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; helper lines [11]",
+          "message": "tests/proofs.test.ts:11: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; helper lines [11]",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(uncertainSql(flag)); // uncertain helper branch",
           "target": "test-state-mutation"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/proofs.test.ts",
           "line": 26,
-          "message": "tests/proofs.test.ts:26: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; helper lines [26]",
+          "message": "tests/proofs.test.ts:26: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; helper lines [26]",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(abrupt(mode)); // throw argument has SQL effect",
           "target": "test-state-mutation"

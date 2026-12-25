@@ -79,7 +79,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutations.test.ts",
           "line": 67,
-          "message": "tests/mutations.test.ts:67: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; the row count of a referenced table or view is unknown; add it to the schema catalog if it is missing, set viewBounds for a view, or set unanalyzableSql: ignore",
+          "message": "tests/mutations.test.ts:67: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; the row count of a referenced table or view is unknown; add it to the schema catalog if it is missing, set viewBounds for a view, or set unanalyzable: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(mixedPoisonedStatement);",
           "target": "delete, select, update"
@@ -87,7 +87,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutations.test.ts",
           "line": 67,
-          "message": "tests/mutations.test.ts:67: proved a violation, but remaining SQL is unresolved: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore",
+          "message": "tests/mutations.test.ts:67: proved a violation, but remaining SQL is unresolved: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "return query(mixedPoisonedStatement);",
           "target": "test-state-mutation"

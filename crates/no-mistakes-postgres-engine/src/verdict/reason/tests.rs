@@ -10,6 +10,10 @@ fn every_reason_round_trips_and_has_a_plain_sentence() {
         assert_eq!(SqlResidualReason::parse_code(code), Some(reason));
         let explanation = reason.explanation();
         assert!(!explanation.is_empty(), "{reason:?} has empty explanation");
+        assert!(
+            !explanation.contains("unanalyzableSql: ignore"),
+            "{reason:?} advises legacy unanalyzableSql: ignore: {explanation}"
+        );
         if code.contains('-') && !code.contains(' ') {
             assert!(
                 !explanation.contains(code),

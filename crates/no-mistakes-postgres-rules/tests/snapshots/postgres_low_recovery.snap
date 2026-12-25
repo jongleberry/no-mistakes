@@ -336,7 +336,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 177,
-          "message": "src/query.mts:177: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore; known SQL prefix \"SELECT ${…} FROM users\"",
+          "message": "src/query.mts:177: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…} FROM users\"",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "read(`SELECT ${columns} FROM users`);",
           "target": "uuid-predicates"
@@ -344,7 +344,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 178,
-          "message": "src/query.mts:178: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore; known SQL prefix \"SELECT * FROM ${…}\"",
+          "message": "src/query.mts:178: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "read(`SELECT * FROM ${plan.table}`);",
           "target": "uuid-predicates"
@@ -352,7 +352,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 179,
-          "message": "src/query.mts:179: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore; known SQL prefix \"SELECT * FROM ${…}\"",
+          "message": "src/query.mts:179: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "read(`SELECT * FROM ${tempTable}`);",
           "target": "uuid-predicates"
@@ -360,7 +360,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 83,
-          "message": "src/query.mts:83: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore; known SQL prefix \"SELECT * FROM ${…}\"",
+          "message": "src/query.mts:83: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "read(`SELECT * FROM ${table}`, { query: write });",
           "target": "uuid-predicates"

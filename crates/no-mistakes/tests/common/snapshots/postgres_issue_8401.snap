@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 107,
-          "message": "src/queries/counterexamples.mts:107: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:107: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${missingKey.table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 108,
-          "message": "src/queries/counterexamples.mts:108: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:108: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${(partial as { table: string }).table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 109,
-          "message": "src/queries/counterexamples.mts:109: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:109: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${dynamic.table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 117,
-          "message": "src/queries/counterexamples.mts:117: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:117: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${widenedValueRecord[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 118,
-          "message": "src/queries/counterexamples.mts:118: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:118: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${computedKeyRecord[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 119,
-          "message": "src/queries/counterexamples.mts:119: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:119: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${arrayValueRecord[provider]} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 120,
-          "message": "src/queries/counterexamples.mts:120: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:120: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${tables[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 121,
-          "message": "src/queries/counterexamples.mts:121: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:121: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${missingTables[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 30,
-          "message": "src/queries/counterexamples.mts:30: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:30: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -81,7 +81,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 35,
-          "message": "src/queries/counterexamples.mts:35: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:35: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 40,
-          "message": "src/queries/counterexamples.mts:40: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:40: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -97,7 +97,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 45,
-          "message": "src/queries/counterexamples.mts:45: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:45: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -105,7 +105,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 50,
-          "message": "src/queries/counterexamples.mts:50: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:50: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -113,7 +113,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 56,
-          "message": "src/queries/counterexamples.mts:56: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:56: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -121,7 +121,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 62,
-          "message": "src/queries/counterexamples.mts:62: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:62: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -129,7 +129,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 68,
-          "message": "src/queries/counterexamples.mts:68: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:68: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -137,7 +137,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 74,
-          "message": "src/queries/counterexamples.mts:74: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:74: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -145,7 +145,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 80,
-          "message": "src/queries/counterexamples.mts:80: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:80: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -153,7 +153,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 83,
-          "message": "src/queries/counterexamples.mts:83: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:83: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${next.table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -161,7 +161,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 93,
-          "message": "src/queries/counterexamples.mts:93: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:93: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${nonFiniteRec[open].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -169,7 +169,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 94,
-          "message": "src/queries/counterexamples.mts:94: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:94: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${nonFiniteRec[semiOpen].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -177,7 +177,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 95,
-          "message": "src/queries/counterexamples.mts:95: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:95: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${nonFiniteRec[optional!].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -185,7 +185,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/counterexamples.mts",
           "line": 96,
-          "message": "src/queries/counterexamples.mts:96: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/counterexamples.mts:96: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${nonFiniteRec[withDefault].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -193,7 +193,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 103,
-          "message": "src/queries/escapes-abstain.mts:103: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:103: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -201,7 +201,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 104,
-          "message": "src/queries/escapes-abstain.mts:104: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:104: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${spreadRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -209,7 +209,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 113,
-          "message": "src/queries/escapes-abstain.mts:113: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:113: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -217,7 +217,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 114,
-          "message": "src/queries/escapes-abstain.mts:114: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:114: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${closureRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -225,7 +225,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 120,
-          "message": "src/queries/escapes-abstain.mts:120: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:120: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${escNs.nsWholeRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -233,7 +233,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 121,
-          "message": "src/queries/escapes-abstain.mts:121: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:121: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${escNs.nsMemberRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -241,7 +241,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 127,
-          "message": "src/queries/escapes-abstain.mts:127: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:127: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${aliasReader[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -249,7 +249,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 128,
-          "message": "src/queries/escapes-abstain.mts:128: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:128: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${escNs.crossAliasRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -257,7 +257,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 129,
-          "message": "src/queries/escapes-abstain.mts:129: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:129: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${reexportedCrossAlias[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -265,7 +265,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 130,
-          "message": "src/queries/escapes-abstain.mts:130: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:130: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${nsWrittenRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -273,7 +273,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 135,
-          "message": "src/queries/escapes-abstain.mts:135: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:135: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${wholeNsRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -281,7 +281,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 31,
-          "message": "src/queries/escapes-abstain.mts:31: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:31: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -289,7 +289,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 32,
-          "message": "src/queries/escapes-abstain.mts:32: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:32: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${callArgRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -297,7 +297,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 33,
-          "message": "src/queries/escapes-abstain.mts:33: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:33: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${callStaticRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -305,7 +305,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 40,
-          "message": "src/queries/escapes-abstain.mts:40: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:40: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -313,7 +313,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 41,
-          "message": "src/queries/escapes-abstain.mts:41: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:41: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${ctorArgRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -321,7 +321,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 46,
-          "message": "src/queries/escapes-abstain.mts:46: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:46: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -329,7 +329,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 47,
-          "message": "src/queries/escapes-abstain.mts:47: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:47: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${returnRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -337,7 +337,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 55,
-          "message": "src/queries/escapes-abstain.mts:55: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:55: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -345,7 +345,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 56,
-          "message": "src/queries/escapes-abstain.mts:56: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:56: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${throwRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -353,7 +353,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 63,
-          "message": "src/queries/escapes-abstain.mts:63: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:63: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -361,7 +361,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 64,
-          "message": "src/queries/escapes-abstain.mts:64: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:64: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${yieldRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -369,7 +369,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 73,
-          "message": "src/queries/escapes-abstain.mts:73: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:73: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -377,7 +377,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 74,
-          "message": "src/queries/escapes-abstain.mts:74: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:74: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${assignRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -385,7 +385,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 83,
-          "message": "src/queries/escapes-abstain.mts:83: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:83: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -393,7 +393,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 84,
-          "message": "src/queries/escapes-abstain.mts:84: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:84: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${propRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -401,7 +401,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 93,
-          "message": "src/queries/escapes-abstain.mts:93: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:93: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -409,7 +409,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries/escapes-abstain.mts",
           "line": 94,
-          "message": "src/queries/escapes-abstain.mts:94: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
+          "message": "src/queries/escapes-abstain.mts:94: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 FROM ${…} WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${arrayRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"

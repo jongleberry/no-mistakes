@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 16,
-          "message": "queries.ts:16: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore",
+          "message": "queries.ts:16: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(\"SELECT * FROM public.events_202502\");",
           "target": "select-star"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 20,
-          "message": "queries.ts:20: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore",
+          "message": "queries.ts:20: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(\"SELECT * FROM public.inbox_202601\");",
           "target": "select-star"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 24,
-          "message": "queries.ts:24: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore",
+          "message": "queries.ts:24: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(",
           "target": "select-star"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 4,
-          "message": "queries.ts:4: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore",
+          "message": "queries.ts:4: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(\"SELECT * FROM public.events_202601\");",
           "target": "select-star"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 8,
-          "message": "queries.ts:8: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore",
+          "message": "queries.ts:8: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(\"SELECT * FROM other.events_202601\");",
           "target": "select-star"
@@ -78,7 +78,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 16,
-          "message": "queries.ts:16: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore",
+          "message": "queries.ts:16: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(\"SELECT * FROM public.events_202502\");",
           "target": "select-star"
@@ -86,7 +86,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 8,
-          "message": "queries.ts:8: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore",
+          "message": "queries.ts:8: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(\"SELECT * FROM other.events_202601\");",
           "target": "select-star"
@@ -173,7 +173,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "placeholders.ts",
           "line": 13,
-          "message": "placeholders.ts:13: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore",
+          "message": "placeholders.ts:13: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(\"SELECT * FROM sql_placeholder_1 WHERE event_id > 0\");",
           "target": "select-star"
@@ -189,7 +189,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "placeholders.ts",
           "line": 17,
-          "message": "placeholders.ts:17: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore",
+          "message": "placeholders.ts:17: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(\"SELECT * FROM public.sql_placeholder_1 WHERE event_id > 0\");",
           "target": "select-star"
@@ -205,7 +205,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "placeholders.ts",
           "line": 21,
-          "message": "placeholders.ts:21: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore",
+          "message": "placeholders.ts:21: a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(\"SELECT * FROM public.events_sql_placeholder_1 WHERE event_id > 0\");",
           "target": "select-star"
@@ -221,7 +221,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "placeholders.ts",
           "line": 8,
-          "message": "placeholders.ts:8: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT * FROM ${…} WHERE event_id > 0\"",
+          "message": "placeholders.ts:8: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…} WHERE event_id > 0\"",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(`SELECT * FROM ${table} WHERE event_id > 0`);",
           "target": "returning-star, select-star"

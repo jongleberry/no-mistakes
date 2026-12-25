@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 10,
-          "message": "src/query.ts:10: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT id FROM \"",
+          "message": "src/query.ts:10: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM \"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(SQL`SELECT id FROM `.append(tail));",
           "target": "statement:CREATE TABLE"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 10,
-          "message": "src/query.ts:10: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT id FROM \"",
+          "message": "src/query.ts:10: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM \"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(SQL`SELECT id FROM `.append(tail));",
           "target": "row-lock-order"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 11,
-          "message": "src/query.ts:11: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO accounts (id) VALUES ${…}\"",
+          "message": "src/query.ts:11: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO accounts (id) VALUES ${…}\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`INSERT INTO accounts (id) VALUES ${tail}`);",
           "target": "statement:CREATE TABLE"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 11,
-          "message": "src/query.ts:11: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"INSERT INTO accounts (id) VALUES ${…}\"",
+          "message": "src/query.ts:11: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO accounts (id) VALUES ${…}\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(`INSERT INTO accounts (id) VALUES ${tail}`);",
           "target": "row-lock-order"
@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 12,
-          "message": "src/query.ts:12: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"WITH candidate AS (SELECT 1) ${…}\"",
+          "message": "src/query.ts:12: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"WITH candidate AS (SELECT 1) ${…}\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`WITH candidate AS (SELECT 1) ${tail}`);",
           "target": "statement:CREATE TABLE"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 12,
-          "message": "src/query.ts:12: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"WITH candidate AS (SELECT 1) ${…}\"",
+          "message": "src/query.ts:12: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"WITH candidate AS (SELECT 1) ${…}\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(`WITH candidate AS (SELECT 1) ${tail}`);",
           "target": "row-lock-order"
@@ -57,7 +57,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 13,
-          "message": "src/query.ts:13: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"LOCK TABLE accounts IN ACCESS EXCLUSIVE MODE${…}\"",
+          "message": "src/query.ts:13: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE accounts IN ACCESS EXCLUSIVE MODE${…}\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`LOCK TABLE accounts IN ACCESS EXCLUSIVE MODE${tail}`);",
           "target": "statement:CREATE TABLE"
@@ -65,7 +65,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 13,
-          "message": "src/query.ts:13: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"LOCK TABLE accounts IN ACCESS EXCLUSIVE MODE${…}\"",
+          "message": "src/query.ts:13: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE accounts IN ACCESS EXCLUSIVE MODE${…}\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(`LOCK TABLE accounts IN ACCESS EXCLUSIVE MODE${tail}`);",
           "target": "row-lock-order"
@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 14,
-          "message": "src/query.ts:14: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "src/query.ts:14: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(\"SELECT FROM\");",
           "target": "statement:CREATE TABLE"
@@ -81,7 +81,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 15,
-          "message": "src/query.ts:15: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore; executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT FROM; SELECT id FROM \"",
+          "message": "src/query.ts:15: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzable: ignore; executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT FROM; SELECT id FROM \"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(SQL`SELECT FROM; SELECT id FROM `.append(tail));",
           "target": "statement:CREATE TABLE"
@@ -89,7 +89,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 15,
-          "message": "src/query.ts:15: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT FROM; SELECT id FROM \"",
+          "message": "src/query.ts:15: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT FROM; SELECT id FROM \"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(SQL`SELECT FROM; SELECT id FROM `.append(tail));",
           "target": "row-lock-order"
@@ -97,7 +97,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 16,
-          "message": "src/query.ts:16: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT id FROM/n    ${…}; SELECT FROM\"",
+          "message": "src/query.ts:16: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM/n    ${…}; SELECT FROM\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT id FROM",
           "target": "statement:CREATE TABLE"
@@ -105,7 +105,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 16,
-          "message": "src/query.ts:16: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT id FROM/n    ${…}; SELECT FROM\"",
+          "message": "src/query.ts:16: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM/n    ${…}; SELECT FROM\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(`SELECT id FROM",
           "target": "row-lock-order"
@@ -113,7 +113,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 18,
-          "message": "src/query.ts:18: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT ';' AS marker FROM \"",
+          "message": "src/query.ts:18: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ';' AS marker FROM \"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(SQL`SELECT ';' AS marker FROM `.append(tail));",
           "target": "statement:CREATE TABLE"
@@ -121,7 +121,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 18,
-          "message": "src/query.ts:18: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT ';' AS marker FROM \"",
+          "message": "src/query.ts:18: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ';' AS marker FROM \"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(SQL`SELECT ';' AS marker FROM `.append(tail));",
           "target": "row-lock-order"
@@ -129,7 +129,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 19,
-          "message": "src/query.ts:19: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore; executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT FROM; SELECT '\"",
+          "message": "src/query.ts:19: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzable: ignore; executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT FROM; SELECT '\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(SQL`SELECT FROM; SELECT '`.append(tail));",
           "target": "statement:CREATE TABLE"
@@ -137,7 +137,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 19,
-          "message": "src/query.ts:19: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT FROM; SELECT '\"",
+          "message": "src/query.ts:19: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT FROM; SELECT '\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(SQL`SELECT FROM; SELECT '`.append(tail));",
           "target": "row-lock-order"
@@ -145,7 +145,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 20,
-          "message": "src/query.ts:20: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore; executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1_; SELECT id FROM \"",
+          "message": "src/query.ts:20: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzable: ignore; executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1_; SELECT id FROM \"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(SQL`SELECT 1_; SELECT id FROM `.append(tail));",
           "target": "statement:CREATE TABLE"
@@ -153,7 +153,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 20,
-          "message": "src/query.ts:20: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1_; SELECT id FROM \"",
+          "message": "src/query.ts:20: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1_; SELECT id FROM \"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(SQL`SELECT 1_; SELECT id FROM `.append(tail));",
           "target": "row-lock-order"
@@ -161,7 +161,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 21,
-          "message": "src/query.ts:21: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore; executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT (._); SELECT id FROM \"",
+          "message": "src/query.ts:21: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzable: ignore; executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT (._); SELECT id FROM \"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(SQL`SELECT (._); SELECT id FROM `.append(tail));",
           "target": "statement:CREATE TABLE"
@@ -169,7 +169,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 21,
-          "message": "src/query.ts:21: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT (._); SELECT id FROM \"",
+          "message": "src/query.ts:21: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT (._); SELECT id FROM \"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(SQL`SELECT (._); SELECT id FROM `.append(tail));",
           "target": "row-lock-order"
@@ -177,7 +177,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 22,
-          "message": "src/query.ts:22: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore; executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM \"",
+          "message": "src/query.ts:22: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzable: ignore; executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM \"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(SQL`SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM `.append(tail));",
           "target": "statement:CREATE TABLE"
@@ -185,7 +185,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 22,
-          "message": "src/query.ts:22: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM \"",
+          "message": "src/query.ts:22: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM \"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(SQL`SELECT 1 GROUP BY DISTINCT/* group */ROLLUP (()); SELECT FROM; SELECT id FROM `.append(tail));",
           "target": "row-lock-order"
@@ -193,7 +193,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 23,
-          "message": "src/query.ts:23: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore; executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT E'bad//uZZZZ'; SELECT id FROM \"",
+          "message": "src/query.ts:23: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzable: ignore; executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT E'bad//uZZZZ'; SELECT id FROM \"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(SQL`SELECT E'bad\\\\uZZZZ'; SELECT id FROM `.append(tail));",
           "target": "statement:CREATE TABLE"
@@ -201,7 +201,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 23,
-          "message": "src/query.ts:23: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT E'bad//uZZZZ'; SELECT id FROM \"",
+          "message": "src/query.ts:23: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT E'bad//uZZZZ'; SELECT id FROM \"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(SQL`SELECT E'bad\\\\uZZZZ'; SELECT id FROM `.append(tail));",
           "target": "row-lock-order"
@@ -209,7 +209,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 24,
-          "message": "src/query.ts:24: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT E'it//'s; still a value//uZZZZ' FROM \"",
+          "message": "src/query.ts:24: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT E'it//'s; still a value//uZZZZ' FROM \"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(SQL`SELECT E'it\\\\'s; still a value\\\\uZZZZ' FROM `.append(tail));",
           "target": "statement:CREATE TABLE"
@@ -217,7 +217,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 24,
-          "message": "src/query.ts:24: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT E'it//'s; still a value//uZZZZ' FROM \"",
+          "message": "src/query.ts:24: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT E'it//'s; still a value//uZZZZ' FROM \"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(SQL`SELECT E'it\\\\'s; still a value\\\\uZZZZ' FROM `.append(tail));",
           "target": "row-lock-order"
@@ -225,7 +225,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 29,
-          "message": "src/query.ts:29: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT id FROM accounts WHERE scopes && ${…}::api_scopes[]\"",
+          "message": "src/query.ts:29: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM accounts WHERE scopes && ${…}::api_scopes[]\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(sql`SELECT id FROM accounts WHERE scopes && ${scopes}::api_scopes[]`);",
           "target": "statement:CREATE TABLE"
@@ -233,7 +233,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 29,
-          "message": "src/query.ts:29: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT id FROM accounts WHERE scopes && ${…}::api_scopes[]\"",
+          "message": "src/query.ts:29: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM accounts WHERE scopes && ${…}::api_scopes[]\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "query(sql`SELECT id FROM accounts WHERE scopes && ${scopes}::api_scopes[]`);",
           "target": "row-lock-order"
@@ -241,7 +241,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 33,
-          "message": "src/query.ts:33: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT ${…}\"",
+          "message": "src/query.ts:33: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…}\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "if (!stop) query(sql`SELECT ${accountProjection(true)}`);",
           "target": "statement:CREATE TABLE"
@@ -249,7 +249,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 33,
-          "message": "src/query.ts:33: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT ${…}\"",
+          "message": "src/query.ts:33: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…}\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "if (!stop) query(sql`SELECT ${accountProjection(true)}`);",
           "target": "row-lock-order"

@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/check.rs",
           "line": 8,
-          "message": "tests/check.rs:8: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "message": "tests/check.rs:8: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
           "target": "banned-function-call, keyset-only-sweep"

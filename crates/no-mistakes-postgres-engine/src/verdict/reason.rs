@@ -29,43 +29,43 @@ macro_rules! define_reasons {
 define_reasons! {
     OpaqueSqlTail => (
         "opaque-sql-tail",
-        "executed SQL is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+        "executed SQL is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
     ),
     UnresolvedSqlFragment => (
         "unresolved-sql-fragment",
-        "an appended or interpolated SQL fragment is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+        "an appended or interpolated SQL fragment is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
     ),
     InvalidSql => (
         "invalid-sql",
-        "executed SQL could not be parsed; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+        "executed SQL could not be parsed; rewrite it as parseable SQL, or set unanalyzable: ignore",
     ),
     SqlVariantsTruncated => (
         "sql-variants-truncated",
-        "SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzableSql: ignore",
+        "SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore",
     ),
     MissingPreparedSqlFacts => (
         "missing-prepared-sql-facts",
-        "prepared SQL facts were not available for this statement; pass a static SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+        "prepared SQL facts were not available for this statement; pass a static SQL literal or trusted tagged template, or set unanalyzable: ignore",
     ),
     UnknownSchemaTable => (
         "unknown-schema-table",
-        "the target table is missing from the schema catalog or migration files; add its definition to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore",
+        "the target table is missing from the schema catalog or migration files; add its definition to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
     ),
     UnknownEnabledSubcheck => (
         "unknown-enabled-subcheck",
-        "an enabled replay-safety check could not be matched to this statement; review the rule configuration or set unanalyzableSql: ignore",
+        "an enabled replay-safety check could not be matched to this statement; review the rule configuration or set unanalyzable: ignore",
     ),
     UnresolvedReplaySafety => (
         "unresolved-replay-safety",
-        "replay safety could not be proven statically from the statement and available schema facts; simplify the INSERT/ON CONFLICT expression or add any missing table and trigger definitions to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore",
+        "replay safety could not be proven statically from the statement and available schema facts; simplify the INSERT/ON CONFLICT expression or add any missing table and trigger definitions to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
     ),
     MissingRelationCatalog => (
         "missing-relation-catalog",
-        "no schema catalog was supplied to verify relation columns or keys; set schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore",
+        "no schema catalog was supplied to verify relation columns or keys; set schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
     ),
     UnknownRelation => (
         "unknown-relation",
-        "a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzableSql: ignore",
+        "a referenced table or view is missing from the schema catalog; add it to schemaCatalogPath or postgresCatalog.sqlInclude, or set unanalyzable: ignore",
     ),
     UnknownRelationOwner => (
         "unknown-relation-owner",
@@ -73,23 +73,23 @@ define_reasons! {
     ),
     MissingPartitionKeyCatalog => (
         "missing-partition-key-catalog",
-        "a partitioned table is missing its partition key definition in the schema catalog; supply a complete schemaCatalogPath, or set unanalyzableSql: ignore",
+        "a partitioned table is missing its partition key definition in the schema catalog; supply a complete schemaCatalogPath, or set unanalyzable: ignore",
     ),
     ExpressionPartitionKey => (
         "expression-partition-key",
-        "a partitioned table uses an expression partition key that cannot be verified statically; verify partition pruning explicitly or set unanalyzableSql: ignore",
+        "a partitioned table uses an expression partition key that cannot be verified statically; verify partition pruning explicitly or set unanalyzable: ignore",
     ),
     UnprovenPlanScenario => (
         "unproven-plan-scenario",
-        "the query plan evidence does not cover this SQL shape; supply matching saved plan scenarios or update the manifest, or set unanalyzableSql: ignore",
+        "the query plan evidence does not cover this SQL shape; supply matching saved plan scenarios or update the manifest, or set unanalyzable: ignore",
     ),
     UnresolvedLockingSelect => (
         "unresolved-locking-select",
-        "a locking SELECT could not be analyzed completely; write the FOR UPDATE SELECT with an explicit relation and ORDER BY, use SKIP LOCKED, or set unanalyzableSql: ignore",
+        "a locking SELECT could not be analyzed completely; write the FOR UPDATE SELECT with an explicit relation and ORDER BY, use SKIP LOCKED, or set unanalyzable: ignore",
     ),
     UnknownLockedRelation => (
         "unknown-locked-relation",
-        "a locked relation is missing from the schema catalog or uses an interpolated name; write the relation name literally and add it to schemaCatalogPath, or set unanalyzableSql: ignore",
+        "a locked relation is missing from the schema catalog or uses an interpolated name; write the relation name literally and add it to schemaCatalogPath, or set unanalyzable: ignore",
     ),
     UnresolvedColumnOwner => (
         "unresolved-column-owner",
@@ -101,7 +101,7 @@ define_reasons! {
     ),
     OuterJoinResidualFilter => (
         "outer-join-residual-filter",
-        "a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzableSql: ignore",
+        "a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzable: ignore",
     ),
     UnobservedExpressionIndexState => (
         "unobserved-expression-index-state",

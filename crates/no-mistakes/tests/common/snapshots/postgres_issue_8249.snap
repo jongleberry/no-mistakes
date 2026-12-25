@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mutable.ts",
           "line": 4,
-          "message": "mutable.ts:4: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT /\"${…}/\" FROM items\"",
+          "message": "mutable.ts:4: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT /\"${…}/\" FROM items\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT \"${COLUMNS.join('\", \"')}\" FROM items`)",
           "target": "statement:TRUNCATE"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mutated.ts",
           "line": 5,
-          "message": "mutated.ts:5: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT /\"${…}/\" FROM items\"",
+          "message": "mutated.ts:5: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT /\"${…}/\" FROM items\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT \"${COLUMNS.join('\", \"')}\" FROM items`)",
           "target": "statement:TRUNCATE"
@@ -25,7 +25,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "separator.ts",
           "line": 4,
-          "message": "separator.ts:4: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore; known SQL prefix \"SELECT /\"${…}/\" FROM items\"",
+          "message": "separator.ts:4: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT /\"${…}/\" FROM items\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT \"${COLUMNS.join(separator)}\" FROM items`)",
           "target": "statement:TRUNCATE"

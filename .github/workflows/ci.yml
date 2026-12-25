@@ -787,6 +787,8 @@ jobs:
                !steps.linux-workspace-cache.outputs.cache-matched-key) }}
         timeout-minutes: 2
         shell: bash
+        env:
+          CACHE_RESTORE_OUTCOME: ${{ steps.linux-workspace-cache.outcome }}
         run: node .github/scripts/linux-cache-discard.mts linux
       - name: Restore verified Linux compiler input timestamps
         if: ${{ steps.linux-workspace-cache.outcome == 'success' && steps.linux-workspace-cache.outputs.cache-matched-key }}
@@ -1676,6 +1678,8 @@ jobs:
               (steps.native-workspace-cache.outcome != 'success' ||
                !steps.native-workspace-cache.outputs.cache-matched-key) }}
         timeout-minutes: 2
+        env:
+          CACHE_RESTORE_OUTCOME: ${{ steps.native-workspace-cache.outcome }}
         run: node .github/scripts/native-cache-discard.mts
 
       # Linux `tests` owns the full suite. Native jobs only compile/run the
@@ -1957,6 +1961,8 @@ jobs:
               (steps.native-workspace-cache.outcome != 'success' ||
                !steps.native-workspace-cache.outputs.cache-matched-key) }}
         timeout-minutes: 2
+        env:
+          CACHE_RESTORE_OUTCOME: ${{ steps.native-workspace-cache.outcome }}
         run: node .github/scripts/native-cache-discard.mts
 
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.

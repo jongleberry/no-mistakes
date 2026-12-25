@@ -14,7 +14,10 @@ fn edge_neighbors_eq_slice_and_vec_and_double_ended_iter() {
     assert_ne!(view, wrong.as_slice());
     assert_ne!(view, wrong);
     assert_eq!(
-        view.iter().rev().map(|(n, k)| (n.as_str(), *k)).collect::<Vec<_>>(),
+        view.iter()
+            .rev()
+            .map(|(n, k)| (n.as_str(), *k))
+            .collect::<Vec<_>>(),
         vec![("c", 2), ("b", 1)]
     );
 }
@@ -31,7 +34,10 @@ fn setup_edge_overlay_matches_base_plus_setup_without_touching_other_nodes() {
     let empty_overlay = SetupEdgeOverlay::from_setup_edges(&base, Vec::new(), |pair| pair.clone());
     let empty_view = TraversalEdges::new(&base, Some(&empty_overlay));
     assert!(empty_view.contains_forward(&"isolated".to_owned()));
-    assert_eq!(empty_view.forward_neighbors(&"a".to_owned()), base.forward_neighbors(&"a".to_owned()));
+    assert_eq!(
+        empty_view.forward_neighbors(&"a".to_owned()),
+        base.forward_neighbors(&"a".to_owned())
+    );
 
     let mut keyed = Vec::new();
     let overlay = SetupEdgeOverlay::from_setup_edges(

@@ -153,3 +153,6 @@ impl<'a, Node, Kind> IntoIterator for &EdgeNeighbors<'a, Node, Kind> {
         self.iter()
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

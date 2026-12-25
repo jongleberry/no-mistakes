@@ -1,19 +1,17 @@
 //! Conditions on a derived table's output that no base column answers.
 use crate::statements::{SqlBoundItem, SqlBoundItemKind, SqlBoundQuery, SqlPinSource};
 
-/// A pin that was copied onto its base column is not a separate bound here. The subquery of an
-/// expression that was copied nowhere still runs, so its pin stays to have it judged.
+/// A pin that was copied onto its base column is not a separate bound here. The subquery of one
+/// that was copied nowhere still runs, so its pin stays to have it judged.
 pub(super) fn keep_queries(item: &mut SqlBoundItem) {
     let SqlBoundItemKind::Query(query) = &item.kind else {
         return;
     };
     item.pins.retain(|pin| {
-        pin.expression.is_some()
-            && matches!(
-                pin.source,
-                SqlPinSource::Query(_) | SqlPinSource::ReadQuery(_) | SqlPinSource::ArrayQuery(_)
-            )
-            && !copied(query, &pin.source)
+        matches!(
+            pin.source,
+            SqlPinSource::Query(_) | SqlPinSource::ReadQuery(_) | SqlPinSource::ArrayQuery(_)
+        ) && !copied(query, &pin.source)
     });
 }
 

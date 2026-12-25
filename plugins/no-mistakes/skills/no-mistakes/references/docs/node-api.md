@@ -1106,11 +1106,12 @@ place for it, so they write a warning to stderr. Pass
 of `analyzeProject()`, to get `ReactAnalyzeReport`
 (`{ components, incompleteFiles }`) or `ReactCheckReport`
 (`{ findings, incompleteFiles }`). Without it, `reactCheck()` rejects when a
-target cannot be judged, because an empty array would look like a pass: the
-target itself cannot be read, or it has no violation and a component below it
-cannot be read. The
-Playwright calls still reject for a file that does not parse when it is under the
-selector roots, or when a route reaches it and a test uses a text locator that
+component cannot be judged, because an empty array would look like a pass: a
+target file cannot be read, or a component without a violation has an unreadable
+component below it. A file that exports one component with a violation and one
+that could not be judged rejects too. The Playwright calls still reject for
+a file that does not parse when it is under the selector roots, or when a route
+reaches it and a test uses a text locator that
 matches app text.
 
 `playwrightCheck()`, `playwrightEdges()`, `playwrightRelated()`, and

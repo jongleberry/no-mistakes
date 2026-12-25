@@ -1,7 +1,7 @@
 use super::values::FileValues;
 use oxc_ast::ast::{BindingPattern, Expression, FormalParameters, IdentifierReference};
 use oxc_ast_visit::Visit;
-use oxc_span::Span;
+use oxc_span::{GetSpan, Span};
 use oxc_syntax::scope::ScopeFlags;
 
 pub struct ScopedDefault {
@@ -46,9 +46,11 @@ impl<'s, 'a> ScopedDefaults<'s, 'a> {
             .iter()
             .find(|default| default.binding_span == binding_span)?;
         if semantic.scoping().symbol_declarations(symbol).count() > 1
-            || semantic
-                .symbol_references(symbol)
-                .any(|reference| reference.is_write())
+            || semantic.symbol_references(symbol).any(|reference| {
+                reference.is_write()
+                    && semantic.nodes().kind(reference.node_id()).span().start
+                        < identifier.span.start
+            })
         {
             return None;
         }

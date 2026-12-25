@@ -379,15 +379,18 @@ jobs:
     assert_eq!(filters.len(), 4, "expected 4 filters");
     assert!(matches!(
         &filters[0],
-        WorkspaceFilter::Dynamic { selector, .. } if selector == "./apps/gone"
+        WorkspaceFilter::AfterDynamic { reference, before, .. }
+            if reference.value == "./apps/gone" && before == "$FLAGS"
     ));
     assert!(matches!(
         &filters[1],
-        WorkspaceFilter::Dynamic { selector, .. } if selector == "./apps/gone"
+        WorkspaceFilter::AfterDynamic { reference, before, .. }
+            if reference.value == "./apps/gone" && before == "${{inputs.flags}}"
     ));
     assert!(matches!(
         &filters[2],
-        WorkspaceFilter::Dynamic { selector, .. } if selector == "{./apps/gone}"
+        WorkspaceFilter::AfterDynamic { reference, before, .. }
+            if reference.value == "./apps/gone" && before == "$FLAGS"
     ));
     assert!(matches!(
         &filters[3],

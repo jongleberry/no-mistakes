@@ -7,6 +7,8 @@ mod extract;
 mod oxlint;
 mod pnpm;
 #[cfg(test)]
+mod pnpm_dynamic_tests;
+#[cfg(test)]
 mod tests;
 mod types;
 mod unread;

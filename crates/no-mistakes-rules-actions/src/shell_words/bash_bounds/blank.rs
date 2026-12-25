@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::ops::Range;
 use tree_sitter::{Node, Tree};
 
@@ -40,6 +41,40 @@ fn collect_closed(node: Node<'_>, limit: usize, out: &mut Vec<(Range<usize>, boo
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         collect_closed(child, limit, out);
+    }
+}
+
+pub(super) fn collapse_substitutions_in_tree<'a>(source: &'a str, tree: &Tree) -> Cow<'a, str> {
+    let mut ranges = Vec::new();
+    collect_substitutions(tree.root_node(), &mut ranges);
+    if ranges.is_empty() {
+        return Cow::Borrowed(source);
+    }
+    ranges.sort_by_key(|range| range.start);
+    let mut out = String::with_capacity(source.len());
+    let mut cursor = 0;
+    for range in ranges {
+        out.push_str(&source[cursor..range.start]);
+        let placeholder = if source[range.clone()].starts_with('`') {
+            "`...`"
+        } else {
+            "$(...)"
+        };
+        out.push_str(placeholder);
+        cursor = range.end;
+    }
+    out.push_str(&source[cursor..]);
+    Cow::Owned(out)
+}
+
+fn collect_substitutions(node: Node<'_>, out: &mut Vec<Range<usize>>) {
+    if node.kind() == "command_substitution" && !node.has_error() {
+        out.push(node.byte_range());
+        return;
+    }
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        collect_substitutions(child, out);
     }
 }
 

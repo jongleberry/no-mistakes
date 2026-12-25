@@ -61,3 +61,5 @@ jobs:
       - run: pnpm --filter="./*-service" build
       - run: pnpm --lockfile-dir . --filter ./apps/gone-unlisted-option build
       - run: pnpm --filter="...{./apps/gone-dynamic-ref}[origin/${{ github.base_ref }}]" build
+      - run: pnpm --filter ...[$(git merge-base origin/main HEAD)] --filter ./apps/gone-after-sub-selector build
+      - run: pnpm --filter ...[`git merge-base origin/main HEAD`] --filter ./apps/gone-after-backtick-selector build

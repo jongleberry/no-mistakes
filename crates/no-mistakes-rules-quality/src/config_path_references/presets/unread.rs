@@ -24,26 +24,30 @@ pub fn push_filter(
             unread.push(finding(rel, line, message, selector));
             return Ok(());
         }
+        WorkspaceFilter::AfterDynamic {
+            reference,
+            folder,
+            before,
+        } => {
+            if exists_from(root, path, rel_files, &reference, folder.as_deref())? {
+                return Ok(());
+            }
+            let line = key_line(&reference.at).unwrap_or(1);
+            let message = format!(
+                "{rel}: cannot check pnpm selector `{}` because `{before}` before `--filter` may name a script. Write `{before}` out or move `--filter` ahead of it to have it checked.",
+                reference.value
+            );
+            unread.push(finding(rel, line, message, reference.value));
+            return Ok(());
+        }
         WorkspaceFilter::Elsewhere { reference, folder } => (reference, folder),
     };
     // pnpm versions differ in which of the two folders a selector starts from.
-    if exists(root, path, rel_files, &reference)? {
+    if exists_from(root, path, rel_files, &reference, folder.as_deref())? {
         return Ok(());
     }
     let place = match folder {
-        Some(folder) => {
-            let from_folder = Extracted {
-                at: reference.at.clone(),
-                label: reference.label.clone(),
-                value: format!("{folder}/{}", reference.value),
-                matching: super::PathMatch::folder(reference.value.contains(['*', '?', '{'])),
-                base_dir: reference.base_dir,
-            };
-            if exists(root, path, rel_files, &from_folder)? {
-                return Ok(());
-            }
-            format!("starts in `{folder}`, and the folder is neither there nor in")
-        }
+        Some(folder) => format!("starts in `{folder}`, and the folder is neither there nor in"),
         None => {
             "starts in a folder that is only known when it runs, and the folder is not in".into()
         }
@@ -56,4 +60,27 @@ pub fn push_filter(
     );
     unread.push(finding(rel, line, message, reference.value));
     Ok(())
+}
+
+fn exists_from(
+    root: &Path,
+    path: &Path,
+    rel_files: &[String],
+    reference: &Extracted,
+    folder: Option<&str>,
+) -> Result<bool> {
+    if exists(root, path, rel_files, reference)? {
+        return Ok(true);
+    }
+    let Some(folder) = folder.filter(|folder| !folder.is_empty()) else {
+        return Ok(false);
+    };
+    let from_folder = Extracted {
+        at: reference.at.clone(),
+        label: reference.label.clone(),
+        value: format!("{folder}/{}", reference.value),
+        matching: super::PathMatch::folder(reference.value.contains(['*', '?', '{'])),
+        base_dir: reference.base_dir,
+    };
+    exists(root, path, rel_files, &from_folder)
 }

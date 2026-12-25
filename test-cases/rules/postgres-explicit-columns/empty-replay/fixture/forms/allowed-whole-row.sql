@@ -1,1 +1,1 @@
-SELECT row_to_json(SELECT_ROW) FROM (SELECT 1) AS SELECT_ROW;
+SELECT row_to_json(j.*) FROM jobs AS j;

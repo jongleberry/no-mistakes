@@ -1,0 +1,13 @@
+check: exit 0
+src/price.ts: fallback=false
+  --config vitest.env-local-names.config.ts src/price.test.ts
+lib/money.ts: fallback=false
+  --config vitest.env-local-names.config.ts lib/money.test.ts
+packages/web/src/cart.ts: fallback=false
+  --config vitest.env-local-names.config.ts packages/web/src/cart.test.ts
+vitest.setup.ts: fallback=false
+  --config vitest.env-local-names.config.ts lib/money.test.ts
+  --config vitest.env-local-names.config.ts packages/api/src/order.test.ts
+  --config vitest.env-local-names.config.ts packages/icons/src/icon.test.ts
+  --config vitest.env-local-names.config.ts packages/web/src/cart.test.ts
+  --config vitest.env-local-names.config.ts src/price.test.ts

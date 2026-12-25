@@ -40,10 +40,14 @@ fn node_key(node: &NodeId, root: &Path) -> String {
             quote(&format!("{callable_id:?}"))
         ),
         NodeId::Module(module) => format!("[\"module\",{}]", quote(module.as_ref())),
-        NodeId::QueueJob { queue_file, job } => format!(
+        NodeId::QueueJob {
+            queue_file,
+            job,
+            queue,
+        } => format!(
             "[\"queue-job\",{},{}]",
             path_key(queue_file.as_ref(), root),
-            quote(job.as_ref())
+            quote(&queue_job_label(queue.as_deref(), job))
         ),
         NodeId::WorkflowJob { workflow_file, job } => format!(
             "[\"workflow-job\",{},{}]",

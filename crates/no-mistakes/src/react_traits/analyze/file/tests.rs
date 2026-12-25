@@ -17,8 +17,19 @@ macro_rules! record_react_detail_pass {
     };
 }
 
-use super::analyze_file;
-use std::path::PathBuf;
+use super::FileAnalysis;
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::ts_source::SourceStore;
+use no_mistakes_ts_facts::unread::Unread;
+use std::path::{Path, PathBuf};
+
+fn analyze_file(
+    file: &Path,
+    root: &Path,
+    sources: Option<&SourceStore>,
+) -> Result<FileAnalysis, Unread> {
+    super::analyze_file(file, root, sources, &AnalysisSession::disabled())
+}
 
 fn fixture(category: &str, name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -116,14 +127,14 @@ fn analyze_file_reuses_prepared_source_store() {
     let inventory = Arc::new(FileInventory::from_paths(std::slice::from_ref(&file)));
     let store = SourceStore::new(inventory);
 
-    let first = super::analyze_file(&file, &root, Some(&store)).expect("should succeed");
+    let first = analyze_file(&file, &root, Some(&store)).expect("should succeed");
     let reads = store.physical_read_count();
     assert!(
         reads >= 1,
         "react file analysis must read through the prepared SourceStore"
     );
 
-    let second = super::analyze_file(&file, &root, Some(&store)).expect("should succeed");
+    let second = analyze_file(&file, &root, Some(&store)).expect("should succeed");
     assert_eq!(first.components[0].name, "default");
     assert_eq!(second.components[0].name, "default");
     assert_eq!(

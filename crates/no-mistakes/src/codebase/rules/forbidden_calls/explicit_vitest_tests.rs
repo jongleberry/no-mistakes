@@ -54,9 +54,10 @@ fn prepared_catalog_merges_explicit_projects_without_runner_configs() {
     );
 
     assert!(catalog.config_projects().unwrap().is_empty());
-    let matched = catalog
+    let (matched, unknown) = catalog
         .matching_files(&root, &["custom".to_string()], &visible)
         .unwrap();
+    assert!(!unknown);
     assert_eq!(
         matched,
         vec![root.join("src/custom.spec.mts")],

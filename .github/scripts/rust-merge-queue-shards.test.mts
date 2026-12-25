@@ -125,12 +125,16 @@ test("archive writes verified bundle metadata and supports warm-only and empty s
     archive(
       warmDir,
       baseEnv(root, { MERGE_QUEUE_GROUP: "all", MERGE_QUEUE_WARM_ONLY: "true" }),
-      (args) => {
+      (args, _env, stdout) => {
         calls.push(args);
+        writeFileSync(stdout, `${calls.length}\n`);
         return 0;
       },
     );
     assert.equal(calls.length, 2);
+    for (const call of calls)
+      assert.equal(call[call.indexOf("--cargo-message-format") + 1], "json-render-diagnostics");
+    assert.equal(readFileSync(path.join(warmDir, "cargo-messages.jsonl"), "utf8"), "1\n2\n");
     assert.ok(calls[0].includes("--lib"));
     assert.ok(calls[0].includes("--no-run"));
     assert.ok(calls[0].includes("profile.test.package.no-mistakes.codegen-units=64"));

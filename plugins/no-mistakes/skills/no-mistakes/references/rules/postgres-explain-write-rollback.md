@@ -49,7 +49,9 @@ controls standalone scripts that cannot be parsed completely, `EXPLAIN` plans
 whose execution options cannot be statically evaluated, `RELEASE SAVEPOINT` or
 `ROLLBACK TO SAVEPOINT` targeting an unknown savepoint, dynamic read-only
 `SET` or `set_config(...)` arguments, and embedded JS/TS SQL that cannot be
-statically read when its known prefix starts with `EXPLAIN`.
+statically read or parsed and may be an `EXPLAIN` (see
+[Unread and unparsed queries](#unread-and-unparsed-queries)). Set
+`unanalyzable: ignore` to turn these off.
 
 ```yaml
 rules:
@@ -167,12 +169,17 @@ to inspect the plan without executing the write.
 
 ### Standalone SQL
 
-Before parsing a script for this rule, the check looks for the case-insensitive
-`EXPLAIN` keyword outside comments, string literals, and quoted identifiers.
-If tokenization succeeds and finds no keyword, the rule skips the script.
-Tokenization failures and incomplete parses of candidate scripts follow
-`options.unanalyzable`. Other configured SQL rules can still parse the same
-file.
+Before parsing a script for this rule, the check looks for an `EXPLAIN` keyword
+that can start a statement: the first token, the first one after a `;`, or the
+first one on a line or after `\\` (after a psql command, or where a `;` is
+missing). A plan whose options show that it runs nothing does not count.
+Comments, string literals, quoted identifiers and names such as `AS explain` do
+not count either, except in the body of a `DO` block, which runs (see
+[unread and unparsed queries](#unread-and-unparsed-queries)).
+A script without one is skipped. A script that cannot even be split into tokens
+is checked when it contains the word outside a comment. Incomplete parses of
+checked scripts follow `options.unanalyzable`. Other configured SQL rules can
+still parse the same file.
 
 The rule reuses the check request's parsed SQL and tracks transaction state,
 nested savepoints (`SAVEPOINT`, `RELEASE SAVEPOINT`, and
@@ -185,9 +192,48 @@ for `default_transaction_read_only` and `transaction_read_only` respecting
 
 Embedded analysis reuses the request's prepared embedded SQL facts with no
 second parse. Supported SQL argument forms include string literals, template
-literals, `const` bindings, and `client.query({ text: ... })` object
-arguments. Unreadable SQL follows `options.unanalyzable` only when its known
-part starts with `EXPLAIN`.
+literals, `const` bindings, and `{ text, values }` objects. The `text` is read
+like the same text passed plainly, also from a declared object, after
+`request.text += …`, and in each arm of a ternary. An object that can change out
+of order is not read: under a second name, in other code that gets it, in another
+function, or in a loop that also runs the query.
+
+#### Unread and unparsed queries
+
+A query that was not read follows `options.unanalyzable`, unless the part that
+is known already starts another statement:
+
+| Query | Reported |
+| --- | --- |
+| `query(buildPlan(id))`, `` query(`/* plan */ ${statement}`) ``, `` query(`${verb} FROM events`) `` | yes, the start is unknown |
+| `query(GET_JOB)`, `query({ text: GET_JOB })` with an imported constant | yes, its text is in another file |
+| `` query(`EXPLAIN ANALYZE SELECT id FROM events ${tail}`) `` | yes, the rest may add a statement |
+| `` query(`EXPLAIN (${options}) DELETE FROM events`) `` | yes, the options may hold `ANALYZE` |
+| `` query(`EXPLAIN (FORMAT JSON) SELECT id FROM events WHERE ${filter}`) `` | no, it runs nothing |
+| `` query(`SELECT id FROM events WHERE ${filter}`) ``, `"DELETE FROM events WHERE " + filter` | no |
+
+When a part of the `text` in a `{ text, values }` query is unknown, the start of
+the `text` is the start of the query, and a builder's is the start of each
+version that was read. A written `EXPLAIN` in an appended piece or in one arm of
+a ternary still counts. No finding is added when a write was already read from
+the call.
+
+A query that was read and cannot be parsed follows the same option only when
+`EXPLAIN` is a keyword that can start a statement: the first token, or the first
+one after a `;`. A plan whose known options leave `ANALYZE` out never counts.
+Comments, strings and names do not count, so the body of a function is not read.
+The body of a `DO` block runs, so it counts when it holds an `EXPLAIN` statement
+or a string that starts one, such as `EXECUTE 'EXPLAIN ANALYZE ' || q`. In a
+block with an `EXECUTE`, the string `'EXPLAIN'` alone counts too, as in
+`concat_ws(' ', 'EXPLAIN', …)`. The text of a `RAISE` and prose such as
+`'explain the seed'` do not count. Take the plan outside the block, in a
+transaction that rolls back, or suppress the finding with a reason. A text that
+cannot even be split into tokens is reported when it contains the word outside a
+comment.
+
+To fix a finding, write the query so its start and its text are static: keep
+values as bound parameters, and pass the statement to logging or other calls
+only after it has run.
 
 Same-executor rollback tracking requires the same lexical executor binding to
 start a transaction (`BEGIN` / `START TRANSACTION`) before the write and roll

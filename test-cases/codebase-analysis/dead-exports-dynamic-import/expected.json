@@ -1,0 +1,53 @@
+{
+  "src/checkout-page.tsx": {
+    "checkoutTitle": [],
+    "CheckoutPage": ["src/app.tsx"]
+  },
+  "src/price.ts": {
+    "price": ["src/total.ts"],
+    "refund": []
+  },
+  "src/promo.ts": {
+    "promo": []
+  },
+  "src/stock/index.ts": {
+    "*": ["src/restock.cjs"]
+  },
+  "src/shipping.ts": {
+    "cost": ["src/quote.ts"],
+    "eta": []
+  },
+  "src/map.tsx": {
+    "mapTitle": [],
+    "StoreMap": ["src/map-page.tsx"]
+  },
+  "src/flags.ts": {
+    "beta": ["src/register.ts"],
+    "alpha": ["src/register.ts"]
+  },
+  "src/money.ts": {
+    "Money": ["src/money-user.ts"],
+    "Currency": []
+  },
+  "src/tax.ts": {
+    "vat": ["src/tax-user.ts"],
+    "duty": ["src/tax-user.ts"]
+  },
+  "src/fee.ts": {
+    "fee": ["src/fee.test.ts"],
+    "waiver": ["src/fee.test.ts"]
+  },
+  "src/levy.ts": {
+    "levy": [],
+    "surcharge": []
+  },
+  "src/depot.ts": {
+    "count": [],
+    "reorder": []
+  },
+  "src/rates.ts": {
+    "parse": [],
+    "convert": ["src/rates-total.ts"],
+    "fetchRate": ["src/rates-total.ts"]
+  }
+}

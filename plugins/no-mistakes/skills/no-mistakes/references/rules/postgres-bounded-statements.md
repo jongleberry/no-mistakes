@@ -343,10 +343,14 @@ catalog. Resolve the binding before declaring a view bound.
   joined-table column or another expression in the list, the view stays an
   `unknown-relation` advisory, and only its key is used.
 
-  In the narrower shape, items after a base `*` or `base.*` are not read. For
-  example, `SELECT *, unnest(list) AS x FROM public.items` keeps the key of
-  `items` although it can repeat rows: a key join on it is quiet, and a read of
-  it without a key is a finding.
+  In the narrower shape, items after a base `*` or `base.*` are not read.
+  Replay of a `.sql` file expands `*` over one table into explicit columns, and
+  `pg_get_viewdef` does not keep `*` either, so both reject `unnest(...)` with
+  no key and no finding. The exception applies only to a hand-written schema
+  catalog definition that still contains `*` or `base.*` — for example,
+  `SELECT *, unnest(list) AS x FROM public.items` keeps the key of `items`
+  although it can repeat rows: a key join on it is quiet, and a read of it
+  without a key is a finding.
 
   Some views are still reported although their key holds:
   - A view with a join that selects its key columns without a qualifier, as in
@@ -366,8 +370,9 @@ catalog. Resolve the binding before declaring a view bound.
   finding. That includes aggregates, projections that omit the primary key,
   `DISTINCT`, `GROUP BY`, `UNION`, limits inside the view, set-returning or
   unknown functions, `RIGHT`, `FULL`, `CROSS` and `NATURAL` joins, `USING`,
-  and joins that can multiply rows. The exception is an item after a base `*`,
-  described above. Names the catalog does not contain, and a bare name shared by
+  and joins that can multiply rows. The exception is an item after a base `*`
+  in a hand-written schema catalog definition that still contains `*` or
+  `base.*`, described above. Names the catalog does not contain, and a bare name shared by
   a table and a view, stay `unknown-relation` too. Use `unanalyzableSql: advise`
   for that residual advice and `--include-sql-verdicts` to inspect the verdicts.
 

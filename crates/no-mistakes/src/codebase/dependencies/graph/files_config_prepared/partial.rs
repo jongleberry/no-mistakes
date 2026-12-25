@@ -21,6 +21,10 @@ impl PreparedGraphConfig {
         &self.playwright_settings
     }
 
+    pub(crate) fn navigation_closure(&self) -> bool {
+        self.navigation_closure
+    }
+
     #[doc(hidden)]
     pub fn playwright_fact_plan_partial(
         &mut self,

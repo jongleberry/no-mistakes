@@ -14,6 +14,12 @@ pub(super) fn evaluate_active_specs(
     let active_indices = crate::perf_trace::trace("playwright.navigation_reachability", || {
         specs_reaching_navigation(modules, specs)
     });
+    if !active_indices.is_empty() {
+        no_mistakes_ts_facts::hooks::record_work(
+            "playwright.navigation_evaluated_specs",
+            active_indices.len() as u64,
+        );
+    }
     let observer = crate::diagnostics::current();
     let active_results: Vec<_> = crate::perf_trace::trace("playwright.navigation_evaluate", || {
         active_indices
@@ -38,11 +44,11 @@ pub(super) fn evaluate_active_specs(
 }
 
 fn specs_reaching_navigation(modules: &Navigations<'_>, specs: &[PathBuf]) -> Vec<usize> {
-    if modules.lowering.is_none()
-        || !modules
-            .facts
-            .covers_ts_fact_plan(crate::codebase::ts_source::facts::TsFactPlan::imports())
-    {
+    let required_facts = crate::codebase::ts_source::facts::TsFactPlan {
+        imports: true,
+        ..Default::default()
+    };
+    if modules.lowering.is_none() || !modules.facts.covers_ts_fact_plan(required_facts) {
         return (0..specs.len()).collect();
     }
     let mut visited: FxHashSet<PathBuf> = fx_set();

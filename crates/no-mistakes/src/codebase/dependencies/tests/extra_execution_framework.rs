@@ -255,3 +255,39 @@ fn explicit_unrequested_runner_config_is_restored_to_the_graph_scope() {
         "{counts:#?}"
     );
 }
+
+#[test]
+fn dependents_parses_each_playwright_page_object_once() {
+    let source = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/playwright-page-objects"),
+    );
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let cwd = std::env::current_dir().unwrap();
+    let mut timings = crate::codebase::timing::PhaseTimings::start();
+    let args = traverse_args(root.clone(), vec![PathBuf::from("app/settings/page.tsx")]);
+
+    crate::ast::begin_parse_count(&root);
+    let result =
+        collect_and_filter_entries(&args, Direction::Dependents, &cwd, &mut timings).unwrap();
+    let counts = crate::ast::finish_parse_count(&root);
+
+    assert!(result
+        .file_paths()
+        .any(|path| path == root.join("e2e/settings.spec.ts")));
+    for rel in [
+        "e2e/settings-page.ts",
+        "e2e/support/base-page.ts",
+        "e2e/support/navigation.ts",
+        "e2e/support/test.ts",
+        "e2e/support/routes.ts",
+        "e2e/support/invoices-page.ts",
+    ] {
+        assert_eq!(
+            counts.get(&root.join(rel)),
+            Some(&1),
+            "{rel} parse count mismatch: {counts:#?}"
+        );
+    }
+}

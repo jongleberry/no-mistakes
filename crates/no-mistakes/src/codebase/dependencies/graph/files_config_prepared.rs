@@ -187,7 +187,7 @@ pub fn ts_fact_plan_and_context_for_plan_with_prepared(
     prepared: &PreparedGraphConfig,
 ) -> (TsFactPlan, TsFactContext) {
     (
-        scoped_ts_fact_plan(plan, prepared.options.as_ref(), prepared.playwright_scope()),
+        effective_ts_fact_plan(plan, prepared.options.as_ref()),
         ts_fact_context_from_options(root, plan, prepared.options.as_ref()),
     )
 }

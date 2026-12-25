@@ -12,8 +12,10 @@ use crate::fx::PathSet;
 use rayon::prelude::*;
 use std::path::PathBuf;
 
-/// Collect Playwright specs and their static import closure once with
-/// `playwright_navigation = true`, returning the remaining initial frontier.
+/// Collect uncollected Playwright specs and their static import closure with
+/// `playwright_navigation = true`, skipping already-precollected files.
+/// Returns the remaining initial frontier, or the injected-dependency
+/// frontier from `advance_frontier` when no other initial files remain.
 pub(super) fn collect_spec_closure(
     request: &PreparedTestPlanRequest,
     wave_plan: &CheckFactPlan,

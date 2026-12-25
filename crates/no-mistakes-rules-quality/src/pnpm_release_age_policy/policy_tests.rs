@@ -32,10 +32,14 @@ fn policy_checks_report_each_cross_file_drift_kind() {
             policy::ExcludeEntry::Name("unknown-package".to_string()),
             policy::ExcludeEntry::Other,
         ],
-        cooldown: Some(vec![
-            policy::CooldownEntry::Pattern("@acme/**".to_string()),
-            policy::CooldownEntry::Other,
-        ]),
+        cooldown: Some(vec![policy::CooldownPolicy {
+            entries: vec![
+                policy::CooldownEntry::Pattern("@acme/**".to_string()),
+                policy::CooldownEntry::Other,
+            ],
+            include: Vec::new(),
+            update_index: 0,
+        }]),
         manifest_names: HashSet::from(["@acme/covered".to_string(), "@acme/new-tool".to_string()]),
         lockfile_keys: Some(vec!["temporary-present@1.0.0".to_string()]),
     };
@@ -96,7 +100,11 @@ fn invalid_dependabot_globs_do_not_cover_permanent_packages() {
     };
     let snapshot = policy::Snapshot {
         exclude: vec![policy::ExcludeEntry::Name("acme-lib".to_string())],
-        cooldown: Some(vec![policy::CooldownEntry::Pattern("[".to_string())]),
+        cooldown: Some(vec![policy::CooldownPolicy {
+            entries: vec![policy::CooldownEntry::Pattern("[".to_string())],
+            include: Vec::new(),
+            update_index: 0,
+        }]),
         manifest_names: HashSet::from(["acme-lib".to_string()]),
         lockfile_keys: None,
     };

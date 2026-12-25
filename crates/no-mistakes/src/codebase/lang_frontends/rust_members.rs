@@ -13,7 +13,7 @@ pub(crate) struct RustMembers {
     pub renames: Vec<(String, String)>,
     /// Sorted names after the first segment of a path that starts in a dependency.
     pub dependency_names: Vec<String>,
-    /// Sorted names that a `use` or non-dependency path ends in.
+    /// Sorted names that a `use` takes, and those after the first segment of a non-dependency path.
     pub local_names: Vec<String>,
     /// Sorted `(member, owner)` pairs with `use` names expanded.
     pub written_after: Vec<(String, String)>,

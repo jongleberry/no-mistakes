@@ -73,7 +73,7 @@ pub(super) fn decode_into(
         }
         "string" => decode_double_string(walker, node, word, cmd_dynamic),
         "variable_assignment" => {
-            assign::decode_assignment(walker, node, quoting, word, cmd_dynamic)
+            assign::decode_assignment(walker, node, quoting, word, cmd_dynamic);
         }
         "simple_expansion" | "expansion" => {
             let raw = split_leading_trivia(raw, quoting, word, &['$']);

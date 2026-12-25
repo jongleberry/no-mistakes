@@ -36,7 +36,9 @@ fn file_traversal_filters_each_root_file_once_before_scanning_calls() {
     };
     let observer = crate::diagnostics::InvocationObserver::new(true);
     let findings = crate::diagnostics::with_observer(Some(observer.clone()), || {
-        check_with_graph(&root, &config, &graph, None, None, &[], None).unwrap()
+        check_with_graph(&root, &config, &graph, None, None, &[], None)
+            .unwrap()
+            .findings
     });
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert_eq!(findings[0].file, "src/entry.mts");
@@ -81,7 +83,9 @@ fn transitive_rule_uses_one_source_union_for_overlapping_roots() {
     };
     let observer = crate::diagnostics::InvocationObserver::new(true);
     let findings = crate::diagnostics::with_observer(Some(observer.clone()), || {
-        check_with_graph(&root, &config, &graph, None, None, &[], None).unwrap()
+        check_with_graph(&root, &config, &graph, None, None, &[], None)
+            .unwrap()
+            .findings
     });
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert_eq!(findings[0].file, "calls.ts");

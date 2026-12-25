@@ -161,7 +161,7 @@ For a shell script the same shape is `env: VALUE: ${{ <expr> }}`, then
 
 ### Unanalyzable inputs
 
-Following recall over precision, inputs this rule can't prove are never treated as clean.
+Inputs this rule can't prove are never treated as clean.
 
 - Unreadable or non-UTF-8 workflow and action files follow `options.unanalyzable`:
   - `report` (default): fails as a finding ("cannot read GitHub Actions source as UTF-8 ... script expressions could not be checked").

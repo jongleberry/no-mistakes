@@ -1,0 +1,155 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "built-in": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "docs/Panel.tsx",
+          "line": 1,
+          "message": "Storybook coverage of `Panel` is unknown because no story that was read covers it, and files that match the story patterns are in skipped folders: `docs/fixtures` (a folder name that is skipped by default). Move the stories to a folder that is read, limit the story patterns to folders that are read, or add a documented component exemption.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Panel() {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/Card.tsx",
+          "line": 1,
+          "message": "Storybook coverage of `Card` is unknown because no story that was read covers it, and files that match the story patterns are in skipped folders: `web/gen` (`filesystem.skipDirectories` entry `gen`). Remove or narrow the entry, move the stories to a folder that is read, limit the story patterns to folders that are read, or add a documented component exemption.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Card() {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "name-advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "web/Card.tsx",
+          "line": 1,
+          "message": "Storybook coverage of `Card` is unknown because no story that was read covers it, and files that match the story patterns are in skipped folders: `web/gen` (`filesystem.skipDirectories` entry `gen`). Remove or narrow the entry, move the stories to a folder that is read, limit the story patterns to folders that are read, or add a documented component exemption.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Card() {",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "name-ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "name-low": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/Card.tsx",
+          "line": 1,
+          "message": "Storybook coverage of `Card` is unknown because no story that was read covers it, and files that match the story patterns are in skipped folders: `web/gen` (`filesystem.skipDirectories` entry `gen`). Remove or narrow the entry, move the stories to a folder that is read, limit the story patterns to folders that are read, or add a documented component exemption.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Card() {",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-story-in-folder": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lib/Chip.tsx",
+          "line": 1,
+          "message": "React component `Chip` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Chip() {",
+          "target": "Chip.tsx#Chip"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "none": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "out-of-reach": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/Card.tsx",
+          "line": 1,
+          "message": "React component `Card` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Card() {",
+          "target": "Card.tsx#Card"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

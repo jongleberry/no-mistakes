@@ -37,7 +37,9 @@ fn path_policy_checks_are_bounded_by_candidate_files_per_application() {
         }
         let observer = crate::diagnostics::InvocationObserver::new(true);
         let findings = crate::diagnostics::with_observer(Some(observer.clone()), || {
-            check_with_graph(&root, &config, &graph, None, None, &[], None).unwrap()
+            check_with_graph(&root, &config, &graph, None, None, &[], None)
+                .unwrap()
+                .findings
         });
         let actual = findings
             .iter()

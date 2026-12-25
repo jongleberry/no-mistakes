@@ -6,6 +6,7 @@ use std::cell::RefCell;
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
+mod beside;
 mod lexical;
 mod reexports;
 mod rivals;
@@ -22,7 +23,7 @@ pub(super) struct Resolver<'a, 'facts> {
     /// Modules the path can end in besides the one it resolves to.
     pub(super) targets: RefCell<Vec<Module<'a>>>,
     pub(super) searched: RefCell<FxHashSet<(Module<'a>, String)>>,
-    pub(super) expanded: RefCell<FxHashSet<rivals::Expansion<'a>>>,
+    pub(super) rivals: beside::Rivals<'a>,
 }
 
 impl<'a> Resolver<'a, '_> {
@@ -178,7 +179,7 @@ impl<'a> Resolver<'a, '_> {
                 return resolved;
             };
             self.pass_rival_children(&module, rest, aliases_left);
-            self.pass_rival_imports(&module, rest, aliases_left);
+            self.pass_beside(&module, rest, aliases_left);
             module = child?;
         }
         Some(module)

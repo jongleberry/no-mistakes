@@ -140,7 +140,7 @@ pub(super) fn collect(
         through: Default::default(),
         targets: Default::default(),
         searched: Default::default(),
-        expanded: Default::default(),
+        rivals: Default::default(),
     };
     for (file, _, parsed) in &parsed {
         let Some(parsed) = parsed else {

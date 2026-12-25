@@ -1153,7 +1153,9 @@ findings are held back. See the
   a test. A change to a file that replaces a module in unit tests runs the
   package's tests also when an integration test mounts that file. A module that
   an `include!`d file declares again keeps the tests that use it. So does an
-  import that shares its name with a module under another `cfg`.
+  import that shares its name with a module under another `cfg`. A change to one
+  of two files of a module keeps its tests also when both reach the used item
+  through the same glob re-export.
 - [Go test plans](cli/tests-plan.md) can now select more tests, and in some cases
   fewer:
   - **More.** When a program (`package main`) uses the changed file, the tests of

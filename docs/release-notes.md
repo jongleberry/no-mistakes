@@ -800,7 +800,7 @@ findings are held back. See the
 - `dependents`, `dependencies`, `related` and their Node API functions now say
   when a Swift package manifest or an Xcode project could not be read completely.
   `diagnostics` has a `swift-manifest-incomplete` entry with the file and line, or
-  a `swift-xcode-incomplete` entry. Text formats print it on stderr. Before, the
+  a `swift-xcode-incomplete` entry. The CLI also prints it on stderr. Before, the
   answer could be empty without a reason. Exit codes do not change.
 - `tests plan swift` now gives the same result for a changed `Package.swift` with
   `.target(name: "Core" + edition)` and with `.target(name: edition + "Core")`.

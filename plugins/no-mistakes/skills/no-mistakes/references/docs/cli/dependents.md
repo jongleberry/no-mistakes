@@ -20,7 +20,8 @@ and, where known, the line of the unreadable declaration. The same gaps
 dependency, or package declaration — reach `dependents`, `dependencies`,
 `related`, and the Node API this way. An Xcode project that cannot be read
 completely gives `swift-xcode-incomplete`, without a line. Known edges remain
-visible; the exit code is unchanged. Text formats print the gaps on stderr.
+visible; the exit code is unchanged. Every format also prints the gaps on
+stderr.
 
 ```sh
 no-mistakes dependents src/utils.mts --test vitest --format paths

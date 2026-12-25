@@ -17,6 +17,7 @@ pub(crate) const BUILD_OUTPUT_DIR_MASK: u8 = (1u8 << 0) | (1u8 << 1) | (1u8 << 2
 pub(crate) struct SkippedCandidateMasks {
     pub(crate) admittable: u8,
     pub(crate) withheld_build_output: u8,
+    pub(crate) fixtures_outside_build_output: bool,
 }
 
 fn admittable_dir_bit(name: &str) -> u8 {
@@ -76,6 +77,8 @@ pub(crate) fn skipped_import_candidate_dir_masks(
             continue;
         }
         let build_bits = dir_bits & BUILD_OUTPUT_DIR_MASK;
+        let is_outside_fixture = build_bits == 0 && (dir_bits & FIXTURES_DIR_BIT) != 0;
+        let needs_fixture_flag = is_outside_fixture && !masks.fixtures_outside_build_output;
         let new_bits = if follow_build_output {
             dir_bits & !masks.admittable
         } else if build_bits != 0 {
@@ -83,10 +86,13 @@ pub(crate) fn skipped_import_candidate_dir_masks(
         } else {
             FIXTURES_DIR_BIT & !masks.admittable
         };
-        if new_bits == 0 {
+        if new_bits == 0 && !needs_fixture_flag {
             continue;
         }
         if skip_directories.is_empty() || !matcher.matches(&root, candidate, false) {
+            if is_outside_fixture {
+                masks.fixtures_outside_build_output = true;
+            }
             if follow_build_output || build_bits == 0 {
                 masks.admittable |= new_bits;
             } else {
@@ -97,7 +103,7 @@ pub(crate) fn skipped_import_candidate_dir_masks(
             } else {
                 masks.admittable | masks.withheld_build_output
             };
-            if covered == ALL_BITS {
+            if covered == ALL_BITS && masks.fixtures_outside_build_output {
                 break;
             }
         }
@@ -164,24 +170,33 @@ pub(crate) fn discover_skipped_import_candidates(
                 .and_then(|extension| extension.to_str())
                 .is_some_and(|extension| TS_JS_EXTENSIONS.contains(&extension))
         })
-        .map(|path| normalized_visible_path(path))
-        .filter(|path| {
-            path.strip_prefix(&root).is_ok_and(|relative| {
-                let mut has_builtin = false;
-                for component in relative.components() {
-                    if let Some(name) = component.as_os_str().to_str() {
-                        if NEVER_ADMITTED_DIRS.contains(&name)
-                            || (!follow_build_output && BUILD_OUTPUT_SKIP_DIRS.contains(&name))
-                        {
-                            return false;
-                        }
-                        if SKIP_DIRS.contains(&name) {
-                            has_builtin = true;
-                        }
+        .filter_map(|path| {
+            let owned;
+            let (candidate, relative) = match path.strip_prefix(&root) {
+                Ok(relative) => (path.as_path(), relative),
+                Err(_) => {
+                    owned = normalized_visible_path(path);
+                    let relative = owned.strip_prefix(&root).ok()?;
+                    (owned.as_path(), relative)
+                }
+            };
+            let mut has_builtin = false;
+            for component in relative.components() {
+                if let Some(name) = component.as_os_str().to_str() {
+                    if NEVER_ADMITTED_DIRS.contains(&name)
+                        || (!follow_build_output && BUILD_OUTPUT_SKIP_DIRS.contains(&name))
+                    {
+                        return None;
+                    }
+                    if SKIP_DIRS.contains(&name) {
+                        has_builtin = true;
                     }
                 }
-                has_builtin && (skip_directories.is_empty() || !matcher.matches(&root, path, false))
-            })
+            }
+            if !has_builtin || (!skip_directories.is_empty() && matcher.matches(&root, candidate, false)) {
+                return None;
+            }
+            Some(normalized_visible_path(candidate))
         })
         .collect()
 }

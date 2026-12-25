@@ -91,6 +91,22 @@ impl<'a> ImportResolver<'a> {
         Self::new_in_session_with_cache(tsconfig, visible, cache, session)
     }
 
+    /// Build a session resolver over an already-normalized owned visible view.
+    #[doc(hidden)]
+    pub fn new_in_session_with_prepared(
+        tsconfig: &'a TsConfig,
+        visible: std::sync::Arc<dyn VisiblePathLookup>,
+        session: &dyn crate::ts_resolver::ResolverSession,
+    ) -> Self {
+        let mut resolver = Self::new_observed(tsconfig, session.resolver_observer());
+        resolver.cache = session.resolver_cache_for_visible(tsconfig, Some(visible.as_ref()));
+        resolver.session_exact_visibility = visible.scope_identity().is_some();
+        resolver.visible = Some(ResolverVisible::Owned(visible));
+        resolver.session_scoped = true;
+        resolver.interner = Some(session.path_interner_arc());
+        resolver
+    }
+
     /// Build a session resolver with a caller-prepared cache for this exact
     /// configuration and visibility universe. Batch callers use this after
     /// resolving their distinct configurations once, avoiding repeated

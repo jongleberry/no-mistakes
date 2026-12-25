@@ -1,0 +1,94 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 9,
+        "endColumn": 36,
+        "endLine": 6,
+        "file": "pointer-and-form.spec.ts",
+        "line": 6,
+        "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+        "messageId": "missingAssertion",
+        "ruleId": "no-mistakes/playwright-assert-after-navigation",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 30,
+        "endLine": 17,
+        "file": "pointer-and-form.spec.ts",
+        "line": 17,
+        "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+        "messageId": "missingAssertion",
+        "ruleId": "no-mistakes/playwright-assert-after-navigation",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 30,
+        "endLine": 22,
+        "file": "pointer-and-form.spec.ts",
+        "line": 22,
+        "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+        "messageId": "missingAssertion",
+        "ruleId": "no-mistakes/playwright-assert-after-navigation",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 30,
+        "endLine": 27,
+        "file": "pointer-and-form.spec.ts",
+        "line": 27,
+        "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+        "messageId": "missingAssertion",
+        "ruleId": "no-mistakes/playwright-assert-after-navigation",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 30,
+        "endLine": 32,
+        "file": "pointer-and-form.spec.ts",
+        "line": 32,
+        "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+        "messageId": "missingAssertion",
+        "ruleId": "no-mistakes/playwright-assert-after-navigation",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "6 report",
+        "17 report",
+        "22 report",
+        "27 report",
+        "32 report"
+      ],
+      "oxlint": [
+        "6 report",
+        "17 report",
+        "22 report",
+        "27 report",
+        "32 report"
+      ]
+    },
+    "file": "pointer-and-form.spec.ts",
+    "reported": {
+      "eslint": [
+        "6 report",
+        "17 report",
+        "22 report",
+        "27 report",
+        "32 report"
+      ],
+      "oxlint": [
+        "6 report",
+        "17 report",
+        "22 report",
+        "27 report",
+        "32 report"
+      ]
+    }
+  }
+]

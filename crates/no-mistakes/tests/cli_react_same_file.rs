@@ -58,7 +58,7 @@ fn a_component_that_renders_the_named_default_export_is_found() {
 fn an_unused_component_and_a_rebound_name_are_not_followed() {
     let (code, findings, stderr) = check("clean");
     assert_eq!(code, Some(0), "{stderr}");
-    assert!(findings.is_null(), "{findings}");
+    assert_eq!(findings, serde_json::json!([]));
 }
 
 #[test]

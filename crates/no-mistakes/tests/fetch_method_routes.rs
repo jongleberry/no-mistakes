@@ -213,13 +213,14 @@ fn wrapped_literal_paths_create_http_dependents() {
         "json",
         "backend/get-widgets.ts",
     ]);
-    let files: Vec<&str> = json["files"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|v| v["path"].as_str())
-        .collect();
-    assert!(files.contains(&"web/wrapped.ts"), "{json}");
+    assert!(
+        json["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v["path"] == "web/wrapped.ts"),
+        "{json}"
+    );
 }
 
 #[test]

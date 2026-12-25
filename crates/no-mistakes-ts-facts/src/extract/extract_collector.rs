@@ -106,9 +106,8 @@ struct ImportCollector {
     replacement_root_unsafe: bool,
     replacement_statement_call: Option<(u32, u32)>,
     callable_scope_ids: FxHashSet<(CallableId, String)>,
-    /// Static class members have a display scope derived from the class name,
-    /// which is not unique across sibling lexical scopes. Preserve their
-    /// parser-owned identity next to their owning class binding.
+    /// Parser-owned identities for static class members, keyed by owning class
+    /// binding (display scopes collide across sibling lexical scopes).
     class_member_callable_ids: FxHashMap<CallableId, FxHashMap<String, CallableId>>,
     /// Exact method identities for reassignment checks, including instance methods.
     aggregate_callable_member_ids: FxHashMap<CallableId, FxHashMap<String, CallableId>>,

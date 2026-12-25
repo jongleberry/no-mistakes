@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures.mts';
-import { checkInBranch, clickAll, openMenu } from '../helpers/branch.mts';
+import { checkInBranch, clickAll, openFirst, openMenu } from '../helpers/branch.mts';
 
 const TABS = ['Open', 'Closed'];
 const NAMES = ['Alpha', 'Beta'];
@@ -9,6 +9,7 @@ const COLUMNS = [
 ];
 
 declare function log(value: unknown): void;
+declare function seed(items: unknown[]): Promise<void>;
 declare class OrdersPage {
   constructor(page: unknown);
   openMenu(): Promise<void>;
@@ -17,9 +18,11 @@ declare class OrdersPage {
 }
 
 let orders: OrdersPage;
+let startedAt: Date;
 
 test.beforeEach(async ({ page }) => {
   orders = new OrdersPage(page);
+  startedAt = new Date();
 });
 
 test('branch asserts before second goto', async ({ page, isMobile }) => {
@@ -167,4 +170,68 @@ test('hook page object with condition', async ({ page, isMobile }) => {
   if (isMobile) await orders.openMenu();
   await orders.filter('open');
   await orders.expectRows(2);
+});
+
+test('reads plain data from custom fixture', async ({ page, order }) => {
+  await page.goto(`/orders/${order.id}`);
+  await expect(page.getByRole('heading')).toBeVisible();
+  if (order.paid) {
+    log(order.id);
+  }
+  await page.getByRole('row', { name: order.name }).click();
+  for (const item of order.items) {
+    log(item);
+  }
+  switch (order.status) {
+    case 'open':
+      log('open');
+      break;
+    default:
+      log('other');
+      break;
+  }
+});
+
+test('opaque call followed by real page assertion stays clean', async ({ page, api }) => {
+  await page.goto('/orders');
+  await api.seed();
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('non-page new Date in beforeEach stays clean', async ({ page }) => {
+  await page.goto('/orders');
+  log({ at: startedAt });
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('builtin playwright fixture stays clean', async ({ page, playwright }) => {
+  await playwright.request.newContext();
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('direct function fixture call is incomplete', async ({ page, login }) => {
+  await page.goto('/orders');
+  await login();
+});
+
+test('destructured custom fixture function call is incomplete', async ({ page, ordersPage }) => {
+  await page.goto('/orders');
+  const { open } = ordersPage;
+  await open();
+});
+
+test('helper destructuring custom fixture param is incomplete', async ({ page, ordersPage }) => {
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await openFirst(page, ordersPage);
+});
+
+test('custom fixture wrapped in array arg is incomplete', async ({ page, ordersPage }) => {
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await seed([ordersPage]);
 });

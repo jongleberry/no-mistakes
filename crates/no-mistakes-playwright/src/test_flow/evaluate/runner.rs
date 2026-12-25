@@ -59,13 +59,29 @@ pub(super) fn check_body<'a>(
         }
     }
     if effects.cross_file {
-        let settled = effects
-            .unchecked
-            .iter()
-            .chain(effects.pending.values().filter(|_| result.is_ok()));
-        findings.extend(settled.map(|(line, helper)| {
+        findings.extend(effects.unchecked.iter().map(|(line, helper)| {
             failures::unchecked_navigation(root, file, *line, helper.as_deref())
         }));
+        if result.is_ok() {
+            let mut pending: Vec<_> = effects.pending.iter().collect();
+            pending.sort_by_key(|(page, _)| **page);
+            let mut opaque_failure = None;
+            for (page, (line, helper)) in pending {
+                if let Some(&failure) = effects.maybe_confirmed.get(page) {
+                    opaque_failure.get_or_insert(failure);
+                } else {
+                    findings.push(failures::unchecked_navigation(
+                        root,
+                        file,
+                        *line,
+                        helper.as_deref(),
+                    ));
+                }
+            }
+            if let Some(failure) = opaque_failure {
+                result = Err(failure);
+            }
+        }
     }
     if let Err((statement, reason)) = result {
         let full = effects.failure_reason(statement, reason);

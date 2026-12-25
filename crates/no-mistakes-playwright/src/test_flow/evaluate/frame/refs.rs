@@ -1,0 +1,51 @@
+use super::super::calls::{container_fixture, is_opaque, tracked_container_fixture};
+use super::{Frame, Runtime};
+use crate::test_flow::{ContainerFacts, ContainerReferences};
+
+impl Frame<'_> {
+    pub(super) fn check_container_operations(
+        &self,
+        container: &ContainerFacts,
+    ) -> Result<(), &'static str> {
+        if self.references_fixture_op(&container.operations)
+            || container.locator_receivers.iter().any(|receiver| {
+                self.bindings.get(receiver).is_some_and(|binding| {
+                    container_fixture(binding)
+                        && !matches!(binding, Runtime::Page(_) | Runtime::Locator(_))
+                })
+            })
+        {
+            return Err("could not analyze Playwright operations inside an object or array");
+        }
+        Ok(())
+    }
+
+    pub(super) fn references_tracked(&self, refs: &ContainerReferences) -> bool {
+        (refs.uses_this && self.object.is_some())
+            || refs
+                .bindings
+                .iter()
+                .any(|id| self.bindings.get(id).is_some_and(tracked_container_fixture))
+    }
+
+    pub(in crate::test_flow::evaluate) fn references_fixture_op(
+        &self,
+        refs: &ContainerReferences,
+    ) -> bool {
+        self.references_tracked(refs)
+            || refs.active_hook_object
+            || refs
+                .active_bindings
+                .iter()
+                .any(|id| self.bindings.get(id).is_some_and(is_opaque))
+    }
+
+    pub(super) fn references_fixture(&self, refs: &ContainerReferences) -> bool {
+        self.references_tracked(refs)
+            || refs.uses_hook_object
+            || refs
+                .bindings
+                .iter()
+                .any(|id| self.bindings.get(id).is_some_and(is_opaque))
+    }
+}

@@ -36,12 +36,16 @@ pub(in crate::test_flow::evaluate) fn carries_fixture(value: &Runtime<'_>) -> bo
         )
 }
 
+pub(in crate::test_flow::evaluate) fn tracked_container_fixture(binding: &Runtime<'_>) -> bool {
+    carries_fixture(binding) || matches!(binding, Runtime::Assertion(Some(_)))
+}
+
+pub(in crate::test_flow::evaluate) fn is_opaque(binding: &Runtime<'_>) -> bool {
+    matches!(binding, Runtime::OpaqueFixture | Runtime::OpaqueAssertion)
+}
+
 pub(in crate::test_flow::evaluate) fn container_fixture(binding: &Runtime<'_>) -> bool {
-    carries_fixture(binding)
-        || matches!(
-            binding,
-            Runtime::Assertion(Some(_)) | Runtime::OpaqueFixture | Runtime::OpaqueAssertion
-        )
+    tracked_container_fixture(binding) || is_opaque(binding)
 }
 
 pub(super) fn expect_value<'a>(arg: Option<&Runtime<'a>>) -> Runtime<'a> {
@@ -53,7 +57,16 @@ pub(super) fn expect_value<'a>(arg: Option<&Runtime<'a>>) -> Runtime<'a> {
 }
 
 pub(super) fn any_opaque(args: &[Runtime<'_>]) -> bool {
-    args.iter().any(|arg| matches!(arg, Runtime::OpaqueFixture))
+    args.iter().any(has_opaque)
+}
+
+fn has_opaque(value: &Runtime<'_>) -> bool {
+    match value {
+        Runtime::OpaqueFixture => true,
+        Runtime::Sequence(items) => items.iter().any(has_opaque),
+        Runtime::Record(record) => record.any(has_opaque),
+        _ => false,
+    }
 }
 
 pub(super) fn record_user_action(

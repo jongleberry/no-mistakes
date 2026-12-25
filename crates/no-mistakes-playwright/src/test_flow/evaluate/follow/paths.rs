@@ -87,7 +87,7 @@ impl<'a> Frame<'a> {
                     ..
                 } => {
                     // The loop variables are not bound, so calls on them would be lost.
-                    if self.references_fixture(source) {
+                    if self.references_fixture_op(source) {
                         return Err("could not analyze Playwright operations inside a loop header");
                     }
                     self.check_condition(header)?;
@@ -128,7 +128,7 @@ impl<'a> Frame<'a> {
                     Some(Runtime::Page(_) | Runtime::Locator(_) | Runtime::FrameLocator(_))
                 )
             });
-        if opaque && self.references_fixture(condition) {
+        if opaque && self.references_fixture_op(condition) {
             return Err("could not analyze Playwright operations inside a branch condition");
         }
         Ok(())

@@ -107,7 +107,7 @@ impl<'a> NavPass<'a, '_, '_> {
         (header, source): (&ContainerReferences, &ContainerReferences),
         body: &[Statement],
     ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
-        if frame.refuses(header) || frame.references_fixture(source) {
+        if frame.refuses(header) || frame.references_fixture_op(source) {
             return Err((
                 frame.call_line.unwrap_or(line),
                 "could not analyze Playwright operations inside a loop header",

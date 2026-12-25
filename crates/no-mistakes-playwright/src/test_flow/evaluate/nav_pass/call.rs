@@ -1,6 +1,9 @@
 use super::{
     args::{is_tracked, returned_value},
-    expr::{carries_fixture, check_unknown_args, nav_locator_chain, nav_user_action},
+    expr::{
+        carries_fixture, check_unknown_args, is_fixture_container, nav_locator_chain,
+        nav_user_action,
+    },
     NavCount, NavFrame, NavObject, NavPass, NavValue,
 };
 use crate::test_flow::evaluate::handles::{page_event, untracked, PageEvent, UNTRACKED};
@@ -20,17 +23,20 @@ impl<'a> NavPass<'a, '_, '_> {
         let Value::Member(owner, method) = callee else {
             let (callee_val, c_nav) = self.eval_value(frame, callee, line)?;
             let (expanded, a_nav) = self.expand_args(frame, values, awaited, line)?;
-            if matches!(callee_val, NavValue::Expect) {
-                if expanded.opaque_spread {
-                    return Err(OPAQUE_SPREAD);
+            let (result, call_nav) = match callee_val {
+                NavValue::Expect if expanded.opaque_spread => return Err(OPAQUE_SPREAD),
+                NavValue::Expect => (NavValue::Assertion, NavCount::Exact(0)),
+                NavValue::OpaqueFixture => {
+                    check_unknown_args(&expanded.evaluated)?;
+                    (NavValue::OpaqueFixture, NavCount::Exact(0))
                 }
-                return Ok((NavValue::Assertion, c_nav.add(a_nav)));
-            }
-            let (result, call_nav) = if expanded.evaluated.iter().any(carries_fixture) {
-                self.call_function(frame, callee, expanded, line)?
-            } else {
-                check_unknown_args(&expanded.evaluated)?;
-                (NavValue::Other, NavCount::Exact(0))
+                _ if expanded.evaluated.iter().any(carries_fixture) => {
+                    self.call_function(frame, callee, expanded, line)?
+                }
+                _ => {
+                    check_unknown_args(&expanded.evaluated)?;
+                    (NavValue::Other, NavCount::Exact(0))
+                }
             };
             return Ok((result, c_nav.add(a_nav).add(call_nav)));
         };
@@ -107,13 +113,7 @@ impl<'a> NavPass<'a, '_, '_> {
             NavValue::Object(object) => {
                 self.eval_object_call(frame, object, method, args, awaited, line)
             }
-            NavValue::ContainerWithFixture => {
-                Err("could not resolve a call on a container holding a Playwright fixture")
-            }
-            NavValue::Sequence(items) if items.iter().any(carries_fixture) => {
-                Err("could not resolve a call on a container holding a Playwright fixture")
-            }
-            NavValue::Record(record) if record.any(carries_fixture) => {
+            receiver if is_fixture_container(&receiver) => {
                 Err("could not resolve a call on a container holding a Playwright fixture")
             }
             receiver => {

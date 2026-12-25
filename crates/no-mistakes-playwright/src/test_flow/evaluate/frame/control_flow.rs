@@ -6,7 +6,9 @@ mod branches;
 
 pub(super) enum RunFlow<'a> {
     Continue,
+    MayReturn(u32),
     Return(Runtime<'a>),
+    Throw,
 }
 
 impl<'a> Frame<'a> {
@@ -16,8 +18,8 @@ impl<'a> Frame<'a> {
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<RunFlow<'a>, (u32, &'static str)> {
-        for statement in statements {
-            match statement {
+        for (index, statement) in statements.iter().enumerate() {
+            let flow = match statement {
                 Statement::Bind(target, line, value) => {
                     let line = self.call_line.unwrap_or(*line);
                     let result = self
@@ -25,11 +27,13 @@ impl<'a> Frame<'a> {
                         .map_err(|reason| (line, reason))?;
                     helpers::bind_target(&mut self.bindings, target, result)
                         .map_err(|reason| (line, reason))?;
+                    RunFlow::Continue
                 }
                 Statement::Call(line, value) => {
                     let line = self.call_line.unwrap_or(*line);
                     self.value(value, Some(line), modules, effects)
                         .map_err(|reason| (line, reason))?;
+                    RunFlow::Continue
                 }
                 Statement::Return(line, value) => {
                     let line = self.call_line.unwrap_or(*line);
@@ -43,7 +47,7 @@ impl<'a> Frame<'a> {
                     let line = self.call_line.unwrap_or(*line);
                     self.value(value, Some(line), modules, effects)
                         .map_err(|reason| (line, reason))?;
-                    return Ok(RunFlow::Return(Runtime::Other));
+                    return Ok(RunFlow::Throw);
                 }
                 Statement::Try {
                     line,
@@ -52,16 +56,14 @@ impl<'a> Frame<'a> {
                     finalizer,
                 } => {
                     let line = self.call_line.unwrap_or(*line);
-                    if let RunFlow::Return(value) = self.run_try(
+                    self.run_try(
                         line,
                         block,
                         handler.as_deref(),
                         finalizer.as_deref(),
                         modules,
                         effects,
-                    )? {
-                        return Ok(RunFlow::Return(value));
-                    }
+                    )?
                 }
                 Statement::Loop {
                     line,
@@ -71,7 +73,7 @@ impl<'a> Frame<'a> {
                     non_empty,
                 } => {
                     let line = self.call_line.unwrap_or(*line);
-                    self.run_loop(line, (header, source), body, *non_empty, modules, effects)?;
+                    self.run_loop(line, (header, source), body, *non_empty, modules, effects)?
                 }
                 Statement::If {
                     line,
@@ -80,7 +82,7 @@ impl<'a> Frame<'a> {
                     alternate,
                 } => {
                     let line = self.call_line.unwrap_or(*line);
-                    if self.references_fixture(condition) {
+                    if self.references_fixture_op(condition) {
                         return Err((
                             line,
                             "could not analyze Playwright operations inside a branch condition",
@@ -96,7 +98,7 @@ impl<'a> Frame<'a> {
                             "could not follow a navigation or assertion inside a branch",
                             "could not establish whether a user action inside a branch runs",
                         ),
-                    )?;
+                    )?
                 }
                 Statement::Switch {
                     line,
@@ -105,8 +107,10 @@ impl<'a> Frame<'a> {
                     ..
                 } => {
                     let line = self.call_line.unwrap_or(*line);
-                    if self.references_fixture(discriminant)
-                        || cases.iter().any(|case| self.references_fixture(&case.test))
+                    if self.references_fixture_op(discriminant)
+                        || cases
+                            .iter()
+                            .any(|case| self.references_fixture_op(&case.test))
                     {
                         return Err((
                             line,
@@ -122,7 +126,32 @@ impl<'a> Frame<'a> {
                             "could not follow a navigation or assertion inside a switch",
                             "could not establish whether a user action inside a switch runs",
                         ),
+                    )?
+                }
+            };
+            match flow {
+                RunFlow::Continue => {}
+                RunFlow::Return(value) => return Ok(RunFlow::Return(value)),
+                RunFlow::Throw => return Ok(RunFlow::Throw),
+                RunFlow::MayReturn(ret_line) => {
+                    let rest = &statements[index + 1..];
+                    if rest.is_empty() {
+                        return Ok(RunFlow::MayReturn(ret_line));
+                    }
+                    let tail = self.run_branches(
+                        ret_line,
+                        [rest],
+                        modules,
+                        effects,
+                        (
+                            "could not follow a navigation or assertion after a conditional return",
+                            "could not establish whether a user action after a conditional return runs",
+                        ),
                     )?;
+                    return Ok(match tail {
+                        RunFlow::Continue | RunFlow::Throw => RunFlow::MayReturn(ret_line),
+                        exit => exit,
+                    });
                 }
             }
         }

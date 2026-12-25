@@ -130,19 +130,9 @@ impl Syntax<'_, '_> {
             Expression::ComputedMemberExpression(_) => {
                 "could not lower a computed member expression"
             }
-            Expression::StaticMemberExpression(member) if member.optional => {
-                "could not lower an optional chaining expression"
-            }
-            Expression::CallExpression(call) if call.optional => {
-                "could not lower an optional chaining expression"
-            }
             Expression::ChainExpression(_) => "could not lower an optional chaining expression",
             Expression::AssignmentExpression(_) => "could not lower an assignment expression",
             Expression::UnaryExpression(_) => "could not lower a unary expression",
-            Expression::TSAsExpression(_)
-            | Expression::TSSatisfiesExpression(_)
-            | Expression::TSTypeAssertion(_)
-            | Expression::TSNonNullExpression(_) => "could not lower a TypeScript assertion",
             _ => "could not lower an expression to supported forms",
         }
     }

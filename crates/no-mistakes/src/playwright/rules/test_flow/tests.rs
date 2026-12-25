@@ -415,3 +415,24 @@ fn uncertain_nested_blocks_always_report_incomplete_never_findings() {
         incomplete.len()
     );
 }
+
+#[test]
+fn early_return_matrix_reports_incomplete_and_throw_stays_clean() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-runner/playwright-test-flow/early-return")
+        .canonicalize()
+        .unwrap();
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let (findings, incomplete) = run_flow_fixture(&root, &config);
+    assert!(
+        findings.is_empty(),
+        "early return matrix must never emit findings: {findings:?}"
+    );
+    assert_eq!(
+        incomplete.len(),
+        10,
+        "expected all 10 early-return tests to report incomplete (and 2 throw tests clean), got {}: {incomplete:?}",
+        incomplete.len()
+    );
+}

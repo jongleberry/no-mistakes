@@ -4,7 +4,9 @@ use super::helpers::{HelperValue, OPAQUE_SPREAD};
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::Value;
 use values::{any_opaque, expect_value, is_tracked, record_user_action, user_action, web_first};
-pub(super) use values::{carries_fixture, container_fixture, unknown};
+pub(super) use values::{
+    carries_fixture, container_fixture, is_opaque, tracked_container_fixture, unknown,
+};
 pub(super) use values::{is_keyboard_action, is_mouse_action};
 
 impl<'a> Frame<'a> {
@@ -26,6 +28,13 @@ impl<'a> Frame<'a> {
                         return Err(OPAQUE_SPREAD);
                     }
                     Ok(expect_value(expanded.evaluated.first()))
+                }
+                Runtime::OpaqueFixture => {
+                    unknown(&expanded.evaluated)?;
+                    if awaited {
+                        effects.note_opaque_call(line, self.helper.as_ref());
+                    }
+                    Ok(Runtime::OpaqueFixture)
                 }
                 _ if expanded.evaluated.iter().any(carries_fixture) => {
                     self.call_function(callee, expanded, line, modules, effects)
@@ -97,15 +106,10 @@ impl<'a> Frame<'a> {
                     return Err("could not establish when the navigation promise completes");
                 }
                 let line = line.ok_or("the navigation location is unavailable")?;
-                effects.navigations += 1;
-                let navigation = (line, self.helper.clone());
-                if let Some(previous) = effects.pending.insert(page, navigation) {
-                    effects.unchecked.push(previous);
-                }
+                effects.note_navigation(page, line, self.helper.as_ref());
             }
             Runtime::Page(page) if method == "waitForURL" && awaited => {
-                effects.confirmations += 1;
-                effects.pending.remove(&page);
+                effects.confirm_page(page);
             }
             Runtime::Page(page) if method == "waitForEvent" => {
                 let Some(Runtime::Text(event)) = args.first() else {
@@ -131,8 +135,7 @@ impl<'a> Frame<'a> {
                 return Ok(effects.new_page());
             }
             Runtime::Assertion(Some((page, locator))) if awaited && web_first(method, locator) => {
-                effects.confirmations += 1;
-                effects.pending.remove(&page);
+                effects.confirm_page(page);
             }
             Runtime::OpaqueAssertion
                 if awaited && (web_first(method, true) || web_first(method, false)) =>

@@ -16,4 +16,8 @@ export async function clickAll(page: any, ...labels: string[]) {
   }
 }
 
+export async function openFirst(page: unknown, { rows }: any) {
+  await rows.click();
+}
+
 declare function unknownCheck(page: unknown): Promise<void>;

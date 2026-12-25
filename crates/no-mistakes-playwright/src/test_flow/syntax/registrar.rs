@@ -153,6 +153,7 @@ const BUILTIN_FIXTURES: &[&str] = &[
     "navigationTimeout",
     "offline",
     "permissions",
+    "playwright",
     "proxy",
     "reducedMotion",
     "request",

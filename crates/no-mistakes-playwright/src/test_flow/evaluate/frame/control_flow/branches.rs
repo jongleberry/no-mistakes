@@ -21,8 +21,7 @@ impl<'a> Frame<'a> {
                     "could not follow a navigation or assertion inside a try/catch",
                     "could not establish whether a user action inside a try/catch runs",
                 ),
-            )?;
-            RunFlow::Continue
+            )?
         } else {
             self.run_flow(block, modules, effects)?
         };
@@ -31,7 +30,11 @@ impl<'a> Frame<'a> {
         };
         match self.run_flow(finalizer, modules, effects)? {
             RunFlow::Return(value) => Ok(RunFlow::Return(value)),
-            RunFlow::Continue => Ok(flow),
+            RunFlow::Throw => Ok(RunFlow::Throw),
+            RunFlow::MayReturn(fl) if matches!(flow, RunFlow::Continue) => {
+                Ok(RunFlow::MayReturn(fl))
+            }
+            RunFlow::MayReturn(_) | RunFlow::Continue => Ok(flow),
         }
     }
 
@@ -43,8 +46,8 @@ impl<'a> Frame<'a> {
         non_empty: bool,
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
-    ) -> Result<(), (u32, &'static str)> {
-        if self.references_fixture(source) || self.references_fixture(header) {
+    ) -> Result<RunFlow<'a>, (u32, &'static str)> {
+        if self.references_fixture_op(source) || self.references_fixture_op(header) {
             return Err((
                 line,
                 "could not analyze Playwright operations inside a loop header",
@@ -61,14 +64,19 @@ impl<'a> Frame<'a> {
         let mut body_effects = effects.clone();
         let outcome = child.run_flow(body, modules, &mut body_effects);
         effects.merge_nested(&body_effects);
-        outcome?;
+        let flow = outcome?;
         if body_effects.navigations != effects.navigations {
             effects
                 .deferred_failure
                 .get_or_insert((line, "could not follow a navigation inside a loop"));
             effects.pending.clear();
+            effects.maybe_confirmed.clear();
         } else if non_empty {
             effects.pending = body_effects.pending;
+            effects.maybe_confirmed = body_effects.maybe_confirmed;
+            effects
+                .maybe_confirmed
+                .retain(|page, _| effects.pending.contains_key(page));
             effects.acts = body_effects.acts;
         } else {
             if body_effects.pending != effects.pending {
@@ -77,6 +85,7 @@ impl<'a> Frame<'a> {
                     "could not establish whether an assertion inside a loop runs",
                 ));
                 effects.pending.clear();
+                effects.maybe_confirmed.clear();
             }
             if body_effects.acts && !effects.acts {
                 effects.uncertain_action = effects.uncertain_action.take().or(Some((
@@ -86,7 +95,13 @@ impl<'a> Frame<'a> {
                 )));
             }
         }
-        Ok(())
+        Ok(match flow {
+            RunFlow::Return(v) if non_empty => RunFlow::Return(v),
+            RunFlow::Return(_) => RunFlow::MayReturn(line),
+            RunFlow::MayReturn(l) => RunFlow::MayReturn(l),
+            RunFlow::Throw if non_empty => RunFlow::Throw,
+            RunFlow::Throw | RunFlow::Continue => RunFlow::Continue,
+        })
     }
 
     pub(super) fn run_branches<'b>(
@@ -96,9 +111,10 @@ impl<'a> Frame<'a> {
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
         (nav_reason, act_reason): (&'static str, &'static str),
-    ) -> Result<(), (u32, &'static str)> {
+    ) -> Result<RunFlow<'a>, (u32, &'static str)> {
         let base = effects.clone();
         let mut invalidate_pending = false;
+        let mut may_return = false;
         for body in branches {
             let mut child = Frame {
                 file: self.file,
@@ -111,7 +127,10 @@ impl<'a> Frame<'a> {
             let mut branch_effects = base.clone();
             let outcome = child.run_flow(body, modules, &mut branch_effects);
             effects.merge_nested(&branch_effects);
-            outcome?;
+            let flow = outcome?;
+            if matches!(flow, RunFlow::Return(_) | RunFlow::MayReturn(_)) {
+                may_return = true;
+            }
             if branch_effects.navigations != base.navigations
                 || branch_effects.pending != base.pending
             {
@@ -128,7 +147,12 @@ impl<'a> Frame<'a> {
         }
         if invalidate_pending {
             effects.pending.clear();
+            effects.maybe_confirmed.clear();
         }
-        Ok(())
+        Ok(if may_return {
+            RunFlow::MayReturn(line)
+        } else {
+            RunFlow::Continue
+        })
     }
 }

@@ -1,11 +1,12 @@
 use super::helpers::MAX_DEPTH;
 use super::{Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
-use crate::test_flow::{ContainerFacts, ContainerReferences, Statement, Value};
+use crate::test_flow::{ContainerFacts, Statement, Value};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use std::rc::Rc;
 mod args;
 mod control_flow;
 mod member;
+mod refs;
 
 impl Effects {
     pub(super) fn new_page<'a>(&mut self) -> Runtime<'a> {
@@ -24,7 +25,9 @@ impl<'a> Frame<'a> {
     ) -> Result<Runtime<'a>, (u32, &'static str)> {
         match self.run_flow(statements, modules, effects)? {
             control_flow::RunFlow::Return(value) => Ok(value),
-            control_flow::RunFlow::Continue => Ok(Runtime::Other),
+            control_flow::RunFlow::Continue
+            | control_flow::RunFlow::MayReturn(_)
+            | control_flow::RunFlow::Throw => Ok(Runtime::Other),
         }
     }
 
@@ -71,7 +74,7 @@ impl<'a> Frame<'a> {
                 self.construct(import.as_ref(), args, line, modules, effects)?
             }
             Value::Template(operations, _) => {
-                if self.references_fixture(operations) {
+                if self.references_fixture_op(operations) {
                     return Err(
                         "could not analyze Playwright operations inside a template substitution",
                     );
@@ -98,7 +101,7 @@ impl<'a> Frame<'a> {
             return Ok(Runtime::Sequence(values.into()));
         }
         let trial = super::trial::resolve_trial(&self.bindings, container.trial);
-        Ok(if self.references_fixture(&container.references) {
+        Ok(if self.references_tracked(&container.references) {
             Runtime::ContainerWithFixture { trial }
         } else {
             Runtime::Options(trial)
@@ -131,30 +134,6 @@ impl<'a> Frame<'a> {
         } else {
             Runtime::Other
         })
-    }
-
-    fn check_container_operations(&self, container: &ContainerFacts) -> Result<(), &'static str> {
-        if self.references_fixture(&container.operations)
-            || container.locator_receivers.iter().any(|receiver| {
-                self.bindings.get(receiver).is_some_and(|binding| {
-                    super::calls::container_fixture(binding)
-                        && !matches!(binding, Runtime::Page(_) | Runtime::Locator(_))
-                })
-            })
-        {
-            return Err("could not analyze Playwright operations inside an object or array");
-        }
-        Ok(())
-    }
-
-    pub(super) fn references_fixture(&self, references: &ContainerReferences) -> bool {
-        references.uses_hook_object
-            || (references.uses_this && self.object.is_some())
-            || references.bindings.iter().any(|id| {
-                self.bindings
-                    .get(id)
-                    .is_some_and(super::calls::container_fixture)
-            })
     }
 
     pub(super) fn in_object(

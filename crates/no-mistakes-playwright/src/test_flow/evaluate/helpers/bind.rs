@@ -18,20 +18,12 @@ pub(in crate::test_flow::evaluate) fn with_records<T: HelperValue>(
         let Some(properties) = &container.record else {
             continue;
         };
-        *arg = build_record(properties, arg.clone(), &mut evaluate)?;
+        *arg = eval_record(properties, arg.clone(), &mut evaluate)?;
     }
     Ok(())
 }
 
 pub(in crate::test_flow::evaluate) fn eval_record<T: HelperValue>(
-    properties: &[(std::sync::Arc<str>, Value)],
-    written: T,
-    evaluate: &mut impl FnMut(&Value) -> Result<T, &'static str>,
-) -> Result<T, &'static str> {
-    build_record(properties, written, evaluate)
-}
-
-fn build_record<T: HelperValue>(
     properties: &[(std::sync::Arc<str>, Value)],
     written: T,
     evaluate: &mut impl FnMut(&Value) -> Result<T, &'static str>,
@@ -79,6 +71,9 @@ pub(in crate::test_flow::evaluate) fn bind<T: HelperValue>(
                             .filter(|value| !value.is_absent())
                             .unwrap_or_else(|| fallback(default)),
                         None if arg.is_none() => fallback(default),
+                        None if arg.is_some_and(HelperValue::is_opaque_fixture) => {
+                            T::opaque_fixture()
+                        }
                         None => T::unknown(),
                     };
                     bindings.insert(*symbol, value);

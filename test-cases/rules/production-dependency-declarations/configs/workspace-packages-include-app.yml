@@ -1,0 +1,6 @@
+rules:
+  - rule: production-dependency-declarations
+    scope: repository
+    include: ["packages/app/**"]
+    options:
+      workspaceRoots: [packages]

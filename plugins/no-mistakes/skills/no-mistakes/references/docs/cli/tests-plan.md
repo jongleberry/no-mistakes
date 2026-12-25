@@ -565,8 +565,11 @@ the test files that `include` matches.
 When the folder holds a `.feature` file and no file of the project has a step
 definition, for example because the steps live in a referenced library, a change
 to any `.cs` file of the project, or of a project it references directly or
-through others, selects the whole project. An edit to an ordinary test class of
-such a project runs the whole project too.
+through others, selects the whole project. So does a package change in the
+project file, `Directory.Packages.props` or `packages.lock.json` when the plan
+has a [baseline](#dependency-baselines), even when the folder holds no `.cs`
+file. An edit to an ordinary test class of such a project runs the whole project
+too.
 
 Without explicit includes, .NET discovery keeps every compile member of
 the configured test project, including linked helpers. A direct edit to a
@@ -638,6 +641,13 @@ An unconditional removal after an import still takes effect. A later
 include can restore the file. A removal in a build target, a conditional
 branch or a disabled import cannot prove that the file is absent. Successful
 MSBuild evaluation remains authoritative, including an empty compile list.
+A project with several target frameworks is the exception: MSBuild lists none
+of its default files, so the files that the project file gives are added.
+`EnableDefaultCompileItems=false` set only in an imported file such as
+`Directory.Build.props` is not seen there. A file that MSBuild listed stays a
+definite member. An added file under an unknown condition is a speculative
+member or removal, as without the SDK, except that the project keeps its own
+references to it.
 Wildcards (`*`, `?` and `**`) ignore case on
 Windows. Brackets in filenames remain literal.
 Changes to a referenced project’s C# sources reach tests through direct and
@@ -886,7 +896,7 @@ Static imports, top-level `await import()` and top-level `require()` can
 run initializers as soon as a barrel loads. This applies to local files
 and workspace packages. A TypeScript alias can point to a shim while
 Vitest loads the workspace entry. The planner retains both paths.
-This includes imported assets such as JSON and tracked filesystem reads
+This includes imported assets such as JSON and filesystem reads
 that feed module initialization. Immediately invoked functions can also
 load dependencies during evaluation, including through `.call` and `.apply`.
 A lazy loader selects callers of that loader. A field import runs on

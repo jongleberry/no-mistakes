@@ -143,6 +143,7 @@ pub fn collect_and_filter_entries_prepared(
     let reached = (roots.as_slice(), entries.as_slice());
     let native_gaps = native_gaps(args, shared, allowed.as_ref(), reached, direction)?;
     crate::invocation::check_timeout()?;
+    let reached = reached_before_filters(direction, &entries);
     let entries = apply_filters(
         entries,
         args,
@@ -151,8 +152,7 @@ pub fn collect_and_filter_entries_prepared(
         &shared.tsconfig,
         shared.dataset.visible_paths(),
         shared.prepared_test_projects.as_deref(),
-    );
-    let entries = entries?;
+    )?;
     shared
         .session
         .record_work("traversal.nodes", entries.len() as u64);
@@ -166,6 +166,10 @@ pub fn collect_and_filter_entries_prepared(
         }));
     }
     runtime_diagnostics.extend(native_gaps);
+    if allowed.as_ref().is_none_or(|kinds| kinds.contains(&EdgeKind::ProcessSpawn)) {
+        let graph = report_graph(args, shared, allowed.as_ref())?;
+        runtime_diagnostics.extend(launch_folder_diagnostics(&graph, direction, [&roots, &reached], &entries));
+    }
     if graph::GraphBuildPlan::from_allowed(allowed.as_ref()).needs_dotnet_facts() {
         runtime_diagnostics.extend(dotnet_traversal_diagnostics(shared));
     }

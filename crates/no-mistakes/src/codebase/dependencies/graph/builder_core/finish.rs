@@ -143,6 +143,7 @@
             vitest_setup_projects: Vec::new(),
             effective_edges: OnceLock::new(),
             go: fact_diagnostics.go,
+            launch_gaps: fact_diagnostics.launch_gaps,
             native_syntax_gaps,
             parse_errors: fact_diagnostics.parse_errors,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,

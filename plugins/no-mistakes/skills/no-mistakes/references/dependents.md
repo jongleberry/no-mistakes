@@ -124,3 +124,11 @@ src/other.mts
 - `http` edges connect static HTTP client paths, including non-interpolated template literals and configured Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and .NET client literals, to the file that stores the matching route. Computed URLs are non-edges
 - `process` edges connect process launches (`spawn`, `exec`, `fork` and their `Sync` forms, `Bun.spawn`, `Bun.$`, Playwright `webServer`) to their entry files; [supported forms](limits-and-fallbacks.md#process-launch-forms)
 - Patterns ending in `/` in `--filter` collapse results to that folder level
+
+## Unreadable launch folders
+
+`diagnostics` holds `unreadable-launch-folder` for a process launch that names a
+file under a folder that is a variable, a computed value or an absolute path, as
+in `spawn("pnpm", ["-C", dir, "exec", "node", "server.mjs"])`. `file` is the
+launching file and `detail` gives the line and the names. It is also printed on
+stderr. It appears when a root or a file in the result could be the named file. Write the folder as a literal relative path to get the link.

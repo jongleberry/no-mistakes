@@ -1,0 +1,28 @@
+tests:
+  vitest:
+    configs: vitest.root.config.ts
+    projects:
+      unit:
+        integration_suites:
+          unit: [aws]
+rules:
+  - rule: vitest-project-mapping
+    scope: repository
+  - rule: vitest-ci-path-coverage
+    scope: repository
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository
+  - rule: test-no-live-repository-scan
+    scope: repository
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots:
+        - vitest: [unit]
+      targets:
+        - global: setTimeout
+      unknownCalls: ignore
+  - rule: integration-test-no-mocks
+    scope: repository
+    tests:
+      vitest: [unit]

@@ -1,3 +1,4 @@
+use no_mistakes_ts_facts::unread::IncompleteFile;
 use serde::Serialize;
 
 pub(crate) use no_mistakes::fetch::types::{CacheKind, FetchOccurrence, FetchSide, SourceType};
@@ -17,6 +18,10 @@ pub struct FinalReport {
     pub(crate) routes: Vec<RouteReport>,
     pub(crate) duplicates: Vec<DuplicateApiCall>,
     pub(crate) unsupported: Vec<UnsupportedApiCall>,
+    /// Files a route reaches that could not be read or parsed, so their calls
+    /// are missing. Left out when there are none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) incomplete_files: Vec<IncompleteFile>,
 }
 
 #[derive(Serialize, Default)]

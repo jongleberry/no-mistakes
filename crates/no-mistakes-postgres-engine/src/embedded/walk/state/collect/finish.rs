@@ -38,6 +38,7 @@ pub(super) fn finish(mut visitor: ScopeVisitor<'_>) -> CollectedCalls {
         transaction_callbacks: visitor.member_query_proof.transaction_callbacks,
         undeclared_executor_types: visitor.undeclared_executor_types,
         calls: visitor.calls,
+        object_queries: visitor.object_queries,
         call_spans: visitor.call_spans,
         exported_helpers: visitor.functions.exported_helpers(),
         exported_programs: visitor.functions.take_programs(lists),

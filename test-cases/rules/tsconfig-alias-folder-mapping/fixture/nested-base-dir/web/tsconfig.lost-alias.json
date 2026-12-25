@@ -1,0 +1,1 @@
+{ "compilerOptions": { "paths": { "@pages/*": ["./src/pages/*"], "@pages/old": ["../src/pages/old"] } } }

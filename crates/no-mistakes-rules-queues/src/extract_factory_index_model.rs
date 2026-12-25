@@ -1,5 +1,6 @@
+use crate::class_worker::{class_worker, ClassImports, ClassWorker};
 use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_ast::ast::{Argument, BindingIdentifier, Expression, VariableDeclaration};
+use oxc_ast::ast::{Argument, BindingIdentifier, Class, Expression, VariableDeclaration};
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
 
@@ -38,6 +39,7 @@ impl Index {
             ) {
                 (Binding::Factory(processor), false) => processor,
                 (Binding::Constructor, true) => 1,
+                _ if callee.is_empty() => 1,
                 _ => continue,
             };
             if let Some(Some(name)) = args.get(processor) {
@@ -83,21 +85,29 @@ impl Index {
         }
     }
 
-    pub fn worker(&mut self, callee: &Expression<'_>, args: &[Argument<'_>], constructed: bool) {
-        if let Expression::Identifier(id) = callee {
-            if !self.factories.contains_key(id.name.as_str()) {
-                return;
+    /// `new ns.Worker(...)` is noted without a callee name, like a class worker.
+    pub fn worker(
+        &mut self,
+        callee: &Expression<'_>,
+        args: &[Argument<'_>],
+        constructed: bool,
+        imports: &ClassImports,
+    ) {
+        let name = match callee {
+            Expression::Identifier(id) if self.factories.contains_key(id.name.as_str()) => {
+                id.name.to_string()
             }
-            let args = args
-                .iter()
-                .map(|arg| match arg.as_expression()?.get_inner_expression() {
-                    Expression::Identifier(id) => Some(id.name.to_string()),
-                    _ => None,
-                })
-                .collect();
-            self.workers
-                .push((self.scope, id.name.to_string(), constructed, args));
-        }
+            _ if constructed && imports.is_namespace_worker(callee) => String::new(),
+            _ => return,
+        };
+        let args = args
+            .iter()
+            .map(|arg| match arg.as_expression()?.get_inner_expression() {
+                Expression::Identifier(id) => Some(id.name.to_string()),
+                _ => None,
+            })
+            .collect();
+        self.workers.push((self.scope, name, constructed, args));
     }
 
     pub fn hoist_variables(&mut self, declaration: &VariableDeclaration<'_>) {
@@ -133,5 +143,35 @@ impl Index {
                 scope = self.parents[scope];
             }
         }
+    }
+}
+
+impl Index {
+    /// Counts a class worker where the queue pass records it: before its body.
+    /// It has no callee, and its processor is the second of two arguments.
+    pub fn note_class_worker(&mut self, class: &Class<'_>, imports: &ClassImports) {
+        let shape = class_worker(
+            class,
+            |heritage| match heritage.get_inner_expression() {
+                Expression::Identifier(id) => matches!(
+                    self.factories.get(id.name.as_str()),
+                    Some(Binding::Constructor)
+                ),
+                _ => imports.is_namespace_worker(heritage),
+            },
+            |callee| imports.is_processor(callee),
+        );
+        let processor = match shape {
+            Some(ClassWorker::Extends { super_call, .. }) => super_call
+                .and_then(|call| call.arguments.get(1)?.as_expression())
+                .and_then(|arg| match arg.get_inner_expression() {
+                    Expression::Identifier(id) => Some(id.name.to_string()),
+                    _ => None,
+                }),
+            Some(ClassWorker::Processor { .. }) => None,
+            None => return,
+        };
+        let args = vec![None, processor];
+        self.workers.push((self.scope, String::new(), true, args));
     }
 }

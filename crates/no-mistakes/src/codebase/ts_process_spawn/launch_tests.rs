@@ -92,3 +92,39 @@ fn bun_arrays_keep_links_behind_wrappers_and_unknown_flag_values() {
     assert_eq!(launched("wrapped.mts"), linked_names("wrapped.mts"));
     assert_eq!(launched("wrapped.mts").len(), 24);
 }
+
+#[test]
+fn each_package_runner_skips_its_own_flag_values() {
+    assert_eq!(launched("runners.mts"), linked_names("runners.mts"));
+    assert_eq!(launched("runners.mts").len(), 11);
+}
+
+#[test]
+fn subcommands_that_run_a_file_link_it() {
+    assert_eq!(launched("subcommands.mts"), linked_names("subcommands.mts"));
+    assert_eq!(launched("subcommands.mts").len(), 18);
+}
+
+#[test]
+fn a_folder_flag_moves_every_file_of_the_launch() {
+    let moved: Vec<String> = crate::codebase::ts_source::discover_visible_paths(&root())
+        .into_iter()
+        .filter_map(|path| Some(path.strip_prefix(root()).ok()?.to_str()?.to_string()))
+        .filter(|path| path.starts_with("s/moved/"))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    assert_eq!(launched("folders.mts"), moved);
+    assert_eq!(moved.len(), 22);
+}
+
+#[test]
+fn an_unreadable_folder_links_nothing() {
+    assert_eq!(launched("folders-unreadable.mts"), Vec::<String>::new());
+}
+
+#[test]
+fn a_folder_ends_with_its_command_and_a_dotenv_file_is_no_script() {
+    assert_eq!(launched("operators.mts"), linked_names("operators.mts"));
+    assert_eq!(launched("operators.mts").len(), 11);
+}

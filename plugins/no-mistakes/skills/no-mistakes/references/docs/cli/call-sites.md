@@ -33,8 +33,8 @@ Node API: `callSites(options)`.
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, `incomplete-cjs-exports`, or `unread-include`), and a
-`message`. The
+`computed-created-require`, `computed-import`, `incomplete-cjs-exports`, or
+`unread-include`), and a `message`. The
 list covers the prepared
 TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.

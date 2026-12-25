@@ -16,12 +16,7 @@ fn native_gaps(
     if !go && !rust {
         return Ok(Vec::new());
     }
-    let symbols = shared.build_plan.symbols && !args.include_symbols;
-    let graph = if symbols && !has_callable_relationship(allowed) {
-        shared.request_graph_without_symbols_shared(allowed)?
-    } else {
-        shared.graph_shared()?
-    };
+    let graph = report_graph(args, shared, allowed)?;
     let mut gaps = Vec::new();
     if go {
         let parse = graph.parse_errors();

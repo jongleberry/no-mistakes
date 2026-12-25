@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in for `dotnet msbuild`: prints the evaluation saved beside the project.
+/bin/cat "${5%.csproj}.msbuild.json"

@@ -321,11 +321,11 @@ fn route_and_test_relationship_queries_follow_page_objects() {
             String::from_utf8_lossy(&output.stderr)
         );
         let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
-        let files: Vec<_> = report["dependents"]
+        let files: Vec<_> = report["files"]
             .as_array()
             .unwrap()
             .iter()
-            .map(|entry| entry["file"].as_str().unwrap())
+            .map(|entry| entry["path"].as_str().unwrap())
             .collect();
         assert!(
             files.contains(&"e2e/settings.spec.ts"),
@@ -349,11 +349,11 @@ fn route_and_test_relationship_queries_follow_page_objects() {
         String::from_utf8_lossy(&output.stderr)
     );
     let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
-    let files: Vec<_> = report["dependencies"]
+    let files: Vec<_> = report["files"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|entry| entry["file"].as_str().unwrap())
+        .map(|entry| entry["path"].as_str().unwrap())
         .collect();
     assert!(files.contains(&"app/layout.tsx"), "{files:?}");
     assert!(files.contains(&"app/settings/page.tsx"), "{files:?}");

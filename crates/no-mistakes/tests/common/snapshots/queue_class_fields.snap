@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 152
 ---
 {
   "forms": {
@@ -34,6 +33,14 @@ assertion_line: 152
           "message": "queue job state from getJob() guards retry/remove/add; read durable work state from the database instead",
           "rule": "queues-check",
           "sourceLine": "if (await job?.isFailed()) await job.retry();"
+        },
+        {
+          "file": "src/unresolved.ts",
+          "line": 21,
+          "message": "job-state-as-record was not judged because the queue receiver did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "if (await job?.isFailed()) await job.retry();",
+          "target": "unanalyzable"
         }
       ],
       "codebase": [],
@@ -681,7 +688,6 @@ assertion_line: 152
         "queues-check: src/typed.ts:7 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/unread-callers.ts:47 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/unresolved.ts:12 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
-        "queues-check: src/unresolved.ts:21 job-state-as-record was not judged because the queue receiver did not resolve",
         "queues-check: src/unresolved.ts:25 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/unresolved.ts:33 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/unresolved.ts:51 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"

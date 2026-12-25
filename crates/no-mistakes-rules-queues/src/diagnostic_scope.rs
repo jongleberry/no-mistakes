@@ -29,12 +29,6 @@ pub fn is_check_warning(diagnostic: &Diagnostic) -> bool {
         )
 }
 
-/// Aggregate `check` cannot list diagnostics, so it also warns about the calls
-/// that `queues check` names only with `--include-diagnostics`.
-pub fn is_aggregate_warning(diagnostic: &Diagnostic) -> bool {
-    is_check_warning(diagnostic) || diagnostic.kind == DiagnosticKind::PolicyNote
-}
-
 pub fn format_aggregate_warning(diagnostic: &Diagnostic) -> String {
     format!(
         "queues-check: {}:{} {}",

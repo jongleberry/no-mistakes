@@ -25,14 +25,19 @@ the retention and listing abstentions described below to stderr by default. The
 standalone flag
 prints all queue diagnostics to stderr in every format, including human and
 paths, so topology notes are available without altering those stdout streams.
-Aggregate `check` includes these warnings in JSON `warnings` too. It also warns
-when [required job options](#required-job-options) or
+Aggregate `check` includes these warnings in JSON `warnings` too. It also
+reports when [required job options](#required-job-options) or
 [`jobStateAsRecord`](#queue-job-state-as-record-of-work) could not judge a call
-on a queue, which `queues check` prints only with `--include-diagnostics`. Each
-section says which calls get no warning. Pass a literal options
-object or a resolvable queue to have the call judged, or suppress the warning
-with `// no-mistakes-disable-next-line queues-check: <reason>`.
-Diagnostics leave the exit status unchanged.
+on a queue, which `queues check` prints only with `--include-diagnostics`.
+Those rows follow `queues.unanalyzable` (falling back to top-level
+`unanalyzable`, defaulting to `advise`): `advise` puts them in `advisories`
+(exit 0, `target: "unanalyzable"`), `report` or `error` puts them in `queues`
+as `kind: "unanalyzable"` (exit 1), and `ignore` omits them. Queue-level
+reasons (`defaultJobOptions` unknown or ambiguous, unresolved queue name) emit
+one row per queue across its calls. Each section says which calls get no
+warning. Pass a literal options object or a resolvable queue to have the call
+judged, or suppress the row with `// no-mistakes-disable-next-line
+queues-check: <reason>`. Diagnostics leave the exit status unchanged.
 
 Without producer or worker globs, aggregate `check` reports only
 [the policies whose own key is set](../configuration/queues.md#policies-that-need-no-globs).
@@ -293,7 +298,13 @@ argument can still satisfy required keys through queue defaults. Keys
 present on the resolved queue definition's `defaultJobOptions` count as set.
 Queue constructors and configured queue factories follow same-file const
 object literals and their const aliases, including when spread into the queue
-options. A later known
+options. Configured queue factories also read `defaultJobOptions` from a single
+`new Queue(...)` inside the factory body (and merge a passed-through options
+parameter). When an unnamed factory call's factory body cannot be read (for
+example, an external package or a helper with multiple `new Queue(...)` calls),
+its defaults are treated as unknown rather than empty, so calls without the
+required option become unanalyzable instead of false `missing-job-option`
+findings. A later known
 `defaultJobOptions` replaces the earlier member. A known spread without that
 member leaves it intact. A later known write can replace an earlier unknown
 spread or computed key. A later unknown spread or computed key can overwrite
@@ -328,7 +339,10 @@ if multiple constructions could supply the defaults. Explicit options can
 still satisfy every required key.
 
 An unknown spread, call, or computed key makes the check abstain. Aggregate
-`check` warns with the file, line, and reason. With
+`check` reports it according to `queues.unanalyzable` (or top-level
+`unanalyzable`, defaulting to `advise`) with the file, line, and reason.
+Queue-level reasons (unknown or ambiguous `defaultJobOptions`, unresolved queue
+name) emit one row per queue across its calls. With
 `--include-diagnostics`, the queue report includes the same reason, such as
 `job options were not judged because the options object is not statically
 known`. The diagnostic can also identify unknown `defaultJobOptions` or an
@@ -491,7 +505,9 @@ for two patterns on resolved queue bindings:
 
 Unresolved queue receivers abstain with a diagnostic (`job-state-as-record was
 not judged because the queue receiver did not resolve`). Aggregate `check`
-prints it as a warning only when something says that the receiver may be a
+reports it (following `queues.unanalyzable` or top-level `unanalyzable`,
+defaulting to `advise`, and collapsed to one row per unresolved receiver per
+file) only when something says that the receiver may be a
 queue: the file, or the file that declares an imported receiver, imports a queue
 package, or a configured queue factory returns the receiver. Other clients have
 a `getJob()` too, so a receiver without such a sign, for example a function

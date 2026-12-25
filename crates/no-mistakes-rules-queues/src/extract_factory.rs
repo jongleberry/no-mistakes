@@ -56,12 +56,19 @@ pub(super) fn note_queue_binding<'a>(
         visitor.note_queue_declaration(name, declaration, LocalQueue::ImportedName(imported));
     } else {
         visitor.note_module_queue(name, declaration);
-        super::job_options::note_unnamed_factory(visitor, declaration, index, call);
+        super::job_options::note_unnamed_factory(
+            visitor,
+            declaration,
+            id.name.as_str(),
+            index,
+            call,
+        );
         return false;
     }
     super::job_options::note_factory_defaults(
         visitor,
         declaration,
+        id.name.as_str(),
         queue_name.as_deref(),
         index,
         call,

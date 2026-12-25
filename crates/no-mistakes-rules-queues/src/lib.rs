@@ -39,9 +39,7 @@ pub mod source;
 pub mod types;
 pub mod worker_rate_limit;
 
-pub use diagnostic_scope::{
-    format_aggregate_warning, format_diagnostic, is_aggregate_warning, is_check_warning,
-};
+pub use diagnostic_scope::{format_aggregate_warning, format_diagnostic, is_check_warning};
 #[cfg(any(test, feature = "test-instrumentation"))]
 #[doc(hidden)]
 pub use extract_factory::index::test_hook as object_bindings_test_hook;

@@ -1,6 +1,6 @@
 use super::super::defaults_index::DefaultsIndex;
-use super::{Note, NoteBody};
-use crate::extract_model::{JobOptionFinding, JobOptionSite, RequiredJobOptions};
+use super::{NotJudgedScope, Note, NoteBody, QueueIdentity};
+use crate::extract_model::{JobOptionFinding, JobOptionSite, ProducerBinding, RequiredJobOptions};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -17,9 +17,9 @@ pub(super) fn judge_site(
     site: &JobOptionSite,
     policy: &RequiredJobOptions,
     covered_by_retention: &[&str],
-    defaults: &DefaultsIndex,
+    index: &DefaultsIndex,
 ) -> Option<Note> {
-    let unnamed = defaults.unnamed_queue(site);
+    let unnamed = index.unnamed_queue(site);
     if site.binding.is_some() && site.queue_name.is_none() && unnamed.is_none() {
         return None;
     }
@@ -37,7 +37,7 @@ pub(super) fn judge_site(
     let defaults = if site.ambiguous_defaults {
         Some(Err(()))
     } else {
-        unnamed.map(Ok).or_else(|| defaults.lookup_evidence(site))
+        unnamed.map(Ok).or_else(|| index.lookup_evidence(site))
     };
     let mut present = site.evidence.keys.clone();
     if let Some(Ok(defaults)) = defaults {
@@ -63,7 +63,14 @@ pub(super) fn judge_site(
         }
     };
     let body = match doubt {
-        Some(message) if !absent.is_empty() => NoteBody::NotJudged(message),
+        Some(message) if !absent.is_empty() => NoteBody::NotJudged {
+            message,
+            scope: if message == CALL_OPEN {
+                NotJudgedScope::PerCall
+            } else {
+                queue_identity(path, site, index)
+            },
+        },
         // What is unknown cannot remove a key that is set. `queues check` still
         // lists the call on request, except for a queue it never listed.
         Some(message) if unnamed.is_none() => NoteBody::Satisfied(message),
@@ -82,4 +89,30 @@ pub(super) fn judge_site(
         line: site.line,
         body,
     })
+}
+
+fn queue_identity(path: &Path, site: &JobOptionSite, defaults: &DefaultsIndex) -> NotJudgedScope {
+    if let (Some(file), Some(name)) = (&site.queue_file, &site.queue_name) {
+        if let Some(decl) = site
+            .declaration
+            .filter(|_| defaults.has_multiple_in_file(file, name))
+        {
+            return NotJudgedScope::Queue(QueueIdentity::Declared(file.clone(), decl));
+        }
+        return NotJudgedScope::Queue(QueueIdentity::Named(file.clone(), name.clone()));
+    }
+    if let Some(name) = &site.queue_name {
+        return NotJudgedScope::Queue(QueueIdentity::AmbiguousName(name.clone()));
+    }
+    if let Some((file, decl)) = &site.unnamed_queue {
+        return NotJudgedScope::Queue(QueueIdentity::Declared(file.clone(), *decl));
+    }
+    let binding = match &site.binding {
+        Some(ProducerBinding::Named(name)) => name.clone(),
+        Some(ProducerBinding::Local(decl)) => format!("local:{decl}"),
+        Some(ProducerBinding::Flow(name)) => format!("flow:{name}"),
+        Some(ProducerBinding::QueueName(name)) => format!("queue:{name}"),
+        Some(ProducerBinding::Unknown) | None => return NotJudgedScope::PerCall,
+    };
+    NotJudgedScope::Queue(QueueIdentity::Unresolved(path.to_path_buf(), Some(binding)))
 }

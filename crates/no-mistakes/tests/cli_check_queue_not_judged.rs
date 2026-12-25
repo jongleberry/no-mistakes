@@ -30,50 +30,82 @@ fn queue_policy_not_judged_check_json_snapshot() {
                 fixture("job-state"),
                 fixture("job-state/no-globs.yml"),
             ),
+            (
+                "job-options-ignore",
+                fixture("job-options"),
+                fixture("job-options/unanalyzable-ignore.yml"),
+            ),
+            (
+                "job-options-report",
+                fixture("job-options"),
+                fixture("job-options/unanalyzable-report.yml"),
+            ),
+            (
+                "job-options-override",
+                fixture("job-options"),
+                fixture("job-options/queues-unanalyzable-override.yml"),
+            ),
         ],
         &[],
         &["--include-suppressed"],
     );
-    for (case, expected) in [
-        (
-            "job-options",
-            &[
-                "queues-check: enqueue.ts:10 job options were not judged because the options object is not statically known",
-                "queues-check: enqueue.ts:11 job options were not judged because defaultJobOptions is not statically known",
-                "queues-check: enqueue.ts:13 job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
-            ][..],
-        ),
-        (
-            "queue-name",
-            &[
-                "queues-check: enqueue.ts:8 job options were not judged because the queue name did not resolve",
-                "queues-check: unnamed.ts:10 job options were not judged because the queue name did not resolve",
-                "queues-check: unnamed.ts:11 job options were not judged because the queue name did not resolve",
-                "queues-check: unnamed.ts:9 job options were not judged because the queue name did not resolve",
-            ][..],
-        ),
-        (
-            "job-state",
-            &[
-                "queues-check: factory.ts:7 job-state-as-record was not judged because the queue receiver did not resolve",
-                "queues-check: imported.ts:6 job-state-as-record was not judged because the queue receiver did not resolve",
-                "queues-check: retry.ts:5 job-state-as-record was not judged because the queue receiver did not resolve",
-            ][..],
-        ),
+    for (case, expected_lines) in [
+        ("job-options", vec![10, 11, 13]),
+        ("queue-name", vec![8, 10, 11, 9]),
+        ("job-state", vec![7, 6, 5]),
     ] {
-        // The policy's own key is enough: `check` needs no producer globs.
+        // Default unanalyzable policy is `advise`: non-failing advisories, empty warnings.
         for case in [case.to_string(), format!("{case}-no-globs")] {
             let result = &reports[&case];
             assert_eq!(result["exitCode"], 0, "{case}: {result}");
             let report = &result["report"];
-            assert_eq!(report["warnings"], serde_json::json!(expected), "{case}");
+            assert_eq!(report["warnings"], serde_json::json!([]), "{case}");
             assert_eq!(report["queues"], serde_json::json!([]), "{case}");
+            let advisories = report["advisories"].as_array().unwrap();
+            assert_eq!(
+                advisories.len(),
+                expected_lines.len(),
+                "{case}: {advisories:?}"
+            );
+            for advisory in advisories {
+                assert_eq!(advisory["rule"], "queues-check", "{case}: {advisory}");
+                assert_eq!(advisory["target"], "unanalyzable", "{case}: {advisory}");
+            }
+            let lines: Vec<_> = advisories
+                .iter()
+                .map(|item| item["line"].as_u64().unwrap())
+                .collect();
+            assert_eq!(lines, expected_lines, "{case}: {advisories:?}");
         }
     }
     for case in ["job-options", "job-options-no-globs"] {
         let suppressed = reports[case]["report"]["suppressed"].as_array().unwrap();
         assert_eq!(suppressed.len(), 1, "{case}: {suppressed:?}");
         assert_eq!(suppressed[0]["line"], 18, "{case}");
+    }
+    for case in ["job-options-ignore", "job-options-override"] {
+        let result = &reports[case];
+        assert_eq!(result["exitCode"], 0, "{case}: {result}");
+        assert_eq!(
+            result["report"]["advisories"],
+            serde_json::json!([]),
+            "{case}"
+        );
+        assert_eq!(result["report"]["queues"], serde_json::json!([]), "{case}");
+        assert_eq!(
+            result["report"]["warnings"],
+            serde_json::json!([]),
+            "{case}"
+        );
+    }
+    let reported = &reports["job-options-report"];
+    assert_eq!(reported["exitCode"], 1, "{reported}");
+    assert_eq!(reported["report"]["advisories"], serde_json::json!([]));
+    assert_eq!(reported["report"]["warnings"], serde_json::json!([]));
+    let findings = reported["report"]["queues"].as_array().unwrap();
+    assert_eq!(findings.len(), 3, "{findings:?}");
+    for finding in findings {
+        assert_eq!(finding["kind"], "unanalyzable", "{finding}");
     }
 }
 
@@ -93,12 +125,64 @@ fn queue_unnamed_required_options_check_json_snapshot() {
     let findings = result["report"]["queues"].as_array().unwrap();
     let lines: Vec<_> = findings.iter().map(|finding| &finding["line"]).collect();
     assert_eq!(lines, [12, 11, 12, 7], "{findings:?}");
+    assert_eq!(result["report"]["warnings"], serde_json::json!([]));
+    let advisories = result["report"]["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 2, "{advisories:?}");
+    assert_eq!(advisories[0]["line"], 14);
+    assert_eq!(advisories[1]["line"], 15);
+    for advisory in advisories {
+        assert_eq!(advisory["rule"], "queues-check");
+        assert_eq!(advisory["target"], "unanalyzable");
+    }
+}
+
+#[test]
+fn queue_factory_body_defaults_check_json_snapshot() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/queue-factory-body-defaults");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_factory_body_defaults",
+        &[
+            ("clean", base.join("clean"), PathBuf::new()),
+            ("missing", base.join("missing"), PathBuf::new()),
+            ("external", base.join("external"), PathBuf::new()),
+        ],
+        &[],
+        &[],
+    );
+    let clean = &reports["clean"];
+    assert_eq!(clean["exitCode"], 0, "{clean}");
+    assert_eq!(clean["report"]["queues"], serde_json::json!([]));
+    assert_eq!(clean["report"]["advisories"], serde_json::json!([]));
+    assert_eq!(clean["report"]["warnings"], serde_json::json!([]));
+
+    let missing = &reports["missing"];
+    assert_eq!(missing["exitCode"], 1, "{missing}");
+    let findings = missing["report"]["queues"].as_array().unwrap();
+    let lines: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(lines, [8, 9], "{findings:?}");
+    for finding in findings {
+        assert_eq!(finding["kind"], "missing-job-option");
+        assert_eq!(finding["message"], "job options missing attempts");
+    }
+    assert_eq!(missing["report"]["advisories"], serde_json::json!([]));
+    assert_eq!(missing["report"]["warnings"], serde_json::json!([]));
+
+    let external = &reports["external"];
+    assert_eq!(external["exitCode"], 0, "{external}");
+    assert_eq!(external["report"]["queues"], serde_json::json!([]));
+    assert_eq!(external["report"]["warnings"], serde_json::json!([]));
+    let advisories = external["report"]["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 1, "{advisories:?}");
+    assert_eq!(advisories[0]["line"], 10);
+    assert_eq!(advisories[0]["rule"], "queues-check");
+    assert_eq!(advisories[0]["target"], "unanalyzable");
     assert_eq!(
-        result["report"]["warnings"],
-        serde_json::json!([
-            "queues-check: enqueue.ts:14 job options were not judged because the options object is not statically known",
-            "queues-check: enqueue.ts:15 job options were not judged because defaultJobOptions is not statically known",
-        ])
+        advisories[0]["message"],
+        "job options were not judged because defaultJobOptions is not statically known"
     );
 }
 

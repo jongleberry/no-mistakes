@@ -162,10 +162,42 @@ fn queue_policy_not_judged_warnings_match_in_prepared_reports() {
         let root = fixtures.join(directory);
         let standalone = standalone_check_result(&root);
         let prepared = analyze_project_check_result(&root);
-        let warnings = standalone["warnings"].as_array().unwrap();
-        assert_eq!(warnings.len(), expected, "{directory}: {standalone}");
-        assert_eq!(prepared["warnings"], standalone["warnings"], "{directory}");
+        let advisories = standalone["advisories"].as_array().unwrap();
+        assert_eq!(advisories.len(), expected, "{directory}: {standalone}");
+        assert_eq!(
+            prepared["advisories"], standalone["advisories"],
+            "{directory}"
+        );
+        assert_eq!(standalone["warnings"], json!([]), "{directory}");
+        assert_eq!(prepared["warnings"], json!([]), "{directory}");
         assert_eq!(standalone["queues"], json!([]), "{directory}");
+    }
+    let root = fixtures.join("job-options");
+    for (config, expected_queues, expected_advisories) in [
+        ("unanalyzable-ignore.yml", 0usize, 0usize),
+        ("unanalyzable-report.yml", 3usize, 0usize),
+    ] {
+        let output = analyze_project_json_impl(crate::options::test_json_arg(
+            json!({
+                "root": root,
+                "config": root.join(config),
+                "reports": [{ "type": "check" }]
+            })
+            .to_string(),
+        ))
+        .unwrap();
+        let report = &serde_json::from_str::<Value>(&output).unwrap()["reports"][0]["result"];
+        assert_eq!(
+            report["queues"].as_array().unwrap().len(),
+            expected_queues,
+            "{config}: {report}"
+        );
+        assert_eq!(
+            report["advisories"].as_array().unwrap().len(),
+            expected_advisories,
+            "{config}: {report}"
+        );
+        assert_eq!(report["warnings"], json!([]), "{config}: {report}");
     }
 }
 
@@ -176,7 +208,7 @@ fn queue_policies_run_without_globs_in_both_check_reports() {
         (
             "queue-standalone-options",
             vec!["missing-job-option", "single-flight-ordering"],
-            0,
+            1,
         ),
         (
             "queue-standalone-policies",

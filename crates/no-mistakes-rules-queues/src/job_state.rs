@@ -112,6 +112,7 @@ pub(super) fn findings_and_diagnostics(
     let allow = policy.allow_globset();
     let mut out = Vec::new();
     let mut diags = Vec::new();
+    let mut receiver_notes = std::collections::BTreeMap::new();
     for (path, file) in facts {
         if test_scope.is_match(root, path)
             || file.job_state_as_record.is_none()
@@ -126,19 +127,15 @@ pub(super) fn findings_and_diagnostics(
         for site in &file.job_state_sites {
             let Some(queue_name) = &site.queue_name else {
                 if site.unresolved_receiver && !allowance.abstains() {
-                    diags.push(Diagnostic {
-                        severity: Severity::Warning,
-                        file: relative_string(root, path),
-                        line: site.line,
-                        message: UNRESOLVED_RECEIVER_MESSAGE.to_string(),
-                        // Any object can have a `getJob()`. `check` warns only
-                        // when something says that this one is a queue.
-                        kind: if site.queue_evidence {
-                            DiagnosticKind::PolicyNote
-                        } else {
-                            DiagnosticKind::AnalysisNote
-                        },
-                    });
+                    if site.queue_evidence {
+                        receiver_notes
+                            .entry((path, &site.binding))
+                            .and_modify(|line: &mut usize| *line = (*line).min(site.line))
+                            .or_insert(site.line);
+                    } else {
+                        let kind = DiagnosticKind::AnalysisNote;
+                        diags.push(receiver_note(relative_string(root, path), site.line, kind));
+                    }
                 }
                 continue;
             };
@@ -173,7 +170,21 @@ pub(super) fn findings_and_diagnostics(
             });
         }
     }
+    for ((path, _), line) in receiver_notes {
+        let kind = DiagnosticKind::PolicyNote;
+        diags.push(receiver_note(relative_string(root, path), line, kind));
+    }
     (out, diags)
+}
+
+fn receiver_note(file: String, line: usize, kind: DiagnosticKind) -> Diagnostic {
+    Diagnostic {
+        severity: Severity::Warning,
+        file,
+        line,
+        message: UNRESOLVED_RECEIVER_MESSAGE.to_string(),
+        kind,
+    }
 }
 
 fn message(pattern: JobStatePattern) -> &'static str {

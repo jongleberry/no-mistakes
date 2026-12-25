@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 pub(crate) mod class_fields;
 pub use class_fields::{ClassFieldFacts, HeldNote};
+mod factory_defaults;
 mod job_options;
 mod job_state;
 mod ordering_key;
@@ -13,6 +14,9 @@ pub mod usage;
 mod worker;
 mod worker_rate_limit;
 pub mod wrapper;
+pub use factory_defaults::{
+    FactoryArgOptions, FactoryBodyDefaults, FactoryCallRef, FactoryDefaultsFacts, PassthroughKind,
+};
 pub use job_options::{
     JobOptionEvidence, JobOptionFinding, JobOptionSite, JobOptionSpread, QueueDefaultOptions,
     RequiredJobOptions, RetentionEvidence, RetentionValue, UnboundedRetentionPolicy,
@@ -49,7 +53,7 @@ pub struct ProducerSite {
     pub priority: EnqueuePriority,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ProducerBinding {
     Unknown,
     Named(String),
@@ -147,6 +151,7 @@ pub struct FileFacts {
     pub queue_defaults: Vec<QueueDefaultOptions>,
     /// Configured factory calls whose queue name did not resolve, with their defaults.
     pub unnamed_factory_queues: HashMap<u32, JobOptionEvidence>,
+    pub factory_defaults: FactoryDefaultsFacts,
     pub class_fields: ClassFieldFacts,
     pub job_option_findings: Vec<JobOptionFinding>,
     pub required_job_options: Option<RequiredJobOptions>,

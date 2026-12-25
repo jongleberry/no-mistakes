@@ -565,20 +565,33 @@ findings are held back. See the
   index compared as if it were written at the start of the file, so the earlier
   drop removed it and the finding was lost; a passing check can now exit 1. A
   `DROP TABLE` after the create still removes it.
-- `no-mistakes check` now warns when `queues.requiredJobOptions`,
+- `no-mistakes check` now reports when `queues.requiredJobOptions`,
   `queues.requiredJobOptionsByQueue` or `queues.jobStateAsRecord` could not
   judge a call on a queue, also without producer or worker globs. A clean run
-  used to hide these calls. The warnings name the file and line and do not
-  change the exit code. The
+  used to hide these calls. The rows follow `queues.unanalyzable` (falling back
+  to top-level `unanalyzable`): by default they are non-failing advisories
+  (`rule: "queues-check"`, `target: "unanalyzable"`), `report` or `error` turns
+  them into `queues` findings (`kind: "unanalyzable"`, exit 1), and `ignore`
+  omits them. Queue-level reasons (unknown or ambiguous `defaultJobOptions`,
+  unresolved queue name, or an unresolved `jobStateAsRecord` receiver) emit one
+  row per queue or receiver across its calls. The
   [saved examples](../fixtures/check/queue-not-judged) show each reason. The two
   job-option policies still say nothing about a queue that cannot be traced to
   its `new Queue(...)` or factory, such as a function parameter.
+- `queues.requiredJobOptions` now reads `defaultJobOptions` from a single
+  `new Queue(...)` inside a configured queue factory's body (and merges a
+  passed-through options parameter). When an unnamed factory call's body cannot
+  be read, its defaults are treated as unknown instead of empty, so calls
+  without the required option are reported as unanalyzable rather than false
+  `missing-job-option` findings. The
+  [saved examples](../fixtures/check/queue-factory-body-defaults) show a clean
+  factory, a twin factory that really lacks the option, and an external factory.
 - `queues.requiredJobOptions` now applies to a queue whose name is not known,
   such as `new Queue(process.env.QUEUE_NAME!)`. `no-mistakes check` and
   `queues check` used to skip its calls. They can now report
   `missing-job-option` and exit 1 after an upgrade, without a change in the
   project. This needs a project without `requiredJobOptionsByQueue`; with it,
-  `check` warns instead. The
+  `check` reports it as unanalyzable instead. The
   [saved example](../fixtures/check/queue-unnamed-required-options/enqueue.ts)
   shows calls that are reported and calls that pass. Set the missing options in
   the call or in the queue's `defaultJobOptions`.

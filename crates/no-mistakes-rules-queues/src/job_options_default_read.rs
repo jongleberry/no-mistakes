@@ -13,7 +13,22 @@ enum Projection {
     OptionKeys,
 }
 
-pub(super) fn queue_defaults(
+pub(crate) fn queue_defaults_with_flag(
+    expr: &Expression<'_>,
+    bindings: &ObjectBindings<'_>,
+) -> (bool, JobOptionEvidence) {
+    let mut reader = OptionsReader {
+        bindings,
+        memo: FxHashMap::default(),
+        traversal: DeclarationTraversal::default(),
+    };
+    match reader.project(expr, expr.span().start, Projection::DefaultMember) {
+        Some(evidence) => (true, evidence),
+        None => (false, JobOptionEvidence::default()),
+    }
+}
+
+pub(crate) fn option_keys_evidence(
     expr: &Expression<'_>,
     bindings: &ObjectBindings<'_>,
 ) -> JobOptionEvidence {
@@ -23,7 +38,7 @@ pub(super) fn queue_defaults(
         traversal: DeclarationTraversal::default(),
     };
     reader
-        .project(expr, expr.span().start, Projection::DefaultMember)
+        .project(expr, expr.span().start, Projection::OptionKeys)
         .unwrap_or_default()
 }
 
@@ -42,7 +57,7 @@ pub(super) fn factory_defaults(
             Some(expr) if matches!(expr.get_inner_expression(), Expression::StringLiteral(_)) => {
                 None
             }
-            Some(expr) => Some(queue_defaults(expr, bindings)),
+            Some(expr) => Some(queue_defaults_with_flag(expr, bindings).1),
             None => Some(JobOptionEvidence::open()),
         });
     options.last().unwrap_or_default()

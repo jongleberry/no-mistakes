@@ -100,13 +100,16 @@ pub(crate) fn note_exported_declaration(
     }
 }
 
-pub(crate) fn note_export_default(
-    visitor: &mut QueueVisitor<'_>,
-    decl: &ExportDefaultDeclaration<'_>,
+pub(crate) fn note_export_default<'a>(
+    visitor: &mut QueueVisitor<'a>,
+    decl: &ExportDefaultDeclaration<'a>,
 ) {
     match &decl.declaration {
-        ExportDefaultDeclarationKind::FunctionDeclaration(_)
-        | ExportDefaultDeclarationKind::ClassDeclaration(_) => {
+        ExportDefaultDeclarationKind::FunctionDeclaration(func) => {
+            crate::job_options::note_factory_default_function(visitor, func);
+            visitor.facts.exported_values.insert("default".to_string());
+        }
+        ExportDefaultDeclarationKind::ClassDeclaration(_) => {
             visitor.facts.exported_values.insert("default".to_string());
         }
         ExportDefaultDeclarationKind::TSInterfaceDeclaration(_) => {}

@@ -5,7 +5,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "job-options": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "enqueue.ts",
+          "line": 10,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await mail.add(\"open-options\", {}, passedOptions);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "enqueue.ts",
+          "line": 11,
+          "message": "job options were not judged because defaultJobOptions is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await digest.add(\"open-defaults\", {});",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "enqueue.ts",
+          "line": 13,
+          "message": "job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
+          "rule": "queues-check",
+          "sourceLine": "await flow.add({ name: \"ambiguous-defaults\", queueName: \"shared\", data: {} });",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -17,7 +42,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "kind": "nextLine",
             "line": 17
           },
-          "domain": "queues",
+          "domain": "advisories",
           "file": "enqueue.ts",
           "line": 18,
           "reason": "job options were not judged because the options object is not statically known",
@@ -26,20 +51,125 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await mail.add(\"suppressed\", {}, passedOptions);"
         }
       ],
-      "warnings": [
-        "queues-check: enqueue.ts:10 job options were not judged because the options object is not statically known",
-        "queues-check: enqueue.ts:11 job options were not judged because defaultJobOptions is not statically known",
-        "queues-check: enqueue.ts:13 job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions"
-      ]
+      "warnings": []
+    }
+  },
+  "job-options-ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
     }
   },
   "job-options-no-globs": {
     "exitCode": 0,
     "report": {
+      "advisories": [
+        {
+          "file": "enqueue.ts",
+          "line": 10,
+          "message": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await mail.add(\"open-options\", {}, passedOptions);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "enqueue.ts",
+          "line": 11,
+          "message": "job options were not judged because defaultJobOptions is not statically known",
+          "rule": "queues-check",
+          "sourceLine": "await digest.add(\"open-defaults\", {});",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "enqueue.ts",
+          "line": 13,
+          "message": "job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
+          "rule": "queues-check",
+          "sourceLine": "await flow.add({ name: \"ambiguous-defaults\", queueName: \"shared\", data: {} });",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 17
+          },
+          "domain": "advisories",
+          "file": "enqueue.ts",
+          "line": 18,
+          "reason": "job options were not judged because the options object is not statically known",
+          "rule": "queues-check",
+          "sourceFile": "enqueue.ts",
+          "sourceLine": "await mail.add(\"suppressed\", {}, passedOptions);"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "job-options-override": {
+    "exitCode": 0,
+    "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "job-options-report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "enqueue.ts",
+          "job": null,
+          "kind": "unanalyzable",
+          "line": 10,
+          "message": "job options were not judged because the options object is not statically known",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await mail.add(\"open-options\", {}, passedOptions);"
+        },
+        {
+          "file": "enqueue.ts",
+          "job": null,
+          "kind": "unanalyzable",
+          "line": 11,
+          "message": "job options were not judged because defaultJobOptions is not statically known",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await digest.add(\"open-defaults\", {});"
+        },
+        {
+          "file": "enqueue.ts",
+          "job": null,
+          "kind": "unanalyzable",
+          "line": 13,
+          "message": "job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await flow.add({ name: \"ambiguous-defaults\", queueName: \"shared\", data: {} });"
+        }
+      ],
       "react": [],
       "rules": [],
       "suppressed": [
@@ -57,81 +187,175 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await mail.add(\"suppressed\", {}, passedOptions);"
         }
       ],
-      "warnings": [
-        "queues-check: enqueue.ts:10 job options were not judged because the options object is not statically known",
-        "queues-check: enqueue.ts:11 job options were not judged because defaultJobOptions is not statically known",
-        "queues-check: enqueue.ts:13 job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions"
-      ]
+      "warnings": []
     }
   },
   "job-state": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "factory.ts",
+          "line": 7,
+          "message": "job-state-as-record was not judged because the queue receiver did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "if ((await job?.getState()) === \"failed\") await job?.retry();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "imported.ts",
+          "line": 6,
+          "message": "job-state-as-record was not judged because the queue receiver did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "if ((await job?.getState()) === \"failed\") await job?.retry();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "retry.ts",
+          "line": 5,
+          "message": "job-state-as-record was not judged because the queue receiver did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "if ((await job?.getState()) === \"failed\") await job?.retry();",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [],
       "suppressed": [],
-      "warnings": [
-        "queues-check: factory.ts:7 job-state-as-record was not judged because the queue receiver did not resolve",
-        "queues-check: imported.ts:6 job-state-as-record was not judged because the queue receiver did not resolve",
-        "queues-check: retry.ts:5 job-state-as-record was not judged because the queue receiver did not resolve"
-      ]
+      "warnings": []
     }
   },
   "job-state-no-globs": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "factory.ts",
+          "line": 7,
+          "message": "job-state-as-record was not judged because the queue receiver did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "if ((await job?.getState()) === \"failed\") await job?.retry();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "imported.ts",
+          "line": 6,
+          "message": "job-state-as-record was not judged because the queue receiver did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "if ((await job?.getState()) === \"failed\") await job?.retry();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "retry.ts",
+          "line": 5,
+          "message": "job-state-as-record was not judged because the queue receiver did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "if ((await job?.getState()) === \"failed\") await job?.retry();",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [],
       "suppressed": [],
-      "warnings": [
-        "queues-check: factory.ts:7 job-state-as-record was not judged because the queue receiver did not resolve",
-        "queues-check: imported.ts:6 job-state-as-record was not judged because the queue receiver did not resolve",
-        "queues-check: retry.ts:5 job-state-as-record was not judged because the queue receiver did not resolve"
-      ]
+      "warnings": []
     }
   },
   "queue-name": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "enqueue.ts",
+          "line": 8,
+          "message": "job options were not judged because the queue name did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "await flow.add({ name: \"welcome\", queueName, data: {} });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unnamed.ts",
+          "line": 10,
+          "message": "job options were not judged because the queue name did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "await passed.add(\"not-judged\", { id });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unnamed.ts",
+          "line": 11,
+          "message": "job options were not judged because the queue name did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "await shared.add(\"not-judged\", { id });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unnamed.ts",
+          "line": 9,
+          "message": "job options were not judged because the queue name did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "await local.add(\"not-judged\", { id });",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [],
       "suppressed": [],
-      "warnings": [
-        "queues-check: enqueue.ts:8 job options were not judged because the queue name did not resolve",
-        "queues-check: unnamed.ts:10 job options were not judged because the queue name did not resolve",
-        "queues-check: unnamed.ts:11 job options were not judged because the queue name did not resolve",
-        "queues-check: unnamed.ts:9 job options were not judged because the queue name did not resolve"
-      ]
+      "warnings": []
     }
   },
   "queue-name-no-globs": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "enqueue.ts",
+          "line": 8,
+          "message": "job options were not judged because the queue name did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "await flow.add({ name: \"welcome\", queueName, data: {} });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unnamed.ts",
+          "line": 10,
+          "message": "job options were not judged because the queue name did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "await passed.add(\"not-judged\", { id });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unnamed.ts",
+          "line": 11,
+          "message": "job options were not judged because the queue name did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "await shared.add(\"not-judged\", { id });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unnamed.ts",
+          "line": 9,
+          "message": "job options were not judged because the queue name did not resolve",
+          "rule": "queues-check",
+          "sourceLine": "await local.add(\"not-judged\", { id });",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [],
       "suppressed": [],
-      "warnings": [
-        "queues-check: enqueue.ts:8 job options were not judged because the queue name did not resolve",
-        "queues-check: unnamed.ts:10 job options were not judged because the queue name did not resolve",
-        "queues-check: unnamed.ts:11 job options were not judged because the queue name did not resolve",
-        "queues-check: unnamed.ts:9 job options were not judged because the queue name did not resolve"
-      ]
+      "warnings": []
     }
   }
 }

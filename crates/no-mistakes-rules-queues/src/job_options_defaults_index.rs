@@ -38,6 +38,14 @@ impl DefaultsIndex {
         constructed.or_else(|| self.unnamed_factories.get(declared))
     }
 
+    pub(super) fn has_multiple_in_file(&self, file: &Path, name: &str) -> bool {
+        matches!(
+            self.by_file_queue
+                .get(&(file.to_path_buf(), name.to_string())),
+            Some(IndexedDefaults::Ambiguous)
+        )
+    }
+
     pub(super) fn lookup_evidence(
         &self,
         site: &JobOptionSite,
@@ -80,15 +88,25 @@ pub(super) fn index_defaults(facts: &HashMap<PathBuf, FileFacts>) -> DefaultsInd
             unresolved_fields.insert((path.clone(), declaration));
         }
         for (declaration, evidence) in &file.unnamed_factory_queues {
+            let evidence = file
+                .factory_defaults
+                .resolved
+                .get(declaration)
+                .unwrap_or(evidence);
             unnamed_factories.insert((path.clone(), *declaration), evidence.clone());
         }
         for defaults in &file.queue_defaults {
             let declared = (path.clone(), defaults.declaration);
+            let evidence = file
+                .factory_defaults
+                .resolved
+                .get(&defaults.declaration)
+                .unwrap_or(&defaults.evidence);
             let Some(name) = resolved_default_queue_name(file, defaults) else {
-                unnamed.insert(declared, defaults.evidence.clone());
+                unnamed.insert(declared, evidence.clone());
                 continue;
             };
-            by_declaration.insert(declared, defaults.evidence.clone());
+            by_declaration.insert(declared, evidence.clone());
             let by_name = if defaults.declaration & FIELD_ID == 0 {
                 &mut by_file_queue
             } else {
@@ -97,7 +115,7 @@ pub(super) fn index_defaults(facts: &HashMap<PathBuf, FileFacts>) -> DefaultsInd
             by_name
                 .entry((path.clone(), name))
                 .and_modify(|existing| *existing = IndexedDefaults::Ambiguous)
-                .or_insert_with(|| IndexedDefaults::Single(defaults.evidence.clone()));
+                .or_insert_with(|| IndexedDefaults::Single(evidence.clone()));
         }
     }
     // A field's queue never makes the defaults of a variable's queue ambiguous.

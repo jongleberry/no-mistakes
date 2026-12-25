@@ -84,12 +84,18 @@ fn queue_required_options_resolved_receiver_check_json_snapshot() {
         report["warnings"],
         serde_json::json!([
             r#"queues-check: enqueue.ts:11 mixed-priority was not judged for queue "shared" because the flow queue has multiple definition files"#,
-            "queues-check: enqueue.ts:15 job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
             r#"queues-check: enqueue.ts:15 mixed-priority was not judged for queue "shared" because the flow queue has multiple definition files"#,
             r#"queues-check: enqueue.ts:16 mixed-priority was not judged for queue "shared" because the flow queue has multiple definition files"#,
-            "queues-check: enqueue.ts:17 job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
         ])
     );
+    let advisories = report["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 2, "{advisories:?}");
+    assert_eq!(advisories[0]["line"], 15);
+    assert_eq!(advisories[1]["line"], 17);
+    for advisory in advisories {
+        assert_eq!(advisory["rule"], "queues-check");
+        assert_eq!(advisory["target"], "unanalyzable");
+    }
 
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args([

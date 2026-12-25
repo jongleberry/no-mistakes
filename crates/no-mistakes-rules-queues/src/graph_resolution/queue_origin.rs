@@ -8,7 +8,7 @@ use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-fn imported_origin<R: ImportResolverFacade>(
+pub(super) fn imported_origin<R: ImportResolverFacade>(
     facts: &HashMap<PathBuf, FileFacts>,
     resolver: &R,
     remapper: &dyn crate::PathRemapper,

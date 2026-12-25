@@ -107,4 +107,6 @@ pub struct QueuesTopLevelConfig {
         serialize_with = "serialize_include_tests"
     )]
     pub include_tests: Option<QueueIncludeTestsConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unanalyzable: Option<crate::file_diagnostics::Unanalyzable>,
 }

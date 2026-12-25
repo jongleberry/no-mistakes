@@ -219,6 +219,21 @@ leaves a policy off. Without `projects.<name>.queues.enqueues` or `workers`,
 remaining queue findings need one of those globs. `queues check` always reports
 every finding.
 
+## Unanalyzable queue calls
+
+`queues.unanalyzable` controls how aggregate `no-mistakes check` reports calls
+that `requiredJobOptions`, `requiredJobOptionsByQueue`, or `jobStateAsRecord`
+could not judge:
+
+- `advise` (default when neither `queues.unanalyzable` nor top-level
+  `unanalyzable` is set): non-failing entries in `advisories`
+  (`rule: "queues-check"`, `target: "unanalyzable"`).
+- `report` or `error`: failing entries in `queues` with `kind: "unanalyzable"`
+  (exit 1).
+- `ignore`: omit them from aggregate `check`.
+
+When `queues.unanalyzable` is omitted, it inherits top-level `unanalyzable`.
+
 ## Required job options
 
 `queues.requiredJobOptions` is a list of job-option keys. It defaults to

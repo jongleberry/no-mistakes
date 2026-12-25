@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 mod defaults;
 #[path = "job_options_defaults_index.rs"]
 mod defaults_index;
+#[path = "job_options_factory_body.rs"]
+mod factory_body;
 #[path = "job_options_flow.rs"]
 mod flow;
 #[path = "job_options_judge.rs"]
@@ -29,6 +31,9 @@ mod walk;
 pub(crate) use defaults::{
     note_argument_options, note_constructed_defaults, note_factory_defaults, note_unbound_defaults,
     note_unnamed_factory,
+};
+pub(crate) use factory_body::{
+    note_factory_default_function, note_factory_function, note_factory_variable,
 };
 pub(crate) use judge::judge_into_facts;
 pub(crate) use note::note_call;

@@ -20,9 +20,11 @@ finding (`severity: "advisory"`) for two patterns on resolved queue bindings:
   `add`, `addBulk`, or `retry`.
 
 A call on a receiver that does not resolve is not judged. Aggregate `check`
-warns about it when its file or its origin uses a queue package or a configured
-queue factory, so a clean run does not hide it. Many clients have a `getJob()`;
-without such a sign, a warning would mostly name code that has no queue.
+reports it (following `queues.unanalyzable` or top-level `unanalyzable`,
+defaulting to `advise`, one row per receiver per file) when its file or its
+origin uses a queue package or a configured queue factory, so a clean run does
+not hide it. Many clients have a `getJob()`; without such a sign, a warning
+would mostly name code that has no queue.
 Non-queue objects
 such as `Set.add` are ignored. Because findings are advisory, `queues check`
 still exits `0` when only advisory findings are present, and aggregate

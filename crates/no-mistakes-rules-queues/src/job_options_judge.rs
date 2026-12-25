@@ -1,7 +1,8 @@
 use super::super::extract_model::{FileFacts, JobOptionFinding};
 use super::defaults_index::index_defaults;
 use super::retention;
-use std::collections::HashMap;
+use crate::source::relative_string;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 #[path = "job_options_judge_site.rs"]
@@ -82,14 +83,63 @@ pub(crate) fn judge_into_facts(
             }
         }
     }
+    let mut by_queue: BTreeMap<(QueueIdentity, &'static str), (PathBuf, usize)> = BTreeMap::new();
     for note in notes {
-        let file = facts.get_mut(&note.path).unwrap();
         match note.body {
-            NoteBody::Abstention(message) => file.check_abstentions.push((note.line, message)),
-            NoteBody::NotJudged(message) => file.policy_notes.push((note.line, message)),
-            NoteBody::Satisfied(message) => file.diagnostics.push((note.line, message.to_string())),
-            NoteBody::Finding(finding) => file.job_option_findings.push(finding),
+            NoteBody::Abstention(message) => {
+                facts
+                    .get_mut(&note.path)
+                    .unwrap()
+                    .check_abstentions
+                    .push((note.line, message));
+            }
+            NoteBody::NotJudged {
+                message,
+                scope: NotJudgedScope::PerCall,
+            } => {
+                facts
+                    .get_mut(&note.path)
+                    .unwrap()
+                    .policy_notes
+                    .push((note.line, message));
+            }
+            NoteBody::NotJudged {
+                message,
+                scope: NotJudgedScope::Queue(identity),
+            } => {
+                let candidate = (relative_string(root, &note.path), note.line);
+                by_queue
+                    .entry((identity, message))
+                    .and_modify(|existing| {
+                        let current = (relative_string(root, &existing.0), existing.1);
+                        if candidate < current {
+                            *existing = (note.path.clone(), note.line);
+                        }
+                    })
+                    .or_insert((note.path, note.line));
+            }
+            NoteBody::Satisfied(message) => {
+                facts
+                    .get_mut(&note.path)
+                    .unwrap()
+                    .diagnostics
+                    .push((note.line, message.to_string()));
+            }
+            NoteBody::Finding(finding) => {
+                facts
+                    .get_mut(&note.path)
+                    .unwrap()
+                    .job_option_findings
+                    .push(finding);
+            }
         }
+    }
+    for ((_, message), (path, line)) in by_queue {
+        facts
+            .get_mut(&path)
+            .unwrap()
+            .policy_notes
+            .push((line, message));
     }
 }
 
@@ -99,9 +149,25 @@ struct Note {
     body: NoteBody,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(super) enum QueueIdentity {
+    Named(PathBuf, String),
+    AmbiguousName(String),
+    Declared(PathBuf, u32),
+    Unresolved(PathBuf, Option<String>),
+}
+
+pub(super) enum NotJudgedScope {
+    PerCall,
+    Queue(QueueIdentity),
+}
+
 enum NoteBody {
     Abstention(&'static str),
-    NotJudged(&'static str),
+    NotJudged {
+        message: &'static str,
+        scope: NotJudgedScope,
+    },
     /// Part of the call is unknown, but every required key is set.
     Satisfied(&'static str),
     Finding(JobOptionFinding),

@@ -1,4 +1,6 @@
-use super::super::extract_model::{JobOptionEvidence, ProducerBinding, QueueDefaultOptions};
+use super::super::extract_model::{
+    FactoryArgOptions, FactoryCallRef, JobOptionEvidence, ProducerBinding, QueueDefaultOptions,
+};
 use super::super::extract_visitor::QueueVisitor;
 use super::super::source::line_number;
 use super::site::{evidence_at, push_site};
@@ -7,10 +9,12 @@ use oxc_span::GetSpan;
 
 #[path = "job_options_default_read.rs"]
 mod read;
+pub(super) use read::{option_keys_evidence, queue_defaults_with_flag};
 
 pub(crate) fn note_factory_defaults<'a>(
     visitor: &mut QueueVisitor<'a>,
     declaration: u32,
+    callee: &str,
     queue_name: Option<&str>,
     name_index: usize,
     call: &CallExpression<'a>,
@@ -23,18 +27,83 @@ pub(crate) fn note_factory_defaults<'a>(
         }
         note_options_argument(visitor, arg, line, &mut recorded);
     }
+    record_factory_call(
+        visitor,
+        declaration,
+        false,
+        callee,
+        name_index,
+        call,
+        recorded.evidence.clone(),
+    );
     visitor.facts.queue_defaults.push(recorded);
 }
 
 pub(crate) fn note_unnamed_factory(
     visitor: &mut QueueVisitor<'_>,
     declaration: u32,
+    callee: &str,
     name_index: usize,
     call: &CallExpression<'_>,
 ) {
     let evidence = read::factory_defaults(call, name_index, &visitor.object_bindings);
+    record_factory_call(
+        visitor,
+        declaration,
+        true,
+        callee,
+        name_index,
+        call,
+        evidence.clone(),
+    );
     let queues = &mut visitor.facts.unnamed_factory_queues;
     queues.insert(declaration, evidence);
+}
+
+fn record_factory_call(
+    visitor: &mut QueueVisitor<'_>,
+    declaration: u32,
+    unnamed: bool,
+    callee: &str,
+    name_index: usize,
+    call: &CallExpression<'_>,
+    call_evidence: JobOptionEvidence,
+) {
+    let mut has_spread_arg = false;
+    let mut arg_options = Vec::new();
+    for (index, arg) in call.arguments.iter().enumerate() {
+        if index == name_index {
+            continue;
+        }
+        let option = match arg.as_expression() {
+            None => {
+                has_spread_arg = true;
+                FactoryArgOptions::Open
+            }
+            Some(expr) => match expr.get_inner_expression() {
+                Expression::NullLiteral(_) => FactoryArgOptions::Absent,
+                Expression::Identifier(id) if id.name == "undefined" => FactoryArgOptions::Absent,
+                Expression::StringLiteral(_) => FactoryArgOptions::NonOptions,
+                _ => {
+                    let (sets_defaults, evidence) =
+                        read::queue_defaults_with_flag(expr, &visitor.object_bindings);
+                    FactoryArgOptions::Options {
+                        sets_defaults,
+                        evidence,
+                    }
+                }
+            },
+        };
+        arg_options.push((index, option));
+    }
+    visitor.facts.factory_defaults.calls.push(FactoryCallRef {
+        declaration,
+        unnamed,
+        callee: callee.to_string(),
+        has_spread_arg,
+        arg_options,
+        call_evidence,
+    });
 }
 
 pub(crate) fn note_constructed_defaults<'a>(
@@ -122,7 +191,7 @@ fn note_options_argument<'a>(
         return;
     };
     if !matches!(expr.get_inner_expression(), Expression::StringLiteral(_)) {
-        recorded.evidence = read::queue_defaults(expr, &visitor.object_bindings);
+        recorded.evidence = read::queue_defaults_with_flag(expr, &visitor.object_bindings).1;
         crate::extract_debounce::check_queue_options(visitor, expr, line);
     }
 }

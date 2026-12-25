@@ -3,8 +3,8 @@
 mod blank;
 
 use crate::docker_build_secrets::secret_expr::mask_github_expressions;
-use blank::{blank_in_tree, unescape_double};
 pub use blank::Collapsed;
+use blank::{blank_in_tree, unescape_double};
 use std::borrow::Cow;
 use tree_sitter::{Node, Parser};
 

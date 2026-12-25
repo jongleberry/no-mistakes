@@ -111,11 +111,7 @@ pub(super) fn collapse_substitutions_in_tree<'a>(source: &'a str, tree: &Tree) -
 }
 
 fn collect_substitutions(node: Node<'_>, out: &mut Vec<Range<usize>>) {
-    if matches!(
-        node.kind(),
-        "command_substitution" | "arithmetic_expansion"
-    ) && !node.has_error()
-    {
+    if matches!(node.kind(), "command_substitution" | "arithmetic_expansion") && !node.has_error() {
         out.push(node.byte_range());
         return;
     }

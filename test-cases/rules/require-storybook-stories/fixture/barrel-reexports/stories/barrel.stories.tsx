@@ -1,12 +1,12 @@
 import {
   Alert,
   Badge,
-  Banner,
   Button,
   Chip,
   Ghost,
   Note,
   Panel,
+  Tabs,
   Tag,
 } from "../components";
 
@@ -14,12 +14,12 @@ export const All = () => (
   <>
     <Alert />
     <Badge />
-    <Banner />
     <Button />
     <Chip />
     <Ghost />
     <Note />
-    <Panel />
+    <Panel.Panel />
+    <Tabs.Tabs label="One" />
     <Tag />
   </>
 );

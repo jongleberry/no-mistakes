@@ -309,26 +309,26 @@ fn react_usages_and_storybook_agree_on_barrel_reexports() {
         uncovered,
         [
             "components/Alert.tsx#Alert",
-            "components/Banner.tsx#Banner",
             "components/Ghost.tsx#Ghost",
             "components/Note.tsx#Note",
-            "components/Panel.tsx#Panel",
+            "components/Tabs.tsx#TabList",
             "stories/barrel.stories.tsx#All",
         ]
     );
 
-    for (name, renders_story, lists_story) in [
-        ("Alert", false, false),
-        ("Badge", true, true),
-        ("Banner", false, true),
-        ("Button", true, true),
-        ("Chip", true, true),
-        ("Ghost", false, false),
-        ("Note", false, false),
-        ("Panel", false, true),
-        ("Tag", true, true),
+    for (file, symbol, renders_story, lists_story) in [
+        ("Alert", "Alert", false, false),
+        ("Badge", "Badge", true, true),
+        ("Button", "Button", true, true),
+        ("Chip", "Chip", true, true),
+        ("Ghost", "Ghost", false, false),
+        ("Note", "Note", false, false),
+        ("Panel", "Panel", true, true),
+        ("Tabs", "Tabs", true, true),
+        ("Tabs", "TabList", false, true),
+        ("Tag", "Tag", true, true),
     ] {
-        let target = format!("components/{name}.tsx#{name}");
+        let target = format!("components/{file}.tsx#{symbol}");
         let output = run(&["react", "--root", root_str, "--json", "usages", &target]);
         assert!(output.status.success(), "{target} failed");
         let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();

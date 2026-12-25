@@ -1,7 +1,7 @@
 export type { Alert } from "./Alert";
 export type { Badge } from "./badge-types";
 export * from "./Badge";
-export * as Banner from "./Banner";
+export * as Tabs from "./Tabs";
 import * as Panel from "./Panel";
 export { Panel };
 export type * from "./Ghost";

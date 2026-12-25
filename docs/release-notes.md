@@ -1370,3 +1370,12 @@ findings are held back. See the
 - [Migration replay](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md#postgresql-schema-supplements) can leave
   a domain cast unresolved after an unqualified call that could invoke an
   overload. Use the `pg_catalog.` qualifier for intended built-ins.
+- `react usages` no longer follows type-only re-exports (`export type { X } from`,
+  `export type * from`, and re-exports of `import type` bindings): a story or
+  test that imports only a type through a barrel (without `import type`) is no
+  longer listed, and a type-only export no longer hides a later runtime
+  `export * from` of the same name. `require-storybook-stories` also treats
+  `import * as Panel from "./Panel"; export { Panel }` the same as
+  `export * as Tabs from "./Tabs"` (looking up the export name in the target
+  module), so a `baselineRatchet` row or disable comment for a component newly
+  covered that way can become stale or unused.

@@ -41,11 +41,15 @@ pub(in crate::codebase::rules::require_storybook_stories) fn resolve_component_k
     // As in ES modules, a named runtime export hides a star export of the same
     // name, and `export *` never passes on `default`.
     if let Some(export) = find_runtime_export(symbols, export_name) {
-        // A single binding imported from `export * as Ns` or
-        // `import * as Ns; export { Ns }` is a namespace object, not a component.
-        let Some(ExportOrigin::Named { source, imported }) = runtime_export_origin(symbols, export)
-        else {
-            return None;
+        let (source, imported) = match runtime_export_origin(symbols, export)? {
+            ExportOrigin::Named { source, imported } => (source, imported),
+            // `export * as Tabs from "./Tabs"` (and `import * as Panel from "./Panel"; export { Panel }`)
+            // are rendered in stories as `<Tabs.Tabs />` / `<Panel.Panel />`. The rule does not
+            // track JSX member names here, so keep main's lookup of `export_name` in `source`
+            // to avoid false findings on namespace-re-exported components.
+            ExportOrigin::Namespace { source } | ExportOrigin::Star { source } => {
+                (source, export_name)
+            }
         };
         let target_path = resolver.resolve(source, file).map(|p| normalize_path(&p))?;
         return resolve_component_key(

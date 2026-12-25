@@ -6,7 +6,7 @@ pub(super) enum Policy {
     Unknown(String),
     Identifier(String),
     SharedPrimaryKey,
-    CompositePrimaryKey,
+    CompositePrimaryKey { needs_reference: bool },
     Json(String),
 }
 
@@ -16,7 +16,8 @@ pub(super) fn policy_text(policy: &Policy) -> String {
         Policy::Unknown(data_type) => format!("column type {data_type} is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry"),
         Policy::Identifier(type_name) => format!("column is a {type_name} identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason"),
         Policy::SharedPrimaryKey => "column is a sole uuid primary key with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator, or list it under sharedPrimaryKeys with a reason".to_string(),
-        Policy::CompositePrimaryKey => "column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason".to_string(),
+        Policy::CompositePrimaryKey { needs_reference: true } => "column is a composite primary key member with no foreign key, and checkGeneratedCompositePrimaryKeys does not accept a uuidv7() or gen_random_uuid() default in its place; add a foreign key, or list it under compositePrimaryKeys with a reason if it is the row's own id".to_string(),
+        Policy::CompositePrimaryKey { needs_reference: false } => "column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason".to_string(),
         Policy::Json(type_name) => format!("column is {type_name} and is not listed in opaqueJson with a reason"),
     }
 }

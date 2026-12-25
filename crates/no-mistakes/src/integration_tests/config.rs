@@ -7,7 +7,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 mod matcher_warnings;
+mod unread;
 pub(super) use matcher_warnings::selected_matcher_warnings;
+pub(super) use unread::unread_vitest_configs;
 
 pub(super) fn validate_config(config: &NoMistakesConfig) -> Result<()> {
     for (framework, projects) in [
@@ -128,6 +130,7 @@ pub(crate) fn configured_project(
         include: prefix_globs(root, root, &policy.include),
         exclude: prefix_globs(root, root, &policy.exclude),
         directory_fallback: None,
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: super::project_config::policy_setup_dependencies(root, policy),

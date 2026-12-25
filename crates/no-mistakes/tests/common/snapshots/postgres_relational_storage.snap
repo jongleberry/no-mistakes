@@ -663,6 +663,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 2,
     "stderr": "error: ../../configs/conflict-composite-pk.yml:8: postgres-relational-storage option compositePrimaryKeys: requires checkCompositePrimaryKeys: true\n"
   },
+  "conflict_generated_composite_keys": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/conflict-generated-composite-keys.yml:8: postgres-relational-storage option checkGeneratedCompositePrimaryKeys: requires checkCompositePrimaryKeys: true\n"
+  },
   "conflict_json_off": {
     "exitCode": 2,
     "stderr": "error: ../../configs/conflict-json-off.yml:9: postgres-relational-storage option opaqueJson: cannot be set when checkJson is false\n"
@@ -1012,6 +1016,170 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "generated_composite_keys": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: column:random_links.parent_id: column is a composite primary key member with no foreign key, and checkGeneratedCompositePrimaryKeys does not accept a uuidv7() or gen_random_uuid() default in its place; add a foreign key, or list it under compositePrimaryKeys with a reason if it is the row's own id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "parent_id uuid DEFAULT gen_random_uuid(),",
+          "target": "column:random_links.parent_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 26,
+          "message": "schema.sql: column:events.id: column is a composite primary key member with no foreign key, and checkGeneratedCompositePrimaryKeys does not accept a uuidv7() or gen_random_uuid() default in its place; add a foreign key, or list it under compositePrimaryKeys with a reason if it is the row's own id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "id uuid DEFAULT uuidv7(),",
+          "target": "column:events.id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql: column:links.owner_id: column is a composite primary key member with no foreign key, and checkGeneratedCompositePrimaryKeys does not accept a uuidv7() or gen_random_uuid() default in its place; add a foreign key, or list it under compositePrimaryKeys with a reason if it is the row's own id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "owner_id uuid NOT NULL,",
+          "target": "column:links.owner_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:links.parent_id: column is a composite primary key member with no foreign key, and checkGeneratedCompositePrimaryKeys does not accept a uuidv7() or gen_random_uuid() default in its place; add a foreign key, or list it under compositePrimaryKeys with a reason if it is the row's own id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "parent_id uuid NOT NULL DEFAULT uuidv7(),",
+          "target": "column:links.parent_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "generated_composite_keys_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json: column:memberships.user_id: column is a composite primary key member with no foreign key, and checkGeneratedCompositePrimaryKeys does not accept a uuidv7() or gen_random_uuid() default in its place; add a foreign key, or list it under compositePrimaryKeys with a reason if it is the row's own id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "\"user_id\": { \"dataType\": \"uuid\", \"ordinalPosition\": 2 },",
+          "target": "column:memberships.user_id"
+        },
+        {
+          "file": "schema.json",
+          "line": 9,
+          "message": "schema.json: column:memberships.id: column is a composite primary key member with no foreign key, and checkGeneratedCompositePrimaryKeys does not accept a uuidv7() or gen_random_uuid() default in its place; add a foreign key, or list it under compositePrimaryKeys with a reason if it is the row's own id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "\"id\": { \"dataType\": \"uuid\", \"ordinalPosition\": 3, \"defaultExpression\": \"uuidv7()\" }",
+          "target": "column:memberships.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "generated_composite_keys_off": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql: column:links.owner_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "owner_id uuid NOT NULL,",
+          "target": "column:links.owner_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "generated_composite_keys_reviewed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 20,
+          "message": "schema.sql: stale postgres-relational-storage compositePrimaryKeys entry: column:backed_links.parent_id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "parent_id uuid DEFAULT uuidv7() REFERENCES owners (id),",
+          "target": "column:backed_links.parent_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql: column:links.owner_id: column is a composite primary key member with no foreign key, and checkGeneratedCompositePrimaryKeys does not accept a uuidv7() or gen_random_uuid() default in its place; add a foreign key, or list it under compositePrimaryKeys with a reason if it is the row's own id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "owner_id uuid NOT NULL,",
+          "target": "column:links.owner_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:links.parent_id: column is a composite primary key member with no foreign key, and checkGeneratedCompositePrimaryKeys does not accept a uuidv7() or gen_random_uuid() default in its place; add a foreign key, or list it under compositePrimaryKeys with a reason if it is the row's own id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "parent_id uuid NOT NULL DEFAULT uuidv7(),",
+          "target": "column:links.parent_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -1557,6 +1725,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "unknown_option": {
     "exitCode": 2,
-    "stderr": "error: ../../configs/unknown-option.yml:6: invalid options for rule `postgres-relational-storage` at options.bogusOption: unknown field `bogusOption`, expected one of `schemaCatalogPath`, `allowedTypes`, `encodedIdTypes`, `encodedIdNamePatterns`, `aliases`, `opaqueIds`, `opaqueJson`, `checkJson`, `checkSharedPrimaryKeys`, `sharedPrimaryKeys`, `checkCompositePrimaryKeys`, `compositePrimaryKeys`\n"
+    "stderr": "error: ../../configs/unknown-option.yml:6: invalid options for rule `postgres-relational-storage` at options.bogusOption: unknown field `bogusOption`, expected one of `schemaCatalogPath`, `allowedTypes`, `encodedIdTypes`, `encodedIdNamePatterns`, `aliases`, `opaqueIds`, `opaqueJson`, `checkJson`, `checkSharedPrimaryKeys`, `sharedPrimaryKeys`, `checkCompositePrimaryKeys`, `checkGeneratedCompositePrimaryKeys`, `compositePrimaryKeys`\n"
   }
 }

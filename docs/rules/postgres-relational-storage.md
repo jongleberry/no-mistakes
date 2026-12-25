@@ -31,11 +31,12 @@ can hide a column that nothing backs. `checkCompositePrimaryKeys` reports a
 `uuid` or encoded-id member that is in no foreign key and has no generator.
 
 A member in any foreign key stays quiet, including a multi-column or not
-validated one. A member with an `identity`, `uuidv7()`, or `gen_random_uuid()`
-default is the row's own id, such as `id` in the `(id, created_at)` key of a
-partitioned table. A unique constraint does not say what a member refers to, so
-it changes nothing. A table whose constraints are unknown, for example because
-of an exclusion constraint in migration SQL, stays unresolved.
+validated one. Without a further option, a member that is an identity, or has a
+`uuidv7()` or `gen_random_uuid()` default, is taken as the row's own id, such as
+`id` in the `(id, created_at)` key of a partitioned table. A unique constraint
+does not say what a member refers to, so it changes nothing. A table whose
+constraints are unknown, for example because of an exclusion constraint in
+migration SQL, stays unresolved.
 
 ```sql
 CREATE TABLE posts (id uuid PRIMARY KEY DEFAULT uuidv7());
@@ -54,6 +55,30 @@ CREATE TABLE events (
   PRIMARY KEY (id, created_at)
 ) PARTITION BY RANGE (created_at);
 ```
+
+### Generated members
+
+A generator does not show that a member is the row's own id. It can also hide a
+reference that lost, or never had, its foreign key:
+
+```sql
+-- parent_id refers to a row, but its generator keeps it quiet by default.
+CREATE TABLE links (
+  owner_id uuid NOT NULL,
+  parent_id uuid NOT NULL DEFAULT uuidv7(),
+  PRIMARY KEY (owner_id, parent_id)
+);
+```
+
+`checkGeneratedCompositePrimaryKeys` is for a schema where every such member
+must point to a row. It also reports a member with a `uuidv7()` or
+`gen_random_uuid()` default that is in no foreign key. The schema cannot tell
+`links.parent_id` from `events.id`, so the rule does not guess from the name: it
+reports both, and a reviewed `compositePrimaryKeys` entry marks the row's own
+id. An identity member stays quiet, because its number is always the row's own.
+The option is off by default. The
+[saved example](../../test-cases/rules/postgres-relational-storage/fixture/generated-composite-keys/schema.sql)
+holds each case.
 
 ## Valid example
 
@@ -113,6 +138,9 @@ policy finding, in this order:
    - When `checkCompositePrimaryKeys` is enabled and the column is a member of a
      composite primary key with no foreign key and no generator:
      `column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason`.
+     With `checkGeneratedCompositePrimaryKeys`, only an identity counts as a
+     generator, and the message is
+     `column is a composite primary key member with no foreign key, and checkGeneratedCompositePrimaryKeys does not accept a uuidv7() or gen_random_uuid() default in its place; add a foreign key, or list it under compositePrimaryKeys with a reason if it is the row's own id`.
    - Otherwise, when the column is not the table's primary key, not part of any
      foreign key, and not an identity column:
      `column is a <type> identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason`.

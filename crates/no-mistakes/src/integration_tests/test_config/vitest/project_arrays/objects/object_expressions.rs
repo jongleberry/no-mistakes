@@ -1,9 +1,12 @@
 use super::super::ImportBinding;
 use super::{expression_object, members, project_options, Ctx, Options};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::test_config::deadlines;
 use crate::integration_tests::test_config::shared_project_arrays::static_initializer::source::object_expr_has_getter;
+use crate::integration_tests::types::{DeadlineUnknownReason, DeadlineValue};
 use anyhow::Result;
 use oxc_ast::ast::Expression;
+use oxc_span::{GetSpan, Span};
 
 mod imports;
 pub(super) use imports::imported_binding;
@@ -34,23 +37,25 @@ fn expression_object_options_with_spread(
         Expression::ObjectExpression(_)
     ) {
         if let Some(options) = &mut result {
-            use crate::integration_tests::types::{DeadlineUnknownReason, DeadlineValue};
-            use oxc_span::GetSpan;
-            for slot in [&mut options.deadlines.case, &mut options.deadlines.hook] {
-                if let Some(declaration) = slot {
-                    declaration.value =
-                        DeadlineValue::Unknown(DeadlineUnknownReason::UnprovedBinding);
-                } else {
-                    *slot = Some(crate::integration_tests::test_config::deadlines::unknown(
-                        DeadlineUnknownReason::UnprovedBinding,
-                        ctx.path,
-                        Some(expression.span()),
-                    ));
-                }
-            }
+            unprove_deadlines(options, ctx, expression.span());
         }
     }
     Ok(result)
+}
+
+pub(in crate::integration_tests::test_config::vitest::project_arrays) fn unprove_deadlines(
+    options: &mut Options,
+    ctx: &Ctx<'_, '_>,
+    span: Span,
+) {
+    for slot in [&mut options.deadlines.case, &mut options.deadlines.hook] {
+        let unproved = DeadlineUnknownReason::UnprovedBinding;
+        if let Some(declaration) = slot {
+            declaration.value = DeadlineValue::Unknown(unproved);
+        } else {
+            *slot = Some(deadlines::unknown(unproved, ctx.path, Some(span)));
+        }
+    }
 }
 
 fn expression_object_options_inner(

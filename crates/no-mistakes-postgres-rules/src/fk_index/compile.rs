@@ -1,5 +1,6 @@
 use super::{Options as EvalOptions, DEFAULT_ALLOW_DIRECTIVE};
 use no_mistakes_postgres_engine::PostgresSchemaOptions;
+use no_mistakes_rule_kernel::config_entries::entry_indexes;
 use serde::Deserialize;
 
 #[derive(Deserialize, Default)]
@@ -32,8 +33,9 @@ pub fn compile_options(opts: &Options) -> CompiledOptions {
             } else {
                 opts.allow_directive.clone()
             },
-            allowed_columns: opts.allowed_columns.iter().cloned().collect(),
-            allowed_tables: opts.allowed_tables.iter().cloned().collect(),
+            allowed_columns: entry_indexes(&opts.allowed_columns),
+            allowed_tables: entry_indexes(&opts.allowed_tables),
+            config: Default::default(),
         },
     }
 }

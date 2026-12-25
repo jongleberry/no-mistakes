@@ -45,9 +45,10 @@ pub use super::target_warnings::prepare_runner_projects;
 pub(crate) use super::validate_options::validate_rule_options;
 #[doc(hidden)]
 pub use super::validate_options::{rule_target_errors, validate_rule_options_for_session};
+pub(crate) use super::vitest_project_catalog::record_unresolved_vitest_projects;
 #[doc(hidden)]
 pub use super::vitest_project_catalog::{
-    prepare_vitest_project_catalog, PreparedVitestProjectCatalog,
+    prepare_vitest_project_catalog, PreparedVitestProjectCatalog, UNRESOLVED_VITEST_PROJECTS,
 };
 
 pub(crate) use super::file_matching::matching_files;
@@ -71,7 +72,7 @@ pub use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
 
 pub(crate) use super::entrypoints::{
     borrowed_source_rule_entrypoints, diagnostic_source_rule_entrypoints,
-    masked_source_rule_entrypoints, prepared_rule_entrypoints, schema_catalog_rule_entrypoints,
+    masked_source_rule_entrypoints, prepared_rule_entrypoints, schema_rule_with_config_entries,
 };
 pub(crate) use super::masked_source::{scan_masked_file, scan_masked_files, MaskedFileContext};
 pub(crate) use super::postgres_findings::{LocatedRuleFinding, PostgresFindings};

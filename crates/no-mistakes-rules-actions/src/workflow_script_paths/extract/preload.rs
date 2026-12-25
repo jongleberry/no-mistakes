@@ -3,18 +3,9 @@
 use super::ScriptArg;
 use crate::download_integrity::words::{self, Word};
 use no_mistakes_ts_facts::runtime_flags::{
-    NODE_INLINE_FLAGS, NODE_VAL_FLAGS, TSX_INLINE_FLAGS, TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
+    MODULE_FLAGS, NODE_INLINE_FLAGS, NODE_VAL_FLAGS, TSX_INLINE_FLAGS, TSX_VAL_FLAGS,
+    TS_NODE_VAL_FLAGS,
 };
-
-const MODULE_FLAGS: &[&str] = &[
-    "-r",
-    "--require",
-    "--import",
-    "--loader",
-    "--experimental-loader",
-    "--preload",
-    "--test-reporter",
-];
 
 /// The repository files that module flags name, each as a word of its own.
 /// `arg` is the script the command was found to run.
@@ -88,7 +79,8 @@ fn runtime_start(
 }
 
 /// Node resolves a flag's value as a module name, so a bare one such as `tsx`
-/// or `dotenv/config.js` is a package. An expansion may give a path.
+/// or `dotenv/config.js` is a package. A value that starts with `$` or a
+/// backtick is kept too: it may name any file, so it is reported as dynamic.
 fn names_a_file(value: &str) -> bool {
     matches!(value, "." | "..")
         || ["./", "../", "/", "$", "`"]

@@ -250,7 +250,7 @@ fn sparse_fallback_preserves_check_fact_playwright_data_and_caches() {
         Ok(_) => panic!("fallback parse error must be retained"),
         Err(error) => error,
     };
-    assert!(error.contains("fallback parse error"));
+    assert!(error.message().contains("fallback parse error"));
 
     let selector_calls = Cell::new(0);
     let selectors = || {
@@ -345,8 +345,8 @@ fn sparse_fallback_prefers_primary_playwright_fetch_errors_when_requested() {
         Err(error) => error,
         Ok(_) => panic!("primary parse error must be retained"),
     };
-    assert!(error.contains("primary parse error"));
-    assert!(!error.contains("fallback parse error"));
+    assert!(error.message().contains("primary parse error"));
+    assert!(!error.message().contains("fallback parse error"));
 }
 
 #[test]

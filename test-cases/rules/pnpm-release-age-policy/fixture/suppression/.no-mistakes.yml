@@ -1,3 +1,4 @@
+# no-mistakes-disable-file pnpm-release-age-policy
 rules:
   - rule: pnpm-release-age-policy
     scope: repository

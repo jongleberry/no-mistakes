@@ -1,0 +1,13 @@
+version: 2
+tests:
+  dotnet:
+    projects:
+      lib:
+        project: Lib/Lib.csproj
+rules:
+  - rule: production-exports-only-used-by-tests
+    scope: repository
+    options:
+      productionRoots: [Lib]
+      testGlobs: ["tests/**/*.cs"]
+      unanalyzable: report

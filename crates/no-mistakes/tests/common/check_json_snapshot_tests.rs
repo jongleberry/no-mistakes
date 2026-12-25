@@ -172,3 +172,24 @@ fn agents_md_max_size_json_matches_snapshot() {
         ],
     );
 }
+
+fn stale_row(line: &str) -> serde_json::Value {
+    serde_json::json!({"report": {"rules": [{
+        "target": "stale-baseline",
+        "message": "stale baseline entry for `parse` in `src/a.ts`: function no longer exists",
+        "sourceLine": line,
+    }]}})
+}
+
+#[test]
+fn stale_row_on_the_line_of_its_entry_passes() {
+    let row = r#"{ "file": "src/a.ts", "symbol": "parse", "max": 9 }"#;
+    stale_rows::assert_stale_rows("row", &stale_row(row));
+}
+
+#[test]
+#[should_panic(expected = "is not on the line of its entry")]
+fn stale_row_on_a_neighboring_entry_of_the_file_fails() {
+    let row = r#"{ "file": "src/a.ts", "symbol": "print", "max": 9 }"#;
+    stale_rows::assert_stale_rows("row", &stale_row(row));
+}

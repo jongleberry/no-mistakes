@@ -217,12 +217,12 @@ paths:
     )
     .unwrap();
 
-    assert_eq!(values_at_key(&value, "paths.missing"), Vec::<String>::new());
+    assert_eq!(values_at_key(&value, "paths.missing"), vec![]);
     assert_eq!(
         values_at_key(&value, "paths.sequence"),
-        vec!["one.json".to_string()]
+        vec![(0, "one.json".to_string())]
     );
-    assert_eq!(values_at_key(&value, "paths.object"), Vec::<String>::new());
+    assert_eq!(values_at_key(&value, "paths.object"), vec![]);
 }
 
 #[test]

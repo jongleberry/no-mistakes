@@ -27,24 +27,18 @@ macro_rules! prepared_rule_entrypoints {
 }
 pub(crate) use prepared_rule_entrypoints;
 
-/// Entry points of a rule whose module only compiles options and evaluates one schema catalog.
-macro_rules! schema_catalog_rule_entrypoints {
+/// Schema rules with one `schemaCatalogPath` and allow entries whose stale findings point at
+/// the config. The rule module supplies `Options`, `compile`, `evaluate`, and `RULE_ID`.
+macro_rules! schema_rule_with_config_entries {
     () => {
         super::prepared_rule_entrypoints!(super::check_prepared_schema_rule, compile_applications);
-
-        fn compile_application(
-            rule: &crate::config::v2::schema::RuleDef,
-        ) -> anyhow::Result<(String, Compiled)> {
-            let options: Options = rule.try_rule_options()?;
-            let compiled = compile(&options, rule.message.clone())?;
-            Ok((options.schema_catalog_path, compiled))
-        }
 
         fn compile_applications(
             config: &crate::config::v2::NoMistakesConfig,
         ) -> anyhow::Result<()> {
             for rule in config.rule_applications(RULE_ID) {
-                compile_application(rule)?;
+                let options: Options = rule.try_rule_options()?;
+                compile(&options, rule.message.clone())?;
             }
             Ok(())
         }
@@ -53,21 +47,28 @@ macro_rules! schema_catalog_rule_entrypoints {
             root: &std::path::Path,
             config: &crate::config::v2::NoMistakesConfig,
             _files: &[std::path::PathBuf],
-            _sources: &crate::codebase::ts_source::SourceStore,
+            sources: &crate::codebase::ts_source::SourceStore,
             facts: &crate::codebase::check_facts::CheckFactMap,
         ) -> anyhow::Result<Vec<super::RuleFinding>> {
-            super::run_catalog_rule(
+            super::catalog_rule::run_catalog_rule(
                 root,
                 config,
                 facts,
                 RULE_ID,
-                compile_application,
+                |rule| {
+                    let options: Options = rule.try_rule_options()?;
+                    let entries =
+                        super::config_diagnostic::config_entries(root, config, sources, rule);
+                    let compiled =
+                        compile(&options, rule.message.clone())?.with_config_entries(entries);
+                    Ok((options.schema_catalog_path, compiled))
+                },
                 |compiled, catalog, path| evaluate(&compiled, catalog, path),
             )
         }
     };
 }
-pub(crate) use schema_catalog_rule_entrypoints;
+pub(crate) use schema_rule_with_config_entries;
 
 /// The language rules share the same source-owned and deferred-suppression entry points.
 macro_rules! borrowed_source_rule_entrypoints {

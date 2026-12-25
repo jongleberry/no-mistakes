@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      checkCompositePrimaryKeys: true
+      encodedIdTypes:
+        - type: bigint
+          reason: exercises an identity member

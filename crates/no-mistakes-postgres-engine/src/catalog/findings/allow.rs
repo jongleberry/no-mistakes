@@ -1,6 +1,15 @@
-use super::{slash_normalize, table_key, AllowList, CatalogObjectRef, RuleFinding};
+use super::{table_key, AllowList, CatalogObjectRef, RuleFinding};
 
 impl AllowList {
+    /// Report unused entries at their lines in the config.
+    pub fn with_config_entries(
+        mut self,
+        config: no_mistakes_rule_kernel::config_entries::ConfigEntries,
+    ) -> Self {
+        self.config = config;
+        self
+    }
+
     pub fn matching_entries<'a, const N: usize>(
         &'a self,
         objects: [&'a str; N],
@@ -37,19 +46,12 @@ impl AllowList {
         self.ambiguous_columns[index]
     }
 
-    pub fn apply(self, catalog_path: &str, findings: Vec<RuleFinding>) -> Vec<RuleFinding> {
-        self.apply_with(
-            catalog_path,
-            findings,
-            |finding| finding,
-            |finding| finding,
-            &[],
-        )
+    pub fn apply(self, findings: Vec<RuleFinding>) -> Vec<RuleFinding> {
+        self.apply_with(findings, |finding| finding, |finding| finding, &[])
     }
 
     pub fn apply_with<T>(
         self,
-        catalog_path: &str,
         mut findings: Vec<T>,
         finding: impl Fn(&T) -> &RuleFinding,
         wrap: impl Fn(RuleFinding) -> T,
@@ -65,7 +67,7 @@ impl AllowList {
             };
             !mark_used(&mut used, self.matching_entries([target]))
         });
-        findings.extend(self.unused_findings(catalog_path, &used).map(wrap));
+        findings.extend(self.unused_findings(&used).map(wrap));
         findings
     }
 
@@ -94,17 +96,12 @@ impl AllowList {
             })
     }
 
-    pub fn apply_objects(
-        self,
-        catalog_path: &str,
-        findings: Vec<(CatalogObjectRef, RuleFinding)>,
-    ) -> Vec<RuleFinding> {
-        self.apply_objects_with_deferred(catalog_path, findings, &[])
+    pub fn apply_objects(self, findings: Vec<(CatalogObjectRef, RuleFinding)>) -> Vec<RuleFinding> {
+        self.apply_objects_with_deferred(findings, &[])
     }
 
     pub fn apply_objects_with_deferred(
         self,
-        catalog_path: &str,
         findings: Vec<(CatalogObjectRef, RuleFinding)>,
         deferred: &[CatalogObjectRef],
     ) -> Vec<RuleFinding> {
@@ -120,33 +117,29 @@ impl AllowList {
                 (!mark_used(&mut used, self.matching_objects([&object]))).then_some(finding)
             })
             .collect();
-        findings.extend(self.unused_findings(catalog_path, &used));
+        findings.extend(self.unused_findings(&used));
         findings
     }
 
-    fn unused_findings<'a>(
-        &'a self,
-        catalog_path: &str,
-        used: &'a [bool],
-    ) -> impl Iterator<Item = RuleFinding> + 'a {
-        let path = slash_normalize(catalog_path);
+    fn unused_findings<'a>(&'a self, used: &'a [bool]) -> impl Iterator<Item = RuleFinding> + 'a {
         self.entries
             .iter()
             .zip(used)
-            .filter(|(_, used)| self.audit_unused && !**used)
-            .map(move |(entry, _)| RuleFinding {
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
-                rule: self.rule_id.clone(),
-                file: path.clone(),
-                line: 1,
-                message: format!(
-                    "{path}: stale {} allow entry: {}",
-                    self.rule_id, entry.object
-                ),
-                import: None,
-                target: Some(entry.object.clone()),
-            })
+            .enumerate()
+            .filter(|(_, (_, used))| self.audit_unused && !**used)
+            .map(|(index, _)| self.stale_entry(index))
+    }
+
+    pub fn stale_entry(&self, index: usize) -> RuleFinding {
+        let object = &self.entries[index].object;
+        self.config.stale(&self.rule_id, "allow", index, object)
+    }
+
+    /// The config location of the entry at `index`, for a rule that rejects the entry itself.
+    pub fn entry_finding(&self, index: usize, message: String) -> RuleFinding {
+        let target = self.entries[index].object.clone();
+        self.config
+            .finding(&self.rule_id, ("allow", index), message, target)
     }
 }
 

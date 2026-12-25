@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 17,
-          "message": "queries.ts:17: executed SQL is not statically recoverable for required predicates",
+          "message": "queries.ts:17: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "query(sql`SELECT i.id FROM items i`.append(externalFilter()));",
           "target": "unanalyzable"

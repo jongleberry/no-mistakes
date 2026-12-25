@@ -1,0 +1,26 @@
+use super::{parse_entrypoint, ImpactArgs, Path, PathBuf};
+
+/// A queried file may be one that no longer exists, so it is a candidate too.
+pub(super) fn add(
+    root: &Path,
+    args: &ImpactArgs,
+    impact_graph: &mut crate::tests::impact_graph::ImpactGraph,
+) {
+    let queried = args.entrypoints.iter().enumerate().map(|(index, raw)| {
+        let structured = args.entrypoint_symbols.get(index).cloned().flatten();
+        let file = match structured {
+            Some(_) => PathBuf::from(raw),
+            None => parse_entrypoint(raw).0,
+        };
+        no_mistakes::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, &file))
+    });
+    let files = impact_graph.visible_files.iter().cloned().chain(queried);
+    let files = files.collect::<std::collections::BTreeSet<_>>();
+    impact_graph
+        .graph
+        .link_unreadable_launches(files.iter().map(PathBuf::as_path));
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "launch_links_tests.rs"]
+mod launch_links_tests;

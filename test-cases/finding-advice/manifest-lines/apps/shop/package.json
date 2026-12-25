@@ -1,0 +1,12 @@
+{
+  "name": "shop",
+  "version": "1.0.0",
+  "workspaces": [
+    "../../packages/a",
+    "../../packages/b",
+    "../../packages/c"
+  ],
+  "dependencies": {
+    "@acme/a": "workspace:*"
+  }
+}

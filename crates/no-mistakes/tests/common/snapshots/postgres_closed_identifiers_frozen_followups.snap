@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/caller-mutation.test.ts",
           "line": 13,
-          "message": "tests/caller-mutation.test.ts:13: executed SQL is not statically recoverable for bounded statements",
+          "message": "tests/caller-mutation.test.ts:13: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(rawSql`SELECT id FROM ${config.table}`);",
           "target": "unanalyzable"
@@ -30,7 +30,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/helper-extra-read.test.ts",
           "line": 12,
-          "message": "tests/helper-extra-read.test.ts:12: executed SQL is not statically recoverable for bounded statements",
+          "message": "tests/helper-extra-read.test.ts:12: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(rawSql`SELECT id FROM ${config.table}`);",
           "target": "unanalyzable"
@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/imported-mutator.test.ts",
           "line": 8,
-          "message": "tests/imported-mutator.test.ts:8: executed SQL is not statically recoverable for bounded statements",
+          "message": "tests/imported-mutator.test.ts:8: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(rawSql`SELECT id FROM ${config.table}`);",
           "target": "unanalyzable"
@@ -62,7 +62,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/non-sync-helpers.test.ts",
           "line": 30,
-          "message": "tests/non-sync-helpers.test.ts:30: executed SQL is not statically recoverable for bounded statements",
+          "message": "tests/non-sync-helpers.test.ts:30: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(rawSql`SELECT id FROM ${asyncHelper(\"vote\")} WHERE id = $1`);",
           "target": "unanalyzable"
@@ -78,7 +78,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/non-sync-helpers.test.ts",
           "line": 31,
-          "message": "tests/non-sync-helpers.test.ts:31: executed SQL is not statically recoverable for bounded statements",
+          "message": "tests/non-sync-helpers.test.ts:31: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(rawSql`SELECT id FROM ${generatorHelper(\"vote\")} WHERE id = $1`);",
           "target": "unanalyzable"
@@ -94,7 +94,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/non-sync-helpers.test.ts",
           "line": 32,
-          "message": "tests/non-sync-helpers.test.ts:32: executed SQL is not statically recoverable for bounded statements",
+          "message": "tests/non-sync-helpers.test.ts:32: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(rawSql`SELECT id FROM ${asyncArrow(\"vote\")} WHERE id = $1`);",
           "target": "unanalyzable"
@@ -110,7 +110,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/non-sync-helpers.test.ts",
           "line": 33,
-          "message": "tests/non-sync-helpers.test.ts:33: executed SQL is not statically recoverable for bounded statements",
+          "message": "tests/non-sync-helpers.test.ts:33: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(rawSql`SELECT id FROM ${asyncFunctionExpression(\"vote\")} WHERE id = $1`);",
           "target": "unanalyzable"
@@ -126,7 +126,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/selection-budget.test.ts",
           "line": 27,
-          "message": "tests/selection-budget.test.ts:27: executed SQL is not statically recoverable for bounded statements",
+          "message": "tests/selection-budget.test.ts:27: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(rawSql`SELECT '${group}' AS cohort, id FROM ${config.table} WHERE ${config.column} = $1`);",
           "target": "unanalyzable"
@@ -142,7 +142,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/shadowed-helper.test.ts",
           "line": 12,
-          "message": "tests/shadowed-helper.test.ts:12: executed SQL is not statically recoverable for bounded statements",
+          "message": "tests/shadowed-helper.test.ts:12: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(rawSql`SELECT id FROM ${select(source, kind)}`);",
           "target": "unanalyzable"
@@ -158,7 +158,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/shallow-mutation.test.ts",
           "line": 15,
-          "message": "tests/shallow-mutation.test.ts:15: executed SQL is not statically recoverable for bounded statements",
+          "message": "tests/shallow-mutation.test.ts:15: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query(rawSql`SELECT id FROM ${getConfig(\"vote\").table} WHERE ${getConfig(\"vote\").column} = $1`);",
           "target": "unanalyzable"

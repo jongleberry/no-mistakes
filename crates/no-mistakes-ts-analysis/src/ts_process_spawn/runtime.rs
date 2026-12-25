@@ -1,6 +1,7 @@
 use no_mistakes_ts_facts::runtime_flags::{
-    evaluates_code, NODE_VAL_FLAGS, PERL_VAL_FLAGS, PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS,
-    SHELL_VAL_FLAGS, TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
+    evaluates_code, shell_evaluates_code, DENO_MODULE_FLAGS, DENO_VAL_FLAGS, MODULE_FLAGS,
+    NODE_VAL_FLAGS, PERL_VAL_FLAGS, PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS, SHELL_VAL_FLAGS,
+    TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
 };
 
 /// A program that runs the file it is given.
@@ -22,7 +23,7 @@ pub(super) enum Runtime {
     Perl,
 }
 
-const BUN_VAL_FLAGS: &[&str] = &[
+pub(super) const BUN_VAL_FLAGS: &[&str] = &[
     "--cwd",
     "--config",
     "-c",
@@ -36,21 +37,10 @@ const BUN_VAL_FLAGS: &[&str] = &[
     "--outdir",
     "--outfile",
 ];
-const DENO_VAL_FLAGS: &[&str] = &["-c", "--config", "--import-map", "--env-file"];
-const TEST_VAL_FLAGS: &[&str] = &["-c", "--config", "-r", "--require"];
-const NODEMON_VAL_FLAGS: &[&str] = &[
+pub(super) const TEST_VAL_FLAGS: &[&str] = &["-c", "--config", "-r", "--require"];
+pub(super) const NODEMON_VAL_FLAGS: &[&str] = &[
     "-w", "--watch", "-e", "--ext", "-i", "--ignore", "--delay", "-d", "--signal", "-x", "--exec",
     "--config",
-];
-/// Flags whose value names a module that the runtime loads and runs.
-const MODULE_FLAGS: &[&str] = &[
-    "-r",
-    "--require",
-    "--import",
-    "--loader",
-    "--experimental-loader",
-    "--preload",
-    "--test-reporter",
 ];
 const CONFIG_FLAGS: &[&str] = &["-c", "--config"];
 
@@ -80,18 +70,31 @@ pub(super) fn runtime(word: &str) -> Option<Runtime> {
 impl Runtime {
     pub(super) fn is_subcommand(self, name: &str, word: &str) -> bool {
         match self {
-            Self::Bun => matches!(word, "run" | "test" | "build"),
+            // The ones that run or build a file, not the ones that only read it.
+            Self::Bun => matches!(word, "run" | "test" | "build" | "exec"),
             Self::Tsx => word == "watch",
-            Self::Deno => matches!(word, "run" | "test"),
-            Self::TestRunner => name == "vitest" && matches!(word, "run" | "watch" | "related"),
+            Self::Deno => matches!(
+                word,
+                "run"
+                    | "test"
+                    | "serve"
+                    | "bench"
+                    | "watch"
+                    | "compile"
+                    | "bundle"
+                    | "transpile"
+                    | "install"
+            ),
+            Self::TestRunner => {
+                name == "vitest"
+                    && matches!(
+                        word,
+                        "run" | "watch" | "related" | "dev" | "bench" | "list" | "doctor"
+                    )
+            }
             Self::Playwright => word == "test",
-            Self::Node
-            | Self::TsNode
-            | Self::Nodemon
-            | Self::Shell
-            | Self::Python
-            | Self::Ruby
-            | Self::Perl => false,
+            Self::Node | Self::Nodemon => word == "inspect",
+            Self::TsNode | Self::Shell | Self::Python | Self::Ruby | Self::Perl => false,
         }
     }
 
@@ -113,9 +116,7 @@ impl Runtime {
         match self {
             Self::Node | Self::Tsx | Self::TsNode | Self::Bun => evaluates_code(flag),
             // Shells cluster their short options, as in `-lc`.
-            Self::Shell => {
-                flag == "--command" || (!flag.starts_with("--") && flag[1..].contains('c'))
-            }
+            Self::Shell => shell_evaluates_code(flag),
             // `-m` names a module, so no file follows.
             Self::Python => matches!(flag, "-c" | "-m"),
             Self::Ruby => flag == "-e",
@@ -145,14 +146,17 @@ impl Runtime {
 
     /// Whether the flag's value is a file the launch also loads.
     pub(super) fn loads(self, flag: &str) -> bool {
+        // Bun's own preload flag counts in every launch.
+        let module = MODULE_FLAGS.contains(&flag) || flag == "--preload";
         match self {
-            Self::Shell | Self::Deno | Self::Python | Self::Perl => false,
+            Self::Shell | Self::Python | Self::Perl => false,
+            Self::Deno => DENO_MODULE_FLAGS.contains(&flag),
             Self::Ruby => flag == "-r",
             // A config file is loaded and run like a module.
             Self::TestRunner | Self::Playwright | Self::Bun => {
-                CONFIG_FLAGS.contains(&flag) || MODULE_FLAGS.contains(&flag)
+                CONFIG_FLAGS.contains(&flag) || module
             }
-            Self::Node | Self::Tsx | Self::TsNode | Self::Nodemon => MODULE_FLAGS.contains(&flag),
+            Self::Node | Self::Tsx | Self::TsNode | Self::Nodemon => module,
         }
     }
 }

@@ -1,4 +1,4 @@
-use crate::ast;
+use crate::codebase::analysis_session::AnalysisSession;
 pub(crate) use crate::codebase::ts_source::facts::react_analysis::component::FileAnalysis;
 use crate::codebase::ts_source::{facts::TsFactContext, SourceStore};
 use crate::fetch::imports::runtime_import_specifiers;
@@ -8,7 +8,7 @@ use crate::react_traits::analyze::environment::{detect_file_environment, FileEnv
 use crate::react_traits::analyze::import_table::build_import_table;
 use crate::react_traits::report::types::{ComponentFacts, Environment, FetchCall};
 use crate::react_traits::traits;
-use anyhow::Result;
+use no_mistakes_ts_facts::unread::Unread;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -30,11 +30,14 @@ pub(crate) fn analyze_file(
     abs_path: &Path,
     root: &Path,
     sources: Option<&SourceStore>,
-) -> Result<FileAnalysis> {
-    let source: Arc<str> = SourceStore::read_prepared_or_open(sources, abs_path)
-        .map_err(|error| anyhow::anyhow!("{error}"))?;
-    ast::with_program(abs_path, &source, |program, _src| {
-        analyze_program(abs_path, root, &source, program)
+    session: &AnalysisSession,
+) -> Result<FileAnalysis, Unread> {
+    let source: Arc<str> =
+        SourceStore::read_prepared_or_open(sources, abs_path).map_err(|error| {
+            Unread::source(format!("failed to read {}: {error}", abs_path.display()))
+        })?;
+    session.read_program(abs_path, &source, |program, text| {
+        analyze_program(abs_path, root, text, program)
     })
 }
 

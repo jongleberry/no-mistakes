@@ -1,6 +1,8 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
+pub(crate) mod class_fields;
+pub use class_fields::{ClassFieldFacts, HeldNote};
 mod job_options;
 mod job_state;
 mod ordering_key;
@@ -35,7 +37,7 @@ pub struct ProducerSite {
     /// Local name of an imported string constant used as the job name.
     pub job_import: Option<String>,
     pub raw_job: Option<String>,
-    /// Index of the factory or `new Worker` processor that contains this enqueue.
+    /// Index of the worker (factory, `new Worker` or class) whose processor enqueues this.
     pub worker_index: Option<usize>,
     /// Ordering key for concurrency one. Templates retain their static parts.
     pub ordering_key: Option<OrderingKey>,
@@ -97,9 +99,9 @@ pub struct WorkerSite {
     pub jobs: Vec<String>,
     pub processor_specifier: Option<String>,
     pub processor_file: Option<PathBuf>,
-    /// Direct single-flight calls attributed to dispatch cases.
-    pub sweep_calls: Vec<SweepCall>,
+    pub sweep_calls: Vec<SweepCall>, // Direct single-flight calls of dispatch cases.
     pub wildcard: bool,
+    pub class_worker: bool, // `extends Worker` or `@Processor`.
 }
 
 #[derive(Debug, Clone)]
@@ -174,6 +176,7 @@ pub struct FileFacts {
     pub opaque_priority_queues: Vec<(PathBuf, String)>,
     pub job_option_sites: Vec<JobOptionSite>,
     pub queue_defaults: Vec<QueueDefaultOptions>,
+    pub class_fields: ClassFieldFacts,
     pub job_option_findings: Vec<JobOptionFinding>,
     pub required_job_options: Option<RequiredJobOptions>,
     pub has_queue_package_import: bool,

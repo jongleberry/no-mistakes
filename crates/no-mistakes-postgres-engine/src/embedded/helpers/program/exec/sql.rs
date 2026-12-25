@@ -23,7 +23,7 @@ fn plain_value(value: &Val) -> bool {
             !object.open && object.props.iter().all(|(_, value)| plain_value(value))
         }
         Val::Scalar | Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => true,
-        Val::Sql(_) | Val::Unknown | Val::Hidden(_) | Val::Free => false,
+        Val::Sql(_) | Val::Unknown | Val::Plain | Val::Hidden(_) | Val::Free => false,
     }
 }
 
@@ -75,7 +75,7 @@ impl Machine<'_> {
                 let heap = &path.heap[*id];
                 (heap.param.is_none() && !heap.lost).then(|| heap.text.clone())
             }
-            Val::Unknown | Val::Scalar | Val::Hidden(_) | Val::Free => None,
+            Val::Unknown | Val::Scalar | Val::Plain | Val::Hidden(_) | Val::Free => None,
             Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => None,
             Val::Obj(_) | Val::Arr(_) => None,
         }
@@ -88,11 +88,12 @@ impl Machine<'_> {
             Val::Sql(_) => return self.fragment(value, path, mark),
             Val::Hidden(_) | Val::Free => return None,
             // The tag also writes the fragments of an array or object. A value
-            // proven not to be SQL is bound; an unknown one may still be SQL.
+            // proven not to be SQL is bound; an unknown or merely non-builder
+            // one may still be SQL.
             Val::Arr(_) | Val::Obj(_) if may_hold_sql(value) => return None,
             Val::Arr(_) | Val::Obj(_) if self.strict && !plain_value(value) => return None,
-            Val::Unknown if self.strict => return None,
-            Val::Unknown | Val::Scalar | Val::Arr(_) | Val::Obj(_) => {}
+            Val::Unknown | Val::Plain if self.strict => return None,
+            Val::Unknown | Val::Scalar | Val::Plain | Val::Arr(_) | Val::Obj(_) => {}
             Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => {}
         }
         Some(self.bind(mark, index, plain_value(value)))

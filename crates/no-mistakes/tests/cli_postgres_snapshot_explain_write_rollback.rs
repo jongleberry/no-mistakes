@@ -9,6 +9,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     let embedded = rules_path(rule, "fixture", "embedded");
     let embedded_executors = rules_path(rule, "fixture", "embedded-executors");
     let factory = rules_path(rule, "fixture", "factory");
+    let below = rules_path(rule, "fixture", "factory-below");
     let reports = assert_saved_fixture_report(
         "postgres_explain_write_rollback",
         &[
@@ -78,6 +79,11 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
             ),
             ("factory_scoped", factory.clone(), factory.join("scoped.yml")),
             ("factory_held", factory.clone(), factory.join("held.yml")),
+            (
+                "factory_below",
+                below.clone(),
+                below.join(".no-mistakes.yml"),
+            ),
         ],
         &[],
         &[],
@@ -91,6 +97,14 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
             assert!(file.contains("/reported"), "{file}:{}", finding["line"]);
         }
     }
+    // A factory declared below its caller is known: only the commit is reported.
+    let lines: Vec<_> = reports["factory_below"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(lines, [16]);
     // No factory rolls back on dispose here, so scope exit proves nothing.
     let held = reports["factory_held"]["report"]["rules"].as_array();
     assert!(!held.unwrap().is_empty());

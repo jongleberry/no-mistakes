@@ -64,26 +64,31 @@ pub(super) fn classify<'a>(
 
 /// A fragment whose text is known here, given to a helper to read.
 fn fragment(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<SiteArg> {
-    let sql = match unwrap_ts_wrappers(expression) {
-        Expression::Identifier(ident) => {
-            let name = ident.name.as_str();
-            // A later iteration or another function may append to it first.
-            if !is_builder(visitor, name)
-                || visitor.loop_depth > 0
-                || visitor.append_crosses_function(name)
-            {
-                return None;
-            }
-            builder_binding_recovered(name, visitor)?
-        }
-        Expression::TaggedTemplateExpression(_) => RecoveredSql::literal(
+    match unwrap_ts_wrappers(expression) {
+        Expression::Identifier(ident) => named_fragment(visitor, ident.name.as_str()),
+        Expression::TaggedTemplateExpression(_) => complete(RecoveredSql::literal(
             expression,
             visitor.source,
             static_fragment(expression, visitor)?,
-        ),
-        _ => return None,
-    };
-    // Only text already complete can be read: nothing fills a hole in here.
+        )),
+        _ => None,
+    }
+}
+
+pub(in crate::embedded::walk) fn named_fragment(
+    visitor: &ScopeVisitor<'_>,
+    name: &str,
+) -> Option<SiteArg> {
+    // A later iteration or another function may append to it first.
+    if !is_builder(visitor, name) || visitor.loop_depth > 0 || visitor.append_crosses_function(name)
+    {
+        return None;
+    }
+    complete(builder_binding_recovered(name, visitor)?)
+}
+
+/// Only text already complete can be read: nothing fills a hole in here.
+fn complete(sql: RecoveredSql) -> Option<SiteArg> {
     (!sentinel::contains(&sql.sql)).then(|| SiteArg::Fragment(FragmentArg(Box::new(sql))))
 }
 
@@ -92,7 +97,7 @@ fn held(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<SiteA
     fragment(visitor, expression).or_else(|| value(visitor, expression, false))
 }
 
-fn is_builder(visitor: &ScopeVisitor<'_>, name: &str) -> bool {
+pub(in crate::embedded::walk) fn is_builder(visitor: &ScopeVisitor<'_>, name: &str) -> bool {
     visitor.lookup(name).is_some_and(|binding| {
         // A builder with finite alternatives still has a known value.
         binding.sql_builder

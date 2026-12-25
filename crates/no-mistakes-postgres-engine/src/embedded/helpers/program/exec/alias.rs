@@ -52,7 +52,7 @@ impl Machine<'_> {
     /// plain value, and which builders that includes, because a call it skips may
     /// change them.
     pub(super) fn unknown(&self, values: &[&Val]) -> Val {
-        if self.strict || !values.iter().any(|value| may_hold_sql(value)) {
+        if !values.iter().any(|value| may_hold_sql(value)) {
             return Val::Unknown;
         }
         let mut held = Vec::new();
@@ -110,7 +110,7 @@ pub(super) fn may_hold_sql(value: &Val) -> bool {
         Val::Arr(items) => items.iter().any(may_hold_sql),
         Val::Obj(object) => object.props.iter().any(|(_, value)| may_hold_sql(value)),
         Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => false,
-        Val::Unknown | Val::Scalar => false,
+        Val::Unknown | Val::Scalar | Val::Plain => false,
     }
 }
 
@@ -125,7 +125,7 @@ pub(super) fn builders_in(value: &Val, found: &mut Vec<usize>) {
             props.for_each(|(_, value)| builders_in(value, found));
         }
         Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => {}
-        Val::Unknown | Val::Scalar | Val::Free => {}
+        Val::Unknown | Val::Scalar | Val::Plain | Val::Free => {}
     }
 }
 

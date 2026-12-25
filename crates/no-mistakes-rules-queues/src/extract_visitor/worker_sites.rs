@@ -110,7 +110,6 @@ impl<'a> QueueVisitor<'a> {
         });
         let index = self.facts.workers.len() - 1;
         self.worker_rate_limit.note_worker_span(start, index);
-        self.workers.record(start, index);
         index
     }
 

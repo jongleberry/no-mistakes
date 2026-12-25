@@ -49,8 +49,7 @@ impl Machine<'_> {
                 Some(truth) if truth == short => out.push((path, value)),
                 Some(_) => out.extend(self.eval(right, path)?),
                 None => {
-                    // An unknown left side forks, and remembers which
-                    // way it went for the next identical test.
+                    // Unknown left side forks, remembering the branch for repeat tests.
                     for (path, truth) in self.settle(left, path, &value) {
                         if truth == short {
                             out.push((path, self.unknown(&[&value])));
@@ -69,7 +68,7 @@ impl Machine<'_> {
         for (path, value) in self.eval(left, path)? {
             match value {
                 Val::Null | Val::Undef => out.extend(self.eval(right, path)?),
-                Val::Unknown | Val::Scalar | Val::Hidden(_) => {
+                Val::Unknown | Val::Scalar | Val::Plain | Val::Hidden(_) => {
                     let forks = self.eval(right, path.clone())?;
                     out.extend(self.nullish_unknown(&value, forks, path));
                 }
@@ -91,7 +90,7 @@ impl Machine<'_> {
                 .map(|(path, value)| {
                     (
                         path,
-                        truthiness(&value).map_or(Val::Unknown, |t| Val::Bool(!t)),
+                        truthiness(&value).map_or(Val::Plain, |t| Val::Bool(!t)),
                     )
                 })
                 .collect(),
@@ -109,10 +108,7 @@ impl Machine<'_> {
         let mut out = Vec::new();
         for (path, values) in self.eval_all(&[left, right], path)? {
             let known = equals(&values[0], &values[1], strict);
-            out.push((
-                path,
-                known.map_or(Val::Unknown, |eq| Val::Bool(eq != negate)),
-            ));
+            out.push((path, known.map_or(Val::Plain, |eq| Val::Bool(eq != negate))));
         }
         Some(out)
     }
@@ -149,7 +145,9 @@ impl Machine<'_> {
                         object.open |= inner.open;
                     }
                     (Entry::Spread(_), Val::Null | Val::Undef | Val::Scalar) => {}
-                    (Entry::Spread(_), Val::Unknown) => self.unknown_props(&mut object),
+                    (Entry::Spread(_), Val::Unknown | Val::Plain) => {
+                        self.unknown_props(&mut object);
+                    }
                     (Entry::Spread(_), value @ Val::Hidden(_)) => {
                         self.unknown_props(&mut object);
                         object.props.push((SPREAD.to_string(), value));
@@ -163,9 +161,7 @@ impl Machine<'_> {
         Some(out)
     }
 
-    /// Unknown `left ?? right`. The left value may be the one that is used, so its
-    /// path stays, also when the right side throws or changes a builder. A right
-    /// side that leaves the path alone and is not SQL collapses with it to one bind.
+    /// Unknown `left ?? right`: keeps left path, collapsing non-SQL right sides.
     fn nullish_unknown(&self, left: &Val, forks: Forks, path: Path) -> Forks {
         let holds_sql = forks.iter().any(|(_, value)| matches!(value, Val::Sql(_)));
         let mut kept = Vec::with_capacity(forks.len() + 1);

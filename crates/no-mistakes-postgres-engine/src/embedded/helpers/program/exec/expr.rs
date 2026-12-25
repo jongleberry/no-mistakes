@@ -8,7 +8,9 @@ impl Machine<'_> {
     /// Every value `expr` can take, each with the path that produced it.
     pub(super) fn eval(&mut self, expr: &Expr, path: Path) -> Option<Forks> {
         let forks = match expr {
-            Expr::Join(mark, end, columns) => self.eval_join(*mark, *end, columns.as_deref(), path),
+            Expr::Join(mark, end, columns, _) => {
+                self.eval_join(*mark, *end, columns.as_deref(), path)
+            }
             Expr::Lit(_)
             | Expr::Bool(_)
             | Expr::Null
@@ -49,9 +51,23 @@ impl Machine<'_> {
                 self.eval_eq(left, right, *strict, *negate, path)
             }
             Expr::Add(left, right) => self.eval_add(left, right, path),
-            Expr::Opaque => return None,
+            Expr::Pure(args) => {
+                let refs: Vec<&Expr> = args.iter().collect();
+                self.eval_all(&refs, path).map(|paths| {
+                    paths
+                        .into_iter()
+                        .map(|(path, _)| (path, Val::Plain))
+                        .collect()
+                })
+            }
+            Expr::ReadOnly(..)
+            | Expr::Await(..)
+            | Expr::Callback(..)
+            | Expr::Method(..)
+            | Expr::Opaque => return None,
         }?;
-        (forks.len() <= MAX_EMBEDDED_SQL_VARIANTS).then_some(forks)
+        (!crate::embedded::forms_limit::over(forks.len(), MAX_EMBEDDED_SQL_VARIANTS))
+            .then_some(forks)
     }
 
     /// Literals and identifiers: exactly one fork, never capped.
@@ -101,7 +117,7 @@ impl Machine<'_> {
                     next.push((path, done));
                 }
             }
-            if next.len() > MAX_EMBEDDED_SQL_VARIANTS {
+            if crate::embedded::forms_limit::over(next.len(), MAX_EMBEDDED_SQL_VARIANTS) {
                 return None;
             }
             states = next;

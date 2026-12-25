@@ -64,7 +64,7 @@ fn param(scope: &mut Scope<'_, '_>, param: &FormalParameter<'_>) -> Option<Param
     Some(Param {
         name,
         builder: fields.is_none() && annotation.is_some_and(|ty| is_builder(ty, types)),
-        scalar: fields.is_none() && annotation.is_some_and(is_scalar),
+        scalar: annotation.is_some_and(is_scalar),
         default,
         fields,
     })

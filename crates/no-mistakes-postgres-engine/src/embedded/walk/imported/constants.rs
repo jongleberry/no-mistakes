@@ -76,6 +76,7 @@ pub(in crate::embedded::walk) fn hole_piece(
             value_used: true,
             line,
             constant: Some(true),
+            given: Vec::new(),
         },
     );
     Some(sentinel::encode(index))
@@ -143,6 +144,7 @@ fn imported_hole(
             value_used: true,
             line,
             constant: Some(allow_fragment),
+            given: Vec::new(),
         },
     );
     Some(sentinel::encode(index))

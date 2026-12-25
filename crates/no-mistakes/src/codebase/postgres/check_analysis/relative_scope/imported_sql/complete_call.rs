@@ -67,7 +67,7 @@ fn fill_holes(
             None
         };
         let site = contextual.as_ref().unwrap_or(site);
-        let filled = shared.fill(profile, options, path, site)?;
+        let filled = shared.fill_given(profile, options, path, site, &pending.sites)?;
         if filled.contributes_sql {
             lines.push(site.line);
         }

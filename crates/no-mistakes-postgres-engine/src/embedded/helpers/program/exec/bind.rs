@@ -60,7 +60,7 @@ impl Machine<'_> {
     /// `null` or `undefined` that JavaScript refuses to destructure.
     fn destructure(&mut self, fields: &[Field], value: &Val, path: &mut Path) -> Option<()> {
         match value {
-            Val::Obj(_) | Val::Unknown | Val::Hidden(_) => {}
+            Val::Obj(_) | Val::Unknown | Val::Plain | Val::Hidden(_) => {}
             Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef | Val::Scalar => {
                 return None
             }
@@ -98,7 +98,7 @@ impl Machine<'_> {
 }
 
 fn proven_scalar(value: Val, scalar: bool) -> Val {
-    if scalar && matches!(value, Val::Unknown) {
+    if scalar && matches!(value, Val::Unknown | Val::Plain) {
         Val::Scalar
     } else {
         value
@@ -116,6 +116,7 @@ pub(super) fn primitive(arg: &SiteArg) -> bool {
             | SiteArg::Null
             | SiteArg::Undefined
             | SiteArg::Scalar
+            | SiteArg::Plain
             | SiteArg::Hidden
             | SiteArg::OpenObject(_)
     )
@@ -144,6 +145,7 @@ fn arg_value(arg: &SiteArg, path: &mut Path) -> Val {
         SiteArg::Array(items) => Val::Arr(items.iter().map(|item| arg_value(item, path)).collect()),
         SiteArg::Fragment(fragment) => path.lend((*fragment.0).clone()),
         SiteArg::Hidden => Val::Hidden(vec![path.hidden_slot()]),
+        SiteArg::Plain => Val::Plain,
         SiteArg::Scalar | SiteArg::Builder => Val::Unknown,
     }
 }

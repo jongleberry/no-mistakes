@@ -7,8 +7,10 @@
 //! builder fails the whole run, so the call stays `Dynamic`.
 
 mod alias;
+mod applied;
 mod bind;
 mod call;
+mod call_arg;
 mod columns;
 mod expr;
 mod forms;
@@ -100,6 +102,10 @@ pub trait Callees {
     fn scalar_member_constant(&mut self, _name: &str, _member: &str) -> bool {
         false
     }
+
+    /// Whether the helper is known to append to no builder for these call-site
+    /// arguments ([`Program::keeps_builders_with`]).
+    fn keeps_builders(&mut self, name: &str, args: &[super::CallArg]) -> bool;
 }
 
 pub(super) struct Machine<'a> {
@@ -130,7 +136,7 @@ pub fn run<'a>(
     strict: bool,
 ) -> Option<Vec<Outcome>> {
     let given = |arg: &SiteArg| arg.holds_fragment() && !matches!(arg, SiteArg::OpenObject(_));
-    if !strict && (program.destructures() || args.iter().any(given)) {
+    if program.read_only || (!strict && (program.destructures() || args.iter().any(given))) {
         return None;
     }
     let mut machine = Machine {
@@ -155,5 +161,6 @@ pub fn run<'a>(
             outcomes.push(outcome);
         }
     }
-    (outcomes.len() <= MAX_EMBEDDED_SQL_VARIANTS).then_some(outcomes)
+    (!crate::embedded::forms_limit::over(outcomes.len(), MAX_EMBEDDED_SQL_VARIANTS))
+        .then_some(outcomes)
 }

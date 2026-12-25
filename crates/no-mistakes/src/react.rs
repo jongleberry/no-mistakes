@@ -131,7 +131,7 @@ fn print_check(
     format: Format,
 ) -> ExitCode {
     let violations = reported.findings();
-    // Exit 2 also with findings: another target is not judged.
+    // Exit 2 also with findings: another component is not judged.
     let exit = match (reported.unjudged_files.is_empty(), violations.is_empty()) {
         (false, _) => 2,
         (true, false) => 1,

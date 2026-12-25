@@ -150,6 +150,7 @@ fn site_hole(
             value_used,
             line,
             constant: None,
+            given: Vec::new(),
         },
     );
     plain(

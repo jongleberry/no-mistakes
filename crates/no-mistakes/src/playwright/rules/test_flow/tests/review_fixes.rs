@@ -1,4 +1,4 @@
-// no-mistakes-disable-file test-correspondence: child module of test_flow/tests.rs covering PR 9210 review fixes
+// no-mistakes-disable-file test-correspondence: child module of test_flow/tests.rs
 use super::run_flow_fixture;
 use std::path::Path;
 
@@ -36,11 +36,23 @@ fn review_fixes_matrix_matches_under_default_and_nav_configs() {
             for_of.is_empty(),
             "{config_name}: for-of-heads matrix must stay clean, got: {incomplete:?}"
         );
+        let for_of_calls = parse_incomplete_lines(&incomplete, "for-of-calls.spec.mts");
+        assert_eq!(
+            for_of_calls,
+            vec![9, 17, 30, 36],
+            "{config_name}: expected reassigned/bare for-of calls incomplete, got: {incomplete:?}"
+        );
         let callbacks = parse_incomplete_lines(&incomplete, "inline-callbacks.spec.mts");
         assert_eq!(
             callbacks,
-            vec![6, 15, 24, 33, 42],
-            "{config_name}: expected popup/page listeners and own-param navigation incomplete, route continue (line 51) clean; got: {incomplete:?}"
+            vec![11, 20, 29, 38, 47, 65, 74, 81, 91],
+            "{config_name}: expected listener/own-param/helper/newPage callbacks incomplete, route/map clean; got: {incomplete:?}"
+        );
+        let helper_returns = parse_incomplete_lines(&incomplete, "helper-returns.spec.mts");
+        assert_eq!(
+            helper_returns,
+            vec![29, 39],
+            "{config_name}: expected plain helper returns clean and calls on returned items incomplete, got: {incomplete:?}"
         );
         let helper_if: Vec<&str> = incomplete
             .iter()
@@ -64,8 +76,24 @@ fn review_fixes_matrix_matches_under_default_and_nav_configs() {
             "{config_name}: helper-if must not overwrite branch failure reason, got: {helper_if:?}"
         );
         assert!(
-            findings.iter().all(|f| !f.message.contains("for-of-heads")),
+            findings
+                .iter()
+                .all(|f| !f.file.ends_with("for-of-heads.spec.mts")),
             "{config_name}: unexpected findings: {findings:?}"
         );
+        if config_name == ".no-mistakes.yml" {
+            assert!(
+                findings.is_empty(),
+                "{config_name}: unexpected findings: {findings:?}"
+            );
+        } else {
+            assert!(
+                findings
+                    .iter()
+                    .all(|f| f.file.ends_with("helper-if-reason.spec.mts")
+                        && f.message.contains("maxNavigationsPerTest")),
+                "{config_name}: unexpected findings: {findings:?}"
+            );
+        }
     }
 }

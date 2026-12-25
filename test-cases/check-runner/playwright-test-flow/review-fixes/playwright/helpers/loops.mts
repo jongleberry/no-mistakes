@@ -73,3 +73,56 @@ export async function maybeLog(page: Page, flag: boolean) {
     console.log(page.url());
   }
 }
+
+type OrderLike = { id: string; open(): Promise<void> };
+
+let barePo: OrderLike;
+
+export async function openBareLoop(page: Page, items: OrderLike[]) {
+  for (barePo of items) {
+    await barePo.open();
+  }
+  console.log(page.url());
+}
+
+export async function openReassignedLetLoop(page: Page, items: OrderLike[]) {
+  for (let item of items) {
+    await page.route('**/sync', async (route) => {
+      item = items[0];
+      await route.continue();
+    });
+    await item.open();
+  }
+}
+
+export async function firstVisibleName(page: Page, names: string[]) {
+  for (const n of names) {
+    if (await page.getByText(n).isVisible()) {
+      return n;
+    }
+  }
+  return '';
+}
+
+export async function firstVisibleItem(page: Page, items: OrderLike[]) {
+  for (const item of items) {
+    if (await page.getByText(item.id).isVisible()) {
+      return item;
+    }
+  }
+  return items[0];
+}
+
+export async function maybeOrderId(_page: Page, order: OrderLike, flag: boolean) {
+  if (flag) {
+    return order.id;
+  }
+  return '';
+}
+
+export async function maybeOrder(_page: Page, order: OrderLike, flag: boolean) {
+  if (flag) {
+    return order;
+  }
+  return null;
+}

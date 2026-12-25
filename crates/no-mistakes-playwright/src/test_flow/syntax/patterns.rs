@@ -2,10 +2,10 @@ use super::Syntax;
 use crate::test_flow::{containers, BindingTarget, ContainerReferences, Trial};
 use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::ast::{
-    ArrowFunctionBody, AssignmentPattern, AssignmentTargetPropertyIdentifier,
-    AssignmentTargetPropertyProperty, AssignmentTargetWithDefault, BindingIdentifier,
-    BindingPattern, BindingProperty, CallExpression, ComputedMemberExpression, Expression,
-    ForStatementLeft, IdentifierReference, StaticMemberExpression, VariableDeclarator,
+    AssignmentPattern, AssignmentTargetPropertyIdentifier, AssignmentTargetPropertyProperty,
+    AssignmentTargetWithDefault, BindingIdentifier, BindingPattern, BindingProperty,
+    ComputedMemberExpression, ForOfStatement, ForStatementLeft, FormalParameters,
+    IdentifierReference, Program, StaticMemberExpression,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{ReferenceId, Semantic, SymbolId};
@@ -24,6 +24,42 @@ pub(super) fn collect_for_of_symbols(
     ))
 }
 
+pub(in crate::test_flow) fn collect_all_for_of_symbols(
+    program: &Program<'_>,
+    semantic: &Semantic<'_>,
+) -> FxHashSet<SymbolId> {
+    let mut collector = ForOfCollector {
+        semantic,
+        symbols: FxHashSet::default(),
+    };
+    collector.visit_program(program);
+    collector.symbols
+}
+
+pub(super) fn collect_param_symbols(
+    params: &FormalParameters<'_>,
+    semantic: &Semantic<'_>,
+) -> Vec<SymbolId> {
+    let mut collector = SymbolCollector {
+        semantic,
+        symbols: Vec::new(),
+    };
+    collector.visit_formal_parameters(params);
+    collector.symbols
+}
+
+pub(super) fn collect_binding_symbols(
+    pattern: &BindingPattern<'_>,
+    semantic: &Semantic<'_>,
+) -> Vec<SymbolId> {
+    let mut collector = SymbolCollector {
+        semantic,
+        symbols: Vec::new(),
+    };
+    collector.visit_binding_pattern(pattern);
+    collector.symbols
+}
+
 pub(super) fn collect_for_of_defaults(
     syntax: &Syntax<'_, '_>,
     left: &ForStatementLeft<'_>,
@@ -32,37 +68,23 @@ pub(super) fn collect_for_of_defaults(
     DefaultCollector { syntax, header }.visit_for_statement_left(left);
 }
 
-pub(super) fn callback_navigates_own_param(expr: &Expression<'_>, semantic: &Semantic<'_>) -> bool {
-    let (params, arrow_body, fn_body) = match expr.get_inner_expression() {
-        Expression::ArrowFunctionExpression(arrow) => (&arrow.params, Some(&arrow.body), None),
-        Expression::FunctionExpression(func) => (&func.params, None, func.body.as_ref()),
-        _ => return false,
-    };
-    let mut collector = SymbolCollector {
-        semantic,
-        symbols: Vec::new(),
-    };
-    collector.visit_formal_parameters(params);
-    if collector.symbols.is_empty() {
-        return false;
-    }
-    let mut finder = NavFinder {
-        semantic,
-        tracked: collector.symbols.into_iter().collect(),
-        found: false,
-    };
-    match (arrow_body, fn_body) {
-        (Some(ArrowFunctionBody::FunctionBody(body)), _) | (_, Some(body)) => {
-            finder.visit_function_body(body);
+struct ForOfCollector<'a, 'ast> {
+    semantic: &'a Semantic<'ast>,
+    symbols: FxHashSet<SymbolId>,
+}
+
+impl<'ast> Visit<'ast> for ForOfCollector<'_, 'ast> {
+    fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'ast>) {
+        if stmt.r#await || !super::record::is_plain_literal_array(&stmt.right) {
+            let mut collector = SymbolCollector {
+                semantic: self.semantic,
+                symbols: Vec::new(),
+            };
+            collector.visit_for_statement_left(&stmt.left);
+            self.symbols.extend(collector.symbols);
         }
-        (Some(other), _) => {
-            if let Some(expr) = other.as_expression() {
-                finder.visit_expression(expr);
-            }
-        }
-        _ => {}
+        walk::walk_for_of_statement(self, stmt);
     }
-    finder.found
 }
 
 struct SymbolCollector<'a, 'ast> {
@@ -146,47 +168,5 @@ impl<'ast> Visit<'ast> for DefaultCollector<'_, '_, 'ast> {
             self.header
                 .extend(containers::collect(self.syntax, init, Trial::Absent).references);
         }
-    }
-}
-
-struct NavFinder<'a, 'ast> {
-    semantic: &'a Semantic<'ast>,
-    tracked: FxHashSet<SymbolId>,
-    found: bool,
-}
-
-impl NavFinder<'_, '_> {
-    fn expr_symbol(&self, expr: &Expression<'_>) -> Option<SymbolId> {
-        let Expression::Identifier(id) = expr.get_inner_expression() else {
-            return None;
-        };
-        self.semantic
-            .scoping()
-            .get_reference(id.reference_id.get()?)
-            .symbol_id()
-    }
-}
-
-impl<'ast> Visit<'ast> for NavFinder<'_, 'ast> {
-    fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'ast>) {
-        if let (BindingPattern::BindingIdentifier(id), Some(init)) = (&decl.id, &decl.init) {
-            if let (Some(sym), Some(src)) = (id.symbol_id.get(), self.expr_symbol(init)) {
-                if self.tracked.contains(&src) {
-                    self.tracked.insert(sym);
-                }
-            }
-        }
-        walk::walk_variable_declarator(self, decl);
-    }
-
-    fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
-        if let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() {
-            if matches!(member.property.name.as_str(), "goto" | "reload") {
-                if let Some(sym) = self.expr_symbol(&member.object) {
-                    self.found |= self.tracked.contains(&sym);
-                }
-            }
-        }
-        walk::walk_call_expression(self, call);
     }
 }

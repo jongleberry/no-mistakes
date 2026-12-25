@@ -1,8 +1,8 @@
 //! The ways Playwright's types hand out a page, frame, context, browser,
 //! element handle, or locator that the check does not track.
 //! Both evaluators read this table. An untracked route leaves a followed helper
-//! `incomplete`; test bodies treat its result as unknown, except `mainFrame`,
-//! which they refuse.
+//! `incomplete`; test bodies treat its result as unknown, except `mainFrame`
+//! and `popup`/`page` listeners with a callback, which they refuse.
 
 /// What a method is called on.
 #[derive(Clone, Copy, PartialEq, Eq)]

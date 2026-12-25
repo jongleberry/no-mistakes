@@ -36,6 +36,7 @@ pub fn collect<'ast>(
         } else {
             Default::default()
         },
+        loop_head_symbols: super::syntax::collect_all_for_of_symbols(program, semantic),
     };
     let mut visitor = Collector {
         syntax,

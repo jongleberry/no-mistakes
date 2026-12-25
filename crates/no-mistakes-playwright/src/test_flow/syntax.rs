@@ -1,15 +1,17 @@
 use super::{LowerError, Statement as Event, Trial, Value};
 use crate::schema::ImportRef;
 use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_ast::ast::{Argument, Expression, IdentifierReference, Statement};
+use oxc_ast::ast::{Expression, IdentifierReference, Statement};
 use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
 
+mod callback;
 mod control_flow;
 mod lower;
 mod patterns;
 mod record;
 mod registrar;
+pub(super) use patterns::collect_all_for_of_symbols;
 use record::literal;
 pub(super) use record::static_key;
 pub(super) use registrar::{custom_fixtures, fixture};
@@ -20,6 +22,7 @@ pub(super) struct Syntax<'a, 'ast> {
     pub imports: FxHashMap<SymbolId, ImportRef>,
     pub newlines: Vec<usize>,
     pub hook_objects: no_mistakes_ts_facts::fx::FxHashSet<SymbolId>,
+    pub loop_head_symbols: no_mistakes_ts_facts::fx::FxHashSet<SymbolId>,
 }
 
 impl Syntax<'_, '_> {
@@ -27,6 +30,21 @@ impl Syntax<'_, '_> {
         let scope = self.semantic.scoping();
         let symbol = scope.get_reference(id.reference_id.get()?).symbol_id()?;
         (!scope.symbol_is_mutated(symbol)).then_some(symbol)
+    }
+
+    pub fn loop_head_symbol(&self, id: &IdentifierReference<'_>) -> Option<SymbolId> {
+        let symbol = self
+            .semantic
+            .scoping()
+            .get_reference(id.reference_id.get()?)
+            .symbol_id()?;
+        self.loop_head_symbols.contains(&symbol).then_some(symbol)
+    }
+
+    pub fn is_read(&self, id: &IdentifierReference<'_>) -> bool {
+        id.reference_id
+            .get()
+            .is_some_and(|r| self.semantic.scoping().get_reference(r).is_read())
     }
 
     pub fn is_hook_object(&self, id: &IdentifierReference<'_>) -> bool {
@@ -109,7 +127,9 @@ impl Syntax<'_, '_> {
                         Value::Import(import.clone())
                     }),
                 None if self.is_hook_object(id) => Value::OpaqueFixture,
-                None => Value::Other,
+                None => self
+                    .loop_head_symbol(id)
+                    .map_or(Value::Other, Value::Binding),
             },
             Expression::ThisExpression(_) => Value::This,
             Expression::StaticMemberExpression(member) if !member.optional => Value::Member(
@@ -125,7 +145,7 @@ impl Syntax<'_, '_> {
                 }
                 Value::Call(
                     Box::new(self.value(&call.callee)?),
-                    self.arguments(&call.arguments)?,
+                    self.arguments(&call.arguments, awaited)?,
                     awaited,
                 )
             }
@@ -134,12 +154,12 @@ impl Syntax<'_, '_> {
                     Value::Import(import) => Some(import),
                     _ => None,
                 };
-                Value::New(import, self.arguments(&call.arguments)?)
+                Value::New(import, self.arguments(&call.arguments, false)?)
             }
             Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
                 Value::Callback(
                     super::containers::collect(self, expression, Trial::Absent).references,
-                    patterns::callback_navigates_own_param(expression, self.semantic),
+                    callback::uses_own_param(expression, self.semantic, false),
                 )
             }
             Expression::ObjectExpression(object) => {
@@ -169,22 +189,5 @@ impl Syntax<'_, '_> {
                 return literal(expression).ok_or_else(|| self.lower_err_for_expr(expression));
             }
         })
-    }
-
-    fn arguments(&self, arguments: &[Argument<'_>]) -> Result<Vec<Value>, LowerError> {
-        arguments
-            .iter()
-            .map(|arg| match arg {
-                Argument::SpreadElement(spread) => {
-                    Ok(Value::Spread(Box::new(self.value(&spread.argument)?)))
-                }
-                _ => {
-                    let expr = arg.as_expression().ok_or_else(|| {
-                        self.err(arg.span().start, "could not lower a call argument")
-                    })?;
-                    self.value(expr)
-                }
-            })
-            .collect()
     }
 }

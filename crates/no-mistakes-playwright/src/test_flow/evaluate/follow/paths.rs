@@ -1,5 +1,7 @@
 use super::{Effects, Frame, Modules, Runtime};
-use crate::test_flow::evaluate::calls::{check_thrown, container_fixture};
+use crate::test_flow::evaluate::calls::{
+    check_thrown, has_opaque, is_opaque, tracked_container_fixture,
+};
 use crate::test_flow::evaluate::helpers;
 use crate::test_flow::{
     evaluate::policy, BindingTarget, ContainerReferences, Statement, SwitchCase, Value,
@@ -26,7 +28,8 @@ impl<'a> Frame<'a> {
         self.run(&body[..split], modules, effects)
             .map_err(|(_, reason)| reason)?;
         let mut paths = effects.clone();
-        let outcome = self.run_paths(&body[split..], modules, &mut paths);
+        let mut returned_opaque = false;
+        let outcome = self.run_paths(&body[split..], modules, &mut paths, &mut returned_opaque);
         let conditional = self.call_line.filter(|_| paths.acts && !effects.acts);
         let conditional = conditional.map(|line| {
             let reason = "could not establish whether a user action inside the helper runs";
@@ -42,7 +45,11 @@ impl<'a> Frame<'a> {
         if pending_changed {
             return Err("could not establish whether an assertion inside the helper runs");
         }
-        Ok(Runtime::Other)
+        Ok(if returned_opaque {
+            Runtime::OpaqueFixture
+        } else {
+            Runtime::Other
+        })
     }
 
     fn run_paths(
@@ -50,6 +57,7 @@ impl<'a> Frame<'a> {
         body: &[Statement],
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
+        returned_opaque: &mut bool,
     ) -> Result<(), &'static str> {
         for statement in body {
             match statement {
@@ -66,7 +74,7 @@ impl<'a> Frame<'a> {
                     check_thrown(&val)?;
                 }
                 Statement::Return(_, value) => {
-                    self.run_path_return(value, modules, effects)?;
+                    self.run_path_return(value, modules, effects, returned_opaque)?;
                 }
                 Statement::ReturnVoid => {}
                 Statement::If {
@@ -76,8 +84,9 @@ impl<'a> Frame<'a> {
                     ..
                 } => {
                     self.check_condition(condition)?;
-                    self.run_paths(consequent, modules, effects)?;
-                    self.run_paths(alternate.as_deref().unwrap_or_default(), modules, effects)?;
+                    self.run_paths(consequent, modules, effects, returned_opaque)?;
+                    let alt = alternate.as_deref().unwrap_or_default();
+                    self.run_paths(alt, modules, effects, returned_opaque)?;
                 }
                 Statement::Loop {
                     header,
@@ -86,14 +95,15 @@ impl<'a> Frame<'a> {
                     body,
                     ..
                 } => {
-                    self.run_path_loop((header, source, binding.as_ref()), body, modules, effects)?;
+                    let head = (header, source, binding.as_ref());
+                    self.run_path_loop(head, body, modules, effects, returned_opaque)?;
                 }
                 Statement::Switch {
                     discriminant,
                     cases,
                     ..
                 } => {
-                    self.run_path_switch(discriminant, cases, modules, effects)?;
+                    self.run_path_switch(discriminant, cases, modules, effects, returned_opaque)?;
                 }
                 Statement::Try {
                     block,
@@ -101,9 +111,9 @@ impl<'a> Frame<'a> {
                     finalizer,
                     ..
                 } => {
-                    self.run_paths(block, modules, effects)?;
+                    self.run_paths(block, modules, effects, returned_opaque)?;
                     for body in [handler, finalizer].into_iter().flatten() {
-                        self.run_paths(body, modules, effects)?;
+                        self.run_paths(body, modules, effects, returned_opaque)?;
                     }
                 }
             }
@@ -116,15 +126,19 @@ impl<'a> Frame<'a> {
         value: &Value,
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
+        returned_opaque: &mut bool,
     ) -> Result<(), &'static str> {
         let value = self.value(value, self.call_line, modules, effects)?;
-        if container_fixture(&value) {
+        if tracked_container_fixture(&value) {
             return Err("could not establish which value the helper returns");
         }
         // The branches' values are dropped, so an unresolved event
         // would no longer be reported where the caller uses it.
         if matches!(value, Runtime::UnknownEvent) {
             return Err("could not resolve the Playwright event name");
+        }
+        if is_opaque(&value) || has_opaque(&value) {
+            *returned_opaque = true;
         }
         Ok(())
     }
@@ -139,6 +153,7 @@ impl<'a> Frame<'a> {
         body: &[Statement],
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
+        returned_opaque: &mut bool,
     ) -> Result<(), &'static str> {
         if self.references_fixture_op(source) {
             return Err("could not analyze Playwright operations inside a loop header");
@@ -149,7 +164,7 @@ impl<'a> Frame<'a> {
         if let Some(binding) = binding {
             helpers::bind_target(&mut child.bindings, binding, Runtime::OpaqueFixture)?;
         }
-        child.run_paths(body, modules, effects)
+        child.run_paths(body, modules, effects, returned_opaque)
     }
 
     fn run_path_switch(
@@ -158,11 +173,12 @@ impl<'a> Frame<'a> {
         cases: &[SwitchCase],
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
+        returned_opaque: &mut bool,
     ) -> Result<(), &'static str> {
         self.check_condition(discriminant)?;
         for case in cases {
             self.check_condition(&case.test)?;
-            self.run_paths(&case.body, modules, effects)?;
+            self.run_paths(&case.body, modules, effects, returned_opaque)?;
         }
         Ok(())
     }

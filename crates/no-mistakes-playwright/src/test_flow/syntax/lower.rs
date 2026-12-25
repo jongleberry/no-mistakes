@@ -1,5 +1,5 @@
-use super::Syntax;
-use crate::test_flow::{BindingTarget, LowerError, Value};
+use super::{callback, Syntax};
+use crate::test_flow::{BindingTarget, LowerError, Trial, Value};
 use oxc_ast::ast::{
     Argument, ArrayExpressionElement, BindingPattern, CallExpression, Expression, Statement,
 };
@@ -135,6 +135,38 @@ impl Syntax<'_, '_> {
             Expression::UnaryExpression(_) => "could not lower a unary expression",
             _ => "could not lower an expression to supported forms",
         }
+    }
+
+    pub(super) fn arguments(
+        &self,
+        arguments: &[Argument<'_>],
+        call_awaited: bool,
+    ) -> Result<Vec<Value>, LowerError> {
+        arguments
+            .iter()
+            .map(|arg| match arg {
+                Argument::SpreadElement(spread) => {
+                    Ok(Value::Spread(Box::new(self.value(&spread.argument)?)))
+                }
+                _ => {
+                    let expr = arg.as_expression().ok_or_else(|| {
+                        self.err(arg.span().start, "could not lower a call argument")
+                    })?;
+                    let inner = expr.get_inner_expression();
+                    if matches!(
+                        inner,
+                        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
+                    ) {
+                        return Ok(Value::Callback(
+                            crate::test_flow::containers::collect(self, inner, Trial::Absent)
+                                .references,
+                            callback::uses_own_param(inner, self.semantic, call_awaited),
+                        ));
+                    }
+                    self.value(expr)
+                }
+            })
+            .collect()
     }
 
     pub(super) fn lower_err_for_expr(&self, expression: &Expression<'_>) -> LowerError {

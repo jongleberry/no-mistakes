@@ -8,7 +8,7 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::ScopeFlags;
 
 /// Refuses a body whose lowering would leave out code that can run: a hoisted
-/// declaration after a `return`, a default in a loop or `catch` pattern, a
+/// declaration after a `return`, a pattern default that makes a call, a
 /// thrown expression that cannot be lowered, or `arguments`.
 pub(super) fn reject_hidden_code<'ast>(
     syntax: &Syntax<'_, 'ast>,

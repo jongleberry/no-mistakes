@@ -1,7 +1,12 @@
-import type { Page } from '@playwright/test';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { expect, test } from '../fixtures.mts';
 
 declare function register(fn: (p: Page) => Promise<void>): Promise<void>;
+declare function openAdmin(p: Page): Promise<void>;
+declare function withUser(browser: Browser, fn: (p: Page) => Promise<void>): Promise<void>;
+declare function withContext(fn: (ctx: BrowserContext) => Promise<void>): Promise<void>;
+declare function format(value: string): string;
+declare const items: string[];
 
 test('popup event listener navigating on parameter', async ({ page }) => {
   page.on('popup', async (popup) => {
@@ -52,6 +57,59 @@ test('route continue handler stays clean', async ({ page }) => {
   await page.route('**/api', async (route) => {
     await route.continue();
   });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('callback passing parameter to awaited helper', async ({ browser, page }) => {
+  await withUser(browser, async (p) => {
+    await openAdmin(p);
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('concise callback returning helper call', async ({ browser, page }) => {
+  await withUser(browser, (p) => openAdmin(p));
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('callback navigating through context.newPage', async ({ page }) => {
+  await withContext(async (ctx) => {
+    const p = await ctx.newPage();
+    await p.goto('/admin');
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('callback passing context.newPage to helper', async ({ page }) => {
+  await withContext(async (ctx) => {
+    const p = await ctx.newPage();
+    await openAdmin(p);
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('route handler reading request url stays clean', async ({ page }) => {
+  await page.route('**/api', async (route) => {
+    console.log(route.request().url());
+    await route.fulfill({ body: route.request().url() });
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('sync array map callback stays clean', async ({ page }) => {
+  console.log(items.map((x) => format(x)));
   await page.goto('/orders');
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();

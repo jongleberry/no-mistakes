@@ -78,8 +78,9 @@ evaluating the option can run code.
 
 Common test-callback forms are lowered directly: `Promise.all([...])`,
 inline callbacks that do not capture a tracked or custom test fixture (and do
-not navigate on their own parameter or listen for page `popup` / context `page`
-events, such as `page.route` handlers), simple `const` array and object destructuring
+not navigate on their own parameter, pass it to an async helper, derive a new
+page from it, or listen for page `popup` / context `page` events, such as
+`page.route` handlers), simple `const` array and object destructuring
 (without nested or rest patterns), `for…of` loops over non-empty literal
 arrays, and `try`/`finally` without `catch`. Tests with `if`, `switch`,
 `try`/`catch`, and other loops are also lowered and evaluated: proved findings

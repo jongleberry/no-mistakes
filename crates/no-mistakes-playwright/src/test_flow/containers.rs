@@ -144,6 +144,17 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
                         self.facts.references.active_hook_object = true;
                         self.facts.operations.active_hook_object = true;
                     }
+                } else if let Some(symbol) = self.syntax.loop_head_symbol(id) {
+                    if self.await_depth != 0 {
+                        self.facts.references.active_bindings.push(symbol);
+                        self.facts.operations.active_bindings.push(symbol);
+                    }
+                    if self.syntax.is_read(id) {
+                        self.facts.references.bindings.push(symbol);
+                        if self.operation_depth != 0 {
+                            self.facts.operations.bindings.push(symbol);
+                        }
+                    }
                 }
             }
             AstKind::ThisExpression(_) => {

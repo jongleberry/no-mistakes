@@ -44,10 +44,6 @@ pub(in crate::test_flow::evaluate) fn is_opaque(binding: &Runtime<'_>) -> bool {
     matches!(binding, Runtime::OpaqueFixture | Runtime::OpaqueAssertion)
 }
 
-pub(in crate::test_flow::evaluate) fn container_fixture(binding: &Runtime<'_>) -> bool {
-    tracked_container_fixture(binding) || is_opaque(binding)
-}
-
 pub(super) fn expect_value<'a>(arg: Option<&Runtime<'a>>) -> Runtime<'a> {
     if matches!(arg, Some(Runtime::OpaqueFixture)) {
         Runtime::OpaqueAssertion
@@ -70,7 +66,7 @@ pub(in crate::test_flow::evaluate) fn check_thrown(
     }
 }
 
-fn has_opaque(value: &Runtime<'_>) -> bool {
+pub(in crate::test_flow::evaluate) fn has_opaque(value: &Runtime<'_>) -> bool {
     match value {
         Runtime::OpaqueFixture => true,
         Runtime::Sequence(items) => items.iter().any(has_opaque),

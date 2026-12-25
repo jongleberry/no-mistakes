@@ -1,0 +1,10 @@
+version: 2
+tests:
+  jest:
+    configs: ["*/jest.config.js"]
+projects:
+  mobile:
+    root: mobile
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [mobile]

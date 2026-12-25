@@ -97,21 +97,15 @@ fn binding_name(binding: &ProducerBinding) -> Option<&str> {
     }
 }
 
-/// `(specifier, exported name)` pairs that can hold the local name.
-pub(super) fn import_sources(file: &FileFacts, name: &str) -> Vec<(String, String)> {
-    if let Some(import) = named_import(file, name) {
-        return vec![import];
-    }
-    let Some((object, member)) = name.split_once('.') else {
-        return Vec::new();
-    };
-    if let Some(import) = named_import(file, object) {
-        return vec![import];
-    }
-    file.namespace_import_sources
-        .iter()
-        .map(|specifier| (specifier.clone(), member.to_string()))
-        .collect()
+/// The specifier and the exported name that the local name stands for.
+pub(super) fn import_source(file: &FileFacts, name: &str) -> Option<(String, String)> {
+    named_import(file, name).or_else(|| {
+        let (object, member) = name.split_once('.')?;
+        named_import(file, object).or_else(|| {
+            let specifier = file.namespace_imports.get(object)?;
+            Some((specifier.clone(), member.to_string()))
+        })
+    })
 }
 
 fn named_import(file: &FileFacts, name: &str) -> Option<(String, String)> {
@@ -153,11 +147,9 @@ pub(super) fn forwarded(file: &FileFacts, name: &str) -> Vec<(String, String)> {
     let name = local_name(file, name);
     if default && name != "default" {
         // `export default <name>` of an import, or of a constant that holds one.
-        let imported = import_sources(file, name);
-        return if imported.is_empty() {
-            forwarded_locals(file, name)
-        } else {
-            imported
+        return match import_source(file, name) {
+            Some(source) => vec![source],
+            None => forwarded_locals(file, name),
         };
     }
     if let Some(source) = file.export_from.get(name) {
@@ -180,6 +172,6 @@ fn forwarded_locals(file: &FileFacts, name: &str) -> Vec<(String, String)> {
         .filter(|(exported, _)| exported == name)
         .map(|(_, local)| local)
         .chain(file.exported_initializers.get(name))
-        .flat_map(|local| import_sources(file, local))
+        .filter_map(|local| import_source(file, local))
         .collect()
 }

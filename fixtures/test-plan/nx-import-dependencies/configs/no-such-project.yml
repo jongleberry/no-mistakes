@@ -1,0 +1,7 @@
+checks:
+  commands:
+    - name: no-such-project
+      command: ["echo", "no-such-project"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: no-such-project }

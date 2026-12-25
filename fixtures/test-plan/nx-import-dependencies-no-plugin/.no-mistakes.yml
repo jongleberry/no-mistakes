@@ -1,0 +1,8 @@
+# No Nx JavaScript plugin is installed, so Nx reads no imports unless `pluginsConfig` asks.
+checks:
+  commands:
+    - name: no-plugin
+      command: ["echo", "no-plugin"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: build }

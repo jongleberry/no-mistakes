@@ -13,6 +13,7 @@ use super::{unanalyzable, EnvState, Hit, HitKind, MAX_NESTED_DEPTH};
 use crate::download_integrity::words::Word;
 use crate::run_command_policy::options::{CompiledOptions, CompiledWrapper};
 use functions::Functions;
+use order::{Order, Runs, Shell};
 use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeSet;
 use tree_sitter::Node;
@@ -20,6 +21,7 @@ use tree_sitter::Node;
 mod builtins;
 mod functions;
 mod heredoc;
+mod order;
 mod parse;
 mod policies;
 mod resolve;
@@ -38,6 +40,8 @@ struct Context<'a> {
     wrapper: &'a CompiledWrapper,
     /// Findings of the command pass that a finding under the wrapper replaces.
     replaced: &'a RefCell<Vec<Hit>>,
+    /// Function bodies and counting state, shared by every text of one script.
+    shell: &'a Shell,
     env: EnvState,
     /// The wrapper started the shell that reads this text.
     under: bool,
@@ -53,6 +57,7 @@ struct Script<'a> {
     /// Where the environment may first change, found once when needed.
     first_change: OnceCell<Option<usize>>,
     functions: Functions,
+    order: Order,
     line_offset: usize,
     depth: usize,
     /// The grammar already flags this text, so one diagnostic covers it.
@@ -60,6 +65,11 @@ struct Script<'a> {
 }
 
 impl Script<'_> {
+    fn unparsed(&self, line: usize, hits: &mut Vec<Hit>) {
+        self.context.shell.unparsed.set(true);
+        hits.push(unparsed(line));
+    }
+
     /// `except` is the name an entry needs, or `None` when no entry can help.
     fn report(
         &self,
@@ -90,16 +100,20 @@ pub(super) fn scan(
     hits: &mut Vec<Hit>,
 ) {
     let replaced = RefCell::new(Vec::new());
+    let shell = Shell::default();
     let context = Context {
         compiled,
         wrapper,
         replaced: &replaced,
+        shell: &shell,
         env: env.clone(),
         under: false,
         read: true,
     };
     let mut found = Vec::new();
-    scan_at(script, context, BTreeSet::new(), 0, 0, &mut found);
+    let runs = scan_at(script, context, BTreeSet::new(), 0, 0, &mut found);
+    let over = shell.over(&runs, wrapper);
+    found.extend(over);
     hits.append(&mut found);
     for hit in replaced.into_inner() {
         if let Some(at) = hits.iter().position(|item| *item == hit) {
@@ -109,7 +123,8 @@ pub(super) fn scan(
 }
 
 /// `inherited` names the functions this text can already call, which is only
-/// non-empty when the same shell runs it.
+/// non-empty when the same shell runs it. With `maxPerStep`, returns the wrapped
+/// commands the text starts, none when it is itself under the wrapper.
 fn scan_at(
     text: &str,
     context: Context<'_>,
@@ -117,16 +132,18 @@ fn scan_at(
     line_offset: usize,
     depth: usize,
     hits: &mut Vec<Hit>,
-) {
+) -> Runs {
     let Some((text, tree)) = parse::parse(text) else {
+        context.shell.unparsed.set(true);
         hits.push(unparsed(line_offset + 1));
-        return;
+        return Runs::none();
     };
     let script = Script {
         context,
         text: &text,
         first_change: OnceCell::new(),
         functions: Functions::collect(tree.root_node(), &text, inherited),
+        order: Order::default(),
         line_offset,
         depth,
         has_error: tree.root_node().has_error(),
@@ -149,8 +166,13 @@ fn scan_at(
     }
     let unparsed_line = unparsed_line.or(script.has_error.then_some(line_offset + 1));
     if let Some(line) = unparsed_line {
-        hits.push(unparsed(line));
+        script.unparsed(line, hits);
     }
+    if script.context.wrapper.max_per_step.is_none() {
+        return Runs::none();
+    }
+    let shell = script.context.shell;
+    script.order.read(tree.root_node(), &text, shell)
 }
 
 /// Findings only: a diagnostic does not show that anything was reported.

@@ -3,12 +3,13 @@ use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::embedded::CallSqlFragment;
 use crate::codebase::postgres::{EmbeddedSqlFileFacts, SqlObligationVerdict, SqlVerdictStatus};
 use crate::codebase::rules::PostgresFindings;
-use no_mistakes_postgres_engine::rule_options::unrecoverable_sql;
-use no_mistakes_postgres_engine::sql_shape_policy::union::{executor_lines, union_all_arm};
+use no_mistakes_postgres_engine::rule_options::{unparsed_sql, unrecoverable_sql};
+use no_mistakes_postgres_engine::sql_shape_policy::union::{executor_lines, partly_read, union_all_arm};
 use std::collections::{BTreeMap, BTreeSet};
 
 const MESSAGE: &str = "A loop adds one UNION ALL arm per item. Use = ANY($1) when duplicates do not matter, or preserve duplicate inputs with unnest($1) and CROSS JOIN LATERAL.";
 const UNKNOWN: &str = "loop-appended SQL is not statically recoverable for shape policy";
+const UNPARSED: &str = "loop-appended SQL could not be parsed on its own for shape policy";
 
 pub(super) fn record(
     file: &str,
@@ -62,12 +63,18 @@ pub(super) fn record(
                 }
             }
             None => {
-                for report in reports {
-                    if active.is_empty() {
-                        record_hidden(file, report, opts, findings);
-                    } else {
-                        record_unknown(file, report, site, opts, context, findings);
+                let (reason, message) = if unknown.is_some() || partly_read(facts, &fragments) {
+                    (UNKNOWN, unrecoverable_sql(UNKNOWN))
+                } else {
+                    (UNPARSED, unparsed_sql(UNPARSED))
+                };
+                if opts.fail_unanalyzable {
+                    for report in reports {
+                        findings.push(finding(file, report, &message, UNION_ARM_PER_ITEM));
                     }
+                }
+                if opts.advise_unanalyzable && !active.is_empty() {
+                    advise(file, site, reason, opts, context);
                 }
             }
             Some(false) => {}
@@ -79,45 +86,27 @@ fn has_union(sql: &str) -> bool {
     sql.to_ascii_uppercase().contains("UNION")
 }
 
-fn record_hidden(file: &str, line: usize, opts: &CompiledOptions, findings: &mut PostgresFindings) {
-    if opts.fail_unanalyzable {
-        findings.push(finding(
-            file,
-            line,
-            &unrecoverable_sql(UNKNOWN),
-            UNION_ARM_PER_ITEM,
-        ));
-    }
-}
-
-fn record_unknown(
+fn advise(
     file: &str,
-    line: usize,
     site: u32,
+    reason: &str,
     opts: &CompiledOptions,
     context: &dyn SqlFactContext,
-    findings: &mut PostgresFindings,
 ) {
-    let reason = &unrecoverable_sql(UNKNOWN);
-    if opts.fail_unanalyzable {
-        findings.push(finding(file, line, reason, UNION_ARM_PER_ITEM));
-    }
-    if opts.advise_unanalyzable {
-        context.record_sql_advisory(SqlObligationVerdict {
-            profile: opts.embedded.clone(),
-            rule: RULE_ID.into(),
-            application: None,
-            subcheck: UNION_ARM_PER_ITEM.into(),
-            file: file.into(),
-            span: (site, site.saturating_add(1)),
-            status: SqlVerdictStatus::Abstain,
-            advisory: true,
-            evidence: None,
-            known_prefix: None,
-            helper_lines: Vec::new(),
-            residual_reasons: vec![UNKNOWN.into()],
-        });
-    }
+    context.record_sql_advisory(SqlObligationVerdict {
+        profile: opts.embedded.clone(),
+        rule: RULE_ID.into(),
+        application: None,
+        subcheck: UNION_ARM_PER_ITEM.into(),
+        file: file.into(),
+        span: (site, site.saturating_add(1)),
+        status: SqlVerdictStatus::Abstain,
+        advisory: true,
+        evidence: None,
+        known_prefix: None,
+        helper_lines: Vec::new(),
+        residual_reasons: vec![reason.into()],
+    });
 }
 
 fn suppressed(source: &str, line: u32) -> bool {

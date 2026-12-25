@@ -1,18 +1,17 @@
-use crate::selectors::scoped_defaults::ScopedStaticIdentifierDefault;
+use crate::selectors::scoped_defaults::ScopedDefaults;
 
 pub(super) fn element_role(
     opening: &oxc_ast::ast::JSXOpeningElement<'_>,
     tag: Option<&str>,
     source: &str,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
+    scoped_defaults: &ScopedDefaults<'_, '_>,
 ) -> Option<String> {
-    if let Some(role) =
-        super::jsx::string_attr(opening, "role", source, scoped_static_identifier_defaults)
-            .and_then(|value| first_role_token(&value))
+    if let Some(role) = super::jsx::string_attr(opening, "role", source, scoped_defaults)
+        .and_then(|value| first_role_token(&value))
     {
         return Some(role);
     }
-    implicit_role(opening, tag, source, scoped_static_identifier_defaults).map(str::to_string)
+    implicit_role(opening, tag, source, scoped_defaults).map(str::to_string)
 }
 
 fn first_role_token(value: &str) -> Option<String> {
@@ -114,25 +113,17 @@ fn implicit_role(
     opening: &oxc_ast::ast::JSXOpeningElement<'_>,
     tag: Option<&str>,
     source: &str,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
+    scoped_defaults: &ScopedDefaults<'_, '_>,
 ) -> Option<&'static str> {
     match tag? {
         "a" | "area" if super::jsx::attr_exists_at_runtime(opening, "href") => Some("link"),
         "button" => Some("button"),
         "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => Some("heading"),
-        "img"
-            if super::jsx::string_attr(
-                opening,
-                "alt",
-                source,
-                scoped_static_identifier_defaults,
-            )
-            .is_some() =>
-        {
+        "img" if super::jsx::string_attr(opening, "alt", source, scoped_defaults).is_some() => {
             Some("img")
         }
-        "input" => input_role(opening, source, scoped_static_identifier_defaults),
-        "select" => select_role(opening, source, scoped_static_identifier_defaults),
+        "input" => input_role(opening, source, scoped_defaults),
+        "select" => select_role(opening, source, scoped_defaults),
         "textarea" => Some("textbox"),
         _ => None,
     }
@@ -141,11 +132,10 @@ fn implicit_role(
 fn input_role(
     opening: &oxc_ast::ast::JSXOpeningElement<'_>,
     source: &str,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
+    scoped_defaults: &ScopedDefaults<'_, '_>,
 ) -> Option<&'static str> {
-    let input_type =
-        super::jsx::string_attr(opening, "type", source, scoped_static_identifier_defaults)
-            .unwrap_or_else(|| "text".to_string());
+    let input_type = super::jsx::string_attr(opening, "type", source, scoped_defaults)
+        .unwrap_or_else(|| "text".to_string());
     match input_type.to_ascii_lowercase().as_str() {
         "button" | "image" | "reset" | "submit" => Some("button"),
         "checkbox" => Some("checkbox"),
@@ -161,13 +151,13 @@ fn input_role(
 fn select_role(
     opening: &oxc_ast::ast::JSXOpeningElement<'_>,
     source: &str,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
+    scoped_defaults: &ScopedDefaults<'_, '_>,
 ) -> Option<&'static str> {
     if super::jsx::bool_attr(opening, "multiple").unwrap_or(false) {
         return Some("listbox");
     }
     match super::jsx::numeric_attr(opening, "size", source).or_else(|| {
-        super::jsx::string_attr(opening, "size", source, scoped_static_identifier_defaults)
+        super::jsx::string_attr(opening, "size", source, scoped_defaults)
             .and_then(|value| value.parse::<u32>().ok())
     }) {
         Some(size) if size > 1 => Some("listbox"),

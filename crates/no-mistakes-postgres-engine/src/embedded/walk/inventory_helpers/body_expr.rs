@@ -65,6 +65,20 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
         }
     }
 
+    // Throwing an error that holds the executor runs no SQL with it.
+    fn visit_throw_statement(&mut self, stmt: &oxc_ast::ast::ThrowStatement<'a>) {
+        let Expression::NewExpression(error) = &stmt.argument else {
+            return walk::walk_throw_statement(self, stmt);
+        };
+        self.visit_expression(&error.callee);
+        for argument in &error.arguments {
+            match argument.as_expression() {
+                Some(value) => self.visit_quiet(value),
+                None => self.visit_argument(argument),
+            }
+        }
+    }
+
     fn visit_while_statement(&mut self, stmt: &oxc_ast::ast::WhileStatement<'a>) {
         self.visit_quiet(&stmt.test);
         self.visit_statement(&stmt.body);
@@ -84,10 +98,10 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
     }
 
     fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
-        if let Some(super::body::ScopeBinding::Options(fields)) =
+        if let Some(super::body::ScopeBinding::Options(built)) =
             self.lookup_binding(id.name.as_str()).cloned()
         {
-            for (_, binding) in fields {
+            for (_, binding) in built.fields {
                 self.mark_unresolved(binding.origin, id.span);
             }
         }

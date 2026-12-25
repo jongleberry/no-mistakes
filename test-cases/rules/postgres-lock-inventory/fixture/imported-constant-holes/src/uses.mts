@@ -98,9 +98,9 @@ export async function chainedConstants(ids: number[]) {
   }
 }
 
-// Blocking forms of the second reading, each beside its twin without the lock:
-// a destructured parameter of a named or array type, a calculated value, a
-// template-string value and a relation name, all beside an imported constant.
+// Helper forms beside their twins without the lock: a destructured parameter
+// of a named or array type, a calculated value, a template-string value and a
+// relation name, all beside an imported constant.
 export async function blockingHelperForms(page: number, ids: string[]) {
   await query(byNamedOptions({ id: "a" })); // LOCK
   await query(quietByNamedOptions({ id: "a" }));
@@ -130,9 +130,9 @@ export async function quietConditionalAppend(owner: string) {
   await query(statement);
 }
 
-// The final review's blocking forms: an imported identifier after `schema.`
-// or in a column position keeps identifier text instead of a bind, so valid
-// SQL still parses and the lock is read. Each beside its twin without one.
+// An imported identifier in a non-value position — after `schema.` or in a
+// column position — keeps identifier text instead of a bind, so valid SQL
+// still parses and the lock is read. Each beside its twin without one.
 export async function blockingSchemaRelation(owner: string) {
   await query(sql`SELECT id FROM public.${MEMBERS_TABLE} WHERE owner_id = ${owner} FOR UPDATE`); // LOCK
   await query(sql`SELECT id FROM public.${MEMBERS_TABLE} WHERE owner_id = ${owner} OFFSET 0`);
@@ -144,4 +144,16 @@ export async function blockingSetColumn(owner: string) {
 export async function blockingInsertColumns(owner: string) {
   await query(sql`INSERT INTO members (${ID_COLUMN}) SELECT id FROM owners WHERE owner_id = ${owner} FOR UPDATE`); // LOCK
   await query(sql`INSERT INTO members (${ID_COLUMN}) SELECT id FROM owners WHERE owner_id = ${owner}`);
+}
+export async function blockingQualifiedInsertColumns(owner: string) {
+  await query(sql`INSERT INTO public.members (${ID_COLUMN}) SELECT id FROM owners WHERE owner_id = ${owner} FOR UPDATE`); // LOCK
+  await query(sql`INSERT INTO public.members (${ID_COLUMN}) SELECT id FROM owners WHERE owner_id = ${owner}`);
+}
+export async function blockingConflictTarget(owner: string) {
+  await query(sql`INSERT INTO members (id) VALUES (1) ON CONFLICT (${ID_COLUMN}) DO NOTHING; SELECT id FROM members WHERE owner_id = ${owner} FOR UPDATE`); // LOCK
+  await query(sql`INSERT INTO members (id) VALUES (1) ON CONFLICT (${ID_COLUMN}) DO NOTHING; SELECT id FROM members WHERE owner_id = ${owner} OFFSET 0`);
+}
+export async function blockingUsingList(owner: string) {
+  await query(sql`SELECT id FROM members JOIN owners USING (${ID_COLUMN}) WHERE owner_id = ${owner} FOR UPDATE`); // LOCK
+  await query(sql`SELECT id FROM members JOIN owners USING (${ID_COLUMN}) WHERE owner_id = ${owner} OFFSET 0`);
 }

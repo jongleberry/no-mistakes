@@ -26,5 +26,14 @@
   ["SELECT id FROM widgets WHERE id = ((", false],
   ["SELECT id FROM widgets WHERE (LOWER(slug)) = (", false],
   ["SELECT id FROM widgets WHERE COALESCE(slug, name) = (", false],
-  ["SELECT id FROM widgets WHERE (LOWER(slug), name) > (", true]
+  ["SELECT id FROM widgets WHERE (LOWER(slug), name) > (", true],
+  ["INSERT INTO widgets (", false],
+  ["INSERT INTO widgets (id, ", false],
+  ["INSERT INTO public.widgets (", false],
+  ["INSERT INTO ONLY widgets (", false],
+  ["INSERT INTO widgets (id) VALUES (1) ON CONFLICT (", false],
+  ["INSERT INTO widgets (id) VALUES (1) ON CONFLICT (id, ", false],
+  ["SELECT id FROM members JOIN owners USING (", false],
+  ["SELECT id FROM members JOIN owners USING (id, ", false],
+  ["INSERT INTO widgets VALUES (", true]
 ]

@@ -116,16 +116,12 @@ fn group_value(trimmed: &str) -> bool {
         return false;
     }
     let before = trimmed[..open].trim_end();
+    if identifier_list(before) {
+        return false;
+    }
     let word = last_ident(before);
     if word.eq_ignore_ascii_case("values") {
         return true;
-    }
-    let prev = ident_before(before, word);
-    if ["into", "update", "table"]
-        .iter()
-        .any(|keyword| prev.eq_ignore_ascii_case(keyword))
-    {
-        return false;
     }
     !word.is_empty()
         && ![
@@ -135,6 +131,34 @@ fn group_value(trimmed: &str) -> bool {
         .any(|keyword| word.eq_ignore_ascii_case(keyword))
 }
 
+/// Whether the word tokens before an open parenthesis name an identifier
+/// list — an INSERT column list after INTO (a plain, `ONLY` or
+/// schema-qualified table), an ON CONFLICT target or a join USING list —
+/// where a bound value cannot stand.
+fn identifier_list(before: &str) -> bool {
+    let tokens: Vec<&str> = before
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
+        .filter(|piece| !piece.is_empty() && piece.bytes().any(|byte| byte != b'.'))
+        .collect();
+    let len = tokens.len();
+    if len >= 2 && tokens[len - 1].eq_ignore_ascii_case("conflict") && tokens[len - 2].eq_ignore_ascii_case("on") {
+        return true;
+    }
+    if len >= 1 && tokens[len - 1].eq_ignore_ascii_case("using") {
+        return true;
+    }
+    if len >= 2
+        && ["into", "update", "table"]
+            .iter()
+            .any(|keyword| tokens[len - 2].eq_ignore_ascii_case(keyword))
+    {
+        return true;
+    }
+    len >= 3
+        && tokens[len - 2].eq_ignore_ascii_case("only")
+        && tokens[len - 3].eq_ignore_ascii_case("into")
+}
+
 fn last_ident(text: &str) -> &str {
     let end = text.trim_end();
     let start = end
@@ -142,14 +166,6 @@ fn last_ident(text: &str) -> &str {
         .map(|at| at + end[at..].chars().next().map(char::len_utf8).unwrap_or(0))
         .unwrap_or(0);
     &end[start..]
-}
-
-fn ident_before<'a>(text: &'a str, word: &str) -> &'a str {
-    let head = text.trim_end();
-    last_ident(
-        head.get(..head.len().saturating_sub(word.len()))
-            .unwrap_or(""),
-    )
 }
 
 fn identifier_slot(text: &str, hole_start: usize, columns: bool) -> bool {

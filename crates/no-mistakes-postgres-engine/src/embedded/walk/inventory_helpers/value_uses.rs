@@ -5,7 +5,7 @@
 
 use super::value_uses_prescan::PreScan;
 use super::value_uses_scan::Scan;
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::fx::FxHashSet;
 use oxc_ast::ast::{BindingPattern, FormalParameters, Program, TSType, TSTypeName};
 use oxc_ast_visit::Visit;
 
@@ -62,8 +62,7 @@ impl Scan<'_> {
         });
     }
 
-    pub(super) fn push_params(&mut self, params: &FormalParameters<'_>) {
-        self.scopes.push(FxHashMap::default());
+    pub(super) fn bind_params(&mut self, params: &FormalParameters<'_>) {
         for item in &params.items {
             let kind = match &item.pattern {
                 BindingPattern::BindingIdentifier(id)
@@ -96,6 +95,21 @@ impl Scan<'_> {
         TYPED_COLLECTIONS.contains(&id.name.as_str())
             && self.lookup(id.name.as_str()).is_none()
             && !self.shadowed_types.contains(id.name.as_str())
+    }
+
+    pub(super) fn is_builtin_collection_new(&self, init: &oxc_ast::ast::Expression<'_>) -> bool {
+        use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+        use oxc_ast::ast::Expression;
+        matches!(
+            unwrap_ts_wrappers(init),
+            Expression::NewExpression(made)
+                if matches!(
+                    &made.callee,
+                    Expression::Identifier(ctor)
+                        if COLLECTIONS.contains(&ctor.name.as_str())
+                            && self.lookup(ctor.name.as_str()).is_none()
+                )
+        )
     }
 
     pub(super) fn record_call_value_uses(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {

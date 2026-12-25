@@ -1,12 +1,11 @@
 //! Lexical scope scan for `value_uses`.
 
-use super::value_uses::{BindingKind, ASSERT_MODULES, COLLECTIONS};
+use super::value_uses::BindingKind;
 use crate::fx::{FxHashMap, FxHashSet};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, BlockStatement, CallExpression, CatchClause, Class,
-    Expression, ForInStatement, ForOfStatement, ForStatement, Function, ImportDeclaration,
-    ImportDeclarationSpecifier, Program, VariableDeclaration, VariableDeclarationKind,
+    ClassType, ForInStatement, ForOfStatement, ForStatement, Function, FunctionType, Program,
+    StaticBlock, SwitchStatement, TSModuleBlock, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -44,58 +43,71 @@ impl<'r> Scan<'r> {
 
 impl<'a> Visit<'a> for Scan<'_> {
     fn visit_program(&mut self, program: &Program<'a>) {
-        self.predeclare_hoisted(&program.body);
+        self.predeclare_imports(&program.body);
+        self.predeclare_var_scope(&program.body);
         walk::walk_program(self, program);
     }
 
-    fn visit_import_declaration(&mut self, decl: &ImportDeclaration<'a>) {
-        let module = no_mistakes_ts_facts::ast::js_literal(&decl.source);
-        let is_assert = ASSERT_MODULES.contains(&module.as_ref());
-        for specifier in decl.specifiers.iter().flatten() {
-            let local = specifier.local().name.as_str();
-            let asserts = is_assert
-                && !self.reassigned.contains(local)
-                && match specifier {
-                    ImportDeclarationSpecifier::ImportSpecifier(named) => {
-                        matches!(named.imported.name().as_ref(), "ok" | "strict")
-                    }
-                    _ => true,
-                };
-            let kind = if asserts {
-                BindingKind::Assert
-            } else {
-                BindingKind::Shadowed
-            };
-            self.bind(local.to_owned(), kind);
-        }
-        walk::walk_import_declaration(self, decl);
-    }
-
     fn visit_class(&mut self, class: &Class<'a>) {
-        if let Some(id) = &class.id {
-            self.bind(id.name.to_string(), BindingKind::Shadowed);
+        let is_expr = class.r#type == ClassType::ClassExpression;
+        if !is_expr {
+            if let Some(id) = &class.id {
+                self.bind(id.name.to_string(), BindingKind::Shadowed);
+            }
         }
         self.scopes.push(FxHashMap::default());
+        if is_expr {
+            if let Some(id) = &class.id {
+                self.bind(id.name.to_string(), BindingKind::Shadowed);
+            }
+        }
         walk::walk_class(self, class);
         self.scopes.pop();
     }
 
+    fn visit_static_block(&mut self, block: &StaticBlock<'a>) {
+        self.scopes.push(FxHashMap::default());
+        self.predeclare_var_scope(&block.body);
+        walk::walk_static_block(self, block);
+        self.scopes.pop();
+    }
+
+    fn visit_ts_module_block(&mut self, block: &TSModuleBlock<'a>) {
+        self.scopes.push(FxHashMap::default());
+        self.predeclare_var_scope(&block.body);
+        walk::walk_ts_module_block(self, block);
+        self.scopes.pop();
+    }
+
     fn visit_function(&mut self, func: &Function<'a>, flags: ScopeFlags) {
-        if let Some(id) = &func.id {
-            self.bind(id.name.to_string(), BindingKind::Shadowed);
+        let is_expr = matches!(
+            func.r#type,
+            FunctionType::FunctionExpression | FunctionType::TSEmptyBodyFunctionExpression
+        );
+        if !is_expr {
+            if let Some(id) = &func.id {
+                self.bind(id.name.to_string(), BindingKind::Shadowed);
+            }
         }
-        self.push_params(&func.params);
+        self.scopes.push(FxHashMap::default());
+        if is_expr {
+            if let Some(id) = &func.id {
+                self.bind(id.name.to_string(), BindingKind::Shadowed);
+            }
+        }
+        self.bind_params(&func.params);
         if let Some(body) = &func.body {
-            self.predeclare_hoisted(&body.statements);
+            self.predeclare_var_scope(&body.statements);
         }
         walk::walk_function(self, func, flags);
         self.scopes.pop();
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
-        self.push_params(&arrow.params);
+        self.scopes.push(FxHashMap::default());
+        self.bind_params(&arrow.params);
         if let ArrowFunctionBody::FunctionBody(body) = &arrow.body {
-            self.predeclare_hoisted(&body.statements);
+            self.predeclare_var_scope(&body.statements);
         }
         walk::walk_arrow_function_expression(self, arrow);
         self.scopes.pop();
@@ -103,8 +115,20 @@ impl<'a> Visit<'a> for Scan<'_> {
 
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
         self.scopes.push(FxHashMap::default());
-        self.predeclare_block_functions(&block.body);
+        self.predeclare_lexical(&block.body);
         walk::walk_block_statement(self, block);
+        self.scopes.pop();
+    }
+
+    fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
+        self.visit_expression(&stmt.discriminant);
+        self.scopes.push(FxHashMap::default());
+        for case in &stmt.cases {
+            self.predeclare_lexical(&case.consequent);
+        }
+        for case in &stmt.cases {
+            self.visit_switch_case(case);
+        }
         self.scopes.pop();
     }
 
@@ -141,19 +165,7 @@ impl<'a> Visit<'a> for Scan<'_> {
                 && declarator
                     .init
                     .as_ref()
-                    .map(unwrap_ts_wrappers)
-                    .is_some_and(|init| {
-                        matches!(
-                            init,
-                            Expression::NewExpression(made)
-                                if matches!(
-                                    &made.callee,
-                                    Expression::Identifier(ctor)
-                                        if COLLECTIONS.contains(&ctor.name.as_str())
-                                            && self.lookup(ctor.name.as_str()).is_none()
-                                )
-                        )
-                    });
+                    .is_some_and(|init| self.is_builtin_collection_new(init));
             if is_collection {
                 if let Some(id) = declarator.id.get_binding_identifier() {
                     if !self.reassigned.contains(id.name.as_str()) {

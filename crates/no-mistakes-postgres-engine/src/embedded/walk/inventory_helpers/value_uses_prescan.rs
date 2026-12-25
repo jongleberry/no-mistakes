@@ -1,18 +1,14 @@
-//! Pre-scan for reassigned bindings, mutated members, shadowed type names, and
-//! hoisted `function` / `var` declarations used by `value_uses`.
+//! Pre-scan for reassigned bindings, mutated members, and shadowed type names
+//! used by `value_uses`.
 
-use super::value_uses::BindingKind;
-use super::value_uses_scan::Scan;
 use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, AssignmentTarget, Class, Expression, Function, ImportDeclaration,
-    ImportDeclarationSpecifier, Program, SimpleAssignmentTarget, Statement, StaticBlock,
-    TSEnumDeclaration, TSInterfaceDeclaration, TSTypeAliasDeclaration, UpdateExpression,
-    VariableDeclaration, VariableDeclarationKind,
+    AssignmentTarget, Expression, ImportDeclaration, ImportDeclarationSpecifier, Program,
+    SimpleAssignmentTarget, TSEnumDeclaration, TSImportEqualsDeclaration, TSInterfaceDeclaration,
+    TSTypeAliasDeclaration, UpdateExpression,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_syntax::scope::ScopeFlags;
 
 #[derive(Default)]
 pub(super) struct PreScan {
@@ -86,6 +82,13 @@ impl<'a> Visit<'a> for PreScan {
         walk::walk_ts_enum_declaration(self, decl);
     }
 
+    fn visit_ts_import_equals_declaration(&mut self, decl: &TSImportEqualsDeclaration<'a>) {
+        if decl.import_kind.is_type() {
+            self.shadowed_types.insert(decl.id.name.to_string());
+        }
+        walk::walk_ts_import_equals_declaration(self, decl);
+    }
+
     fn visit_import_declaration(&mut self, decl: &ImportDeclaration<'a>) {
         for specifier in decl.specifiers.iter().flatten() {
             let is_type = decl.import_kind.is_type()
@@ -100,46 +103,5 @@ impl<'a> Visit<'a> for PreScan {
             }
         }
         walk::walk_import_declaration(self, decl);
-    }
-}
-
-struct Hoist<'s, 'r>(&'s mut Scan<'r>);
-
-impl<'a> Visit<'a> for Hoist<'_, '_> {
-    fn visit_function(&mut self, func: &Function<'a>, _flags: ScopeFlags) {
-        if let Some(id) = &func.id {
-            self.0.bind(id.name.to_string(), BindingKind::Shadowed);
-        }
-    }
-
-    fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
-    fn visit_class(&mut self, _: &Class<'a>) {}
-    fn visit_static_block(&mut self, _: &StaticBlock<'a>) {}
-
-    fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
-        if decl.kind == VariableDeclarationKind::Var {
-            for declarator in &decl.declarations {
-                self.0.shadow_pattern(&declarator.id);
-            }
-        }
-    }
-}
-
-impl Scan<'_> {
-    pub(super) fn predeclare_hoisted(&mut self, statements: &[Statement<'_>]) {
-        let mut hoist = Hoist(self);
-        for statement in statements {
-            hoist.visit_statement(statement);
-        }
-    }
-
-    pub(super) fn predeclare_block_functions(&mut self, statements: &[Statement<'_>]) {
-        for statement in statements {
-            if let Statement::FunctionDeclaration(func) = statement {
-                if let Some(id) = &func.id {
-                    self.bind(id.name.to_string(), BindingKind::Shadowed);
-                }
-            }
-        }
     }
 }

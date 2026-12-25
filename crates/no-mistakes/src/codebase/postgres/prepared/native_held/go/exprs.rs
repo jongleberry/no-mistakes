@@ -1,5 +1,6 @@
 //! Go expression and call lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
+use super::captures::{extract_literal_value, mark_captured_releases};
 use super::package_io::record_assigned;
 use super::paths::{call_arg_names, lower_arg_effects, push_handoff, selector_call, selector_path};
 use super::receivers::lower_computed_call;
@@ -75,6 +76,11 @@ pub(super) fn extract_expr_effects(expr: Node<'_>, ctx: &GoCtx<'_>, out: &mut Ve
         return extract_call_expr(expr, None, BindingKind::Unknown, ctx, out);
     }
     if expr.kind() == "func_literal" {
+        mark_captured_releases(expr, ctx, out);
+        return;
+    }
+    if expr.kind() == "literal_value" {
+        extract_literal_value(expr, ctx, out);
         return;
     }
     let mut cur = expr.walk();

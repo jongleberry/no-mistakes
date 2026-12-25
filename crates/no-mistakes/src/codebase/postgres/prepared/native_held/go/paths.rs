@@ -1,5 +1,6 @@
 //! Go path, selector, and assignment-statement helpers.
 use super::super::model::{FuncIr, StmtIr};
+use super::captures::mark_stored_expr;
 use super::decls::extract_declaration;
 use super::exprs::{extract_assign, extract_expr_effects};
 use super::names::{hide, hide_all};
@@ -88,13 +89,18 @@ pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
             extract_declaration(Some(binding), expr, None, ctx, out);
         } else {
             extract_assign(target.clone(), expr, None, ctx, out);
+            if lhs_nodes.first().is_some_and(|lhs| lhs.kind() != "identifier") {
+                mark_stored_expr(expr, ctx, out);
+            }
         }
         let others = new.into_iter().filter(|name| target.as_ref() != Some(name));
         hide_all(others, node, out);
     } else {
         // Go evaluates every value before it assigns the first one.
         let mut copies = Vec::new();
-        for (idx, (target, &expr)) in targets.zip(&rhs_nodes).enumerate() {
+        for (idx, ((&lhs_node, target), &expr)) in
+            lhs_nodes.iter().zip(targets).zip(&rhs_nodes).enumerate()
+        {
             let value = target.map(|name| {
                 let source = format!("<value:{idx}>");
                 out.push(StmtIr::Hide {
@@ -118,6 +124,9 @@ pub(super) fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec
                 source
             });
             extract_declaration(value, expr, None, ctx, out);
+            if lhs_node.kind() != "identifier" {
+                mark_stored_expr(expr, ctx, out);
+            }
         }
         out.extend(copies);
     }

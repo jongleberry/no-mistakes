@@ -589,10 +589,16 @@ another file:
 A variable or parameter hides a function of the package with the same name.
 
 A Go request also goes through `unanalyzable` when the connection is stored in a
-field (such as `s.conn, err = s.pool.Acquire(ctx)`), or inside an `if` that tests
-the checkout's error with something other than a plain `err != nil` right after
-the checkout (such as `errors.Is(err, context.DeadlineExceeded)` or after an
-intervening statement). A request after that `if` is still reported.
+field or composite literal (such as `s.conn, err = s.pool.Acquire(ctx)`,
+`u.tx = tx`, or `u := &unit{tx: tx}`), when an uncalled closure captures and may
+release the connection (an immediately called closure is followed directly), or
+inside an `if` that tests the checkout's error with something other than a plain
+`err != nil` right after the checkout (such as
+`errors.Is(err, context.DeadlineExceeded)` or after an intervening statement). A
+request after that `if` is still reported. In a `switch` on the checkout's error
+right after the checkout, error arms known to run only when `err != nil` (such
+as cases after `case nil:`, non-`nil` type cases, or `case err != nil:`) stay
+quiet; other error arms go through `unanalyzable`.
 
 A request that such a function makes itself is judged by what comes before it in
 the function, when the function is in the same file as the call. It is reported while the function still holds the connection, such

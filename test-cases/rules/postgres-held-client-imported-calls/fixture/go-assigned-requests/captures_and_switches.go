@@ -1,0 +1,259 @@
+package notify
+
+import (
+	"context"
+	"errors"
+	"log"
+	"net/http"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func withRetry(ctx context.Context, fn func() error) error {
+	return fn()
+}
+
+func (u *unit) Commit(ctx context.Context) error {
+	return u.tx.Commit(ctx)
+}
+
+type errDetail struct{}
+
+func (*errDetail) Error() string { return "detail" }
+
+// Closures that capture and may release a checked-out connection.
+
+func ClosureRetryCommit(ctx context.Context, pool *pgxpool.Pool) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	if err := withRetry(ctx, func() error {
+		return tx.Commit(ctx)
+	}); err != nil {
+		return err
+	}
+	resp, err := http.Get(undecidedURL) // unproven
+	if err == nil {
+		_ = resp.Body.Close()
+	}
+	http.Get(undecidedURL) // unproven
+	return nil
+}
+
+func ClosureLocalDoneCommit(ctx context.Context, pool *pgxpool.Pool) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	done := func() error {
+		return tx.Commit(ctx)
+	}
+	if err := done(); err != nil {
+		return err
+	}
+	resp, err := http.Get(undecidedURL) // unproven
+	if err == nil {
+		_ = resp.Body.Close()
+	}
+	return nil
+}
+
+func ClosureIifeCommit(ctx context.Context, pool *pgxpool.Pool) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	if err := func() error {
+		return tx.Commit(ctx)
+	}(); err != nil {
+		return err
+	}
+	resp, err := http.Get(undecidedURL)
+	if err == nil {
+		_ = resp.Body.Close()
+	}
+	return nil
+}
+
+func ClosureQueryOnlyStillHeld(ctx context.Context, pool *pgxpool.Pool) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	_ = withRetry(ctx, func() error {
+		_, err := tx.Exec(ctx, "select 1")
+		return err
+	})
+	_, _ = http.Get(undecidedURL) // reported
+	return nil
+}
+
+func ClosureShadowedParamStillHeld(ctx context.Context, pool *pgxpool.Pool) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	_ = func(tx pgx.Tx) error {
+		return tx.Commit(ctx)
+	}
+	_, _ = http.Get(undecidedURL) // reported
+	return nil
+}
+
+// Connections stored into a struct field or composite literal before release.
+
+func FieldAssignThenFieldCommit(ctx context.Context, pool *pgxpool.Pool, u *unit) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	u.tx = tx
+	if err := u.tx.Commit(ctx); err != nil {
+		return err
+	}
+	resp, err := http.Get(undecidedURL) // unproven
+	if err == nil {
+		_ = resp.Body.Close()
+	}
+	return nil
+}
+
+func StructLiteralThenMethodCommit(ctx context.Context, pool *pgxpool.Pool) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	u := &unit{tx: tx}
+	if err := u.Commit(ctx); err != nil {
+		return err
+	}
+	resp, err := http.Get(undecidedURL) // unproven
+	if err == nil {
+		_ = resp.Body.Close()
+	}
+	return nil
+}
+
+func FieldAssignThenDirectCommit(ctx context.Context, pool *pgxpool.Pool, u *unit) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	u.tx = tx
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	resp, err := http.Get(undecidedURL)
+	if err == nil {
+		_ = resp.Body.Close()
+	}
+	return nil
+}
+
+func BlankDiscardStillHeld(ctx context.Context, pool *pgxpool.Pool) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	_ = tx
+	_, _ = http.Get(undecidedURL) // reported
+	return nil
+}
+
+func StructKeyNameStillHeld(ctx context.Context, pool *pgxpool.Pool, other pgx.Tx) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	_ = &unit{tx: other}
+	_, _ = http.Get(undecidedURL) // reported
+	return nil
+}
+
+// Switch statements on the checkout error.
+
+func SwitchErrAfterCaseNil(ctx context.Context, pool *pgxpool.Pool) error {
+	conn, err := pool.Acquire(ctx)
+	switch err {
+	case nil:
+		defer conn.Release()
+		return nil
+	case context.DeadlineExceeded:
+		resp, _ := http.Get(undecidedURL)
+		_ = resp
+		return err
+	default:
+		resp, _ := http.Get(undecidedURL)
+		_ = resp
+		return err
+	}
+}
+
+func SwitchErrBeforeCaseNil(ctx context.Context, pool *pgxpool.Pool) error {
+	conn, err := pool.Acquire(ctx)
+	switch err {
+	case context.DeadlineExceeded:
+		_, _ = http.Get(undecidedURL) // unproven
+		return err
+	case nil:
+		defer conn.Release()
+		_, _ = http.Get(undecidedURL) // reported
+		return nil
+	default:
+		_, _ = http.Get(undecidedURL)
+		return err
+	}
+}
+
+func SwitchErrNonAdjacent(ctx context.Context, pool *pgxpool.Pool) error {
+	conn, err := pool.Acquire(ctx)
+	log.Println("acquired")
+	switch err {
+	case nil:
+		defer conn.Release()
+		return nil
+	case context.DeadlineExceeded:
+		_, _ = http.Get(undecidedURL) // unproven
+		return err
+	default:
+		_, _ = http.Get(undecidedURL) // unproven
+		return err
+	}
+}
+
+func SwitchTaglessErrCases(ctx context.Context, pool *pgxpool.Pool) error {
+	conn, err := pool.Acquire(ctx)
+	switch {
+	case err != nil:
+		_, _ = http.Get(undecidedURL)
+		return err
+	case errors.Is(err, context.DeadlineExceeded):
+		_, _ = http.Get(undecidedURL) // unproven
+		return err
+	default:
+		defer conn.Release()
+		_, _ = http.Get(undecidedURL) // reported
+		return nil
+	}
+}
+
+func SwitchTypeOnErr(ctx context.Context, pool *pgxpool.Pool) error {
+	conn, err := pool.Acquire(ctx)
+	switch err.(type) {
+	case nil:
+		defer conn.Release()
+		return nil
+	case *errDetail:
+		_, _ = http.Get(undecidedURL)
+		return err
+	default:
+		_, _ = http.Get(undecidedURL)
+		return err
+	}
+}

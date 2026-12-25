@@ -663,12 +663,16 @@ reported, so check those by hand.
 "Could not prove whether the pgxpool connection is still held at `http.Get`"
 (with or without "because an earlier call received it") means that either an
 earlier call received the connection and the rule cannot tell whether that call
-released it, or the checkout is stored in a field or reached through a non-plain
-or non-adjacent error check. Release it where the reader can see it, with
-`conn.Release()` or `tx.Commit(ctx)` in the same function, or in a function of
-the same package that does so once, with no condition, or with `defer`. A parameter or variable with the
-name of such a function is not read. Inside the function, make the request after
-the release: in a helper of the same file, a request before it is reported.
+released it, an uncalled closure captured and may release it, the connection was
+stored in a field or composite literal (`s.conn, err = s.pool.Acquire(ctx)`,
+`u.tx = tx`, or `u := &unit{tx: tx}`), or the request is inside a non-plain or
+non-adjacent error check (including `switch` error cases where `nil` has not yet
+been excluded). Release it where the reader can see it, with `conn.Release()` or
+`tx.Commit(ctx)` in the same function, or in a function of the same package that
+does so once, with no condition, or with `defer`. A parameter or variable with
+the name of such a function is not read. Inside the function, make the request
+after the release: in a helper of the same file, a request before it is
+reported.
 
 "Could not prove whether the pgxpool connection is held until the goroutine with
 `http.Get` ends" marks an assigned request in a goroutine that starts while its

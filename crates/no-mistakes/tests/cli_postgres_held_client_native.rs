@@ -23,7 +23,7 @@ fn postgres_held_client_go_assigned_requests_json_matches_snapshot() {
         let unproven = line.contains("// unproven") && finding["target"] == "unanalyzable";
         assert!(line.contains("// reported") || unproven, "{finding}");
     }
-    assert_eq!(rules("listed").len(), 62);
+    assert_eq!(rules("listed").len(), 77);
     for label in ["unlisted", "allowed"] {
         // Acquisitions from a pool that nothing names are reported even without net/http.
         let [helper, savepoint, computed] = &rules(label)[..] else {

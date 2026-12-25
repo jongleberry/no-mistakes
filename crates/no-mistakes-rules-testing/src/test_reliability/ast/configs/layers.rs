@@ -1,120 +1,198 @@
-use super::super::{bindings::Runner, literal_object, property, Collector, ConfigProperty};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use super::super::{literal_object, property, ConfigProperty};
+use super::choices::{Choice, Choices};
 use oxc_ast::ast::{Expression, ObjectExpression};
 
-/// The objects that make up one configuration, in order. A later one wins.
-/// Layers that cannot be read, such as an imported base, are left out.
-#[derive(Default)]
-pub(super) struct Layers<'ast>(Vec<&'ast ObjectExpression<'ast>>);
+/// How many configurations the choices of one config may combine to. Six
+/// independent choices reach it. Past it, the layers are joined instead.
+const MAX_CONFIGURATIONS: usize = 64;
 
-impl<'ast> Layers<'ast> {
-    pub(super) fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
+/// One object of a configuration.
+#[derive(Clone, Copy)]
+pub(super) struct Layer<'ast> {
+    pub(super) object: &'ast ObjectExpression<'ast>,
+    /// False for an object of a choice in joined layers: it may not apply.
+    pub(super) certain: bool,
+}
 
-    pub(super) fn property(&self, name: &str) -> Option<ConfigProperty<'ast>> {
-        self.0.iter().rev().find_map(|layer| property(layer, name))
+/// A value that a configuration sets.
+pub(super) struct Setting<'ast> {
+    pub(super) property: ConfigProperty<'ast>,
+    /// False when a choice in joined layers may set another value.
+    pub(super) certain: bool,
+}
+
+/// One configuration that a config can evaluate to: its objects in order. A
+/// later one wins. Objects that cannot be read, such as an imported base, are
+/// left out.
+#[derive(Clone, Default)]
+pub(super) struct Config<'ast> {
+    pub(super) layers: Vec<Layer<'ast>>,
+    pub(super) choices: Choices<'ast>,
+}
+
+impl<'ast> Config<'ast> {
+    /// The values `name` can have here: at most one unless layers were joined.
+    pub(super) fn settings(&self, name: &str) -> Vec<Setting<'ast>> {
+        let mut found: Vec<Setting<'ast>> = Vec::new();
+        for layer in self.layers.iter().rev() {
+            if let Some(mut property) = property(layer.object, name) {
+                property.value = property.value.map(|value| self.choices.branch(value));
+                let certain = layer.certain && found.is_empty();
+                found.push(Setting { property, certain });
+                if layer.certain {
+                    break;
+                }
+            }
+        }
+        found
     }
 
     /// The literal objects that the layers have under `name`.
     pub(super) fn nested(&self, name: &str) -> Self {
-        Self(
-            self.0
-                .iter()
-                .filter_map(|layer| literal_object(property(layer, name)?.value?))
-                .collect(),
-        )
+        let nested = |layer: &Layer<'ast>| {
+            let value = property(layer.object, name)?.value?;
+            let object = literal_object(self.choices.branch(value))?;
+            Some(Layer { object, ..*layer })
+        };
+        Self {
+            layers: self.layers.iter().filter_map(nested).collect(),
+            choices: self.choices.clone(),
+        }
     }
 
+    /// None also when joined layers give more than one name: an exception for
+    /// one of them must not cover the settings of another.
     pub(super) fn project_name(&self) -> Option<String> {
-        let layer = self
-            .0
-            .iter()
-            .rev()
-            .find(|layer| property(layer, "name").is_some())?;
-        super::project_name(layer).map(std::borrow::Cow::into_owned)
+        let settings = self.settings("name").into_iter();
+        let mut names = settings.map(|name| super::literal_name(name.property.value?));
+        let first = names.next()??;
+        names
+            .all(|name| name.as_ref() == Some(&first))
+            .then(|| first.into_owned())
+    }
+
+    /// This configuration with `later` on top, unless they belong to opposite
+    /// branches of the same condition.
+    fn under(&self, later: &Self) -> Option<Self> {
+        self.choices.allow(&later.choices).then(|| Self {
+            layers: stacked([self.layers.as_slice(), &later.layers].concat()),
+            choices: self.choices.and(&later.choices),
+        })
     }
 }
 
-impl<'ast> Collector<'_, 'ast> {
-    pub(super) fn config_layers(
-        &self,
-        expression: &'ast Expression<'ast>,
-        runner: Runner,
-    ) -> Layers<'ast> {
-        let expression = self.resolve_const(expression);
-        let Expression::CallExpression(call) = unwrap_ts_wrappers(expression) else {
-            return Layers(literal_object(expression).into_iter().collect());
-        };
-        let merges = self
-            .bindings
-            .call(&call.callee)
-            .is_some_and(|(owner, members)| {
-                owner == runner
-                    && matches!(
-                        members.as_slice(),
-                        ["defineConfig" | "defineProject" | "mergeConfig"]
-                    )
-            });
-        if !merges {
-            return Layers::default();
+/// Every configuration that a config can evaluate to, one for each branch of a
+/// choice. Never empty: what cannot be read is a configuration without layers.
+#[derive(Clone)]
+pub(super) struct Configs<'ast>(pub(super) Vec<Config<'ast>>);
+
+impl<'ast> Configs<'ast> {
+    pub(super) fn unread() -> Self {
+        Self(vec![Config::default()])
+    }
+
+    pub(super) fn object(object: &'ast ObjectExpression<'ast>) -> Self {
+        Self(vec![Config {
+            layers: vec![Layer {
+                object,
+                certain: true,
+            }],
+            choices: Choices::default(),
+        }])
+    }
+
+    /// The configurations of several branches, of which one applies. Past the
+    /// bound, their layers are joined.
+    pub(super) fn either(branches: impl IntoIterator<Item = Self>) -> Self {
+        let configs: Vec<_> = branches.into_iter().flat_map(|branch| branch.0).collect();
+        if configs.is_empty() {
+            return Self::unread();
         }
-        Layers(
-            call.arguments
-                .iter()
-                .filter_map(|argument| argument.as_expression())
-                .flat_map(|argument| self.config_layers(argument, runner).0)
+        if configs.len() > MAX_CONFIGURATIONS {
+            return Self::joined_parts(vec![Self(configs)]);
+        }
+        Self(configs)
+    }
+
+    /// These configurations as the branch of `test` that is `taken`.
+    pub(super) fn when(mut self, test: &'ast Expression<'ast>, taken: bool) -> Self {
+        let choice = Choice::new(test, taken);
+        self.0.retain(|config| !config.choices.contradict(choice));
+        for config in &mut self.0 {
+            config.choices.push(choice);
+        }
+        self
+    }
+
+    /// Every combination of the parts, where a later part goes over an earlier
+    /// one. Past the bound, the layers of all parts are joined into one.
+    pub(super) fn merged(parts: Vec<Self>) -> Self {
+        let mut combined = Self::unread();
+        for part in &parts {
+            let pairs = combined.0.len() * part.0.len();
+            if pairs > MAX_CONFIGURATIONS && combined.0.len() > 1 && part.0.len() > 1 {
+                return Self::joined_parts(parts);
+            }
+            combined = Self::either(combined.0.iter().map(|earlier| {
+                Self(
+                    part.0
+                        .iter()
+                        .filter_map(|later| earlier.under(later))
+                        .collect(),
+                )
+            }));
+        }
+        combined
+    }
+
+    /// These configurations as part of `parent`: the ones it leaves possible.
+    pub(super) fn within(mut self, parent: &Config<'ast>) -> Self {
+        self.0
+            .retain(|config| parent.choices.allow(&config.choices));
+        for config in &mut self.0 {
+            config.choices = parent.choices.and(&config.choices);
+        }
+        self
+    }
+
+    /// One configuration with the layers of all parts.
+    fn joined_parts(parts: Vec<Self>) -> Self {
+        Self(vec![Config {
+            layers: stacked(parts.into_iter().flat_map(Self::joined).collect()),
+            choices: Choices::default(),
+        }])
+    }
+
+    /// The layers of every branch. They are certain only without a choice.
+    fn joined(mut self) -> Vec<Layer<'ast>> {
+        if self.0.len() == 1 {
+            return self.0.remove(0).layers;
+        }
+        let layers = self.0.into_iter().flat_map(|config| config.layers);
+        stacked(
+            layers
+                .map(|Layer { object, .. }| Layer {
+                    object,
+                    certain: false,
+                })
                 .collect(),
         )
     }
+}
 
-    /// The projects of every layer, as Vitest's `mergeConfig` joins the lists.
-    pub(super) fn projects(&self, config: &Layers<'ast>, runner: Runner) -> Vec<Layers<'ast>> {
-        config
-            .0
-            .iter()
-            .flat_map(|layer| self.layer_projects(layer, runner))
-            .collect()
-    }
-
-    /// The projects of every layer, as Playwright's `defineConfig` joins the
-    /// lists: a later project goes over an earlier one with the same name.
-    pub(super) fn projects_by_name(
-        &self,
-        config: &Layers<'ast>,
-        runner: Runner,
-    ) -> Vec<Layers<'ast>> {
-        let mut merged: Vec<Layers<'ast>> = Vec::new();
-        for layer in &config.0 {
-            let earlier = merged.len();
-            for project in self.layer_projects(layer, runner) {
-                let name = project.project_name();
-                let same = merged[..earlier]
-                    .iter_mut()
-                    .find(|other| name.is_some() && other.project_name() == name);
-                match same {
-                    Some(other) => other.0.extend(project.0),
-                    None => merged.push(project),
-                }
-            }
+/// Leaves out an object that the same object replaces later, so that a config
+/// which uses a constant many times keeps a short list. A certain layer stays
+/// under an uncertain copy, because it clears what is below it.
+fn stacked(layers: Vec<Layer<'_>>) -> Vec<Layer<'_>> {
+    let mut kept: Vec<Layer<'_>> = Vec::new();
+    for layer in layers.into_iter().rev() {
+        let replaced = kept.iter().any(|later| {
+            std::ptr::eq(later.object, layer.object) && (later.certain || !layer.certain)
+        });
+        if !replaced {
+            kept.push(layer);
         }
-        merged
     }
-
-    fn layer_projects(
-        &self,
-        layer: &'ast ObjectExpression<'ast>,
-        runner: Runner,
-    ) -> Vec<Layers<'ast>> {
-        let projects = property(layer, "projects").and_then(|property| property.value);
-        let Some(Expression::ArrayExpression(array)) = projects.map(unwrap_ts_wrappers) else {
-            return Vec::new();
-        };
-        array
-            .elements
-            .iter()
-            .filter_map(|element| Some(self.config_layers(element.as_expression()?, runner)))
-            .filter(|project| !project.is_empty())
-            .collect()
-    }
+    kept.reverse();
+    kept
 }

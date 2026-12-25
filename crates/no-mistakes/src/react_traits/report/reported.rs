@@ -50,20 +50,20 @@ impl Reported<Violation> {
         &self.items
     }
 
-    /// Fails when a checked file is unread: a caller that sees only the findings
+    /// Fails when a target is not judged: a caller that sees only the findings
     /// would take an empty list for a pass.
     pub fn judged(&self) -> anyhow::Result<&[Violation]> {
-        if self.unread_targets.is_empty() {
+        if self.unjudged_files.is_empty() {
             return Ok(self.findings());
         }
         let files: Vec<_> = self
             .incomplete_files
             .iter()
-            .filter(|unread| self.unread_targets.contains(&unread.file))
+            .filter(|unread| self.unjudged_files.contains(&unread.file))
             .map(IncompleteFile::line)
             .collect();
         anyhow::bail!(
-            "react check could not read every file it was asked to check. Fix each file, or set `includeDiagnostics: true` to get the findings of the others with `incompleteFiles`:\n{}",
+            "react check could not judge every target, because it could not read these files. Fix each file, or set `includeDiagnostics: true` to get the findings of the others with `incompleteFiles`:\n{}",
             files.join("\n")
         )
     }

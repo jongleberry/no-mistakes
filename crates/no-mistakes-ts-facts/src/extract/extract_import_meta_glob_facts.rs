@@ -7,6 +7,8 @@ pub struct ImportMetaGlob {
     /// The literal `import` option, which narrows the load to one export.
     /// `None` and `*` load the whole module.
     pub import_name: Option<String>,
+    /// True when `as` or `query` loads text or an asset URL (`raw` / `url`).
+    pub asset_query: bool,
     /// Patterns and `base` that only a tsconfig alias can root. The graph, which
     /// has the tsconfig, reports the ones no alias names.
     pub alias_inputs: Vec<String>,
@@ -27,6 +29,8 @@ pub struct ComputedGlob {
     /// The one export that the glob uses of each match. `None` for the whole
     /// module, and for options that are not read in full.
     pub import_name: Option<String>,
+    /// True when `as` or `query` loads text or an asset URL (`raw` / `url`).
+    pub asset_query: bool,
 }
 
 fn push_computed_glob(
@@ -36,6 +40,7 @@ fn push_computed_glob(
     patterns: &[String],
     rooted: bool,
     import_name: Option<&str>,
+    asset_query: bool,
 ) {
     collector.namespace.facts.computed_globs.push(ComputedGlob {
         line: import_line_at(&collector.line_starts, offset),
@@ -43,6 +48,7 @@ fn push_computed_glob(
         patterns: patterns.iter().filter(|pattern| !pattern.starts_with('!')).cloned().collect(),
         rooted,
         import_name: import_name.filter(|name| *name != "*").map(str::to_owned),
+        asset_query,
     });
     collector.push_computed(specifier, ImportKind::Dynamic, offset);
 }

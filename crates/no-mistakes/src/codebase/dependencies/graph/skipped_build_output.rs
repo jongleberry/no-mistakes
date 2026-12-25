@@ -12,7 +12,8 @@ pub(crate) fn build_output_imports_skipped_message(count: usize) -> String {
 }
 
 /// Inputs for counting non-computed imports into withheld build-output folders
-/// without materializing, resolving, or reading any build-output file.
+/// by listing withheld build-output paths and resolving specifiers against
+/// them without reading or parsing those files.
 pub(crate) struct OmittedBuildOutputProbe<'a> {
     pub(crate) tsconfig: &'a TsConfig,
     pub(crate) tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,

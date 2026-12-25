@@ -36,6 +36,13 @@ pub(crate) fn generate_plan_with_prepared(
         plan.inventory = Some(prepared.plan_inventory());
         append_unique_warnings(&mut plan.warnings, prepared.inventory_warnings());
         append_unique_warnings(&mut plan.warnings, &prepared.queue_glob_warnings());
+        let unread = super::unread_sources::warnings(
+            &prepared.root,
+            args.framework,
+            prepared.source_store(),
+            &plan.warnings,
+        );
+        plan.warnings.extend(unread);
     });
     if let (None, Some(input)) = (
         args.framework,

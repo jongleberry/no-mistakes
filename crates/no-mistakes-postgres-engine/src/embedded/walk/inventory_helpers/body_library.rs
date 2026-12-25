@@ -3,13 +3,15 @@
 use super::body::{BodyWalker, ScopeBinding};
 use super::body_alias::resolve_tracked_expr;
 use super::library_built::{built, literal, query_of, Built, Query};
-use super::library_copy::copied;
+use super::library_copy::{copied, holds_copy};
 use super::model::InventoryEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionBody, BindingPattern, CallExpression, Expression, ObjectPropertyKind,
+    Argument, ArrowFunctionBody, BindingIdentifier, CallExpression, Expression, FormalParameters,
+    ObjectPropertyKind,
 };
 use oxc_ast_visit::Visit;
+use oxc_span::GetSpan;
 
 pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
     record_sql_passed(walker, call);
@@ -26,12 +28,7 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
                     .map(|body| (&function.params, Err(body))),
                 _ => None,
             };
-            let parts = parts.and_then(|(params, body)| {
-                match params.items.iter().map(|p| &p.pattern).collect::<Vec<_>>()[..] {
-                    [BindingPattern::BindingIdentifier(id)] => Some((id, body)),
-                    _ => None,
-                }
-            });
+            let parts = parts.and_then(|(params, body)| Some((only_parameter(params)?, body)));
             if let Some((id, body)) = parts {
                 read = true;
                 let query = match literal(walker, arg) {
@@ -39,11 +36,9 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
                     None => resolve_tracked_expr(walker, arg)
                         .map_or(Query::Missing, |found| Query::One(query_of(found))),
                 };
-                // The rules read no SQL behind a copy in the function that opens the
-                // transaction, so there a copy is a gap.
-                let copies = copied(walker, arg);
                 match query {
-                    Query::One(binding) if copies.is_empty() || walker.ctx.opened.is_empty() => {
+                    Query::One(binding) => {
+                        walker.note_opened_sql(callback.span());
                         visit_options(walker, arg);
                         walker.push_scope();
                         walker.bind_in_scope(id.name.to_string(), ScopeBinding::Tracked(binding));
@@ -65,8 +60,8 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
                             walker.mark_unresolved(binding, call.span);
                         }
                     }
-                    Query::One(_) | Query::Missing => {
-                        for binding in copies {
+                    Query::Missing => {
+                        for binding in copied(walker, arg) {
                             walker.mark_unresolved(binding, call.span);
                         }
                     }
@@ -91,6 +86,24 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
             walker.visit_argument(arg);
         }
     }
+}
+
+/// The name that the callback of a library call gives its only parameter.
+pub(super) fn callback_parameter<'b, 'a>(
+    callback: &'b Expression<'a>,
+) -> Option<&'b BindingIdentifier<'a>> {
+    match callback {
+        Expression::ArrowFunctionExpression(arrow) => only_parameter(&arrow.params),
+        Expression::FunctionExpression(function) => only_parameter(&function.params),
+        _ => None,
+    }
+}
+
+fn only_parameter<'b, 'a>(params: &'b FormalParameters<'a>) -> Option<&'b BindingIdentifier<'a>> {
+    let [param] = params.items.as_slice() else {
+        return None;
+    };
+    param.pattern.get_binding_identifier()
 }
 
 /// The other options are still code the helper runs.
@@ -132,8 +145,8 @@ fn record_sql_passed<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<
         .then(|| super::library_sql::helper_origins(walker, call, declared.flatten()?))
         .flatten()
     {
-        if !walker.ctx.opened.is_empty() && walker.mark_copied(call) {
-            return;
+        if holds_copy(walker, call) {
+            walker.note_opened_sql(call.span);
         }
         for origin in origins {
             walker.helper.effects.push(InventoryEffect::DirectSql {

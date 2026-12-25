@@ -1,5 +1,6 @@
 use super::{Member, PendingFinding, Report, RuleFinding};
 use crate::test_no_duplicate_bodies::{baseline, RULE_ID};
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 pub(super) const DEFAULT_GUIDANCE: &str =
@@ -12,19 +13,24 @@ type MemberKey<'a> = (
     usize,
     Option<&'a str>,
 );
-type FindingDedupKey<'a> = (&'static str, &'a str, MemberKey<'a>, Vec<MemberKey<'a>>);
+type FindingDedupKey<'a> = (
+    &'static str,
+    Option<&'a str>,
+    MemberKey<'a>,
+    Vec<MemberKey<'a>>,
+);
 
 impl<'a> Report<'a> {
     pub(super) fn push(
         &mut self,
         kind: &'static str,
-        guidance: &'a str,
+        message: Option<&'a str>,
         anchor: &Member<'a>,
         group: &[&Member<'a>],
     ) {
         self.pending.push(PendingFinding {
             kind,
-            guidance,
+            message,
             anchor: anchor.clone(),
             group: group.iter().map(|member| (*member).clone()).collect(),
         });
@@ -39,7 +45,7 @@ impl<'a> Report<'a> {
             .collect();
         let rendered: Vec<_> = unique
             .iter()
-            .map(|entry| format_message(entry.kind, &entry.group, entry.guidance, false))
+            .map(|entry| format_message(entry.kind, &entry.group, entry.message, false))
             .collect();
         let mut counts: FxHashMap<(&str, usize, &str), usize> = FxHashMap::default();
         for (entry, message) in unique.iter().zip(&rendered) {
@@ -57,7 +63,7 @@ impl<'a> Report<'a> {
                 ))
                 .is_some_and(|count| *count > 1);
             let message = if collides {
-                format_message(entry.kind, &entry.group, entry.guidance, true)
+                format_message(entry.kind, &entry.group, entry.message, true)
             } else {
                 default_message.clone()
             };
@@ -102,7 +108,7 @@ fn member_key<'a>(member: &'a Member<'a>) -> MemberKey<'a> {
 fn dedup_key<'a>(entry: &'a PendingFinding<'a>) -> FindingDedupKey<'a> {
     (
         entry.kind,
-        entry.guidance,
+        entry.message,
         member_key(&entry.anchor),
         entry.group.iter().map(member_key).collect(),
     )
@@ -111,7 +117,7 @@ fn dedup_key<'a>(entry: &'a PendingFinding<'a>) -> FindingDedupKey<'a> {
 fn format_message(
     kind: &str,
     group: &[Member<'_>],
-    guidance: &str,
+    message: Option<&str>,
     include_column: bool,
 ) -> String {
     let locations = group
@@ -133,5 +139,5 @@ fn format_message(
         })
         .collect::<Vec<_>>()
         .join(", ");
-    format!("{kind}: {locations}. {guidance}")
+    with_message(message, format!("{kind}: {locations}. {DEFAULT_GUIDANCE}"))
 }

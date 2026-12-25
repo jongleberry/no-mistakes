@@ -688,7 +688,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 11,
-          "message": "schema.sql: column:orders.owner_id: store the reference in a child table",
+          "message": "store the reference in a child table: schema.sql: column:orders.owner_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
           "rule": "postgres-relational-storage",
           "sourceLine": "owner_id uuid,",
           "target": "column:orders.owner_id"
@@ -696,7 +696,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 12,
-          "message": "schema.sql: column:orders.coupon_ids: store the reference in a child table",
+          "message": "store the reference in a child table: schema.sql: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
           "rule": "postgres-relational-storage",
           "sourceLine": "coupon_ids uuid[],",
           "target": "column:orders.coupon_ids"
@@ -704,7 +704,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 13,
-          "message": "schema.sql: column:orders.matrix_ids: store the reference in a child table",
+          "message": "store the reference in a child table: schema.sql: column:orders.matrix_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
           "rule": "postgres-relational-storage",
           "sourceLine": "matrix_ids uuid[][],",
           "target": "column:orders.matrix_ids"
@@ -712,7 +712,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 14,
-          "message": "schema.sql: column:orders.note: store the reference in a child table",
+          "message": "store the reference in a child table: schema.sql: column:orders.note: column is jsonb and is not listed in opaqueJson with a reason",
           "rule": "postgres-relational-storage",
           "sourceLine": "note jsonb,",
           "target": "column:orders.note"
@@ -720,7 +720,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 15,
-          "message": "schema.sql: column:orders.meta: store the reference in a child table",
+          "message": "store the reference in a child table: schema.sql: column:orders.meta: column is json and is not listed in opaqueJson with a reason",
           "rule": "postgres-relational-storage",
           "sourceLine": "meta json,",
           "target": "column:orders.meta"
@@ -728,7 +728,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 16,
-          "message": "schema.sql: column:orders.kind: store the reference in a child table",
+          "message": "store the reference in a child table: schema.sql: column:orders.kind: column type widget_kind is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
           "rule": "postgres-relational-storage",
           "sourceLine": "kind widget_kind,",
           "target": "column:orders.kind"
@@ -736,7 +736,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 17,
-          "message": "schema.sql: column:orders.login: store the reference in a child table",
+          "message": "store the reference in a child table: schema.sql: column:orders.login: column type user_id is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
           "rule": "postgres-relational-storage",
           "sourceLine": "login user_id,",
           "target": "column:orders.login"
@@ -1234,7 +1234,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 3,
-          "message": "schema.sql: column:orders.owner_id: alias entry column:orders.owner_id is not a generated foreign-key or self-root alias",
+          "message": "use a foreign key: schema.sql: column:orders.owner_id: alias entry column:orders.owner_id is not a generated foreign-key or self-root alias",
           "rule": "postgres-relational-storage",
           "sourceLine": "owner_id uuid GENERATED ALWAYS AS ('00000000-0000-0000-0000-000000000000'::uuid) STORED,",
           "target": "column:orders.owner_id"
@@ -1242,7 +1242,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 3,
-          "message": "schema.sql: column:orders.owner_id: use a foreign key",
+          "message": "use a foreign key: schema.sql: column:orders.owner_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
           "rule": "postgres-relational-storage",
           "sourceLine": "owner_id uuid GENERATED ALWAYS AS ('00000000-0000-0000-0000-000000000000'::uuid) STORED,",
           "target": "column:orders.owner_id"
@@ -1657,7 +1657,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
           "line": 10,
-          "message": "stale postgres-relational-storage opaqueIds entry: column:orders.missing; nothing needs it, so remove the entry",
+          "message": "reviewed relational storage: stale postgres-relational-storage opaqueIds entry: column:orders.missing; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
           "sourceLine": "- object: column:orders.missing",
           "target": "column:orders.missing"
@@ -1665,7 +1665,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
           "line": 12,
-          "message": "stale postgres-relational-storage opaqueIds entry: column:orders.customer_id; nothing needs it, so remove the entry",
+          "message": "reviewed relational storage: stale postgres-relational-storage opaqueIds entry: column:orders.customer_id; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
           "sourceLine": "- object: column:orders.customer_id",
           "target": "column:orders.customer_id"
@@ -1673,7 +1673,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
           "line": 14,
-          "message": "stale postgres-relational-storage opaqueIds entry: column:orders.id; nothing needs it, so remove the entry",
+          "message": "reviewed relational storage: stale postgres-relational-storage opaqueIds entry: column:orders.id; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
           "sourceLine": "- object: column:orders.id",
           "target": "column:orders.id"
@@ -1681,7 +1681,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
           "line": 16,
-          "message": "stale postgres-relational-storage opaqueIds entry: column:orders.coupon_ids; nothing needs it, so remove the entry",
+          "message": "reviewed relational storage: stale postgres-relational-storage opaqueIds entry: column:orders.coupon_ids; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
           "sourceLine": "- object: column:orders.coupon_ids",
           "target": "column:orders.coupon_ids"
@@ -1689,7 +1689,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
           "line": 19,
-          "message": "stale postgres-relational-storage opaqueJson entry: column:orders.title; nothing needs it, so remove the entry",
+          "message": "reviewed relational storage: stale postgres-relational-storage opaqueJson entry: column:orders.title; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
           "sourceLine": "- object: column:orders.title",
           "target": "column:orders.title"
@@ -1697,7 +1697,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
           "line": 22,
-          "message": "stale postgres-relational-storage aliases entry: column:orders.customer_id; nothing needs it, so remove the entry",
+          "message": "reviewed relational storage: stale postgres-relational-storage aliases entry: column:orders.customer_id; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
           "sourceLine": "- object: column:orders.customer_id",
           "target": "column:orders.customer_id"
@@ -1705,7 +1705,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 5,
-          "message": "schema.sql: column:orders.note: reviewed relational storage",
+          "message": "reviewed relational storage: schema.sql: column:orders.note: column is jsonb and is not listed in opaqueJson with a reason",
           "rule": "postgres-relational-storage",
           "sourceLine": "note jsonb,",
           "target": "column:orders.note"
@@ -1713,7 +1713,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 6,
-          "message": "schema.sql: column:orders.coupon_ids: reviewed relational storage",
+          "message": "reviewed relational storage: schema.sql: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
           "rule": "postgres-relational-storage",
           "sourceLine": "coupon_ids uuid[],",
           "target": "column:orders.coupon_ids"

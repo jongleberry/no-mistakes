@@ -1,4 +1,5 @@
 use super::{EvaluateRequest, FileComplexityInput, RULE_ID};
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::cmp::Reverse;
@@ -55,10 +56,7 @@ pub(super) fn check_total(
     } else {
         return;
     };
-    let message = match request.custom_message {
-        Some(custom) => format!("{custom}: {detail}"),
-        None => detail,
-    };
+    let message = with_message(request.custom_message, detail);
     diagnostics.findings.push(RuleFinding {
         rule: RULE_ID.to_string(),
         file,

@@ -2,6 +2,7 @@ use super::{Compiled, RULE_ID};
 use no_mistakes_postgres_engine::{
     catalog_finding, CatalogColumn, CatalogObjectRef, CatalogTable, SchemaCatalog, SchemaProvenance,
 };
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
 mod gap;
@@ -43,17 +44,13 @@ fn table_finding(
     status: &str,
     timestamps: &[&str],
 ) -> RuleFinding {
-    let text = compiled
-        .message
-        .clone()
-        .filter(|message| !message.trim().is_empty())
-        .unwrap_or_else(|| {
-            format!(
-                "table stores status column {status} next to lifecycle timestamps {}; {ADVICE}",
-                timestamps.join(", ")
-            )
-        });
-    catalog_finding(RULE_ID, &compiled.schema_catalog_path, object, &text)
+    let text = format!(
+        "table stores status column {status} next to lifecycle timestamps {}; {ADVICE}",
+        timestamps.join(", ")
+    );
+    let mut finding = catalog_finding(RULE_ID, &compiled.schema_catalog_path, object, &text);
+    finding.message = with_message(compiled.message.as_deref(), finding.message);
+    finding
 }
 
 pub fn first_unknown_type(

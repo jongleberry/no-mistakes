@@ -284,6 +284,7 @@ fn parsed_runner_configs_filter_analyses_and_return_matching_projects() {
         scope: Some("tests".to_string()),
         include: vec!["tests/**/*.test.ts".to_string()],
         exclude: Vec::new(),
+        jest: None,
         directory_fallback: None,
         declared_deadlines: Default::default(),
         unproven_include: Vec::new(),

@@ -7,6 +7,9 @@ When MSBuild cannot evaluate a .NET project, or when a configured .NET project
 or imported MSBuild file fails to load, the report records the failure in
 `warnings` while keeping checks from readable projects.
 
+A source or manifest that cannot be read is named in `warnings` too, because a
+test connected through it can be missing from the checks.
+
 When what changed matches a topic a bundled rules skill covers, such as a
 workflow, a lockfile, or selected tests, the report names that skill, so an
 agent that did not load it can read the guidance before it edits. A topic with

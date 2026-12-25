@@ -1,4 +1,4 @@
-<!-- cspell:ignore nerdctl podman setsid tlsverify -->
+<!-- cspell:ignore nerdctl nohup podman setsid tlsverify -->
 
 # `github-actions-docker-host-ports`
 
@@ -30,10 +30,12 @@ literal range (`5432`, `8000-8002`), including an IP prefix
 The command word is `docker`, `podman`, or `nerdctl` (a path whose last
 segment is one of those counts) followed by `run` or `create`, including
 `container run` and `container create`. A leading `sudo` (including
-`--`, `--user`, `--preserve-env`, and boolean flags such as `-i`), `env`
-(including a path, `-C`, and `-S`), `timeout` (including `-s` and `-k`),
-`xargs`, an assignment, or a shell prefix (`if`, `time`, `exec`, `setsid`,
-`(`, and the same family) does not hide the command. `bash`, `sh`, and `zsh`
+`--`, `--user`, `--prompt`/`-p`, `--preserve-env`, and boolean flags such as `-i`), `env`
+(including a path, `-a`/`--argv0`, `-C`, and `-S` option/assignment payloads), `timeout` (including `-s` and `-k`),
+`xargs`, an assignment, or a shell prefix (`if`, `time`, `exec`, `nohup`, `setsid`,
+`(`, and the same family) does not hide the command. An unread wrapper option
+or `env -S` command payload that may hide a container command follows
+`options.unanalyzable`. `bash`, `sh`, and `zsh`
 with `-c`, `-lc`, or `-O`, and `eval`, are read again as a script when the
 operand is a literal word. Client globals
 before the subcommand (`--context`, `-c`, `--tls`, `--tlsverify`, `--host`,

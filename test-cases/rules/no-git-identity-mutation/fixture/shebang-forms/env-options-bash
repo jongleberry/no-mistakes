@@ -1,0 +1,2 @@
+#!/usr/bin/env -u OTHER -C /tmp -a mysh bash
+git config user.email "bot@example.invalid"

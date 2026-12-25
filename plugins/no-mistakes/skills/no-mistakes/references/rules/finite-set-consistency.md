@@ -304,8 +304,10 @@ unanalyzable instead.
 `sql-enum` reads `CREATE TYPE <target> AS ENUM (...)`. The name may be quoted
 and may have a schema on either side: `status`, `"Status"` and
 `billing.status` are valid targets. Letter case is ignored unless two enums
-differ only in case. When two schemas have an enum with the target's name, the
-set is unanalyzable until `target` names one, such as `billing.status`.
+differ only in case. When multiple schema-qualified enums share the target's name and no unqualified
+declaration has that name, the set is unanalyzable until `target` names a
+schema, such as `billing.status`. If an unqualified declaration of that name is
+also present, an unqualified `target` selects it.
 A declaration that is only quoted in a string or a comment is not read.
 
 `yaml-string-selector` collects terminal YAML strings at a dot-separated

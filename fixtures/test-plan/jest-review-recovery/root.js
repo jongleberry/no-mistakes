@@ -1,1 +1,1 @@
-module.exports = { rootDir: path.resolve(__dirname, "..") };
+module.exports = { rootDir: process.env.JEST_ROOT };

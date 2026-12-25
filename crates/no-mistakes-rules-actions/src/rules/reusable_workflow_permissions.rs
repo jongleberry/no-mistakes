@@ -9,6 +9,7 @@ use crate::reusable_workflow_permissions::{
 };
 use anyhow::Result;
 use no_mistakes_rule_kernel::config::analysis_policy::Unanalyzable;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
@@ -55,7 +56,8 @@ pub fn diagnostics_with_files_and_sources(
         for mut result in results {
             if let Some(message) = &rule.message {
                 for finding in result.findings.iter_mut().chain(&mut result.advisories) {
-                    finding.message.clone_from(message);
+                    finding.message =
+                        with_message(Some(message), std::mem::take(&mut finding.message));
                 }
             }
             output.append(result);

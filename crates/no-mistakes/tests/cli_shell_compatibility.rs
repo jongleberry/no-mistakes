@@ -267,14 +267,34 @@ fn shell_compatibility_custom_message_preserves_unanalyzable_text() {
         serde_json::from_slice(&output.stdout).expect("parse json output");
     let rules = report["rules"].as_array().expect("rules array");
     assert!(!rules.is_empty());
-    assert!(rules
-        .iter()
-        .all(|item| item["message"] == "Custom empty array message"));
+    assert!(rules.iter().all(|item| item["message"]
+        .as_str()
+        .unwrap()
+        .starts_with("Custom empty array message: ")));
     let advisories = report["advisories"].as_array().expect("advisories array");
     assert!(!advisories.is_empty());
     assert!(advisories.iter().all(|item| {
-        item["message"]
-            .as_str()
-            .is_some_and(|msg| msg.starts_with("Cannot prove bash array safety:"))
+        item["message"].as_str().is_some_and(|msg| {
+            msg.starts_with("Custom empty array message: Cannot prove bash array safety:")
+        })
     }));
+}
+
+#[test]
+fn shell_compatibility_shebang_env_options_match_snapshot() {
+    let cases = [
+        case(
+            "shebang_env_options",
+            "test-cases/rules/shell-compatibility/shebang-env-options",
+            "check.yml",
+        ),
+        case(
+            "shebang_env_options_clean",
+            "test-cases/rules/shell-compatibility/shebang-env-options-clean",
+            "check.yml",
+        ),
+    ];
+    let report = assert_saved_fixture_report("zsh_shebang_env_options", &cases, &[], &[]);
+    assert_eq!(report["shebang_env_options"]["exitCode"], 1);
+    assert_eq!(report["shebang_env_options_clean"]["exitCode"], 0);
 }

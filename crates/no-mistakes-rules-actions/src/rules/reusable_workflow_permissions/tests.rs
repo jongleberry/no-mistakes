@@ -46,10 +46,9 @@ fn diagnostics_report_permissions_gaps_and_custom_messages() {
             (".github/workflows/unavailable.yml", 1),
         ]
     );
-    assert!(report
-        .advisories
-        .iter()
-        .all(|finding| finding.message == "workflow permissions could not be compared"));
+    assert!(report.advisories.iter().all(|finding| finding
+        .message
+        .starts_with("workflow permissions could not be compared: ")));
 }
 
 #[cfg(unix)]

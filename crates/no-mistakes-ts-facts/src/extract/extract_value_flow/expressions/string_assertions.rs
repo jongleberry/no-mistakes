@@ -21,7 +21,7 @@ impl ImportCollector {
             return;
         }
         let target = match shape {
-            ValueType::Reference(name) => ValueType::Reference(name),
+            ValueType::Reference(_) | ValueType::Nullable(_) => shape,
             _ => ValueType::Unknown,
         };
         let value = self.value_expression(operand);

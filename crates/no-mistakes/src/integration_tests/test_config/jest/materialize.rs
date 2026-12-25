@@ -1,5 +1,6 @@
 use super::mapper::{expand_root_dir_in_value, ModuleNameMapperResolver};
 use super::matchers::build_match_globs;
+use super::project_paths::resolve_roots;
 use super::JestRawOptions;
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
 use crate::codebase::ts_source::relative_slash_path;
@@ -61,7 +62,7 @@ pub(super) fn materialize_project(
     }
     let effective_root_dir =
         resolve_effective_root_dir(ctx.config_dir, options.root_dir.as_deref());
-    let effective_roots = resolve_roots(&effective_root_dir, options.roots.as_deref());
+    let effective_roots = resolve_roots(ctx.root, &effective_root_dir, options.roots.as_deref());
     let scope_dir = if effective_roots.len() == 1 {
         &effective_roots[0]
     } else {
@@ -170,22 +171,4 @@ fn expand_setup_specifier(specifier: &str, root_dir: &Path) -> String {
         return expand_root_dir_in_value(specifier, root_dir);
     }
     specifier.to_string()
-}
-
-pub(super) fn resolve_roots(effective_root_dir: &Path, roots: Option<&[String]>) -> Vec<PathBuf> {
-    let Some(roots) = roots.filter(|roots| !roots.is_empty()) else {
-        return vec![effective_root_dir.to_path_buf()];
-    };
-    roots
-        .iter()
-        .map(|entry| {
-            let expanded = expand_root_dir_in_value(entry, effective_root_dir);
-            let path = Path::new(&expanded);
-            if path.is_absolute() {
-                normalize_path(path)
-            } else {
-                normalize_path(&effective_root_dir.join(path))
-            }
-        })
-        .collect()
 }

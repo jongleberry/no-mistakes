@@ -207,3 +207,16 @@ fn jest_test_match_assigned_in_a_condition_widens_and_warns() {
     assert_eq!(plan["warnings"][0]["file"], "jest.config.js");
     assert_eq!(plan["warnings"][0]["line"], 4);
 }
+
+/// The files of the plan are all below `rootDir`, so a test must not be lost.
+#[test]
+fn jest_root_dir_above_the_analyzed_root_selects_the_tests_below_it() {
+    let plan = run_plan("jest-root-dir-above/default", "src/login.test.js");
+    assert_eq!(selected(&plan), vec!["src/login.test.js"]);
+    assert_eq!(plan["fallback_triggered"], false);
+
+    let plan = run_plan("jest-root-dir-above/anchored", "src/login.check.js");
+    assert_eq!(selected(&plan), vec!["src/login.check.js"]);
+    let plan = run_plan("jest-root-dir-above/anchored", "src/login.test.js");
+    assert!(selected(&plan).is_empty());
+}

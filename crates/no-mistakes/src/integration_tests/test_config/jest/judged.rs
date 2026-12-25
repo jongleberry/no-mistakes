@@ -2,7 +2,8 @@
 //! read, and a rule would then check files that Jest never runs.
 
 use super::matchers::{build_match_globs, JestPatterns};
-use super::materialize::{resolve_roots, MaterializeContext};
+use super::materialize::MaterializeContext;
+use super::project_paths::resolve_roots;
 use super::test_match::is_supported_positive;
 use super::JestRawOptions;
 use crate::integration_tests::types::{JestMatchers, UnreadJestOption};
@@ -53,7 +54,7 @@ pub(super) fn judged(
     }
     // Without `<rootDir>`, patterns such as `**/*.check.ts` can name tests anywhere.
     let base = folder.as_deref().unwrap_or(ctx.root);
-    let roots = resolve_roots(base, options.roots.as_deref());
+    let roots = resolve_roots(ctx.root, base, options.roots.as_deref());
     let mut compiler = JestPatterns {
         path: ctx.root.join(ctx.raw_config),
         warnings: Vec::new(),

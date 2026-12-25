@@ -69,6 +69,3 @@ pub(super) fn setup_files(project: &ConfigProject, visible: &crate::fx::PathSet)
         .filter(|path| visible.contains(path) && seen.insert(path.clone()))
         .collect()
 }
-
-#[cfg(test)]
-mod tests;

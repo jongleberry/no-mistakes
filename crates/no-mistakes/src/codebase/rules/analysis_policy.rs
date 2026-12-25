@@ -1,6 +1,8 @@
 mod prepare_low;
 mod support;
-use crate::config::v2::{schema::RuleDef, AnalysisFallback, Effort, NoMistakesConfig};
+use crate::config::v2::{
+    schema::RuleDef, AnalysisFallback, Effort, NoMistakesConfig, Unanalyzable,
+};
 use anyhow::Result;
 pub use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 pub(crate) use prepare_low::prepare_requested_rule_config;
@@ -18,6 +20,16 @@ pub fn dedup_findings(findings: &mut Vec<super::RuleFinding>) {
             && !crate::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS
                 .contains(&left.rule.as_str())
     });
+}
+
+/// The configured policy, or advisories for a rule that does not fail by default.
+pub(crate) fn unanalyzable_or_advise(config: &NoMistakesConfig, rule: &RuleDef) -> Result<Unanalyzable> {
+    let resolved = config.effective_rule_analysis(rule)?.unanalyzable;
+    if rule.options.get("unanalyzable").is_some() || config.unanalyzable.is_some() {
+        Ok(resolved)
+    } else {
+        Ok(Unanalyzable::Advise)
+    }
 }
 
 pub fn prepare_rule_analysis(

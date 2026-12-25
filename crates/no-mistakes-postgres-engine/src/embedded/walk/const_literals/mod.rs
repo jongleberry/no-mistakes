@@ -146,11 +146,11 @@ impl ScopeVisitor<'_> {
     pub(super) fn finish_const_splices(&mut self) {
         for call in &mut self.calls { apply::apply_call(&self.literal_objects, call); }
         for query in self.inventory_helpers.queries.values_mut() { apply::apply_call(&self.literal_objects, query); }
-        for arm in self.object_queries.values_mut().flat_map(|query| &mut query.arms) { apply::apply_call(&self.literal_objects, &mut arm.call); }
+        for arm in self.object_queries.values_mut().flat_map(|query| &mut query.arms) { apply::apply_arm(&self.literal_objects, arm); }
+        for starts in self.query_starts.calls.values_mut() { apply::apply_starts(&self.literal_objects, starts); }
         for pending in &mut self.pending_calls { apply::apply_call(&self.literal_objects, &mut pending.call); }
         for fragment in &mut self.fragments {
-            let mut unused_positions = Vec::new();
-            let _ = apply::apply_optional(&self.literal_objects, &mut fragment.sql_text, &mut unused_positions, &mut fragment.recovered_placeholder_positions, 1);
+            let _ = apply::apply_optional(&self.literal_objects, &mut fragment.sql_text, &mut Vec::new(), &mut fragment.recovered_placeholder_positions, 1);
         }
         for group in &mut self.fragment_variants {
             for variant in group { apply::apply_variant(&self.literal_objects, variant); }

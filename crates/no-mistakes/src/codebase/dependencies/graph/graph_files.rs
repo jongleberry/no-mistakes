@@ -12,6 +12,7 @@ pub struct GraphFiles {
     /// ignore) eligible for runtime resource edges. Explicit request roots
     /// are not in it.
     resource_candidates: std::sync::Arc<Vec<PathBuf>>,
+    skipped: SkippedFiles,
 }
 
 impl GraphFiles {
@@ -86,6 +87,7 @@ impl GraphFiles {
             canonical_visible: CanonicalVisible::empty(),
             scoped_visible: std::sync::OnceLock::new(),
             resource_candidates,
+            skipped: SkippedFiles::default(),
         }
     }
 
@@ -140,6 +142,9 @@ impl GraphFiles {
             })
             .cloned()
             .collect();
-        Self::from_files_with_resource_candidates(paths, resource_candidates)
+        let mut subset = Self::from_files_with_resource_candidates(paths, resource_candidates);
+        subset.skipped.candidates = std::sync::Arc::clone(&self.skipped.candidates);
+        subset.skipped.candidate_dir_mask = self.skipped.candidate_dir_mask;
+        subset
     }
 }

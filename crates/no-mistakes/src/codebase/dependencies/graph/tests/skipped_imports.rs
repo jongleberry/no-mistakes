@@ -1,0 +1,257 @@
+use super::SkippedImportProbe;
+use crate::cli::Format;
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::dependencies::graph::GraphBuildPlan;
+use crate::codebase::dependencies::{
+    collect_and_filter_entries_shared, Direction, SharedTraversalContext, TraverseArgs,
+    TraverseProjection,
+};
+use crate::diagnostics::InvocationObserver;
+use std::path::{Path, PathBuf};
+
+fn repository(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis")
+        .join(name)
+        .join("fixture");
+    let copy = crate::test_support::materialize_saved_fixture(&source);
+    let root = crate::codebase::ts_resolver::normalize_path(&copy.path().canonicalize().unwrap());
+    crate::test_support::git_init(&root);
+    crate::test_support::git_add_all(&root);
+    (copy, root)
+}
+
+fn context(root: &Path) -> (SharedTraversalContext, std::sync::Arc<InvocationObserver>) {
+    let observer = InvocationObserver::new(true);
+    let session = AnalysisSession::new(Some(observer.clone()));
+    let shared = SharedTraversalContext::prepare_with_session(
+        root.to_path_buf(),
+        None,
+        None,
+        GraphBuildPlan::all().with_symbols(true),
+        session,
+    )
+    .unwrap();
+    (shared, observer)
+}
+
+fn args(root: &Path, entry: &str) -> TraverseArgs {
+    TraverseArgs {
+        files: vec![PathBuf::from(entry)],
+        file_symbols: Vec::new(),
+        file_entrypoints_are_structured: Vec::new(),
+        root: Some(root.to_path_buf()),
+        tsconfig: None,
+        depth: None,
+        filters: Vec::new(),
+        target_modules: Vec::new(),
+        tests: Vec::new(),
+        relationships: Vec::new(),
+        include_symbols: false,
+        format: Some(Format::Json),
+        json: false,
+        candidate_include: Vec::new(),
+        candidate_exclude: Vec::new(),
+        projection: TraverseProjection::Graph,
+        timings: false,
+    }
+}
+
+fn files(
+    shared: &mut SharedTraversalContext,
+    args: &TraverseArgs,
+    direction: Direction,
+) -> Vec<String> {
+    let root = shared.root().to_path_buf();
+    let result = collect_and_filter_entries_shared(args, direction, &root, shared).unwrap();
+    let mut files: Vec<String> = result
+        .file_paths()
+        .map(|path| crate::codebase::ts_source::relative_slash_path(&root, path))
+        .collect();
+    files.sort();
+    files.dedup();
+    files
+}
+
+fn query(root: &Path, entry: &str, direction: Direction) -> Vec<String> {
+    files(&mut context(root).0, &args(root, entry), direction)
+}
+
+#[test]
+fn dependency_reports_follow_imports_into_skipped_folders() {
+    let (_copy, root) = repository("imported-skipped-files");
+
+    // Nothing unimported, configured out, installed or ignored is listed. The
+    // package import of `src/uses-lib.ts` stays on `src` although
+    // `src/uses-dist.ts` admits the `dist` file beside it.
+    let mut report = Vec::new();
+    for (entry, direction) in [
+        ("src/config.ts", Direction::Dependents),
+        ("src/config.ts#read", Direction::Dependents),
+        ("src/cli.ts", Direction::Deps),
+        ("src/chain.ts", Direction::Deps),
+        ("test/value.test.ts", Direction::Deps),
+        ("src/excluded.ts", Direction::Deps),
+        ("src/uses-installed.ts", Direction::Deps),
+        ("src/uses-alias.ts", Direction::Deps),
+        ("src/uses-subpath.ts", Direction::Deps),
+        ("src/uses-lib.ts", Direction::Deps),
+        ("src/uses-dist.ts", Direction::Deps),
+        ("src/uses-built.ts", Direction::Deps),
+    ] {
+        let command = match direction {
+            Direction::Deps => "dependencies",
+            Direction::Dependents => "dependents",
+        };
+        report.push(format!("{command} {entry}"));
+        for file in query(&root, entry, direction) {
+            report.push(format!("  {file}"));
+        }
+    }
+    insta::assert_snapshot!(report.join("\n"));
+}
+
+#[test]
+fn an_import_only_walk_follows_skipped_files_with_and_without_bounds() {
+    let (_copy, root) = repository("imported-skipped-files");
+    let mut import_only = args(&root, "src/chain.ts");
+    import_only.relationships = vec![crate::codebase::dependencies::RelationshipArg::Import];
+    let expected = [
+        "src/config.ts",
+        "src/fixtures/first.ts",
+        "src/fixtures/second.ts",
+    ];
+
+    assert_eq!(
+        files(&mut context(&root).0, &import_only, Direction::Deps),
+        expected
+    );
+    import_only.candidate_include = vec!["src/chain.ts".to_string()];
+    assert_eq!(
+        files(&mut context(&root).0, &import_only, Direction::Deps),
+        expected
+    );
+}
+
+#[test]
+fn a_later_explicit_root_keeps_the_admitted_files() {
+    let (_copy, root) = repository("imported-skipped-files");
+    let (mut shared, _) = context(&root);
+    let cli = args(&root, "src/cli.ts");
+    let expected = ["src/build/index.ts", "src/config.ts"];
+    assert_eq!(files(&mut shared, &cli, Direction::Deps), expected);
+
+    let named = args(&root, "src/fixtures/unimported-leaf.ts");
+    assert_eq!(
+        files(&mut shared, &named, Direction::Deps),
+        ["src/config.ts"]
+    );
+    assert_eq!(files(&mut shared, &cli, Direction::Deps), expected);
+}
+
+#[test]
+fn only_a_repository_with_skipped_sources_probes_imports() {
+    let simple = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/tests-impact-symbol/fixture");
+    let simple = crate::codebase::ts_resolver::normalize_path(&simple);
+    let (mut shared, observer) = context(&simple);
+    files(
+        &mut shared,
+        &args(&simple, "utils.mts"),
+        Direction::Dependents,
+    );
+    let work = observer.snapshot().work;
+    assert!(
+        !work.contains_key("graph.skipped_import_probes"),
+        "{work:?}"
+    );
+
+    // A skipped file that nothing imports is looked for and not admitted.
+    let (_copy, root) = repository("skipped-files");
+    let (mut shared, observer) = context(&root);
+    files(
+        &mut shared,
+        &args(&root, "src/source.mts"),
+        Direction::Dependents,
+    );
+    let work = observer.snapshot().work;
+    assert!(work.contains_key("graph.skipped_import_probes"), "{work:?}");
+    assert!(
+        !work.contains_key("graph.skipped_files_admitted"),
+        "{work:?}"
+    );
+    assert!(!work.contains_key("graph.skipped_tier_builds"), "{work:?}");
+
+    // An import-only lazy walk also avoids building the skipped tier when no
+    // import can target a skipped folder.
+    let (mut shared, observer) = context(&root);
+    let mut import_only = args(&root, "src/source.mts");
+    import_only.relationships = vec![crate::codebase::dependencies::RelationshipArg::Import];
+    files(&mut shared, &import_only, Direction::Deps);
+    let work = observer.snapshot().work;
+    assert!(!work.contains_key("graph.skipped_tier_builds"), "{work:?}");
+
+    let (_copy, root) = repository("imported-skipped-files");
+    let (mut shared, observer) = context(&root);
+    files(
+        &mut shared,
+        &args(&root, "src/config.ts"),
+        Direction::Dependents,
+    );
+    let work = observer.snapshot().work;
+    assert_eq!(work["graph.skipped_tier_builds"], 1);
+    // Eight files under `build`, `dist` and `fixtures` are imported.
+    assert_eq!(work["graph.skipped_files_admitted"], 8);
+}
+
+#[test]
+fn a_universe_without_skipped_sources_is_left_alone() {
+    let session = AnalysisSession::disabled();
+    let tsconfig = crate::codebase::ts_resolver::TsConfig::default();
+    let workspace = crate::codebase::workspace_resolution::IndexedWorkspaceMap::default();
+    let mut files = crate::codebase::dependencies::graph::GraphFiles::from_files(Vec::new());
+    let probe = SkippedImportProbe {
+        tsconfig: &tsconfig,
+        tsconfig_catalog: None,
+        workspace: &workspace,
+        import_resolution_cache: None,
+        session: &session,
+    };
+
+    let facts = crate::codebase::ts_source::facts::TsFactMap::default();
+    let admitted = files.admit_skipped_imports(probe, &facts, |_| Default::default());
+    assert!(admitted.unwrap().is_none());
+}
+
+#[test]
+fn a_universe_that_admits_nothing_is_probed_once() {
+    let (_copy, root) = repository("skipped-files");
+    let (mut shared, observer) = context(&root);
+    let source = args(&root, "src/source.mts");
+    let probes = || observer.snapshot().work["graph.skipped_import_probes"];
+
+    files(&mut shared, &source, Direction::Dependents);
+    let first = probes();
+    files(&mut shared, &source, Direction::Deps);
+    assert_eq!(probes(), first);
+
+    // A named skipped file is a new universe, so its imports are tried.
+    let named = args(&root, "fixtures/hidden.mts");
+    files(&mut shared, &named, Direction::Deps);
+    assert!(probes() > first);
+}
+
+#[test]
+fn an_expired_deadline_fails_the_request_instead_of_admitting_a_part() {
+    let (_copy, root) = repository("imported-skipped-files");
+    let (mut shared, _) = context(&root);
+    let visible = shared.graph_files().visible_len();
+    let error = {
+        let _deadline = crate::invocation::install_test_deadline(std::time::Duration::ZERO)
+            .expect("test deadline installs");
+        shared.ensure_facts().unwrap_err()
+    };
+
+    assert_eq!(crate::invocation::timeout_exit_code(&error), Some(124));
+    assert_eq!(shared.graph_files().visible_len(), visible);
+}

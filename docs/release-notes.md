@@ -1209,6 +1209,13 @@ findings are held back. See the
 
 ## Migration notes
 
+- `dependencies`, `dependents`, `related`, `flow`, `importers`, `exports-of`,
+  `dead-exports` and `call-sites` now follow an import into `build`, `coverage`,
+  `dist`, `fixtures` and `target`, also through the Node API. Their results can
+  hold more files, and an export that only such a file uses is no longer
+  reported as dead. To keep a folder out, list it in
+  [`filesystem.skipDirectories`](configuration/filesystem.md). See
+  [discovery](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/discovery.md#imported-files-in-built-in-skip-directories).
 - `dead-exports` now counts `import()` and whole-module `require()`, so it can
   exit 0 where it exited 1, and `exports-of` lists more importers.
 - `dead-exports`, `exports-of`, `importers` and `call-sites` now report

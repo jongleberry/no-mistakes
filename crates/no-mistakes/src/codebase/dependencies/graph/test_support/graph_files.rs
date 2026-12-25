@@ -36,6 +36,7 @@ impl GraphFiles {
             canonical_visible: CanonicalVisible::empty(),
             scoped_visible: std::sync::OnceLock::new(),
             resource_candidates: std::sync::Arc::new(resource_candidates),
+            skipped: SkippedFiles::default(),
         }
     }
 }

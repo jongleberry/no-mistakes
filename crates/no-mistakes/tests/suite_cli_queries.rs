@@ -48,6 +48,8 @@ mod cli_format2;
 mod cli_full_suite_projects_without_top_level;
 #[path = "cli_import_usages.rs"]
 mod cli_import_usages;
+#[path = "cli_imported_skipped_files.rs"]
+mod cli_imported_skipped_files;
 #[path = "cli_infra_swift.rs"]
 mod cli_infra_swift;
 #[path = "cli_integration_route_coverage.rs"]

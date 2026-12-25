@@ -1,6 +1,6 @@
 use super::{build_graph, for_target, shared_diagnostics, ReversePrepared, Target};
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
-use crate::codebase::ts_source::facts::TsFactMap;
+use crate::codebase::ts_source::facts::{TsFactMap, TsFactPlan};
 use crate::fx::{FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
 
@@ -22,6 +22,8 @@ pub struct OrdinaryCallSites {
 pub struct OrdinaryCallSitesProjection {
     pub files: GraphFiles,
     pub graph: std::sync::Arc<DepGraph>,
+    /// The request facts with the skipped files this projection admitted.
+    pub facts: Option<std::sync::Arc<TsFactMap>>,
 }
 
 impl OrdinaryCallSitesPlan {
@@ -89,7 +91,24 @@ impl OrdinaryCallSitesPlan {
         let projections = self
             .projections
             .into_iter()
-            .map(|(target, files)| {
+            .map(|(target, mut files)| {
+                let owner = &self.targets[target];
+                let mut plan = TsFactPlan::imports_and_symbols();
+                plan.include(super::fact_plan());
+                let admitted = owner.admit_skipped_imports(
+                    &mut files,
+                    &self.catalog.tsconfig_catalog,
+                    &self.catalog.workspace,
+                    facts,
+                    plan,
+                )?;
+                // Only a projection that admits files needs facts of its own.
+                let extended = admitted.map(|admitted| {
+                    let mut all = facts.clone();
+                    all.extend(admitted);
+                    std::sync::Arc::new(all)
+                });
+                let facts = extended.as_deref().unwrap_or(facts);
                 // Call resolution depends on the universe, each importing file's
                 // selected config, and the request-shared workspace/facts. A
                 // broader runner catalog is reusable only when those agree.
@@ -115,7 +134,14 @@ impl OrdinaryCallSitesPlan {
                     )?)
                 };
                 let gaps = shared_diagnostics(&self.targets[target], &files, facts);
-                Ok((OrdinaryCallSitesProjection { files, graph }, gaps))
+                Ok((
+                    OrdinaryCallSitesProjection {
+                        files,
+                        graph,
+                        facts: extended,
+                    },
+                    gaps,
+                ))
             })
             .collect::<anyhow::Result<Vec<_>>>()?;
         let (projections, gaps): (Vec<_>, Vec<_>) = projections.into_iter().unzip();
@@ -125,8 +151,10 @@ impl OrdinaryCallSitesPlan {
             .iter()
             .map(|target| {
                 let index = self.projection_by_target[&target.abs_file];
-                let files = &projections[index].files;
-                let diagnostics = for_target(&gaps[index], target, files, facts);
+                let projection = &projections[index];
+                let projection_facts = projection.facts.as_deref().unwrap_or(facts);
+                let diagnostics =
+                    for_target(&gaps[index], target, &projection.files, projection_facts);
                 (target.abs_file.clone(), diagnostics)
             })
             .collect();

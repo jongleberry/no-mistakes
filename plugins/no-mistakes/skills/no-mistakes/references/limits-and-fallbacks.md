@@ -2,6 +2,14 @@
 
 These patterns need extra care when using the module-graph tools. When you hit an unsupported shape, fall back to file-search.
 
+## Built-in skip directories
+
+Files in `build`, `coverage`, `dist`, `fixtures` and `target` join a dependency
+query only when an analyzed TS/JS file imports them. `tests plan`, the
+`testImpact` of `importers --tests`, other languages, imported non-TS/JS assets
+and `import.meta.glob` matches leave these folders out. See
+[imported files in built-in skip directories](docs/configuration/discovery.md#imported-files-in-built-in-skip-directories).
+
 ## baseUrl-only imports
 
 `compilerOptions.baseUrl` resolves bare specifiers that are not listed in

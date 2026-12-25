@@ -43,8 +43,8 @@ pub(crate) fn build_reverse_analysis_with_plan(
     target: &Target,
     additional_plan: crate::codebase::ts_source::facts::TsFactPlan,
 ) -> anyhow::Result<ReverseAnalysis> {
-    let prepared = target.prepare_reverse()?;
-    let facts = collect_prepared_reverse_facts(target, &prepared, additional_plan);
+    let mut prepared = target.prepare_reverse()?;
+    let facts = collect_prepared_reverse_facts(target, &mut prepared, additional_plan)?;
     let index = build_reverse_index_from_prepared(target, &prepared, &facts);
     let files = prepared.graph_files.indexable();
     let mut analysis = ReverseAnalysis::from_prepared(index, facts, files, &target.root);
@@ -57,21 +57,36 @@ pub(crate) fn build_reverse_analysis_with_plan(
     Ok(analysis)
 }
 
-/// Collect the full query demand through the existing prepared reverse owner.
-pub(crate) fn collect_prepared_reverse_facts(
+/// Collect the facts of files that no earlier pass of the request has read: all
+/// of a query's files, then the skipped ones that their imports admit.
+pub(crate) fn collect_reverse_facts(
     target: &Target,
-    prepared: &ReversePrepared,
-    additional_plan: crate::codebase::ts_source::facts::TsFactPlan,
+    files: &[std::path::PathBuf],
+    plan: crate::codebase::ts_source::facts::TsFactPlan,
 ) -> crate::codebase::ts_source::facts::TsFactMap {
-    let mut plan = crate::codebase::ts_source::facts::TsFactPlan::imports_and_symbols();
-    plan.include(additional_plan);
     crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session(
         &target.session,
-        prepared.graph_files.indexable(),
+        files,
         plan,
         &crate::codebase::ts_source::facts::TsFactContext::default(),
         &target.sources,
     )
+}
+
+/// Collect the full query demand through the existing prepared reverse owner,
+/// with the skipped files that the collected imports admit.
+pub(crate) fn collect_prepared_reverse_facts(
+    target: &Target,
+    prepared: &mut ReversePrepared,
+    additional_plan: crate::codebase::ts_source::facts::TsFactPlan,
+) -> anyhow::Result<crate::codebase::ts_source::facts::TsFactMap> {
+    let mut plan = crate::codebase::ts_source::facts::TsFactPlan::imports_and_symbols();
+    plan.include(additional_plan);
+    let mut facts = collect_reverse_facts(target, prepared.graph_files.indexable(), plan);
+    if let Some(admitted) = prepared.admit_skipped_imports(target, &facts, plan)? {
+        facts.extend(admitted);
+    }
+    Ok(facts)
 }
 
 /// Project already-collected facts through the ordinary reverse-query catalog.

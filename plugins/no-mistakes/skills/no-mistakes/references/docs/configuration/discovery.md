@@ -90,6 +90,31 @@ inventory instead, so putting
 a tracked artifact below a source skip directory does not exempt it from the
 policy or make a required config path look missing.
 
+### Imported files in built-in skip directories
+
+`dependencies`, `dependents`, `related`, `flow`, `importers`, `exports-of`,
+`dead-exports` and `call-sites`, their Node API functions and their
+`analyzeProject` reports add a TS/JS file in `build`, `coverage`, `dist`,
+`fixtures` or `target` when an analyzed file imports it, and then the files that
+one imports. An import keeps its target in an analyzed file when it has one.
+They never add a file that nothing analyzed imports, that
+`filesystem.skipDirectories` excludes (by name or by path), that Git ignores, or
+that is under `node_modules`, `.git` or `.next`. To keep such a folder out, list
+it in `skipDirectories`.
+
+`tests plan`, `impacted-checks`, `effects`, `rsc-callers`, `resolve-check` and
+other languages follow no import into these folders, and `import.meta.glob`
+matches and imported non-TS/JS assets there stay out. The same holds for the
+`testImpact` of `importers --tests`: it can miss a test that reaches the file
+only through such a folder, although `directImporters` lists the importer there.
+Run `dependents` on the file to find that test. `symbols --mode signature-impact` already lists
+callers in skipped folders, imported or not.
+
+`check` keeps its own file set, which can hold these folders. For a
+`tsconfig.json` `paths` entry that lists a `dist` target before a `src` target,
+both tracked, `check` and `resolve-check` pick `dist` and the queries above keep
+`src`.
+
 Explicit paths supplied through CLI flags or configuration remain authoritative
 and may name an ignored file. This exception applies to explicit configuration,
 not to automatically discovered source, test, workflow, or runner-config files.

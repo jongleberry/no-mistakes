@@ -1,0 +1,14 @@
+---
+source: crates/no-mistakes/tests/cli_imported_skipped_files.rs
+expression: "reports(&[&[\"importers\", \"src/config.ts\"],\n&[\"importers\", \"src/config.ts\", \"--tests\"], &[\"exports-of\", \"src/config.ts\"],\n&[\"dead-exports\", \"src/config.ts\"],\n&[\"call-sites\", \"src/config.ts\", \"read\"],])"
+---
+$ no-mistakes importers src/config.ts
+{"file":"src/config.ts","directImporters":["src/build/index.ts","src/fixtures/second.ts","test/fixtures/value.ts"],"dependentsCount":3,"partial":false,"incompleteFiles":[]}
+$ no-mistakes importers src/config.ts --tests
+{"file":"src/config.ts","directImporters":["src/build/index.ts","src/fixtures/second.ts","test/fixtures/value.ts"],"dependentsCount":3,"testImpact":{"tests":[],"count":0},"partial":false,"incompleteFiles":[]}
+$ no-mistakes exports-of src/config.ts
+{"file":"src/config.ts","exports":[{"name":"read","kind":"const","line":1,"importers":["src/build/index.ts","src/fixtures/second.ts","test/fixtures/value.ts"]}],"partial":false,"incompleteFiles":[]}
+$ no-mistakes dead-exports src/config.ts
+{"file":"src/config.ts","results":[{"name":"read","referenced":true,"importerCount":3}],"anyDead":false,"partial":false,"incompleteFiles":[]}
+$ no-mistakes call-sites src/config.ts read
+{"file":"src/config.ts","export":"read","callSites":[{"file":"src/build/index.ts","line":2,"argCount":0,"hasSpread":false,"args":[]},{"file":"src/fixtures/second.ts","line":2,"argCount":0,"hasSpread":false,"args":[]},{"file":"test/fixtures/value.ts","line":2,"argCount":0,"hasSpread":false,"args":[]}],"partial":false,"incompleteFiles":[]}

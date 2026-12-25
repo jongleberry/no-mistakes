@@ -82,10 +82,11 @@ impl SymbolIndex {
         import_resolution_cache: Option<&crate::codebase::ts_resolver::ImportResolutionCache>,
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
-        let resolver = crate::codebase::ts_resolver::ProjectImportResolver::new(
+        let resolver = GraphImportResolver::new(
             tsconfig,
             tsconfig_catalog,
             graph_files,
+            None,
             import_resolution_cache,
             session,
         );

@@ -34,10 +34,10 @@ rule:
                 - kind: function_item
                 - has:
                     field: name
-                    regex: '^collect_prepared_reverse_facts$'
+                    regex: '^collect_reverse_facts$'
                 - has:
                     field: parameters
-                    regex: '^\(\s*target: &Target,\s*prepared: &ReversePrepared,\s*additional_plan: crate::codebase::ts_source::facts::TsFactPlan,?\s*\)$'
+                    regex: '^\(\s*target: &Target,\s*files: &\[std::path::PathBuf\],\s*plan: crate::codebase::ts_source::facts::TsFactPlan,?\s*\)$'
             - all:
                 - kind: function_item
                 - has:

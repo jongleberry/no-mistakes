@@ -123,26 +123,33 @@ next call, `new`, `await` or `yield`, or the start of a loop that contains one.
 `await ready` between the check and the query, or in a second query, it is
 reported. Copy the value into a `const` and check the copy.
 
-A copied member is bounded when the parameter's declared type closes it: a number,
-a union of string literals, `(typeof LIST)[number]`, or an alias of one, at any
-depth, also on an optional member and also joined with `null` or `undefined`
-(`'asc' | 'desc' | null`), with or without a `??` or `||` fallback. The object can
-be copied first, also with `??`, `||`, a ternary or a destructuring default
-(`const page = options.page ?? { sort: "name" }; page.sort`): the member is
-bounded when it is on every side. Inline object types, type aliases and
-module-level interfaces are read, imported ones too. A member is not closed when
-the type does not declare it itself (`extends`), when the interface is declared
-twice or has type parameters, when the type is `Readonly<...>`, `Pick<...>`, an
-intersection, a union of object types or a generic alias, when the member is a
-string `enum` or `keyof typeof X`, when the parameter's type is a class
-(`dto: ListDto`), when a `Partial<...>`,
-`Required<...>`, `Record<...>` or array type stands between the parameter and the
-member (`o.first` on a `Record`, `o[0]` on an array), when the member or the
-parameter is written, and when it is widened to `string`. A type read through a namespace
-import (`shapes.One`) is not followed. A member of a destructured
-object parameter (`{ filter }: Input`) is read from the pattern's annotation once
-a local copies it. A member interpolated directly (`${options.sort}`,
-`${filter.order}`) is still judged by its parameter.
+A member is bounded when the parameter's declared type closes it: a number,
+a union of string literals, `(typeof LIST)[number]`, a string `enum`,
+`keyof typeof X` (on an unannotated `const` object with no widening `as` cast;
+`satisfies` and builtin `Object.freeze(...)` without explicit type arguments are accepted),
+`(typeof X)[keyof typeof X]` (on an unannotated `const` object initialized with
+`as const` string literals and no widening `as` cast on the object or its
+property values; `satisfies` and builtin `Object.freeze(... as const)` without
+explicit type arguments are accepted), or an alias of one, at any
+depth, also on an optional member, joined with `null` or `undefined`
+(`'asc' | 'desc' | null`), with or without a `??` or `||` fallback, and read
+directly (`${options.sort}`), through an optional chain, through a spread copy,
+or through a local copy. The object can be copied first, also with `??`, `||`,
+a ternary or a destructuring default (`const page = options.page ?? { sort: "name" }; page.sort`):
+the member is bounded when it is on every side. Inline object types, type aliases
+and module-level interfaces (including `extends` over readable base
+interfaces), imported ones too, are read, as are `Partial<...>`, `Readonly<...>`,
+`Required<...>`, and `Pick<...>` with literal keys. A member is not closed when
+the interface is declared twice or has type parameters, when the type is an
+intersection, a union of object types or a generic alias, when the parameter's
+type is a class (`dto: ListDto`), when a `Record<...>` or array type stands
+between the parameter and the member (`o.first` on a `Record`, `o[0]` on an
+array), when the member or the parameter is written, and when it is widened to
+`string`. A type read through a namespace import (`shapes.One`) is not followed.
+A member of a destructured object parameter (`{ filter }: Input`) is read from
+the pattern's annotation once a local copies it. A direct `hit?.column` from a
+constant `Map.get` or `Array.find` lookup stays reported without a copy (copying
+it with `const v = hit?.column ?? 'name'` stays quiet).
 
 A local copy of a member of a callback parameter (`const name = table.name`) is
 judged by the receiver when the callback is an argument of an array method
@@ -157,8 +164,10 @@ built receiver (`tables.filter(Boolean).map`, `Object.values(input).map`,
 callback parameter, such as a request handler's `req`, is open. None of this
 changes `${table.name}` written directly, which is reported.
 
-A value read through an optional chain (`options.filter?.order`) is not followed,
-directly or through a copy, so it stays silent.
+A value read through an optional chain (`options.filter?.order`) is followed as
+the same member, directly or through a copy; the `undefined` the chain can add
+is one fixed text. A member of an object spread copy is read from every spread
+that can supply it, unless a property after every spread decides that key.
 
 Outside an identifier position, a value is a bind value when every part of it is a
 literal or comes from a plain parameter, through member reads, `??`, `||`, both
@@ -384,9 +393,10 @@ the others.
 A local stays unknown when its value is `a && b`, when `||` sits inside another
 expression (`` `${a || b}` `` or `flag ? a || b : c`), when it is declared with
 `var`, or when it is array-destructured. So does a `let` object with an assigned
-member (`let copy = options; copy.page = 1; copy.sort`), a value read through an
-optional chain (`options.page?.sort`) and a member of a spread copy
-(`const page = { ...options }; page.sort`), and the element of a
+member (`let copy = options; copy.page = 1; copy.sort`), a reassigned spread
+copy (`let all = { ...DEFAULTS }; all = { ...all, ...o }`), a spread object
+with a method (`{ ...o, get() { ... } }`), a spread of `process.env`
+(`{ ...process.env }.SCHEMA`), and the element of a
 `for (const column of columns)` loop.
 
 Unresolved imports, invalidated aliases, and cyclic alias chains remain unknown
@@ -634,10 +644,11 @@ supported generated identifier shape, or an explicit trusted helper contract:
   string fields in object or metadata literals; ordinary `Map` string keys
   remain supported.
 
-- A parameter annotated `number` or `bigint`, interpolated directly
-  (`events_${n}`) or beside a catalog name (`${table}__p_${yyyy}_${mm}`). A
-  `string` parameter, or a string glued to a numeric suffix, stays unbounded
-  (`fail-open-string-parameter`).
+- A parameter annotated `number` or `bigint`, including optional, nullable
+  (`number | null | undefined`), and defaulted forms regardless of default,
+  interpolated directly (`events_${n}`) or beside a catalog name
+  (`${table}__p_${yyyy}_${mm}`). A `string` parameter, or a string glued to a
+  numeric suffix, stays unbounded (`fail-open-string-parameter`).
 - A value checked by a dominating closed-set guard may be annotated
   `(typeof CATALOG)[number]`, directly or through an imported type alias.
   The annotation alone does not validate an incoming SQL identifier. Keep the
@@ -684,17 +695,20 @@ immutable aliases of literal alternatives, even with `unanalyzableSql: ignore`.
 The guarded table stays clean and the rule reports an unchecked string table in
 the same statement.
 
-At max effort, a required parameter declared with a finite string-literal
-union is bounded, including in an exported function. For example,
-`kind: "orders" | "refunds"` may appear in `SELECT 1 FROM ${kind}_accounts`.
-The rule trusts this declared parameter contract. Parentheses and resolvable
-module-level finite type aliases preserve it, including assertions through
-those aliases. Conflicting declarations, reassignment, an unresolved type,
-a union that includes `string`, or widening through `as string` leave the
-parameter unbounded. Optional or defaulted parameters and casts of external
-data stay unbounded. For a member of an object parameter, see the rule on copied
-members above: the copy is bounded, and `${options.sort}` written directly is
-not.
+At max effort, a parameter declared with a finite string-literal union is
+bounded, including in an exported function, when optional (`sort?: Sort`), joined
+with `null` or `undefined` (`sort: Sort | null | undefined`), or defaulted to a
+closed value (`sort: Sort = "name"`, `null`, `undefined`, a string `enum` member
+such as `Sort.Name`, an immutable closed local, or another closed parameter). For example, `kind: "orders" | "refunds"`
+may appear in `SELECT 1 FROM ${kind}_accounts`. The rule trusts this declared
+parameter contract. Parentheses and resolvable module-level finite type aliases
+preserve it, including assertions through those aliases or nullable forms
+(`as (Sort | null)`). Conflicting declarations, reassignment, an unresolved
+type, a union that includes `string`, widening through `as string`, a
+non-closed default (`sort: Sort = readSort()`), and casts of external data leave
+the parameter unbounded. For a member of an object parameter, see the rule on
+closed members above: both direct reads (`${options.sort}`) and copies are
+bounded when the declared type closes the member.
 
 A helper that returns `record[key]` for a non-literal key is
 also quiet: value-flow records that computed member as unknown, and an unknown

@@ -58,6 +58,13 @@ fn package_json_workspace_coverage_async_check_matches_cli() {
         );
         if config_name == "require-named-with-message.yml" {
             for finding in &cli.rules {
+                assert!(
+                    finding
+                        .message
+                        .starts_with("Custom workspace coverage guidance."),
+                    "{}",
+                    finding.message
+                );
                 assert_ne!(finding.message, "Custom workspace coverage guidance.");
                 assert!(
                     finding.message.contains("package directory is not covered")

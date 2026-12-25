@@ -19,4 +19,10 @@ fn hyphenated_and_subshell_functions_preserve_main_zsh_scope() {
 fn source_without_a_shebang_is_not_zsh() {
     assert!(!has_shebang("status=1\n"));
     assert!(has_shebang("#!/bin/zsh\nstatus=1\n"));
+    assert!(has_shebang("#!/usr/bin/env -u BASH_ENV zsh\nstatus=1\n"));
+    assert!(has_shebang("#!/usr/bin/env -C /tmp zsh\nstatus=1\n"));
+    assert!(has_shebang("#!/usr/bin/env -a mysh zsh\nstatus=1\n"));
+    assert!(!has_shebang("#!/usr/bin/env -u zsh bash\nstatus=1\n"));
+    assert!(!has_shebang("#!/usr/bin/env -C zsh bash\nstatus=1\n"));
+    assert!(!has_shebang("#!/usr/bin/env -a zsh bash\nstatus=1\n"));
 }

@@ -1,7 +1,9 @@
 use super::super::facts::{owning_package, rust_module_from_path, LangFactMap};
+use super::super::source_text::{read_manifest, SourceLanguage};
 use crate::codebase::dependencies::graph::rust_test_facts::{
     resolve_names, target_files, Borrowed, ExternalPaths, LostNames, OrdinaryWorkspace,
 };
+use crate::codebase::ts_source::SourceStore;
 use crate::fx::FxHashSet;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -24,15 +26,12 @@ pub(super) fn resolve_file_location<'a>(
     let owner_dir = workspace.owner_dir(path);
     let owner_pkg = owner_dir.and_then(|dir| workspace.packages.get(dir));
     let package = owner_pkg
-        .map(|pkg| pkg.name.clone())
+        .map(|p| p.name.clone())
         .or_else(|| owning_package(path, roots, packages));
     let package_root = owner_dir.map(Path::to_path_buf).or_else(|| {
-        package.as_ref().map(|name| {
-            crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
-                root,
-                Path::new(name),
-            ))
-        })
+        let name = package.as_ref()?;
+        let resolved = crate::config::resolve(root, Path::new(name));
+        Some(crate::codebase::ts_resolver::normalize_path(&resolved))
     });
     let is_custom_lib = owner_pkg.and_then(|p| p.library.as_deref()) == Some(path);
     let src_root = owner_pkg
@@ -180,4 +179,18 @@ pub(super) fn apply_workspace_facts(
         }
     }
     named.lost
+}
+
+/// Collects unreadable source files and failed manifests, recording manifest read errors.
+pub(super) fn unread_paths(
+    workspace: &OrdinaryWorkspace,
+    unread_files: &[(PathBuf, std::sync::Arc<std::io::Error>)],
+    sources: &SourceStore,
+) -> BTreeSet<PathBuf> {
+    let manifests = workspace.failed_manifests.iter().map(|path| {
+        let err = read_manifest(path.clone(), SourceLanguage::Rust, sources).err();
+        err.unwrap_or_else(|| path.clone())
+    });
+    let unread = unread_files.iter().map(|(path, _)| path.clone());
+    unread.chain(manifests).collect()
 }

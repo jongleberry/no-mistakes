@@ -131,9 +131,10 @@ fn node_loader_fallback_preserves_policy_filters_messages_and_suppression() {
     let custom = run("custom.yml", false);
     let advisories = custom["advisories"].as_array().unwrap();
     assert_eq!(advisories.len(), 2, "{custom}");
-    assert!(advisories
-        .iter()
-        .all(|finding| finding["message"] == "Use a declared fixture directory."));
+    assert!(advisories.iter().all(|finding| finding["message"]
+        .as_str()
+        .unwrap()
+        .starts_with("Use a declared fixture directory. unresolved root: ")));
     let suppressed = run(".no-mistakes.yml", true);
     assert_eq!(
         suppressed["suppressed"].as_array().unwrap().len(),

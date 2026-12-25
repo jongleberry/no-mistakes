@@ -243,10 +243,12 @@ What is still not seen:
 - SQL passed to a library function as a parameter or a property of one.
 - At the call that opens the transaction: declared SQL beside a value that is
   neither the transaction nor a literal, as in
-  `cursorRows(sql, { query, batchSize: size })`, beside an object with a spread,
-  or beside a built object that is not plain; declared SQL that cannot be read in
-  full, such as a partly interpolated template; and a function called through a
-  namespace. The inventory records no gap for these.
+  `cursorRows(sql, { query, batchSize: size })`, or beside an object with a spread or
+  a built object whose properties are not all known; declared SQL that cannot be read
+  in full, such as a partly interpolated template; and a function called through a
+  namespace. The inventory records no gap for these. When the properties are known,
+  as in `{ ...settings }` after `const settings = { query }`, the lock is in the
+  inventory and this rule gives an advisory.
 - A declared function imported from a local file that re-exports it.
 - Inside a helper, declared SQL given by the name of a constant.
 - An object built by a `const` is followed into the library only in its plain
@@ -277,7 +279,7 @@ What is still not seen:
 - SQL given to a library function with the client of a transaction held in
   options, as in `{ client: options.query.client }`.
 - Where the transaction opens, `{ client: query.client }` beside a value that is
-  not a literal, and an object with a spread, as in `{ ...options, query }`.
+  not a literal, and a spread of a parameter, as in `{ ...options, query }`.
 
 ## Valid example
 

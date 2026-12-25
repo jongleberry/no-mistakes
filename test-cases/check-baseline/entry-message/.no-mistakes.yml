@@ -1,0 +1,21 @@
+baselineRatchet: .no-mistakes-baseline.json
+projects:
+  web:
+    root: .
+    type: nextjs
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    severity: advisory
+    message: Page by key, see the paging guide
+    options:
+      executorNames: []
+      sqlInclude: ["db/**/*.sql"]
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    severity: advisory
+    message: Delete unused files
+  - rule: nextjs-no-api-routes
+    projects: [web]
+    severity: advisory
+    message: Web routes go through the gateway

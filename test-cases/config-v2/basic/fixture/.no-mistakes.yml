@@ -10,4 +10,3 @@ rules:
   - rule: http-route-static-paths
     projects:
       - backend
-    message: Route paths must be static literals

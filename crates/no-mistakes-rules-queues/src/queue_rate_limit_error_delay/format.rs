@@ -1,5 +1,6 @@
 use super::options::Target;
 use super::RULE_ID;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::{finding::RuleFinding, paths::relative_slash_path};
 use std::path::Path;
 pub(super) fn missing_finding(
@@ -15,10 +16,7 @@ pub(super) fn missing_finding(
         site.source_callee,
         target.label()
     );
-    let message = match prefix {
-        Some(prefix) => format!("{prefix}: {body}"),
-        None => body,
-    };
+    let message = with_message(prefix, body);
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -42,10 +40,7 @@ pub fn unanalyzable_finding(
     let body = format!(
         "{RULE_ID} could not verify delay ({detail}); pass a statically visible positive delay or suppress with a reason"
     );
-    let message = match prefix {
-        Some(prefix) => format!("{prefix}: {body}"),
-        None => body,
-    };
+    let message = with_message(prefix, body);
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),

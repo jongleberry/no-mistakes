@@ -13,6 +13,15 @@ type Visited = FxHashSet<(PathBuf, String, usize)>;
 const MOST_MEMBERS: usize = 32;
 
 impl Bindings<'_> {
+    /// Whether the member at `members` of a parameter is closed by its type.
+    pub fn closed_member(&self, file: &Path, scope: usize, name: &str, members: &[String]) -> bool {
+        if members.is_empty() {
+            return false;
+        }
+        let path: Vec<_> = members.iter().map(String::as_str).collect();
+        self.closed_parameter_member(file, scope, name, &path)
+    }
+
     /// Whether the member at `members` of a parameter is such a member.
     pub(super) fn closed_parameter_member(
         &self,
@@ -63,7 +72,7 @@ impl Bindings<'_> {
 
     /// Whether the member at `path` of `shape` is a number or a finite set of
     /// strings, or one of these joined with `null` or `undefined`. A member that
-    /// the type does not declare itself is not.
+    /// neither the type nor an interface it extends declares is not.
     fn closed_shape(
         &self,
         file: &Path,
@@ -73,9 +82,10 @@ impl Bindings<'_> {
     ) -> bool {
         match shape {
             ValueType::Number => path.is_empty(),
-            ValueType::FiniteStringLiterals | ValueType::Element(_) => {
-                path.is_empty() && self.finite_string_type(file, shape)
-            }
+            ValueType::FiniteStringLiterals
+            | ValueType::Element(_)
+            | ValueType::Keyof(_)
+            | ValueType::ObjectValues(_) => path.is_empty() && self.finite_string_type(file, shape),
             ValueType::Object(members) => path.split_first().is_some_and(|(key, rest)| {
                 members
                     .get(*key)
@@ -83,7 +93,14 @@ impl Bindings<'_> {
             }),
             // `null` and `undefined` add one fixed text each, and a fallback
             // replaces them.
-            ValueType::Nullable(inner) => self.closed_shape(file, inner, path, visited),
+            ValueType::Nullable(inner) | ValueType::Wrapper(inner) => {
+                self.closed_shape(file, inner, path, visited)
+            }
+            ValueType::Pick(inner, keys) => {
+                path.first()
+                    .is_some_and(|key| keys.iter().any(|k| k == key))
+                    && self.closed_shape(file, inner, path, visited)
+            }
             ValueType::Member(..) if path.len() >= MOST_MEMBERS => false,
             ValueType::Member(object, key) => {
                 let mut deeper = vec![key.as_str()];
@@ -98,7 +115,7 @@ impl Bindings<'_> {
         }
     }
 
-    /// A type alias or interface of this module, or an imported one.
+    /// A type alias, interface, or string enum of this module, or an imported one.
     fn closed_named_type(
         &self,
         file: &Path,
@@ -106,14 +123,32 @@ impl Bindings<'_> {
         path: &[&str],
         visited: &mut Visited,
     ) -> bool {
-        let local = self.facts.get_ts_facts(file).and_then(|ts| {
+        if let Some(ts) = self.facts.get_ts_facts(file) {
             let flow = ts.value_flow;
-            flow.type_shapes
-                .get(name)
-                .or_else(|| flow.identifiers.interfaces.get(name))
-        });
-        if let Some(shape) = local {
-            return self.closed_shape(file, shape, path, visited);
+            if let Some(shape) = flow.type_shapes.get(name) {
+                return self.closed_shape(file, shape, path, visited);
+            }
+            if let Some(shape) = flow.identifiers.interfaces.get(name) {
+                if let ValueType::Object(members) = shape {
+                    if let Some((key, rest)) = path.split_first() {
+                        if let Some(member) = members.get(*key) {
+                            return self.closed_shape(file, member, rest, visited);
+                        }
+                    }
+                    if let Some(bases) = flow.identifiers.interface_extends.get(name) {
+                        return bases.iter().any(|base| {
+                            self.closed_shape(
+                                file,
+                                &ValueType::Reference(base.clone()),
+                                path,
+                                visited,
+                            )
+                        });
+                    }
+                    return false;
+                }
+                return self.closed_shape(file, shape, path, visited);
+            }
         }
         self.graph
             .and_then(|graph| graph.imported_type(file, name))

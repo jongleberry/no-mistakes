@@ -40,6 +40,7 @@ mod ruby;
 mod rust_members;
 mod rustlang;
 pub(crate) mod scoped_binding_index;
+pub(crate) mod source_text;
 mod syntax_mask;
 pub(crate) fn mask_rust_code(source: &str) -> String {
     syntax_mask::rust(source)

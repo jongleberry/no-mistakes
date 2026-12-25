@@ -146,11 +146,7 @@ pub(crate) fn check(
             } else {
                 continue;
             };
-            let reason = match application.message.as_deref() {
-                Some(message) if outcome.uncertain() => format!("{message}; {reason}"),
-                Some(message) => message.to_string(),
-                None => reason,
-            };
+            let reason = application.with_message(reason);
             let finding = RuleFinding {
                 rule: RULE_ID.to_string(),
                 file: relative_slash_path(&root, node.as_file().expect("callable file")),

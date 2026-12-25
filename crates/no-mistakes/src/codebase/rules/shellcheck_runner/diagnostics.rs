@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use super::{Path, NoMistakesConfig, PathBuf, SourceStore, VisiblePathSnapshot, Result, RULE_ID, Options, selection, RuleFinding};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use rayon::prelude::*;
@@ -65,9 +66,7 @@ pub(super) fn route_findings(
 ) -> AnalysisDiagnostics {
     let mut diagnostics = AnalysisDiagnostics::default();
     for mut finding in findings {
-        if let Some(message) = message {
-            finding.message = message.to_string();
-        }
+        finding.message = with_message(message, finding.message);
         if finding.target.as_deref() == Some("unanalyzable") {
             diagnostics.unanalyzable(policy, finding);
         } else {

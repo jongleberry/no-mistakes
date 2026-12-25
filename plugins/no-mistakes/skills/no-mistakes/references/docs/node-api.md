@@ -325,6 +325,14 @@ const { analyzeProject } = require("no-mistakes");
 
 ## CLI Mapping
 
+A language source or manifest that cannot be read appears as `unreadable-source`
+in the `diagnostics` of `dependencies()` and `dependents()` (or
+`unanalyzable-go-source` for a `.go` file when the query follows Go edges), and
+in the `warnings` of `testsPlan()`, `testsImpact()` and `impactedChecks()` (or
+`python-fixture-unanalyzable` for a Python plan). `file` names it. See
+[source encodings](../limits-and-fallbacks.md#source-encodings) for which
+languages and plans report unread files.
+
 Look for `unreadable-markdown` in `diagnostics` of `dependencies()` and
 `dependents()`, and in `warnings` of `testsPlan()`, `testsImpact()` and
 `impactedChecks()`. It names a Markdown page (`file`) whose links are missing.
@@ -349,7 +357,8 @@ file(s) and failed project(s) when any requested file is unowned while a
 configured .NET project failed to load. `testsWhy()`, live or with `planJson`,
 applies a failed .NET project only to a test it could own (a C# test, or a file
 under its folder or in its compile items): the path carries it in
-`fallbackReason`, and the call rejects only when there is no path.
+`fallbackReason`, and the call rejects only when there is no path. With
+`framework: "cargo"`, it treats each `unreadable-source` warning the same way.
 
 `check()` and `{ type: "check" }` reports from `analyzeProject()` include an
 optional `CheckReport.incomplete` array when a requested consumer cannot finish.

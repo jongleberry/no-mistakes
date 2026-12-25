@@ -2,6 +2,7 @@ use super::declaration_lines::unzip_declaration_records;
 use super::facts::{
     configured_roots, files_under, rust_module_from_path, LangFactMap, LangFileFacts, RustMembers,
 };
+use super::source_text::{read_frontend_source, SourceLanguage};
 use super::strip::strip_comments_keep_strings_rust;
 #[path = "rust_http.rs"]
 mod http;
@@ -37,7 +38,7 @@ use fallback_links::{rust_imports, rust_mod_names};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use workspace_edges::{apply_workspace_facts, resolve_file_location};
+use workspace_edges::{apply_workspace_facts, resolve_file_location, unread_paths};
 
 pub(crate) fn extract_rust_routes_from_file(
     parsed: &syn::File,
@@ -84,9 +85,7 @@ pub(crate) fn collect_rust_facts(
     let mut facts = super::facts::index_parsed_files(file_facts);
     facts.scanned_files = scanned_files;
     facts.rust_members = rust_members;
-    let failed = unread_files.iter().map(|(path, _)| path);
-    let failed = failed.chain(&workspace.failed_manifests);
-    facts.unread_files = failed.cloned().collect();
+    facts.unread_files = unread_paths(&workspace, &unread_files, sources);
     let (borrowed, unlisted) = find_borrowed(&workspace, all_files, &external_by_file, sources);
     let lost = apply_workspace_facts(&workspace, &external_by_file, &borrowed, &mut facts);
     record_borrowed(root, &workspace, (borrowed, lost), &mut facts);
@@ -106,7 +105,9 @@ fn parse_rust_file(
     workspace: &OrdinaryWorkspace,
     sources: &SourceStore,
 ) -> Result<(LangFileFacts, ExternalPaths, RustMembers), Arc<std::io::Error>> {
-    let source = sources.read_path(path)?;
+    let source = read_frontend_source(path, sources).inspect_err(|error| {
+        sources.record_unread_source(path, SourceLanguage::Rust, error);
+    })?;
     let loc = resolve_file_location(root, path, roots, packages, workspace);
     let module = loc.module;
     sources.record_rust_parse();
@@ -141,20 +142,21 @@ fn parse_rust_file(
         )
     };
     let (declarations, declaration_lines, declaration_kinds) = unzip_declaration_records(records);
-    let routes = parsed_rs
+    let (routes, http_call_facts) = parsed_rs
         .as_ref()
-        .map_or_else(Vec::new, http::extract_from_file);
-    let route_handlers = super::http_evidence::route_pairs_from_facts(&routes);
-    let http_call_facts = parsed_rs
-        .as_ref()
-        .map_or_else(Vec::new, super::http_clients::extract_rust_facts_from_file);
+        .map(|f| {
+            (
+                http::extract_from_file(f),
+                super::http_clients::extract_rust_facts_from_file(f),
+            )
+        })
+        .unwrap_or_default();
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
-    let src_root = loc.src_root.as_deref();
+    let (src, pkg) = (loc.src_root.as_deref(), loc.package_root.as_deref());
     let (imports, mods, external_paths) = match parsed_rs {
         Some(file) => {
-            let pkg_root = loc.package_root.as_deref();
-            let links = ordinary_links(&file, module.as_deref(), path, pkg_root, |target| {
-                rust_module_from_path(src_root?, target)
+            let links = ordinary_links(&file, module.as_deref(), path, pkg, |t| {
+                rust_module_from_path(src?, t)
             });
             (links.imports, links.mods, links.external_paths)
         }
@@ -162,14 +164,13 @@ fn parse_rust_file(
             let text = strip_comments_keep_strings_rust(&source);
             (
                 rust_imports(&text, module.as_deref()),
-                rust_mod_names(&text, path, src_root),
+                rust_mod_names(&text, path, src),
                 ExternalPaths::unparsed(&source),
             )
         }
     };
     if let Some(d) = loc.local_deps {
-        let (paths, types) = &syn_paths;
-        read_paths::read_paths(&mut members, paths, types, &external_paths, d);
+        read_paths::read_paths(&mut members, &syn_paths.0, &syn_paths.1, &external_paths, d);
     }
     Ok((
         LangFileFacts {
@@ -184,12 +185,11 @@ fn parse_rust_file(
             capture_lines,
             re_exports,
             references,
-            route_handlers,
+            route_handlers: super::http_evidence::route_pairs_from_facts(&routes),
             routes,
             http_calls,
             http_call_facts,
             mods,
-            // Resolved later, from the whole workspace.
             ..Default::default()
         },
         external_paths,

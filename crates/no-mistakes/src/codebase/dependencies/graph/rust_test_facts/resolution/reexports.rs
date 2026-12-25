@@ -44,6 +44,9 @@ impl<'a> Resolver<'a, '_> {
         aliases_left: usize,
     ) -> Option<Module<'a>> {
         let suffix = &segments[1..];
+        if !self.modules.included_imports(&module, name).is_empty() {
+            self.pass_beside(&module, segments, aliases_left);
+        }
         if let Some(binding) = self.modules.binding(&module, name) {
             // Conditional imports leave the name open, and still decide it.
             self.pass_through(module.file);

@@ -54,24 +54,19 @@ impl<'a> Resolver<'a, '_> {
 
     fn glob_sources(&self) -> Sources<'a> {
         let mut found: Sources<'a> = fx_map();
-        for (&file, (_, parsed)) in &self.modules.inventory {
-            for glob in &parsed.globs {
-                self.clear();
-                let module = Module {
-                    file,
-                    inline: glob.path.scope.clone(),
-                };
-                let source = self.resolve(&glob.path, file);
-                let mut modules = self.targets.take();
-                modules.extend(source);
-                let mut seen = FxHashSet::default();
-                modules.retain(|source| *source != module && seen.insert(source.clone()));
-                let mut through = self.through.take();
-                through.sort_unstable();
-                through.dedup();
-                let source = Source { modules, through };
-                found.entry(module).or_default().push(source);
-            }
+        for (module, (file, path)) in &self.modules.globs {
+            self.clear();
+            let source = self.resolve_path(module.clone(), &path.segments, path, 16);
+            let mut modules = self.targets.take();
+            modules.extend(source);
+            let mut seen = FxHashSet::default();
+            modules.retain(|source| source != module && seen.insert(source.clone()));
+            let mut through = self.through.take();
+            through.push(file);
+            through.sort_unstable();
+            through.dedup();
+            let source = Source { modules, through };
+            found.entry(module.clone()).or_default().push(source);
         }
         found
     }

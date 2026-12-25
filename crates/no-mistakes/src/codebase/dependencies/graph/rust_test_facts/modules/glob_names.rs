@@ -10,16 +10,10 @@ impl<'a> Modules<'a> {
     /// left out, so that most names never search the globs.
     pub(super) fn conditional_beside_globs(&self) -> FxHashMap<Module<'a>, FxHashSet<&'a str>> {
         let mut found: FxHashMap<Module<'a>, FxHashSet<&'a str>> = fx_map();
-        for (&file, (_, parsed)) in &self.inventory {
-            for glob in &parsed.globs {
-                let module = Module {
-                    file,
-                    inline: glob.path.scope.clone(),
-                };
-                if !found.contains_key(&module) {
-                    let names = self.conditional_children(&module);
-                    found.insert(module, names);
-                }
+        for (module, _) in &self.globs {
+            if !found.contains_key(module) {
+                let names = self.conditional_children(module);
+                found.insert(module.clone(), names);
             }
         }
         let shared = self.names_of_several_modules();

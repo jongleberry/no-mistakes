@@ -1223,7 +1223,8 @@ findings are held back. See the
   of two files of a module keeps its tests also when both reach the used item
   through the same glob re-export. A glob import such as `pub use unix::*;`
   keeps the tests of a module that it brings in, when the file declares a module
-  of that name under a `cfg`.
+  of that name under a `cfg`. Both kinds of import are followed in an
+  `include!`d file too.
 - [Go test plans](cli/tests-plan.md) can now select more tests, and in some cases
   fewer:
   - **More.** When a program (`package main`) uses the changed file, the tests of

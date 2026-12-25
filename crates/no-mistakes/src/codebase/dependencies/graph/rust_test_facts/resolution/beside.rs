@@ -91,9 +91,9 @@ impl<'a> Resolver<'a, '_> {
 
     /// Another build can have an import for the module that `segments` starts
     /// with, or take the name from a glob import. The module still decides the
-    /// path, and what the imports lead to is used too. An import that goes through that module means the module, so it
-    /// does not start over. One that leads nowhere on this path, such as a
-    /// function, uses no file.
+    /// path, and what the imports lead to is used too. An import that goes
+    /// through that module means the module, so it does not start over. One that
+    /// leads nowhere on this path, such as a function, uses no file.
     pub(super) fn pass_beside(
         &self,
         module: &Module<'a>,
@@ -104,7 +104,9 @@ impl<'a> Resolver<'a, '_> {
             return;
         };
         let supplied = self.supplied(module, name);
-        if self.modules.binding(module, name).is_none() && supplied.is_none() {
+        let imported = self.modules.binding(module, name).is_some()
+            || !self.modules.included_imports(module, name).is_empty();
+        if !imported && supplied.is_none() {
             return;
         }
         let entry = (module.clone(), name.to_string());

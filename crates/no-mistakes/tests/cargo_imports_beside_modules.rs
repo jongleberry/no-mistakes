@@ -62,7 +62,7 @@ fn each_source_of_a_name_keeps_its_users_when_both_go_through_one_file() {
 
 #[test]
 fn imports_through_the_module_of_their_own_name_are_followed_once() {
-    // They once multiplied at each step, so a plan with three was never ready.
+    // Starting over at each step would multiply them, and three never end.
     assert_eq!(users("clock"), [CLOCK]);
     assert_eq!(users("sleep"), ["app/tests/sleep.rs"]);
     assert_eq!(users("clock/linux"), [""; 0]);
@@ -84,6 +84,31 @@ fn a_glob_import_keeps_its_users_beside_a_module_that_a_build_can_lack() {
     // The `cfg` can also stand in the module's own file.
     for source in ["posix/sounds", "sounds"] {
         assert_eq!(glob_users(source), ["app/tests/sounds.rs"], "{source}");
+    }
+}
+
+#[test]
+fn an_included_import_keeps_its_users_beside_a_module() {
+    for (import, module, user) in [
+        // `included.rs` holds both.
+        ("paths_posix", "paths_windows", PATHS),
+        // `lib.rs` declares the module.
+        ("files_posix", "files_windows", FILES),
+        // `included.rs` holds both, and the module is written inline.
+        ("clock_posix", "included", CLOCK),
+        // The included import is a glob.
+        ("posix/timers", "timers_windows", "app/tests/timers.rs"),
+    ] {
+        for source in [import, module, "included"] {
+            let tests = users_in("included-import-beside-module", source);
+            assert!(tests.contains(&user.to_string()), "{source}: {tests:?}");
+        }
+        for source in [import, module] {
+            if source != "included" {
+                let tests = users_in("included-import-beside-module", source);
+                assert_eq!(tests, [user], "{source}");
+            }
+        }
     }
 }
 

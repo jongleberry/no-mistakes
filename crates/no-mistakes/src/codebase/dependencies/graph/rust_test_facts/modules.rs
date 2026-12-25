@@ -5,6 +5,7 @@ mod bindings;
 mod children;
 mod files;
 mod glob_names;
+mod included;
 mod indexing;
 
 pub(super) type ParsedFile<'a> = (&'a PathBuf, &'a Path, Option<Parsed>);
@@ -36,6 +37,9 @@ pub(super) struct Modules<'a> {
     sources: FxHashMap<Module<'a>, children::Sources<'a>>,
     /// See [`Self::conditional_beside_globs`].
     pub(super) glob_names: FxHashMap<Module<'a>, FxHashSet<&'a str>>,
+    /// Every glob import, once for each module it stands in.
+    pub(super) globs: Vec<included::PlacedGlob<'a>>,
+    included_imports: included::IncludedImports<'a>,
     pub(super) unresolved_includes: PathSet,
     include_links: Vec<(Module<'a>, &'a Path)>,
     includes_by_module: FxHashMap<Module<'a>, Vec<&'a Path>>,
@@ -67,6 +71,8 @@ impl<'a> Modules<'a> {
             children_by_file: fx_map(),
             sources: fx_map(),
             glob_names: fx_map(),
+            globs: Vec::new(),
+            included_imports: fx_map(),
             unresolved_includes: PathSet::default(),
             include_links: Vec::new(),
             includes_by_module: fx_map(),
@@ -81,6 +87,8 @@ impl<'a> Modules<'a> {
         index.register_modules(parsed, plan_mode);
         if plan_mode {
             index.sources = index.child_sources();
+            index.included_imports = index.list_included_imports();
+            index.globs = index.list_globs();
             index.glob_names = index.conditional_beside_globs();
         }
         for parents in index.parents.values_mut() {

@@ -36,7 +36,7 @@ type Key = (usize, PathBuf, PathBuf, String, Vec<SiteArg>, bool);
 pub(super) struct Shared<'a, R> {
     pub(super) files: &'a FileIdMap<CheckFileFacts>,
     pub(super) locator: Locator<'a, R>,
-    cache: FxHashMap<Key, (Option<Vec<Outcome>>, FailedSqlSources)>,
+    cache: FxHashMap<Key, (Option<Vec<Outcome>>, FailedSqlSources, bool)>,
     pub(super) failures: FailedSqlSources,
     pub(super) record_poison: super::constants::RecordPoison,
     /// Whether helpers run strictly (see [`run_helper_program`]).

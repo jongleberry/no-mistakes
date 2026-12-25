@@ -138,7 +138,16 @@ routine does not duplicate its locks unless the call itself is a configured help
 
 A query built with conditional appends is complete when the analyzer finds at
 most 16 alternatives; past that the site reports "executor SQL alternatives are
-incomplete". Recognized tests that must agree count once: `p`, `!p`, `p ? a : b` and
+incomplete". A helper can also pick between constant texts by an option: each
+combination of the constant choices is one form of the statement, every form
+is read, and a lock that exists in only one form is still found. When the
+forms pass the bound and no form can be read at all, the gap is "executor SQL
+alternatives exceed the analysis limit" rather than "executor SQL could not
+be resolved" — reduce the number of independent conditional options that
+multiply one statement's forms, or write the statement at the call. The bound
+is 16 forms. A statement composed from a frozen object record has a separate
+bound of 64 forms; past that bound the statement stays unresolved with the
+generic reason. Recognized tests that must agree count once: `p`, `!p`, `p ? a : b` and
 `p && x` for a `const` or a parameter that the function never writes, and
 `=== undefined`, `=== null` or `== null` comparisons of it with their negations.
 A lock that needs one of these to both pass and fail cannot run and is not

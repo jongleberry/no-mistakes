@@ -33,6 +33,10 @@ pub(crate) struct BindingState {
     pub(super) executor_alias: Option<bool>,
     pub(crate) initialized: bool,
     pub(crate) sql_builder: bool,
+    /// The forms limit was hit while computing this binding's variants, so
+    /// their `None` means "too many forms", not "dynamic". Re-noted when the
+    /// binding's variants enter another computation.
+    pub(super) variants_limit: bool,
     pub(crate) sql_source_positions: Vec<super::super::EmbeddedSqlSourcePosition>,
 }
 

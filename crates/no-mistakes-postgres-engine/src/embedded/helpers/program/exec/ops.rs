@@ -115,7 +115,7 @@ impl Machine<'_> {
                     }
                     // A compound of independent flags is exponential in the
                     // flags. Stop at the same live-path bound as `eval`.
-                    if out.len() > MAX_EMBEDDED_SQL_VARIANTS {
+                    if crate::embedded::forms_limit::over(out.len(), MAX_EMBEDDED_SQL_VARIANTS) {
                         return None;
                     }
                 }

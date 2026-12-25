@@ -185,6 +185,187 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "constant-text-choices": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/approvals.mts",
+          "line": 42,
+          "message": "new PostgreSQL lock site (for-update, 83890cd5d4f57c6b01f8e0ef9295956d#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": ".append(sql` AS b FROM posts p WHERE p.id = ${id} FOR UPDATE`);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 69,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL alternatives exceed the analysis limit). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(statement);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 74,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL alternatives exceed the analysis limit). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, 066769569cf6a98a73b40f708a42434d#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, 0b49307f5b139494c87e45aef46c3135#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, 0c2f29071e33dc0554281c928b3e3d1e#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, 0e989699ace806a7cda3265e656855d5#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, 28f3cbeedbee4adaf878d104a7fd014a#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, 4fae9d9f9f737a188e57edf3c2c67b89#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, 57c04a1a805ca4c0b7f2f647db8da57e#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, 5ed0c649d3472baa202c9d6476e3621d#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, 7eb9d4c1e6d38cc0930e096254e00619#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, 9e0edddc90e19767da9eb14f82df02c2#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, a7009fde35c1e7c2097db1163d53e656#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, d02325be3da51eb74a9b25d55261bfa1#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, e50611793bbc236abde44d28d700ff72#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, edbcdf4926bd83b62c1a00f2732d3a66#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, fa9ae81ab42b7b65cea9d3904bb93801#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 78,
+          "message": "new PostgreSQL lock site (for-update, fd0d644e22f3f50e1b62fc5c1054152a#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const text = `SELECT id FROM posts WHERE ${o.pinned ? \"a\" : \"b\"} AND ${o.reviewed ? \"c\" : \"d\"} AND ${o.entered ? \"e\" : \"f\"} AND ${o.approved ? \"g\" : \"h\"} FOR UPDATE`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 83,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(text);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "disable-directives": {
     "exitCode": 1,
     "report": {

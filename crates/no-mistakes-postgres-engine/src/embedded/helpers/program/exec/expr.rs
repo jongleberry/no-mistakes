@@ -51,7 +51,8 @@ impl Machine<'_> {
             Expr::Add(left, right) => self.eval_add(left, right, path),
             Expr::Opaque => return None,
         }?;
-        (forks.len() <= MAX_EMBEDDED_SQL_VARIANTS).then_some(forks)
+        (!crate::embedded::forms_limit::over(forks.len(), MAX_EMBEDDED_SQL_VARIANTS))
+            .then_some(forks)
     }
 
     /// Literals and identifiers: exactly one fork, never capped.
@@ -94,7 +95,7 @@ impl Machine<'_> {
                     next.push((path, done));
                 }
             }
-            if next.len() > MAX_EMBEDDED_SQL_VARIANTS {
+            if crate::embedded::forms_limit::over(next.len(), MAX_EMBEDDED_SQL_VARIANTS) {
                 return None;
             }
             states = next;

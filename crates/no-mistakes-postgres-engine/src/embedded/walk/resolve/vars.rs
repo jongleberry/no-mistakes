@@ -128,6 +128,7 @@ pub(super) fn record_declarator(
                 builder_effect_revision: 0,
                 condition_key,
                 variants: None,
+                variants_limit: false,
                 // A bare imported call is not yet known to be SQL, so it must not
                 // make `value.append(...)` look like a builder mutation.
                 sql_builder: sql

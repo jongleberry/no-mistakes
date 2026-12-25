@@ -118,13 +118,16 @@ pub enum Value {
 
 pub const ACTIONS: &[&str] = &[
     "check",
+    "clear",
     "click",
     "dblclick",
     "dragAndDrop",
     "dragTo",
     "fill",
+    "hover",
     "press",
     "pressSequentially",
+    "setChecked",
     "setInputFiles",
     "selectOption",
     "tap",

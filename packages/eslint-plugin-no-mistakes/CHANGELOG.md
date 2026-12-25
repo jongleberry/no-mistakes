@@ -42,6 +42,13 @@ can report new findings:
   block of `await expect(async () => { ... }).toPass()`. A navigation is reported when
   neither the block nor the code after it has the assertion or the user action. A
   finding goes away when the block has it.
+- `playwright-require-interaction` accepts an awaited `hover()`, `clear()` or
+  `setChecked()` as a user action, unless it has `trial: true`. A test with one of them
+  is no longer reported.
+- `playwright-assert-after-navigation` and `playwright-require-interaction` read a test
+  that calls `clear()`, and one with an action whose options have a spread, such as
+  `click({ ...slow })`. They skipped such a test before, so a navigation without an
+  assertion can be reported there.
 - `pagination-no-exact-limit-has-next` with `rowProperties` reads
   `const { rows } = await query()` like `result.rows`.
 

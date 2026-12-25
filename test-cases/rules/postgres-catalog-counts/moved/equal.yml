@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: equal.json
+      sqlInclude: ["queries/archive.sql"]
+      shapes:
+        - {name: distinct, select: {kind: sql-shape, shape: distinct}}

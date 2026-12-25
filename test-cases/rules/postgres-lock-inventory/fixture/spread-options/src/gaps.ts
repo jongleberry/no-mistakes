@@ -96,3 +96,15 @@ export async function callsHelpers(id: string, key: string, extra: any) {
   await spreadInHelper(id, tx, extra);
   await keyInHelper(id, tx, key);
 }
+
+// This `undefined` is a parameter, so it can hold a `query`.
+export async function namedUndefined(id: string, notify: boolean, undefined: any) {
+  await using tx = await beginTransaction();
+  await archiveItem(id, { query: tx, ...(notify ? { notify } : undefined) });
+}
+
+export async function localUndefined(id: string, extra: any) {
+  await using tx = await beginTransaction();
+  const undefined = extra;
+  await archiveItem(id, { query: tx, ...undefined });
+}

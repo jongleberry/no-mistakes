@@ -123,7 +123,15 @@ export async function namedThenKnown(id: string, notify: boolean) {
   await archiveItem(id, { query: tx, ...(notify ? { notify } : {}) });
   await archiveItem(id, { query: tx, ...(notify ? { notify } : undefined) });
   await archiveItem(id, { query: tx, ...(notify ? { notify } : null) });
+  await archiveItem(id, { query: tx, ...(notify && { notify }) });
+  await archiveItem(id, { query: tx, ...undefined });
+  await archiveItem(id, { query: tx, ...null });
   await passRest(id, { query: tx });
+  await notifyInHelper(id, tx, notify);
+}
+
+async function notifyInHelper(id: string, query: any, notify: boolean) {
+  await archiveItem(id, { query, ...(notify ? { notify } : undefined) });
 }
 
 export async function namedThenReplaced(id: string) {

@@ -76,6 +76,17 @@ impl<'a> BodyWalker<'a, '_> {
         }
     }
 
+    /// `...undefined` and `...null` set no property. A local `undefined` can.
+    pub(super) fn nothing(&self, value: &Expression<'a>) -> bool {
+        match value {
+            Expression::NullLiteral(_) => true,
+            Expression::Identifier(id) => {
+                id.name == "undefined" && self.lookup_binding("undefined").is_none()
+            }
+            _ => false,
+        }
+    }
+
     /// What `held` does to an executor that the same key held before it.
     pub(super) fn replaces(&self, held: &Held) -> Later {
         let replaces = match held {

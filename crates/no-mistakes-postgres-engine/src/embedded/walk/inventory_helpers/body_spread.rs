@@ -170,9 +170,7 @@ impl<'a> BodyWalker<'a, '_> {
             return Later::Keeps;
         }
         match unwrap_ts_wrappers(value) {
-            // `...undefined` and `...null` set nothing.
-            Expression::NullLiteral(_) => Later::Keeps,
-            Expression::Identifier(id) if id.name == "undefined" => Later::Keeps,
+            value if self.nothing(value) => Later::Keeps,
             Expression::ObjectExpression(object) => self.later(&object.properties, key),
             Expression::ConditionalExpression(choice) => self
                 .spread_sets(&choice.consequent, key)

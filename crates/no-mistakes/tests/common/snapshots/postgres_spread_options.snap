@@ -421,6 +421,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/gaps.ts",
+          "line": 103,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { query: tx, ...(notify ? { notify } : undefined) });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 109,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { query: tx, ...undefined });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
           "line": 14,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
@@ -793,6 +809,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#11). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await forwardRest(id, { query: tx, label: \"x\" });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 83,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#12). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { query: tx, ...(notify ? { notify } : undefined) });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 88,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#13). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { query: tx, ...(notify ? { notify } : null) });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 93,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#14). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { query: tx, ...(notify && { notify }) });",
           "target": "for-update"
         },
         {
@@ -1453,6 +1493,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/gaps.ts",
+          "line": 103,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { query: tx, ...(notify ? { notify } : undefined) });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 109,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await archiveItem(id, { query: tx, ...undefined });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
           "line": 14,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
@@ -1825,6 +1881,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#11). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await forwardRest(id, { query: tx, label: \"x\" });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 83,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#12). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { query: tx, ...(notify ? { notify } : undefined) });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 88,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#13). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { query: tx, ...(notify ? { notify } : null) });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/locks.ts",
+          "line": 93,
+          "message": "new PostgreSQL lock site (for-update, 797c30faeba0f8150cf47cc5f0d59c55#14). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockItem(id, { query: tx, ...(notify && { notify }) });",
           "target": "for-update"
         },
         {
@@ -2388,6 +2468,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/forwarded.ts:72: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockThroughArrow(id, options);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 103,
+          "message": "src/gaps.ts:103: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await archiveItem(id, { query: tx, ...(notify ? { notify } : undefined) });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/gaps.ts",
+          "line": 109,
+          "message": "src/gaps.ts:109: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await archiveItem(id, { query: tx, ...undefined });",
           "target": "unanalyzable"
         },
         {

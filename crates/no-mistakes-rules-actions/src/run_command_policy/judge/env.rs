@@ -11,6 +11,7 @@ pub(super) use change::first_change;
 pub(in crate::run_command_policy) struct EnvState {
     names: BTreeSet<String>,
     unknown: bool,
+    env_mapping_unknown: bool,
     mutated: bool,
     /// The step's shell is not a Bourne one, so `\` escapes no quote.
     literal_backslash: bool,
@@ -38,6 +39,20 @@ impl EnvState {
         self
     }
 
+    /// Whether a YAML `env:` mapping or wrapper made runner variables uncertain.
+    pub(in crate::run_command_policy) fn with_mapping_unknown(mut self, unknown: bool) -> Self {
+        self.env_mapping_unknown = unknown;
+        self
+    }
+
+    pub(super) fn runner_var_assigned(&self, name: &str) -> bool {
+        self.env_mapping_unknown || self.names.contains(name)
+    }
+
+    pub(super) fn mark_assigned(&mut self, names: &BTreeSet<String>) {
+        self.names.extend(names.iter().cloned());
+    }
+
     pub(super) fn literal_backslash(&self) -> bool {
         self.literal_backslash
     }
@@ -52,6 +67,7 @@ impl EnvState {
         if wrapper::environment_uncertain(words, at) {
             child.names.clear();
             child.unknown = true;
+            child.env_mapping_unknown = true;
         } else {
             child.names.extend(assignment_names(words, at));
         }

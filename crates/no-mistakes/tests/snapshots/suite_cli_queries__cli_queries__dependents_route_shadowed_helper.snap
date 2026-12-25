@@ -8,6 +8,20 @@ expression: "serde_json::to_string_pretty(&json(&output)).unwrap()"
   ],
   "files": [
     {
+      "path": "src/alias-parameter.tsx",
+      "depth": 1,
+      "via": [
+        "route"
+      ]
+    },
+    {
+      "path": "src/alias.tsx",
+      "depth": 1,
+      "via": [
+        "route"
+      ]
+    },
+    {
       "path": "src/helper.tsx",
       "depth": 1,
       "via": [

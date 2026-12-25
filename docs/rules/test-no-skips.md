@@ -36,12 +36,19 @@ recognized tests still produce findings.
 | --- | --- | --- |
 | Rust | `syn` | `#[ignore]`, `#[ignore = "..."]`, `#[cfg(any())]`, `#[cfg(false)]`, and `#[cfg_attr(..., ignore)]` on recognized test functions (`#[test]`, `#[tokio::test]`, `#[async_std::test]`, `#[actix_rt::test]`, `#[rstest]`), including direct and glob-re-exported aliases imported or re-exported in the same module or separate module files. |
 | C# | `tree-sitter-c-sharp` | xUnit `[Fact(Skip = ...)]` / `[Theory(Skip = ...)]` / data-attribute `Skip` (a literal `Skip = null` leaves the test enabled), NUnit `[Ignore]` / `[Explicit]` / `TestCase` `Ignore`, MSTest `[Ignore]`, and `Assert.Ignore` / `Assume.That` / `Assert.Inconclusive`, respecting `using` directives and type aliases. |
-| Swift | `tree-sitter-swift` | Swift Testing `@Test(.disabled(...))`, `@Suite(.enabled(if: ...))`, `@Test(.enabled(if: ...))`, and XCTest `XCTSkip` / `XCTSkipIf` / `XCTSkipUnless` inside test methods (rejecting unrelated member calls like `FakeSkipper.XCTSkip()`). |
+| Swift | `tree-sitter-swift` | Swift Testing `@Test(.disabled(...))`, `@Suite(.enabled(if: ...))`, `@Test(.enabled(if: ...))`, and XCTest `XCTSkip` / `XCTSkipIf` / `XCTSkipUnless` inside test methods (rejecting unrelated member calls like `FakeSkipper.XCTSkip()`). The test class can inherit `XCTestCase` through another class or a type alias, and its methods can be in an `extension`. |
 | Go | `tree-sitter-go` | `Skip`, `Skipf`, and `SkipNow` on `*testing.T`, `*testing.B`, and `*testing.F` parameters, including aliased imports, `Run` subtests, and `Fuzz` callbacks. Skips inside `if` or `switch` blocks are conditional. |
 
 Non-test helper functions and unrelated attributes or method names with the
 same spelling are ignored. Unparseable files produce a structured `incomplete`
 entry naming the file and parser reason.
+
+A Swift test often inherits from a base class in another file, so the rule
+reads all selected Swift files before it judges one. When the base is not in
+them, for example because it comes from another package, nobody can say from the
+code whether the class holds tests. The rule then names the class and its base
+in an advisory, and only when a method that would be a test has a skip. It is an
+advisory because a team cannot fix a base class that it does not own.
 
 ## Counterexample
 

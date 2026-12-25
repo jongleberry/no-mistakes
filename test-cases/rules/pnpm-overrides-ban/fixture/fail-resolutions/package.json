@@ -1,0 +1,7 @@
+{
+  "name": "root",
+  "private": true,
+  "resolutions": {
+    "lodash": "4.17.21"
+  }
+}

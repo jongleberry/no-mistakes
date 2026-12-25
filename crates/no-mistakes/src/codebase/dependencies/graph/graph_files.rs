@@ -8,17 +8,17 @@ pub struct GraphFiles {
     /// Resolver visibility is normalized and canonicalized at most once per
     /// graph universe, then shared by scoped resolver facades.
     scoped_visible: std::sync::OnceLock<std::sync::Arc<crate::fx::PathSet>>,
-    /// The tracked (or non-Git fallback) files eligible for runtime resource
-    /// edges. This intentionally excludes explicit request roots and merely
-    /// visible ignored files.
+    /// The visible files (tracked, and untracked files that Git does not
+    /// ignore) eligible for runtime resource edges. Explicit request roots
+    /// are not in it.
     resource_candidates: std::sync::Arc<Vec<PathBuf>>,
 }
 
 impl GraphFiles {
     pub(crate) fn discover(root: &Path) -> Self {
-        // Keep the visible and tracked inventories from one discovery. In a
-        // Git worktree visible untracked files may participate in import
-        // resolution, but must not become implicit runtime-resource targets.
+        // Keep one discovery for the import and resource universes. Visible
+        // untracked files participate in both, as an untracked fixture case is
+        // ordinary new work; only ignored files stay out of resource edges.
         let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(root);
         let all = crate::codebase::ts_source::discover_files_from_visible(
             root,
@@ -31,7 +31,7 @@ impl GraphFiles {
             // discovery filters `fixtures`, `dist`, and similar directories.
             // They are runtime inputs, not files to parse or resolve imports
             // from, and remain subject to resource-target safety checks.
-            snapshot.tracked_paths_for(root).as_ref().clone(),
+            snapshot.paths_for(root).as_ref().clone(),
         )
     }
 
@@ -44,9 +44,9 @@ impl GraphFiles {
         )
     }
 
-    /// Construct a graph universe with an explicit tracked-resource subset.
+    /// Construct a graph universe with an explicit resource-candidate subset.
     /// Callers that already hold a `VisiblePathSnapshot` must use this rather
-    /// than treating every visible path as tracked.
+    /// than rediscovering the inventory.
     pub(crate) fn from_files_with_resource_candidates(
         all: Vec<PathBuf>,
         resource_candidates: Vec<PathBuf>,

@@ -15,6 +15,20 @@
       "residualReasons": [
         "executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely"
       ]
+    },
+    {
+      "file": "bloom.mts",
+      "span": [
+        0,
+        68
+      ],
+      "rule": "postgres-catalog-counts",
+      "subcheck": "sql-counts",
+      "status": "abstain",
+      "advisory": true,
+      "residualReasons": [
+        "executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely"
+      ]
     }
   ]
 }

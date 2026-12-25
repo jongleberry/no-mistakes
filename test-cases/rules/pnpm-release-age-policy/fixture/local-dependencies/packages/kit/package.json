@@ -1,0 +1,5 @@
+{
+  "name": "@acme/kit",
+  "peerDependencies": { "@acme/ui": "^1.0.0", "@acme/peer": "^1.0.0" },
+  "devDependencies": { "@acme/peer": "workspace:*" }
+}

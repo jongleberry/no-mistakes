@@ -1,0 +1,6 @@
+tests:
+  vitest:
+    configs: vitest.merge-package.config.ts
+rules:
+  - rule: vitest-project-mapping
+    scope: repository

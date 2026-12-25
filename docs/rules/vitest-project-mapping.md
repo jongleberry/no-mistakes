@@ -14,7 +14,9 @@ commands, environment setup, and CI selection.
 ## What it catches/requires
 
 Every selected test must match exactly one project include/exclude policy after
-normalization; matching none or several projects is a finding.
+normalization; matching none or several projects is a finding. A script file
+under `__tests__/` without a test name (`.test.` or `.spec.`) can be a helper: it
+is a finding only when several projects match it.
 
 ## Valid example
 
@@ -43,6 +45,12 @@ import { it } from 'vitest';
 
 it('has two matching projects', () => {});
 ```
+
+A config that is only partly read, such as `mergeConfig` with a base from
+another package, makes the check `incomplete` instead of letting the rule pass on
+projects it does not know. When the unread part can set `include`, `root` or
+`projects`, a test that Vitest's default patterns match is not reported as unmapped,
+because the config may own it, and it does not count as a second owner.
 
 ## Limitations
 

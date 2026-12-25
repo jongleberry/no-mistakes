@@ -1,0 +1,57 @@
+const port = "http://web:4000";
+const deployed = process.env.PREVIEW_URL || port;
+const localUse = {
+  baseURL: process.env.BASE_URL ?? "https://shop.example.com",
+  extraHTTPHeaders: { Referer: "https://partner.example.com/" },
+};
+
+export default {
+  testDir: "e2e",
+  projects: [
+    { name: "fallback", use: { baseURL: process.env.BASE_URL ?? "https://shop.example.com" } },
+    { name: "template", use: { baseURL: process.env.BASE_URL ?? `https://shop.example.com` } },
+    { name: "local-names", use: { baseURL: process.env.BASE_URL ?? deployed } },
+    {
+      name: "whole-use",
+      use: process.env.CI
+        ? { baseURL: "https://staging.example.com" }
+        : { baseURL: "http://localhost:3000" },
+    },
+    { name: "helper", use: { ...withUrl("https://shop.example.com") } },
+    { name: "direct", baseURL: process.env.BASE_URL ?? "https://shop.example.com" },
+    {
+      name: "other-setting",
+      use: {
+        ...withUrl("https://shop.example.com"),
+        ...(process.env.CI && { extraHTTPHeaders: { Referer: "https://ci.example.com/" } }),
+        extraHTTPHeaders: { Referer: "https://partner.example.com/" },
+      },
+    },
+    {
+      name: "hidden-literal",
+      use: { baseURL: "https://shop.example.com", ...makeOverrides() },
+    },
+    {
+      name: "method",
+      use: {
+        get baseURL() {
+          return process.env.BASE_URL ?? "https://shop.example.com";
+        },
+        proxy: { server: "http://proxy.example.com:8080" },
+      },
+    },
+    {
+      name: "local-use",
+      use: (process.env.CI ? null : makeUse("http://web:4000")) || localUse,
+    },
+    {
+      name: "path-in-template",
+      use: { baseURL: `https://shop.example.com/${process.env.LOCALE}` },
+    },
+    {
+      name: "host-in-template",
+      use: { baseURL: `https://shop.example.com${process.env.SUFFIX}/` },
+    },
+    { name: "nothing-written", use: { baseURL: process.env.BASE_URL } },
+  ],
+};

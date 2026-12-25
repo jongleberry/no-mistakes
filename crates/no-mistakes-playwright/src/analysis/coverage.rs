@@ -7,6 +7,7 @@ use crate::analysis::types::{
 };
 use crate::facts::paths::relative_string;
 use crate::url::is_ignored;
+use no_mistakes_ts_analysis::playwright_selectors::Certainty;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -120,6 +121,7 @@ pub fn build_coverage(inputs: CoverageInputs<'_>) -> CoverageReport {
             helper_references,
             line: app_selector.line,
             literal_exact: app_selector.is_literal_exact(),
+            uncertain: app_selector.certainty != Certainty::Sure,
         });
     }
     coverage_selectors.sort_by(|a, b| {
@@ -160,15 +162,15 @@ pub fn build_coverage(inputs: CoverageInputs<'_>) -> CoverageReport {
         .filter(|selector| selector.covered)
         .count();
     let uncovered_selectors = total_selectors.saturating_sub(covered_selectors);
-    let duplicate_selectors =
+    let duplicates =
         build_duplicate_selectors(root, app_selector_occurrences, unique_selector_policy);
-    let duplicate_selector_count = duplicate_selectors.len();
     let total_fetch_apis = fetch_apis.len();
     let covered_fetch_apis = fetch_apis.iter().filter(|f| f.covered).count();
     let uncovered_fetch_apis = total_fetch_apis.saturating_sub(covered_fetch_apis);
 
     CoverageReport {
         warnings: Vec::new(),
+        browser_setting_warnings: Vec::new(),
         summary: Summary {
             total_routes,
             covered_routes,
@@ -176,14 +178,15 @@ pub fn build_coverage(inputs: CoverageInputs<'_>) -> CoverageReport {
             total_selectors,
             covered_selectors,
             uncovered_selectors,
-            duplicate_selectors: duplicate_selector_count,
+            duplicate_selectors: duplicates.definite.len(),
             total_fetch_apis,
             covered_fetch_apis,
             uncovered_fetch_apis,
         },
         routes: coverage_routes,
         selectors: coverage_selectors,
-        duplicate_selectors,
+        duplicate_selectors: duplicates.definite,
+        possible_duplicate_selectors: duplicates.possible,
         fetch_apis,
     }
 }

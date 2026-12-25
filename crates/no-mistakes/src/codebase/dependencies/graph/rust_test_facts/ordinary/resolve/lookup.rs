@@ -1,8 +1,17 @@
 use super::super::names::{Entry, Names};
 use super::{Found, Kind, Trace};
-use crate::codebase::dependencies::graph::rust_test_facts::syntax::Visible;
+use crate::codebase::dependencies::graph::rust_test_facts::syntax::{ScopedPath, Visible};
 
 impl Kind {
+    /// An expression, type or macro path ends in an item, never a module.
+    pub(super) fn of(path: &ScopedPath) -> Self {
+        match (path.import, path.macro_call) {
+            (Some(false), true) => Self::Macro,
+            (Some(false), false) => Self::Other,
+            _ => Self::Any,
+        }
+    }
+
     pub(super) fn fits(self, is_macro: bool) -> bool {
         match self {
             Self::Any => true,

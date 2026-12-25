@@ -1,0 +1,10 @@
+one_policy:
+  - default-src 'self'
+  - img-src https://cdn.example.com https://next.example.com
+  - upgrade-insecure-requests
+two_policies:
+  - img-src https://cdn.example.com https://next.example.com
+  - img-src https://cdn.example.com
+comma_separated:
+  - script-src 'self', img-src https://cdn.example.com
+names: [img-src, script-src]

@@ -1,62 +1,24 @@
 use super::shared;
 use crate::codebase::ts_resolver::ImportResolution;
-use crate::integration_tests::project_config::prefix_globs;
-use crate::integration_tests::types::{ConfigProject, VitestSetupDependency};
+use crate::integration_tests::project_config::{prefix_globs, ConfigProjectInput};
+use crate::integration_tests::types::ConfigProject;
 use anyhow::Result;
 use oxc_ast::ast::Program;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
+#[cfg(test)]
+mod conditional_spread_tests;
 mod json_projects;
 mod merge;
+mod options;
 mod project_arrays;
 pub(crate) mod setup_resolution;
 #[cfg(test)]
 pub(in crate::integration_tests) mod tests;
 
 use merge::{default_include, merge_options};
+pub(super) use options::{Extends, Options};
 use setup_resolution::resolve_setup_dependencies;
-
-#[derive(Default, Clone)]
-pub(super) struct Options {
-    pub(super) concurrent: Option<bool>,
-    pub(super) deadlines: crate::integration_tests::types::DeclaredDeadlines,
-    pub(super) name: Option<String>,
-    pub(super) root: Option<PathBuf>,
-    pub(super) include: Option<Vec<String>>,
-    pub(super) exclude: Option<Vec<String>>,
-    pub(super) setup_files: Option<Vec<VitestSetupDependency>>,
-    pub(super) global_setup: Option<Vec<VitestSetupDependency>>,
-    /// Distinguishes an explicit empty setup list from an omitted field while
-    /// config-extends provenance is being attached.
-    pub(super) setup_files_cleared: bool,
-    pub(super) global_setup_cleared: bool,
-    /// A nested `test` object owns setup fields, including when it arrives
-    /// through a supported static object spread.
-    pub(super) nested_test_scope: bool,
-    /// Whether an inline project inherits root setup fields, opts out, or
-    /// inherits setup fields from another static config source.
-    pub(super) extends: Option<Extends>,
-    /// SDK outer-project inheritance, independent of legacy setup planning.
-    pub(super) deadline_extends: Option<Extends>,
-    /// Standalone `test.projects` config paths are independent of the aggregate
-    /// config and resolve relative settings against `config_base`.
-    pub(super) standalone_config: bool,
-    pub(super) standalone_config_path: Option<PathBuf>,
-    pub(super) config_base: Option<PathBuf>,
-    pub(super) unresolved_entry: bool,
-    pub(super) incomplete_projects: bool,
-}
-
-#[derive(Clone, PartialEq, Eq)]
-pub(super) enum Extends {
-    False,
-    True,
-    Config(String),
-    Unknown {
-        path: PathBuf,
-        span: Option<(u32, u32)>,
-    },
-}
 
 pub(in crate::integration_tests) fn parse_program_with_resolver(
     program: &Program<'_>,
@@ -66,56 +28,66 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     root: &Path,
     resolver: &dyn ImportResolution,
 ) -> Result<Vec<ConfigProject>> {
-    let bindings = shared::top_level_object_bindings(program);
-    let root_object = shared::default_export_object(program, &bindings)
-        .or_else(|| project_arrays::callback_root_object(program, source, path, resolver));
-    let workspace_result = (root_object.is_none() && is_vitest_project_array_path(path))
-        .then(|| project_arrays::workspace_options(program, source, path, resolver))
-        .transpose()?;
-    if root_object.is_none() {
-        let Some((workspace_options, complete)) = workspace_result else {
-            return Ok(Vec::new());
-        };
-        if !complete {
-            let line = project_arrays::workspace_project_line(program, source);
-            super::super::runner_config::record_unresolved_vitest_projects(path, line);
+    use super::super::runner_config::record_unresolved_vitest_projects;
+    let config = project_arrays::root_config(program, source, path, resolver)?;
+    let config = match config {
+        Some(config) if config.read => config,
+        _ if is_vitest_project_array_path(path) => {
+            let (options, complete) =
+                project_arrays::workspace_options(program, source, path, resolver)?;
+            if !complete {
+                let line = project_arrays::workspace_project_line(program, source);
+                record_unresolved_vitest_projects(path, line);
+            }
+            return Ok(options
+                .into_iter()
+                .map(|options| to_project(config_dir, root, options, resolver))
+                .collect());
         }
-        return Ok(workspace_options
-            .into_iter()
-            .map(|options| to_project(config_dir, root, options, resolver))
-            .collect());
+        Some(config) => config,
+        None => return Ok(Vec::new()),
+    };
+    let complete = config.gap.is_none();
+    if let Some(offset) = config.gap {
+        let line = project_arrays::line_for_offset(source, offset);
+        record_unresolved_vitest_projects(path, line);
     }
-    let root_object = root_object.expect("workspace branch returns when config object is absent");
-    let mut root_options =
-        project_arrays::root_options(program, root_object, source, path, resolver)?;
-    let (project_options, complete, explicit_projects) =
-        project_arrays::project_options(program, root_object, source, path, resolver)?;
-    let complete = complete && !root_options.incomplete_projects;
-    if !complete {
-        let line = project_arrays::project_line(root_object, source);
-        super::super::runner_config::record_unresolved_vitest_projects(path, line);
+    if !config.read {
+        // No project is proven, so none may claim this config's tests.
+        return Ok(Vec::new());
     }
-    let mut projects = Vec::new();
-    if project_options.is_empty() {
-        if explicit_projects && !complete {
+    let mut root_options = config.options;
+    let options = if config.projects.is_empty() {
+        if config.explicit_projects && !complete {
             // Keep the config target without borrowing its restrictive root filters.
-            root_options = Options::default();
+            root_options = project_arrays::unread_config();
         } else if complete {
             super::super::runner_config::record_plain_config(path, program);
         }
-        projects.push(to_project(config_dir, root, root_options, resolver));
-        return Ok(projects);
-    }
+        vec![root_options]
+    } else {
+        let merged = config.projects.into_iter().map(|project| {
+            if project.standalone_config {
+                project
+            } else {
+                merge_options(&root_options, project)
+            }
+        });
+        merged.collect()
+    };
+    Ok(options
+        .into_iter()
+        .map(|options| to_project(config_dir, root, options, resolver))
+        .collect())
+}
 
-    for project_options in project_options {
-        let options = if project_options.standalone_config {
-            project_options
-        } else {
-            merge_options(&root_options, project_options)
-        };
-        projects.push(to_project(config_dir, root, options, resolver));
-    }
-    Ok(projects)
+/// A listed config that was not read, whose tests can be anywhere below its folder.
+pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>) -> ConfigProject {
+    let options = project_arrays::unread_config();
+    let mut project = to_project(input.config_dir, input.root, options, input.resolver);
+    project.config = Some(input.raw.to_string());
+    project.workspace = is_vitest_project_array_path(input.path);
+    project
 }
 
 pub(crate) fn is_vitest_project_array_path(path: &Path) -> bool {
@@ -146,7 +118,11 @@ fn to_project(
     resolver: &dyn ImportResolution,
 ) -> ConfigProject {
     let config_dir = options.config_base.as_deref().unwrap_or(config_dir);
-    let include = options.include.unwrap_or_else(default_include);
+    let unproven_include = options.unproven_include();
+    let mut include = options.include.unwrap_or_else(default_include);
+    if options.proven_only {
+        include.retain(|pattern| !unproven_include.contains(pattern));
+    }
     let project_root = options
         .root
         .as_deref()
@@ -189,6 +165,7 @@ fn to_project(
         exclude: prefix_globs(root, &project_root, &options.exclude.unwrap_or_default()),
         directory_fallback: None,
         declared_deadlines: options.deadlines,
+        unproven_include: prefix_globs(root, &project_root, &unproven_include),
         matcher_warnings: Vec::new(),
         vitest_concurrent: options.concurrent.unwrap_or(false),
         module_name_mapper: Vec::new(),

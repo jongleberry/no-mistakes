@@ -25,6 +25,7 @@ import type {
   ResolveCheckOptions,
 } from "./query-types";
 import type { QueueCheckOptions, QueueRelatedOptions } from "./queue-report-types";
+import type { ReactReportOptions } from "./react-report-types";
 import type {
   InfraOptions,
   PlaywrightOptions,
@@ -111,8 +112,8 @@ export type AnalyzeProjectReportRequest =
   | ({ type: "serverContracts"; id?: string } & BatchedProjectOptions)
   | ({ type: "serverRouteRelated"; id?: string } & BatchedServerRouteRelatedOptions)
   | ({ type: "reactAnalyze" | "reactCheck"; id?: string } & Pick<
-      ProjectOptions,
-      "targets" | "depth" | "assertNoFetch" | "effort"
+      ReactReportOptions,
+      "targets" | "depth" | "assertNoFetch" | "effort" | "includeDiagnostics"
     >)
   | ({ type: "reactUsages"; id?: string } & BatchedReactUsagesOptions)
   | ({

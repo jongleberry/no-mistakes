@@ -7,10 +7,18 @@ pub const PLAYWRIGHT_UNIQUE_TEST_IDS: &str = "playwright-unique-test-ids";
 pub const PLAYWRIGHT_UNIQUE_HTML_IDS: &str = "playwright-unique-html-ids";
 pub const PLAYWRIGHT_PREFER_TEST_ID_LOCATORS: &str = "playwright-prefer-test-id-locators";
 pub const PLAYWRIGHT_TEST_FLOW: &str = "playwright-test-flow";
-pub const PLAYWRIGHT_LOW_EFFORT_REWRITE: &str =
-    "use a literal test id such as data-pw=\"save-button\", or a prop with a literal default";
-pub const PLAYWRIGHT_HTML_ID_REWRITE: &str =
-    "use a literal HTML id such as id=\"save-button\", or a prop with a literal default";
+
+/// The rewrite for a selector that low effort cannot read. It keeps the attribute, because
+/// another attribute may not be a configured test id, and then no test finds the element.
+pub fn low_effort_rewrite(attribute: &str) -> String {
+    let kind = match attribute {
+        crate::selectors::HTML_ID_ATTRIBUTE => "HTML",
+        _ => "test",
+    };
+    format!(
+        "use a literal {kind} id such as {attribute}=\"save-button\", or a prop with a literal default"
+    )
+}
 
 /// Which Playwright coverage findings to emit. Defaults keep both gates on.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]

@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: package-json-nested-workspace-coverage
+    scope: repository
+    exclude: ["apps/admin/portal/**"]
+    options:
+      roots: ["apps/*"]
+      dependencyNamePrefixes: ['@shared/']

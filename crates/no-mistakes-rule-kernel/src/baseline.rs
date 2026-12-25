@@ -55,6 +55,8 @@ pub enum BaselineSource {
 pub struct IndexedBaselineEntry {
     pub entry: BaselineEntry,
     pub source: BaselineSource,
+    /// The position of the entry in the list that holds it.
+    pub index: usize,
 }
 
 /// Indexed, validated set of baseline ceilings keyed by `(file, symbol)`.
@@ -72,19 +74,25 @@ impl BaselineIndex {
         let mut entries = BTreeMap::new();
         if let Some(doc) = file {
             validate_baseline_file(rule_id, doc)?;
-            for entry in &doc.entries {
+            for (index, entry) in doc.entries.iter().enumerate() {
                 entries.insert(
                     (entry.file.clone(), entry.symbol.clone()),
                     IndexedBaselineEntry {
                         entry: entry.clone(),
                         source: BaselineSource::File,
+                        index,
                     },
                 );
             }
         }
-        for entry in exceptions {
+        for (index, entry) in exceptions.iter().enumerate() {
             validate_entry(rule_id, entry)?;
-            insert_unique(rule_id, &mut entries, entry.clone(), BaselineSource::Inline)?;
+            let indexed = IndexedBaselineEntry {
+                entry: entry.clone(),
+                source: BaselineSource::Inline,
+                index,
+            };
+            insert_unique(rule_id, &mut entries, indexed)?;
         }
         Ok(Self { entries })
     }
@@ -109,9 +117,9 @@ impl BaselineIndex {
 fn insert_unique(
     rule_id: &str,
     entries: &mut BTreeMap<(String, String), IndexedBaselineEntry>,
-    entry: BaselineEntry,
-    source: BaselineSource,
+    indexed: IndexedBaselineEntry,
 ) -> Result<()> {
+    let entry = &indexed.entry;
     let key = (entry.file.clone(), entry.symbol.clone());
     ensure!(
         !entries.contains_key(&key),
@@ -119,7 +127,7 @@ fn insert_unique(
         entry.symbol,
         entry.file
     );
-    entries.insert(key, IndexedBaselineEntry { entry, source });
+    entries.insert(key, indexed);
     Ok(())
 }
 

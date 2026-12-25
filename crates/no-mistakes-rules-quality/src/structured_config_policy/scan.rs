@@ -2,8 +2,9 @@ use super::ancestor_override_subset::{check_ancestor_override_subset, ParsedAnce
 use super::equals_file::check_equals_file;
 use super::partial;
 use super::paths::CanonicalInventory;
+use super::value_assertions::assert_value;
 use super::when::policy_applies;
-use super::{assert_value, key_lists, AssertionKind, Options, RULE_ID};
+use super::{key_lists, AssertionKind, Options, RULE_ID};
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::ClassifiedInputFindings;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -92,6 +93,7 @@ pub(super) fn scan_with_state(
                     continue;
                 }
             };
+            let key_line = |key: &_| sources.key_line(&path, key);
             if !policy_applies(value, &policy.when)
                 || partial.is_some_and(|partial| !partial::conditions_known(partial, &policy.when))
             {
@@ -99,7 +101,7 @@ pub(super) fn scan_with_state(
             }
             result
                 .findings
-                .extend(key_lists::findings(&rel, value, policy, partial));
+                .extend(key_lists::findings(&rel, value, policy, partial, &key_line));
             for assertion in &policy.value_assertions {
                 if let Some(partial) = partial {
                     if !partial::assertion_known(partial, assertion) {
@@ -120,6 +122,7 @@ pub(super) fn scan_with_state(
                         sources,
                         value,
                         assertion,
+                        &key_line,
                         &mut result.uncertainty,
                     )),
                     Some(AssertionKind::AncestorOverrideSubset) => {
@@ -140,7 +143,7 @@ pub(super) fn scan_with_state(
                     }
                     _ => result
                         .findings
-                        .extend(assert_value(&rel, value, assertion)?),
+                        .extend(assert_value(&rel, value, assertion, &key_line)?),
                 }
             }
         }

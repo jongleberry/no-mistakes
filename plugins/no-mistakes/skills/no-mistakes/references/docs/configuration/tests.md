@@ -221,6 +221,16 @@ the direct literal in effect.
 A Playwright device descriptor holds neither setting, so
 `use: { ...devices["Desktop Chrome"] }` and `use: devices["Desktop Chrome"]` keep
 both root values. `devices` must come from a Playwright package.
+A spread only hides a setting when it can hold that setting's key. A
+conditional or static object spread whose keys are all foreign, such as
+`...(process.env.CI ? { launchOptions: { slowMo: 50 } } : {})`, keeps the root
+value, however opaque its values are: a value cannot add a key. A conditional
+branch that holds the key itself, a condition that is a call such as `isCI()`, a
+computed key, a call such as `...getOptions()`, and an imported object spread
+inside `use` leave the setting unknown. Test plans and `playwright check` warn
+about an unknown setting only when it costs a match; see
+[`playwright check`](../cli/playwright-check.md).
+
 An opaque `use` factory can replace either setting, so graph discovery cannot
 assume the root URL or test ID attribute still applies. If no project can be
 evaluated, graph discovery uses the runner's root scope so direct imports still
@@ -782,3 +792,18 @@ and `package cart_test`, and the tests of the packages that import it.
 exported or not, between the files of one package. An unexported field or method reached as
 `value.name` adds no `go-ref` edge, so search for it with `rg` when you need the
 files that use it; the package's tests are still selected.
+
+A test can start a Go program without importing it, for example with
+`exec.Command("go", "run", "../cmd/server")`. So when the changed file is in
+`package main`, or a `package main` reaches it through imports, two kinds of tests
+do not narrow the plan: those of the file's own package and those in
+`package main` or `package main_test`. With no other test found, the plan adds
+the tests of every configured module that holds the file or such a program.
+`fallback_reason` names the programs. This includes a program with
+`//go:build ignore`; set `build` to leave it out. To keep a plan narrow, test the
+package from another package that imports it.
+
+One other test is enough to keep the plan narrow, and an end-to-end test is then
+not selected. Neither is one in a configured module that holds neither the file
+nor a program that uses it. Run such tests in a job of their own when every change
+must run them.

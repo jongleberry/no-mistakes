@@ -106,3 +106,19 @@ fn postgres_held_client_native_pools_json_matches_snapshot() {
         assert_eq!(api_rules, expected, "{label} API/CLI parity");
     }
 }
+
+/// An `allowModules` entry that hides a Python or Rust call is used. An unread file
+/// leaves that open, so no entry is called stale.
+#[test]
+fn postgres_held_client_native_allow_usage_json_matches_snapshot() {
+    let cases = [
+        ("python", "native-allow-usage/python"),
+        ("rust", "native-allow-usage/rust"),
+        ("unread", "native-allow-usage/unread"),
+    ]
+    .map(|(label, dir)| {
+        let root = rules_path(RULE, "fixture", dir);
+        (label, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    assert_saved_fixture_report("postgres_held_client_native_allow_usage", &cases, &[], &[]);
+}

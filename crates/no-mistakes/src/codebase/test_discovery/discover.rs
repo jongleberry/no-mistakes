@@ -71,7 +71,7 @@ fn discover_from_projects_from_files(
     };
     let compiled = projects
         .iter()
-        .map(|project| Ok((project, compile_project_filter(project)?)))
+        .map(|project| Ok((project, compile_candidate_filter(project)?)))
         .collect::<Result<Vec<_>>>()?;
     let mut project_scoped_paths = BTreeSet::new();
     for path in files {
@@ -89,7 +89,8 @@ fn discover_from_projects_from_files(
             project_scoped_paths.insert(path.clone());
             if !filter.excludes(&rel) {
                 let confirmed = request.runner == TestRunner::Jest
-                    || project.matcher_warnings.is_empty()
+                    || (project.matcher_warnings.is_empty()
+                        && project.unproven_include.is_empty())
                     || filter.matches_after_fallback(&rel);
                 matched.push((index, *project, confirmed));
             }

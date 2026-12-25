@@ -547,6 +547,18 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
+- [`test-no-skips`](rules/test-no-skips.md) and
+  [`test-no-duplicate-bodies`](rules/test-no-duplicate-bodies.md) now find Swift
+  tests in a class that inherits `XCTestCase` through another class or a type
+  alias, and in an `extension` of a test class. They used to read only
+  `class X: XCTestCase`, so `check` can go from exit 0 to exit 1. When the base
+  class is not in the files that the rule selects, an advisory names the class
+  and its base. Add the file to `include`, or disable the line with a reason if
+  the base is in another package. With `unanalyzable: report`, also at the top
+  level, that advisory is a finding and fails the check; `ignore` drops it. The
+  saved examples show both sides for
+  [skips](../test-cases/rules/test-no-skips/xctest-bases/Tests) and
+  [repeated bodies](../test-cases/rules/test-no-duplicate-bodies/xctest-bases/Tests).
 - [`postgres-redundant-index`](rules/postgres-redundant-index.md) now reports a
   redundant index whose covering `UNIQUE` or `PRIMARY KEY` constraint is
   created in the same file after a `DROP TABLE` of that table. The implicit

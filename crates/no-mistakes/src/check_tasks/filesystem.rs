@@ -59,6 +59,7 @@ mod finite_sets;
 mod github_actions;
 mod handled;
 mod manifests;
+mod native_tests;
 mod nested_controls;
 mod partial;
 mod payload_compatibility;

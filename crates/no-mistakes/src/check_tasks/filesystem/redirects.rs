@@ -140,6 +140,10 @@ pub(super) fn run(
         super::nested_controls::run(root, config, files, &prepared, facts, defer_suppression)?;
     diagnostics.append(nested_control_diagnostics);
     let config = config.as_ref();
+    let (config, native_test_diagnostics) =
+        super::native_tests::run(root, config, files, &prepared, facts, defer_suppression)?;
+    diagnostics.append(native_test_diagnostics);
+    let config = config.as_ref();
     let (config, explain_write_diagnostics) =
         explain_write_rollback::run(root, config, files, &prepared, facts, defer_suppression)?;
     diagnostics.append(explain_write_diagnostics);

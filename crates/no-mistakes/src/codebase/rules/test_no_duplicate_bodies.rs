@@ -1,8 +1,10 @@
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan, PathMembership};
+use crate::codebase::rules::analysis_policy::unanalyzable_or_advise;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::{sorted, AnalysisDiagnostics};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub(crate) use no_mistakes_rules_testing::test_no_duplicate_bodies::{
     baseline, collect, groups, TestBody,
@@ -16,6 +18,7 @@ use std::{
 mod native;
 pub(crate) mod project_paths;
 pub(super) mod selection;
+mod swift;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 #[doc(hidden)]
@@ -65,6 +68,29 @@ pub(super) fn check_prepared(
     session: Option<&AnalysisSession>,
     defer_suppression: bool,
 ) -> Result<Vec<RuleFinding>> {
+    diagnostics_prepared(
+        root,
+        config,
+        files,
+        facts,
+        sources,
+        session,
+        defer_suppression,
+    )
+    .map(|diagnostics| diagnostics.findings)
+}
+
+#[doc(hidden)]
+pub fn diagnostics_prepared(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    facts: Option<&CheckFactMap>,
+    sources: &SourceStore,
+    session: Option<&AnalysisSession>,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
+    let mut diagnostics = AnalysisDiagnostics::default();
     let identities = facts
         .filter(|_| defer_suppression && config.rule_is_advisory(RULE_ID))
         .and_then(|facts| facts.duplicate_body_identities.as_deref());
@@ -90,34 +116,19 @@ pub(super) fn check_prepared(
             .cloned()
             .collect();
         let project_paths = project_paths::ProjectPaths::for_applications(root, config, [rule]);
-        let mut native_owned = Vec::new();
-        let mut incomplete = false;
-        for path in &files_vec {
-            if !no_mistakes_rules_testing::test_no_duplicate_bodies::native::is_native_test_source(
-                path,
-            ) {
-                continue;
-            }
-            let file = relative_slash_path(root, path);
-            let suppression = sources.suppressions_for_path(path);
-            let disabled = |line| {
-                suppression
-                    .as_ref()
-                    .is_some_and(|index| index.matching(RULE_ID, line, true).is_some())
-            };
-            if let Some(entry) = native::collect_native_file(
-                path,
-                &file,
-                sources,
-                &project_paths,
-                disabled,
-                session,
-                &mut incomplete,
-            )? {
-                native_owned.push(entry);
-            }
+        let policy = unanalyzable_or_advise(config, rule)?;
+        let native = native::collect_files(
+            root,
+            &files_vec,
+            sources,
+            &project_paths,
+            session,
+            defer_suppression,
+        )?;
+        for finding in native.unknown {
+            diagnostics.unanalyzable(policy, finding);
         }
-        native_by_rule.push((native_owned, files_vec, incomplete));
+        native_by_rule.push((native.entries, files_vec, native.incomplete));
     }
     let mut report = groups::Report::new(defer_suppression, identities);
     for (&rule, (native_owned, files_vec, incomplete)) in
@@ -179,7 +190,6 @@ pub(super) fn check_prepared(
         }
         report.collect(&members, rule.message.as_deref());
     }
-    let mut findings = report.finish();
-    super::sort_findings(&mut findings);
-    Ok(findings)
+    diagnostics.findings.extend(report.finish());
+    Ok(sorted(diagnostics))
 }

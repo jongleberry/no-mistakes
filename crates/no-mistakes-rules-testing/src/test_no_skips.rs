@@ -1,6 +1,8 @@
+use crate::xctest::{judge_files, FileTypes};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use rustc_hash::FxHashMap;
 use serde::Deserialize;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 mod csharp;
 mod csharp_attrs;
@@ -20,6 +22,7 @@ pub use rust::{parse_file_facts as parse_rust_file_facts, RustFileFacts};
 pub use rust_contexts::RustModuleContexts;
 pub use rust_mod_files::{RustModuleFactsLoader, RustModuleLoadError, RustModuleLoadOutcome};
 pub use rust_mod_paths::RustModuleRootKind;
+pub use swift::{parse as parse_swift, JudgedSkips, SwiftSkips};
 
 pub const RULE_ID: &str = "test-no-skips";
 
@@ -67,6 +70,8 @@ pub fn is_native_source(path: &Path) -> bool {
     )
 }
 
+/// Scans one file. Swift files need each other, so they go through
+/// [`parse_swift`] and [`judge_swift`].
 pub fn scan_source(
     display: &str,
     path: &Path,
@@ -76,11 +81,16 @@ pub fn scan_source(
     let raw = match path.extension().and_then(|ext| ext.to_str()) {
         Some("rs") => rust::scan(display, path, source)?,
         Some("cs") => csharp::scan(display, source)?,
-        Some("swift") => swift::scan(display, source)?,
         Some("go") => go::scan(display, source)?,
         _ => Vec::new(),
     };
     Ok(filter_findings(raw, options))
+}
+
+pub fn judge_swift(
+    parsed: Vec<(PathBuf, Result<(FileTypes, SwiftSkips), String>)>,
+) -> FxHashMap<PathBuf, Result<JudgedSkips, String>> {
+    judge_files(parsed, swift::judge)
 }
 
 pub fn scan_rust_facts(

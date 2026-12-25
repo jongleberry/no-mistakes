@@ -11,7 +11,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "queues",
           "file": "src/orders.test.ts",
-          "message": "failed to parse src/orders.test.ts: parsing src/orders.test.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 149, end: 149 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 100, end: 101 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "7:1: syntax error: Expected `}` but found `EOF` (Opened here: 4:37)"
         }
       ],
       "integration": [],

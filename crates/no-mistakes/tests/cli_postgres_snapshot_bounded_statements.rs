@@ -461,3 +461,11 @@ fn postgres_bounded_statements_check_json_snapshot() {
     });
     assert_saved_fixture("postgres_bounded_statements", &cases);
 }
+
+#[test]
+fn postgres_bounded_statements_derived_correlated_any_snapshot() {
+    let root = repo_rel("test-cases/rules/postgres-bounded-statements/fixture/derived-correlated-any");
+    let config = root.join(".no-mistakes.yml");
+    let cases = [("derived_correlated_any", root, config)];
+    assert_saved_fixture("postgres_bounded_statements_derived_correlated_any", &cases);
+}

@@ -32,6 +32,47 @@ pub(super) enum ArgRole {
 static NO_BUILDER: CallArg = CallArg::NoBuilder;
 static MAY_HOLD: CallArg = CallArg::MayHoldBuilder;
 
+impl<'a> super::Reader<'a> {
+    /// Whether `name` comes from the module of a helper, like a constant or an import. A call that
+    /// gets it could read it without the argument too.
+    pub(super) fn module_name(&self, name: &str) -> bool {
+        self.helper.is_some_and(|helper| {
+            helper.top_level && name != "arguments" && !self.is_bound(helper, name)
+        })
+    }
+
+    pub(super) fn external_value(&mut self, value: &'a Expr) -> bool {
+        let Some(helper) = self.helper else {
+            return false;
+        };
+        if self.callable_plain(value) {
+            return true;
+        }
+        match value {
+            Expr::Ident(name) => !self.is_bound(helper, name),
+            Expr::Member(object, _) | Expr::Await(object) => self.external_value(object),
+            Expr::ComputedMember(object, key) => self.external_value(object) && self.harmless(key),
+            Expr::And(l, r) | Expr::Or(l, r) | Expr::Nullish(l, r) | Expr::Cond(_, l, r) => {
+                self.external_value(l) && self.external_value(r)
+            }
+            Expr::Array(items) => items.iter().all(|item| self.external_value(item)),
+            _ => false,
+        }
+    }
+}
+
+pub(super) fn has_bound(bound: &[(&str, bool)], name: &str) -> bool {
+    bound.iter().any(|(known, _)| *known == name)
+}
+
+pub(super) fn is_safe_callback(bound: &[(&str, bool)], name: &str) -> bool {
+    bound
+        .iter()
+        .rev()
+        .find(|(known, _)| *known == name)
+        .is_some_and(|(_, safe)| *safe)
+}
+
 pub(super) fn binds_param(helper: &Program, name: &str) -> bool {
     helper.params.iter().any(|param| match &param.fields {
         Some(fields) => fields.iter().any(|field| field.name == name),
@@ -123,6 +164,18 @@ pub(super) fn lets(body: &[Stmt], name: &str) -> bool {
                 || lets(try_body, name)
                 || lets(catch_body, name)
                 || lets(finally_body, name)
+        }
+        _ => false,
+    })
+}
+
+pub(super) fn has_throw(body: &[Stmt]) -> bool {
+    body.iter().any(|statement| match statement {
+        Stmt::Throw => true,
+        Stmt::If(_, then, otherwise) => has_throw(then) || has_throw(otherwise),
+        Stmt::ForOf(_, _, inner) => has_throw(inner),
+        Stmt::Try(try_body, _, catch_body, finally_body) => {
+            has_throw(try_body) || has_throw(catch_body) || has_throw(finally_body)
         }
         _ => false,
     })

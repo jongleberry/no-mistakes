@@ -49,10 +49,10 @@ impl DepGraph {
             if !seen.insert(node.clone()) {
                 continue;
             }
-            let Some(neighbors) = self.edges.forward().get(&node) else {
+            let Some(neighbors) = self.edges.forward_neighbors(&node) else {
                 continue;
             };
-            for (neighbor, kind) in &neighbors.neighbors {
+            for (neighbor, kind) in neighbors {
                 if matches!(
                     kind,
                     EdgeKind::Import

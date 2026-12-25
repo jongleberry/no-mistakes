@@ -183,4 +183,6 @@ mod rule_parity_tests;
 #[cfg(test)]
 mod tests_queue_factory_wrappers;
 #[cfg(test)]
+mod tests_queue_file_scope;
+#[cfg(test)]
 mod validation_coverage_tests;

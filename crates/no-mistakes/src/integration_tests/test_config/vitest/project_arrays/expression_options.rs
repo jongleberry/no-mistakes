@@ -31,7 +31,9 @@ pub(super) fn expression_options(
             }
         }
         Expression::StaticMemberExpression(member) => {
-            members::namespace_member_options(member, ctx, &super::member_ops())
+            let mut options = members::namespace_member_options(member, ctx, &member_ops())?;
+            exports::changed::add_changed_member(&mut options, member, ctx)?;
+            Ok(options)
         }
         _ => Ok(vec![unresolved_entry()]),
     }
@@ -110,7 +112,16 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn importe
             &path,
             &source,
             |program, source| {
-                exports::exported_options(program, source, &path, ctx, &import.imported)
+                let name = &import.imported;
+                let mut options = exports::exported_options(program, source, &path, ctx, name)?;
+                exports::changed::add_changed_entry(
+                    &mut options,
+                    (program, source),
+                    &path,
+                    (name, None),
+                    ctx,
+                )?;
+                Ok(options)
             },
         )
         .and_then(|options| options),

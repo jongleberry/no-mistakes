@@ -57,7 +57,7 @@ fn panicked_variants_preserve_declared_source_without_ast_facts_or_extra_reads()
         assert!(facts.ts.operational_error.is_some());
         assert!(facts.ts.imports.is_empty());
         assert!(facts.ts.symbols.is_none());
-        assert!(facts.ts.function_calls.is_empty());
+        assert!(facts.ts.function_calls().is_empty());
         assert_eq!(facts.source.is_some(), index == 1);
         if index < 2 {
             assert!(Arc::ptr_eq(facts.ts.source.as_ref().unwrap(), &source));

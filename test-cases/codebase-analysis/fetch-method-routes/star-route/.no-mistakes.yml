@@ -1,0 +1,8 @@
+projects:
+  web:
+    type: remix
+    root: .
+  api:
+    type: server
+    routes:
+      - backend/**

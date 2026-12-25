@@ -224,10 +224,17 @@ both root values. `devices` must come from a Playwright package.
 A spread only hides a setting when it can hold that setting's key. A
 conditional or static object spread whose keys are all foreign, such as
 `...(process.env.CI ? { launchOptions: { slowMo: 50 } } : {})`, keeps the root
-value, however opaque its values are: a value cannot add a key. A conditional
-branch that holds the key itself, a condition that is a call such as `isCI()`, a
-computed key, a call such as `...getOptions()`, and an imported object spread
-inside `use` leave the setting unknown. Test plans and `playwright check` warn
+value, however opaque its values are: a value cannot add a key. The condition
+of such a spread must be a plain read: `||`, `??` and a computed read such as
+`process.env["CI"]` leave the setting unknown. So do a conditional branch that
+holds the key itself, a condition that is a call such as `isCI()`, a computed
+key, a call such as `...getOptions()`, and an imported object spread inside
+`use`. When such a spread can supply `baseURL`, an absolute URL that the config
+file writes for it stays an origin of the app, so a spec that opens it gets a
+warning when it loses its match. The URL can be in the spread itself, in the
+arguments of its call, or behind a top-level `const`. An imported object and
+the body of a `function` declaration are not read: a spec can lose its match to
+a URL there without a warning. Test plans and `playwright check` warn
 about an unknown setting only when it costs a match; see
 [`playwright check`](../cli/playwright-check.md).
 
@@ -753,7 +760,7 @@ references, the `http-call` edge starts at that export (`client.ts#getUser`).
 The function may be the initializer. It may also be the first argument of a
 call that defers it: React's `cache`, `unstable_cache` from `next/cache`, or
 a function in the same file that returns its argument or returns a function
-which calls it, as in
+which calls or returns it, as in
 `export const getUser = cache(async () => client.get("/user"))`.
 For a named function expression such as
 `export const getUser = function loadUser() { ... }`, the export is `getUser`.
@@ -778,6 +785,7 @@ selecting it. A repository with no pure barrel still keeps every importer of
 a changed client file. An unread `goto` that can open the page still warns
 `playwright-navigation-unresolved`. A type-only `import("./client").Name` names that
 type, so a page that only uses it drops out of a plan for a different export.
+Through a pure barrel, a type-only `import("...").Name` keeps the whole file.
 A runtime `import()` of the same module keeps the page, and a type reference
 with no proved name keeps the whole module. Calls at module top level, inside a class or
 object member, or inside a function that another declaration references (an

@@ -116,7 +116,7 @@ fn incomplete_callers(
             pending.extend(
                 edges
                     .iter()
-                    .filter(|(caller, kind)| *kind == EdgeKind::Call && reachable.contains(caller))
+                    .filter(|(caller, kind)| **kind == EdgeKind::Call && reachable.contains(caller))
                     .map(|(caller, _)| caller.clone()),
             );
         }
@@ -167,7 +167,7 @@ fn reachable_sources(
             pending.extend(
                 edges
                     .iter()
-                    .filter(|(_, kind)| *kind == EdgeKind::Call)
+                    .filter(|(_, kind)| **kind == EdgeKind::Call)
                     .map(|(node, _)| node.clone()),
             );
         }

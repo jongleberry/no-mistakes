@@ -5,7 +5,10 @@ const db = require("@example/db");
 const save = require("@example/kit").tools.save;
 const { format } = require("@example/text");
 const { appRoutes, childLog } = require("./services");
+const nsTables = require("./ns-tables");
 const local = require("./local");
+
+nsTables.cjsLoaders.item = (id) => read(id);
 
 const app = createApp();
 const log = createLogger({ name: "items" });
@@ -35,6 +38,7 @@ exports.packageObjects = function packageObjects(ids, kind) {
     clean[kind](id);
     stages[kind][kind](id);
     childLog[kind](id);
+    nsTables.cjsClean[kind](id);
   }
 };
 
@@ -52,5 +56,6 @@ exports.ownFunctions = function ownFunctions(ids, kind) {
     localFunction[kind](id); // reported
     appRoutes[kind](id); // reported
     db[kind](id); // reported
+    nsTables.cjsLoaders[kind](id); // reported
   }
 };

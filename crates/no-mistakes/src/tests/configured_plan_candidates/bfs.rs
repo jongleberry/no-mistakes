@@ -22,12 +22,37 @@ pub(super) fn bfs_path_find_set_from(
     test_files: &HashSet<PathBuf>,
 ) -> (ReachableTestPaths, PathParents) {
     let mut queue = VecDeque::new();
-    let mut parents: PathParents = HashMap::new();
+    let parents: PathParents = HashMap::new();
     let mut visited = HashSet::new();
-    let mut reachable = Vec::new();
     queue.extend(starts.iter().cloned());
     visited.extend(starts.iter().cloned());
-    let mut later = StrongestFirst::new(starts);
+    let later = StrongestFirst::new(starts);
+    run_bfs_set(graph, starts, test_files, visited, parents, queue, later)
+}
+
+/// One search from scoped importer files entered via `(package, importer, kind)`.
+pub(super) fn bfs_path_find_set_prefixed(
+    graph: &DepGraph,
+    prefixed: &[(NodeId, NodeId, EdgeKind)],
+    test_files: &HashSet<PathBuf>,
+) -> (ReachableTestPaths, PathParents) {
+    let mut queue = VecDeque::new();
+    let mut parents: PathParents = HashMap::new();
+    let mut visited = HashSet::new();
+    let later = StrongestFirst::seed_prefixed(prefixed, &mut visited, &mut parents, &mut queue);
+    run_bfs_set(graph, &[], test_files, visited, parents, queue, later)
+}
+
+fn run_bfs_set(
+    graph: &DepGraph,
+    starts: &[NodeId],
+    test_files: &HashSet<PathBuf>,
+    mut visited: HashSet<NodeId>,
+    mut parents: PathParents,
+    mut queue: VecDeque<NodeId>,
+    mut later: StrongestFirst,
+) -> (ReachableTestPaths, PathParents) {
+    let mut reachable = Vec::new();
     while let Some(current) = queue
         .pop_front()
         .or_else(|| later.resume(&mut visited, &mut parents, &mut queue))
@@ -47,7 +72,8 @@ pub(super) fn bfs_path_find_set_from(
         if let Some(neighbors) = graph.dependents_of_node(&current) {
             for (neighbor, kind) in neighbors {
                 let at_start = starts.contains(&current);
-                if dependency_selection_edge_admissible(*kind, at_start) && !visited.contains(neighbor)
+                if dependency_selection_edge_admissible(*kind, at_start)
+                    && !visited.contains(neighbor)
                 {
                     if later.defers(&current, neighbor, *kind) {
                         continue;

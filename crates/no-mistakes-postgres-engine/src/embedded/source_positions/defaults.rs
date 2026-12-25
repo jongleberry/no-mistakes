@@ -8,6 +8,7 @@ impl Default for Positions {
             column: 1,
             origin: 1,
             placeholder_offset: 0,
+            inserted: false,
         }
     }
 }

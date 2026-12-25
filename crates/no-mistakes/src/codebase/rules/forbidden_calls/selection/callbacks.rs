@@ -1,5 +1,5 @@
 use super::super::super::call_policy::root::CallbackSelector;
-use super::super::config::{Root, UnknownCalls};
+use super::super::config::{names_global, Root, UnknownCalls};
 use super::{roots, ApplicationCheck, NodeId, PathBuf, ResolvedCallSite, Result, RULE_ID};
 use crate::codebase::dependencies::extract::{InvocationKind, ValueExpression};
 use crate::codebase::dependencies::graph::{DepGraph, KnownCallTargetRef};
@@ -86,7 +86,7 @@ fn select_file<'a>(
         if site.invocation != InvocationKind::Call
             || !site.targets().any(|candidate| {
                 matches!(candidate.target, KnownCallTargetRef::Global { name }
-                        if global(name, &selector.global))
+                        if names_global(name, &selector.global))
             })
         {
             continue;
@@ -125,14 +125,6 @@ fn select_file<'a>(
     Ok(())
 }
 
-fn global(name: &str, selected: &str) -> bool {
-    name == selected
-        || name
-            .strip_prefix("window.")
-            .or_else(|| name.strip_prefix("globalThis."))
-            == Some(selected)
-}
-
 fn imported(
     graph: &DepGraph,
     file: &Path,
@@ -163,10 +155,10 @@ fn imported(
             .map(PathBuf::as_path),
     ) {
         if let Some(error) = graph.parse_error(path) {
-            anyhow::bail!(
-                "{RULE_ID}: callback source {} failed to parse: {error}",
-                path.display()
-            );
+            anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
+                path.display(),
+                error
+            ));
         }
     }
     Ok(graph

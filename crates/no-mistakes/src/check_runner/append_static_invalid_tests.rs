@@ -62,7 +62,7 @@ fn static_append_parse_failures_advise_without_trusting_arbitrary_methods() {
             assert!(
                 advice
                     .message
-                    .contains("has unresolved SQL for sql-composition"),
+                    .contains("invalid composed SQL variant(s) skipped"),
                 "{policy}: {advice:?}"
             );
             assert!(

@@ -1,7 +1,6 @@
 /// Outputs collected from native (Rust, C#, Swift) call-identity frontends.
 struct NativeCallOutputs<'a> {
     forward: &'a mut EdgeMap,
-    reverse: &'a mut EdgeMap,
     callable_nodes: &'a mut Vec<NodeId>,
     resolved_call_sites: &'a mut Vec<ResolvedCallSite>,
     native_syntax_gaps: &'a mut FxHashMap<PathBuf, Vec<NativeSyntaxGap>>,
@@ -33,7 +32,7 @@ fn collect_native_call_edges(
             traversal,
             &edge_inputs.interner,
         );
-        merge_edges(outputs.forward, outputs.reverse, rust_out.edges);
+        merge_edges(outputs.forward, rust_out.edges);
         outputs.callable_nodes.extend(rust_out.callable_nodes);
         outputs.resolved_call_sites.extend(rust_out.call_sites);
         outputs.native_syntax_gaps.extend(rust_out.syntax_gaps);
@@ -71,7 +70,7 @@ fn collect_native_call_edges(
                 traversal,
                 &edge_inputs.interner,
             );
-            merge_edges(outputs.forward, outputs.reverse, csharp_out.edges);
+            merge_edges(outputs.forward, csharp_out.edges);
             outputs.callable_nodes.extend(csharp_out.callable_nodes);
             outputs.resolved_call_sites.extend(csharp_out.call_sites);
         }
@@ -110,7 +109,7 @@ fn collect_native_call_edges(
                 traversal,
                 &edge_inputs.interner,
             );
-            merge_edges(outputs.forward, outputs.reverse, swift_out.edges);
+            merge_edges(outputs.forward, swift_out.edges);
             outputs.callable_nodes.extend(swift_out.callable_nodes);
             outputs.resolved_call_sites.extend(swift_out.call_sites);
         }

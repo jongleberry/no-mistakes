@@ -1,0 +1,12 @@
+{
+  "name": "@acme/root",
+  "private": true,
+  "workspaces": {
+    "packages": ["apps/*"],
+    "catalog": {
+      "@acme/ui": "^1.0.0",
+      "@acme/kit": "workspace:*",
+      "@acme/only-root": "workspace:*"
+    }
+  }
+}

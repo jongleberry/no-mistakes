@@ -6,7 +6,6 @@ use super::{
     relative_slash_path, starts_with_use_client, static_property_key_name, unwrap_ts_wrappers,
     walk_files, FrozenPathRemapper,
 };
-use no_mistakes_ts_facts::syntax_helpers::format_parse_diagnostic;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{Expression, ObjectPropertyKind, Statement};
 use oxc_parser::Parser;
@@ -153,21 +152,6 @@ fn deadline_checked_paths_preserves_success_and_maps_timeout() {
     let error = deadline_checked_paths(Vec::new(), Err(anyhow::anyhow!("expired"))).unwrap_err();
     assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
     assert_eq!(error.to_string(), "expired");
-}
-
-#[test]
-fn parse_diagnostic_formatter_preserves_diagnostic_and_panic_messages() {
-    let path = Path::new("/repo/bad.ts");
-    let diagnostics = [oxc_diagnostics::OxcDiagnostic::error("bad syntax")];
-
-    assert_eq!(
-        format_parse_diagnostic(path, &diagnostics),
-        format!("parsing {}: {:?}", path.display(), diagnostics[0])
-    );
-    assert_eq!(
-        format_parse_diagnostic(path, &[]),
-        "parsing /repo/bad.ts: parser panicked without diagnostic details"
-    );
 }
 
 fn git_init(dir: &Path) {

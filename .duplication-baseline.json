@@ -63,12 +63,12 @@
     },
     {
       "file": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/assign.rs",
-      "symbol": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/predicates.rs#70fcd644bc0cc266:7159416e1d6fd6fe",
-      "max": 20
+      "symbol": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/predicates.rs#675b43baf2203a0b:cf8a4425d82ad9f7",
+      "max": 21
     },
     {
       "file": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/assign.rs",
-      "symbol": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/predicates.rs#a35b346491261a28:a35b346491261a28",
+      "symbol": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/predicates.rs#70fcd644bc0cc266:7159416e1d6fd6fe",
       "max": 20
     },
     {
@@ -83,8 +83,8 @@
     },
     {
       "file": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/predicates.rs",
-      "symbol": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/vars.rs#594ca66049dcf2f8:594ca66049dcf2f8",
-      "max": 24
+      "symbol": "crates/no-mistakes-rules-actions/src/shell_compatibility/bash/condition/vars.rs#2779ea033b214d13:2779ea033b214d13",
+      "max": 25
     },
     {
       "file": "crates/no-mistakes-rules-queues/src/rate_limit_resolve.rs",
@@ -162,11 +162,6 @@
       "max": 20
     },
     {
-      "file": "crates/no-mistakes/src/codebase/rules/file_extension_policy.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/lockfile_allowlist.rs#4417d0016dfad8c3:41736ddf38726be2",
-      "max": 25
-    },
-    {
       "file": "crates/no-mistakes/src/codebase/rules/finite_set_consistency.rs",
       "symbol": "crates/no-mistakes/src/codebase/rules/nextjs_redirect_destinations.rs#306f6b9ee095f58e:a44e10b1d0e174a6",
       "max": 26
@@ -197,19 +192,9 @@
       "max": 26
     },
     {
-      "file": "crates/no-mistakes/src/codebase/rules/no_raw_ephemeral_port.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/package_json_required_fields.rs#b7b22b83b2c4ad44:09200e889ee88ad8",
-      "max": 22
-    },
-    {
-      "file": "crates/no-mistakes/src/codebase/rules/no_raw_ephemeral_port.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/version_pin_consistency.rs#f0e6da75211e2569:208d82e91f600d9d",
-      "max": 25
-    },
-    {
       "file": "crates/no-mistakes/src/codebase/rules/package_json_registry_only/effort.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/pnpm_overrides_ban/effort.rs#96b8108c1440caef:e5350121d9d981c7",
-      "max": 26
+      "symbol": "crates/no-mistakes/src/codebase/rules/pnpm_overrides_ban/effort.rs#fef75ab605c5d94f:d4f4dd8753733027",
+      "max": 27
     },
     {
       "file": "crates/no-mistakes/src/codebase/rules/require_storybook_stories/config/story_patterns/export_config.rs",
@@ -235,11 +220,6 @@
       "file": "crates/no-mistakes/src/codebase/rules/vite_optimize_deps_nested_imports/config_object.rs",
       "symbol": "crates/no-mistakes/src/codebase/rules/vite_optimize_deps_nested_imports/config_object.rs#27f266131a62decf:d03a371a603ccd4e",
       "max": 20
-    },
-    {
-      "file": "crates/no-mistakes/src/edge_index/build.rs",
-      "symbol": "crates/no-mistakes/src/edge_index/test_support.rs#ad244fb4b40555b5:ad244fb4b40555b5",
-      "max": 28
     },
     {
       "file": "crates/no-mistakes/src/infra.rs",

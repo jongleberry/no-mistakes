@@ -18,6 +18,7 @@ pub(super) fn test_exp(
         local: local.to_owned(),
         reexport_file,
         reexport_specifier: spec.map(str::to_owned),
+        is_type_only: false,
     }
 }
 
@@ -147,12 +148,7 @@ fn reports_passed_pool_and_skips_same_file_and_cycles() {
     let db_file = FileProjection {
         path: "src/db.ts".to_owned(),
         binding_constructs: vec![pool_construct(0, "pool", 20)],
-        exports: vec![ExportBinding {
-            exported: "pool".to_owned(),
-            local: "pool".to_owned(),
-            reexport_file: None,
-            reexport_specifier: None,
-        }],
+        exports: vec![test_exp("pool", "pool", None, None)],
         ..Default::default()
     };
 

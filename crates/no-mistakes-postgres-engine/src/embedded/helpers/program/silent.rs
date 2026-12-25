@@ -41,7 +41,7 @@ pub(super) struct Reader<'a> {
     pub(super) helper: Option<&'a Program>,
     pub(super) plain_locals: Vec<&'a str>,
     pub(super) data_locals: Vec<&'a str>,
-    pub(super) extra_bound: Vec<&'a str>,
+    pub(super) extra_bound: Vec<(&'a str, bool)>,
     pub(super) unsafe_defaults: Vec<&'a str>,
     pub(super) plain_returns: bool,
     args: ArgMode<'a>,
@@ -122,7 +122,8 @@ impl<'a> Reader<'a> {
                 let Some(helper) = self.helper else {
                     return false;
                 };
-                !self.is_bound(helper, name) && args.iter().all(|arg| self.plain(arg))
+                (!self.is_bound(helper, name) || args::is_safe_callback(&self.extra_bound, name))
+                    && args.iter().all(|arg| self.plain(arg))
             }
             Expr::Method(receiver, args) => {
                 let Some(helper) = self.helper else {
@@ -158,6 +159,7 @@ impl<'a> Reader<'a> {
                     || self.declared(name, |scalar, _| scalar)
                     || (!callable
                         && (self.data_locals.contains(&name.as_str())
+                            || self.module_name(name)
                             || self.expr_role_matches(value, ArgRole::NoBuilder)))
             }
             // The text and the values of a statement are copies.

@@ -1,8 +1,7 @@
-/// Collects every configured edge kind and merges each into `forward`/`reverse`.
+/// Collects every configured edge kind and merges each into `forward`.
 /// Independent core kinds collect in parallel and merge in historical order.
 struct EdgeMaps<'a> {
     forward: &'a mut EdgeMap,
-    reverse: &'a mut EdgeMap,
     resource_edge_details: &'a mut ResourceEdgeDetails,
     selector_import_sites: &'a mut SelectorImportSites,
     resource_diagnostics: &'a mut Vec<ResourceGraphDiagnostic>,
@@ -35,7 +34,6 @@ fn collect_and_merge_all_edges(
 )> {
     let EdgeMaps {
         forward,
-        reverse,
         resource_edge_details,
         selector_import_sites,
         resource_diagnostics,
@@ -52,19 +50,14 @@ fn collect_and_merge_all_edges(
     require_core_edge_facts(edge_inputs.plan, facts)?;
     crate::invocation::check_timeout()?;
     let mut core = collect_independent_core_edges(
-        edge_inputs,
-        facts,
-        resolution.resolver,
-        resolution.session,
-        parsed_imports,
-        workspace,
+        edge_inputs, facts, resolution.resolver, resolution.session, parsed_imports, workspace,
     );
     selector_import_sites.extend(std::mem::take(&mut core.symbols.1));
     let import_targets = std::mem::take(&mut core.import_targets);
-    merge_independent_core_edges(forward, reverse, core);
+    merge_independent_core_edges(forward, core);
     merge_barrel_reexport_selectors(
         edge_inputs, facts, resolution.resolver, workspace, &import_targets,
-        (forward, reverse), selector_import_sites,
+        forward, selector_import_sites,
     );
     // Call targets, class bases and Playwright page objects follow workspace
     // package names exactly like import edges; every consumer of them reads
@@ -79,8 +72,8 @@ fn collect_and_merge_all_edges(
             callable_export_resolutions,
             module_files,
         );
-        merge_edges(forward, reverse, pass.edges);
-        merge_edges(forward, reverse, pass.assertion_edges);
+        merge_edges(forward, pass.edges);
+        merge_edges(forward, pass.assertion_edges);
         debug_assert!(resolved_call_sites.is_empty());
         *resolved_call_sites = pass.sites;
         *assertion_call_sites = pass.assertion_sites;
@@ -108,7 +101,6 @@ fn collect_and_merge_all_edges(
         resolution,
         EdgeMaps {
             forward: &mut *forward,
-            reverse: &mut *reverse,
             resource_edge_details,
             selector_import_sites: &mut *selector_import_sites,
             resource_diagnostics,
@@ -123,7 +115,7 @@ fn collect_and_merge_all_edges(
             class_declarations,
         },
     )?;
-    merge_http_owner_selectors(edge_inputs, facts, resolver, workspace, (forward, reverse), selector_import_sites);
+    merge_http_owner_selectors(edge_inputs, facts, resolver, workspace, forward, selector_import_sites);
     Ok((import_targets, dotnet_diagnostics))
 }
 fn collect_import_edges_for_core(

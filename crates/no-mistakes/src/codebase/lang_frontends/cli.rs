@@ -50,7 +50,7 @@ pub(crate) fn queue_globs_from_v2(config: &NoMistakesConfig) -> QueueGlobMatcher
         .find_map(|project| project.queues.cluster.clone());
     for project in config.projects.values() {
         let cluster = project.queues.cluster.clone();
-        for glob in prefixed_globs(project.root.as_deref(), &project.queues.enqueues) {
+        for glob in prefixed_globs(project.root.as_deref(), project.queues.enqueue_globs()) {
             clusters
                 .entry(glob.clone())
                 .or_insert_with(|| cluster.clone());
@@ -58,7 +58,7 @@ pub(crate) fn queue_globs_from_v2(config: &NoMistakesConfig) -> QueueGlobMatcher
                 enqueues.push((compiled.compile_matcher(), glob));
             }
         }
-        for glob in prefixed_globs(project.root.as_deref(), &project.queues.workers) {
+        for glob in prefixed_globs(project.root.as_deref(), project.queues.worker_globs()) {
             clusters
                 .entry(glob.clone())
                 .or_insert_with(|| cluster.clone());

@@ -13,6 +13,7 @@ pub struct Word {
     pub text: String,
     pub line: usize,
     pub dynamic: bool,
+    pub unquoted_brace: bool,
 }
 
 struct Scan {
@@ -21,6 +22,7 @@ struct Scan {
     word: String,
     word_line: usize,
     word_dynamic: bool,
+    word_unquoted_brace: bool,
     word_quoted: bool,
     in_word: bool,
     line: usize,
@@ -43,6 +45,7 @@ pub fn commands(script: &str) -> ScriptCommands {
         word: String::new(),
         word_line: 1,
         word_dynamic: false,
+        word_unquoted_brace: false,
         word_quoted: false,
         in_word: false,
         line: 1,
@@ -107,28 +110,22 @@ impl Scan {
 
     fn quoted(&mut self, ch: char) -> bool {
         if self.single {
-            match ch {
-                '\'' => self.single = false,
-                '\n' => {
-                    self.line += 1;
-                    self.word.push(ch);
-                }
-                _ => self.word.push(ch),
+            if ch == '\'' {
+                self.single = false;
+            } else {
+                self.line += usize::from(ch == '\n');
+                self.word.push(ch);
             }
             return true;
         }
         if self.double && ch != '\\' {
             if ch == '"' {
                 self.double = false;
-                return true;
+            } else {
+                self.line += usize::from(ch == '\n');
+                self.word_dynamic |= ch == '$' || ch == '`';
+                self.word.push(ch);
             }
-            if ch == '\n' {
-                self.line += 1;
-            }
-            if ch == '$' || ch == '`' {
-                self.word_dynamic = true;
-            }
-            self.word.push(ch);
             return true;
         }
         if ch == '\'' || ch == '"' {
@@ -152,6 +149,9 @@ impl Scan {
     }
 
     fn push(&mut self, ch: char) {
+        if ch == '{' && !self.word.ends_with('$') && !self.word.ends_with("${") {
+            self.word_unquoted_brace = true;
+        }
         self.push_literal(ch);
         if ch == '$' || ch == '`' {
             self.word_dynamic = true;
@@ -177,6 +177,7 @@ impl Scan {
                 text: std::mem::take(&mut self.word),
                 line: self.word_line,
                 dynamic,
+                unquoted_brace: self.word_unquoted_brace,
             });
         }
         self.clear_word();
@@ -186,6 +187,7 @@ impl Scan {
         self.word.clear();
         self.in_word = false;
         self.word_dynamic = false;
+        self.word_unquoted_brace = false;
         self.word_quoted = false;
     }
 

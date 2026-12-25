@@ -12,6 +12,8 @@ fn builder_proof_boundaries_require_call_facts_and_a_canonical_helper_site() {
     let prepared = collect_ts_facts(
         std::slice::from_ref(&file),
         TsFactPlan {
+            function_calls: true,
+            symbol_references: true,
             value_flow: true,
             ..TsFactPlan::imports()
         },

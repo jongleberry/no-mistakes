@@ -10,7 +10,7 @@ impl HelperCallee {
     pub fn library(&self, names: &crate::fx::FxHashSet<String>) -> bool {
         match self {
             Self::Name(name) | Self::Member(name, _) => names.contains(name),
-            Self::LocalFn(_) | Self::Imported(..) => false,
+            Self::LocalFn(_) | Self::Imported(..) | Self::Statement(_) => false,
         }
     }
 }
@@ -18,22 +18,31 @@ impl HelperCallee {
 mod body;
 mod body_alias;
 mod body_calls;
+mod body_copy;
 mod body_dropped;
 mod body_expr;
+mod body_holder;
 mod body_library;
 mod body_options;
+mod body_proof;
 mod body_scan;
+mod body_spread;
 mod body_stmts;
 mod body_unread;
 mod collect;
 mod invocation;
 mod invocation_callee;
 mod library_built;
+mod library_copy;
 mod library_sql;
 mod library_statements;
 mod model;
 mod model_slot;
+mod object_changes;
 mod opened;
+mod opened_calls;
+mod opened_derived;
+mod opened_sql;
 mod sql_class;
 mod sql_concat;
 mod sql_scan;
@@ -41,19 +50,35 @@ mod sql_summary;
 mod sql_text;
 mod value_uses;
 
+pub use body_copy::ModuleObjects;
 pub(in crate::embedded::walk) use collect::collect;
 pub use model::{EffectResolution, ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 pub use sql_summary::{NameRef, SqlNames, SqlSummary};
 
-use crate::embedded::EmbeddedSqlCall;
+use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
 use crate::fx::{FxHashMap, FxHashSet};
 use std::path::PathBuf;
+
+pub fn downgrade_call_to_dynamic(call: &mut EmbeddedSqlCall) {
+    call.kind = EmbeddedSqlKind::Dynamic;
+    call.sql_text = None;
+    call.variants.clear();
+    call.sql_source_positions.clear();
+    call.recovered_placeholder_positions.clear();
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeferredMemberDowngrade {
+    pub call_span: (u32, u32),
+    pub escape_calls: Vec<(u32, u32)>,
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct InventoryHelper {
     pub effects: Vec<InventoryEffect>,
     pub rest_param: Option<usize>,
     pub rest_uses: Vec<(u32, u32)>,
+    pub reads_arguments: bool,
     pub alias: Option<HelperCallee>,
 }
 
@@ -67,9 +92,11 @@ pub struct InventoryHelpers {
     pub library: FxHashSet<String>,
     pub library_statements: library_statements::LibraryStatements,
     pub sql_names: SqlNames,
+    pub module_objects: ModuleObjects,
+    pub object_changes: object_changes::ObjectChanges,
     /// Spans of the arguments that only hand over a value.
     pub value_uses: FxHashSet<(u32, u32)>,
-    /// Line of each followed call, by span.
+    /// Line of each followed call and of each other place of its gaps, by span.
     pub call_lines: FxHashMap<(u32, u32), u32>,
     pub queries: std::collections::BTreeMap<(u32, u32), EmbeddedSqlCall>,
     pub repeated: FxHashMap<(u32, u32), (u32, u32)>,
@@ -78,6 +105,13 @@ pub struct InventoryHelpers {
     pub unread_paths: Vec<GapPath>,
     pub result_types: FxHashMap<(u32, u32), (u32, u32)>,
     pub covered_spans: FxHashSet<(u32, u32)>,
+    pub deferred_member_calls: Vec<DeferredMemberDowngrade>,
+    /// Slots of a call whose executor a later entry of the object may replace, with
+    /// `true` when it does.
+    pub left_slots: FxHashMap<((u32, u32), ExecutorSlot), bool>,
+    /// Library calls and callbacks whose SQL runs on a transaction opened in this
+    /// file and is not recorded as an executor call.
+    pub opened_sql: Vec<(u32, u32)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -87,6 +121,8 @@ pub struct InventoryHelperInvocation {
     pub relative_owners: Vec<u32>,
     pub call: EmbeddedSqlCall,
     pub span: (u32, u32),
+    /// Where a gap is reported when that is not the call, see `TrackedBinding`.
+    pub gap: Option<(u32, u32)>,
     /// What the arguments can hold, apart from executors.
     pub sql: SqlSummary,
 }

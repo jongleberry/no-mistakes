@@ -106,8 +106,8 @@ fn multi_project_config_parsed() {
     let cfg = load_v2_config(&fixture("multi-project"), None).unwrap();
     assert_eq!(cfg.projects["web"].type_, Some(ProjectType::Nextjs));
     let queues = &cfg.projects["backend"].queues;
-    assert_eq!(queues.enqueues, vec!["backend/queues/**"]);
-    assert_eq!(queues.workers, vec!["backend/workers/**"]);
+    assert_eq!(queues.enqueue_globs(), ["backend/queues/**"]);
+    assert_eq!(queues.worker_globs(), ["backend/workers/**"]);
     assert_eq!(
         cfg.filesystem.skip_directories,
         vec![".next", "node_modules"]
@@ -131,7 +131,7 @@ fn selector_wrapper_config_rejects_missing_unknown_negative_and_conflicting_fiel
     let cases = [
         ("missing", "testIdArgument"),
         ("unknown", "unknown field"),
-        ("negative", "expected usize"),
+        ("negative", "expected a whole number, 0 or more"),
         ("conflict", "conflicting testIdArgument values"),
     ];
     for (name, expected) in cases {

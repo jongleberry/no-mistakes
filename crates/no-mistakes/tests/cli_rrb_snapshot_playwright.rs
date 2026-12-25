@@ -22,6 +22,11 @@ fn playwright_coverage_json_matches_snapshot() {
                 "playwright-coverage/fixture/static-values",
                 ".no-mistakes.yml",
             ),
+            c(
+                "selector_follow_ups",
+                "playwright-coverage/fixture/selector-follow-ups",
+                ".no-mistakes.yml",
+            ),
             c("report", dir, ".no-mistakes-report.yml"),
             c("advise", dir, ".no-mistakes-advise.yml"),
             c("ignore", dir, ".no-mistakes-ignore.yml"),

@@ -58,5 +58,10 @@ fn namespace_executor_shadows_keep_call_occurrences_and_canonical_edges() {
         matches!(&call.target, ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "helper")
     );
     let node = call.target_node.as_ref().unwrap();
-    assert!(graph.edges.edges().iter().any(|edge| edge.kind == EdgeKind::Call && &edge.to == node && matches!(&edge.from, NodeId::Symbol { symbol, .. } if symbol.to_string() == "canonical")));
+    assert!(graph
+        .edges
+        .iter_edges()
+        .any(|(from, to, kind)| *kind == EdgeKind::Call
+            && to == node
+            && matches!(from, NodeId::Symbol { symbol, .. } if symbol.to_string() == "canonical")));
 }

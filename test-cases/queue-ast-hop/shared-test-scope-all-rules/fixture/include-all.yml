@@ -4,8 +4,8 @@ projects:
     type: server
     root: .
     queues:
-      enqueues: ["src/**/*.ts"]
-      workers: ["src/**/*.ts"]
+      enqueues: ["src/**/*.ts", "tests/**/*.test.ts"]
+      workers: ["src/**/*.ts", "tests/**/*.test.ts"]
 tests:
   vitest:
     projects:

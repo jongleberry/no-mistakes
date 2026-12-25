@@ -57,7 +57,7 @@ impl ImportCollector {
 
     fn table_alias(&self, name: &str) -> Option<&ValueExpression> {
         let scope = self.callee_binding_scope(name)?;
-        self.table_calls.aliases.get(&(scope, name.to_string()))
+        self.table_calls.aliases.get(&scope)?.get(name)
     }
 
     fn picked_member(
@@ -135,10 +135,7 @@ impl ImportCollector {
             Expression::Identifier(id) => {
                 let name = id.name.as_str();
                 let scope = self.callee_binding_scope(name)?;
-                self.table_calls
-                    .keys
-                    .get(&(scope, name.to_string()))
-                    .cloned()
+                self.table_calls.keys.get(&scope)?.get(name).cloned()
             }
             // `rows[Symbol.iterator]` always names the same method.
             Expression::StaticMemberExpression(member)

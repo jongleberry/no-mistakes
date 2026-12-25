@@ -33,6 +33,7 @@ fn view_keys_follow_projection_names_and_row_preserving_joins() {
         ("chain_inner", vec!["id"]),
         ("chain_left", vec!["id"]),
         ("alias_frees_name", vec!["id"]),
+        ("self_join_aliased_base_key", vec!["id"]),
     ] {
         assert!(
             catalog.view_query(view).is_some(),
@@ -98,6 +99,7 @@ fn view_keys_reject_lost_columns_and_unproven_join_cardinality() {
         "repeated_name",
         "self_join_unaliased_inner",
         "self_join_unaliased_left",
+        "self_join_aliased_base",
     ] {
         assert!(
             catalog.view_query(view).is_some(),
@@ -105,6 +107,10 @@ fn view_keys_reject_lost_columns_and_unproven_join_cardinality() {
         );
         assert_eq!(super::visible_key(&catalog, view), None, "{view}");
     }
+    assert!(super::has_reportable_shape(
+        &catalog,
+        "self_join_aliased_base"
+    ));
 }
 
 #[test]

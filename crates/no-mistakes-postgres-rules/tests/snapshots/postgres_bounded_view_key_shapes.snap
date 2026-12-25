@@ -85,6 +85,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/unbounded.ts",
+          "line": 19,
+          "message": "src/unbounded.ts:19: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason; Select can read unbounded rows from view v_self_join_aliased_base; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM v_self_join_aliased_base v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);",
+          "target": "table:items, view:v_self_join_aliased_base"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 20,
+          "message": "src/unbounded.ts:20: Select can read unbounded rows from view v_self_join_aliased_base; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT * FROM public.v_self_join_aliased_base`);",
+          "target": "view:v_self_join_aliased_base"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 21,
+          "message": "src/unbounded.ts:21: Select can read unbounded rows from view v_self_join_aliased_base; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM public.v_self_join_aliased_base v`);",
+          "target": "view:v_self_join_aliased_base"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 22,
+          "message": "src/unbounded.ts:22: Select can read unbounded rows from view v_self_join_aliased_base; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT id FROM public.v_self_join_aliased_base WHERE root_id = $1`);",
+          "target": "view:v_self_join_aliased_base"
+        },
+        {
+          "file": "src/unbounded.ts",
+          "line": 23,
+          "message": "src/unbounded.ts:23: Select can read unbounded rows from view v_self_join_aliased_base; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT v.id FROM public.v_self_join_aliased_base v WHERE v.id = $1`);",
+          "target": "view:v_self_join_aliased_base"
+        },
+        {
+          "file": "src/unbounded.ts",
           "line": 4,
           "message": "src/unbounded.ts:4: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
           "rule": "postgres-bounded-statements",
@@ -210,11 +250,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "q/unbounded.sql",
+          "line": 16,
+          "message": "q/unbounded.sql:16: SELECT can return every row of public.items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason; Select can read unbounded rows from view public.v_self_join_aliased_base; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM v_self_join_aliased_base v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);",
+          "target": "table:public.items, view:public.v_self_join_aliased_base"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 17,
+          "message": "q/unbounded.sql:17: Select can read unbounded rows from view public.v_self_join_aliased_base; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT * FROM public.v_self_join_aliased_base;",
+          "target": "view:public.v_self_join_aliased_base"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 18,
+          "message": "q/unbounded.sql:18: Select can read unbounded rows from view public.v_self_join_aliased_base; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM public.v_self_join_aliased_base v;",
+          "target": "view:public.v_self_join_aliased_base"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 19,
+          "message": "q/unbounded.sql:19: Select can read unbounded rows from view public.v_self_join_aliased_base; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.v_self_join_aliased_base WHERE root_id = $1;",
+          "target": "view:public.v_self_join_aliased_base"
+        },
+        {
+          "file": "q/unbounded.sql",
           "line": 2,
           "message": "q/unbounded.sql:2: SELECT can return every row of public.items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT v.id FROM v_join v JOIN items root ON root.id = v.root_id;",
           "target": "table:public.items"
+        },
+        {
+          "file": "q/unbounded.sql",
+          "line": 20,
+          "message": "q/unbounded.sql:20: Select can read unbounded rows from view public.v_self_join_aliased_base; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT v.id FROM public.v_self_join_aliased_base v WHERE v.id = $1;",
+          "target": "view:public.v_self_join_aliased_base"
         },
         {
           "file": "q/unbounded.sql",

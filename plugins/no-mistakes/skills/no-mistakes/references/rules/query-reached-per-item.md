@@ -727,7 +727,7 @@ TypeScript-only. No shipped language is declined.
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean (how analysis works). TypeScript and JavaScript findings judge parsed call shapes against configured declarations, so `options.unanalyzable` changes them only for a [table indexed at run time](#tables-indexed-at-run-time). Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
+Nothing is silently treated as clean (how analysis works). TypeScript and JavaScript findings judge parsed call shapes against configured declarations, so `options.unanalyzable` changes them only for a [table indexed at run time](#tables-indexed-at-run-time). Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
 
 A custom rule `message` prefixes proven findings only.
 
@@ -738,11 +738,14 @@ does not prove which one. The rule reads the table and reports the call through
 `options.unanalyzable` when one member reaches a configured sink, or when a
 member or the table cannot be read. It is never an ordinary finding.
 
-- The same holds for `const load = loaders[kind]`, `ids.map(loaders[kind])`,
+- The same holds for `const load = loaders[kind]`, `let load = loaders[kind]`,
+  `const { [kind]: pick } = loaders`, `ids.map(loaders[kind])`,
   `loaders[kind]?.(id)`, a nested table, an array read by index, and every arm of
   `(loaders[kind] ?? read)(id)` or a conditional.
 - When a key picks an object, `stores[kind].load(id)` or
   `const store = stores[kind]`, the rule judges `load` of every store it can read.
+  A method named in `functions` or `transactionFunctions` is matched by name, so
+  `rows[index].save()` is reported with `functions: [save]`.
 - A table that is a parameter is judged at the calls that pass it, like one
   callback. See [a table as a parameter](#a-table-as-a-parameter).
 - A table cannot be read when it is a `this` field, built by a function of this
@@ -760,16 +763,26 @@ member or the table cannot be read. It is never an ordinary finding.
   `wrap({ item: read })`, or when an effect selector names the package's module.
   It is also reported when code gives the object a member of its own,
   `app.item = run`, `app[key] = run` or `Object.assign(app, { .. })`. Setup lines
-  do not count: a write below a member, `app.locals.title = title`, and plain data
-  in a member, `logger.level = "debug"` or `= process.env.LOG_LEVEL`.
+  do not count: a write below a member, `app.locals.title = title`, keeps
+  `app[kind](id)` quiet, and plain data in a member, `logger.level = "debug"`,
+  `= process.env.LOG_LEVEL`, `Object.assign(job, { status: "running" })`,
+  `Reflect.set(job, "status", "x")`, `Object.defineProperty(job, "status", { value: "running" })`,
+  `Object.defineProperties(job, { status: { value: "running" } })`, or a
+  plain-data static- or dynamic-key write through a namespace import, keeps clean
+  tables quiet (including when the same file both writes and picks from it).
+  Storing a function below a member (`app.locals.item = run`) still reports a
+  call that picks from that member (`app.locals[kind](id)`).
 - A table is quiet when all its members are known and none reaches a sink.
   Local functions, exports of a package, globals and plain data are all known.
 - Loops over a finite list, chunk loops and keyset pages are exempt here too.
   So are `batchFunctions`, `exemptCappedCursorPageReads` and `allow`.
 
-To fix one, call the function by name in each branch, move the choice out of the
-loop into one batch call, or make the table a `const` object of named functions.
-For `allow`, write the callee as the code does: `callee: loaders[kind]`.
+To fix one, call the function by name in each branch, or move the choice out
+of the loop into one batch call. Making the table a `const` object of named
+functions clears an unreadable table only when none of its members reaches a
+sink. For `allow`, write the printed callee label (for example
+`callee: loaders[kind]`); unsupported sub-expressions such as `next++` or a call
+print as `<expression>`.
 
 #### A table as a parameter
 
@@ -777,7 +790,10 @@ For `allow`, write the callee as the code does: `callee: loaders[kind]`.
 async function withConcurrency(tasks: (() => Promise<unknown>)[], limit: number) {
   let next = 0;
   async function worker() {
-    while (next < tasks.length) await tasks[next++]();
+    while (next < tasks.length) {
+      const index = next++;
+      await tasks[index]();
+    }
   }
   await Promise.all(Array.from({ length: limit }, worker));
 }
@@ -789,7 +805,7 @@ The helper itself is not reported. Each call that passes the table gets the answ
 a [callback argument](#what-it-catchesrequires) gets:
 
 - An ordinary finding when a function of the table reaches a sink. It names the
-  path, `withConcurrency → tasks[next] (src/pool.ts:4) → load → read`. As for a
+  path, `withConcurrency → tasks[index] (src/pool.ts:6) → load → read`. As for a
   callback, `options.unanalyzable` does not change it.
 - An `unresolved-dispatch` advisory when a call made the table or one of its
   functions, `withConcurrency(makeTasks(ids), 5)`, or a spread hides the argument.
@@ -797,9 +813,14 @@ a [callback argument](#what-it-catchesrequires) gets:
   field or a changed table. One function that is passed this way is quiet too.
 
 A helper that only passes the table on is not reported either: its callers are. A
-rest parameter, a destructured one, a default, a copy, `{ ...table, own }` and
-`for (const plugin of plugins) plugin[hook]()` are followed in the same way. A
-justified directive at `tasks[next]()` covers the callers. `allow` matches the
+rest parameter, a destructured one, a default, a copy, `{ ...table, own }`,
+`for (const plugin of plugins) plugin[hook]()`, and
+`plugins.map((plugin) => plugin[hook]())` are followed in the same way. A
+parameter form that cannot be followed (an object rest `{ first, ...table }`, a
+destructured rest, a computed key, or an inline callback outside built-in array
+iterators) and helper-owned writes (`table ??= ...`, `table.extra = ...`, or a
+reaching `.push()` on a copy) route through `options.unanalyzable`. A
+justified directive at `tasks[index]()` covers the callers. `allow` matches the
 call that passes the table, `callee: withConcurrency`. A call in a file that the
 rule does not check, such as an excluded test, is not judged.
 
@@ -810,10 +831,21 @@ is also reported in the helper.
 These stay quiet although the function is not known:
 
 - A `Map` lookup, `handlers.get(kind)(id)`.
+- Built-in string lists in array callbacks or `for...of`, such as
+  `Object.keys(x).map((name) => name[method]())`,
+  `Object.getOwnPropertyNames(x).map(...)`, and `.split()`/`.match()` when the
+  receiver is proven to be a string (a literal, template, `string`-typed
+  binding, `String(...)`, or an unchanged `const`/string method chain on one).
+  Unreadable non-string lists and `.split()`/`.match()` on untyped or unknown
+  receivers still report.
 - `stores[kind].load(id)` for a store that the rule cannot read, as for
   `store.load(id)`: an object that a call or `new` made, as in
   `queues[kind].add(id)`, or a parameter whose callers pass such an object. Also
-  `const { load } = stores[kind]`, and `loaders[kind].call(self, id)`.
+  `const { load } = stores[kind]`, and `loaders[kind].call(self, id)`. This holds
+  unless the method name is listed in `functions` or `transactionFunctions`
+  (matched by name, so `rows[index].save()` is reported with `functions: [save]`).
+- A table call inside a helper function that the loop calls, such as
+  `const dispatch = (kind, id) => loaders[kind](id)` called from the loop.
 - `users.find(filters[kind])` when `users` has no array type or array literal and
   the table cannot be read, because `find` can be a repository method that takes
   data. The same holds for the other array methods, except `forEach` and `flatMap`.
@@ -822,6 +854,11 @@ These stay quiet although the function is not known:
   that the rule can read: a callback alone, `app.get(path, run)`, does not.
 - A function that a table member receives as an argument, `loaders[kind](read)`.
 - A function that another file pushes to an imported array which already lists one.
+- A `let` whose first value is a plain function that is later reassigned from a
+  table (`let run = load; if (strict) run = clean[kind]; run(id)`).
+- A helper function that picks from a table parameter when the helper lives as
+  a property or method of an object or class (`group.arrow(table, ids, kind)`,
+  `group.method(...)`, `new Runner().method(...)`).
 
 ## Suppression
 

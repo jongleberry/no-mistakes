@@ -32,7 +32,8 @@ pub(super) fn collect(
     // before it. Every other gap leaves the text partial.
     let builders: Vec<_> = (facts.composed_builders.iter())
         .map(|builder| {
-            let partial = builder.sql_text.contains(UNREAD_PART)
+            let partial = builder.partial
+                || builder.sql_text.contains(UNREAD_PART)
                 || sql_statement_relations(&builder.sql_text).is_none();
             (widened(builder), partial)
         })
@@ -46,11 +47,13 @@ pub(super) fn collect(
         .collect();
     // A builder is kept after each append, so the longest text that is read
     // says all that the texts it starts with do.
-    let mut unread: HashMap<u32, u32> = HashMap::new();
+    // The text of a block has tries of its own, and takes none from the rest.
+    let mut unread: HashMap<(u32, Option<u32>), u32> = HashMap::new();
     for (builder, _) in builders.iter().rev() {
         let known = (chains.iter())
             .any(|chain| chain.line == builder.line && chain.sql.starts_with(&builder.sql_text));
-        let tries = unread.entry(builder.line).or_default();
+        let block = builder.chain.filter(|_| builder.partial);
+        let tries = unread.entry((builder.line, block)).or_default();
         if known || *tries == MAX_TRIES {
             continue;
         }

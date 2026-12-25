@@ -6,6 +6,7 @@ pub(super) fn collect(
     request: &GraphRuleRequest<'_>,
     session: Option<&AnalysisSession>,
     findings: &mut Vec<RuleFinding>,
+    advisories: &mut Vec<RuleFinding>,
 ) -> Result<()> {
     let config = request.config;
     let shared = request.shared;
@@ -41,13 +42,17 @@ pub(super) fn collect(
                         )
                     })?;
                 if let Some(session) = session {
+                    for file in &report.unjudged {
+                        session.record_check_file_analysis_gap(consumer, file);
+                    }
                     for gap in report.gaps {
                         session.record_check_failure(gap);
                     }
                 } else if let Some(gap) = report.gaps.first() {
-                    anyhow::bail!("{}: {}", gap.consumer, gap.message);
+                    anyhow::bail!("{}: {}", gap.consumer, gap.located_message());
                 }
                 findings.extend(report.findings);
+                advisories.extend(report.advisories);
                 Ok(())
             })();
             if let Some(session) = session {

@@ -1,5 +1,5 @@
 use super::super::ImportBinding;
-use super::{expression_object, members, project_options, Ctx, Options};
+use super::{expression_object, members, pattern_arrays, project_options, Ctx, Options};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::deadlines;
 use crate::integration_tests::test_config::shared_project_arrays::static_initializer::source::object_expr_has_getter;
@@ -38,6 +38,7 @@ fn expression_object_options_with_spread(
     ) {
         if let Some(options) = &mut result {
             unprove_deadlines(options, ctx, expression.span());
+            pattern_arrays::sources::add_holders(options, expression, ctx);
         }
     }
     Ok(result)

@@ -132,7 +132,7 @@ impl PerItemParamIndex {
             }
             if let Some(iter_invocations) = file_iter_invocations.get(file) {
                 let lines: FxHashMap<_, _> = ts
-                    .function_calls
+                    .function_calls()
                     .iter()
                     .map(|call| (call.offset, call.line))
                     .collect();

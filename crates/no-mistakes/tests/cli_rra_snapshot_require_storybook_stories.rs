@@ -453,3 +453,22 @@ fn require_storybook_stories_import_forms_json_matches_snapshot() {
         )],
     );
 }
+
+#[test]
+fn require_storybook_stories_skipped_folders_json_matches_snapshot() {
+    let cases = [
+        "name",
+        "name-advise",
+        "name-ignore",
+        "name-low",
+        "none",
+        "no-story-in-folder",
+        "out-of-reach",
+        "built-in",
+    ]
+    .map(|name| {
+        let config = cfg(&format!("skipped-stories-{name}.yml"));
+        (name, fix("skipped-stories"), config)
+    });
+    assert_saved_fixture("require_storybook_stories_skipped_folders", &cases);
+}

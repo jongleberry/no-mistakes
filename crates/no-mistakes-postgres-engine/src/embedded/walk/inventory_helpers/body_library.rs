@@ -2,13 +2,16 @@
 
 use super::body::{BodyWalker, ScopeBinding};
 use super::body_alias::resolve_tracked_expr;
-use super::library_built::{built, literal, query_of, Query};
+use super::library_built::{built, literal, query_of, Built, Query};
+use super::library_copy::{copied, holds_copy};
 use super::model::InventoryEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionBody, BindingPattern, CallExpression, Expression, ObjectPropertyKind,
+    Argument, ArrowFunctionBody, BindingIdentifier, CallExpression, Expression, FormalParameters,
+    ObjectPropertyKind,
 };
 use oxc_ast_visit::Visit;
+use oxc_span::GetSpan;
 
 pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
     record_sql_passed(walker, call);
@@ -25,12 +28,7 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
                     .map(|body| (&function.params, Err(body))),
                 _ => None,
             };
-            let parts = parts.and_then(|(params, body)| {
-                match params.items.iter().map(|p| &p.pattern).collect::<Vec<_>>()[..] {
-                    [BindingPattern::BindingIdentifier(id)] => Some((id, body)),
-                    _ => None,
-                }
-            });
+            let parts = parts.and_then(|(params, body)| Some((only_parameter(params)?, body)));
             if let Some((id, body)) = parts {
                 read = true;
                 let query = match literal(walker, arg) {
@@ -40,6 +38,7 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
                 };
                 match query {
                     Query::One(binding) => {
+                        walker.note_opened_sql(callback.span());
                         visit_options(walker, arg);
                         walker.push_scope();
                         walker.bind_in_scope(id.name.to_string(), ScopeBinding::Tracked(binding));
@@ -58,10 +57,14 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
                     }
                     Query::Many(bindings) => {
                         for binding in bindings {
-                            walker.mark_unresolved(binding.origin, call.span);
+                            walker.mark_unresolved(binding, call.span);
                         }
                     }
-                    Query::Missing => {}
+                    Query::Missing => {
+                        for binding in copied(walker, arg) {
+                            walker.mark_unresolved(binding, call.span);
+                        }
+                    }
                 }
             }
         }
@@ -73,9 +76,9 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
     for arg in &call.arguments {
         if let Some(expr) = arg.as_expression() {
             if unread {
-                let fields = built(walker, expr).map(|built| built.fields.clone());
-                for (_, binding) in fields.unwrap_or_default() {
-                    walker.mark_unresolved(binding.origin, call.span);
+                let built = built(walker, expr).cloned();
+                for (_, binding) in built.iter().flat_map(Built::executors) {
+                    walker.mark_unresolved(binding.clone(), call.span);
                 }
             }
             walker.visit_quiet(expr);
@@ -83,6 +86,24 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
             walker.visit_argument(arg);
         }
     }
+}
+
+/// The name that the callback of a library call gives its only parameter.
+pub(super) fn callback_parameter<'b, 'a>(
+    callback: &'b Expression<'a>,
+) -> Option<&'b BindingIdentifier<'a>> {
+    match callback {
+        Expression::ArrowFunctionExpression(arrow) => only_parameter(&arrow.params),
+        Expression::FunctionExpression(function) => only_parameter(&function.params),
+        _ => None,
+    }
+}
+
+fn only_parameter<'b, 'a>(params: &'b FormalParameters<'a>) -> Option<&'b BindingIdentifier<'a>> {
+    let [param] = params.items.as_slice() else {
+        return None;
+    };
+    param.pattern.get_binding_identifier()
 }
 
 /// The other options are still code the helper runs.
@@ -108,12 +129,14 @@ fn record_sql_passed<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<
         _ => None,
     };
     let passed = super::sql_text::summarize_arguments(call, declared);
-    let open = walker.ctx.sql_names.open(&passed, |name| {
-        matches!(
-            walker.lookup_binding(name),
-            Some(ScopeBinding::Tracked(_) | ScopeBinding::Options(_))
-        )
-    });
+    let open = walker
+        .ctx
+        .sql_names
+        .open(&passed, |name| match walker.lookup_binding(name) {
+            Some(ScopeBinding::Tracked(_)) => true,
+            Some(ScopeBinding::Options(built)) => built.executors().next().is_some(),
+            _ => false,
+        });
     if !open.possible && open.names.is_empty() {
         return;
     }
@@ -122,6 +145,9 @@ fn record_sql_passed<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<
         .then(|| super::library_sql::helper_origins(walker, call, declared.flatten()?))
         .flatten()
     {
+        if holds_copy(walker, call) {
+            walker.note_opened_sql(call.span);
+        }
         for origin in origins {
             walker.helper.effects.push(InventoryEffect::DirectSql {
                 origin,
@@ -130,6 +156,7 @@ fn record_sql_passed<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<
         }
         return;
     }
+    walker.mark_copied(call);
     let imports: Vec<_> = if open.possible {
         Vec::new()
     } else {
@@ -141,7 +168,7 @@ fn record_sql_passed<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<
             Argument::SpreadElement(spread) => Some(&spread.argument),
             _ => argument.as_expression(),
         };
-        if let Some(value) = value {
+        if let Some(value) = value.filter(|value| copied(walker, value).is_empty()) {
             executors.extend(walker.executor_values(value));
         }
     }

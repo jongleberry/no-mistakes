@@ -169,7 +169,7 @@ pub(super) fn register_demands(
     }
     if !session.partial_checks_enabled() {
         if let Some(failure) = session.check_failures().first() {
-            anyhow::bail!("{}: {}", failure.consumer, failure.message);
+            anyhow::bail!("{}: {}", failure.consumer, failure.located_message());
         }
     }
     Ok(())

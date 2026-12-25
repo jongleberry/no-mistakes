@@ -92,6 +92,9 @@ impl Tok<'_> {
     pub(super) fn mark_dynamic(&mut self) {
         self.mark_open();
         self.word_dynamic = true;
+        if self.quote.is_none() {
+            self.word_unquoted_dynamic = true;
+        }
     }
 
     fn keep(&mut self, open: &str, body: &str, close: &str) {

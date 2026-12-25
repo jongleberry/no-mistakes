@@ -40,45 +40,45 @@ impl BarrelReexportIndex {
                 .is_none_or(|pure| pure.contains(file))
         };
 
-        for edge in graph.traversal_edges().edges() {
-            match edge.kind {
+        for (from, to, kind) in graph.traversal_edges().iter_edges() {
+            match kind {
                 EdgeKind::SymbolReexport | EdgeKind::SymbolTypeReexport => {
                     if let (
                         NodeId::Symbol { file: barrel, .. },
                         NodeId::Symbol { file: target, .. },
-                    ) = (&edge.from, &edge.to)
+                    ) = (from, to)
                     {
                         if !is_pure_barrel(barrel) {
-                            if edge.kind == EdgeKind::SymbolReexport {
+                            if *kind == EdgeKind::SymbolReexport {
                                 mixed_reexports.insert((barrel.clone(), target.clone()));
-                                push_symbol(barrel, &edge.from);
+                                push_symbol(barrel, from);
                             }
                             continue;
                         }
                         let key = (barrel.clone(), target.clone());
-                        reexports.entry(key).or_default().push(edge.from.clone());
+                        reexports.entry(key).or_default().push(from.clone());
                         target_reexporters
                             .entry(target.clone())
                             .or_default()
-                            .push(edge.from.clone());
-                        push_symbol(barrel, &edge.from);
+                            .push(from.clone());
+                        push_symbol(barrel, from);
                     }
                 }
                 EdgeKind::SymbolImport | EdgeKind::SymbolTypeImport => {
                     if let (NodeId::File(importer), NodeId::Symbol { file: target, .. }) =
-                        (&edge.from, &edge.to)
+                        (from, to)
                     {
                         non_barrel_edges.insert((importer.clone(), target.clone()));
                     }
                 }
                 EdgeKind::HttpCall => {
-                    if let NodeId::Symbol { file, .. } = &edge.from {
+                    if let NodeId::Symbol { file, .. } = from {
                         has_http_owners = true;
-                        push_symbol(file, &edge.from);
+                        push_symbol(file, from);
                     }
                 }
                 EdgeKind::SymbolImportUnknown => {
-                    if let (NodeId::File(importer), NodeId::File(target)) = (&edge.from, &edge.to) {
+                    if let (NodeId::File(importer), NodeId::File(target)) = (from, to) {
                         non_barrel_edges.insert((importer.clone(), target.clone()));
                         unknown_edges.insert((importer.clone(), target.clone()));
                     }

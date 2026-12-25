@@ -131,6 +131,7 @@ pub(crate) fn configured_project(
         exclude: prefix_globs(root, root, &policy.exclude),
         directory_fallback: None,
         unproven_include: Vec::new(),
+        any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: super::project_config::policy_setup_dependencies(root, policy),

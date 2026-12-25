@@ -62,6 +62,8 @@ mod cli_integration_route_coverage;
 mod cli_invocation;
 #[path = "cli_invocation_lock.rs"]
 mod cli_invocation_lock;
+#[path = "cli_js_jsx_graph.rs"]
+mod cli_js_jsx_graph;
 #[path = "cli_js_jsx_reports.rs"]
 mod cli_js_jsx_reports;
 #[path = "cli_json_empty.rs"]
@@ -133,6 +135,8 @@ mod cli_fetches;
 mod cli_fetches2;
 #[path = "cli_gitignore_tsconfig.rs"]
 mod cli_gitignore_tsconfig;
+#[path = "cli_readable_output.rs"]
+mod cli_readable_output;
 #[path = "cli_test_plan_export_name_client_barrel.rs"]
 mod cli_test_plan_export_name_client_barrel;
 #[path = "cli_test_plan_export_name_fetch_names.rs"]
@@ -171,6 +175,10 @@ mod cli_workspace_tsconfig_covering;
 mod cli_workspace_tsconfig_nested;
 #[path = "cli_workspace_tsconfig_uncovered.rs"]
 mod cli_workspace_tsconfig_uncovered;
+#[path = "cli_wrapped_folder_flag.rs"]
+mod cli_wrapped_folder_flag;
+#[path = "fetch_method_routes.rs"]
+mod fetch_method_routes;
 
 include!("cli_queries_test_plans.rs");
 

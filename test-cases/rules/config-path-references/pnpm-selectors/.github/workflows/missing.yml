@@ -63,3 +63,5 @@ jobs:
       - run: pnpm --filter="...{./apps/gone-dynamic-ref}[origin/${{ github.base_ref }}]" build
       - run: pnpm --filter ...[$(git merge-base origin/main HEAD)] --filter ./apps/gone-after-sub-selector build
       - run: pnpm --filter ...[`git merge-base origin/main HEAD`] --filter ./apps/gone-after-backtick-selector build
+      - run: pnpm --filter "{a,b}" build
+      - run: pnpm --workspace-concurrency $(( N + 1 )) --filter ./apps/gone-after-arith build

@@ -1,0 +1,22 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - { name: IMPORTED, file: src/unknown-helpers.ts, kind: ts-const-object-keys, target: IMPORTED }
+        - { name: CHANGED, file: src/unknown-helpers.ts, kind: ts-const-object-keys, target: CHANGED }
+        - { name: PROMISED, file: src/unknown-helpers.ts, kind: ts-const-object-keys, target: PROMISED }
+        - { name: SPREAD_ARGUMENT, file: src/unknown-helpers.ts, kind: ts-const-object-keys, target: SPREAD_ARGUMENT }
+        - { name: TOO_FEW, file: src/unknown-helpers.ts, kind: ts-const-object-keys, target: TOO_FEW }
+        - { name: LOCAL_HELPER, file: src/unknown-helpers.ts, kind: ts-const-object-keys, target: LOCAL_HELPER }
+        - { name: PANEL, file: src/panel.vue, kind: ts-array-literal, target: STATUS }
+        - { name: ui, file: src/ui.ts, kind: ts-array-literal, target: STATUS }
+      comparisons:
+        - { left: IMPORTED, right: ui }
+        - { left: CHANGED, right: ui }
+        - { left: PROMISED, right: ui }
+        - { left: SPREAD_ARGUMENT, right: ui }
+        - { left: TOO_FEW, right: ui }
+        - { left: LOCAL_HELPER, right: ui }
+        - { left: PANEL, right: ui }

@@ -1,0 +1,40 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - { name: PLAIN, file: src/known.ts, kind: ts-array-literal, target: PLAIN }
+        - { name: FROZEN, file: src/known.ts, kind: ts-array-literal, target: FROZEN }
+        - { name: MIXED, file: src/known.ts, kind: ts-array-literal, target: MIXED }
+        - { name: LOCAL, file: src/known.ts, kind: ts-array-literal, target: LOCAL }
+        - { name: SHORTHAND, file: src/known.ts, kind: ts-const-object-keys, target: SHORTHAND }
+        - { name: LITERAL_KEYS, file: src/known.ts, kind: ts-const-object-keys, target: LITERAL_KEYS }
+        - { name: FROZEN_KEYS, file: src/known.ts, kind: ts-const-object-keys, target: FROZEN_KEYS }
+        - { name: ENTRIES, file: src/known.ts, kind: ts-const-array-property, target: ENTRIES, property: slug }
+        - { name: META, file: src/known.ts, kind: ts-const-object-property, target: META, property: slug }
+        - { name: Union, file: src/known.ts, kind: ts-string-union, target: Union }
+        - { name: Nested, file: src/known.ts, kind: ts-string-union, target: Nested }
+        - { name: sql_quoted, file: db/enums.sql, kind: sql-enum, target: quoted }
+        - { name: sql_qualified, file: db/enums.sql, kind: sql-enum, target: qualified }
+        - { name: sql_Both, file: db/enums.sql, kind: sql-enum, target: Both }
+        - { name: sql_billing_shared, file: db/enums.sql, kind: sql-enum, target: billing.shared }
+        - { name: sql_preferred, file: db/enums.sql, kind: sql-enum, target: preferred }
+        - { name: sql_guarded, file: db/enums.sql, kind: sql-enum, target: guarded }
+      comparisons:
+        - { left: FROZEN, right: PLAIN }
+        - { left: MIXED, right: PLAIN }
+        - { left: LOCAL, right: PLAIN }
+        - { left: SHORTHAND, right: PLAIN }
+        - { left: LITERAL_KEYS, right: PLAIN }
+        - { left: FROZEN_KEYS, right: PLAIN }
+        - { left: ENTRIES, right: PLAIN }
+        - { left: META, right: PLAIN }
+        - { left: Union, right: PLAIN }
+        - { left: Nested, right: PLAIN }
+        - { left: sql_quoted, right: PLAIN }
+        - { left: sql_qualified, right: PLAIN }
+        - { left: sql_Both, right: PLAIN }
+        - { left: sql_billing_shared, right: PLAIN }
+        - { left: sql_preferred, right: PLAIN }
+        - { left: sql_guarded, right: PLAIN }

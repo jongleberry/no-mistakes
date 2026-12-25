@@ -69,7 +69,7 @@ impl ParsedFileCache {
             )
         };
         let read = match self.prepared_failures.get(&abs_path) {
-            Some(failure) => session.reread_program(root, &abs_path, failure, collect),
+            Some(failure) => Err(failure.clone()),
             None => session
                 .read_source(&abs_path)
                 .map_err(|error| Unread::source(error.to_string()))

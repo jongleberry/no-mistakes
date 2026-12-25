@@ -240,6 +240,74 @@ Supported set kinds are `ts-literal-union`, `ts-const-object-values`, `ts-string
 `yaml-string-selector`, `markdown-table-code-cells`, `sql-enum`, and
 `path-regex-capture`.
 
+The `ts-*` kinds, except `ts-call-first-string-argument`, read the declaration
+named by `target` from the parsed file:
+
+| Kind | Declaration | Members |
+| --- | --- | --- |
+| `ts-literal-union` | module-level type alias | every union member |
+| `ts-string-union` | type alias | string members; `null`, `undefined` and other non-string literals are ignored |
+| `ts-const-object-values` | module-level `const` object | every value |
+| `ts-const-object-keys` | `const` object | every key, with shorthand properties and methods |
+| `ts-const-object-property` | `const` object of objects | `property` of each entry that has it |
+| `ts-array-literal` | `const` array | string elements; other literals are ignored |
+| `ts-const-array-property` | `const` array of objects | `property` of each entry that has it |
+
+`Object.freeze(...)`, `as const`, `satisfies` and parentheses are read through.
+A template literal without `${}` counts as a string, except in
+`ts-literal-union` and `ts-const-object-values`: there it is `unanalyzable`, so
+write a quoted string. A module-level declaration comes first; except
+for the two module-level kinds, one inside a namespace or function counts when
+the module has none.
+
+A literal in a helper call is read when the helper proves that it returns the
+argument: a module-level function or `const` arrow in the same file whose only
+statement returns that parameter, as in
+`const defineRoutes = <T,>(routes: T) => routes`. Any other helper is a call
+whose result the file does not state. That includes an imported or library
+helper, such as `z.object({ ... })`, one with more statements, and one that is
+`async`. A declaration inside a function or namespace does not use helpers. Put
+the literal in its own `const`, pass that to the helper, and point `target` at
+it:
+
+```ts
+const routes = { open: 1, closed: 2 };
+export const ROUTES = defineRoutes(routes);
+```
+
+Only TypeScript and JavaScript files are read. A set in another file, such as
+`.vue`, is unanalyzable; move the declaration to a `.ts` file. JSX needs a
+`.jsx` or `.tsx` file: in `.js` it does not parse, and the check is incomplete.
+
+Anything the declaration does not spell out is unanalyzable, at its own line,
+and follows `options.unanalyzable`: an imported name, a mutable (`let`/`var`)
+or ambient (`declare const`) binding, a duplicate declaration, a cyclic
+reference, a generic type alias, a spread, a computed key, a getter for
+`property`, any other call, a conditional, `${}` in a template, or an open part
+such as `(string & {})`. Same-file module-level `const` bindings that resolve
+to a string literal (including chains and helper-returned literals) are followed
+by `ts-array-literal`, `ts-const-array-property`, and
+`ts-const-object-property`; `ts-const-object-values` still requires quoted
+string literals. Same-file module-level non-generic type aliases are followed by
+`ts-literal-union` and `ts-string-union` when every member of the referenced
+alias is valid for that kind. A declaration inside a function or namespace does
+not resolve module-level constants or aliases. The
+comparisons and `minSize` of that set are then skipped, so half of an inventory
+never looks like a mismatch. To fix it, write the values out in the
+declaration, or point `target` at the declaration that lists them. A spread
+before `property` in the same entry is fine, because `property` overrides it.
+
+A declaration that does not exist is an empty set, so set `minSize: 1` to fail
+when it is renamed. For `ts-literal-union` and `ts-const-object-values` it is
+unanalyzable instead.
+
+`sql-enum` reads `CREATE TYPE <target> AS ENUM (...)`. The name may be quoted
+and may have a schema on either side: `status`, `"Status"` and
+`billing.status` are valid targets. Letter case is ignored unless two enums
+differ only in case. When two schemas have an enum with the target's name, the
+set is unanalyzable until `target` names one, such as `billing.status`.
+A declaration that is only quoted in a string or a comment is not read.
+
 `yaml-string-selector` collects terminal YAML strings at a dot-separated
 selector. Bare mapping-key segments select keys, numeric segments select a
 sequence index, and `[]` traverses every sequence member. For example,
@@ -288,8 +356,10 @@ first set to `backend`'s own subpackages with their shared prefix removed,
 and `excludePrefix: "../"` narrows the second to the members it declares
 directly, so an `equal-set` comparison checks only the overlap the two files
 are actually meant to agree on. `backend/package.json` is plain JSON rather
-than YAML, but `yaml-string-selector` reads it unmodified because JSON is
-valid YAML 1.2; no separate JSON selector kind is needed.
+than YAML; `yaml-string-selector` and `yaml-sequence` parse `.json` files
+directly as JSON (supporting keys longer than YAML's 1,024-character simple-key
+limit; malformed `.json` fails with a JSON parse error), so no separate JSON
+selector kind is needed.
 
 `ts-call-first-string-argument` extracts the first argument from every matching
 call in the configured file. The argument must be a quoted string or an

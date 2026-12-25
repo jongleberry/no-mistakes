@@ -54,6 +54,7 @@ fn resource_reachability_keeps_exported_member_scopes_and_resolves_top_level_dot
             std::slice::from_ref(&consumer),
             TsFactPlan {
                 function_calls: true,
+                symbol_references: true,
                 resources: true,
                 symbols,
                 ..TsFactPlan::default()
@@ -65,7 +66,7 @@ fn resource_reachability_keeps_exported_member_scopes_and_resolves_top_level_dot
         assert_eq!(file_facts.symbols.is_some(), symbols);
         let reachable = reachable_function_scopes(file_facts);
         assert!(file_facts
-            .function_calls
+            .function_calls()
             .iter()
             .any(|call| call.caller.is_none() && call.callee == "api.load"));
         assert!(file_facts
@@ -91,6 +92,7 @@ fn symbol_mode_does_not_widen_exported_aggregate_resource_reachability() {
         std::slice::from_ref(&consumer),
         TsFactPlan {
             function_calls: true,
+            symbol_references: true,
             resources: true,
             symbols: true,
             ..TsFactPlan::default()
@@ -156,6 +158,7 @@ fn generic_default_resource_roots_do_not_depend_on_symbol_collection() {
                 std::slice::from_ref(&consumer),
                 TsFactPlan {
                     function_calls: true,
+                    symbol_references: true,
                     resources: true,
                     symbols,
                     ..TsFactPlan::default()

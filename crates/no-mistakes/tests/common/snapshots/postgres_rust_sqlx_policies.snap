@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.rs",
           "line": 5,
-          "message": "src/queries.rs:5: postgres-required-predicates application #0 has unresolved SQL for relation:accounts:column:id: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/queries.rs:5: executed SQL is not statically recoverable for required predicates; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-required-predicates",
           "sourceLine": "::sqlx::query(dynamic).fetch_all(db).await?;",
           "target": "relation:accounts:column:id"
@@ -17,7 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.rs",
           "line": 5,
-          "message": "src/queries.rs:5: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail, unresolved-sql-fragment",
+          "message": "src/queries.rs:5: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "::sqlx::query(dynamic).fetch_all(db).await?;",
           "target": "statement:TRUNCATE"

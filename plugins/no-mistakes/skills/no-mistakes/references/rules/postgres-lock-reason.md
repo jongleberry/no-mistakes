@@ -278,8 +278,9 @@ a parameter of its own.
 An object built once by a `const` is followed into the library (the transaction
 function, or a declared function) only in its plain form: an object literal that
 holds the transaction by name and, besides it, only strings, numbers and
-booleans. Every other form is not followed, so write the object at the call to
-have it followed. Not plain: a spread
+booleans. A copy of an options parameter, such as `{ ...options, label: 'a' }`,
+is followed too. Every other form is not followed, so write the object at the
+call to have it followed. Not plain: a transaction beside a spread
 (`{ ...options, query }`), another built object inside it, a property value
 (`{ query: options.query }`), `null` and a template literal.
 
@@ -326,6 +327,14 @@ uses that `postgres-lock-inventory` counts as gaps there, such as
 `new Repo(tx)`, `tx.execute(sql)` or passing `tx.client` to a call that cannot be
 followed.
 
+A transaction keeps its `.query` after a call to a configured executor or to a
+helper that was read completely and does not write to or return the
+transaction, so later static `tx.query(...)` calls are still checked and any
+`FOR UPDATE` there requires a `lock-reason:` comment. A helper that assigns
+`tx.query`, returns the transaction, or cannot be read (including a helper
+taking the transaction in a rest parameter or reading `arguments`) still causes
+`cannot verify` on later `tx.query(...)` calls.
+
 An argument can be SQL unless its shape shows that it is not. These cannot be: a
 number, a boolean, `null`, `undefined`, a regular expression, a comparison or
 other arithmetic, a single word such as `'sp1'`, a template or sum that starts
@@ -348,16 +357,18 @@ What is still not seen:
   at the call that opens the transaction nothing is read.
 - At the call that opens the transaction, declared SQL beside a value that is
   neither the transaction nor a literal, as in
-  `cursorRows(sql, { query, batchSize: size })`, beside an object with a spread,
-  or beside a built object that is not plain.
+  `cursorRows(sql, { query, batchSize: size })`, or beside an object with a spread or
+  a built object whose properties are not all known. When they are known, as in
+  `{ ...settings }` after `const settings = { query }`, the lock is in the inventory
+  and this rule gives an advisory.
 - At the call that opens the transaction, declared SQL that cannot be read in
   full, such as `cursorRows(buildClaimSql(), { query })` or a partly
   interpolated template. No lock site and no "incomplete" entry is recorded.
 - Inside a helper, declared SQL given by the name of a constant. The advisory
   stays.
 - A plain object built by a `const` that is returned by one of its members
-  (`return next.query`), put inside another object, or given to the transaction
-  function through a namespace (`db.transaction(next, runClaim)`).
+  (`return next.query`) or given to the transaction function through a namespace
+  (`db.transaction(next, runClaim)`).
 - A lock run through `const run = options.query` with no caller that passes a
   transaction. Give the parameter a destructured `{ query }` to have it read.
 - A local helper that runs SQL it receives as a parameter keeps its advisory
@@ -381,7 +392,7 @@ What is still not seen:
   options, as in `{ client: options.query.client }`. Pass the transaction as its
   own parameter to have it read.
 - Where the transaction opens, `{ client: query.client }` beside a value that is
-  not a literal, and an object with a spread, as in `{ ...options, query }`.
+  not a literal, and a spread of a parameter, as in `{ ...options, query }`.
   Write the SQL on the transaction there.
 
 ## Valid example

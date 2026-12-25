@@ -14,9 +14,9 @@ struct ProgramOwner {
 struct ParsedProgram<'a> {
     program: Program<'a>,
     tokens: Option<oxc_allocator::Vec<'a, super::Token>>,
-    strict_error: Option<String>,
-    diagnostic_error: Option<String>,
-    panic_error: Option<String>,
+    /// The first diagnostic. `panicked` says whether the parser stopped at it.
+    syntax_error: Option<String>,
+    panicked: bool,
     diagnostic_offset: Option<usize>,
 }
 
@@ -80,7 +80,7 @@ impl ParsedProgramCache {
         analyze: impl for<'a> FnOnce(&'a Program<'a>, &'a str) -> T,
     ) -> Result<T, String> {
         let cached = self.cached_program(path, source, ParseMode::Standard, on_parse)?;
-        cached.with_dependent(|owner, parsed| match &parsed.strict_error {
+        cached.with_dependent(|owner, parsed| match &parsed.syntax_error {
             Some(error) => Err(error.clone()),
             None => Ok(analyze(&parsed.program, owner.source.as_ref())),
         })
@@ -123,7 +123,7 @@ impl ParsedProgramCache {
             .find_map(|mode| entries.get(&(Arc::clone(&interned), mode)))?
             .clone();
         match cached {
-            Ok(cached) => cached.with_dependent(|_, parsed| parsed.strict_error.clone()),
+            Ok(cached) => cached.with_dependent(|_, parsed| parsed.syntax_error.clone()),
             Err(error) => Some(error),
         }
     }
@@ -142,8 +142,8 @@ impl ParsedProgramCache {
             analyze(
                 &parsed.program,
                 owner.source.as_ref(),
-                parsed.diagnostic_error.clone(),
-                parsed.panic_error.is_some(),
+                parsed.syntax_error.clone(),
+                parsed.panicked,
             )
         }))
     }
@@ -161,12 +161,12 @@ impl ParsedProgramCache {
             ParseMode::LegacySymbols
         };
         let cached = self.cached_program(path, source, mode, on_parse)?;
-        cached.with_dependent(|owner, parsed| match &parsed.panic_error {
-            Some(error) => Err(error.clone()),
-            None => Ok(analyze(
+        cached.with_dependent(|owner, parsed| match &parsed.syntax_error {
+            Some(error) if parsed.panicked => Err(error.clone()),
+            _ => Ok(analyze(
                 &parsed.program,
                 owner.source.as_ref(),
-                parsed.diagnostic_error.clone(),
+                parsed.syntax_error.clone(),
             )),
         })
     }

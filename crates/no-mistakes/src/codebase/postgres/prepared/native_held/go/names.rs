@@ -12,11 +12,13 @@ type Body = Rc<[StmtIr]>;
 type Names = BTreeMap<String, String>;
 
 /// Starts the declaration of `name` at `node`, and returns the name of the new variable.
-pub(super) fn hide(name: &str, node: Node<'_>, out: &mut Vec<StmtIr>) -> String {
+/// `keeps_pools` is for a `range` variable and a declaration without a value.
+pub(super) fn hide(name: &str, node: Node<'_>, keeps_pools: bool, out: &mut Vec<StmtIr>) -> String {
     let binding = format!("{name}{SCOPED}{}", node.start_byte());
     out.push(StmtIr::Hide {
         binding: binding.clone(),
         outer: Some(name.to_owned()),
+        keeps_pools,
     });
     binding
 }
@@ -25,10 +27,11 @@ pub(super) fn hide(name: &str, node: Node<'_>, out: &mut Vec<StmtIr>) -> String 
 pub(super) fn hide_all(
     names: impl IntoIterator<Item = String>,
     node: Node<'_>,
+    keeps_pools: bool,
     out: &mut Vec<StmtIr>,
 ) {
     for name in names {
-        let binding = hide(&name, node, out);
+        let binding = hide(&name, node, keeps_pools, out);
         out.push(StmtIr::Declare {
             binding,
             source: None,
@@ -128,12 +131,14 @@ fn used_names(stmt: &mut StmtIr) -> Vec<&mut String> {
         StmtIr::PoolQuery { pool: name, .. }
         | StmtIr::Release { handle: name, .. }
         | StmtIr::Absent { handle: name }
-        | StmtIr::MaybeAbsent { handle: name } => vec![name],
+        | StmtIr::MaybeAbsent { handle: name }
+        | StmtIr::Escaped { handle: name } => vec![name],
         StmtIr::Call(call) => call
             .local_name
             .iter_mut()
             .chain(call.arg_names.iter_mut().flatten())
             .collect(),
+        StmtIr::Handoff { args } => args.iter_mut().collect(),
         _ => Vec::new(),
     }
 }

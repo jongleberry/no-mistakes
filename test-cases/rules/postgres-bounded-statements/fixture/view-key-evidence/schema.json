@@ -400,6 +400,14 @@
     "self_join_unaliased_left": {
       "materialized": false,
       "definition": "SELECT base.id FROM base LEFT JOIN base children ON children.tenant = base.id AND base.id = 1"
+    },
+    "self_join_aliased_base": {
+      "materialized": false,
+      "definition": "SELECT base.id FROM base children LEFT JOIN base ON base.id = children.tenant"
+    },
+    "self_join_aliased_base_key": {
+      "materialized": false,
+      "definition": "SELECT children.id FROM base children LEFT JOIN base ON base.id = children.tenant"
     }
   }
 }

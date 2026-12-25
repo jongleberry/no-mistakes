@@ -91,12 +91,11 @@ fn collect_independent_remaining_edges(
 
 fn merge_independent_remaining_edges(
     forward: &mut EdgeMap,
-    reverse: &mut EdgeMap,
     edges: IndependentRemainingEdges,
 ) -> Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic> {
-    merge_edges(forward, reverse, edges.markdown);
-    merge_seeded_edges(forward, reverse, edges.terraform);
-    merge_seeded_edges(forward, reverse, edges.dotnet);
-    merge_seeded_edges(forward, reverse, edges.swift);
+    merge_edges(forward, edges.markdown);
+    merge_seeded_edges(forward, edges.terraform);
+    merge_seeded_edges(forward, edges.dotnet);
+    merge_seeded_edges(forward, edges.swift);
     edges.dotnet_diagnostics
 }

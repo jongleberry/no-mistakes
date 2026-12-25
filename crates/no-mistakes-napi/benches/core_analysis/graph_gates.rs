@@ -33,7 +33,10 @@ pub(super) fn bench_graph_gates(c: &mut Criterion) {
     let files = source_files(&root);
     let config = load_tsconfig(&root.join("tsconfig.json")).expect("graph-gates tsconfig");
     let config_path = root.join(".no-mistakes.yml");
-    let plan = TsFactPlan::imports_and_symbols();
+    let plan = TsFactPlan {
+        symbol_references: true,
+        ..TsFactPlan::imports_and_symbols()
+    };
 
     {
         let facts_preflight = collect_ts_facts(&files, plan);

@@ -1,0 +1,7 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: workflow-topology-policy
+    scope: repository
+    options:
+      unanalyzable: advise
+      forbidReusableWorkflowConcurrency: true

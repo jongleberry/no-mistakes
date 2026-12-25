@@ -35,7 +35,7 @@ pub(super) fn policy(config: &NoMistakesConfig) -> Result<Policy> {
         if resolved.effort != Effort::Low {
             low = false;
         }
-        unanalyzable = stricter(unanalyzable, resolved.unanalyzable);
+        unanalyzable = unanalyzable.stricter(resolved.unanalyzable);
     }
     if !saw {
         return Ok(Policy {
@@ -44,14 +44,6 @@ pub(super) fn policy(config: &NoMistakesConfig) -> Result<Policy> {
         });
     }
     Ok(Policy { low, unanalyzable })
-}
-
-fn stricter(left: Unanalyzable, right: Unanalyzable) -> Unanalyzable {
-    match (left, right) {
-        (Unanalyzable::Report, _) | (_, Unanalyzable::Report) => Unanalyzable::Report,
-        (Unanalyzable::Advise, _) | (_, Unanalyzable::Advise) => Unanalyzable::Advise,
-        _ => Unanalyzable::Ignore,
-    }
 }
 
 pub(super) struct Group<'a> {

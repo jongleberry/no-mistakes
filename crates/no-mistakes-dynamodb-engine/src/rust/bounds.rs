@@ -73,23 +73,25 @@ pub(super) fn finish(flow: &mut FlowIndex, body: &Block, test: Option<&Expr>) {
     }
 }
 
-// A labeled break only stops iteration when it names an enclosing loop.
-// In particular, breaking out of the final labeled block still falls through.
+/// The loop that a break leaves: the one its label names, or the innermost.
+/// Breaking out of a labeled block leaves none and still falls through.
+pub(super) fn left_loop(flow: &FlowIndex, node: &syn::ExprBreak) -> Option<usize> {
+    let Some(label) = &node.label else {
+        return flow.current;
+    };
+    let mut labels = flow.labels.iter().rev();
+    let (name, key) = labels.find(|(name, _)| label.ident == name.as_str())?;
+    let at = node.span().byte_range().start;
+    let leaves_block = flow
+        .block_labels
+        .iter()
+        .any(|(id, span)| id == name && span.start > *key && span.contains(&at));
+    (!leaves_block).then_some(*key)
+}
+
 fn exits_loop(flow: &FlowIndex, expr: &Expr) -> bool {
     match expr {
-        Expr::Break(b) => b.label.as_ref().is_none_or(|label| {
-            flow.labels
-                .iter()
-                .rev()
-                .find(|(name, _)| label.ident == name.as_str())
-                .is_some_and(|(name, key)| {
-                    !flow.block_labels.iter().any(|(id, span)| {
-                        id == name
-                            && span.start > *key
-                            && span.contains(&b.span().byte_range().start)
-                    })
-                })
-        }),
+        Expr::Break(b) => left_loop(flow, b).is_some(),
         Expr::Return(_) => true,
         _ => false,
     }

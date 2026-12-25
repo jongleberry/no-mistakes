@@ -9,32 +9,24 @@ impl ScopeVisitor<'_> {
         call: &CallExpression<'_>,
         escaped: &[(String, Option<std::num::NonZeroU32>)],
         modeled_builder: Option<&str>,
+        given: &[(String, crate::embedded::helpers::GivenCall)],
     ) -> usize {
         let start = self.builder_reference_exemptions.len();
         self.allow_copied_factory_arguments(call);
-        match unwrap_ts_wrappers(&call.callee) {
-            Expression::StaticMemberExpression(member) if member.property.name == "append" => {
-                self.allow_builder_value(&member.object);
-                for argument in call
-                    .arguments
-                    .iter()
-                    .filter_map(|argument| argument.as_expression())
-                {
-                    self.allow_builder_value(argument);
-                }
-            }
-            Expression::ComputedMemberExpression(member) if matches!(unwrap_ts_wrappers(&member.expression), Expression::StringLiteral(name) if name.value == "append") =>
+        let callee = unwrap_ts_wrappers(&call.callee);
+        if let Some(receiver) = self.known_append_receiver(callee) {
+            self.allow_builder_value(receiver);
+            for argument in call
+                .arguments
+                .iter()
+                .filter_map(|argument| argument.as_expression())
             {
-                self.allow_builder_value(&member.object);
-                for argument in call
-                    .arguments
-                    .iter()
-                    .filter_map(|argument| argument.as_expression())
-                {
-                    self.allow_builder_value(argument);
-                }
+                self.allow_builder_value(argument);
             }
-            _ => {}
+        } else if let Expression::StaticMemberExpression(member) = callee {
+            if member.property.name == "append" {
+                self.allow_builder_value(&member.object);
+            }
         }
         let parameter = if self.executor_alias_callee(&call.callee)
             || callee_name(call, self.bindings, self.scoped).is_some()
@@ -66,6 +58,22 @@ impl ScopeVisitor<'_> {
                         || escaped.iter().any(|effect| effect.0 == *name)
                 }) {
                     self.allow_builder_value(argument);
+                }
+            }
+        }
+        if !given.is_empty() {
+            for value in super::super::variants::escape_effects::handed_values(
+                super::super::variants::escape_effects::arguments(call),
+            ) {
+                if let Expression::Identifier(id) = unwrap_ts_wrappers(value) {
+                    let texts = self.returned_texts(id.name.as_str());
+                    if !texts.is_empty()
+                        && given
+                            .iter()
+                            .any(|(name, _)| self.returned_texts(name) == texts)
+                    {
+                        self.builder_reference_exemptions.push(id.span.start);
+                    }
                 }
             }
         }

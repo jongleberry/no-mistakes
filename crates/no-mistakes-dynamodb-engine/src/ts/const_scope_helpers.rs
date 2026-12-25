@@ -17,6 +17,23 @@ pub(super) fn unwrap_call_start(mut expr: &Expression<'_>) -> Option<u32> {
     None
 }
 
+/// The value a declaration keeps. A write from another function is out of
+/// sight here, so an absent start value proves nothing about later reads.
+pub(super) fn declared_value(
+    clients: &super::local_clients::LocalClientIndex,
+    binding: u32,
+    value: StaticExpr,
+) -> StaticExpr {
+    if !clients.is_captured_mutated(binding) {
+        return value;
+    }
+    match value {
+        StaticExpr::Undefined => StaticExpr::WrittenElsewhere,
+        StaticExpr::Null => StaticExpr::Dynamic,
+        value => value,
+    }
+}
+
 impl TsCollector<'_> {
     pub(super) fn match_paginator_call(
         &self,

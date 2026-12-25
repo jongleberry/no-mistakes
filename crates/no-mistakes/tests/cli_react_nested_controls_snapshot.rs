@@ -33,6 +33,71 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "configs", "parse-error.yml"),
             ),
             (
+                "shared_components",
+                rules_path(RULE, "shared-components", "."),
+                rules_path(RULE, "configs", "check.yml"),
+            ),
+            (
+                "shared_components_outside_include",
+                rules_path(RULE, "shared-components", "."),
+                rules_path(RULE, "configs", "pages-only.yml"),
+            ),
+            (
+                "issue_8754",
+                rules_path(RULE, "issue-8754", "."),
+                rules_path(RULE, "configs", "check.yml"),
+            ),
+            (
+                "other_renders",
+                rules_path(RULE, "other-renders", "."),
+                rules_path(RULE, "configs", "check.yml"),
+            ),
+            (
+                "possible_controls",
+                rules_path(RULE, "possible-controls", "."),
+                rules_path(RULE, "configs", "possible-controls.yml"),
+            ),
+            (
+                "workspace_subpath",
+                rules_path(RULE, "workspace-subpath", "."),
+                rules_path(RULE, "configs", "workspace-subpath.yml"),
+            ),
+            (
+                "workspace_subpath_wrapper",
+                rules_path(RULE, "workspace-subpath-wrapper", "."),
+                rules_path(RULE, "configs", "workspace-subpath.yml"),
+            ),
+            (
+                "bundler_alias",
+                rules_path(RULE, "bundler-alias", "."),
+                rules_path(RULE, "configs", "bundler-alias.yml"),
+            ),
+            (
+                "import_forms",
+                rules_path(RULE, "import-forms", "."),
+                rules_path(RULE, "configs", "import-forms.yml"),
+            ),
+            (
+                "wrappers_and_defaults",
+                rules_path(RULE, "wrappers-and-defaults", "."),
+                rules_path(RULE, "configs", "wrappers-and-defaults.yml"),
+            ),
+            (
+                "unselected_uses",
+                rules_path(RULE, "unselected-uses", "."),
+                rules_path(RULE, "configs", "ui-only.yml"),
+            ),
+            (
+                "dynamic_loads_and_aliases",
+                rules_path(RULE, "dynamic-loads-and-aliases", "."),
+                rules_path(RULE, "configs", "dynamic-loads.yml"),
+            ),
+            (
+                "dynamic_loads_opaque",
+                rules_path(RULE, "dynamic-loads-opaque", "."),
+                rules_path(RULE, "configs", "ui-only.yml"),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),
@@ -89,6 +154,11 @@ fn check_json_snapshot_native_button_and_link_nesting() {
     assert_eq!(
         reports["parse_error"]["report"]["advisories"],
         serde_json::json!([])
+    );
+    // Components outside `include` are still followed from the selected uses.
+    assert_eq!(
+        reports["shared_components_outside_include"]["report"]["rules"],
+        reports["shared_components"]["report"]["rules"]
     );
     assert_eq!(reports["default_off"]["exitCode"], 0);
     assert_eq!(

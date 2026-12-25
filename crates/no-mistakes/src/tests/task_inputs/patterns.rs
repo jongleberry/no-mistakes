@@ -79,6 +79,16 @@ impl FileSet {
         }
     }
 
+    /// Whether an inclusion of the whole repository has no exclusion beside it.
+    pub(super) fn selects_everything(&self) -> bool {
+        self.excludes.is_empty()
+            && self.outside_excludes.is_empty()
+            && self.includes.iter().any(|matcher| {
+                matches!(matcher, Matcher::Under(dir) if dir.is_empty())
+                    || matches!(matcher, Matcher::Nx(glob) if matches!(glob.glob().glob(), "**" | "**/*"))
+            })
+    }
+
     pub(super) fn matches(&self, path: &str) -> bool {
         self.includes.iter().any(|glob| glob.is_match(path))
             && !self.excludes(path)

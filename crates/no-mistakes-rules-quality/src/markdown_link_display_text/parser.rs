@@ -7,6 +7,8 @@ mod indent;
 mod inline_code;
 mod references;
 
+pub(crate) use indent::HiddenBlocks;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct InlineLink {
     pub(crate) text: String,
@@ -14,8 +16,9 @@ pub(crate) struct InlineLink {
     pub(crate) offset: usize,
 }
 
-pub(crate) fn markdown_links_outside_code(source: &str) -> Vec<InlineLink> {
-    let fenced = strip_fenced_code(source);
+pub(crate) fn markdown_links_outside_code(source: &str, hidden: &HiddenBlocks) -> Vec<InlineLink> {
+    // Fences inside an HTML block are plain text to the Markdown parser.
+    let fenced = strip_fenced_code(&indent::mask(source, hidden));
     let code = inline_code::mask(&fenced);
     let comments = html_comments::mask(&code);
     let html = html_blocks::mask(&comments);
@@ -31,15 +34,8 @@ fn scan_links(source: &str, reference_definitions: &HashMap<String, String>) -> 
         if bytes[index] == b'\\' {
             index = (index + 2).min(bytes.len());
         } else if bytes[index] == b'`' {
-            if indent::is_code_line(bytes, index) {
-                index += 1;
-            } else {
-                index = skip_inline_code(bytes, index);
-            }
-        } else if bytes[index] == b'['
-            && (index == 0 || bytes[index - 1] != b'!')
-            && !indent::is_code_line(bytes, index)
-        {
+            index = skip_inline_code(bytes, index);
+        } else if bytes[index] == b'[' && (index == 0 || bytes[index - 1] != b'!') {
             if let Some((link, next)) = parse_inline_link(source, index) {
                 links.push(link);
                 index = next;

@@ -353,3 +353,28 @@ fn queue_policies_follow_imports_to_unread_files_check_json_snapshot() {
     assert_eq!(warned(report, "src/legacy/unused.ts"), 1, "{report}");
     assert_eq!(findings(report), [ORDERS]);
 }
+
+/// Two namespace imports have a member `parcels`. Only the one that the enqueue
+/// names can hold its queue.
+#[test]
+fn queue_policies_follow_the_namespace_that_the_enqueue_names_check_json_snapshot() {
+    let (related, unrelated) = (
+        "namespaces-shared-member",
+        "namespaces-shared-member-unrelated",
+    );
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_unread_namespaces",
+        &[related, unrelated].map(|name| (name, root(name), PathBuf::new())),
+        &[],
+        &[],
+    );
+    let (related, unrelated) = (&reports[related], &reports[unrelated]);
+    assert_eq!(incomplete(related), ["src/queues.ts"], "{related}");
+    assert_eq!(warned(related, "does not parse"), 0, "{related}");
+    assert!(incomplete(unrelated).is_empty(), "{unrelated}");
+    assert_eq!(warned(unrelated, "src/db.ts:1 the queue checks skipped"), 1);
+    assert_eq!(findings(related), [ORDERS], "{related}");
+    // Here the module behind `queues` parses, so its enqueue is judged too.
+    let shipping = ("missing-job-option", "src/shipping.ts");
+    assert_eq!(findings(unrelated), [ORDERS, shipping], "{unrelated}");
+}

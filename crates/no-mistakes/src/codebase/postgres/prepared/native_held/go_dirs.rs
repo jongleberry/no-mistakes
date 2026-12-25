@@ -28,7 +28,7 @@ pub(crate) fn collect_go(
         .map(|(_, paths)| {
             with_observer(observer.clone(), || {
                 with_timing_kind(TimingKind::Parallel, || {
-                    // The other files of the directory only declare types and variables.
+                    // The other files of the directory give types, variables and what functions do.
                     if paths.iter().any(|path| selected(path)) {
                         collect_dir(&paths, sources, selected)
                     } else {

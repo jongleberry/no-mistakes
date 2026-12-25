@@ -3,27 +3,29 @@ use sqlparser::tokenizer::{TokenWithSpan, TokenizerError};
 
 mod copy_data;
 mod ddl_compat;
-pub(crate) use ddl_compat::create_index_has_only;
 pub(crate) use ddl_compat::{
-    comment_function_signature, index_rename_if_exists, materialized_view_without_data,
-    noninheritable_inline_not_null_columns, normalize_inherited_alter_table, parse_index_attach,
-    relation_object_comment, sequence_owner, table_like_copies, trigger_arguments,
+    comment_function_signature, create_index_has_only, index_rename_if_exists,
+    materialized_view_without_data, noninheritable_inline_not_null_columns,
+    normalize_inherited_alter_table, parse_index_attach, relation_object_comment, sequence_owner,
+    table_like_copies, trigger_arguments,
 };
 mod derived_table;
 mod distinct_group;
 mod error;
 pub use error::PostgresParseError;
 pub(super) mod fetch_expression;
+mod fingerprint_hash;
 #[doc(hidden)]
 pub mod fingerprint_text;
 mod function_sources;
 pub(crate) use function_sources::orphan_chunk_tokens;
 #[doc(hidden)]
 pub use function_sources::partition as partition_function_sources;
-pub(crate) use lenient::{foreign_server_schema_change, foreign_table_schema_move, policy_chunks};
 mod lenient;
 pub(crate) use lenient::{
-    extension_has_version, last_statement_terminator, next_policy_chunk, procedural_values,
+    extension_has_version, foreign_server_schema_change, foreign_table_schema_move,
+    last_statement_terminator, next_policy_chunk, policy_chunks, procedural_values,
+    ProceduralBodyState,
 };
 mod lock_of_list;
 mod lock_strength;
@@ -37,11 +39,9 @@ pub(crate) use lenient::rewrite::rewrite_referential_set_column_lists_located;
 #[doc(hidden)]
 pub use lenient::routine_failures::statement_lines as statement_failure_lines;
 #[doc(hidden)]
-pub use lenient::LocatedStatement;
-pub(crate) use lenient::ProceduralBodyState;
-#[doc(hidden)]
 pub use lenient::{
     parse_postgres_sql_lenient_with_sources, parse_postgres_sql_with_function_sources,
+    LocatedStatement,
 };
 #[doc(hidden)]
 pub use prepared::PreparedSql;

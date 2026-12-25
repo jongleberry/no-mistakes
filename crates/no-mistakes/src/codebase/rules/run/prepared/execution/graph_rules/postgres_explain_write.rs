@@ -3,7 +3,7 @@ use crate::codebase::rules::postgres_explain_write_rollback::{
     diagnostics_with_graph, graph_plan, RULE_ID,
 };
 
-/// Only configured transaction factories make this a graph rule.
+/// Configured transaction factories or rollback helpers make this a graph rule.
 pub(super) fn collect(
     request: &GraphRuleRequest<'_>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,

@@ -2,6 +2,43 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "catalog_by_manifest": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tools/bun.lock",
+          "line": 1,
+          "message": "tools/bun.lock: \"@acme/kit\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "{",
+          "target": "@acme/kit"
+        },
+        {
+          "file": "tools/bun.lock",
+          "line": 1,
+          "message": "tools/bun.lock: \"@acme/ui\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "{",
+          "target": "@acme/ui"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "fail": {
     "exitCode": 1,
     "report": {
@@ -137,6 +174,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "nested_local_dependencies": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "nested/bun.lock",
+          "line": 1,
+          "message": "nested/bun.lock: \"@acme/published\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "{",
+          "target": "@acme/published"
+        },
+        {
+          "file": "nested/bun.lock",
+          "line": 1,
+          "message": "nested/bun.lock: \"@acme/registry\" is an active first-party package missing from permanentPackages",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "{",
+          "target": "@acme/registry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "pass_duration": {
     "exitCode": 0,
     "report": {
@@ -150,6 +224,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "pass_seconds": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "root_catalog_fallback": {
     "exitCode": 0,
     "report": {
       "advisories": [],

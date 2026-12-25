@@ -149,17 +149,60 @@ fn workflow_shapes_without_checkout_inputs_are_clean() {
 }
 
 #[test]
-fn unavailable_workflow_source_is_ignored() {
-    let root = fixture("fail");
-    let config =
-        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+fn unreadable_selected_workflow_follows_policy_and_records_gap() {
+    let root = crate::test_support::rule_fixture_root("unreadable-selected-files");
     let missing = root.join(".github/workflows/missing.yml");
-    let sources = crate::codebase::rules::source_store_for_files(std::slice::from_ref(&missing));
-    assert!(
-        check_with_files_and_sources(&root, &config, &[missing], &sources)
-            .unwrap()
-            .is_empty()
+    let latin1 = root.join(".github/workflows/latin1.yml");
+    let unselected = root.join("notes/unselected.txt");
+    let files = vec![missing.clone(), latin1, unselected];
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let run_policy = |yaml: &str| {
+        let config: NoMistakesConfig = serde_yaml::from_str(yaml).unwrap();
+        let session = AnalysisSession::disabled();
+        let out =
+            diagnostics_prepared(&root, &config, &files, &sources, Some(&session), false).unwrap();
+        (out, session.check_file_analysis_gaps())
+    };
+    let (report, report_gaps) =
+        run_policy("rules:\n  - rule: no-sparse-checkout\n    scope: repository\n");
+    assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
+    assert_eq!(report.findings[0].file, ".github/workflows/missing.yml");
+    assert_eq!(report.findings[0].target.as_deref(), Some("unanalyzable"));
+    assert!(report.findings[0].message.contains("cannot read source"));
+    assert!(report.advisories.is_empty());
+    assert_eq!(report_gaps, vec![(RULE_ID.to_string(), missing.clone())]);
+
+    let (advise, advise_gaps) = run_policy(
+        "rules:\n  - rule: no-sparse-checkout\n    scope: repository\n    options: { unanalyzable: advise }\n",
     );
+    assert!(advise.findings.is_empty());
+    assert_eq!(advise.advisories, report.findings);
+    assert_eq!(advise_gaps, vec![(RULE_ID.to_string(), missing.clone())]);
+
+    let (ignore, ignore_gaps) = run_policy(
+        "rules:\n  - rule: no-sparse-checkout\n    scope: repository\n    options: { unanalyzable: ignore }\n",
+    );
+    assert!(ignore.findings.is_empty() && ignore.advisories.is_empty());
+    assert_eq!(ignore_gaps, vec![(RULE_ID.to_string(), missing)]);
+
+    let unselected_only = [root.join("notes/unselected.txt")];
+    let unselected_sources = crate::codebase::rules::source_store_for_files(&unselected_only);
+    let config: NoMistakesConfig =
+        serde_yaml::from_str("rules:\n  - rule: no-sparse-checkout\n    scope: repository\n")
+            .unwrap();
+    let session = AnalysisSession::disabled();
+    let out = diagnostics_prepared(
+        &root,
+        &config,
+        &unselected_only,
+        &unselected_sources,
+        Some(&session),
+        false,
+    )
+    .unwrap();
+    assert!(out.findings.is_empty() && out.advisories.is_empty());
+    assert!(session.check_file_analysis_gaps().is_empty());
+    assert_eq!(unselected_sources.physical_read_count(), 0);
 }
 
 #[test]

@@ -154,7 +154,7 @@ pub(super) fn summarize_call(
     known: &BTreeMap<String, HelperSummary>,
     out: &mut HelperSummary,
 ) {
-    extend_unique(&mut out.external_modules, &call.external_modules);
+    out.note_external(call);
     let Some(name) = &call.local_name else {
         return;
     };
@@ -168,27 +168,28 @@ pub(super) fn summarize_call(
         return;
     };
     let held = st.held_keys();
+    let passed = |key: &ParamKey| -> BTreeSet<ParamKey> {
+        let keys = resolve_call_arg(call, key).and_then(|arg| st.aliases.get(arg));
+        let keys = keys.into_iter().flatten();
+        keys.map(|found| found.passed_as(key)).collect()
+    };
     for key in &callee.pool_params {
-        if let Some(pkeys) = resolve_call_arg(call, key).and_then(|a| st.aliases.get(a)) {
-            record_keys(pkeys, &held, out);
-        }
+        record_keys(&passed(key), &held, out);
     }
     for (k1, k2) in &callee.internal_pool_pairs {
-        let p1s = resolve_call_arg(call, k1).and_then(|a| st.aliases.get(a));
-        let p2s = resolve_call_arg(call, k2).and_then(|a| st.aliases.get(a));
-        if let (Some(p1s), Some(p2s)) = (p1s, p2s) {
-            for p1 in p1s {
-                for p2 in p2s {
-                    out.internal_pool_pairs.insert((p1.clone(), p2.clone()));
-                }
-            }
+        for p1 in passed(k1) {
+            let pairs = passed(k2).into_iter().map(|p2| (p1.clone(), p2));
+            out.internal_pool_pairs.extend(pairs);
         }
     }
-    extend_unique(&mut out.external_modules, &callee.external_modules);
+    extend_unique(&mut out.request_modules, &callee.request_modules);
+    extend_unique(&mut out.other_modules, &callee.other_modules);
+    out.package_io
+        .extend(callee.package_io.clone().for_callers(&st.deferred));
     out.has_unresolved |= callee.has_unresolved;
 }
 
-fn extend_unique(dst: &mut Vec<String>, items: &[String]) {
+pub(super) fn extend_unique(dst: &mut Vec<String>, items: &[String]) {
     for item in items {
         if !dst.contains(item) {
             dst.push(item.clone());

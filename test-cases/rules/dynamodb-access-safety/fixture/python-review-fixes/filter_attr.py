@@ -53,7 +53,7 @@ def filter_cases(status):
         handle(page)
 
 
-def filter_controls(Attr):
+def filter_with_parameter_attr(Attr):
     table = boto3.resource("dynamodb").Table("orders")
     table.query(
         KeyConditionExpression=Key("pk").eq("o1") & Key("sk").gt("a"),
@@ -65,5 +65,5 @@ def filter_controls(Attr):
     )
     table.query(
         KeyConditionExpression=Key("pk").eq("o1"),
-        FilterExpression=Attr("status").eq("open"),
+        FilterExpression=Attr("status").eq("open"),  # a parameter named Attr is still a filter
     )

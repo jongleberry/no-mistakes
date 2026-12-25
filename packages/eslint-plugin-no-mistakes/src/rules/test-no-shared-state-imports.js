@@ -178,27 +178,6 @@ function reportOpaqueRegistration(call, context, suppressed, source) {
   }
 }
 
-function replayPendingCallbacks(state) {
-  const { depth, cleanupTracker, mutationHandlers, registryReports, walkSharedMutations } = state;
-  for (const { declaration, suiteKey, kind } of state.pendingNamedSetupCallbacks) {
-    if (!declaration) continue;
-    const previousSetupDepth = depth.setup;
-    depth.setup = 1;
-    cleanupTracker.beginSetup(kind, suiteKey);
-    walkSharedMutations(declaration.body, mutationHandlers.mutationWalk);
-    depth.setup = previousSetupDepth;
-    cleanupTracker.endSetup();
-  }
-  depth.test = 1;
-  for (const { declaration, suiteKey, concurrent } of state.pendingNamedCallbacks) {
-    if (!declaration) continue;
-    cleanupTracker.setReplaySuite(suiteKey, concurrent);
-    walkSharedMutations(declaration.body, mutationHandlers.mutationWalk);
-    cleanupTracker.clearReplaySuite();
-  }
-  registryReports.flush();
-}
-
 function importVisitors(testCalleeNames, namespaces, testAliases, recordImportedTests) {
   return {
     ImportDeclaration(node) {
@@ -213,6 +192,5 @@ function importVisitors(testCalleeNames, namespaces, testAliases, recordImported
 module.exports = {
   importVisitors,
   recordTopLevelRequires,
-  replayPendingCallbacks,
   reportOpaqueRegistration,
 };

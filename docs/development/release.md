@@ -2,7 +2,10 @@
 
 # Release stages
 
-See [unreleased changes](../release-notes.md) for user-visible changes and migration notes.
+User-visible changes and migration notes are on the
+[releases page](https://github.com/jongleberry/no-mistakes/releases). Until a
+release, each is in its pull request's description, and
+[the release step](change-classes.md#release) writes the release text from them.
 
 The manual `Release` workflow prepares one versioned commit and source archive.
 Validation and the four native CLI/addon builds start from that same source in

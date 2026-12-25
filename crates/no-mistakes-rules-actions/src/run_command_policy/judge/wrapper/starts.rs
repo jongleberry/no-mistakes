@@ -48,6 +48,9 @@ impl Run<'_, '_> {
         if self.under {
             return self.own(index, judged, hits);
         }
+        if name == "xargs" {
+            self.repeats();
+        }
         // `xargs` reads its input and starts the command over and over, so
         // bounding each run does not bound `xargs`.
         let own_work = name == "xargs";

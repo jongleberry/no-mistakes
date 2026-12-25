@@ -81,30 +81,8 @@ pub(super) fn run(
         super::github_actions::run(root, config, files, &prepared, defer_suppression)?;
     diagnostics.append(workflow_diagnostics);
     let config = config.as_ref();
-    let mut without_manifest_fields;
-    let config = if rules::rule_enabled(config, rules::PACKAGE_JSON_REQUIRED_FIELDS) {
-        diagnostics.append(no_mistakes::perf_trace::rule(
-            "analysis.filesystem_rules.package-json-required-fields",
-            || {
-                rules::package_json_required_fields::diagnostics_with_files_and_sources(
-                    root,
-                    config,
-                    files,
-                    &prepared.sources,
-                    defer_suppression,
-                )
-            },
-        )?);
-        without_manifest_fields = config.clone();
-        super::handled::mark(&mut without_manifest_fields, |id| {
-            id == rules::PACKAGE_JSON_REQUIRED_FIELDS
-        });
-        &without_manifest_fields
-    } else {
-        config
-    };
     let (config, selected_source_diagnostics) =
-        super::selected_sources::run(root, config, files, &prepared.sources, defer_suppression)?;
+        super::selected_sources::run(root, config, files, &prepared, facts, defer_suppression)?;
     diagnostics.append(selected_source_diagnostics);
     let config = config.as_ref();
     let mut remaining_required_files;
@@ -133,8 +111,12 @@ pub(super) fn run(
         config
     };
     let (config, manifest_diagnostics) =
-        super::manifests::run(root, config, files, &prepared.sources, defer_suppression)?;
+        super::manifests::run(root, config, files, &prepared, defer_suppression)?;
     diagnostics.append(manifest_diagnostics);
+    let config = config.as_ref();
+    let (config, config_path_diagnostics) =
+        super::config_paths::run(root, config, files, &prepared, defer_suppression)?;
+    diagnostics.append(config_path_diagnostics);
     let config = config.as_ref();
     let (config, nested_control_diagnostics) =
         super::nested_controls::run(root, config, files, &prepared, facts, defer_suppression)?;

@@ -5,9 +5,13 @@ use std::rc::Rc;
 mod binding;
 mod call;
 mod handler;
+mod handoff;
+mod site;
 pub(super) use binding::{push_binding_fallback, BindingKind};
 pub(crate) use call::CallIr;
 pub(crate) use handler::Handler;
+pub(crate) use handoff::{Effect, Handoffs, Param, Requests};
+pub(crate) use site::{Site, SiteKind};
 
 /// Separates the name of a variable from the place that declares it, where a scope hides names.
 pub(super) const SCOPED: char = '#';
@@ -40,33 +44,14 @@ impl NativeLang {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum SiteKind {
-    HeldPoolQuery,
-    External {
-        modules: Vec<String>,
-        passes_held_pool: bool,
-    },
-    UnresolvedHelper,
-    UncertainPool,
-    /// An acquisition from an unknown pool while no connection is held.
-    UnprovenAcquisition,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Site {
-    pub lang: NativeLang,
-    pub line: usize,
-    pub callee: String,
-    pub kind: SiteKind,
-}
-
 #[derive(Clone, Debug, Default)]
 pub(crate) struct ModuleIr {
     /// Without a driver, a receiver of unknown type is no evidence of a pool.
     pub imports_driver: bool,
     pub init: Vec<StmtIr>,
     pub funcs: Vec<FuncIr>,
+    /// Go only: what the functions of the package do with a connection that they receive.
+    pub handoffs: Handoffs,
 }
 
 #[derive(Clone, Debug)]
@@ -96,10 +81,12 @@ pub(crate) enum StmtIr {
         binding: String,
     },
     /// `binding` is a new Go variable. Until its value is known, a file with a driver reads it like
-    /// `outer`, the name that it hides.
+    /// `outer`, the name that it hides. Its pools and those in its fields are proven only where
+    /// `keeps_pools` is set: for a `range` variable or a declaration without a value.
     Hide {
         binding: String,
         outer: Option<String>,
+        keeps_pools: bool,
     },
     /// The new variable `binding` is in scope from here, with the known fields of `source`.
     Declare {
@@ -143,6 +130,11 @@ pub(crate) enum StmtIr {
     MaybeAbsent {
         handle: String,
     },
+    /// The checkout of `handle` escaped into a field, composite literal or closure, where its
+    /// release can no longer be followed.
+    Escaped {
+        handle: String,
+    },
     /// The return that follows leaves these names nil, which the deferred bodies can see.
     ReturnsNil {
         names: BTreeSet<String>,
@@ -165,6 +157,16 @@ pub(crate) enum StmtIr {
         propagates_return: bool,
     },
     Call(CallIr),
+    /// A Go call lowered to something else (acquire, query, release, computed) that still passes
+    /// argument names which may be held connections.
+    Handoff {
+        args: Vec<String>,
+    },
+    /// A call that does I/O and takes no pool, whatever its arguments are called.
+    PackageIo(CallIr),
+    /// What follows runs in a goroutine, up to `GoroutineEnd`.
+    GoroutineStart,
+    GoroutineEnd,
     Branch {
         arms: Vec<Vec<StmtIr>>,
         exhaustive: bool,

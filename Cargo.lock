@@ -2071,6 +2071,7 @@ dependencies = [
  "no-mistakes-coverage",
  "no-mistakes-invocation",
  "no-mistakes-metrics",
+ "no-mistakes-postgres-sql",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-actions",
  "no-mistakes-ts-analysis",

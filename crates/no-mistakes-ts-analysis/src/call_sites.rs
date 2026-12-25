@@ -1,6 +1,6 @@
 use crate::text::byte_offset_to_line;
+use no_mistakes_ts_facts::ast;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
-use oxc_span::GetSpan;
 
 /// A statically named call recorded during the
 /// shared TypeScript fact pass. Query consumers select the relevant callee
@@ -15,43 +15,24 @@ pub struct CallSiteFact {
     pub is_optional: bool,
     pub line: u32,
     pub caller: Option<String>,
-    pub static_arg_source: Option<String>,
+    /// The first argument's value, when it is a string without interpolation.
+    pub static_string_arg: Option<String>,
     pub arg_count: usize,
     pub has_spread: bool,
     pub args: Vec<&'static str>,
 }
 
-fn static_first_string_arg_source(call: &CallExpression<'_>, source: &str) -> Option<String> {
-    let argument = call.arguments.first()?;
-    static_string_arg_source(argument, source)
-}
-
-fn static_string_arg_source(argument: &Argument<'_>, source: &str) -> Option<String> {
-    match argument {
-        Argument::ParenthesizedExpression(parenthesized) => {
-            static_string_expression_source(&parenthesized.expression, source)
-        }
-        Argument::StringLiteral(_) => {
-            Some(no_mistakes_ts_facts::ast::span_text(source, argument.span()).into())
-        }
-        Argument::TemplateLiteral(template) if template.expressions.is_empty() => {
-            Some(no_mistakes_ts_facts::ast::span_text(source, argument.span()).into())
-        }
-        _ => None,
+fn static_first_string_arg(call: &CallExpression<'_>) -> Option<String> {
+    let mut argument = call.arguments.first()?.as_expression()?;
+    while let Expression::ParenthesizedExpression(inner) = argument {
+        argument = &inner.expression;
     }
-}
-
-fn static_string_expression_source(expression: &Expression<'_>, source: &str) -> Option<String> {
-    match expression {
-        Expression::ParenthesizedExpression(parenthesized) => {
-            static_string_expression_source(&parenthesized.expression, source)
-        }
-        Expression::StringLiteral(_) => {
-            Some(no_mistakes_ts_facts::ast::span_text(source, expression.span()).into())
-        }
-        Expression::TemplateLiteral(template) if template.expressions.is_empty() => {
-            Some(no_mistakes_ts_facts::ast::span_text(source, expression.span()).into())
-        }
+    match argument {
+        Expression::StringLiteral(literal) => Some(ast::js_literal(literal).into_owned()),
+        Expression::TemplateLiteral(template) if template.expressions.is_empty() => template
+            .quasis
+            .first()
+            .map(|text| ast::template_quasi_text(text).into_owned()),
         _ => None,
     }
 }
@@ -95,7 +76,7 @@ pub fn record_call_site(
         is_optional,
         line: byte_offset_to_line(source, call.span.start as usize),
         caller: caller.map(str::to_string),
-        static_arg_source: static_first_string_arg_source(call, source),
+        static_string_arg: static_first_string_arg(call),
         arg_count: call.arguments.len(),
         has_spread: call
             .arguments

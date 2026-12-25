@@ -26,22 +26,38 @@ pub(super) fn pnpm(workspace: &Path, yaml: &str, sources: &SourceStore) -> Catal
     })
 }
 
-/// Bun's catalogs, in the `package.json` beside the lockfile or its `workspaces` table.
-pub(super) fn bun(lockfile: &Path, sources: &SourceStore) -> Catalogs {
+/// Bun's catalogs, in the `package.json` beside the lockfile first, then in
+/// the analysis root's `package.json` when the name is not there.
+pub(super) fn bun(root: &Path, lockfile: &Path, sources: &SourceStore) -> Catalogs {
     let dir = lockfile.parent().unwrap_or(lockfile);
-    let path = no_mistakes_invocation::RepoPath::resolve_os_path(dir, "package.json");
-    let manifest = sources.parse_json_path(&path).ok();
+    let mut paths = vec![no_mistakes_invocation::RepoPath::resolve_os_path(
+        dir,
+        "package.json",
+    )];
+    let root_manifest = no_mistakes_invocation::RepoPath::resolve_os_path(root, "package.json");
+    if paths[0] != root_manifest {
+        paths.push(root_manifest);
+    }
+    let manifests: Vec<_> = paths
+        .into_iter()
+        .filter_map(|path| sources.parse_json_path(&path).ok())
+        .collect();
     Box::new(move |name, catalog| {
-        let manifest = manifest.as_deref()?;
-        [manifest.get("workspaces"), Some(manifest)]
-            .into_iter()
-            .flatten()
-            .find_map(|table| {
-                let entries = match catalog {
-                    "" | "default" => table.get("catalog"),
-                    named => table.get("catalogs").and_then(|all| all.get(named)),
-                };
-                entries?.get(name).and_then(Json::as_str).map(String::from)
-            })
+        manifests
+            .iter()
+            .find_map(|manifest| bun_catalog_entry(manifest, name, catalog))
     })
+}
+
+fn bun_catalog_entry(manifest: &Json, name: &str, catalog: &str) -> Option<String> {
+    [manifest.get("workspaces"), Some(manifest)]
+        .into_iter()
+        .flatten()
+        .find_map(|table| {
+            let entries = match catalog {
+                "" | "default" => table.get("catalog"),
+                named => table.get("catalogs").and_then(|all| all.get(named)),
+            };
+            entries?.get(name).and_then(Json::as_str).map(String::from)
+        })
 }

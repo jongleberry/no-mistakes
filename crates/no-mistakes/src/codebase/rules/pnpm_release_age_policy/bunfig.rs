@@ -80,7 +80,7 @@ pub(super) fn scan_bunfig(
         sources,
         &mut manifest_findings,
         &mut origins,
-        &super::catalogs::bun(&lockfile, sources),
+        &super::catalogs::bun(root, &lockfile, sources),
     );
     let complete_names = manifest_findings.is_empty()
         && !findings

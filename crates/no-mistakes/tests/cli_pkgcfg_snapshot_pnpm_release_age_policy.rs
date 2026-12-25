@@ -275,6 +275,11 @@ fn pnpm_release_age_policy_bunfig_matches_snapshot() {
             "bunfig-nested-scoped-only.yml",
         ),
         case(
+            "root_catalog_fallback",
+            "bunfig-root-catalog-fallback",
+            "bunfig-tools-scoped-only.yml",
+        ),
+        case(
             "invalid_toml",
             "bunfig-invalid-toml",
             "bunfig-registered.yml",

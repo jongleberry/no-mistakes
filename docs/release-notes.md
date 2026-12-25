@@ -385,18 +385,24 @@ checked. Import resolution without `--tsconfig` already read such a package. New
 there are a linked package, a package's `exports` map and a dot in the name
 (`expo/tsconfig.base`).
 
-Where nothing else defines `paths`, `tsconfig-alias-folder-mapping` now reports a
-package that is not installed or cannot be loaded. This follows
-`options.unanalyzable`: `advise` makes it an advisory and `ignore` omits it.
+With `--tsconfig` and in the analyses named above, an alias can also stop
+resolving, as in TypeScript. The link then goes away without a message:
+
+- **A later package replaces your `paths`.** In an `extends` array, a package
+  with `paths` replaces those of the entries before it. With
+  `["./local.json", "@acme/tsconfig"]`, the aliases of `local.json` are gone. Put
+  the config with your `paths` last. When you need both sets, write them together
+  in the project's own `paths`.
+- **A package's `baseUrl` moves your own `paths`.** Relative targets in the
+  project's `paths` now start at that `baseUrl`, which can be the package's
+  folder. Set `baseUrl` in the project, such as `"baseUrl": "."`.
 
 A config in a linked package is also read from the folder it really is in, as
-TypeScript does, so its relative values can name other files than before.
+TypeScript does, so its relative values can name other files than before. Write
+them relative to that folder, or with `${configDir}`.
 
 When you upgrade: install the dependencies before the check, then fix what it
-reports, or set the rule's `tsconfig` option to the config that holds the
-`paths`. The
-[saved example](../test-cases/rules/tsconfig-alias-folder-mapping/fixture/package-missing)
-shows a missing package.
+reports.
 
 ### Baseline and allowlist rows for deleted files fail `check`
 
@@ -1052,6 +1058,15 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
+- [`tsconfig-alias-folder-mapping`](rules/tsconfig-alias-folder-mapping.md) now
+  reports a package in `extends` that is not installed or cannot be loaded, when
+  no config that was read defines `paths`. A package without `paths`, such as
+  `@tsconfig/node20`, is reported too while it is not installed. Install the
+  dependencies before the check. If another config holds the `paths`, set the
+  rule's `tsconfig` option to it. Otherwise `options.unanalyzable` decides:
+  `advise` makes it an advisory and `ignore` omits it. The
+  [saved example](../test-cases/rules/tsconfig-alias-folder-mapping/fixture/package-missing)
+  shows a missing package.
 
 ## Comments that are now read
 

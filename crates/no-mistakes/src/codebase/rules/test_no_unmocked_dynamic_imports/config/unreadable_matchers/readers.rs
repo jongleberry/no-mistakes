@@ -27,9 +27,7 @@ pub(super) fn lost(
                 && reaches(root, config, rule, folder)
         })
         .peekable();
-    if readers.peek().is_none() {
-        return None;
-    }
+    readers.peek()?;
     if readers.any(|rule| rule.include.is_empty()) {
         return Some(UNCHECKED);
     }

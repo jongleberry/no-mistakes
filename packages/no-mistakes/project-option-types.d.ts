@@ -60,10 +60,11 @@ export type ServerRouteRelatedOptions = ProjectOptions & { direction?: Traversal
     | { files?: string[]; roots: string[] }
   );
 
-/** Options for `reactAnalyze()`. */
+/**
+ * Options for `reactAnalyze()`.
+ * Passing `tsconfig` forces one tsconfig for every import; a missing or invalid file rejects the call.
+ */
 export interface ReactAnalyzeOptions extends ProjectScopeOptions {
-  /** Forces one tsconfig for every import. If omitted, the nearest one of each importing file applies. A missing or invalid file rejects the call. */
-  tsconfig?: string;
   /** Paths relative to `root` or absolute. `targets` and `files` name the same input. */
   targets?: string[];
   files?: string[];
@@ -79,10 +80,11 @@ export interface ReactCheckOptions extends ReactAnalyzeOptions {
   assertNoFetch?: boolean;
 }
 
-/** Options for `reactUsages()`. */
+/**
+ * Options for `reactUsages()`.
+ * Passing `tsconfig` forces one tsconfig for every import; a missing or invalid file rejects the call.
+ */
 export interface ReactUsagesOptions extends ProjectScopeOptions {
-  /** Forces one tsconfig for every import. If omitted, the nearest one of each importing file applies. A missing or invalid file rejects the call. */
-  tsconfig?: string;
   /** Paths relative to `root` or absolute. `targets` and `files` name the same input. */
   targets?: string[];
   files?: string[];

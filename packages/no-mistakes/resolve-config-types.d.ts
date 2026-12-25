@@ -96,12 +96,13 @@ export interface ResolvedFrameworkTriggers {
 
 /** Select the existing resolved report or the source-level merged declarations. */
 export type ConfigResolveView = "resolved" | "declared";
+/** Options for `resolveConfig()`. `tsconfig` is accepted for a shared project object without effect. */
 export interface ConfigResolveOptions {
   /** Project root. Defaults to the current working directory. */
   root?: string;
   /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
   config?: string;
-  /** Accepted for a shared project object. Without effect: a configuration does not depend on it. */
+  /** Path to tsconfig.json for alias resolution. Searched upward if omitted. */
   tsconfig?: string;
   view?: ConfigResolveView;
 }

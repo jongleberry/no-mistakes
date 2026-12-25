@@ -72,7 +72,7 @@ fn scope_preparation_propagates_domain_configuration_errors() {
             "invalid type",
         ),
         (
-            json!({"type":"playwrightCheck", "files":false}),
+            json!({"type":"playwrightTests", "files":false}),
             "invalid type",
         ),
         (

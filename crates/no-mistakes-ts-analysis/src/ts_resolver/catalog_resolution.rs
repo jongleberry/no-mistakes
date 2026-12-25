@@ -32,7 +32,7 @@ impl CatalogBuilder<'_> {
         if raw.starts_with('.') || Path::new(&raw).is_absolute() {
             self.resolve_config_value(dir, &raw)
         } else {
-            resolve_package_extends(dir, &raw)
+            resolve_package_extends(dir, &raw, self.sources)
         }
     }
 

@@ -29,7 +29,8 @@ const CONSTANTS: &[&str] = &[
     "true",
 ];
 
-pub(super) fn parse(sql: &str) -> Option<Vec<Statement>> {
+/// The statements of `sql`, and how many lines were added before it.
+pub(super) fn parse(sql: &str) -> Option<(Vec<Statement>, u32)> {
     let (tokens, error) = lex_postgres_tokens(sql);
     if error.is_some() {
         return None;
@@ -40,21 +41,27 @@ pub(super) fn parse(sql: &str) -> Option<Vec<Statement>> {
         .filter(|token| !matches!(token, Token::Whitespace(_) | Token::SemiColon))
         .collect();
     let Some(first) = words.first() else {
-        return Some(Vec::new());
+        return Some((Vec::new(), 0));
     };
     if let Ok(statements) = parse_postgres_sql(sql) {
-        return Some(statements);
+        return Some((statements, 0));
     }
+    complete(first, &words, sql).map(|statements| (statements, 1))
+}
+
+/// Complete a fragment with text on a line of its own, so that every column
+/// stays the one in `sql`.
+fn complete(first: &Token, words: &[&Token], sql: &str) -> Option<Vec<Statement>> {
     let lead = match first {
         Token::Word(word) if word.quote_style.is_none() => word.value.to_ascii_lowercase(),
         _ => String::new(),
     };
     // One word says nothing about whether it names a table or a column.
-    if matches!(words.as_slice(), [Token::Word(_)]) {
+    if matches!(words, [Token::Word(_)]) {
         return CONSTANTS.contains(&lead.as_str()).then(Vec::new);
     }
     let wrapped =
-        |prefix: &str, suffix: &str| parse_postgres_sql(&format!("{prefix}{sql}{suffix}")).ok();
+        |prefix: &str, suffix: &str| parse_postgres_sql(&format!("{prefix}\n{sql}{suffix}")).ok();
     let outer = format!("SELECT * FROM {OUTER} ");
     match lead.as_str() {
         "join" | "inner" | "left" | "right" | "full" | "cross" | "natural" | "where" | "group"
@@ -71,7 +78,7 @@ pub(super) fn parse(sql: &str) -> Option<Vec<Statement>> {
         _ if words.first() == Some(&&Token::Comma) => wrapped("SELECT 1 ", ""),
         _ => wrapped(&format!("{outer}WHERE "), "")
             .or_else(|| wrapped(&format!("{outer}ORDER BY "), ""))
-            .or_else(|| select_list(&words, sql))
+            .or_else(|| select_list(words, sql))
             .or_else(|| cte_list(sql)),
     }
 }
@@ -97,7 +104,7 @@ pub(super) fn may_list_tables(sql: &str) -> bool {
 
 /// `name AS (...)`, the body of a `WITH`.
 fn cte_list(sql: &str) -> Option<Vec<Statement>> {
-    parse_postgres_sql(&format!("WITH {sql} SELECT 1")).ok()
+    parse_postgres_sql(&format!("WITH\n{sql} SELECT 1")).ok()
 }
 
 /// A select list is only believed with a comma or an `AS`: `hello world` is
@@ -109,6 +116,6 @@ fn select_list(words: &[&Token], sql: &str) -> Option<Vec<Statement>> {
         _ => false,
     });
     listed
-        .then(|| parse_postgres_sql(&format!("SELECT {sql} FROM {OUTER}")).ok())
+        .then(|| parse_postgres_sql(&format!("SELECT\n{sql} FROM {OUTER}")).ok())
         .flatten()
 }

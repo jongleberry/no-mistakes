@@ -4,7 +4,7 @@ use crate::embedded::{first_call_argument, placeholders, tags};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{CallExpression, Expression, TemplateLiteral};
 use oxc_span::GetSpan;
-mod append;
+pub(in crate::embedded::walk) mod append;
 pub(super) mod builder_text;
 pub(super) mod clauses;
 mod effects;

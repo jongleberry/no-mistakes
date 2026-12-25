@@ -1609,9 +1609,11 @@ Review each new finding: fix it, or suppress it with a reason.
 - [`require-storybook-stories`](rules/require-storybook-stories.md) now follows
   a component through a tsconfig alias, a workspace package or a barrel file,
   also from `import()` where the code shows which name it takes. Findings go
-  away. A story file that another story loads with `import()`, and uses, is now
-  followed, so a finding in it can appear, also in a `.stories.` or `.story.`
-  file outside the `stories` globs. See the
+  away. Where the rule is advisory and uses `baselineRatchet`, `check` exits 1
+  until `--write-baseline` prunes the stale rows. A disable comment that hid such
+  a finding is no longer needed. A story file that another story loads with
+  `import()`, and uses, is now followed, so a finding in it can appear, also in a
+  `.stories.` or `.story.` file outside the `stories` globs. See the
   [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms).
 - Test globs with a leading `./` now match. A rule limited to a runner project
   whose `include` starts with `./` judged no files, and can now report. In the
@@ -2018,11 +2020,6 @@ change is needed unless an entry says so.
   `no-mistakes check --write-baseline` and commit the result. The
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/outer-handler-same-type)
   holds the quiet form and the forms that stay reported.
-- [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
-  more `import()` forms in a story, so some findings go away. Where the rule is
-  advisory and uses `baselineRatchet`, `check` exits 1 until `--write-baseline`
-  prunes the stale rows. A disable comment that hid such a finding is no longer
-  needed.
 - **Findings that are gone.** Several rules no longer report some correct code.
   With a saved baseline, `no-mistakes check` can exit 1 on an entry that is now
   stale: review it and run `no-mistakes check --write-baseline`. Delete a disable

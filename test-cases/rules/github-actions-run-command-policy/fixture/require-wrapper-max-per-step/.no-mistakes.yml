@@ -1,0 +1,9 @@
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      shellFiles: [scripts/release.sh]
+      requireWrapper:
+        command: timeout
+        except: [[xargs], [bash]]
+        maxPerStep: 1

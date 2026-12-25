@@ -6,14 +6,12 @@ use super::link::{Linker, Symbols};
 use super::read;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::import_lookup::ImportInputs;
-use crate::codebase::ts_source::facts::react_analysis::usages::UsageFileFacts;
 use crate::imports::relative_string;
 use crate::react_traits::pipeline::run::discover_react_files_from_visible;
 use crate::react_traits::report::types::{UsagesReport, UsagesTarget};
 use anyhow::Result;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 /// The prop types of a target that does not parse, read as the separate call reads
 /// them. `None` for a target that parses: its export names are known already.
@@ -76,18 +74,13 @@ pub fn run_usages_with_loaded_config_and_facts(
             .or_insert_with(|| read::failed(facts));
         read::symbols(&read)
     };
-    let reread: Vec<(&PathBuf, Arc<UsageFileFacts>)> = files
-        .par_iter()
-        .filter_map(|file| {
-            symbols(file);
-            let read = reads.get(file)?;
-            Some((file, Arc::clone(&read.as_ref().ok()?.0)))
-        })
-        .collect();
+    // Asking for the symbols of every scanned file puts the unread ones in `reads`.
+    files.par_iter().for_each(|file| {
+        symbols(file);
+    });
     let facts: Vec<_> = files
         .iter()
         .filter_map(|file| Some((file, shared.ts.get(file)?.react_usages.as_ref()?)))
-        .chain(reread.iter().map(|(file, facts)| (*file, &**facts)))
         .collect();
     let linker = Linker {
         lookup: resolution.lookup(),

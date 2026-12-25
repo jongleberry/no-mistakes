@@ -31,7 +31,7 @@ function createRoles({ context, isSuite, named, namespaces, testAliases, testCal
     return null;
   }
 
-  return { registrations, testAround };
+  return { registrations, roleOfCall, testAround };
 }
 
 module.exports = { createRoles };

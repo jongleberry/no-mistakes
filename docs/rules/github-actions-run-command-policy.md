@@ -141,6 +141,50 @@ A repository that sets both `commands` and `requireWrapper` keeps its argument
 checks after putting commands under the wrapper: each entry also applies to the
 command the wrapper starts, and one command gives one finding.
 
+### More than one wrapped command in a step
+
+A wrapper bounds one command. A step that starts two under `timeout 30` can take
+60 seconds, although each command follows the policy. `maxPerStep` limits how many
+wrapped commands a step can start one after another. It is off unless it is set,
+because many steps start several on purpose. With `maxPerStep: 1`, the second step
+is reported:
+
+```yaml
+# .github/actions/probe/action.yml
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: timeout 30 ./fetch.sh
+    - shell: bash
+      run: timeout 30 ./fetch.sh && timeout 30 ./build.sh
+```
+
+The rule follows the paths through the script and counts the longest one, because
+that is the time the step has to be planned for:
+
+- **Commands in a row add up**, with a newline, `;`, `&&` or `||`. The second side
+  of `||` runs exactly when the first one failed, which includes a timeout, so
+  both can use their whole limit.
+- **A condition adds to its branch**, because it runs first. Of the branches of an
+  `if` or the arms of a `case`, only one runs, so only the largest counts.
+- **Nothing counts after an early `exit`.** A branch that sends a notice and exits
+  does not add to the deploy below it.
+- **Commands that run at the same time do not add up**: the sides of a pipe, and
+  jobs started with `&`. What follows `wait` does add up.
+- **A loop over a literal list counts once for each item.** `for shard in a b`
+  starts its command twice.
+
+Some numbers are not in the file: how many files `*.txt` matches, how often a
+`while` loop runs, or whether an optional command ran before a plain one. When a
+step goes over the limit only if such a guess is right, the rule does not call it a
+violation.
+It says that the step cannot be judged, and `options.unanalyzable` decides what
+happens then. One wrapper around the whole part bounds it either way.
+
+A shell script that `shellFiles` selects is not a step. The step that starts it
+can bound all of it with one wrapper, so its commands are not counted.
+
 ## Related rules
 
 - [`gh-api-argument-safety`](../eslint-rules/gh-api-argument-safety.md) checks

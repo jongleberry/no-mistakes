@@ -130,6 +130,22 @@ fn github_actions_run_command_policy_wrapper_except_json_matches_snapshot() {
 }
 
 #[test]
+fn github_actions_run_command_policy_wrapper_max_per_step_json_matches_snapshot() {
+    let fixture = |name: &str| rules_path(RULE, "fixture", name);
+    let config = |name: &str| rules_path(RULE, "configs", &format!("require-wrapper-{name}.yml"));
+    let steps = fixture("require-wrapper-max-per-step");
+    let own = steps.join(".no-mistakes.yml");
+    assert_saved_fixture(
+        "github_actions_run_command_policy_wrapper_max_per_step",
+        &[
+            ("issue", fixture("require-wrapper-gaps"), config("max-one")),
+            ("one", steps.clone(), own),
+            ("two", steps, config("max-two")),
+        ],
+    );
+}
+
+#[test]
 fn github_actions_run_command_policy_wrapper_commands_json_matches_snapshot() {
     let fixture = |name: &str| rules_path(RULE, "fixture", name);
     let own = |name: &str| (fixture(name), fixture(name).join(".no-mistakes.yml"));

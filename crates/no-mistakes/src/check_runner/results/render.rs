@@ -28,6 +28,7 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
         analysis_warning_count: _,
         analysis_fallbacks,
         advisories,
+        unprefixed_advisories: _,
         postgres_lock_inventory_configured_once: _,
         sql_verdicts,
         sql_skipped_statements,

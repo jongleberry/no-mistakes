@@ -94,8 +94,11 @@ fn check_path<H: ActionsRuleHost>(
                 finding(
                     rel,
                     line,
-                    format!(
-                        "{rel}:{line}: cannot read workflow as UTF-8 ({error}); fix the file encoding so workflow path filters can be checked."
+                    no_mistakes_rule_kernel::config::rules::entry_message::with_message(
+                        ctx.rule_message,
+                        format!(
+                            "{rel}:{line}: cannot read workflow as UTF-8 ({error}); fix the file encoding so workflow path filters can be checked."
+                        ),
                     ),
                     "unanalyzable",
                 )

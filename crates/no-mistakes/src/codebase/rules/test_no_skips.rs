@@ -166,7 +166,7 @@ pub fn diagnostics_prepared(
                     }
                 }
                 if let Some(message) = &rule.message {
-                    for finding in &mut file_findings {
+                    for finding in file_findings.iter_mut().chain(&mut unknown) {
                         finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
                     }
                 }

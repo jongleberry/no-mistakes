@@ -24,9 +24,19 @@ fn analyze_project_check_shows_entry_messages() {
     let admin = format!("Ask the admin team: {own}");
     let web = format!("Web routes go through the gateway. {own}");
     for (config, list, expected) in [
-        ("shared.yml", "rules", [&admin, &admin]),
-        ("per-scope.yml", "rules", [&admin, &web]),
-        ("advisory.yml", "advisories", [&admin, &admin]),
+        ("shared.yml", "rules", vec![admin.as_str(), admin.as_str()]),
+        ("per-scope.yml", "rules", vec![admin.as_str(), web.as_str()]),
+        ("advisory.yml", "advisories", vec![admin.as_str(), admin.as_str()]),
+        (
+            "prefix-match.yml",
+            "rules",
+            vec![&format!("Next.js: {own}")],
+        ),
+        (
+            "prefix-match-overlapping.yml",
+            "rules",
+            vec![&format!("Next.js: Move to backend: {own}")],
+        ),
     ] {
         let (standalone, batch) = check_alone_and_in_a_batch(&root, config);
         assert_eq!(messages(&batch[list]), expected, "{config}");

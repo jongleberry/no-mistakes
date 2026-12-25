@@ -51,6 +51,7 @@ pub fn diagnostics_prepared(
         let entries =
             crate::codebase::rules::config_diagnostic::config_entries(root, config, sources, rule);
         let first_finding = output.findings.len();
+        let first_advisory = output.advisories.len();
         let topology_findings = evaluate(inputs.topology(), &opts, &availability)?;
         let inventory = opts
             .secret_inventory
@@ -87,17 +88,20 @@ pub fn diagnostics_prepared(
                 authored.map(|(path, _)| path).or(config_path),
             ));
         }
+        if let Some(message) = &rule.message {
+            for finding in &mut output.advisories[first_advisory..] {
+                finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
+            }
+            for mut finding in output.findings.split_off(first_finding) {
+                finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
+                with_custom_message.push(finding);
+            }
+        }
         if !unlocated.is_empty() {
             let mut uncertainty =
                 file_diagnostics::route_application(config, rule, unlocated.clone(), |_| true)?;
             output.findings.append(&mut uncertainty.findings);
             output.advisories.append(&mut uncertainty.advisories);
-        }
-        if let Some(message) = &rule.message {
-            for mut finding in output.findings.split_off(first_finding) {
-                finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
-                with_custom_message.push(finding);
-            }
         }
     }
     // Two entries with the same message and generated text still collapse into one finding.

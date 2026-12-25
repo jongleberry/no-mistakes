@@ -22,6 +22,7 @@ pub(super) fn check_script(env: &ScanEnv<'_>, script: &str, diagnostics: &mut An
                 env.rel,
                 env.base_line,
                 "unclosed `${{` expression in shell script",
+                env.messages.rule_message,
             );
             diagnostics.unanalyzable(env.policy, f);
         }
@@ -33,7 +34,12 @@ pub(super) fn check_script(env: &ScanEnv<'_>, script: &str, diagnostics: &mut An
         .expect("tree-sitter-bash grammar");
     let Some(tree) = parser.parse(&masked, None) else {
         if find_gh_api_line(script).is_some() {
-            let f = unanalyzable_finding(env.rel, env.base_line, "failed to parse shell script");
+            let f = unanalyzable_finding(
+                env.rel,
+                env.base_line,
+                "failed to parse shell script",
+                env.messages.rule_message,
+            );
             diagnostics.unanalyzable(env.policy, f);
         }
         return;
@@ -42,7 +48,12 @@ pub(super) fn check_script(env: &ScanEnv<'_>, script: &str, diagnostics: &mut An
     if root.has_error() {
         if find_gh_api_line(script).is_some() {
             let line = env.base_line + first_error_row(root).unwrap_or(0);
-            let f = unanalyzable_finding(env.rel, line, "shell script contains a syntax error");
+            let f = unanalyzable_finding(
+                env.rel,
+                line,
+                "shell script contains a syntax error",
+                env.messages.rule_message,
+            );
             diagnostics.unanalyzable(env.policy, f);
         }
         return;

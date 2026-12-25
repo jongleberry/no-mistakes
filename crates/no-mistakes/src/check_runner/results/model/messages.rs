@@ -5,24 +5,58 @@ use no_mistakes::config::v2::NoMistakesConfig;
 use std::path::Path;
 
 impl CheckResults {
-    /// Runs last: suppression and the baseline compare the generated text.
+    /// Runs last, so suppression and the baseline do not see text added here.
+    /// Rules that call `with_message` themselves have already added it.
     pub fn apply_entry_messages(&mut self, root: &Path, config: &NoMistakesConfig) -> Result<()> {
         let messages = EntryMessages::new(root, config)?;
         if messages.is_empty() {
             return Ok(());
         }
-        for finding in self.rules.iter_mut().chain(&mut self.advisories) {
+        for finding in &mut self.rules {
             messages.apply(&finding.rule, &finding.file, &mut finding.message);
+        }
+        let unprefixed = &self.unprefixed_advisories;
+        for finding in &mut self.advisories {
+            let split = !unprefixed.is_empty()
+                && unprefixed.contains(&(
+                    finding.rule.clone(),
+                    finding.file.clone(),
+                    finding.line,
+                    finding.message.clone(),
+                ));
+            if split {
+                messages.apply_unprefixed(&finding.rule, &finding.file, &mut finding.message);
+            } else {
+                messages.apply(&finding.rule, &finding.file, &mut finding.message);
+            }
         }
         for finding in &mut self.codebase {
             messages.apply(&finding.rule, &finding.file, &mut finding.message);
         }
         for finding in &mut self.integration {
-            let rule = "integration-test-no-mocks";
-            messages.apply(rule, &finding.file, &mut finding.message);
+            messages.apply_unprefixed(
+                "integration-test-no-mocks",
+                &finding.file,
+                &mut finding.message,
+            );
         }
         for finding in &mut self.suppressed {
-            messages.apply(&finding.rule, &finding.file, &mut finding.reason);
+            let split = finding.domain == "integration"
+                || (finding.domain == "advisories"
+                    && !unprefixed.is_empty()
+                    && finding.line.is_some_and(|line| {
+                        unprefixed.contains(&(
+                            finding.rule.clone(),
+                            finding.file.clone(),
+                            line,
+                            finding.reason.clone(),
+                        ))
+                    }));
+            if split {
+                messages.apply_unprefixed(&finding.rule, &finding.file, &mut finding.reason);
+            } else {
+                messages.apply(&finding.rule, &finding.file, &mut finding.reason);
+            }
         }
         if let Some(report) = &mut self.baseline_ratchet {
             let sites = report.new.iter_mut().chain(&mut report.baselined);
@@ -31,7 +65,20 @@ impl CheckResults {
                 if let (Some(rule), Some(text)) =
                     (site.kind.strip_prefix("advisory:"), &mut site.message)
                 {
-                    messages.apply(rule, file, text);
+                    let split = !unprefixed.is_empty()
+                        && site.line.is_some_and(|line| {
+                            unprefixed.contains(&(
+                                rule.to_owned(),
+                                file.clone(),
+                                line,
+                                text.clone(),
+                            ))
+                        });
+                    if split {
+                        messages.apply_unprefixed(rule, file, text);
+                    } else {
+                        messages.apply(rule, file, text);
+                    }
                 }
             }
         }

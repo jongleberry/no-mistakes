@@ -6,6 +6,27 @@ pub(super) use severity::demote;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 
+pub(super) fn merge_sql_unprefixed(
+    advisories: &mut Vec<no_mistakes::codebase::rules::RuleFinding>,
+    root: &std::path::Path,
+    sources: &no_mistakes::codebase::ts_source::SourceStore,
+    facts: &no_mistakes::codebase::check_facts::CheckFactMap,
+    config: &no_mistakes::config::v2::NoMistakesConfig,
+    verdicts: &[no_mistakes::codebase::postgres::SqlObligationVerdict],
+    baselines: Option<&mut no_mistakes::check_ratchet::advisories::SqlFingerprints>,
+) -> std::collections::BTreeSet<(String, String, usize, String)> {
+    merge_sql(
+        advisories, root, sources, facts, config, verdicts, baselines,
+    );
+    advisories
+        .iter()
+        .filter(|f| {
+            no_mistakes::codebase::rules::entry_messages::applies_entry_message_itself(&f.rule)
+        })
+        .map(|f| (f.rule.clone(), f.file.clone(), f.line, f.message.clone()))
+        .collect()
+}
+
 pub(super) fn collect(
     enabled: bool,
     include_suppressed: bool,

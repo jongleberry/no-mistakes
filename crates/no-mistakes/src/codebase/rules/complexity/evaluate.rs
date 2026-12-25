@@ -79,9 +79,9 @@ fn check_application(
                     rule: RULE_ID.to_string(),
                     file: file.to_string(),
                     line: 1,
-                    message: format!(
+                    message: app.rule.with_message(format!(
                         "{error:#}. Repair the baseline file before evaluating complexity"
-                    ),
+                    )),
                     import: None,
                     target: Some("invalid-baseline".to_string()),
                     causes: Vec::new(),

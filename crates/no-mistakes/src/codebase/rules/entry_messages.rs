@@ -7,6 +7,9 @@ use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+pub(crate) mod self_prefixed;
+pub use self_prefixed::applies_entry_message_itself;
+
 struct Entry<'a> {
     rule: &'a RuleDef,
     scope: RulePathFilter,
@@ -39,6 +42,13 @@ impl<'a> EntryMessages<'a> {
     }
 
     pub fn apply(&self, rule: &str, file: &str, text: &mut String) {
+        if applies_entry_message_itself(rule) {
+            return;
+        }
+        self.apply_unprefixed(rule, file, text);
+    }
+
+    pub fn apply_unprefixed(&self, rule: &str, file: &str, text: &mut String) {
         let Some(entries) = self.0.get(rule) else {
             return;
         };
@@ -68,9 +78,6 @@ impl<'a> EntryMessages<'a> {
             let Some(message) = entry.rule.message.as_deref().map(str::trim_ascii) else {
                 return;
             };
-            if text.starts_with(message) {
-                return;
-            }
             if !messages.contains(&message) {
                 messages.push(message);
             }
@@ -80,3 +87,6 @@ impl<'a> EntryMessages<'a> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

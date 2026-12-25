@@ -532,6 +532,13 @@ cannot be followed, the export is `uncertain: true` in the report and does not
 change the exit code. `call-sites` and `symbols --mode signature-impact` name
 that code too, because it can hold another caller.
 
+[`forbidden-dependencies`](rules/forbidden-dependencies.md) follows the same
+links, so `check` can newly fail when a file is compiled into a package that has
+the forbidden file. In the
+[saved example](../test-cases/codebase-analysis/borrowed-rust-files), `kit` then
+reaches `crates/host/src/helper.rs`. Remove the use, or allow the file under
+`exceptions`. A finding that only a repeated name caused goes away.
+
 When you upgrade: remove the export. A few rare forms are neither read nor
 reported, such as a target that a build generates; keep an export that is used
 that way. [Names that repeat](graph-edges.md#names-that-repeat) lists them.

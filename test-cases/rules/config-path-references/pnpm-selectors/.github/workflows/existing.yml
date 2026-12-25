@@ -25,6 +25,44 @@ jobs:
       - run: pnpm -F "./apps/*-service" build
       - run: pnpm --filter="./apps/{web,api-service}" build
       - run: pnpm --filter "{apps/*-service}" build
+      - run: pnpm --reporter append-only --filter ./apps/web build
+      - run: pnpm install --filter ./apps/web
+      - run: pnpm run --filter ./apps/web build
+      - run: pnpm -r exec --filter ./apps/web pwd
+      - run: pnpm recursive run --filter ./apps/web build
+      - run: pnpm --lockfile-dir . --filter ./apps/web build
+      - run: pnpm --filter="...{./apps/web}[origin/${{ github.base_ref }}]" build
+      - run: pnpm --filter="{.}[origin/${{ github.base_ref }}]" build
+      - run: |
+          (cd apps && pnpm install > /dev/null)
+          pnpm install --filter ./apps/web
+      - run: |
+          (cd apps && pnpm install 2>&1)
+          pnpm install --filter ./apps/web
+      - run: |
+          (cd apps && make MODE=ci)
+          pnpm install --filter ./apps/web
+      - run: |
+          BODY="$(cat <<'EOF'
+          Don't merge
+          EOF
+          )"
+          pnpm install --filter './apps/web'
+      - run: |
+          BODY="$(cat <<'EOF'
+          Don't merge
+          EOF
+          )"
+          cat <<'EOF'
+          It's ready
+          EOF
+          pnpm install --filter './apps/web'
+      - run: |
+          printf $'it\'s\n'
+          cat <<'EOF'
+          don't
+          EOF
+          pnpm install --filter './apps/web'
   not_a_path:
     runs-on: ubuntu-latest
     steps:
@@ -41,6 +79,7 @@ jobs:
       - run: pnpm exec grep -F ./gone README.md
       - run: pnpm dlx some-tool --filter ./gone
       - run: pnpm -- build --filter ./gone
+      - run: pnpm -r build --filter ./gone
   guarded:
     runs-on: ubuntu-latest
     steps:
@@ -67,6 +106,10 @@ jobs:
       - run: pnpm --filter ./web build
         working-directory: ${{ github.workspace }}/apps
       - run: cd apps && pnpm --filter="./*-service" build
+      - run: bash -c "cd apps && pnpm --filter ./web build"
+      - run: bash -c 'cd apps && pnpm --filter ./web build'
+      - run: cd "$(dirname "$f")" && pnpm --filter ./apps/web build
+      - run: cd apps/$(pick) && pnpm --filter ./apps/web build
   other_default_folder:
     runs-on: ubuntu-latest
     defaults:

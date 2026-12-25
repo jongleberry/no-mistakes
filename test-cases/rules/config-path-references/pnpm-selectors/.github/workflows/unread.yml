@@ -14,6 +14,9 @@ jobs:
       - run: pushd apps && popd && pnpm --filter ./gone-popd build
       - run: pnpm --filter ./gone-setting build
         working-directory: apps
+      - run: bash -c "cd apps && pnpm --filter ./gone-in-bash-c build"
+      - run: cd "$(dirname "$f")" && pnpm --filter ./web build
+      - run: cd apps/$(pick) && pnpm --filter ./web build
   root_again:
     runs-on: ubuntu-latest
     steps:

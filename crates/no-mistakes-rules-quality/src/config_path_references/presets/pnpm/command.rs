@@ -15,6 +15,38 @@ const VALUE_OPTIONS: &[&str] = &[
     "--test-pattern",
     "--workspace-concurrency",
 ];
+/// Known flags that take no value.
+const BOOLEAN_FLAGS: &[&str] = &[
+    "-r",
+    "--recursive",
+    "-w",
+    "--workspace-root",
+    "-s",
+    "--silent",
+    "--if-present",
+    "--parallel",
+    "--stream",
+    "--aggregate-output",
+    "--bail",
+    "--no-bail",
+    "--offline",
+    "--prefer-offline",
+    "--frozen-lockfile",
+    "--no-frozen-lockfile",
+    "--ignore-scripts",
+    "-P",
+    "--prod",
+    "-D",
+    "--dev",
+    "--no-optional",
+    "--color",
+    "--no-color",
+    "--use-stderr",
+    "--shell-emulator",
+    "--reverse",
+    "--sort",
+    "--no-sort",
+];
 /// Commands that read their own options only up to the script or program name.
 const RUNNERS: [&str; 3] = ["run", "run-script", "exec"];
 /// Prefixes that another command follows.
@@ -89,23 +121,31 @@ pub(super) fn arguments(words: &[Word]) -> Arguments<'_> {
     let mut found = Arguments::default();
     let mut words = words.iter();
     let mut command = None;
+    let mut after_unknown_option = false;
     while let Some(word) = words.next() {
         let text = word.text.as_str();
         if text == "--" {
             break;
         }
         if !text.starts_with('-') {
+            let after_option = std::mem::take(&mut after_unknown_option);
             match command {
-                Some(name) if RUNNERS.contains(&name) => break,
+                Some(name) if RUNNERS.contains(&name) => {
+                    if !after_option {
+                        break;
+                    }
+                }
                 Some(_) => {}
                 None if RECURSIVE.contains(&text) => {}
                 None if RUNNERS.contains(&text) || COMMANDS.contains(&text) => {
                     command = Some(text);
                 }
+                None if after_option => {}
                 None => break,
             }
             continue;
         }
+        after_unknown_option = false;
         let (name, inline) = match text.split_once('=') {
             Some((name, value)) => (name, Some((value, word.dynamic))),
             None => (text, None),
@@ -113,6 +153,7 @@ pub(super) fn arguments(words: &[Word]) -> Arguments<'_> {
         let is_selector = SELECTOR_OPTIONS.contains(&name);
         let is_folder = FOLDER_OPTIONS.contains(&name);
         if !is_selector && !is_folder && !VALUE_OPTIONS.contains(&name) {
+            after_unknown_option = inline.is_none() && !BOOLEAN_FLAGS.contains(&name);
             continue;
         }
         let value = inline.or_else(|| words.next().map(|word| (word.text.as_str(), word.dynamic)));

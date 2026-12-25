@@ -74,7 +74,8 @@ fn config_path_references_json_matches_snapshot() {
                 root("fixture", "cases/pnpm-filter-bad-glob"),
                 config("pnpm-bad-glob-beside-timeouts.yml"),
             ),
-            // `existing.yml` holds the clean twin of each form in `missing.yml`.
+            // `existing.yml` holds clean twins for the valid forms in `missing.yml`
+            // (unbraced `./apps/web[origin/main]` and root `./*-service` have none).
             // `unread.yml` holds what cannot be judged.
             (
                 "pnpm_selectors",

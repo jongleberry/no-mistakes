@@ -316,3 +316,45 @@ jobs:
         vec!["./gone", "./gone", "./gone", "./web", "./gone", "./gone", "./gone"]
     );
 }
+
+#[test]
+fn unlisted_value_options_dynamic_refs_and_quoted_cd_are_handled() {
+    let document = serde_yaml::from_str(
+        r#"
+jobs:
+  check:
+    steps:
+      - run: pnpm --lockfile-dir . --filter ./apps/gone build
+      - run: pnpm -r build --filter ./gone
+      - run: pnpm --filter="...{./apps/gone}[origin/${{ github.base_ref }}]" build
+      - run: pnpm --filter="{.}[origin/${{ github.base_ref }}]" build
+      - run: bash -c "cd apps && pnpm --filter ./web build"
+      - run: cd "$(dirname "$f")" && pnpm --filter ./web build
+      - run: cd apps/$(pick) && pnpm --filter ./web build
+"#,
+    )
+    .unwrap();
+    let filters = workspace_filters(&document);
+    assert_eq!(filters.len(), 5, "expected 5 filters");
+    assert!(matches!(
+        &filters[0],
+        WorkspaceFilter::FromRoot(r) if r.value == "./apps/gone"
+    ));
+    assert!(matches!(
+        &filters[1],
+        WorkspaceFilter::FromRoot(r) if r.value == "./apps/gone"
+    ));
+    assert!(matches!(
+        &filters[2],
+        WorkspaceFilter::Elsewhere { reference, folder: Some(folder) }
+            if reference.value == "./web" && folder == "apps"
+    ));
+    assert!(matches!(
+        &filters[3],
+        WorkspaceFilter::Elsewhere { reference, folder: None } if reference.value == "./web"
+    ));
+    assert!(matches!(
+        &filters[4],
+        WorkspaceFilter::Elsewhere { reference, folder: None } if reference.value == "./web"
+    ));
+}

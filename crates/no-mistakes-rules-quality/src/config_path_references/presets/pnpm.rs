@@ -82,20 +82,19 @@ fn workspace_filters_in_script(
             start = folder::enter(start.as_deref(), option);
         }
         for word in arguments.selectors {
-            if word.dynamic {
-                if selector::names_folder(word.text)
-                    && !guard::is_guarded(source, pnpm_start, word.text)
-                {
-                    let selector = word.text.to_string();
-                    filters.push(WorkspaceFilter::Dynamic {
-                        at: at.clone(),
-                        selector,
-                    });
+            let path = match selector::classify(word.text, word.dynamic) {
+                selector::Target::Ignore => continue,
+                selector::Target::Dynamic => {
+                    if !guard::is_guarded(source, pnpm_start, word.text) {
+                        let selector = word.text.to_string();
+                        filters.push(WorkspaceFilter::Dynamic {
+                            at: at.clone(),
+                            selector,
+                        });
+                    }
+                    continue;
                 }
-                continue;
-            }
-            let Some(path) = selector::path(word.text) else {
-                continue;
+                selector::Target::Path(path) => path,
             };
             if guard::is_guarded(source, pnpm_start, path) {
                 continue;

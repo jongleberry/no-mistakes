@@ -59,3 +59,5 @@ jobs:
       - run: pnpm --filter="./apps/{gone,lost}" build
       - run: pnpm --filter "{apps/*-gone}" build
       - run: pnpm --filter="./*-service" build
+      - run: pnpm --lockfile-dir . --filter ./apps/gone-unlisted-option build
+      - run: pnpm --filter="...{./apps/gone-dynamic-ref}[origin/${{ github.base_ref }}]" build

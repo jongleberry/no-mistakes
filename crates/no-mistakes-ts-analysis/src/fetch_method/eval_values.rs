@@ -4,7 +4,7 @@ use no_mistakes_ts_facts::ast::{
     js_literal, member_property_name, property_key_name, template_quasi_text,
 };
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, NewExpression, ObjectProperty, TemplateLiteral, UnaryOperator};
+use oxc_ast::ast::{Expression, NewExpression, PropertyKey, TemplateLiteral, UnaryOperator};
 
 pub(super) const MAX_DEPTH: usize = 8;
 
@@ -15,21 +15,21 @@ pub(super) enum KeyMatch {
 }
 
 pub(super) fn eval_property_key(
-    prop: &ObjectProperty<'_>,
+    key: &PropertyKey<'_>,
     lookup: &mut dyn BindingLookup,
     depth: usize,
 ) -> KeyMatch {
-    if let Some(key) = property_key_name(&prop.key) {
-        return if key == "method" {
+    if let Some(name) = property_key_name(key) {
+        return if name == "method" {
             KeyMatch::Method
         } else {
             KeyMatch::Other
         };
     }
-    if !prop.computed {
+    if !key.is_computed() {
         return KeyMatch::Unknown;
     }
-    let Some(expr) = prop.key.as_expression() else {
+    let Some(expr) = key.as_expression() else {
         return KeyMatch::Unknown;
     };
     match unwrap_ts_wrappers(expr) {

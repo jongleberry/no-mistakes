@@ -69,11 +69,17 @@ fn collect_project_http_edges(
                 } else {
                     path.strip_suffix('/').unwrap_or(path)
                 };
-                for index in by_method
-                    .get(method)
-                    .into_iter()
-                    .chain(by_method.get("ALL"))
-                {
+                let matching_indexes: Vec<&ProjectHttpRoutes> =
+                    if method.eq_ignore_ascii_case("unknown") || method == "*" {
+                        by_method.values().collect()
+                    } else {
+                        by_method
+                            .get(method)
+                            .into_iter()
+                            .chain(by_method.get("ALL"))
+                            .collect()
+                    };
+                for index in matching_indexes {
                     let exact = index.exact.get(path).into_iter().flatten();
                     let patterns = index.patterns.iter().filter_map(|(pattern, file)| {
                         matcher::matches(path, pattern).then_some(file)

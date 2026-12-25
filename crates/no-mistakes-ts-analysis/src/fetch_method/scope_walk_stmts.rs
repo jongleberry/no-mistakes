@@ -62,7 +62,7 @@ impl<'a> Visit<'a> for ScopeWalker<'a> {
         self.visit_formal_parameters(&arrow.params);
         if let Some(expr) = arrow.body.as_expression() {
             self.visit_expression(expr);
-        } else if let Some(body) = no_mistakes_ts_facts::ast::arrow_function_body(&arrow.body) {
+        } else if let oxc_ast::ast::ArrowFunctionBody::FunctionBody(body) = &arrow.body {
             self.walk_function_body(body);
         }
         self.scopes.pop();
@@ -118,7 +118,7 @@ impl<'a> Visit<'a> for ScopeWalker<'a> {
         for decorator in &class.decorators {
             self.visit_decorator(decorator);
         }
-        if let Some(super_class) = &class.super_class {
+        if let Some(super_class) = class.heritage_expression() {
             self.visit_expression(super_class);
         }
         let pushed = (class.r#type == ClassType::ClassExpression)

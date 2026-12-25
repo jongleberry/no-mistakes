@@ -115,6 +115,8 @@ mod cli_unique_exports;
 mod cli_fetches;
 #[path = "cli_fetches2.rs"]
 mod cli_fetches2;
+#[path = "fetch_method_routes.rs"]
+mod fetch_method_routes;
 #[path = "cli_gitignore_tsconfig.rs"]
 mod cli_gitignore_tsconfig;
 #[path = "cli_test_plan_playwright_barrel_edge_cases.rs"]

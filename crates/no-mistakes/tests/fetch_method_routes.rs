@@ -1,0 +1,110 @@
+use serde_json::Value;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+fn fixture_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/fetch-method-routes/fixture")
+}
+
+fn run_json(args: &[&str]) -> Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(args)
+        .output()
+        .expect("run no-mistakes");
+    assert!(
+        output.status.success(),
+        "no-mistakes {:?} failed:\nstdout: {}\nstderr: {}",
+        args,
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr),
+    );
+    serde_json::from_slice(&output.stdout).expect("parse json output")
+}
+
+#[test]
+fn unknown_fetch_method_preserves_http_dependents() {
+    let root = fixture_root();
+    let root_str = root.to_str().unwrap();
+
+    for backend in ["backend/post-widgets.ts", "backend/get-widgets.ts"] {
+        let json = run_json(&[
+            "dependents",
+            "--root",
+            root_str,
+            "--relationship",
+            "http",
+            "--format",
+            "json",
+            backend,
+        ]);
+        let files: Vec<&str> = json["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|v| v["path"].as_str())
+            .collect();
+        for expected in [
+            "web/app/widgets/page.tsx",
+            "web/client-contracts.ts",
+            "web/client-known-post.ts",
+            "web/client-spread-after.ts",
+            "web/client-unknown-opts.ts",
+        ] {
+            assert!(
+                files.contains(&expected),
+                "{backend} dependents missing {expected}: {files:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn fetches_reports_unknown_method_for_unreadable_and_spread_after_options() {
+    let web_root = fixture_root().join("web");
+    let json = run_json(&[
+        "fetches",
+        "--root",
+        web_root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    let mut by_line: Vec<(u64, &str)> = json["routes"][0]["apiCalls"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| (f["line"].as_u64().unwrap(), f["method"].as_str().unwrap()))
+        .collect();
+    by_line.sort_by_key(|(line, _)| *line);
+    let methods: Vec<&str> = by_line.into_iter().map(|(_, m)| m).collect();
+    assert_eq!(methods, vec!["GET", "POST", "DELETE", "unknown", "unknown"]);
+}
+
+#[test]
+fn server_contracts_skips_definite_mismatch_on_unknown_fetch_method() {
+    let root = fixture_root();
+    let json = run_json(&[
+        "server",
+        "contracts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    let refs = json["clientRefs"].as_array().unwrap();
+    assert_eq!(
+        refs.len(),
+        2,
+        "both contract refs should be recorded: {refs:?}"
+    );
+    let mismatches = json["mismatches"].as_array().unwrap();
+    assert_eq!(
+        mismatches.len(),
+        1,
+        "only the known POST call should report a definite mismatch: {mismatches:?}"
+    );
+    assert_eq!(
+        mismatches[0]["missingParams"],
+        serde_json::json!(["badParam"])
+    );
+}

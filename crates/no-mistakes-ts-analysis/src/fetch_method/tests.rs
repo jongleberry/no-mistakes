@@ -1,23 +1,132 @@
-use super::{extract_fetch_method, FetchMethodEnv};
+use super::*;
+use crate::fetch::visitor::FetchVisitor;
+use crate::ts_http_calls::extract_http_calls;
+use crate::ts_routes::refs::extract_route_refs;
+use oxc_allocator::Allocator;
+use oxc_ast_visit::Visit;
+use oxc_parser::Parser;
+use oxc_span::SourceType;
 use std::path::Path;
+
+const EXPECTED_CASES: &[(&str, Option<&str>)] = &[
+    ("/api/absent", Some("GET")),
+    ("/api/empty-obj", Some("GET")),
+    ("/api/headers-only", Some("GET")),
+    ("/api/undef-init", Some("GET")),
+    ("/api/null-init", Some("GET")),
+    ("/api/void-init", Some("GET")),
+    ("/api/method-undef", Some("GET")),
+    ("/api/lit-post", Some("POST")),
+    ("/api/lit-lower", Some("PATCH")),
+    ("/api/lit-template", Some("DELETE")),
+    ("/api/lit-ts-wrap", Some("PUT")),
+    ("/api/const-verb", Some("DELETE")),
+    ("/api/const-chained", Some("DELETE")),
+    ("/api/const-key", Some("POST")),
+    ("/api/const-opts", Some("PATCH")),
+    ("/api/spread-safe-const", Some("GET")),
+    ("/api/spread-before", Some("DELETE")),
+    ("/api/spread-after", None),
+    ("/api/spread-only", None),
+    ("/api/spread-arg", None),
+    ("/api/param-opts", None),
+    ("/api/param-method", None),
+    ("/api/cond-disagree", None),
+    ("/api/cond-agree", Some("POST")),
+    ("/api/cond-opts-disagree", None),
+    ("/api/cond-opts-agree", Some("POST")),
+    ("/api/req-default", Some("GET")),
+    ("/api/req-post", Some("POST")),
+    ("/api/req-unreadable", None),
+    ("/api/req-keep", Some("POST")),
+    ("/api/req-override", Some("PUT")),
+    ("/api/req-override-unknown", None),
+    ("/api/req-const", Some("DELETE")),
+    ("/api/call-opts", None),
+    ("/api/call-method", None),
+    ("/api/member-method", None),
+    ("/api/dynamic-key", None),
+    ("/api/getter-method", None),
+    ("/api/empty-method", None),
+    ("/api/let-verb", None),
+    ("/api/var-verb", None),
+    ("/api/exported-opts", None),
+    ("/api/mutated-opts", None),
+    ("/api/shadow-undef", None),
+];
+
+fn fixture_source(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/ast-snippets/fetch-method/fixture")
+        .join(name);
+    std::fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("failed to read fixture {}: {e}", path.display()))
+}
 
 #[test]
 fn empty_env_extracts_default_get() {
-    no_mistakes_ts_facts::ast::with_program(
-        Path::new("fixture.ts"),
-        "fetch('/api/health');",
-        |program, _| {
-            let oxc_ast::ast::Statement::ExpressionStatement(stmt) = &program.body[0] else {
-                panic!("expected expression statement");
-            };
-            let oxc_ast::ast::Expression::CallExpression(call) = &stmt.expression else {
-                panic!("expected call expression");
-            };
-            assert_eq!(
-                extract_fetch_method(&call.arguments, &FetchMethodEnv::empty()).as_deref(),
-                Some("GET")
-            );
-        },
-    )
-    .unwrap();
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, "fetch('/api/items')", SourceType::ts()).parse();
+    let env = FetchMethodEnv::empty();
+    let oxc_ast::ast::Statement::ExpressionStatement(stmt) = &parsed.program.body[0] else {
+        panic!("expected expression statement");
+    };
+    let oxc_ast::ast::Expression::CallExpression(call) = &stmt.expression else {
+        panic!("expected call expression");
+    };
+    assert_eq!(
+        extract_fetch_method(&call.arguments, &env).as_deref(),
+        Some("GET")
+    );
+}
+
+#[test]
+fn ts_http_calls_matches_full_fetch_method_matrix() {
+    let source = fixture_source("cases.ts");
+    let calls = extract_http_calls(&source, &["/api/"]);
+    let actual: Vec<(&str, Option<&str>)> = calls
+        .iter()
+        .map(|call| (call.path.as_str(), call.method.as_deref()))
+        .collect();
+    assert_eq!(actual, EXPECTED_CASES);
+}
+
+#[test]
+fn ts_routes_matches_full_fetch_method_matrix() {
+    let source = fixture_source("cases.ts");
+    let refs = extract_route_refs(&source, "cases.ts");
+    let actual: Vec<(&str, Option<&str>)> = refs
+        .iter()
+        .map(|r| (r.pattern.as_str(), r.method.as_deref()))
+        .collect();
+    assert_eq!(actual, EXPECTED_CASES);
+}
+
+#[test]
+fn fetch_visitor_matches_full_fetch_method_matrix() {
+    let source = fixture_source("cases.ts");
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
+    let mut visitor = FetchVisitor::new(&source, "cases.ts", false, false);
+    visitor.visit_program(&parsed.program);
+
+    // Exclude the shadowed `new Request(...)` call (reported as dynamic path) when comparing
+    // the 44 static-path matrix cases.
+    let actual: Vec<(&str, &str)> = visitor
+        .fetches
+        .iter()
+        .filter(|f| f.path.starts_with("/api/"))
+        .map(|f| (f.path.as_str(), f.method.as_str()))
+        .collect();
+    let expected: Vec<(&str, &str)> = EXPECTED_CASES
+        .iter()
+        .map(|&(path, method)| (path, method.unwrap_or("unknown")))
+        .collect();
+    assert_eq!(actual, expected);
+
+    // Shadowed Request must not be treated as global Request.
+    assert!(
+        !visitor.fetches.iter().any(|f| f.path == "/api/shadowed-req"),
+        "shadowed Request must not resolve /api/shadowed-req"
+    );
 }

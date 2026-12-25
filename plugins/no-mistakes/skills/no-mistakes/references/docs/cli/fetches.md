@@ -11,8 +11,10 @@ Use this to understand page-to-API coupling and route ownership without running
 Next.js. Unproven fetch URLs are still reported. A non-literal argument uses
 `path` `"dynamic"`. A template uses its text and is marked dynamic when it
 contains expressions. Those calls also appear in `unsupported` with `reason`
-`"dynamic-path"` and `rawPath`. A `method` that is not a string literal is
-reported as `GET`.
+`"dynamic-path"` and `rawPath`. Absent options or options that provably omit
+`method` report `GET`; a static literal or local `const` reports that method in
+upper case; unreadable options, spreads that may set `method`, or non-closed
+method expressions report `unknown`.
 
 A page's fetches include those of the modules it imports and renders or calls. A
 module is followed whole: importing one helper lists every call the module can

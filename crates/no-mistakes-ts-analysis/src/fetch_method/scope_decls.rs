@@ -30,9 +30,9 @@ impl<'a> Scope<'a> {
 }
 
 pub(super) fn collect_block_lexicals<'a>(
-    stmts: &'a [Statement<'a>],
+    stmts: &[Statement<'a>],
     scope: &mut Scope<'a>,
-    const_decls: &mut Vec<ConstDecl<'a>>,
+    const_decls: &mut Vec<ConstDecl>,
 ) {
     let mut local_exports: Vec<String> = Vec::new();
     for stmt in stmts {
@@ -43,11 +43,11 @@ pub(super) fn collect_block_lexicals<'a>(
             Statement::FunctionDeclaration(f) => register_opt_id(f.id.as_ref(), scope),
             Statement::ClassDeclaration(c) => register_opt_id(c.id.as_ref(), scope),
             Statement::TSEnumDeclaration(e) => scope.insert_opaque(e.id.name.as_str()),
-            Statement::TSImportEqualsDeclaration(i) if !i.is_type => {
+            Statement::TSImportEqualsDeclaration(i) if !i.import_kind.is_type() => {
                 scope.insert_opaque(i.id.name.as_str());
             }
             Statement::ImportDeclaration(imp) if !imp.import_kind.is_type() => {
-                register_import_specifiers(imp.specifiers.as_deref(), scope);
+                register_import_specifiers(imp.specifiers.as_deref().map(|v| &**v), scope);
             }
             Statement::ExportDeclaration(exp) => {
                 register_exported_decl(&exp.declaration, scope, const_decls);
@@ -78,14 +78,14 @@ pub(super) fn collect_block_lexicals<'a>(
     }
 }
 
-fn register_opt_id<'a>(id: Option<&'a oxc_ast::ast::BindingIdentifier<'a>>, scope: &mut Scope<'a>) {
+fn register_opt_id<'a>(id: Option<&oxc_ast::ast::BindingIdentifier<'a>>, scope: &mut Scope<'a>) {
     if let Some(id) = id {
         scope.insert_opaque(id.name.as_str());
     }
 }
 
 fn register_import_specifiers<'a>(
-    specs: Option<&'a [ImportDeclarationSpecifier<'a>]>,
+    specs: Option<&[ImportDeclarationSpecifier<'a>]>,
     scope: &mut Scope<'a>,
 ) {
     for spec in specs.into_iter().flatten() {
@@ -105,9 +105,9 @@ fn register_import_specifiers<'a>(
 }
 
 fn register_exported_decl<'a>(
-    decl: &'a Declaration<'a>,
+    decl: &Declaration<'a>,
     scope: &mut Scope<'a>,
-    const_decls: &mut Vec<ConstDecl<'a>>,
+    const_decls: &mut Vec<ConstDecl>,
 ) {
     match decl {
         Declaration::VariableDeclaration(v) if v.kind != VariableDeclarationKind::Var => {
@@ -116,7 +116,7 @@ fn register_exported_decl<'a>(
         Declaration::FunctionDeclaration(f) => register_opt_id(f.id.as_ref(), scope),
         Declaration::ClassDeclaration(c) => register_opt_id(c.id.as_ref(), scope),
         Declaration::TSEnumDeclaration(e) => scope.insert_opaque(e.id.name.as_str()),
-        Declaration::TSImportEqualsDeclaration(i) if !i.is_type => {
+        Declaration::TSImportEqualsDeclaration(i) if !i.import_kind.is_type() => {
             scope.insert_opaque(i.id.name.as_str());
         }
         _ => {}
@@ -124,20 +124,20 @@ fn register_exported_decl<'a>(
 }
 
 pub(super) fn register_lexical_var_decl<'a>(
-    decl: &'a VariableDeclaration<'a>,
+    decl: &VariableDeclaration<'a>,
     exported: bool,
     scope: &mut Scope<'a>,
-    const_decls: &mut Vec<ConstDecl<'a>>,
+    const_decls: &mut Vec<ConstDecl>,
 ) {
     let is_const = decl.kind == VariableDeclarationKind::Const && !decl.declare;
     for declarator in &decl.declarations {
         if is_const {
-            if let (BindingPattern::BindingIdentifier(id), Some(init)) =
+            if let (BindingPattern::BindingIdentifier(id), Some(_)) =
                 (&declarator.id, &declarator.init)
             {
                 let const_id = ConstId(const_decls.len() as u32);
                 const_decls.push(ConstDecl {
-                    init,
+                    decl_span: declarator.span.start,
                     exported,
                     ref_count: 0,
                     safe_ref_count: 0,
@@ -152,13 +152,13 @@ pub(super) fn register_lexical_var_decl<'a>(
     }
 }
 
-pub(super) fn register_pattern_opaque<'a>(pattern: &'a BindingPattern<'a>, scope: &mut Scope<'a>) {
+pub(super) fn register_pattern_opaque<'a>(pattern: &BindingPattern<'a>, scope: &mut Scope<'a>) {
     for_each_bound_identifier(pattern, &mut |ident| {
         scope.insert_opaque(ident.name.as_str());
     });
 }
 
-pub(super) fn collect_hoisted_vars<'a>(stmts: &'a [Statement<'a>], scope: &mut Scope<'a>) {
+pub(super) fn collect_hoisted_vars<'a>(stmts: &[Statement<'a>], scope: &mut Scope<'a>) {
     let mut hoister = VarHoister(scope);
     for stmt in stmts {
         hoister.visit_statement(stmt);

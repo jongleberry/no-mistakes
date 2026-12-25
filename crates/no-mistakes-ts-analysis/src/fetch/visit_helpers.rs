@@ -5,11 +5,9 @@ use crate::fetch::helper_url::resolve_helper_url;
 use crate::fetch::types::{
     CacheKind, FetchOccurrence, FetchSide, SkippedHttpHelperCall, SourceType, UrlExtraction,
 };
-use crate::fetch::url_extract::extract_url_from_argument;
+use crate::fetch::url_extract::extract_direct_fetch_url;
 use crate::fetch::visitor::FetchVisitor;
-use crate::fetch_method::{
-    extract_fetch_method, resolve_fetch_input, ConstRequestUrl, ResolvedFetchInput,
-};
+use crate::fetch_method::extract_fetch_method;
 use crate::text::byte_offset_to_line;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::GetSpan;
@@ -56,7 +54,7 @@ pub fn try_extract_fetch<'a>(
             }
         }
     } else {
-        extract_direct_fetch_url(&expr.arguments, visitor)
+        extract_direct_fetch_url(&expr.arguments, visitor.source, &visitor.fetch_env)
     };
 
     if let Some(ck) = &visitor.cached_kind {
@@ -99,52 +97,6 @@ pub fn try_extract_fetch<'a>(
         error_handled: visitor.try_depth > 0,
         source_type: SourceType::from_file_stem(&visitor.file),
     })
-}
-
-fn extract_direct_fetch_url<'a>(
-    arguments: &'a [Argument<'a>],
-    visitor: &FetchVisitor<'a>,
-) -> UrlExtraction {
-    match resolve_fetch_input(arguments, visitor.source, &visitor.fetch_env) {
-        None => UrlExtraction {
-            path: "unknown".to_string(),
-            raw_path: "unknown".to_string(),
-            is_dynamic: true,
-            is_unsupported: true,
-        },
-        Some(ResolvedFetchInput::Argument(arg)) => extract_url_from_argument(arg, visitor.source),
-        Some(ResolvedFetchInput::EmptyRequest { raw_source }) => UrlExtraction {
-            path: "dynamic".to_string(),
-            raw_path: raw_source,
-            is_dynamic: true,
-            is_unsupported: true,
-        },
-        Some(ResolvedFetchInput::ConstRequest { url, raw_ident }) => match url {
-            Some(ConstRequestUrl::Literal(path)) => UrlExtraction {
-                raw_path: path.clone(),
-                path,
-                is_dynamic: false,
-                is_unsupported: false,
-            },
-            Some(ConstRequestUrl::Template {
-                text,
-                raw_source,
-                has_expressions,
-                ..
-            }) => UrlExtraction {
-                path: text,
-                raw_path: raw_source,
-                is_dynamic: has_expressions,
-                is_unsupported: has_expressions,
-            },
-            Some(ConstRequestUrl::LocalOriginUrl(_)) | None => UrlExtraction {
-                path: "dynamic".to_string(),
-                raw_path: raw_ident.to_string(),
-                is_dynamic: true,
-                is_unsupported: true,
-            },
-        },
-    }
 }
 
 fn configured_method<'v>(

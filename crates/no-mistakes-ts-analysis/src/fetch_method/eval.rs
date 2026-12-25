@@ -4,8 +4,7 @@ use super::eval_values::{
 };
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    Argument, Expression, NewExpression, ObjectExpression, ObjectPropertyKind, PropertyKind,
-    UnaryOperator,
+    Argument, Expression, NewExpression, ObjectExpression, ObjectPropertyKind, UnaryOperator,
 };
 
 pub(super) trait BindingLookup {
@@ -164,16 +163,19 @@ fn eval_object_options(
                     other => return other,
                 }
             }
-            ObjectPropertyKind::ObjectProperty(p) => match eval_property_key(p, lookup, depth + 1) {
-                KeyMatch::Other => continue,
-                KeyMatch::Unknown => return InitMethod::Unknown,
-                KeyMatch::Method => {
-                    if p.kind != PropertyKind::Init || p.method {
-                        return InitMethod::Unknown;
-                    }
-                    return eval_method_value(&p.value, lookup, depth + 1);
+            ObjectPropertyKind::ObjectProperty(p) => {
+                match eval_property_key(&p.key, lookup, depth + 1) {
+                    KeyMatch::Other => continue,
+                    KeyMatch::Unknown => return InitMethod::Unknown,
+                    KeyMatch::Method => return eval_method_value(&p.value, lookup, depth + 1),
                 }
-            },
+            }
+            ObjectPropertyKind::MethodProperty(p) => {
+                match eval_property_key(&p.key, lookup, depth + 1) {
+                    KeyMatch::Other => continue,
+                    KeyMatch::Unknown | KeyMatch::Method => return InitMethod::Unknown,
+                }
+            }
         }
     }
     InitMethod::NoMethod

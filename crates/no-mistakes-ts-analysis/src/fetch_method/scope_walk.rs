@@ -12,22 +12,22 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 
-pub(super) struct WalkedScopes<'a> {
+pub(super) struct WalkedScopes {
     pub(super) bound_spans: FxHashSet<u32>,
     pub(super) const_refs: FxHashMap<u32, ConstId>,
-    pub(super) const_decls: Vec<ConstDecl<'a>>,
+    pub(super) const_decls: Vec<ConstDecl>,
 }
 
 pub(super) struct ScopeWalker<'a> {
     pub(super) scopes: Vec<Scope<'a>>,
     pub(super) bound_spans: FxHashSet<u32>,
     pub(super) const_refs: FxHashMap<u32, ConstId>,
-    pub(super) const_decls: Vec<ConstDecl<'a>>,
+    pub(super) const_decls: Vec<ConstDecl>,
     pub(super) safe_read_spans: FxHashSet<u32>,
 }
 
 impl<'a> ScopeWalker<'a> {
-    pub(super) fn collect(program: &'a Program<'a>) -> WalkedScopes<'a> {
+    pub(super) fn collect(program: &Program<'a>) -> WalkedScopes {
         let mut root = Scope::new();
         let mut const_decls = Vec::new();
         collect_hoisted_vars(&program.body, &mut root);
@@ -61,7 +61,7 @@ impl<'a> ScopeWalker<'a> {
             .find_map(|s| s.bindings.get(name).copied())
     }
 
-    pub(super) fn register_params(&mut self, params: &'a FormalParameters<'a>) {
+    pub(super) fn register_params(&mut self, params: &FormalParameters<'a>) {
         if let Some(scope) = self.scopes.last_mut() {
             for item in &params.items {
                 register_pattern_opaque(&item.pattern, scope);
@@ -72,7 +72,7 @@ impl<'a> ScopeWalker<'a> {
         }
     }
 
-    pub(super) fn walk_function_body(&mut self, body: &'a FunctionBody<'a>) {
+    pub(super) fn walk_function_body(&mut self, body: &FunctionBody<'a>) {
         let mut scope = Scope::new();
         collect_hoisted_vars(&body.statements, &mut scope);
         collect_block_lexicals(&body.statements, &mut scope, &mut self.const_decls);
@@ -85,7 +85,7 @@ impl<'a> ScopeWalker<'a> {
 
     pub(super) fn walk_for_left_loop(
         &mut self,
-        left: &'a ForStatementLeft<'a>,
+        left: &ForStatementLeft<'a>,
         body: impl FnOnce(&mut Self),
     ) {
         let mut scope = Scope::new();
@@ -101,13 +101,13 @@ impl<'a> ScopeWalker<'a> {
         self.scopes.pop();
     }
 
-    pub(super) fn mark_safe_arg(&mut self, arg: Option<&'a Argument<'a>>) {
+    pub(super) fn mark_safe_arg(&mut self, arg: Option<&Argument<'a>>) {
         if let Some(expr) = arg.and_then(Argument::as_expression) {
             self.mark_safe_expr(expr);
         }
     }
 
-    pub(super) fn mark_safe_expr(&mut self, expr: &'a Expression<'a>) {
+    pub(super) fn mark_safe_expr(&mut self, expr: &Expression<'a>) {
         match unwrap_ts_wrappers(expr) {
             Expression::Identifier(id) => {
                 self.safe_read_spans.insert(id.span.start);
@@ -135,7 +135,7 @@ impl<'a> ScopeWalker<'a> {
         }
     }
 
-    pub(super) fn record_object(&mut self, obj: &'a ObjectExpression<'a>) {
+    pub(super) fn record_object(&mut self, obj: &ObjectExpression<'a>) {
         for prop in &obj.properties {
             if let ObjectPropertyKind::SpreadProperty(spread) = prop {
                 self.mark_safe_expr(&spread.argument);
@@ -144,7 +144,7 @@ impl<'a> ScopeWalker<'a> {
         walk::walk_object_expression(self, obj);
     }
 
-    pub(super) fn record_call(&mut self, call: &'a CallExpression<'a>) {
+    pub(super) fn record_call(&mut self, call: &CallExpression<'a>) {
         let is_safe = match unwrap_ts_wrappers(&call.callee) {
             Expression::Identifier(id) => id.name == "fetch" && self.lookup("fetch").is_none(),
             other => other
@@ -158,7 +158,7 @@ impl<'a> ScopeWalker<'a> {
         walk::walk_call_expression(self, call);
     }
 
-    pub(super) fn record_new(&mut self, new_expr: &'a NewExpression<'a>) {
+    pub(super) fn record_new(&mut self, new_expr: &NewExpression<'a>) {
         let is_safe = match unwrap_ts_wrappers(&new_expr.callee) {
             Expression::Identifier(id) => id.name == "Request" && self.lookup("Request").is_none(),
             other => other

@@ -77,23 +77,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "excluded_broken_root": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "apps/api/package.json",
-          "line": 1,
-          "message": "apps/api/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: key must be a string at line 1 column 3. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
-          "rule": "package-json-nested-workspace-coverage",
-          "sourceLine": "{ broken",
-          "target": "unparsed manifest"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },

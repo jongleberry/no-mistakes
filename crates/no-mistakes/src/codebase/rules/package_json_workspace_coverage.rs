@@ -113,21 +113,28 @@ fn scan(
     let mut packages = Vec::new();
 
     for path in files {
+        if path.file_name().and_then(|name| name.to_str()) != Some("package.json") {
+            continue;
+        }
         use crate::codebase::ts_source::JsonLoadError;
-        let parsed = sources.parse_json_path(path);
-        // Git can still list a file that is gone from disk.
-        let gone = matches!(
-            parsed.as_ref().err(),
-            Some(JsonLoadError::Io(error)) if error.kind() == std::io::ErrorKind::NotFound
-        );
-        let unparsed = parsed.as_ref().err().filter(|_| !gone).map(|error| {
-            let line = match error {
-                JsonLoadError::Syntax(error) => error.line().max(1),
-                JsonLoadError::Io(_) => 1,
-            };
-            (line, error.to_string())
-        });
-        let manifest = parsed.ok();
+        let (manifest, unparsed) = if opts.require_named_package {
+            match sources.parse_json_path(path) {
+                Ok(value) => (Some(value), None),
+                // Git can still list a file that is gone from disk.
+                Err(JsonLoadError::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
+                    (None, None)
+                }
+                Err(error) => {
+                    let line = match &error {
+                        JsonLoadError::Syntax(error) => error.line().max(1),
+                        JsonLoadError::Io(_) => 1,
+                    };
+                    (None, Some((line, error.to_string())))
+                }
+            }
+        } else {
+            (None, None)
+        };
         packages.extend(package_findings(
             root,
             opts,

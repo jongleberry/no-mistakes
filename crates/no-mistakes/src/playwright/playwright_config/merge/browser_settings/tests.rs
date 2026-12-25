@@ -38,37 +38,19 @@ fn browser_setting_overrides_match_in_standalone_and_graph_projections() {
     )
     .unwrap();
 
+    let (r_url, r_id) = (Some("https://restored.invalid"), Some("data-restored"));
+    let (root_url, root_id) = (Some("https://root.invalid"), Some("data-root"));
     let expected = [
-        (
-            "opaque-before",
-            Some("https://restored.invalid"),
-            Some("data-restored"),
-        ),
+        ("opaque-before", r_url, r_id),
         ("opaque-after", None, None),
         ("top-level-opaque-after", None, None),
         ("getter-after-spread", None, None),
-        (
-            "restored-later",
-            Some("https://restored.invalid"),
-            Some("data-restored"),
-        ),
+        ("restored-later", r_url, r_id),
         ("helper-not-evaluated", None, None),
         ("helper-spread-not-evaluated", None, None),
-        (
-            "conditional-foreign-keys",
-            Some("https://root.invalid"),
-            Some("data-root"),
-        ),
-        (
-            "conditional-project-keys",
-            Some("https://root.invalid"),
-            Some("data-root"),
-        ),
-        (
-            "root-inherited",
-            Some("https://root.invalid"),
-            Some("data-root"),
-        ),
+        ("conditional-foreign-keys", root_url, root_id),
+        ("conditional-project-keys", root_url, root_id),
+        ("root-inherited", root_url, root_id),
     ];
 
     for projects in [&standalone.projects, &recovered.projects] {
@@ -386,6 +368,14 @@ fn both_readers_keep_the_urls_that_an_unread_base_url_spells_out() {
                     urls(&["https://direct-spread.example.com"])
                 ),
                 ("spread-use-aliased", urls(&[shop])),
+                (
+                    "spread-direct-nonpure",
+                    urls(&["https://direct-ci.example.com"])
+                ),
+                (
+                    "spread-two-uses",
+                    urls(&["https://ci-one.example.com", "https://ci-two.example.com"])
+                ),
             ]
         );
     }

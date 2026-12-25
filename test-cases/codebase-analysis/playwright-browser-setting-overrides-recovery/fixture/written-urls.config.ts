@@ -68,5 +68,16 @@ export default {
       name: "spread-use-aliased",
       testDir: "e2e",
     },
+    {
+      ...(hasCI() && { baseURL: "https://direct-ci.example.com" }),
+      name: "spread-direct-nonpure",
+      testDir: "e2e",
+    },
+    {
+      ...(process.env.CI && { use: { baseURL: "https://ci-one.example.com" } }),
+      ...(process.env.PREVIEW && { use: { baseURL: "https://ci-two.example.com" } }),
+      name: "spread-two-uses",
+      testDir: "e2e",
+    },
   ],
 };

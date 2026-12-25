@@ -3,7 +3,7 @@ use crate::codebase::playwright_facts::test_patterns::Patterns;
 use crate::integration_tests::test_config::deadlines;
 use anyhow::Result;
 use no_mistakes_playwright::playwright_config::{
-    project_use_urls, spread_omits_key, supplied_urls,
+    project_use_urls, spread_omits_key, supplied_urls, BrowserSetting,
 };
 use oxc_ast::ast::{Expression, SpreadElement};
 use std::collections::BTreeSet;
@@ -110,6 +110,14 @@ fn project_spread_omits<'a>(expression: &'a Expression<'a>, key: &str, ctx: &Ctx
     )
 }
 
+fn extend_unknown_urls(prev: Option<&BrowserSetting>, urls: &mut Vec<String>) {
+    if let Some(BrowserSetting::Unknown(reading)) = prev {
+        urls.extend(reading.written_urls.iter().cloned());
+        urls.sort();
+        urls.dedup();
+    }
+}
+
 fn obscure_browser_settings<'a>(
     options: &mut Options,
     ctx: &Ctx<'a, '_>,
@@ -123,20 +131,23 @@ fn obscure_browser_settings<'a>(
     // without a warning. The same holds for a direct `baseURL` key inside the
     // spread.
     if !omits("use") {
-        let urls = |key: &'static str| {
-            spread.map_or_else(Vec::new, |argument| {
-                project_use_urls(argument, key, &ctx.bindings)
-            })
-        };
+        let mut base_urls = spread.map_or_else(Vec::new, |argument| {
+            project_use_urls(argument, "baseURL", &ctx.bindings)
+        });
+        extend_unknown_urls(options.browser_use.as_ref().map(|(b, _)| b), &mut base_urls);
+        let id_urls = spread.map_or_else(Vec::new, |argument| {
+            project_use_urls(argument, "testIdAttribute", &ctx.bindings)
+        });
         options.browser_use = Some((
-            unreadable_with("baseURL", ctx, offset, urls("baseURL")),
-            unreadable_with("testIdAttribute", ctx, offset, urls("testIdAttribute")),
+            unreadable_with("baseURL", ctx, offset, base_urls),
+            unreadable_with("testIdAttribute", ctx, offset, id_urls),
         ));
     }
     if !omits("baseURL") {
-        let urls = spread.map_or_else(Vec::new, |argument| {
+        let mut urls = spread.map_or_else(Vec::new, |argument| {
             supplied_urls(argument, "baseURL", &ctx.bindings)
         });
+        extend_unknown_urls(options.base_url.as_ref(), &mut urls);
         options.base_url = Some(unreadable_with("baseURL", ctx, offset, urls));
     }
     if !omits("testIdAttribute") {

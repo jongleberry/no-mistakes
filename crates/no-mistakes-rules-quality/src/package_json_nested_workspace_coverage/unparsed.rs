@@ -10,16 +10,16 @@ pub struct UnparsedManifest {
     pub error: String,
 }
 
-/// Reports unparsed manifests at or below a root: a root needs its own
-/// `workspaces` and the dependencies of every manifest under it. The roots
-/// are worked out from every file, so that an excluded or unreadable root
-/// manifest still makes the coverage below it a root's coverage to check;
-/// `keeps` says which manifests can still change their answer.
+/// Reports unparsed manifests at or below a reported root: a root needs its
+/// own `workspaces` and the dependencies of every manifest under it.
+/// `reports` says which roots are reported, and `keeps` which manifests can
+/// still change their answer.
 pub fn unparsed_findings(
     root: &Path,
     opts: &Options,
     manifests: &[Manifest],
     unparsed: &[UnparsedManifest],
+    reports: impl Fn(&Path) -> bool,
     keeps: impl Fn(&Path) -> bool,
 ) -> Result<Vec<RuleFinding>> {
     let globs = root_globs(&opts.roots)?;
@@ -27,6 +27,7 @@ pub fn unparsed_findings(
         .iter()
         .map(|manifest| manifest.path.as_path())
         .chain(unparsed.iter().map(|manifest| manifest.path.as_path()))
+        .filter(|path| reports(path))
         .filter_map(Path::parent)
         .filter(|dir| globs.is_match(relative_slash_path(root, dir)))
         .collect();

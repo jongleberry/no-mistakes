@@ -37,12 +37,8 @@ fn scan(
         return Ok(Vec::new());
     }
     let (manifests, unparsed) = collect(root, files, sources);
-    // The roots are worked out from every file, because a broken root manifest
-    // still makes everything below it a root's coverage to check; the filters
-    // narrow only what is reported. A template cannot hold a comment, so the
-    // rule entry has to be able to leave it out with `exclude`, without losing
-    // the findings below it. A readable manifest that the filters leave out
-    // still says what the others depend on. One that cannot be read is
+    // The filters choose which roots are reported. A readable manifest that they
+    // leave out still says what the others depend on. One that cannot be read is
     // reported below such a root even when `include` names only the root, and
     // only `exclude`, `projects` and `skipDirectories` leave it out.
     let selected: BTreeSet<_> =
@@ -57,6 +53,7 @@ fn scan(
         &opts,
         &manifests,
         &unparsed,
+        |path| selected.contains(&relative_slash_path(root, path)),
         coverage_scope(root, config, rule, sources)?,
     )?;
     let mut compared = evaluate(root, &opts, &manifests, sources)?;

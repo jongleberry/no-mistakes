@@ -360,7 +360,7 @@ fn unreadable_cargo_manifest_records_unread_source() {
         .unwrap();
     let broken = root.join("crates/broken/Cargo.toml");
     let sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
-        crate::codebase::ts_source::FileInventory::from_paths(&[broken.clone()]),
+        crate::codebase::ts_source::FileInventory::from_paths(std::slice::from_ref(&broken)),
     ));
     let mut manifests = manifests::Manifests::new(&sources);
     assert!(manifests.read(&broken).is_none());

@@ -73,6 +73,11 @@ fn scan_files_with_timeout_check(
         )
 }
 
+type FileScanOutput = (
+    Vec<(FileKind, DataPwHit)>,
+    Option<no_mistakes_ts_facts::unread::IncompleteFile>,
+);
+
 fn scan_file(
     path: &Path,
     rel: &str,
@@ -80,10 +85,7 @@ fn scan_file(
     include: &DataPwInclude,
     session: &crate::codebase::analysis_session::AnalysisSession,
     check_timeout: &(impl Fn() -> Result<()> + Sync),
-) -> Result<(
-    Vec<(FileKind, DataPwHit)>,
-    Option<no_mistakes_ts_facts::unread::IncompleteFile>,
-)> {
+) -> Result<FileScanOutput> {
     check_timeout()?;
     let matches_test = scan.test_globs.is_match(rel);
     if matches_test {

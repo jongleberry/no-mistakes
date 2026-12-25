@@ -186,7 +186,13 @@ fn unreadable_cargo_manifests_record_unread_sources_and_errors() {
     let broken_manifest = root.join("crates/broken/Cargo.toml");
     let broken_lib = root.join("crates/broken/src/lib.rs");
     let root_manifest = root.join("Cargo.toml");
-    let files = vec![app_manifest.clone(), app_lib.clone(), broken_manifest.clone(), broken_lib.clone(), root_manifest.clone()];
+    let files = vec![
+        app_manifest.clone(),
+        app_lib.clone(),
+        broken_manifest.clone(),
+        broken_lib.clone(),
+        root_manifest.clone(),
+    ];
     let sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
         crate::codebase::ts_source::FileInventory::from_paths(&files),
     ));
@@ -201,12 +207,14 @@ fn unreadable_cargo_manifests_record_unread_sources_and_errors() {
         crate::codebase::dependencies::graph::CallTraversal::Direct,
         &interner,
     );
-    assert!(inv.parse_errors.contains_key(&broken_manifest), "{:?}", inv.parse_errors);
     assert!(
-        sources
-            .unread_sources(|p, lang| p == broken_manifest && lang == SourceLanguage::Rust)
-            .contains_key(&broken_manifest)
+        inv.parse_errors.contains_key(&broken_manifest),
+        "{:?}",
+        inv.parse_errors
     );
+    assert!(sources
+        .unread_sources(|p, lang| p == broken_manifest && lang == SourceLanguage::Rust)
+        .contains_key(&broken_manifest));
 
     // `manifest_files::prepare` records unreadable Cargo.toml.
     let mf_sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(

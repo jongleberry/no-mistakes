@@ -111,15 +111,13 @@ pub(crate) fn cargo_target_roots(
     }
 }
 
-fn load_manifests(
-    root: &Path,
-    files: &[PathBuf],
-    sources: &SourceStore,
-) -> (
+type LoadedManifests = (
     FxHashMap<PathBuf, Manifest>,
     FxHashMap<PathBuf, toml::Value>,
     BTreeMap<PathBuf, (PathBuf, String)>,
-) {
+);
+
+fn load_manifests(root: &Path, files: &[PathBuf], sources: &SourceStore) -> LoadedManifests {
     let mut queue: Vec<PathBuf> = files
         .iter()
         .filter(|path| path.file_name().and_then(|name| name.to_str()) == Some("Cargo.toml"))

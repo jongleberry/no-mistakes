@@ -20,13 +20,21 @@ The rule is disabled until configured. Provide at least one scope:
   `executorTypeNames`, `executorOptionProperties`, `executorOptions`,
   `trustedSqlTags`, plus optional `include` / `exclude` globs.
 - `rollbackHelpers`: optional list of `{ module, export, callbackArgument? }`
-  entries (matching `transactionHelpers` in `postgres-held-client-imported-calls`,
+  entries (matching `transactionHelpers` in
+  [`postgres-held-client-imported-calls`](postgres-held-client-imported-calls.md),
   with `callbackArgument` defaulting to `0`) naming imported helpers whose
-  inline callback runs inside a transaction that always rolls back. `export`
-  accepts `"default"` (matching `import name from`, `import { default as name } from`,
-  and `import * as ns` with `ns.default(...)`) or a named export (matching named
-  imports and namespace member calls `ns.helper(...)`). Shadowed names and
-  imports from other modules do not match.
+  inline callback runs inside a transaction that always rolls back. Uses the
+  same module resolution as `transactionFactories` and `transactionHelpers`,
+  following tsconfig path aliases, barrel re-exports, and relative imports of a
+  package entry's source when some file imports it by package name. `module`
+  also matches without its file extension or `/index`, and helpers defined by
+  expressions (such as factory calls, casts, or re-exports) match by module and
+  export as well as plain functions. `export` accepts `"default"` (matching
+  `import name from`, `import { default as name } from`, and `import * as ns`
+  with `ns.default(...)`) or a named export (matching named imports and
+  namespace member calls `ns.helper(...)`). A relative import of an absent or
+  git-ignored file matches when its path is the configured `module`, extension
+  and `/index` aside. Shadowed names and imports from other modules do not match.
 
 - `transactionFactories`: optional list of `{ module, export,
   rollbackOnDispose?, clientProperty?, poolArgument?, endMethods? }` entries,
@@ -146,8 +154,8 @@ These keep the finding:
 - The call can resolve to something other than the factory, or two entries
   naming the same function disagree.
 
-Factory resolution needs the project graph, so it applies to `check` and not to
-library entrypoints that run filesystem rules alone.
+Factory and `rollbackHelpers` resolution need the project graph, so they apply
+to `check` and not to library entrypoints that run filesystem rules alone.
 
 ## Fix
 

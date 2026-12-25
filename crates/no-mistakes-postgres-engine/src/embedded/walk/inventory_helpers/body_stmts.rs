@@ -129,6 +129,7 @@ impl<'a> BodyWalker<'a, '_> {
             self.visit_formal_parameter_rest(rest);
             self.record_shadowed_pattern(&rest.rest.argument);
         }
+        self.mark_parameters();
     }
 
     pub(super) fn walk_var_decl(&mut self, decl: &VariableDeclaration<'a>) {

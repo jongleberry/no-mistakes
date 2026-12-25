@@ -162,7 +162,10 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     ["crates/no-mistakes-workflow-topology/src/lib.rs", topologyJobs],
     ["crates/no-mistakes-dynamodb-engine/src/lib.rs", withNapi("rust-dynamodb")],
     ["crates/no-mistakes-napi/src/lib.rs", withNapi()],
-    ["crates/no-mistakes-postgres-sql/src/lib.rs", withNapi("rust-postgres")],
+    [
+      "crates/no-mistakes-postgres-sql/src/lib.rs",
+      withNapi("rust-complexity", "rust-postgres", "rust-testing-rules"),
+    ],
     ["crates/no-mistakes-postgres-engine/src/lib.rs", withNapi("rust-postgres")],
     ["crates/no-mistakes-postgres-rules/src/lib.rs", withNapi("rust-postgres")],
     [

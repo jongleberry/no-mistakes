@@ -22,7 +22,8 @@ or `CREATE TABLE AS` unless the code proves it is rolled back:
   path (including when the query throws, such as `try` / `finally` or `try` /
   `catch` with rollback on both paths), or inside a configured
   `rollbackHelpers` callback (matched across named, default, and namespace
-  imports). A `COMMIT` anywhere after the write makes it unsafe.
+  imports, including tsconfig path aliases, barrel re-exports, and package
+  sources). A `COMMIT` anywhere after the write makes it unsafe.
 - A handle returned by a configured `transactionFactories` call is already in
   a transaction, so no SQL `BEGIN` is needed. The write is accepted when every
   path from it ends in the handle's `rollback()`, `ROLLBACK` SQL on the handle

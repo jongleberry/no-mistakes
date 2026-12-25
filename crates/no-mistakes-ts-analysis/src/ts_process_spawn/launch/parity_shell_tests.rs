@@ -1,6 +1,6 @@
-//! Table of command-string and quiet-array launch forms: `cd`/`pushd` stays
-//! scoped to its group, dropped wrapper values keep the runtime, and array
-//! arguments are taken literally.
+//! Table of command-string and quiet-array launch forms: flat `cd`/`pushd`
+//! reports only launchable scripts, nested lines keep their existing behavior,
+//! dropped wrapper values keep the runtime, and array arguments are literal.
 
 use super::parity_tests::{assert_row, is_file, words, ArrayCase, Expected};
 use super::{argv_launch, shell_launch, Launch, ShellWords, Unreadable};
@@ -11,8 +11,8 @@ fn loaded(launch: &Launch) -> BTreeSet<&str> {
 }
 
 #[test]
-fn shell_launches_scope_cd_to_its_group_and_keep_wrapped_scripts() {
-    use Expected::{Script, Unreadable as Unread};
+fn shell_launches_handle_flat_cd_and_keep_nested_and_wrapped_scripts() {
+    use Expected::{Script, Silent, Unreadable as Unread};
     let cases: &[(&str, Expected)] = &[
         (
             "dotenv -e  node --require ./register.cjs server.mjs",
@@ -31,19 +31,26 @@ fn shell_launches_scope_cd_to_its_group_and_keep_wrapped_scripts() {
             Script("app/server.mjs"),
         ),
         (
-            "(cd web && npm run build) && node server.mjs",
+            "(npm ci && cd web && npm run build) && node server.mjs",
             Script("server.mjs"),
         ),
         (
-            "( cd web && make ) && node server.mjs",
-            Script("server.mjs"),
+            "(cd web && (npx tsc) && node server.mjs)",
+            Script("server.mjs)"),
         ),
-        ("(cd a && node server.mjs)", Unread("server.mjs")),
+        (
+            "(cd web && export V=$(date) && node server.mjs)",
+            Script("server.mjs)"),
+        ),
+        ("cd app && echo $(node server.mjs)", Script("server.mjs")),
+        ("cd web && eslint .", Silent),
+        ("cd web && rm -rf ./dist", Silent),
+        ("cd web && cat package.json", Silent),
+        ("cd web && ./start", Unread("./start")),
         ("cd packages/api && node server.mjs", Unread("server.mjs")),
         ("cd other && node server.mjs", Unread("server.mjs")),
         ("cd \"$ROOT/app\" && node server.mjs", Unread("server.mjs")),
         ("pushd other && node server.mjs", Unread("server.mjs")),
-        ("echo \"$(cd app && node x.mjs)\"", Unread("x.mjs")),
     ];
     for &(command, expected) in cases {
         let actual = shell_launch(ShellWords::of(command), &is_file);

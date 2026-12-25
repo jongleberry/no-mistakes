@@ -258,9 +258,13 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   a path-like value) or in a later command after a shell operator (when no
   earlier command already names a path-like argument other than `cd` or
   `pushd`) is applied to the files that follow it, and reported as
-  `unreadable-launch-folder` when the folder cannot be read. `cd` and `pushd`
-  are not followed; a later command in the same group after either is reported
-  as `unreadable-launch-folder`.
+  `unreadable-launch-folder` when the folder cannot be read. On a flat command
+  line (no `(`, `$(`, or backtick), `cd` and `pushd` are not followed; a later
+  command that launches a script (a known runtime, a script extension, or a
+  directly run path) is reported as `unreadable-launch-folder`, while
+  non-script arguments (`cd web && eslint .`, `cd web && rm -rf ./dist`,
+  `cd web && cat package.json`) stay silent. Command lines with `(`, `$(`, or a
+  backtick do not track `cd` or `pushd`.
 - A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
 
 No edge: a script that is not a literal, inline code (`-e`, `-p`, Python `-c`),

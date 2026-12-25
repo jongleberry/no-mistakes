@@ -2,9 +2,8 @@
 
 use super::super::resolve::looks_like_file_path;
 use super::super::runtime::{basename, runtime, Runtime};
-use super::cd_scope::CdScope;
 use super::flag::{consume_flag, is_force};
-use super::folder::Folder;
+use super::folder::{FlatCd, Folder};
 use super::head::{after_runner, is_runner, program, runner_prefix};
 use super::words::update_quote;
 use super::{Element, Launch};
@@ -15,11 +14,16 @@ pub(in super::super) fn shell_launch(
     elements: Vec<Element>,
     is_file: &dyn Fn(&str) -> bool,
 ) -> Launch {
+    let has_nesting = elements.iter().any(|element| match element {
+        Element::Substitution(_) => true,
+        Element::Word(word) => word.contains(['(', ')', '`']),
+        _ => false,
+    });
     let (substitutions, outer): (Vec<_>, Vec<_>) = elements
         .into_iter()
         .partition(|element| matches!(element, Element::Substitution(_)));
     let (start, folder) = runner_prefix(&outer, is_file);
-    let mut launch = loose_launch(&outer[start..], None, folder, is_file);
+    let mut launch = loose_launch(&outer[start..], None, folder, !has_nesting, is_file);
     for element in substitutions {
         if let Element::Substitution(inner) = element {
             launch.run_also(shell_launch(inner, is_file));
@@ -30,31 +34,33 @@ pub(in super::super) fn shell_launch(
 
 /// The first word naming a file that a runtime would run, with only the flags
 /// of a package runner, wrapper or known runtime interpreted. A folder, `outer`
-/// or one a flag names, ends at the first shell operator. A `cd` or `pushd` is
-/// not followed: the folder of every later command in its group is unreadable.
+/// or one a flag names, ends at the first shell operator. On a flat command
+/// line (no `(`, `$(`, or backtick), `cd` or `pushd` is not followed: any
+/// launchable script in a later command is reported as unreadable.
 pub(super) fn loose_launch(
     elements: &[Element],
     mut current: Option<Runtime>,
     mut outer: Folder,
+    track_cd: bool,
     is_file: &dyn Fn(&str) -> bool,
 ) -> Launch {
     let mut done = Launch::default();
     let mut launch = Launch::default();
-    let (mut index, mut after_flag, mut installing) = (0, false, false);
-    let (mut quote, mut cd) = (None, CdScope::new());
+    let (mut index, mut after_flag, mut installing, mut direct) = (0, false, false, true);
+    let (mut quote, mut cd) = (None, FlatCd::new(track_cd));
     while let Some(element) = elements.get(index) {
         index += 1;
         let word = match element {
             Element::Word(word) => word.as_str(),
             Element::Spread => continue,
             Element::Operator => {
-                done.add(finish_command(launch, &outer, cd.active()));
+                done.add(finish_command(launch, &outer, cd.active));
                 launch = Launch::default();
                 cd.end_command();
                 let (skip, next_outer) = runner_prefix(&elements[index..], is_file);
                 index += skip;
                 (outer, after_flag, installing, quote) = (next_outer, false, false, None);
-                current = None;
+                (current, direct) = (None, true);
                 continue;
             }
             Element::Unknown if after_flag => {
@@ -65,7 +71,7 @@ pub(super) fn loose_launch(
         };
         let quoted = quote.is_some();
         update_quote(&mut quote, word);
-        if cd.observe(word, quoted, quote.is_some(), is_substitution(word)) {
+        if cd.observe(word) {
             continue;
         }
         if current.is_some_and(|runtime| is_force(runtime, installing, word)) {
@@ -82,6 +88,7 @@ pub(super) fn loose_launch(
             continue;
         }
         if word.starts_with('-') {
+            direct = false;
             let next = elements.get(index);
             if !consume_flag(
                 current,
@@ -118,13 +125,15 @@ pub(super) fn loose_launch(
         installing |= current == Some(Runtime::Deno) && word == "install";
         let found = runtime(basename(word));
         let path = outer.path(&launch.folder.path(word));
-        if looks_like_file_path(word) && (found.is_none() || is_file(&path)) {
+        let launchable = !cd.active || current.is_some() || direct || has_script_extension(word);
+        if launchable && looks_like_file_path(word) && (found.is_none() || is_file(&path)) {
             launch.script = Some(word.to_string());
             break;
         }
+        direct = false;
         current = found.or(current);
     }
-    done.add(finish_command(launch, &outer, cd.active()));
+    done.add(finish_command(launch, &outer, cd.active));
     done
 }
 
@@ -146,7 +155,6 @@ fn mid_command_runner(
         .then(|| after_runner(name, elements, last + 1, true))
 }
 
-/// A later command after `cd` or `pushd` cannot be resolved from the starting folder.
 fn finish_command(mut launch: Launch, outer: &Folder, saw_cd: bool) -> Launch {
     if saw_cd {
         launch.folder = Folder::Unreadable;
@@ -154,7 +162,28 @@ fn finish_command(mut launch: Launch, outer: &Folder, saw_cd: bool) -> Launch {
     launch.moved(outer)
 }
 
-/// Whether the whole word is a `$(…)` or backtick substitution.
+fn has_script_extension(word: &str) -> bool {
+    let Some((_, ext)) = word.rsplit_once('.') else {
+        return false;
+    };
+    matches!(
+        ext,
+        "js" | "mjs"
+            | "cjs"
+            | "ts"
+            | "mts"
+            | "cts"
+            | "jsx"
+            | "tsx"
+            | "sh"
+            | "bash"
+            | "zsh"
+            | "py"
+            | "rb"
+            | "pl"
+    )
+}
+
 fn is_substitution(word: &str) -> bool {
     let word = word.trim_matches('"');
     (word.starts_with("$(") && word.ends_with(')'))

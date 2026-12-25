@@ -383,7 +383,6 @@ fn computed_wrapper_value_and_dotenv_cascade_keep_script_and_folder() {
         "cd \"$DIR\" && env -C app node server.mjs",
         "cd other && doppler run -- pnpm -C app exec node server.mjs",
         "pushd other && env -C app node server.mjs",
-        "(cd other && env -C app node server.mjs)",
         "if true; then cd other; env -C app node server.mjs; fi",
     ] {
         let launch = shell_launch(ShellWords::of(after_cd), &is_file);

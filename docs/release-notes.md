@@ -1386,8 +1386,9 @@ Review each new finding: fix it, or suppress it with a reason.
   reported as unused before may no longer be.
   The graph has more `process` edges, so a test plan can select more tests
   and give more `process-spawn` warnings. Some edges go away: those to files of
-  another program in a `Bun.spawn` array, behind a wrapper with no runtime after
-  it, after `python -m`, and to the value of a flag such as `--env-file x.mjs`.
+  another program in a `Bun.spawn` array, behind an unlisted wrapper with no
+  runtime after it, after `python -m`, and to the value of a flag such as
+  `--env-file x.mjs`.
   See the
   [saved example](../test-cases/rules/github-actions-workflow-script-paths/fixture/command-forms/.github/workflows/bad.yml).
 - A flag that changes the folder (`uv --directory`, `env -C`, `pnpm -C` or

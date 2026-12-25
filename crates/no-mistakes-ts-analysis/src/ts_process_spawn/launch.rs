@@ -3,7 +3,6 @@
 use super::resolve::looks_like_file_path;
 use super::runtime::Runtime;
 
-mod cd_scope;
 mod flag;
 mod folder;
 mod head;
@@ -87,6 +86,7 @@ pub(super) fn argv_launch(
                         &elements[start..],
                         Some(Runtime::Node),
                         Folder::Same,
+                        false,
                         &is_file,
                     )
                 })

@@ -27,6 +27,7 @@ pub(super) fn is_file(token: &str) -> bool {
 pub(super) enum Expected {
     Script(&'static str),
     Unreadable(&'static str),
+    Silent,
 }
 
 pub(super) fn assert_row(label: &str, expected: Expected, actual: &Launch) {
@@ -40,6 +41,14 @@ pub(super) fn assert_row(label: &str, expected: Expected, actual: &Launch) {
             assert_eq!(actual.unreadable.len(), 1, "{label}");
             assert!(
                 actual.unreadable[0].starts_with(name),
+                "{label}: {:?}",
+                actual.unreadable
+            );
+        }
+        Expected::Silent => {
+            assert_eq!(actual.script, None, "{label}");
+            assert!(
+                actual.unreadable.is_empty(),
                 "{label}: {:?}",
                 actual.unreadable
             );

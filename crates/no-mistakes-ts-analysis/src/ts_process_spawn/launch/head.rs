@@ -127,7 +127,7 @@ pub(super) fn wrapped_launch(
             after_flag = false;
             continue;
         }
-        if !after_flag && is_file(word) {
+        if (!after_flag && is_file(word)) || (stop_at_flag && looks_like_file_path(word)) {
             return None;
         }
         after_flag = false;

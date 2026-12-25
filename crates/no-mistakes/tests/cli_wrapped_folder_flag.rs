@@ -101,6 +101,10 @@ fn wrapped_folder_flags_link_moved_file_and_twins_link_root_file() {
         assert_eq!(unreadable_diagnostics(&after_cd).len(), 1, "{file}");
     }
 
+    let cd_non_script = process_deps_json("wrapped-cd-non-script.mts");
+    assert!(linked_paths(&cd_non_script).is_empty());
+    assert!(unreadable_diagnostics(&cd_non_script).is_empty());
+
     let quoted_env = process_deps_json("wrapped-quoted-env-space.mts");
     assert_eq!(linked_paths(&quoted_env), vec!["app/server.mjs"]);
     assert!(unreadable_diagnostics(&quoted_env).is_empty());

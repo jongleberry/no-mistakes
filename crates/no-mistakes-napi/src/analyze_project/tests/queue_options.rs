@@ -218,7 +218,8 @@ fn queue_empty_globs_match_in_prepared_reports() {
         ("empty-glob-python", ".no-mistakes.yml", 0),
         ("empty-glob-python", "typo.yml", 1),
         ("empty-glob-directory", ".no-mistakes.yml", 3),
-        ("empty-glob-directory", "dir.yml", 2),
+        // Two empty globs, which narrow nothing, and the same three as above.
+        ("empty-glob-directory", "dir.yml", 5),
     ] {
         let root = fixtures.join(directory).join("fixture");
         let case = format!("{directory} {config}");

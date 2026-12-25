@@ -1,0 +1,64 @@
+use super::{compile_globs, is_framework_file, path_source_language};
+use crate::codebase::lang_frontends::source_text::SourceLanguage;
+use crate::tests::TestFramework;
+use std::path::Path;
+
+#[test]
+fn path_source_language_maps_supported_extensions_and_manifests() {
+    for (file, expected) in [
+        ("app/jobs.py", Some(SourceLanguage::Python)),
+        ("go/main.go", Some(SourceLanguage::Go)),
+        ("go/go.mod", Some(SourceLanguage::Go)),
+        ("rust/lib.rs", Some(SourceLanguage::Rust)),
+        ("rust/Cargo.toml", Some(SourceLanguage::Rust)),
+        ("ruby/model.rb", Some(SourceLanguage::Ruby)),
+        ("php/index.php", Some(SourceLanguage::Php)),
+        ("php/composer.json", Some(SourceLanguage::Php)),
+        ("java/Main.java", Some(SourceLanguage::Java)),
+        ("kotlin/Main.kt", Some(SourceLanguage::Kotlin)),
+        ("kotlin/build.gradle.kts", Some(SourceLanguage::Kotlin)),
+        ("elixir/app.ex", Some(SourceLanguage::Elixir)),
+        ("elixir/app_test.exs", Some(SourceLanguage::Elixir)),
+        ("dart/main.dart", Some(SourceLanguage::Dart)),
+        ("dart/pubspec.yaml", Some(SourceLanguage::Dart)),
+        ("web/app.ts", None),
+    ] {
+        assert_eq!(path_source_language(Path::new(file)), expected, "{file}");
+    }
+}
+
+#[test]
+fn is_framework_file_matches_expected_extensions() {
+    assert!(is_framework_file(
+        TestFramework::Vitest,
+        Path::new("web/app.ts")
+    ));
+    assert!(!is_framework_file(
+        TestFramework::Vitest,
+        Path::new("go/main.go")
+    ));
+    assert!(is_framework_file(
+        TestFramework::Swift,
+        Path::new("swift/Client.swift")
+    ));
+    assert!(!is_framework_file(
+        TestFramework::Swift,
+        Path::new("web/app.ts")
+    ));
+    assert!(is_framework_file(
+        TestFramework::Dotnet,
+        Path::new("dotnet/Client.cs")
+    ));
+    assert!(!is_framework_file(
+        TestFramework::Dotnet,
+        Path::new("web/app.ts")
+    ));
+}
+
+#[test]
+fn compile_globs_handles_empty_and_valid_patterns() {
+    assert!(compile_globs(&[]).is_none());
+    let set = compile_globs(&["web/queues/**".to_owned()]).expect("valid globset");
+    assert!(set.is_match("web/queues/producer.ts"));
+    assert!(!set.is_match("python/worker.py"));
+}

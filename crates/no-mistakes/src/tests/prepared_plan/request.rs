@@ -109,6 +109,8 @@ impl PreparedTestPlanRequest {
             if !is_indexable(path) || !graph_files.contains_visible(path) {
                 continue;
             }
+            // `None` keeps previous initialization edges and selects more tests.
+            // ast-grep-ignore: no-discarded-source-read
             let previous = self.sources.read_path(path).ok().and_then(|source| {
                 apply_unified_hunks(&source.replace("\r\n", "\n"), patch, true).ok()
             });

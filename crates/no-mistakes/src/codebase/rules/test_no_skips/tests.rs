@@ -336,3 +336,23 @@ fn broken_child_keeps_strict_errors() {
         assert!(err.to_string().contains(expected), "{err}");
     }
 }
+
+#[test]
+fn unreadable_cargo_toml_reports_manifest_failure() {
+    let root = fixture_root("unreadable-cargo-toml");
+    let config = load_v2_config(&root, None).expect("fixture config");
+    let files = load_fixture_files(&root, &["Cargo.toml", "src/lib.rs"]);
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let err = check_prepared(&root, &config, &files, &sources, None, false)
+        .expect_err("unreadable Cargo.toml must fail strict check");
+    assert!(err.to_string().contains("failed to read Cargo manifest `Cargo.toml`"), "{err}");
+
+    let session = AnalysisSession::disabled();
+    session.enable_partial_checks();
+    let findings =
+        check_prepared(&root, &config, &files, &sources, Some(session.as_ref()), false).unwrap();
+    assert!(findings.is_empty(), "{findings:?}");
+    let failures = session.check_failures();
+    assert_eq!(failures.len(), 1, "{failures:?}");
+    assert!(failures[0].message.contains("failed to read Cargo manifest `Cargo.toml`"));
+}

@@ -43,11 +43,21 @@ pub(super) fn load_manifests(
         if !visited.insert(path.clone()) {
             continue;
         }
-        let Ok(source) = sources.read_path(&path) else {
-            if known.contains(&path) {
-                failed.insert(path);
+        let source = match sources.read_path(&path) {
+            Ok(source) => source,
+            Err(error) => {
+                if error.kind() != std::io::ErrorKind::NotFound {
+                    sources.record_unread_source(
+                        &path,
+                        crate::codebase::lang_frontends::source_text::SourceLanguage::Rust,
+                        &error,
+                    );
+                    failed.insert(path);
+                } else if known.contains(&path) {
+                    failed.insert(path);
+                }
+                continue;
             }
-            continue;
         };
         let value = toml::from_str::<toml::Value>(&source).ok();
         let parsed = value

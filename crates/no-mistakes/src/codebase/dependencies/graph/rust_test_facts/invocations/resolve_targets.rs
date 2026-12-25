@@ -1,13 +1,16 @@
+use super::cargo_meta::read_cargo_targets;
 use super::resolve_helpers::{FileCrateMap, ParentModMap};
 use super::types::RustFileInvocations;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 pub(super) fn discover_target_roots(
     package_roots: &[PathBuf],
     files: &FxHashMap<PathBuf, RustFileInvocations>,
     sources: &SourceStore,
+    parse_errors: &mut HashMap<PathBuf, String>,
 ) -> (
     FxHashMap<String, Option<PathBuf>>,
     FxHashMap<PathBuf, String>,
@@ -18,7 +21,7 @@ pub(super) fn discover_target_roots(
 
     let mut target_roots: FxHashMap<PathBuf, String> = fx_map();
     for pkg_root in &sorted_roots {
-        let pkg_meta = read_cargo_targets(pkg_root, sources);
+        let pkg_meta = read_cargo_targets(pkg_root, sources, parse_errors);
         let lib_path = pkg_meta
             .lib_path
             .unwrap_or_else(|| pkg_root.join("src").join("lib.rs"));
@@ -120,74 +123,4 @@ fn convention_target_name(pkg_root: &Path, file: &Path) -> Option<String> {
 fn stem_ident(file_name: &str) -> Option<String> {
     let stem = file_name.strip_suffix(".rs")?;
     (!stem.is_empty()).then(|| stem.replace('-', "_"))
-}
-
-struct CargoTargetMeta {
-    pkg_name: String,
-    lib_name: String,
-    lib_path: Option<PathBuf>,
-    explicit_targets: Vec<(PathBuf, String)>,
-}
-
-fn read_cargo_targets(pkg_root: &Path, sources: &SourceStore) -> CargoTargetMeta {
-    let default_name = pkg_root
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("crate")
-        .replace('-', "_");
-    let manifest_path = pkg_root.join("Cargo.toml");
-    let Ok(text) = sources.read_path(&manifest_path) else {
-        return CargoTargetMeta {
-            pkg_name: default_name.clone(),
-            lib_name: default_name,
-            lib_path: None,
-            explicit_targets: Vec::new(),
-        };
-    };
-    let Ok(value) = toml::from_str::<toml::Value>(&text) else {
-        return CargoTargetMeta {
-            pkg_name: default_name.clone(),
-            lib_name: default_name,
-            lib_path: None,
-            explicit_targets: Vec::new(),
-        };
-    };
-    let pkg_name = value
-        .get("package")
-        .and_then(|p| p.get("name"))
-        .and_then(toml::Value::as_str)
-        .map(|s| s.replace('-', "_"))
-        .unwrap_or(default_name);
-    let lib = value.get("lib");
-    let lib_name = lib
-        .and_then(|l| l.get("name"))
-        .and_then(toml::Value::as_str)
-        .map(|s| s.replace('-', "_"))
-        .unwrap_or_else(|| pkg_name.clone());
-    let lib_path = lib
-        .and_then(|l| l.get("path"))
-        .and_then(toml::Value::as_str)
-        .map(|p| crate::codebase::ts_resolver::normalize_path(&pkg_root.join(p)));
-    let mut explicit_targets = Vec::new();
-    for section in ["bin", "test", "example", "bench"] {
-        if let Some(arr) = value.get(section).and_then(toml::Value::as_array) {
-            for item in arr {
-                if let Some(p) = item.get("path").and_then(toml::Value::as_str) {
-                    let name = item
-                        .get("name")
-                        .and_then(toml::Value::as_str)
-                        .map(|s| s.replace('-', "_"))
-                        .unwrap_or_else(|| pkg_name.clone());
-                    let norm = crate::codebase::ts_resolver::normalize_path(&pkg_root.join(p));
-                    explicit_targets.push((norm, name));
-                }
-            }
-        }
-    }
-    CargoTargetMeta {
-        pkg_name,
-        lib_name,
-        lib_path,
-        explicit_targets,
-    }
 }

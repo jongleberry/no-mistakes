@@ -9,6 +9,7 @@ use rayon::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+mod cargo_meta;
 mod parse;
 mod parse_bindings;
 mod parse_calls;
@@ -97,7 +98,7 @@ pub(crate) fn collect_rust_invocations(
         }
     }
     let (crate_roots, target_roots) =
-        resolve_targets::discover_target_roots(&package_roots, &files, sources);
+        resolve_targets::discover_target_roots(&package_roots, &files, sources, &mut parse_errors);
     let (child_mod_files, parent_mod_files) =
         resolve_helpers::build_mod_links(&files, &target_roots);
     let file_crates = resolve_targets::map_file_crates(&files, &target_roots, &parent_mod_files);

@@ -41,3 +41,24 @@ fn reports_unreadable_workspace_and_invalid_json() {
 
 #[path = "tests/include_inputs.rs"]
 mod include_inputs;
+
+#[test]
+fn reports_unreadable_root_workspace_when_yaml_selected_and_skips_when_only_package_json() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/pnpm-overrides-ban/unreadable-root-workspace"),
+    );
+    let overrides = root.join("config/overrides.yaml");
+    let findings = check_with_files(&root, &config(), std::slice::from_ref(&overrides)).unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0].file, "pnpm-workspace.yaml");
+    assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
+
+    let missing_root = root.join("config");
+    let empty = check_with_files(&missing_root, &config(), std::slice::from_ref(&overrides)).unwrap();
+    assert!(empty.is_empty(), "{empty:?}");
+
+    let pkg_only = vec![root.join("package.json")];
+    let skipped = check_with_files(&root, &config(), &pkg_only).unwrap();
+    assert!(skipped.is_empty(), "{skipped:?}");
+}

@@ -27,6 +27,8 @@ pub fn first_executable_changed_line<S: RuleSources>(
     let Some(language) = language_for_path(&path) else {
         return Some(fallback_line);
     };
+    // Returning `fallback_line` fails closed and emits the coverage-patch unanalyzable finding.
+    // ast-grep-ignore: no-discarded-source-read
     let Ok(source) = sources.read_source_path(&path) else {
         return Some(fallback_line);
     };

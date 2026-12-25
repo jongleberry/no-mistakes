@@ -77,6 +77,8 @@ pub(super) fn collect(
         .par_iter()
         .map(|(path, extension)| {
             let file = crate::codebase::ts_source::relative_slash_path(root, path);
+            // `project` turns `None` into `unreadable`, routed through `options.unanalyzable`.
+            // ast-grep-ignore: no-discarded-source-read
             let text = sources.read_path(path).ok();
             project(&file, text.as_deref(), extension, &ctx)
         })

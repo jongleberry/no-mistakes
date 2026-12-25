@@ -102,6 +102,8 @@ impl super::project::InferredRoots {
     ) -> Option<PathBuf> {
         infer_framework_root_from_visible(root, paths, REMIX_CONFIG_NAMES, |_| true).or_else(|| {
             infer_framework_root_from_visible(root, paths, VITE_CONFIG_NAMES, |path| {
+                // An unreadable vite.config.* is not inferred; callers fall back to repo root or warn.
+                // ast-grep-ignore: no-discarded-source-read
                 sources
                     .read_source_path(path)
                     .is_ok_and(|content| is_remix_vite_source(&content))
@@ -115,9 +117,11 @@ impl super::project::InferredRoots {
         sources: &crate::codebase::ts_source::SourceStore,
     ) -> Option<PathBuf> {
         infer_framework_root_from_visible(root, paths, VITE_CONFIG_NAMES, |path| {
-            !sources
+            // An unreadable vite.config.* is not inferred; callers fall back to repo root or warn.
+            // ast-grep-ignore: no-discarded-source-read
+            sources
                 .read_source_path(path)
-                .is_ok_and(|content| is_remix_vite_source(&content))
+                .is_ok_and(|content| !is_remix_vite_source(&content))
         })
     }
 }

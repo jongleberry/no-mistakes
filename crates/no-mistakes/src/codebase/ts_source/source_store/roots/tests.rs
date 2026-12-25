@@ -84,3 +84,42 @@ fn inferred_project_roots_reuse_inventory_and_keep_request_roots_distinct() {
     );
     assert_eq!(shared.physical_read_count(), 1);
 }
+
+#[cfg(unix)]
+#[test]
+fn unreadable_vite_config_is_not_inferred_as_vitejs_or_remix() {
+    use std::os::unix::fs::PermissionsExt;
+    let src = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/unreadable-vite-config");
+    let copy = crate::test_support::materialize_saved_fixture(&src);
+    let root = copy.path().canonicalize().unwrap();
+    let vite = root.join("vite.config.ts");
+    let mut config =
+        crate::config::v2::load_v2_config(&root, None).unwrap_or_default();
+    let mut project = crate::config::v2::schema::Project::default();
+    project.type_ = Some(ProjectType::Vitejs);
+    config.projects.insert("web".into(), project);
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[vite.clone()])));
+
+    std::fs::set_permissions(&vite, std::fs::Permissions::from_mode(0o000)).unwrap();
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        assert_eq!(
+            sources
+                .inferred_roots_for_projects(&root, config.projects.values())
+                .vitejs,
+            Some(None)
+        );
+        let mut remix_cfg = config.clone();
+        remix_cfg.projects.get_mut("web").unwrap().type_ = Some(ProjectType::Remix);
+        assert_eq!(
+            sources
+                .inferred_roots_for_projects(&root, remix_cfg.projects.values())
+                .remix,
+            Some(None)
+        );
+    }));
+    std::fs::set_permissions(&vite, std::fs::Permissions::from_mode(0o644)).unwrap();
+    if let Err(payload) = result {
+        std::panic::resume_unwind(payload);
+    }
+}

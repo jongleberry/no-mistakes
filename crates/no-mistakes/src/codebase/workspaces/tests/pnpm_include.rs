@@ -370,6 +370,17 @@ fn missing_root_file_yields_no_include() {
 }
 
 #[test]
+fn unreadable_root_workspace_returns_error() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/pnpm-overrides-ban/unreadable-root-workspace");
+    let sources = crate::codebase::rules::source_store_for_files(&[root.join("pnpm-workspace.yaml")]);
+    let err = resolve_pnpm_include_at_root(&root, &sources)
+        .err()
+        .expect("unreadable pnpm-workspace.yaml must error");
+    assert!(err.to_string().contains("failed to read"), "{err}");
+}
+
+#[test]
 fn include_paths_normalize_separators_and_reject_escapes() {
     let include = resolve(
         "include:\n  ./pnpm\\packages.yaml: [packages]\n",

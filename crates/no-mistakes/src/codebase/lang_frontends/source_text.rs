@@ -144,7 +144,7 @@ where
 }
 
 impl SourceStore {
-    pub(super) fn record_unread_source(
+    pub(crate) fn record_unread_source(
         &self,
         path: &Path,
         language: SourceLanguage,

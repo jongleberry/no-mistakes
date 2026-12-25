@@ -4,6 +4,31 @@ expression: "queues(\"namespace-enqueue-clean\", &[\"edges\"])"
 ---
 [
   {
+    "from": "src/factory.ts",
+    "to": "src/warehouse.ts#sent-asserted",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/factory.ts",
+    "to": "src/warehouse.ts#sent-barrel",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/factory.ts",
+    "to": "src/warehouse.ts#sent-computed",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/factory.ts",
+    "to": "src/warehouse.ts#sent-defaulted",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/factory.ts",
+    "to": "src/warehouse.ts#sent-direct",
+    "kind": "queue-enqueue"
+  },
+  {
     "from": "src/shipping.ts",
     "to": "src/warehouse.ts#computed",
     "kind": "queue-enqueue"

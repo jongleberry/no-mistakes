@@ -67,6 +67,7 @@ fn may_match_unresolved(
             specifier: String::new(),
             patterns: inputs.unresolved_patterns(file, glob),
             rooted: false,
+            import_name: None,
         };
         !unresolved.patterns.is_empty() && glob_may_load(file, &unresolved, target)
     })

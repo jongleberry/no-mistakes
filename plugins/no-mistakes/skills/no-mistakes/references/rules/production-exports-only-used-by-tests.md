@@ -234,11 +234,12 @@ glob cannot use the export:
 - its patterns end in another file extension;
 - its `**` pattern does not match the file;
 - it is a template that starts with another relative folder;
-- its `import` option names another export;
+- its `import` option names another export, also in a `**` pattern, and every
+  option of the call can be read;
 - the export is a type alias or an interface.
 
-A glob whose patterns end in another extension, such as `@assets/*.svg`, adds
-nothing. To narrow a whole-module glob, name the export with `import`.
+A glob whose patterns end in other extensions, such as `@assets/*.svg` or
+`**/*.{png,svg}`, adds nothing. To narrow a whole-module glob, name the export with `import`.
 
 ## Type-only references
 

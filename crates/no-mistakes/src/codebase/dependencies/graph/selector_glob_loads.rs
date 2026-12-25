@@ -12,8 +12,6 @@ struct GlobLoads {
 pub(crate) struct UnreadGlob {
     pub(crate) importer: PathBuf,
     pub(crate) glob: crate::codebase::dependencies::extract::ComputedGlob,
-    /// The one export that the glob uses of each match.
-    pub(crate) import_name: Option<String>,
 }
 
 impl GlobLoads {
@@ -69,7 +67,6 @@ fn collect_glob_selectors(
             loads.unread.push(UnreadGlob {
                 importer: importer.to_path_buf(),
                 glob: glob.clone(),
-                import_name: None,
             });
         }
     }
@@ -96,8 +93,8 @@ fn collect_glob_selectors(
                     specifier: String::new(),
                     patterns: unread,
                     rooted: false,
+                    import_name: name.map(str::to_owned),
                 },
-                import_name: name.map(str::to_owned),
             });
         }
         let Some(rules) = glob_rules(inputs, importer, &patterns, glob.base.as_deref()) else {
@@ -157,8 +154,16 @@ fn is_computed_glob(
 }
 
 fn may_match_code(pattern: &str) -> bool {
-    literal_glob_extension(pattern)
-        .is_none_or(|extension| is_indexable(&Path::new("module").with_extension(extension)))
+    glob_alternatives(pattern).iter().any(|alternative| {
+        literal_glob_extension(alternative)
+            .is_none_or(|extension| is_indexable(&Path::new("module").with_extension(extension)))
+    })
+}
+
+/// The patterns that the braces stand for, since each may end in another
+/// extension. Braces that cannot be expanded stay as they are.
+pub(crate) fn glob_alternatives(pattern: &str) -> Vec<String> {
+    expand_braces(pattern).unwrap_or_else(|_| vec![pattern.to_owned()])
 }
 
 /// The one extension that every match of a glob pattern has, if it says so.

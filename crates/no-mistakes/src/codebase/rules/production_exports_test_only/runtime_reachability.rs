@@ -37,7 +37,7 @@ impl ProductionReachability {
             }
         }
         // Resolved loads only. A computed import has no target edge; `open`
-        // keeps every other runtime unknown instead of guessing its target.
+        // covers every runtime unknown but an unread glob (see `unread_glob`).
         let allowed: HashSet<EdgeKind> = [
             EdgeKind::Import,
             EdgeKind::DynamicImport,
@@ -84,7 +84,11 @@ impl ProductionReachability {
                 let mut exports = exports.iter().filter_map(NodeId::as_symbol);
                 exports.any(|(file, name)| {
                     file != unread.importer
-                        && unread.import_name.as_ref().is_none_or(|used| used == name)
+                        && unread
+                            .glob
+                            .import_name
+                            .as_ref()
+                            .is_none_or(|used| used == name)
                         && glob_may_load(&unread.importer, &unread.glob, file)
                 })
             })

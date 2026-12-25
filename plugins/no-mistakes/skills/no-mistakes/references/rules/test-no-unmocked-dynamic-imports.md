@@ -273,17 +273,26 @@ below controls low-effort setup diagnostics and unreadable Jest matchers.
   `options.unanalyzable` at any effort, once for each config. Two rule entries give
   one config two findings only when they lose different things, such as one with
   `include` next to one without:
-  `jest.config.js:3: Jest `testMatch` is unanalyzable`. Fix: write the patterns
-  as a literal list. An entry with `tests:` does not read Jest matchers.
+  ``jest.config.js:3: Jest `testMatch` is unanalyzable``. Fix: write the patterns
+  as a literal list in the config object. An entry with `tests:` does not read
+  Jest matchers.
+- A matcher that is assigned, such as `config.testMatch = ["**/*.check.ts"]`, is
+  reported too, also as a literal list. Move it into the config object. When the
+  file names a `rootDir`, every entry with `projects` reads such a config.
+- A matcher bound to a constant, such as `const patterns = ["**/*.check.ts"]` with
+  `testMatch: patterns`, is reported although `tests plan` reads it. This rule
+  does not use the config reader of test planning yet.
 - An entry with `projects` reads a config when its literal `rootDir`, or without
   one its folder, is inside a project root or contains one. It also reads a
   config whose `rootDir` cannot be read, such as
   `path.resolve(__dirname, "..")`. An entry with `include` does not select by the
   matcher, so it reports only a config that names setup files: their mocks may
   not apply to the tests that config names.
-- A matcher that comes from a `preset`, a spread of an imported object, or the
-  `jest` key of `package.json` is not read and not reported. Only tests with
-  default names are checked there. Write `testMatch` in the Jest config.
+- A matcher that comes from a `preset`, a spread of an imported object, a config
+  that is imported whole (`module.exports = require("./jest.base")`) or built by a
+  call (`makeConfig()`), or the `jest` key of `package.json` is not read and not
+  reported. Only tests with default names are checked there. Write `testMatch` in
+  the Jest config.
 
 - Inputs this rule cannot prove (at low effort, a non-literal `vi.mock` specifier, an aliased or computed mock call, `vi.doMock`, `module.require()`, or a runtime `import()` in setup) follow `options.unanalyzable`:
   - `report` (default): fails as a finding, e.g. `src/setup.mts:12: setup reachability is unanalyzable at effort low`.

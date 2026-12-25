@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "jest.config.js",
           "line": 3,
-          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "module.exports = { testMatch: patterns };",
           "target": "testMatch"
@@ -20,6 +20,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "assigned": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "jest.config.js",
+          "line": 3,
+          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "config.testMatch = [\"<rootDir>/src/**/*.check.ts\"];",
+          "target": "testMatch"
+        }
+      ],
       "skills": [
         {
           "name": "testing-rules",
@@ -43,7 +72,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "config/computed-root.config.js",
           "line": 5,
-          "message": "config/computed-root.config.js:5: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "message": "config/computed-root.config.js:5: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "module.exports = { rootDir: path.resolve(__dirname, \"..\"), testMatch: patterns };",
           "target": "testMatch"
@@ -121,7 +150,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "jest.config.js",
           "line": 3,
-          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so the mocks of its setup files may not apply to the tests it names; write the patterns as a literal list",
+          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so the mocks of its setup files may not apply to the tests it names; write the patterns as a literal list in the config object",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "module.exports = { testMatch: patterns, setupFilesAfterEnv: [\"<rootDir>/setup.js\"] };",
           "target": "testMatch"
@@ -158,7 +187,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "config/inline-root.config.js",
           "line": 6,
-          "message": "config/inline-root.config.js:6: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "message": "config/inline-root.config.js:6: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "projects: [{ rootDir: \"<rootDir>/../web\", testMatch: patterns }],",
           "target": "testMatch"
@@ -187,7 +216,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "config/later-inline.config.js",
           "line": 6,
-          "message": "config/later-inline.config.js:6: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "message": "config/later-inline.config.js:6: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "{ rootDir: \"<rootDir>/../web\", testMatch: patterns },",
           "target": "testMatch"
@@ -303,7 +332,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mobile/jest.config.js",
           "line": 3,
-          "message": "mobile/jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "message": "mobile/jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "module.exports = { testMatch: patterns };",
           "target": "testMatch"
@@ -332,7 +361,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "jest.config.js",
           "line": 3,
-          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "module.exports = { testMatch: patterns };",
           "target": "testMatch"
@@ -361,7 +390,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "jest.config.js",
           "line": 3,
-          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "module.exports = { testMatch: patterns };",
           "target": "testMatch"
@@ -427,7 +456,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "jest.config.js",
           "line": 3,
-          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "module.exports = { testMatch: patterns, setupFilesAfterEnv: [\"<rootDir>/setup.js\"] };",
           "target": "testMatch"
@@ -435,7 +464,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "jest.config.js",
           "line": 3,
-          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so the mocks of its setup files may not apply to the tests it names; write the patterns as a literal list",
+          "message": "jest.config.js:3: Jest `testMatch` is unanalyzable, so the mocks of its setup files may not apply to the tests it names; write the patterns as a literal list in the config object",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "module.exports = { testMatch: patterns, setupFilesAfterEnv: [\"<rootDir>/setup.js\"] };",
           "target": "testMatch"
@@ -472,7 +501,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "config/jest.config.js",
           "line": 3,
-          "message": "config/jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "message": "config/jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list in the config object",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "module.exports = { rootDir: \"..\", testMatch: patterns };",
           "target": "testMatch"

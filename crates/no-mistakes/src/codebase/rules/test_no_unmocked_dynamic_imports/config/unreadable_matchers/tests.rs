@@ -1,4 +1,4 @@
-use super::{unreadable, Matcher};
+use super::visit::{unreadable, Matcher};
 use std::path::{Path, PathBuf};
 
 fn matchers(source: &str) -> Vec<Matcher> {
@@ -41,6 +41,30 @@ fn other_matcher_values_are_unreadable() {
 }
 
 #[test]
+fn assigned_matchers_are_unreadable_also_as_literals() {
+    for (source, key) in [
+        ("config.testMatch = patterns;", "testMatch"),
+        (r#"config.testMatch = ["**/*.check.ts"];"#, "testMatch"),
+        ("module.exports.testRegex = /a/;", "testRegex"),
+        (r#"config["testRegex"] = "a";"#, "testRegex"),
+    ] {
+        assert_eq!(read(source), [(key, 1)], "{source}");
+    }
+}
+
+/// The rule page names these limits.
+#[test]
+fn a_config_from_elsewhere_is_not_reported() {
+    for source in [
+        r#"module.exports = require("./jest.base");"#,
+        "export default makeConfig();",
+        "config[key] = patterns;",
+    ] {
+        assert_eq!(read(source), [], "{source}");
+    }
+}
+
+#[test]
 fn every_unreadable_matcher_of_a_config_is_found_in_order() {
     let source = "export default { projects: [\n  { testMatch: a },\n  { testRegex: b },\n] };";
 
@@ -76,6 +100,12 @@ fn a_matcher_applies_to_the_folder_that_the_root_dirs_name() {
             None,
         ),
         ("export default { rootDir, testMatch: a };", None),
+        ("config.testMatch = a;", Some("/repo/config")),
+        (
+            r#"const config = { rootDir: ".." }; config.testMatch = a;"#,
+            None,
+        ),
+        (r#"config.testMatch = a; config.rootDir = "..";"#, None),
     ] {
         let found = matchers(source);
         let actual = found[0].folder(Path::new("/repo/config"));

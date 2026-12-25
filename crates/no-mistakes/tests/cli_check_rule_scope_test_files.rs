@@ -49,6 +49,7 @@ fn check_json_snapshot_computed_jest_matcher_follows_unanalyzable() {
                 "computed-matcher",
                 "selected-by-name.yml",
             ),
+            ("assigned", "assigned-matcher", ".no-mistakes.yml"),
             ("project-inside", "computed-matcher", "project-inside.yml"),
             ("include", "computed-matcher", "include.yml"),
             (

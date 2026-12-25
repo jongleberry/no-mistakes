@@ -1,5 +1,6 @@
 use crate::migration_history::{HistoryCache, HistoryGap};
 use no_mistakes_postgres_sql::{SqlCreateIndexMetadata, SqlForeignKeyMetadata, SqlSchemaFileFacts};
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::{read_failure, reread_source, RuleSources};
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,16 +20,19 @@ pub const DEFAULT_ALLOW_DIRECTIVE: &str = "fk-index-allow";
 #[derive(Clone, Debug)]
 pub struct Options {
     pub allow_directive: String,
-    pub allowed_columns: BTreeSet<String>,
-    pub allowed_tables: BTreeSet<String>,
+    /// Each entry with its index in the option list.
+    pub allowed_columns: BTreeMap<String, usize>,
+    pub allowed_tables: BTreeMap<String, usize>,
+    pub config: ConfigEntries,
 }
 
 impl Default for Options {
     fn default() -> Self {
         Self {
             allow_directive: DEFAULT_ALLOW_DIRECTIVE.to_string(),
-            allowed_columns: BTreeSet::new(),
-            allowed_tables: BTreeSet::new(),
+            allowed_columns: BTreeMap::new(),
+            allowed_tables: BTreeMap::new(),
+            config: ConfigEntries::default(),
         }
     }
 }
@@ -90,9 +94,10 @@ pub fn history_gaps(
         .filter(|decision| {
             let column = decision.fk.column_names.first();
             let table = &decision.fk.table_name;
-            !opts.allowed_tables.contains(table)
+            !opts.allowed_tables.contains_key(table)
                 && !column.is_some_and(|column| {
-                    opts.allowed_columns.contains(&format!("{table}.{column}"))
+                    opts.allowed_columns
+                        .contains_key(&format!("{table}.{column}"))
                 })
         })
         .filter_map(|decision| match decision.verdict {
@@ -114,7 +119,7 @@ fn scan_fk(
     if matches!(verdict, IndexVerdict::Removed) {
         return None;
     }
-    if opts.allowed_tables.contains(&fk.table_name) {
+    if opts.allowed_tables.contains_key(&fk.table_name) {
         used.tables.insert(fk.table_name.clone());
         return None;
     }
@@ -122,7 +127,7 @@ fn scan_fk(
         return None;
     }
     let key = format!("{}.{}", fk.table_name, column);
-    if opts.allowed_columns.contains(&key) {
+    if opts.allowed_columns.contains_key(&key) {
         used.columns.insert(key);
         return None;
     }

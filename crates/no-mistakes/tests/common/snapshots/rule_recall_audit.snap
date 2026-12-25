@@ -861,7 +861,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci#public.yml",
           "line": 1,
-          "message": "job inventory mismatch: .github/workflows/ci#public.yml: expected lint, missing, test, got lint, test",
+          "message": "job inventory mismatch: .github/workflows/ci#public.yml: expected lint, missing, test, got lint, test; if the workflow is right, update its `jobInventory` entry, otherwise restore its jobs",
           "rule": "workflow-topology-policy",
           "sourceLine": "name: audit",
           "target": "job inventory mismatch: .github/workflows/ci#public.yml: expected lint, missing, test, got lint, test"
@@ -970,34 +970,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".github/workflows/ci#public.yml",
+          "file": "config.json",
           "line": 1,
-          "message": "concurrency intent stale: .github/workflows/ci#public.yml",
+          "message": "concurrency intent stale: .github/workflows/ci#public.yml#lint; nothing with this id declares concurrency, so remove its concurrencyPolicy entry",
           "rule": "workflow-topology-policy",
-          "sourceLine": "name: audit",
-          "target": "concurrency intent stale: .github/workflows/ci#public.yml"
-        },
-        {
-          "file": ".github/workflows/ci#public.yml",
-          "line": 1,
-          "message": "concurrency intent stale: .github/workflows/ci#public.yml#missing.yml",
-          "rule": "workflow-topology-policy",
-          "sourceLine": "name: audit",
-          "target": "concurrency intent stale: .github/workflows/ci#public.yml#missing.yml"
-        },
-        {
-          "file": ".github/workflows/ci#public.yml",
-          "line": 4,
-          "message": "concurrency intent stale: .github/workflows/ci#public.yml#lint",
-          "rule": "workflow-topology-policy",
-          "sourceLine": "lint:",
+          "sourceLine": "{\"rules\": [{\"rule\": \"workflow-topology-policy\", \"scope\": \"repository\", \"options\": {\"concurrencyPolicy\": {\".github/workflows/ci#public.yml\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}, \".github/workflows/ci#public.yml#lint\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}, \".github/workflows/ci#public.yml#missing.yml\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}, \".github/workflows/missing#pipeline.yml\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}}}}]}",
           "target": "concurrency intent stale: .github/workflows/ci#public.yml#lint"
         },
         {
-          "file": ".github/workflows/missing#pipeline.yml",
+          "file": "config.json",
           "line": 1,
-          "message": "concurrency intent stale: .github/workflows/missing#pipeline.yml",
+          "message": "concurrency intent stale: .github/workflows/ci#public.yml#missing.yml; nothing with this id declares concurrency, so remove its concurrencyPolicy entry",
           "rule": "workflow-topology-policy",
+          "sourceLine": "{\"rules\": [{\"rule\": \"workflow-topology-policy\", \"scope\": \"repository\", \"options\": {\"concurrencyPolicy\": {\".github/workflows/ci#public.yml\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}, \".github/workflows/ci#public.yml#lint\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}, \".github/workflows/ci#public.yml#missing.yml\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}, \".github/workflows/missing#pipeline.yml\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}}}}]}",
+          "target": "concurrency intent stale: .github/workflows/ci#public.yml#missing.yml"
+        },
+        {
+          "file": "config.json",
+          "line": 1,
+          "message": "concurrency intent stale: .github/workflows/ci#public.yml; nothing with this id declares concurrency, so remove its concurrencyPolicy entry",
+          "rule": "workflow-topology-policy",
+          "sourceLine": "{\"rules\": [{\"rule\": \"workflow-topology-policy\", \"scope\": \"repository\", \"options\": {\"concurrencyPolicy\": {\".github/workflows/ci#public.yml\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}, \".github/workflows/ci#public.yml#lint\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}, \".github/workflows/ci#public.yml#missing.yml\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}, \".github/workflows/missing#pipeline.yml\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}}}}]}",
+          "target": "concurrency intent stale: .github/workflows/ci#public.yml"
+        },
+        {
+          "file": "config.json",
+          "line": 1,
+          "message": "concurrency intent stale: .github/workflows/missing#pipeline.yml; nothing with this id declares concurrency, so remove its concurrencyPolicy entry",
+          "rule": "workflow-topology-policy",
+          "sourceLine": "{\"rules\": [{\"rule\": \"workflow-topology-policy\", \"scope\": \"repository\", \"options\": {\"concurrencyPolicy\": {\".github/workflows/ci#public.yml\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}, \".github/workflows/ci#public.yml#lint\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}, \".github/workflows/ci#public.yml#missing.yml\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}, \".github/workflows/missing#pipeline.yml\": {\"pending\": \"coalesce-latest\", \"cancellation\": \"retain-running\", \"scope\": [\"fixed-resource\"]}}}}]}",
           "target": "concurrency intent stale: .github/workflows/missing#pipeline.yml"
         }
       ],

@@ -1,4 +1,5 @@
 pub mod app_text;
+pub mod browser_setting_warnings;
 pub mod context;
 pub mod coverage;
 pub mod coverage_edges;

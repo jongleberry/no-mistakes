@@ -340,6 +340,75 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
 
+### Findings that moved need their disable comments and baseline rows updated
+
+Many findings now point at the line to edit instead of line 1 or a file that
+does not hold the problem. A disable comment at the old place no longer hides
+such a finding, so `no-mistakes check` can exit 1 where it exited 0. The
+comment itself is then reported as unused. A baseline row of a moved advisory
+finding no longer matches: the finding counts as new and the row as stale.
+
+These findings moved to another line of the same file:
+
+| Rule                                     | Reported at                          |
+| ---------------------------------------- | ------------------------------------ |
+| `config-path-references`                 | the path value                       |
+| `finite-set-consistency` (`minSize`)     | the declaration of the set           |
+| `forbidden-workspace-closure`            | the dependency key in `package.json` |
+| `package-json-nested-workspace-coverage` | the workspace entry                  |
+| `package-json-registry-only`             | the dependency key                   |
+| `package-json-required-fields`           | the field with the wrong value       |
+| `playwright-coverage`                    | the selector                         |
+| `workspace-package-cycles`               | the dependency key                   |
+
+Stale, malformed and reasonless entries of these rules moved to the entry in
+the config file or the baseline file that holds it:
+
+- `complexity`, `crap`, `markdown-reachability` and `markdown-structure-budget`
+- `dependency-license-policy`, `dynamodb-access-budgets`,
+  `forbidden-workspace-closure` (`cargo.allow`), `pnpm-release-age-policy`,
+  `require-storybook-stories` and `tsconfig-file-coverage`
+- `github-actions-job-timeouts`, `github-actions-step-timeouts`,
+  `github-actions-test-timeout-literals`, `markdown-eval-tests` and
+  `workflow-topology-policy`
+- `postgres-array-columns`, `postgres-bounded-statements`,
+  `postgres-column-check-constraints`, `postgres-column-naming`,
+  `postgres-column-requires-trigger`, `postgres-duplicate-function-body`,
+  `postgres-finite-text-columns`, `postgres-fk-index`,
+  `postgres-key-column-types`, `postgres-no-add-column`,
+  `postgres-object-naming`, `postgres-polymorphic-target`,
+  `postgres-redundant-index`, `postgres-relational-storage`,
+  `postgres-required-comments`, `postgres-required-predicates`,
+  `postgres-status-with-lifecycle-timestamps` and `postgres-table-shape`
+
+To update, run `no-mistakes check` and move each comment that it reports as
+unused to the new line of the finding. For an entry in the config, put
+`no-mistakes-disable-next-line <rule>` above the entry, or remove the entry.
+JSON takes no comment. For `complexity`, `crap`, `markdown-reachability` and
+`markdown-structure-budget`, a `no-mistakes-disable-file` comment in the file
+that an entry names still hides its stale entry. Then run the same check with
+`--write-baseline`, review the diff and commit it.
+
+Code that reads the JSON or N-API report must also handle these changes:
+
+- The `target` of a stale `cargo.allow` permission of
+  `forbidden-workspace-closure` names the package. It was
+  `stale <kind> permission: <dependency>` and is now
+  `stale <kind> permission: <package> -> <dependency>`.
+- Invalid entries of `pnpm-release-age-policy` that shared one location, and so
+  appeared as one finding, now appear one by one.
+- `file` is an absolute path when the finding is in a config that `--config`
+  names outside the root.
+
+Many messages were reworded too. Rows with a current fingerprint do not depend
+on the message. Rows from before fingerprints left out the message, never
+rewritten since, do: they become stale for every reworded advisory finding,
+and `--write-baseline` updates them as well.
+
+The saved examples show [entries in the config](../test-cases/finding-advice/split-config),
+[keys in manifests](../test-cases/finding-advice/manifest-lines) and
+[entries of disabled files](../test-cases/finding-advice/disabled-files).
+
 ### Each unread helper call gets its own lock-reason advisory
 
 [`postgres-lock-reason`](rules/postgres-lock-reason.md#helpers-that-take-an-executor)
@@ -512,8 +581,9 @@ archive or a container image, run `check` on a full copy and keep the row. Two
 `duplication` entries that check the same files need
 [separate baseline files](../plugins/no-mistakes/skills/no-mistakes/references/rules/duplication.md#stale-exceptions).
 
-`baselineRatchet` rows written by an earlier version stay valid. Run
-`no-mistakes check --write-baseline` once, and commit the reviewed file, so that
+`baselineRatchet` rows written by an earlier version stay valid, except the rows
+of [findings that moved](#findings-that-moved-need-their-disable-comments-and-baseline-rows-updated).
+Run `no-mistakes check --write-baseline` once, and commit the reviewed file, so that
 a row notices when the SQL in a variable changes, also behind a `const` alias at
 low effort, or when a finding about a whole file is about something else. For
 example, a refreshed row for an unapproved Cargo dependency on `mail` no longer
@@ -590,6 +660,15 @@ findings are held back. See the
 
 ## Checks that can start reporting
 
+- [`postgres-redundant-index`](rules/postgres-redundant-index.md) now compares
+  table, schema, column and index names the way PostgreSQL reads them: a
+  quoted name as written, an unquoted name in lower case. Indexes on `Folded`
+  and `folded` now compare as one table, so a passing check can exit 1; the
+  saved [example](../test-cases/rules/postgres-redundant-index/fixture/folded-table-names)
+  shows it. The same reading decides whether a `DROP TABLE` or `DROP INDEX`
+  removes an index. In the other direction the rule no longer reports an index
+  on `"Kept"` as covered by one on `Kept`: PostgreSQL reads the unquoted name
+  as `kept`, a different table, so that finding was wrong and goes away.
 - [`postgres-redundant-index`](rules/postgres-redundant-index.md) now reports a
   redundant index whose covering `UNIQUE` or `PRIMARY KEY` constraint is
   created in the same file after a `DROP TABLE` of that table. The implicit
@@ -1167,6 +1246,23 @@ findings are held back. See the
   `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated
   column of the stored row, a negated conflict column, and any negated `EXCLUDED`
   column under `ON CONFLICT ON CONSTRAINT`.
+- [Playwright plans and reports](cli/playwright.md) keep the root `baseURL` and
+  `testIdAttribute` when a project spreads an object whose keys are all other
+  settings, such as `...(process.env.CI ? { launchOptions: { slowMo: 50 } } : {})`.
+  Both used to be lost: a spec that opens an absolute URL covered no route and
+  was left out of plans, and `getByTestId` was matched by the default or the
+  configured attributes. Plans can now select more tests. `playwright check`
+  covers more routes. It and the [`playwright-coverage`](rules/playwright-coverage.md)
+  rule can report a selector as uncovered that only the wrong attribute matched.
+- `tests plan` and [`playwright check`](cli/playwright-check.md#settings-that-cannot-be-read)
+  now warn when a `baseURL` or `testIdAttribute` that cannot be read costs a
+  match. The exit code does not change. The
+  [saved example](../test-cases/codebase-analysis/playwright-unread-browser-settings/fixture)
+  has a config that warns and one that does not. A plan also names the specs that
+  open a page through a
+  [page object, fixture or helper](../test-cases/codebase-analysis/playwright-unread-page-objects/fixture).
+  A diff that removes a link to a route now also selects a spec that still opens
+  that route by its absolute URL when `baseURL` cannot be read.
 - [Row identifiers in JSON](rules/postgres-json-relation-ids.md) are now found in
   `SET (kind, payload) = ROW(…)` and `SET (kind, payload) = (SELECT …)`, in
   `UPDATE` and in `ON CONFLICT … DO UPDATE`. Only the plain list `(…)` was read
@@ -1221,6 +1317,23 @@ findings are held back. See the
   or a C# type, alias, or value in scope with that name. The
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
+- [`postgres-catalog-counts`](rules/postgres-catalog-counts.md) no longer names
+  SQL statements of a file whose count did not change, and no longer points at
+  one. Counts and the format of `baselineFile` stay the same, but the message and
+  the place of a finding can change, so `check` can go from exit 0 to exit 1:
+  - A disable comment on a statement that only moved no longer hides the finding.
+    Review the finding, then move the comment to the reported line.
+  - Where the rule is advisory and uses `baselineRatchet`, the finding at its new
+    place is a new entry and its old row is stale. Read what changed first, then
+    run `no-mistakes check --write-baseline --allow-growth`. It accepts every
+    other new entry too, and `--write-baseline` alone still exits 1.
+
+  In a file that already had statements, the message now says that the new one can
+  be at another line than those it lists. When one statement goes and another
+  comes in a file, its count stays equal, and the new one is no longer named when
+  the count of another file rises. The
+  [saved example](../test-cases/rules/postgres-catalog-counts/moved) shows the
+  messages for moved, inserted and removed statements.
 
 ## Comments that are now read
 

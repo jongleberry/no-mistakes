@@ -384,10 +384,11 @@ jobs:
         },
         path: job.clone().key("secrets"),
         fallback_path: Some(job),
+        config_entry: None,
     };
     let violation_file = root.join(".github/workflows/caller-violations.yml");
     let violation_sources = crate::codebase::rules::source_store_for_files(&[violation_file]);
-    let located = locations.locate(&root, &violation_sources, vec![fallback_finding]);
+    let located = locations.locate(&root, &violation_sources, &Default::default(), vec![fallback_finding]);
     assert_eq!(located.len(), 1);
     assert!(located[0].line > 1, "expected job fallback line, got {}", located[0].line);
 }

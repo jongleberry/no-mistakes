@@ -1,5 +1,3 @@
-use super::RULE_ID;
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Policy {
     UuidArray,
@@ -23,10 +21,6 @@ pub(super) fn policy_text(policy: &Policy, custom: Option<&str>) -> String {
         Policy::CompositePrimaryKey { needs_reference: false } => "column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason".to_string(),
         Policy::Json(type_name) => format!("column is {type_name} and is not listed in opaqueJson with a reason"),
     }
-}
-
-pub(super) fn stale_message(path: &str, list: &str, label: &str) -> String {
-    format!("{path}: stale {RULE_ID} {list} entry: {label}")
 }
 
 pub(super) fn mismatch_text(object: &str, detail: Option<&str>) -> String {

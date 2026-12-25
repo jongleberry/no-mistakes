@@ -8,6 +8,7 @@ mod tests;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::source_access::RuleSources;
 use std::path::{Path, PathBuf};
 
 struct ScanContext<'a> {
@@ -63,6 +64,8 @@ fn scan_file(
     let Some(source) = super::super::read_language_source(context.sources, path) else {
         return Ok(());
     };
+    let sources = context.sources;
+    let key_line = |key: &_| sources.key_line(path, key);
     for extracted in matched
         .iter()
         .filter(|preset| *preset == &"no-mistakes")
@@ -73,7 +76,7 @@ fn scan_file(
             path,
             rel,
             context.rel_files,
-            context.findings,
+            (context.findings, &key_line),
             extracted,
         )?;
     }
@@ -100,7 +103,7 @@ fn scan_file(
                 path,
                 rel,
                 context.rel_files,
-                context.findings,
+                (context.findings, &key_line),
                 extracted,
             )?;
         }
@@ -136,7 +139,7 @@ fn scan_file(
                 path,
                 rel,
                 context.rel_files,
-                context.findings,
+                (context.findings, &key_line),
                 extracted,
             )?;
         }

@@ -1,4 +1,4 @@
-use super::{scan, Options};
+use super::{scan, value_assertions, Options, ValueAssertion};
 use no_mistakes_rule_kernel::{finding::RuleFinding, source_access::RuleSources};
 use std::{
     io,
@@ -19,6 +19,15 @@ impl RuleSources for Fixtures {
             .map(|bytes| Arc::from(String::from_utf8_lossy(&bytes).as_ref()))
             .map_err(Arc::new)
     }
+}
+
+/// One assertion on a value that has no source text, so no line is known.
+pub(super) fn assert_value(
+    rel: &str,
+    root: &serde_yaml::Value,
+    assertion: &ValueAssertion,
+) -> anyhow::Result<Vec<RuleFinding>> {
+    value_assertions::assert_value(rel, root, assertion, &|_| None)
 }
 
 pub(super) fn config(yaml: &str) -> Options {

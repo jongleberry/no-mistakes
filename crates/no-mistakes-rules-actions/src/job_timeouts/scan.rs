@@ -36,16 +36,11 @@ pub fn check_parsed(
             &job_lines,
         ));
     }
-    for allowed in opts.allow.keys() {
+    for (allowed, index) in &opts.allow_indexes {
         if used_allow.contains(allowed) || !allowed.starts_with(&format!("{rel}#")) {
             continue;
         }
-        findings.push(finding(
-            rel,
-            1,
-            format!("stale github-actions-job-timeouts allow entry `{allowed}`"),
-            allowed,
-        ));
+        findings.push(opts.config.stale(super::RULE_ID, "allow", *index, allowed));
     }
     findings
 }

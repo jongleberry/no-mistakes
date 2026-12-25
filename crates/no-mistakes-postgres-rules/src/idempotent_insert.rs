@@ -1,4 +1,5 @@
 //! Replay safety over the statements and trigger history of one rule application.
+use no_mistakes_postgres_engine::rule_options::unrecoverable_sql;
 use no_mistakes_postgres_engine::{
     on_conflict::{
         catalog_triggers, judge_file_with_prepared_triggers, ConstraintReplays, InstalledTriggers,
@@ -131,7 +132,7 @@ impl<'a> Evaluation<'a> {
                     emit(finding(
                         rel,
                         call.line.max(1) as usize,
-                        "executed INSERT SQL is not statically recoverable",
+                        &unrecoverable_sql("executed INSERT SQL is not statically recoverable"),
                     ));
                 }
             }

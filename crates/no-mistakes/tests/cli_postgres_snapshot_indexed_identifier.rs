@@ -14,7 +14,7 @@ fn postgres_indexed_identifier_check_json_snapshot() {
         &[],
     );
     let findings = report["max"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 26);
+    assert_eq!(findings.len(), 25);
     assert!(findings
         .iter()
         .all(|finding| finding["file"] == "negative.ts"

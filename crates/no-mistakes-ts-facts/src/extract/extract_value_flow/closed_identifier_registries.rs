@@ -53,6 +53,25 @@ pub(super) fn frozen_argument<'a>(expr: &'a Expression<'a>) -> Option<&'a Expres
     call.arguments[0].as_expression()
 }
 
+pub(super) fn static_key_object(expr: &Expression<'_>) -> bool {
+    let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);
+    if let Some(inner) = frozen_argument(expr) {
+        return static_key_object(inner);
+    }
+    let Expression::ObjectExpression(object) = expr else {
+        return false;
+    };
+    !object.properties.is_empty()
+        && object.properties.iter().all(|property| {
+            let ObjectPropertyKind::ObjectProperty(property) = property else {
+                return false;
+            };
+            !property.key.is_computed()
+                && crate::syntax_helpers::static_property_key_name(&property.key)
+                    .is_some_and(|key| key != "__proto__")
+        })
+}
+
 fn object_keys(object: &ObjectExpression<'_>) -> Option<Vec<String>> {
     let mut keys = Vec::new();
     for property in &object.properties {

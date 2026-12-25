@@ -1,6 +1,7 @@
 // Optional-chain reads and spread-copy member reads of an open type. Every
-// query in this file is reported except the overrideClosed control, whose
-// literal property after the spread decides the member.
+// query in this file is reported except the overrideClosed and
+// spreadOverrideBeforeClosedLate controls, whose literal properties after
+// the spread decide the member.
 import { query } from '@example/db';
 
 interface OpenPage {
@@ -76,4 +77,20 @@ export function spreadOverrideBeforeClosedLate(options: OpenOptions) {
 export function spreadOverrideBeforeOpenLate(options: OpenOptions) {
   const all = { ...{ sort: 'created_at' as const }, sort: 'name', ...options };
   return query(`SELECT id FROM users ORDER BY ${all.sort}`);
+}
+
+const ALLOWED = ['name', 'created_at'];
+
+export function nonMatchingPresenceGuard(o: OpenOptions, flag: boolean) {
+  if (flag && !ALLOWED.includes(o.page?.sort as string)) {
+    throw new Error('bad sort');
+  }
+  return query(`SELECT id FROM users ORDER BY ${o.page?.sort}`);
+}
+
+const USERS = 'users';
+
+export function envInSpreadWhere(o: { id: string }) {
+  const all = { ...o, id: process.env.ID };
+  return query(`SELECT id FROM ${USERS} WHERE id = ${all.id}`);
 }

@@ -81,6 +81,12 @@ impl ImportCollector {
             .callee_binding_scope(&name)
             .unwrap_or_else(|| self.current_lexical_scope_id());
         rows::note_binding(self, &name, scope, init);
+        if scope == 0 && registries::static_key_object(init) {
+            self.value_flow
+                .identifiers
+                .static_key_objects
+                .insert(name.clone());
+        }
         if let Some((kind, keys)) = registries::registry(init)
             .filter(|(kind, _)| self.registry_builtins_visible(init, *kind))
         {

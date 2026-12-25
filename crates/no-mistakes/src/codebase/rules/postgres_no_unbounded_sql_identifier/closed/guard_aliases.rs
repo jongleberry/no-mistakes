@@ -66,35 +66,18 @@ impl Proof<'_, '_> {
         seen: &mut FxHashSet<(usize, String, u32)>,
     ) -> bool {
         let (name, scope, offset, members) = reference;
-        if self.flow.finite_identifier_guards.iter().any(|guard| {
-            guard.name == name
-                && (if matches!(guard.kind, GuardKind::Lookup) {
-                    self.bindings
-                        .value(&self.call.file, scope, name, offset)
-                        .is_some_and(|binding| bounded(self.flow, binding, members, true))
-                } else {
-                    guard.members.as_slice() == members
-                })
-                && guard.context == context
-                && offset >= guard.from
-                && offset < guard.until
-                && guard_subject_holds(
-                    self.flow,
-                    self.bindings.value(&self.call.file, scope, name, offset),
-                    name,
-                    scope,
-                    guard,
-                )
-                && !written_since(self.flow, guard, offset)
-                && guard_applies(
-                    self.graph,
-                    self.opts,
-                    self.facts,
-                    self.bindings,
-                    &self.call.file,
-                    guard,
-                )
-        }) {
+        if self.has_guard(reference, context) {
+            return true;
+        }
+        if self
+            .bindings
+            .widened_finite_string(&self.call.file, scope, name, offset)
+        {
+            return false;
+        }
+        if self.bindings.closed_member(&self.call.file, scope, name, members)
+            || (members.is_empty() && self.bindings.closed_parameter(&self.call.file, scope, name))
+        {
             return true;
         }
         if members.is_empty() {
@@ -118,7 +101,7 @@ impl Proof<'_, '_> {
         }
         let key = (binding.scope, binding.name.clone(), binding.declared_at);
         let keeps = self.bindings.keeps_value(&self.call.file, binding);
-        if !members.is_empty() || !keeps || !seen.insert(key.clone()) {
+        if !keeps || !seen.insert(key.clone()) {
             return false;
         }
         let origin = self
@@ -126,7 +109,7 @@ impl Proof<'_, '_> {
             .identifier_text_origins
             .as_ref()
             .and_then(|origins| origins.binding(binding.scope, &binding.name, binding.declared_at));
-        let proven = self.expression(&binding.value, origin, seen);
+        let proven = self.member_expression(&binding.value, members, origin, seen);
         seen.remove(&key);
         proven
     }
@@ -156,29 +139,8 @@ impl Proof<'_, '_> {
             | ValueExpression::Default(left, right) => {
                 self.every([left.as_ref(), right.as_ref()].into_iter(), origin, seen)
             }
-            ValueExpression::Member(_, _) => {
-                let mut inner = value;
-                let mut members = Vec::new();
-                while let ValueExpression::Member(base, key) = inner {
-                    members.push(key.clone());
-                    inner = base;
-                }
-                members.reverse();
-                if let ValueExpression::Named {
-                    name,
-                    scope,
-                    offset,
-                    context,
-                } = inner
-                {
-                    self.reference(
-                        (name, scope.unwrap_or(0), *offset, &members),
-                        *context,
-                        seen,
-                    )
-                } else {
-                    false
-                }
+            ValueExpression::Member(base, key) => {
+                self.member_expression(base, std::slice::from_ref(key), None, seen)
             }
             ValueExpression::Call(_, _) | ValueExpression::Awaited(_) => {
                 self.bindings.identifier_value(&self.call.file, value, &[])

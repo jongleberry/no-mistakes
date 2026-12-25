@@ -147,6 +147,9 @@ fn type_demands(
     {
         member_demands(shape, &mut members);
     }
+    for base in flow.identifiers.interface_extends.values().flatten() {
+        *members.entry(base.as_str()).or_insert(0) |= 2u8;
+    }
     for (name, role) in members {
         demands.entry(name).or_insert(role);
     }
@@ -160,7 +163,9 @@ fn demand<'a>(
     use crate::codebase::dependencies::extract::ValueType;
 
     let (name, role) = match shape {
-        ValueType::Element(name) => (name, 1u8),
+        ValueType::Element(name) | ValueType::Keyof(name) | ValueType::ObjectValues(name) => {
+            (name, 1u8)
+        }
         ValueType::Reference(name) => (name, 2u8),
         _ => return,
     };
@@ -177,7 +182,10 @@ fn member_demands<'a>(
 
     let members: Vec<_> = match shape {
         ValueType::Object(members) => members.values().collect(),
-        ValueType::Member(object, _) | ValueType::Nullable(object) => vec![object.as_ref()],
+        ValueType::Member(object, _)
+        | ValueType::Nullable(object)
+        | ValueType::Wrapper(object)
+        | ValueType::Pick(object, _) => vec![object.as_ref()],
         _ => return,
     };
     for member in members {

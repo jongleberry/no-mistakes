@@ -24,9 +24,9 @@ fn postgres_identifier_issue_9166_check_json_snapshot() {
         })
         .collect();
     actual.sort_unstable();
-    // Every query that uses an open value in the open file, and nothing in its
-    // closed twin chain-spread-closed.ts nor in the controls that close the copy.
-    let expected: Vec<_> = [16, 21, 27, 32, 38, 43, 48, 53, 64, 68, 78]
+    // Every query that uses an open value in the open file, and nothing in
+    // chain-spread-closed.ts, checked-binds-and-types.ts, or the controls.
+    let expected: Vec<_> = [17, 22, 28, 33, 39, 44, 49, 54, 65, 69, 79, 88, 95]
         .map(|line| ("chain-spread-open.ts", line))
         .into_iter()
         .collect();

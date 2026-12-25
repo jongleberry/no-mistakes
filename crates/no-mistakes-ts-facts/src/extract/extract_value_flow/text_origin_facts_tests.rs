@@ -127,7 +127,10 @@ fn identifier_projection_keeps_only_scalar_bindings_and_first_composed_arguments
         bindings: [(
             0,
             [
-                ("literal".into(), [(0, literal)].into_iter().collect()),
+                (
+                    "literal".into(),
+                    [(0, literal.clone())].into_iter().collect(),
+                ),
                 ("object".into(), [(0, object)].into_iter().collect()),
             ]
             .into_iter()
@@ -135,6 +138,7 @@ fn identifier_projection_keeps_only_scalar_bindings_and_first_composed_arguments
         )]
         .into_iter()
         .collect(),
+        parameter_defaults: [(0, literal.clone())].into_iter().collect(),
     };
     let selected = origins.identifier_scalars().unwrap();
     assert_eq!(selected.arguments.len(), 1);
@@ -143,8 +147,9 @@ fn identifier_projection_keeps_only_scalar_bindings_and_first_composed_arguments
     assert_eq!(first.parts.len(), 3);
     assert!(first.parts[0].is_none());
     assert!(first.parts[1].as_ref().unwrap().literal);
-    assert!(first.parts[2].is_none());
+    assert!(first.parts[2].as_ref().unwrap().fields["field"].literal);
     assert!(selected.binding(0, "literal", 0).unwrap().literal);
-    assert!(selected.binding(0, "object", 0).is_none());
+    assert!(selected.binding(0, "object", 0).unwrap().fields["field"].literal);
+    assert!(selected.parameter_default(0).unwrap().literal);
     assert!(TextOrigins::default().identifier_scalars().is_none());
 }

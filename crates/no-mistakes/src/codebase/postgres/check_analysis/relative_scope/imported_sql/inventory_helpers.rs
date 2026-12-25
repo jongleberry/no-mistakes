@@ -177,5 +177,3 @@ fn resolve_chunk(
     }
     out
 }
-
-use deferred::anchor_call;

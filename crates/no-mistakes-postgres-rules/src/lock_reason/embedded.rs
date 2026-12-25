@@ -31,6 +31,13 @@ pub struct FileFacts<'a> {
     pub followed: Option<HandOffs<'a>>,
 }
 
+pub(super) struct CallList<'a> {
+    pub(super) calls: &'a [EmbeddedSqlCall],
+    pub(super) call_spans: &'a [(u32, u32)],
+    pub(super) statements: &'a [SqlStatementFileFacts],
+    pub(super) followed: Option<HandOffs<'a>>,
+}
+
 pub fn collect(
     options: &Policy,
     rel: &str,
@@ -49,31 +56,29 @@ pub fn collect(
         &embedded.undeclared_executor_types,
         &mut out.rule_local_gaps,
     );
-    check_call_list(
-        options,
-        rel,
-        &embedded.calls,
-        &embedded.call_spans,
+    let list = CallList {
+        calls: &embedded.calls,
+        call_spans: &embedded.call_spans,
         statements,
         followed,
-        ts_comments,
-        out,
-        record_gap,
-    );
+    };
+    check_call_list(options, rel, list, ts_comments, out, record_gap);
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(super) fn check_call_list(
     options: &Policy,
     rel: &str,
-    calls: &[EmbeddedSqlCall],
-    call_spans: &[(u32, u32)],
-    mut statements: &[SqlStatementFileFacts],
-    followed: Option<HandOffs<'_>>,
+    list: CallList<'_>,
     ts_comments: &mut TsComments<'_>,
     out: &mut FileOutcome,
     mut record_gap: impl FnMut((u32, u32), &EmbeddedSqlCall),
 ) {
+    let CallList {
+        calls,
+        call_spans,
+        mut statements,
+        followed,
+    } = list;
     let mut ctx = EmbeddedCtx {
         options,
         rel,

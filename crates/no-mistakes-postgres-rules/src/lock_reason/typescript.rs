@@ -89,17 +89,13 @@ impl TypeScriptFile<'_> {
             locks: Default::default(),
             index: None,
         };
-        embedded::check_call_list(
-            options,
-            rel,
+        let list = embedded::CallList {
             calls,
             call_spans,
             statements,
-            None,
-            &mut comments,
-            &mut out,
-            |_, _| {},
-        );
+            followed: None,
+        };
+        embedded::check_call_list(options, rel, list, &mut comments, &mut out, |_, _| {});
         out
     }
 }

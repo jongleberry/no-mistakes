@@ -1,4 +1,4 @@
-use super::check_json_snapshot::rules_path;
+use super::super::check_json_snapshot::rules_path;
 
 fn check_report(root: &std::path::Path, config: &str) -> serde_json::Value {
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))

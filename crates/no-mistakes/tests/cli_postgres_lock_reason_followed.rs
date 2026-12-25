@@ -1,5 +1,8 @@
 use super::check_json_snapshot::{assert_saved_fixture_checked, rules_path};
 
+#[path = "cli_postgres_lock_reason_copied_transaction.rs"]
+mod copied_transaction;
+
 // Positional callers of `takenFree`, `takenLocked` and both `destructured` ones.
 const TYPE_WRONG_OPTIONS: &[u64] = &[61, 71, 112, 120];
 const TYPE_WRONG_QUERY: &[u64] = &[];

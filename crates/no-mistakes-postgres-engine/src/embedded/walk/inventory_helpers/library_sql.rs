@@ -8,7 +8,7 @@ use super::library_statements::other_values;
 use super::model::ExecutorOrigin;
 use crate::embedded::walk::{resolve, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression};
+use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind};
 
 /// Where the caller puts the transaction that this value holds.
 fn supplied(binding: TrackedBinding, member: bool) -> ExecutorOrigin {

@@ -479,8 +479,6 @@ fn const_array_sql_expansion_check_json_snapshot() {
     }
 }
 
-mod cli_postgres_lock_reason_copied_transaction;
-
 #[test]
 fn postgres_issue_8401_check_json_snapshot() {
     let root =

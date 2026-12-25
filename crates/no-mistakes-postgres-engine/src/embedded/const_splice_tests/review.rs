@@ -49,6 +49,8 @@ fn member_conditional_append_keeps_both_alternatives() {
 fn poisoned_member_keeps_the_literal_offset() {
     let calls = read_calls("const-splice-member-write-literal-offset.ts");
     assert_eq!(calls.len(), 2, "{calls:?}");
+    assert!(calls[0].poisoned_member, "{calls:?}");
+    assert!(calls[1].variants[0].poisoned_member, "{calls:?}");
     let table = calls[0].sql_text.as_deref().unwrap_or("");
     assert_eq!(table, "SELECT id FROM sql_placeholder_1 OFFSET 10");
     let numeric = calls[1].sql_text.as_deref().unwrap_or("");

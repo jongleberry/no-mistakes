@@ -36,7 +36,12 @@ fn adapter_forwards_options_validation_and_custom_messages() {
             .unwrap()
             .findings;
     assert_eq!(custom.len(), findings.len());
-    assert!(custom.iter().all(|f| f.message == "custom runner message"));
+    for (custom, plain) in custom.iter().zip(&findings) {
+        assert_eq!(
+            custom.message,
+            format!("custom runner message: {}", plain.message)
+        );
+    }
 }
 
 #[test]

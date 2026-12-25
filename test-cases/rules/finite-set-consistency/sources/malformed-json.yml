@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - name: brokenJson
+          file: data-malformed.json
+          kind: yaml-string-selector
+          key: items.[]
+          minSize: 1
+      comparisons: []

@@ -1,4 +1,4 @@
-const patterns = ["**/*.check.ts"];
+const patterns = process.env.TEST_PATTERNS.split(",");
 
 module.exports = {
   projects: [

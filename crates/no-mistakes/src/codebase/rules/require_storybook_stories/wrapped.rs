@@ -1,25 +1,25 @@
 //! Exported components that a custom wrapper returns, such as `withAuth(Card)`.
-use super::coverage::resolve_component_key;
 use super::types::{component_key, Component};
-use super::RULE_ID;
-use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
-use crate::codebase::storybook::{Shape, WrappedExport};
-use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::ts_resolver::ImportResolution;
 use crate::codebase::ts_source::relative_slash_path;
+use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::cell::OnceCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 mod index;
+mod lookup;
 pub(super) use index::WrapperIndex;
+use lookup::{unproven, Lookup};
 
 /// The exports of one file that the component facts leave out, by public name. The
 /// value names the wrapper when no code shows that it returns a component.
 type FileExports = Vec<(String, Option<String>)>;
 
 #[derive(Default)]
-pub(super) struct WrappedComponents(HashMap<PathBuf, FileExports>);
+pub(super) struct WrappedComponents(FxHashMap<PathBuf, FileExports>);
 
 impl WrappedComponents {
     pub(super) fn find(
@@ -39,15 +39,26 @@ impl WrappedComponents {
         if exporting().next().is_none() {
             return Self::default();
         }
-        let lookup = Lookup {
+        let mut lookup = Lookup {
             root,
             shared,
             resolver,
             index: index.get_or_init(|| WrapperIndex::new(root, shared)),
+            resolved: FxHashMap::default(),
         };
         let files = exporting().map(|(path, facts, exports)| {
+            let file = relative_slash_path(root, path);
             let found = exports.iter().filter_map(|export| {
-                Some((export.name.clone(), lookup.wrapper(path, facts, export)?))
+                let key = component_key(&file, &export.name);
+                let result = lookup.resolve_export(
+                    key,
+                    path,
+                    facts,
+                    export,
+                    &mut FxHashSet::default(),
+                    &mut false,
+                )?;
+                Some((export.name.clone(), result))
             });
             (path.clone(), found.collect())
         });
@@ -87,89 +98,5 @@ impl WrappedComponents {
             Some(wrapper) => unanalyzable.push(unproven(component, wrapper)),
             None => missing.push(super::effort::missing(component)),
         }
-    }
-}
-
-struct Lookup<'a> {
-    root: &'a Path,
-    shared: &'a CheckFactMap,
-    resolver: &'a dyn ImportResolution,
-    index: &'a WrapperIndex,
-}
-
-impl Lookup<'_> {
-    /// `None` when the export is no component, or nothing suggests that it is.
-    fn wrapper(
-        &self,
-        path: &Path,
-        facts: &CheckFileFacts,
-        export: &WrappedExport,
-    ) -> Option<Option<String>> {
-        if export.component {
-            return Some(None);
-        }
-        let shape = export
-            .undeclared
-            .as_deref()
-            .and_then(|name| self.imported(path, facts, name, &self.index.function_keys))
-            .and_then(|key| self.index.functions.get(&key));
-        match shape {
-            Some(Shape::Component(calls)) if *calls == export.calls => return Some(None),
-            Some(_) => return None,
-            None => {}
-        }
-        let component = export.component_argument
-            || export
-                .undeclared_arguments
-                .iter()
-                .any(|name| self.imported(path, facts, name, &self.index.components).is_some());
-        component.then(|| Some(export.wrapper.clone()))
-    }
-
-    /// `written` is an imported name, or a member of an imported namespace.
-    fn imported(
-        &self,
-        path: &Path,
-        facts: &CheckFileFacts,
-        written: &str,
-        keys: &HashSet<String>,
-    ) -> Option<String> {
-        let (local, member) = match written.split_once('.') {
-            Some((local, member)) => (local, Some(member)),
-            None => (written, None),
-        };
-        let imports = &facts.symbols.as_ref()?.imports;
-        let import = imports.iter().find(|import| {
-            import.local == local
-                && !import.is_type_only
-                && (import.imported == "*") == member.is_some()
-        })?;
-        let target = normalize_path(&self.resolver.resolve(&import.source, path)?);
-        resolve_component_key(
-            self.root,
-            self.shared,
-            &target,
-            member.unwrap_or(&import.imported),
-            keys,
-            self.resolver,
-            (&mut HashSet::new(), None),
-        )
-    }
-}
-
-fn unproven(component: Component, wrapper: &str) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: component.repo_file,
-        line: component.line,
-        message: format!(
-            "Cannot tell whether `{name}` needs a Storybook story, because the code that was read does not show whether `{wrapper}` returns a component, and no reachable story imports `{name}`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `{key}` in `allowComponents` with a reason.",
-            name = component.export_name,
-            key = component.key,
-        ),
-        import: None,
-        target: Some("unanalyzable".to_string()),
-        uncovered_lines: Vec::new(),
     }
 }

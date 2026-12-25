@@ -33,6 +33,14 @@ static NO_BUILDER: CallArg = CallArg::NoBuilder;
 static MAY_HOLD: CallArg = CallArg::MayHoldBuilder;
 
 impl<'a> super::Reader<'a> {
+    /// Whether `name` comes from the module of a helper, like a constant or an import. A call that
+    /// gets it could read it without the argument too.
+    pub(super) fn module_name(&self, name: &str) -> bool {
+        self.helper.is_some_and(|helper| {
+            helper.top_level && name != "arguments" && !self.is_bound(helper, name)
+        })
+    }
+
     pub(super) fn external_value(&mut self, value: &'a Expr) -> bool {
         let Some(helper) = self.helper else {
             return false;

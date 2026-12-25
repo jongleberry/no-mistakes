@@ -206,7 +206,7 @@ fn covers_bare_arrays_binary_concat_and_expression_edge_cases() {
         .findings
         .iter()
         .chain(&custom_diag.advisories)
-        .all(|item| item.message == "Custom CSP hint"));
+        .all(|item| item.message.starts_with("Custom CSP hint: ")));
 }
 
 mod dynamic_policies;

@@ -4,9 +4,11 @@ use super::check_json_snapshot;
 fn postgres_spread_options_check_json_snapshot() {
     // `clean.ts` must stay quiet. Each exported function in `locks.ts`,
     // `replaced.ts`, `forwarded.ts`, `copied.ts` and `library.ts` lists the lock of
-    // the helper it calls, `nested.ts` one for each helper that locks. Each form in
-    // `gaps.ts`, `library-gaps.ts`, `derived.ts` and `changed.ts` keeps a gap.
-    // `library-plain.ts` lists one lock and shows one that is not read yet.
+    // the helper it calls, `nested.ts` one for each helper that locks. Each function in
+    // `library-plain.ts` and `library-opened.ts` lists its own lock, and so does each
+    // in `library-gaps.ts` that opens the transaction and gives a copy to the library.
+    // The other forms there and those in `gaps.ts`, `derived.ts` and `changed.ts` keep
+    // a gap, as does `readsText` in `library-opened.ts`.
     let root =
         check_json_snapshot::rules_path("postgres-lock-inventory", "fixture", "spread-options");
     let config = |name: &str| (root.clone(), root.join(name));

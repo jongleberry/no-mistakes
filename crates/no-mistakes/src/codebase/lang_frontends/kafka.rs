@@ -1,5 +1,6 @@
 use super::kafka_match::CodePattern;
 use super::kafka_topic_text::DollarScope;
+use super::source_text::SourceLanguage;
 use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
 use std::sync::OnceLock;
@@ -123,7 +124,11 @@ pub(crate) fn topic_identity(cluster: Option<&str>, topic: &str) -> String {
 
 pub(crate) fn scan_file(path: &Path, sources: &SourceStore) -> Option<(Vec<String>, Vec<String>)> {
     let file = KafkaFile::from_path(path);
-    let source = SourceStore::read_any_encoding(Some(sources), path).ok()?;
+    let source = SourceStore::read_any_encoding(Some(sources), path)
+        .map_err(|error| {
+            sources.record_unread_source(path, SourceLanguage::Queue, &error);
+        })
+        .ok()?;
     Some(extract_kafka_topics_for(&source, file))
 }
 

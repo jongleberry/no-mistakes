@@ -1,6 +1,6 @@
-// A copy of an options object given to the library where its SQL is not read: in
-// the function that opens the transaction, and in a helper whose copy holds no
-// `query` or passes SQL to a function that is not declared. Each keeps a gap.
+// A copy of an options object given to the library. In the function that opens the
+// transaction each lists its lock. SQL given to a function that is not declared, and
+// a helper whose copy holds no `query`, keep a gap.
 import { beginTransaction, cursorRows, note } from "@example/db";
 
 const defaults = { notify: false };

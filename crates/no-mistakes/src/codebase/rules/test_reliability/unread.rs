@@ -4,6 +4,7 @@ use crate::codebase::rules::{path_filter::GlobMatcher, selected_rule_files_with_
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_testing::test_reliability::{finding_details, Position, SettingsImport};
 use std::path::{Path, PathBuf};
@@ -138,7 +139,8 @@ pub fn advisories(
                 {
                     let mut finding = unread.finding(&relative, location, options.max_retries);
                     if let Some((finding, message)) = finding.as_mut().zip(rule.message.as_ref()) {
-                        finding.message.clone_from(message);
+                        finding.message =
+                            with_message(Some(message), std::mem::take(&mut finding.message));
                     }
                     advisories.extend(finding);
                 }

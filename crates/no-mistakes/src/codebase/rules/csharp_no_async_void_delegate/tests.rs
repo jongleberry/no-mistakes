@@ -46,6 +46,31 @@ fn run_deferred(root: &Path, yaml: &str, defer: bool) -> Vec<RuleFinding> {
 }
 
 #[test]
+fn unreadable_file_follows_the_policy() {
+    let root = fixture("unreadable");
+    // A directory named like a source file fails to read on every platform.
+    let files = vec![root.join("Widget.cs"), root.join("Deleted.cs")];
+    let sources = super::super::source_store_for_files(&files);
+    let diagnostics = |yaml: &str| {
+        diagnostics_with_files_and_sources(&root, &config(yaml), &files, &sources, false).unwrap()
+    };
+    let report = diagnostics("unanalyzable: report");
+    assert_eq!(report.findings.len(), 1, "{:?}", report.findings);
+    assert_eq!(report.findings[0].file, "Widget.cs");
+    assert!(report.findings[0]
+        .message
+        .contains("cannot read source"));
+    let advise = diagnostics("unanalyzable: advise");
+    assert!(advise.findings.is_empty());
+    assert_eq!(advise.advisories, report.findings);
+    let ignore = diagnostics("unanalyzable: ignore");
+    assert!(ignore.findings.is_empty() && ignore.advisories.is_empty());
+    let allowed = diagnostics("allow: [Widget.cs]");
+    assert!(allowed.findings.iter().all(|finding| finding.file != "Widget.cs"
+        || finding.target.as_deref() != Some("unanalyzable")));
+}
+
+#[test]
 fn flags_async_command_and_begin_invoke() {
     let findings = run(&fixture("fail"), "{}");
     let files: Vec<_> = findings.iter().map(|f| f.file.as_str()).collect();

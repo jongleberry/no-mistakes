@@ -40,6 +40,12 @@ pub(super) fn walk_helper(
         ctx.gaps.push(ctx.route.clone());
         return;
     }
+    if let HelperCallee::Statement(span) = callee {
+        if let Some(embedded) = super::embedded_sql(shared, from, ctx.options) {
+            record_direct_sql(embedded, from, *span, ctx);
+        }
+        return;
+    }
     let (target_path, key, helper, embedded) =
         match lookup_helper(shared, from, callee, ctx.options) {
             Some(found) => found,
@@ -140,16 +146,13 @@ fn lookup_helper<'a>(
             let (origin, local) = shared.find(from, ns, Some(prop))?;
             (origin, HelperKey::Top(local))
         }
+        HelperCallee::Statement(_) => return None,
     };
     let file = shared.files.get(&target_path)?;
     if file.ts.parse_error.is_some() || file.ts.operational_error.is_some() {
         return None;
     }
-    let (_, embedded) = file
-        .postgres()
-        .embedded_sql
-        .iter()
-        .find(|(profile, _)| profile == options)?;
+    let embedded = super::embedded_sql(shared, &target_path, options)?;
     let helper = match &key {
         HelperKey::Top(name) => embedded.inventory_helpers.top_level.get(name)?,
         HelperKey::Scoped(start) => embedded.inventory_helpers.scoped.get(start)?,

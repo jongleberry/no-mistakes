@@ -80,10 +80,7 @@ impl<'a> DeletedRows<'a> {
                     "stale baseline entry for {subject}: the file no longer exists; remove the entry from `{}`",
                     anchor.file()
                 );
-                let message = match &self.rule.message {
-                    Some(custom) => format!("{custom}: {detail}"),
-                    None => detail,
-                };
+                let message = self.rule.with_message(detail);
                 let target = Some("stale-baseline".to_string());
                 anchor.emit(&self.rule.rule, line(index), message, None, target)
             })

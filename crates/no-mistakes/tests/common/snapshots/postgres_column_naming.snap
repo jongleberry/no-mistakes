@@ -191,7 +191,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 2,
-          "message": "schema.sql: column:invoices.due_at: rename the column",
+          "message": "rename the column: schema.sql: column:invoices.due_at: timestamp with time zone column name does not match ^created",
           "rule": "postgres-column-naming",
           "sourceLine": "due_at timestamp with time zone",
           "target": "column:invoices.due_at"

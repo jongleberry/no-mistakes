@@ -116,7 +116,7 @@ fn aggregation_folds_scans_tracks_coverage_and_runs_cross_workflow_checks() {
 }
 
 #[test]
-fn apply_rule_message_overrides_non_zero_and_non_compact_entries_only() {
+fn apply_rule_message_prefixes_non_zero_and_non_compact_entries_only() {
     let raw: Options = serde_yaml::from_str("allowedLabels: [fleet-small]\n").unwrap();
     let opts = compile(raw).unwrap();
     let mut scan = empty_scan("ci.yml");
@@ -165,13 +165,24 @@ fn apply_rule_message_overrides_non_zero_and_non_compact_entries_only() {
         app.findings[0].message,
         ".github/workflows/ci.yml:0: keep zero finding"
     );
-    assert_eq!(app.findings[1].message, "custom rule message");
+    assert_eq!(
+        app.findings[1].message,
+        "custom rule message: .github/workflows/ci.yml:7: orig finding"
+    );
     assert_eq!(
         app.advisories[0].message,
         ".github/workflows/ci.yml:0: keep zero adv"
     );
-    assert_eq!(app.advisories[1].message, "custom rule message");
+    assert!(
+        app.advisories[1]
+            .message
+            .starts_with("custom rule message: ")
+            && app.advisories[1].message.ends_with("orig adv")
+    );
     assert_eq!(app.suppressed[0].reason, "keep zero suppressed");
     assert_eq!(app.suppressed[1].reason, COMPACT_REASON);
-    assert_eq!(app.suppressed[2].reason, "custom rule message");
+    assert_eq!(
+        app.suppressed[2].reason,
+        "custom rule message: orig suppressed"
+    );
 }

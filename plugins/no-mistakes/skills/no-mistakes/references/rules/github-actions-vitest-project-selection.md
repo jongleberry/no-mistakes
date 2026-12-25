@@ -21,8 +21,10 @@ file is judged only when a configured project lists that path or a glob that
 matches it. Other files, including a workflow that selects an unconfigured
 project, are silent.
 
-A `$` or a backtick leaves the command unjudged only when it is a positional,
-the value of `--project`, or the value of a flag this rule does not know.
+A `$` or a backtick leaves the command unjudged only when it is an unquoted or
+double-quoted expansion in a positional, the value of `--project`, or the value
+of a flag this rule does not know. Single-quoted literals such as
+`'src/$id.test.ts'` are still judged.
 A known value flag still counts: `--shard ${{ matrix.shard }}`,
 `--shard=${{ matrix.shard }}`, `--shard "$CI_SHARD"`, `--config "$CONFIG"`,
 and `--outputFile "$OUT"` do not
@@ -52,7 +54,9 @@ a positional argument, and nested `$(vitest …)` commands are also checked (up
 to four levels deep). An invocation on the line of its `case` pattern
 (`unit) vitest … ;;`) is read like one on its own line. A pattern such as
 `vitest)` is not an invocation.
-The rule skips text inside here-documents, including when a line opens several.
+The rule skips plain text inside here-documents and quoted here-documents,
+including when a line opens several; `$( … )` command substitutions inside an
+unquoted here-document are still checked.
 If a closing delimiter is missing, the rule still checks earlier invocations.
 Redirects such as `>test.log`, `2>&1`, `>"$(date +%s).log"`, or
 `> >(tee logs/v.log)` and their targets are not arguments, so they are never a
@@ -181,7 +185,7 @@ The effective `unanalyzable` policy controls these diagnostics. Use `report`
 Restore read access or fix the YAML syntax so the rule can verify the file. Valid sibling files are
 still checked.
 
-A command is left unjudged when a positional, a `--project` value, or an unknown flag value contains `$` or a backtick. Those inputs are not sent through `options.unanalyzable`. A literal positional file or name on a recognized Vitest command is judged, including when a known value flag such as `--shard` is dynamic.
+A command is left unjudged when a positional, a `--project` value, or an unknown flag value contains an unquoted or double-quoted `$` expansion or backtick; single-quoted literals such as `'src/$id.test.ts'` are still judged. Those inputs are not sent through `options.unanalyzable`. A literal positional file or name on a recognized Vitest command is judged, including when a known value flag such as `--shard` is dynamic.
 
 ## Suppression
 

@@ -24,6 +24,16 @@ impl FiniteSetInputs for TestInputs {
             .map_err(|error| error.to_string())
     }
 
+    fn parse_json_path(&self, path: &Path) -> Result<Arc<serde_json::Value>, String> {
+        let source = FileSources
+            .read_path(path)
+            .map_err(|error| error.to_string())?;
+        let text = source.strip_prefix('\u{FEFF}').unwrap_or(&source);
+        serde_json::from_str(text)
+            .map(Arc::new)
+            .map_err(|error| error.to_string())
+    }
+
     fn calls(&self, _: &Path) -> Option<CallFacts<'_>> {
         None
     }
@@ -135,6 +145,90 @@ fn an_sql_enum_in_two_schemas_is_ambiguous_without_a_schema() {
     let found = sql_enum::extract(source, "b.kind");
     assert_eq!((found.line, found.ambiguous.len()), (3, 0));
     assert_eq!(found.values, BTreeSet::from(["y".to_string()]));
+}
+
+#[test]
+fn an_unqualified_sql_enum_is_selected_beside_a_schema_qualified_one() {
+    let source = "CREATE TYPE status AS ENUM ('a');\nCREATE TYPE audit.status AS ENUM ('b');\n";
+    assert_eq!(
+        extract_sql_enum(source, "status"),
+        BTreeSet::from(["a".to_string()])
+    );
+    assert_eq!(
+        extract_sql_enum(source, "audit.status"),
+        BTreeSet::from(["b".to_string()])
+    );
+}
+
+#[test]
+fn sql_enum_scan_reads_each_sql_file_once() {
+    use super::super::{scan, Comparison, Options, ScanInput};
+    use no_mistakes_rule_kernel::config::analysis_policy::EffectiveRuleAnalysis;
+    use std::cell::Cell;
+
+    struct CountingInputs(Cell<usize>);
+    impl FiniteSetInputs for CountingInputs {
+        fn read_path(&self, path: &Path) -> Result<Arc<str>, Arc<std::io::Error>> {
+            self.0.set(self.0.get() + 1);
+            TestInputs.read_path(path)
+        }
+        fn parse_yaml_path(&self, path: &Path) -> Result<Arc<serde_yaml::Value>, String> {
+            TestInputs.parse_yaml_path(path)
+        }
+        fn parse_json_path(&self, path: &Path) -> Result<Arc<serde_json::Value>, String> {
+            TestInputs.parse_json_path(path)
+        }
+        fn calls(&self, path: &Path) -> Option<CallFacts<'_>> {
+            TestInputs.calls(path)
+        }
+        fn literal_set(&self, path: &Path, key: &Target) -> Option<LiteralFacts<'_>> {
+            TestInputs.literal_set(path, key)
+        }
+        fn suppress(&self, root: &Path, findings: &mut Vec<RuleFinding>) {
+            TestInputs.suppress(root, findings);
+        }
+        fn record_extraction(&self) {}
+    }
+
+    let root = fixture_root("forms");
+    let opts = Options {
+        sets: vec![
+            SetSpec {
+                name: "quoted".to_string(),
+                file: "db/enums.sql".to_string(),
+                kind: "sql-enum".to_string(),
+                target: "quoted".to_string(),
+                ..Default::default()
+            },
+            SetSpec {
+                name: "qualified".to_string(),
+                file: "db/enums.sql".to_string(),
+                kind: "sql-enum".to_string(),
+                target: "public.qualified".to_string(),
+                ..Default::default()
+            },
+        ],
+        comparisons: vec![Comparison {
+            left: "quoted".to_string(),
+            right: "qualified".to_string(),
+            mode: "equal-set".to_string(),
+            message: None,
+        }],
+    };
+    let inputs = CountingInputs(Cell::new(0));
+    let output = scan(ScanInput {
+        root: &root,
+        policy: EffectiveRuleAnalysis::default(),
+        opts: &opts,
+        files: &[],
+        target_roots: &[],
+        inputs: &inputs,
+        path_files: &[],
+    })
+    .unwrap();
+    assert!(output.findings.is_empty(), "{:?}", output.findings);
+    assert!(output.advisories.is_empty(), "{:?}", output.advisories);
+    assert_eq!(inputs.0.get(), 1);
 }
 
 #[test]
@@ -275,5 +369,45 @@ fn strip_prefix_and_exclude_prefix_compose_in_that_order() {
     assert_eq!(
         set("@acme/", "c"),
         BTreeSet::from(["api".to_string(), "web".to_string()])
+    );
+}
+
+#[test]
+fn json_files_with_long_keys_parse_as_json_and_malformed_json_reports_json_error() {
+    let root = fixture_root("sources");
+    let expected = BTreeSet::from(["alpha".to_string(), "beta".to_string()]);
+    for (kind, key, wanted) in [
+        ("yaml-sequence", "items", &expected),
+        ("yaml-string-selector", "items.[]", &expected),
+        (
+            "yaml-string-selector",
+            "items.0",
+            &BTreeSet::from(["alpha".to_string()]),
+        ),
+    ] {
+        let spec = SetSpec {
+            name: "items".to_string(),
+            file: "data-long-key.json".to_string(),
+            kind: kind.to_string(),
+            key: key.to_string(),
+            ..Default::default()
+        };
+        let extracted = extract_set(&root, &spec, &[], &[]).unwrap();
+        assert_eq!(&extracted.values, wanted, "{kind} {key}");
+    }
+
+    let broken = SetSpec {
+        name: "brokenJson".to_string(),
+        file: "data-malformed.json".to_string(),
+        kind: "yaml-string-selector".to_string(),
+        key: "items.[]".to_string(),
+        ..Default::default()
+    };
+    let error = extract_set(&root, &broken, &[], &[])
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("could not parse data-malformed.json as JSON"),
+        "{error}"
     );
 }

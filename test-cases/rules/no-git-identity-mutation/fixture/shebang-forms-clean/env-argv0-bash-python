@@ -1,0 +1,2 @@
+#!/usr/bin/env -a bash python3
+print("git config user.name bot")

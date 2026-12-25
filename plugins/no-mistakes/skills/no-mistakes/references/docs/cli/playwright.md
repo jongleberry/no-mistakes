@@ -84,13 +84,13 @@ of the whole app, not only those behind the given files.
 
 All four commands still exit 2 for a file that does not parse in two cases:
 
-- The file is under the selector roots (by default the app folder).
+- The file is under the selector roots (by default the whole app package).
 - Any route reaches the file, wherever it is, and a test uses a text locator that
   matches app text, such as `page.getByText("Save")`.
 
-JSX in a `.js`, `.mjs` or `.cjs` file counts as a parse error in both cases:
-rename the file to `.jsx`. `check` with a Playwright rule is then incomplete and
-exits 1.
+Leaving the file out would drop selectors or text links without a word. Fix the
+file that the error names. In the first case `selectorExclude` can leave it out
+instead. `check` with a Playwright rule is incomplete for such a file and exits 1.
 
 Shared options: `--root`, `--config`, repeatable `--playwright-config`,
 `--project`, `--app`, `--json`, `--assert-conditional-tests`,

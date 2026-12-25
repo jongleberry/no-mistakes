@@ -26,10 +26,8 @@ pub(super) fn template_helpers(
     let mut candidates = FxHashMap::default();
     let mut order = Vec::new();
     for (name, params, returned) in returns::collect(program) {
-        if !reassigned.contains(name) {
-            if candidates.insert(name, (params, returned)).is_none() {
-                order.push(name);
-            }
+        if !reassigned.contains(name) && candidates.insert(name, (params, returned)).is_none() {
+            order.push(name);
         }
     }
     let mut memo: FxHashMap<&str, Option<TemplateHelper>> = FxHashMap::default();

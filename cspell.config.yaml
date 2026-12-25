@@ -129,6 +129,7 @@ words:
   - btrim
   - greppable
   - gomod
+  - gopkg
   - guardrailsrc
   - inout
   - invalidators

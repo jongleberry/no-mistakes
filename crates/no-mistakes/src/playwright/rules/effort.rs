@@ -42,7 +42,7 @@ fn rule_effort_policy(config: &NoMistakesConfig, rule_id: &str) -> Result<RuleEf
         if resolved.effort != Effort::Low {
             low = false;
         }
-        unanalyzable = stricter(unanalyzable, resolved.unanalyzable);
+        unanalyzable = unanalyzable.stricter(resolved.unanalyzable);
     }
     Ok(RuleEffortPolicy {
         low: saw && low,
@@ -75,14 +75,6 @@ pub(crate) fn skip_dynamic_recovery(
         }
     }
     Ok(any)
-}
-
-fn stricter(left: Unanalyzable, right: Unanalyzable) -> Unanalyzable {
-    match (left, right) {
-        (Unanalyzable::Report, _) | (_, Unanalyzable::Report) => Unanalyzable::Report,
-        (Unanalyzable::Advise, _) | (_, Unanalyzable::Advise) => Unanalyzable::Advise,
-        _ => Unanalyzable::Ignore,
-    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

@@ -1,5 +1,5 @@
 use super::imports::map_paginator_symbol;
-use super::literals::{capture_static_expr, StaticExpr};
+use super::literals::{capture_static_expr, ObjectEntry, StaticExpr};
 use super::visit::TsCollector;
 use crate::facts::DynamoOpKind;
 use oxc_ast::ast::{

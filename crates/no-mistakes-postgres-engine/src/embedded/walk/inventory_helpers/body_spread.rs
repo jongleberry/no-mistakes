@@ -78,10 +78,11 @@ impl<'a> BodyWalker<'a, '_> {
         &self,
         object: &ObjectExpression<'a>,
         settled: bool,
-    ) -> Option<(Fields, Spreads)> {
+    ) -> Option<(Fields, Spreads, bool)> {
         let mut fields = Fields::new();
         let mut spreads = Spreads::new();
-        let mut copied_from_built = false;
+        let copy = super::body_options_build::has_known_spread(self, object);
+        let mut unknown_spread = false;
         for property in &object.properties {
             let added = match property {
                 ObjectPropertyKind::SpreadProperty(spread) => {
@@ -90,14 +91,12 @@ impl<'a> BodyWalker<'a, '_> {
                         spread,
                         &fields,
                         &mut spreads,
-                        &mut copied_from_built,
+                        &mut unknown_spread,
                     )?
                 }
                 ObjectPropertyKind::ObjectProperty(p) => {
                     let held = match self.field_value(&p.value)? {
-                        Held::Executor(own) if copied_from_built => {
-                            Held::Executor(own.passed_by(&p.value))
-                        }
+                        Held::Executor(own) if copy => Held::Executor(own.passed_by(&p.value)),
                         held => held,
                     };
                     vec![(static_name(&p.key)?, held)]
@@ -126,7 +125,7 @@ impl<'a> BodyWalker<'a, '_> {
         if !spreads.is_empty() && fields.iter().all(|(_, h)| h.any_executor().is_none()) {
             return None;
         }
-        Some((fields, spreads))
+        Some((fields, spreads, unknown_spread))
     }
 
     fn field_value(&self, value: &Expression<'a>) -> Option<Held> {

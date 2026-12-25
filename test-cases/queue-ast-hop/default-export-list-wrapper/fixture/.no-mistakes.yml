@@ -1,0 +1,15 @@
+version: 2
+projects:
+  backend:
+    root: .
+    queues:
+      enqueues: [src/use.ts]
+      workers: [src/worker.ts]
+queues:
+  requiredJobOptions: [attempts]
+  factories:
+    enqueue:
+      - callee: makeReturnedEnqueue
+        queue: 0
+        job: 1
+        optionsOnReturnedCall: 1

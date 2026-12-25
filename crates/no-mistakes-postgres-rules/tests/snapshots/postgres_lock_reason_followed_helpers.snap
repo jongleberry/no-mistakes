@@ -1638,19 +1638,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/built-once.mts",
-          "line": 190,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await transaction({ ...next, query: outside() }, async (inner) => {",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/built-once.mts",
           "line": 197,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await writeLeaf(...rest, next)",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 222,
+          "message": "new PostgreSQL lock site (for-update, 75ccfeee5c8a88d81e8ef61f3a4ba2ea#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await overridden({}, query) // reported",
+          "target": "for-update"
         },
         {
           "file": "src/built-once.mts",
@@ -2807,19 +2807,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/built-once.mts",
-          "line": 190,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await transaction({ ...next, query: outside() }, async (inner) => {",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/built-once.mts",
           "line": 197,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await writeLeaf(...rest, next)",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 222,
+          "message": "new PostgreSQL lock site (for-update, 75ccfeee5c8a88d81e8ef61f3a4ba2ea#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await overridden({}, query) // reported",
+          "target": "for-update"
         },
         {
           "file": "src/built-once.mts",

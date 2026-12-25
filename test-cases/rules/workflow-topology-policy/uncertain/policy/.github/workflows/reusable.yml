@@ -1,0 +1,7 @@
+on: workflow_call
+concurrency: example
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: "true"

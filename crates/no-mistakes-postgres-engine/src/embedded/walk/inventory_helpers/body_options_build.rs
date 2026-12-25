@@ -7,7 +7,9 @@ use super::body_spread::{Fields, Spreads};
 use super::library_built::built;
 use super::model::ExecutorOrigin;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, LogicalOperator, SpreadElement};
+use oxc_ast::ast::{
+    Expression, LogicalOperator, ObjectExpression, ObjectPropertyKind, SpreadElement,
+};
 
 /// Unwraps `expr ?? {}` and `expr || {}` (recursively) to `expr`.
 pub(in crate::embedded::walk) fn unwrap_empty_object_fallback<'a>(
@@ -50,16 +52,33 @@ pub(super) fn with_excluded(mut origin: ExecutorOrigin, excluded: &[String]) -> 
     }
 }
 
+/// Whether `object` spreads a local `const` or module object whose fields are known.
+pub(super) fn has_known_spread<'a>(
+    walker: &BodyWalker<'a, '_>,
+    object: &ObjectExpression<'a>,
+) -> bool {
+    object.properties.iter().any(|property| {
+        matches!(
+            property,
+            ObjectPropertyKind::SpreadProperty(spread)
+                if walker.spread_fields(&spread.argument).is_some()
+                    || walker.module_object(&spread.argument).is_some()
+        )
+    })
+}
+
 pub(super) fn spread_object_entry<'a>(
     walker: &BodyWalker<'a, '_>,
     spread: &SpreadElement<'a>,
     fields: &Fields,
     spreads: &mut Spreads,
-    copied_from_built: &mut bool,
+    unknown_spread: &mut bool,
 ) -> Option<Fields> {
     if let Some(known) = walker.spread_fields(&spread.argument) {
-        *copied_from_built = true;
         if let Some(inner) = built(walker, &spread.argument) {
+            if inner.unknown_spread {
+                *unknown_spread = true;
+            }
             spreads.extend(
                 inner
                     .spreads
@@ -85,7 +104,12 @@ pub(super) fn spread_object_entry<'a>(
         Expression::Identifier(id)
             if !walker.is_arguments_read(&spread.argument) && id.name != "arguments"
     );
-    (no_executors && plain_fallback).then(Vec::new)
+    if no_executors && plain_fallback {
+        *unknown_spread = true;
+        Some(Vec::new())
+    } else {
+        None
+    }
 }
 
 pub(super) fn exclude_key(spreads: &mut [(TrackedBinding, Vec<String>)], key: &str) {

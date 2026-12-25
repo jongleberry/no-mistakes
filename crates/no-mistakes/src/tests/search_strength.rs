@@ -23,6 +23,33 @@ impl StrongestFirst {
         }
     }
 
+    /// Seeds a search whose starts arrive through initial edges
+    /// `(parent, start, kind)`. Strong edges enter the queue right away;
+    /// weaker edges wait until stronger paths are exhausted.
+    pub(in crate::tests) fn seed_prefixed(
+        prefixed: &[(NodeId, NodeId, EdgeKind)],
+        visited: &mut HashSet<NodeId>,
+        parents: &mut HashMap<NodeId, (NodeId, EdgeKind)>,
+        queue: &mut VecDeque<NodeId>,
+    ) -> Self {
+        let mut later = Self {
+            weakest_taken: if prefixed.len() > 1 {
+                Confidence::High
+            } else {
+                Confidence::Low
+            },
+            waiting: Vec::new(),
+        };
+        for (parent, child, kind) in prefixed {
+            if !visited.contains(child) && !later.defers(parent, child, *kind) {
+                visited.insert(child.clone());
+                parents.insert(child.clone(), (parent.clone(), *kind));
+                queue.push_back(child.clone());
+            }
+        }
+        later
+    }
+
     /// Keeps an edge for later when it is too weak for now.
     pub(in crate::tests) fn defers(
         &mut self,

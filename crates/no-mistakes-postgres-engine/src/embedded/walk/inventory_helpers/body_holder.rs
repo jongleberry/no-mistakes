@@ -121,7 +121,7 @@ impl<'a> BodyWalker<'a, '_> {
         let mut passed_by = value;
         let fields = match unwrap_ts_wrappers(value) {
             Expression::ObjectExpression(object) => {
-                let (fields, spreads) = self.object_fields(object, true)?;
+                let (fields, spreads, _) = self.object_fields(object, true)?;
                 if !spreads.is_empty() {
                     return None;
                 }

@@ -5,7 +5,7 @@ use super::body::{BodyWalker, ScopeBinding, TrackedBinding};
 use super::body_alias::resolve_tracked_expr;
 use super::body_proof::Held;
 use super::body_spread::{static_name, Fields};
-use super::library_copy::{built_properties, properties};
+use super::library_copy::built_literal_properties;
 use super::model::ExecutorOrigin;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
@@ -16,7 +16,10 @@ pub(super) struct Built {
     pub fields: Fields,
     /// Tracked spreads with the keys overwritten after each spread.
     pub spreads: Vec<(TrackedBinding, Vec<String>)>,
-    /// Nothing but the transaction by name and literals. `copied` leaves such an
+    /// Whether this object includes a spread whose fields are not known.
+    pub unknown_spread: bool,
+    /// Nothing but the transaction by name and string, numeric, or boolean
+    /// literals (`null` and templates are not plain). `copied` leaves such an
     /// object out: it is not treated as a copy.
     pub plain: bool,
     /// Where its name is declared.
@@ -29,6 +32,7 @@ impl Built {
         object: &ObjectExpression<'_>,
         fields: Fields,
         spreads: Vec<(TrackedBinding, Vec<String>)>,
+        unknown_spread: bool,
     ) -> Self {
         let written = |property: &ObjectPropertyKind<'_>| match property {
             ObjectPropertyKind::ObjectProperty(p) => match unwrap_ts_wrappers(&p.value) {
@@ -44,10 +48,11 @@ impl Built {
             },
             _ => false,
         };
-        let plain = spreads.is_empty() && object.properties.iter().all(written);
+        let plain = spreads.is_empty() && !unknown_spread && object.properties.iter().all(written);
         let mut built = Self {
             fields,
             spreads,
+            unknown_spread,
             plain,
             declared,
         };
@@ -147,19 +152,8 @@ pub(super) fn literal<'a>(walker: &BodyWalker<'a, '_>, value: &Expression<'a>) -
     if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) {
         return Some(Literal::of(walker, object));
     }
-    let built = built(walker, value).filter(|built| built.plain)?;
-    Some(Literal(properties(&built.fields)))
-}
-
-/// The literal a value is for `transaction(options, cb)`, including non-plain built objects.
-pub(super) fn transaction_literal<'a>(
-    walker: &BodyWalker<'a, '_>,
-    value: &Expression<'a>,
-) -> Option<Literal> {
-    if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) {
-        return Some(Literal::of(walker, object));
-    }
-    built(walker, value).map(|built| Literal(built_properties(walker, value, built)))
+    let built = built(walker, value)?;
+    Some(Literal(built_literal_properties(built)))
 }
 
 /// The `query` of an options parameter passed whole.

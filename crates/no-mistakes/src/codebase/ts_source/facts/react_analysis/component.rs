@@ -109,7 +109,6 @@ impl std::fmt::Display for Environment {
     }
 }
 
-#[derive(Clone)]
 pub(crate) struct FileAnalysis {
     pub(crate) components: Arc<Vec<ComponentFacts>>,
 }

@@ -10,7 +10,10 @@ impl HelperCallee {
     pub fn library(&self, names: &crate::fx::FxHashSet<String>) -> bool {
         match self {
             Self::Name(name) | Self::Member(name, _) => names.contains(name),
-            Self::LocalFn(_) | Self::Imported(..) | Self::CollectionMethod(..) => false,
+            Self::LocalFn(_)
+            | Self::Imported(..)
+            | Self::CollectionMethod(..)
+            | Self::Statement(_) => false,
         }
     }
 }
@@ -43,6 +46,7 @@ mod object_changes;
 mod opened;
 mod opened_calls;
 mod opened_derived;
+mod opened_sql;
 mod sql_class;
 mod sql_concat;
 mod sql_scan;
@@ -113,6 +117,9 @@ pub struct InventoryHelpers {
     /// Slots of a call whose executor a later entry of the object may replace, with
     /// `true` when it does.
     pub left_slots: FxHashMap<((u32, u32), ExecutorSlot), bool>,
+    /// Library calls and callbacks whose SQL runs on a transaction opened in this
+    /// file and is not recorded as an executor call.
+    pub opened_sql: Vec<(u32, u32)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

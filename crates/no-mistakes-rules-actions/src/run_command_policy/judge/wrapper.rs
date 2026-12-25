@@ -25,6 +25,7 @@ mod order;
 mod parse;
 mod policies;
 mod resolve;
+mod runner_var;
 mod shells;
 mod starts;
 #[cfg(test)]
@@ -62,6 +63,8 @@ struct Script<'a> {
     depth: usize,
     /// The grammar already flags this text, so one diagnostic covers it.
     has_error: bool,
+    /// Assigned or unset runner vars in this text.
+    assigned_runner_vars: BTreeSet<String>,
 }
 
 impl Script<'_> {
@@ -138,6 +141,11 @@ fn scan_at(
         hits.push(unparsed(line_offset + 1));
         return Runs::none();
     };
+    let assigned_runner_vars = if runner_var::uses_runner_var(&context.wrapper.except) {
+        runner_var::assigned_in_tree(tree.root_node(), &text)
+    } else {
+        BTreeSet::new()
+    };
     let script = Script {
         context,
         text: &text,
@@ -147,6 +155,7 @@ fn scan_at(
         line_offset,
         depth,
         has_error: tree.root_node().has_error(),
+        assigned_runner_vars,
     };
     let mut pending: Vec<Node<'_>> = vec![tree.root_node()];
     let mut unparsed_line = None;

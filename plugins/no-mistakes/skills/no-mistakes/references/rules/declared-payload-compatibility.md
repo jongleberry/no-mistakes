@@ -43,7 +43,8 @@ nonempty `name`, `producer`, and `consumer`. Each reference requires `file` and
 may specify `pointer`. Unknown option fields and malformed option shapes are
 configuration errors. Schema problems produce findings labeled `unproven`;
 known declaration incompatibilities produce findings labeled `incompatible`.
-At the default `max` effort, both cause `check` to fail. Findings identify the
+Incompatibilities and invalid declarations always fail `check`; a valid schema
+form the rule cannot compare follows `options.unanalyzable`. Findings identify the
 contract, document, and nested payload property. The normal rule application
 `message` prefixes the diagnostic, preserving its incompatible/unproven
 classification.
@@ -148,7 +149,7 @@ loss of precision. Nesting beyond 64 levels is `unproven`.
 At `max`, all other keywords/forms are `unproven`, including `$schema`, `$id`,
 `$ref`, `$defs` inside the selected node, type unions, boolean schemas,
 combinations, tuple items, schema-valued additional properties, bounds,
-patterns, and formats. Even identical unsupported schemas fail. This
+patterns, and formats. Even identical unsupported schemas are unproven. This
 deliberately bounded subset is not a general JSON Schema validator or a
 TypeScript type checker. A clean result means the selected supported
 declarations are compatible, not that runtime payloads have been validated.
@@ -176,13 +177,13 @@ Low reports a flat scalar mismatch such as a renamed required `userId` property.
 
 ### Unanalyzable inputs
 
-Following recall over precision, inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`. At low effort the only such input is the nested-object-or-array shape above:
+A valid schema the rule cannot compare follows `options.unanalyzable` at either effort: unsupported keywords and forms (`$ref`, type unions, combinations, bounds, formats, and so on) and, at low effort, the nested-object-or-array shape above.
 
 - `report` (default): fails as an `unproven` finding.
 - `advise`: a non-failing advisory.
 - `ignore`: omitted.
 
-Definite incompatibilities remain findings under every policy. Duplicate JSON keys, numeric-token precision loss, malformed documents, missing or unreadable files, scope violations, invalid pointers, and configuration errors remain failing diagnostics regardless of policy: both referenced documents are resolved and validated before the shape policy applies, and `ignore` does not hide invalid JSON or bad references. At `max`, unsupported schema keywords (`$ref`, type unions, combination keywords, bounds, and so on) are `unproven` findings that always fail.
+A definite incompatibility that the rule reaches remains a finding under every policy. The comparison stops at the first form it cannot judge, so a mismatch behind that form is not reported under `advise` or `ignore`. Broken inputs also remain findings: duplicate JSON keys, numeric-token precision loss, malformed documents, missing or unreadable files, scope violations, invalid pointers, and configuration errors. Both documents are loaded before the policy applies. The rule is not a JSON Schema validator. It always fails an unknown `type` name, a non-string `title`, `description` or `$comment`, a non-array `enum`, a `required` that is not a list of unique strings, a non-object `properties`, and a schema that is neither an object nor a boolean, at the root or under `properties`, `additionalProperties` and `items`, also beside an unsupported keyword. An invalid value of any other keyword, or inside one such as `anyOf` or `$defs`, is judged as an unsupported form. At low effort a nested shape follows the policy before these checks.
 
 ## CLI and Node API
 

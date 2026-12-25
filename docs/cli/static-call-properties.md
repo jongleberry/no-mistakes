@@ -12,7 +12,4 @@ A matching call is never dropped. When one file cannot prove a value, or which
 function is being called, the call is returned with the reason, so a caller can
 fail instead of publishing a short list.
 
-A `.js` file that contains JSX is not read: it is listed in `incompleteFiles` with
-`parse-error`. Give the file the `.jsx` or `.tsx` extension.
-
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/static-call-properties.md)

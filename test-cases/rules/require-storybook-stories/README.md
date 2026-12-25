@@ -27,6 +27,14 @@ coverage with an explicit exclude or a reasoned allow entry. A file selected
 only through inferred React exports remains outside this check: its exports
 cannot be established after parsing fails.
 
+### Stories in skipped folders
+
+`fixture/skipped-stories` has three projects. In `web`, the only story of `Card`
+is in `web/gen`, which a `skipDirectories` entry skips by name or by path. In
+`docs`, the only story of `Panel` is in a `fixtures` folder, which every run
+skips. In `lib`, `Chip` has no story and the skipped `lib/plain` holds none, so
+the missing story stays a definite finding.
+
 ### Malformed stories
 
 `fixture/malformed-stories` protects application-scoped incomplete coverage:

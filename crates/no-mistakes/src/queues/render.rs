@@ -3,7 +3,9 @@ mod check_output;
 use anyhow::Result;
 pub(super) use check_output::print_check;
 use no_mistakes::cli::{print_json, Format};
-use no_mistakes::queue::{format_diagnostic, is_check_warning, Diagnostic, Edge};
+use no_mistakes::queue::{
+    format_diagnostic, is_check_warning, Diagnostic, Edge, PreparedProjectReport,
+};
 use std::collections::BTreeSet;
 
 pub(super) fn print_edges(edges: &[Edge], format: Format) -> Result<()> {
@@ -54,6 +56,12 @@ fn print_edge_paths(edges: &[Edge]) {
         .collect();
     for p in paths {
         println!("{p}");
+    }
+}
+
+pub(super) fn print_unmatched_globs_stderr(report: &PreparedProjectReport) {
+    for warning in report.unmatched_glob_warnings() {
+        no_mistakes::diagnostics::print_stderr(format_args!("{warning}"));
     }
 }
 

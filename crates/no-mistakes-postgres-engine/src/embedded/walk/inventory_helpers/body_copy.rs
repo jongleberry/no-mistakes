@@ -96,17 +96,18 @@ impl<'a> BodyWalker<'a, '_> {
         }
         let declared = id.span.start;
         let settled = self.ctx.object_changes.settled(declared);
-        let binding = if let Some((fields, spreads)) = self.object_fields(object, settled) {
-            let built = Built::new(declared, object, fields, spreads);
-            if built.all_executors().next().is_none() {
-                self.visit_other_fields(init);
-            }
-            ScopeBinding::Options(built)
-        } else if let Some(copy) = self.copy_parameter(object, settled) {
-            ScopeBinding::Tracked(copy)
-        } else {
-            return false;
-        };
+        let binding =
+            if let Some((fields, spreads, unknown_spread)) = self.object_fields(object, settled) {
+                let built = Built::new(declared, object, fields, spreads, unknown_spread);
+                if built.all_executors().next().is_none() {
+                    self.visit_other_fields(init);
+                }
+                ScopeBinding::Options(built)
+            } else if let Some(copy) = self.copy_parameter(object, settled) {
+                ScopeBinding::Tracked(copy)
+            } else {
+                return false;
+            };
         self.bind_in_scope(id.name.to_string(), binding);
         true
     }

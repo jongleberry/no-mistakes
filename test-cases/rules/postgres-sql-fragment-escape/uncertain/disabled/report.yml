@@ -1,0 +1,8 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: postgres-sql-fragment-escape
+    scope: repository
+    options:
+      unanalyzable: report
+      trustedSqlTags:
+        - { module: "@example/sql", name: sql }

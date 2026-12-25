@@ -90,7 +90,7 @@ pub fn extract_embedded_sql_from_source(
     options: &EmbeddedSqlOptions,
 ) -> EmbeddedSqlFileFacts {
     let allocator = Allocator::default();
-    let source_type = SourceType::from_path(path).unwrap_or_else(|_| SourceType::ts());
+    let source_type = no_mistakes_ts_facts::ast::source_type(path).unwrap_or(SourceType::ts());
     let parsed = no_mistakes_ts_facts::ast::parse(path, &allocator, source, source_type);
     extract_embedded_sql_from_program(path, &parsed.program, source, options)
 }

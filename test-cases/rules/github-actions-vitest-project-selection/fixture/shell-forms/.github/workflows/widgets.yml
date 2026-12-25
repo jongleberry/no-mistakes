@@ -1,0 +1,15 @@
+name: Widgets
+on: [workflow_dispatch]
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: negated pnpm vitest
+        run: '! pnpm vitest run a.test.ts'
+      - name: function body vitest
+        run: f() { vitest run a.test.ts; }
+      - name: unquoted heredoc command substitution
+        run: |
+          cat <<EOF
+          $(vitest run a.test.ts)
+          EOF

@@ -369,8 +369,10 @@ What is still not seen:
   at the call that opens the transaction nothing is read.
 - At the call that opens the transaction, declared SQL beside a value that is
   neither the transaction nor a literal, as in
-  `cursorRows(sql, { query, batchSize: size })`, beside an object with a spread,
-  or beside a built object that is not plain.
+  `cursorRows(sql, { query, batchSize: size })`, or beside an object with a spread or
+  a built object whose properties are not all known. When they are known, as in
+  `{ ...settings }` after `const settings = { query }`, the lock is in the inventory
+  and this rule gives an advisory.
 - At the call that opens the transaction, declared SQL that cannot be read in
   full, such as `cursorRows(buildClaimSql(), { query })` or a partly
   interpolated template. No lock site and no "incomplete" entry is recorded.
@@ -404,7 +406,7 @@ What is still not seen:
   options, as in `{ client: options.query.client }`. Pass the transaction as its
   own parameter to have it read.
 - Where the transaction opens, `{ client: query.client }` beside a value that is
-  not a literal, and an object with a spread, as in `{ ...options, query }`.
+  not a literal, and a spread of a parameter, as in `{ ...options, query }`.
   Write the SQL on the transaction there.
 
 ## Valid example

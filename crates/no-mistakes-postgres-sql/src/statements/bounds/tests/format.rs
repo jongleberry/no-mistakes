@@ -36,7 +36,7 @@ pub(super) fn item(item: &SqlBoundItem) -> String {
                     format!("{}{operator}({})", pin.column, query(bound))
                 }
                 // This formatter describes key-credit proof; raw fixtures test read metadata.
-                SqlPinSource::ReadQuery(_) => String::new(),
+                SqlPinSource::ReadQuery(_) | SqlPinSource::BareOuter { .. } => String::new(),
             }
         })
         .filter(|pin| !pin.is_empty())

@@ -38,27 +38,23 @@ pub(super) fn note_inventory_object(
                 let arg = crate::embedded::walk::inventory_helpers::unwrap_empty_object_fallback(
                     &spread.argument,
                 );
-                let inner = match arg {
-                    Expression::Identifier(id) => visitor
-                        .lookup(id.name.as_str())
-                        .and_then(|binding| binding.value_identity)
-                        .and_then(|inner_id| {
-                            visitor
-                                .transaction_options
-                                .inventory_objects
-                                .get(&inner_id)
-                                .cloned()
-                        }),
-                    _ => None,
-                };
-                if let Some(inner) = inner {
-                    for (captured, key) in inner {
-                        entries.retain(|(_, existing)| existing != &key);
-                        entries.push((captured, key));
-                    }
-                } else {
-                    entries.clear();
+                let is_inventory_object = matches!(
+                    arg,
+                    Expression::Identifier(id)
+                        if visitor
+                            .lookup(id.name.as_str())
+                            .and_then(|binding| binding.value_identity)
+                            .is_some_and(|inner_id| {
+                                visitor
+                                    .transaction_options
+                                    .inventory_objects
+                                    .contains_key(&inner_id)
+                            })
+                );
+                if is_inventory_object {
+                    return;
                 }
+                entries.clear();
             }
             ObjectPropertyKind::ObjectProperty(prop) => {
                 let Some(key) = prop

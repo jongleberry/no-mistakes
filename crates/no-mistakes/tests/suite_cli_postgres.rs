@@ -77,6 +77,9 @@ mod cli_postgres_snapshot_closed_sql_expansion;
 #[path = "cli_postgres_snapshot_skipped_forms.rs"]
 mod cli_postgres_snapshot_skipped_forms;
 
+#[path = "cli_postgres_snapshot_spread_options.rs"]
+mod cli_postgres_snapshot_spread_options;
+
 #[path = "cli_postgres_snapshot_lock_opened.rs"]
 mod cli_postgres_snapshot_lock_opened;
 

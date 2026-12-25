@@ -137,7 +137,9 @@ impl ScopeVisitor<'_> {
         else {
             return;
         };
-        if matches!(unwrap_ts_wrappers(init), Expression::ObjectExpression(_)) {
+        if let Some(copied) = super::spread::copied(self, init) {
+            self.transaction_options.objects.insert(identity, copied);
+        } else if matches!(unwrap_ts_wrappers(init), Expression::ObjectExpression(_)) {
             let Some(Some((prop, value))) = receiver_with_property(
                 self,
                 init,

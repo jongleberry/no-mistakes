@@ -1,6 +1,6 @@
 use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
-use super::body_options::walk_options_object;
+use super::body_options::{forward_known, walk_options_object};
 use super::model::{ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -33,10 +33,7 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
         if let Some(first) = repeated_statement(walker, call, &tracked.origin) {
             walker.out.repeated.insert(span, first);
         }
-        walker.helper.effects.push(InventoryEffect::DirectSql {
-            origin: tracked.origin.clone(),
-            call_span: span,
-        });
+        walker.record_direct(&call.callee, tracked.origin.clone(), call.span);
     }
     if is_builtin_boolean_test(walker, call) {
         if let Some(expr) = call.arguments[0].as_expression() {
@@ -82,20 +79,10 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
             ) {
                 continue;
             }
-            if let Some(super::body::ScopeBinding::Options(fields)) =
-                walker.lookup_binding(id.name.as_str()).cloned()
-            {
-                for (key, binding) in fields {
-                    walker.helper.effects.push(InventoryEffect::ForwardCall {
-                        origin: binding.origin,
-                        call_span: (call.span.start, call.span.end),
-                        callee: callee.clone(),
-                        target_slot: ExecutorSlot::OptionProperty(index, key),
-                        passthrough_options: false,
-                    });
-                }
-                continue;
-            }
+        }
+        let target = (index, !saw_spread && !call.optional);
+        if forward_known(walker, expr, &[], target, call, &callee) {
+            continue;
         }
         if let Some(tracked) = resolve_tracked_expr(walker, expr) {
             if !saw_spread && !call.optional {

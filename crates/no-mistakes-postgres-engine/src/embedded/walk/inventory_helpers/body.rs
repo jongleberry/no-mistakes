@@ -32,7 +32,7 @@ pub(super) enum ScopeBinding {
     Tracked(TrackedBinding),
     LocalFn(u32),
     Imported(super::HelperCallee),
-    Options(Vec<(String, TrackedBinding)>),
+    Options(super::body_spread::Fields),
     Statement(Option<(ExecutorOrigin, (u32, u32))>),
     Unknown,
 }

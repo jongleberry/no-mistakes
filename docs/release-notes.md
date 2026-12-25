@@ -1565,6 +1565,16 @@ findings are held back. See the
     can count them as unanalyzed. The
     [saved example](../test-cases/rules/postgres-lock-inventory/fixture/opened-transaction-gaps/src/jobs.ts)
     shows the forms.
+  - A transaction in an options object is followed through a spread
+    (`{ ...options, notify: false }`) and through a property that holds the
+    object (`{ queryOptions: options }`). `postgres-lock-inventory` can therefore
+    list a lock that a helper takes there. It can also list one for a plain
+    `lockItem(id, options)` that it missed before without a message: in a
+    closure, or when `executorOptionProperties` does not name the property. SQL
+    run through a field of a local object, `options.query(sql)`, is now a gap.
+    `postgres-lock-written-rows-only` reads the spread in a query's own options,
+    so a write through it counts. See the
+    [saved example](../test-cases/rules/postgres-lock-inventory/fixture/spread-options/src/locks.ts).
 
 - [`test-no-retries`](rules/test-no-retries.md) now reads a Vitest `retry`
   written through `each`, `for`, `skipIf`, `runIf`, `extend`, `suite` or a local

@@ -80,7 +80,7 @@ impl<'a> BodyWalker<'a, '_> {
                     Expression::Identifier(id) => match self.lookup_binding(id.name.as_str()) {
                         Some(ScopeBinding::Options(fields)) => fields
                             .iter()
-                            .map(|(_, binding)| binding.origin.clone())
+                            .filter_map(|(_, held)| Some(held.as_ref()?.origin.clone()))
                             .collect(),
                         _ => self.tracked_origins(value),
                     },

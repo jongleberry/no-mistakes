@@ -1,11 +1,13 @@
-use super::body::BodyWalker;
+use super::body::{BodyWalker, TrackedBinding};
 use super::body_alias::resolve_tracked_expr;
+use super::body_spread::{static_name, Later};
 use super::model::{ExecutorSlot, HelperCallee, InventoryEffect};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     CallExpression, Expression, MemberExpression, ObjectExpression, ObjectPropertyKind,
 };
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::GetSpan;
 
 pub(super) fn walk_options_object<'a>(
     walker: &mut BodyWalker<'a, '_>,
@@ -15,37 +17,40 @@ pub(super) fn walk_options_object<'a>(
     call: &CallExpression<'a>,
     callee: &Option<HelperCallee>,
 ) {
-    for prop in &obj.properties {
+    let forward = |origin, target_slot, passthrough_options| InventoryEffect::ForwardCall {
+        origin,
+        call_span: (call.span.start, call.span.end),
+        callee: callee.clone(),
+        target_slot,
+        passthrough_options,
+    };
+    let positioned = !saw_spread && !call.optional;
+    let target = (arg_index, positioned);
+    for (index, prop) in obj.properties.iter().enumerate() {
         if let ObjectPropertyKind::SpreadProperty(spread) = prop {
+            let rest = &obj.properties[index + 1..];
             if let Some(tracked) = resolve_tracked_expr(walker, &spread.argument) {
-                walker.helper.effects.push(InventoryEffect::ForwardCall {
-                    origin: tracked.origin,
-                    call_span: (call.span.start, call.span.end),
-                    callee: callee.clone(),
-                    target_slot: ExecutorSlot::Positional(arg_index),
-                    passthrough_options: true,
-                });
+                walker.helper.effects.push(forward(
+                    walker.without_replaced(tracked.origin, rest),
+                    ExecutorSlot::Positional(arg_index),
+                    true,
+                ));
+                continue;
+            }
+            if forward_known(walker, &spread.argument, rest, target, call, callee) {
                 continue;
             }
         }
         if let ObjectPropertyKind::ObjectProperty(prop) = prop {
+            let key = static_name(&prop.key).filter(|_| positioned);
             if let Some(tracked) = resolve_tracked_expr(walker, &prop.value) {
-                let static_key = prop
-                    .key
-                    .static_name()
-                    .filter(|_| !prop.key.is_computed())
-                    .and_then(|name| name.as_str().map(str::to_owned));
-                if !saw_spread && !call.optional {
-                    if let Some(key) = static_key {
-                        walker.helper.effects.push(InventoryEffect::ForwardCall {
-                            origin: tracked.origin,
-                            call_span: (call.span.start, call.span.end),
-                            callee: callee.clone(),
-                            target_slot: ExecutorSlot::OptionProperty(arg_index, key),
-                            passthrough_options: false,
-                        });
-                        continue;
-                    }
+                if let Some(key) = key {
+                    let slot = ExecutorSlot::OptionProperty(arg_index, key);
+                    walker
+                        .helper
+                        .effects
+                        .push(forward(tracked.origin, slot, false));
+                    continue;
                 }
                 if prop.key.is_computed() {
                     walker.visit_property_key(&prop.key);
@@ -53,34 +58,51 @@ pub(super) fn walk_options_object<'a>(
                 walker.mark_unresolved(tracked.origin, call.span);
                 continue;
             }
+            if let (Some(key), Some(held)) = (key, walker.query_holder(&prop.value)) {
+                let slot = ExecutorSlot::OptionProperty(arg_index, key);
+                walker
+                    .helper
+                    .effects
+                    .push(forward(held.origin, slot, false));
+                walker.visit_other_fields(&prop.value);
+                continue;
+            }
         }
         walk::walk_object_property_kind(walker, prop);
     }
 }
 
-pub(super) fn properties(
-    walker: &BodyWalker<'_, '_>,
-    object: &ObjectExpression<'_>,
-) -> Option<Vec<(String, super::body::TrackedBinding)>> {
-    let mut fields = Vec::new();
-    for prop in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(prop) = prop else {
-            return None;
+/// Forward each executor that `value`, an options object with known properties,
+/// passes to `call`, unless one of the properties in `rest` replaces it.
+pub(super) fn forward_known<'a>(
+    walker: &mut BodyWalker<'a, '_>,
+    value: &Expression<'a>,
+    rest: &[ObjectPropertyKind<'a>],
+    (arg_index, positioned): (usize, bool),
+    call: &CallExpression<'a>,
+    callee: &Option<HelperCallee>,
+) -> bool {
+    let Some(fields) = walker.known_fields(value).cloned() else {
+        return false;
+    };
+    for (key, held) in fields {
+        let Some(TrackedBinding { origin, .. }) = held else {
+            continue;
         };
-        let key = prop.key.static_name().filter(|_| !prop.key.is_computed())?;
-        if let Some(binding) = resolve_tracked_expr(walker, &prop.value) {
-            fields.push((key.as_str()?.to_owned(), binding));
-        } else if !matches!(
-            unwrap_ts_wrappers(&prop.value),
-            Expression::Identifier(_)
-                | Expression::StringLiteral(_)
-                | Expression::NumericLiteral(_)
-                | Expression::BooleanLiteral(_)
-        ) {
-            return None;
+        match walker.later(rest, &key) {
+            Later::Replaces => {}
+            Later::Unread => walker.mark_unresolved(origin, value.span()),
+            Later::Keeps if !positioned => walker.mark_unresolved(origin, call.span),
+            Later::Keeps => walker.helper.effects.push(InventoryEffect::ForwardCall {
+                origin,
+                call_span: (call.span.start, call.span.end),
+                callee: callee.clone(),
+                target_slot: ExecutorSlot::OptionProperty(arg_index, key),
+                passthrough_options: false,
+            }),
         }
     }
-    (!fields.is_empty()).then_some(fields)
+    true
 }
 
 pub(super) fn bind_import(

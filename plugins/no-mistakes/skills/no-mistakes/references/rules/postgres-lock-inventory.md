@@ -100,7 +100,10 @@ static, because the rule does not read SQL run through `tx.client`. Run it with
 Truth, null, `typeof` and `in` tests, sibling option fields, returning the
 handle or options, and no-argument controls such as `commit()` are quiet. The inventory
 follows a transaction through options objects, object spreads and a fallback
-such as `options.query ?? write` or `tx.query || write`. Passing it to a function imported from
+such as `options.query ?? write` or `tx.query || write`. A property written after a spread
+wins, so `{ ...options, query: other }` does not pass the first transaction. A later spread
+or computed key that cannot be read and may replace the executor leaves a gap. Passing a
+transaction to a function imported from
 `importSpecifier` does not by itself add a gap. The rule trusts that library
 boundary and does not inspect the library's implementation. Queries in a
 visible transaction callback still count.

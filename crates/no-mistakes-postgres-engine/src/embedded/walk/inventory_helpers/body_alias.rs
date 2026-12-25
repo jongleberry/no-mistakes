@@ -3,6 +3,7 @@ use super::model::ExecutorOrigin;
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression, LogicalOperator, MemberExpression};
+use oxc_ast_visit::Visit;
 
 fn tracked(origin: ExecutorOrigin) -> ScopeBinding {
     ScopeBinding::Tracked(TrackedBinding {
@@ -146,9 +147,12 @@ impl<'a> BodyWalker<'a, '_> {
         match pattern {
             BindingPattern::BindingIdentifier(id) => {
                 if let Expression::ObjectExpression(obj) = init {
-                    let Some(fields) = super::body_options::properties(self, obj) else {
+                    let Some(fields) = self.object_fields(obj) else {
                         return false;
                     };
+                    if fields.iter().all(|(_, held)| held.is_none()) {
+                        self.visit_expression(init);
+                    }
                     self.bind_in_scope(id.name.to_string(), ScopeBinding::Options(fields));
                     return true;
                 }

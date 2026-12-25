@@ -1,7 +1,6 @@
 use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
 use super::body_calls::walk_call;
-use super::model::InventoryEffect;
 use oxc_ast::ast::{
     ArrowFunctionExpression, BlockStatement, CallExpression, CatchClause, ForInStatement,
     ForOfStatement, ForStatement, Function, StaticBlock, SwitchCase, TSType,
@@ -87,7 +86,7 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
         if let Some(super::body::ScopeBinding::Options(fields)) =
             self.lookup_binding(id.name.as_str()).cloned()
         {
-            for (_, binding) in fields {
+            for binding in fields.into_iter().filter_map(|(_, held)| held) {
                 self.mark_unresolved(binding.origin, id.span);
             }
         }
@@ -107,10 +106,7 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
 
     fn visit_tagged_template_expression(&mut self, tagged: &TaggedTemplateExpression<'a>) {
         if let Some(tracked) = resolve_tracked_expr(self, &tagged.tag) {
-            self.helper.effects.push(InventoryEffect::DirectSql {
-                origin: tracked.origin,
-                call_span: (tagged.span.start, tagged.span.end),
-            });
+            self.record_direct(&tagged.tag, tracked.origin, tagged.span);
         } else {
             self.visit_expression(&tagged.tag);
         }

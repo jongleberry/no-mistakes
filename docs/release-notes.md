@@ -2,6 +2,18 @@
 
 ## Breaking
 
+### `importers`, `exports-of`, `dead-exports` and `call-sites` can fail on an invalid config
+
+`importers`, `exports-of`, `dead-exports` and `call-sites`, and their Node API
+forms (`importers()`, `exportsOf()`, `deadExports()`, `callSites()`, and the
+matching `analyzeProject()` reports), now read the repository configuration
+when tracked TS/JS files stand in a built-in skipped folder (`build`,
+`coverage`, `dist`, `fixtures` or `target`) and an import may reach them. When
+the configuration file cannot be parsed or fails validation, these queries now
+exit non-zero (or reject) instead of exiting 0 and dropping skipped-folder
+importers. Fix the configuration file (or pass a valid `config` in
+`analyzeProject()`).
+
 ### A path in `filesystem.skipDirectories` now applies to `complexity` and `unique-exports`
 
 A repository-relative entry such as `web/gen` already left that folder out of
@@ -1532,8 +1544,10 @@ findings are held back. See the
   `dead-exports` and `call-sites` now follow an import into `build`, `coverage`,
   `dist`, `fixtures` and `target`, also through the Node API. Their results can
   hold more files, and an export that only such a file uses is no longer
-  reported as dead. To keep a folder out, list it in
-  [`filesystem.skipDirectories`](configuration/filesystem.md). See
+  reported as dead. `importers`, `exports-of`, `dead-exports` and `call-sites`
+  can also newly report `partial: true` (with `incompleteFiles`) when an added
+  file does not parse or has an import they cannot follow. To keep a folder out,
+  list it in [`filesystem.skipDirectories`](configuration/filesystem.md). See
   [discovery](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/discovery.md#imported-files-in-built-in-skip-directories).
 - [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) no longer
   reports a lookup by a list of lower-case keys that a unique index covers, such as

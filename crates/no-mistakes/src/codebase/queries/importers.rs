@@ -1,6 +1,6 @@
 use super::render::{render, resolve_format, to_json, Report};
 use super::reverse::{build_reverse_analysis, build_reverse_index_from_prepared};
-use super::shared::{rel_str, resolve_target, ReversePrepared, Target};
+use super::shared::{rel_str, resolve_target_with_config, ReversePrepared, Target};
 use crate::cli::Format;
 use crate::codebase::testing_analysis::{self, ReverseQueryTestImpactInput};
 use anyhow::Result;
@@ -67,7 +67,7 @@ fn test_impact(
     crate::codebase::dependencies::graph::SymbolIndex,
     super::diagnostics::QueryDiagnostics,
 )> {
-    let config = target.config(None)?;
+    let config = target.config(target.explicit_config.as_deref())?;
     let (tests, mut facts) =
         (testing_analysis::hooks().reverse_query_test_impact)(ReverseQueryTestImpactInput {
             root: &target.root,
@@ -105,8 +105,16 @@ fn test_impact(
     ))
 }
 
-fn compute(args: &ImportersArgs) -> Result<ImportersReport> {
-    let target = resolve_target(&args.file, args.root.as_deref(), args.tsconfig.as_deref())?;
+fn compute_with_config(
+    args: &ImportersArgs,
+    config: Option<&std::path::Path>,
+) -> Result<ImportersReport> {
+    let target = resolve_target_with_config(
+        &args.file,
+        args.root.as_deref(),
+        args.tsconfig.as_deref(),
+        config,
+    )?;
     let (direct_importers, test_impact, diagnostics) = if args.tests {
         // Test impact adds runner/project resolver scopes. Collect a single
         // union fact map, then project it through the ordinary reverse catalog
@@ -164,7 +172,7 @@ impl Report for ImportersReport {
 }
 
 pub fn run(args: ImportersArgs) -> Result<ExitCode> {
-    let report = compute(&args)?;
+    let report = compute_with_config(&args, None)?;
     let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
     let stdout = io::stdout();
     let mut out = stdout.lock();
@@ -173,7 +181,14 @@ pub fn run(args: ImportersArgs) -> Result<ExitCode> {
 }
 
 pub fn run_json(args: ImportersArgs) -> Result<String> {
-    to_json(&compute(&args)?)
+    run_json_with_config(args, None)
+}
+
+pub fn run_json_with_config(
+    args: ImportersArgs,
+    config: Option<&std::path::Path>,
+) -> Result<String> {
+    to_json(&compute_with_config(&args, config)?)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

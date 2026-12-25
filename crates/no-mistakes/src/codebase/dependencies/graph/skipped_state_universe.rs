@@ -1,0 +1,52 @@
+impl GraphFiles {
+    /// The same files under the same universe identity, with no admitted state.
+    fn unadmitted_copy(&self) -> GraphFiles {
+        let mut canonical_visible = CanonicalVisible::empty();
+        canonical_visible.share_universe(self.canonical_visible.universe());
+        GraphFiles {
+            all: std::sync::Arc::clone(&self.all),
+            indexable: std::sync::Arc::clone(&self.indexable),
+            visible: self.visible.clone(),
+            canonical_visible,
+            scoped_visible: std::sync::OnceLock::new(),
+            resource_candidates: std::sync::Arc::clone(&self.resource_candidates),
+            skipped: SkippedFiles {
+                root: self.skipped.root.clone(),
+                source: self.skipped.source.clone(),
+                candidate_dir_mask: self.skipped.candidate_dir_mask,
+                ..SkippedFiles::default()
+            },
+        }
+    }
+
+    /// A new universe that also holds `files` as visible source.
+    fn with_files(&self, files: &[PathBuf]) -> GraphFiles {
+        let mut entries: Vec<(PathBuf, u8)> = self
+            .all
+            .iter()
+            .cloned()
+            .zip(self.visible.iter().copied())
+            .chain(files.iter().cloned().map(|path| (path, 1)))
+            .collect();
+        entries
+            .sort_by(|left, right| crate::codebase::ts_source::cmp_os_str_paths(&left.0, &right.0));
+        entries.dedup_by(|later, first| {
+            let same = first.0 == later.0;
+            if same {
+                first.1 = first.1.max(later.1);
+            }
+            same
+        });
+        let (all, visible): (Vec<_>, Vec<_>) = entries.into_iter().unzip();
+        let mut indexable = self.indexable.as_ref().clone();
+        indexable.extend(files.iter().filter(|path| is_indexable(path)).cloned());
+        crate::codebase::ts_source::sort_os_str_paths(&mut indexable);
+        indexable.dedup();
+        let mut universe = self.unadmitted_copy();
+        universe.all = std::sync::Arc::new(all);
+        universe.visible = visible;
+        universe.indexable = std::sync::Arc::new(indexable);
+        universe.canonical_visible.bump_universe();
+        universe
+    }
+}

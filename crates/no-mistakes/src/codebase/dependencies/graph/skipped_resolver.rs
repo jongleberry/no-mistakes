@@ -28,8 +28,8 @@ impl<'a> GraphImportResolver<'a> {
         )
     }
 
-    /// Like [`Self::new`], but also enables lazy two-step resolution when
-    /// `graph_files` has unprobed skipped candidates.
+    /// Like [`Self::new`], but also enables lazy two-step resolution whenever
+    /// `graph_files` has skipped candidates, probed or not.
     pub(crate) fn new_lazy(
         tsconfig: &'a TsConfig,
         catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,

@@ -1,6 +1,6 @@
-use super::render::{render, resolve_format, to_json, Report};
+use super::render::{render, resolve_format, to_json};
 use super::reverse::{build_reverse_analysis, export_importer_paths, export_kind_str};
-use super::shared::{read_symbols, rel_str, resolve_target};
+use super::shared::{read_symbols, rel_str, resolve_target_with_config};
 use crate::cli::Format;
 use crate::codebase::ts_resolver::{
     ImportResolver, ImportResolverFacade, WorkspaceFallbackResolver,
@@ -9,10 +9,11 @@ use crate::codebase::ts_symbols::ExportKind;
 use anyhow::Result;
 use is_terminal::IsTerminal;
 use serde::Serialize;
-use std::collections::BTreeSet;
-use std::io::{self, Write};
+use std::io;
 use std::path::PathBuf;
 use std::process::ExitCode;
+
+mod render;
 
 /// `exports-of`: list a file's named exports and who imports each.
 #[derive(clap::Parser, Debug)]
@@ -61,8 +62,16 @@ pub struct ExportsOfReport {
     diagnostics: Option<super::diagnostics::QueryDiagnostics>,
 }
 
-fn compute(args: &ExportsOfArgs) -> Result<ExportsOfReport> {
-    let target = resolve_target(&args.file, args.root.as_deref(), args.tsconfig.as_deref())?;
+fn compute_with_config(
+    args: &ExportsOfArgs,
+    config: Option<&std::path::Path>,
+) -> Result<ExportsOfReport> {
+    let target = resolve_target_with_config(
+        &args.file,
+        args.root.as_deref(),
+        args.tsconfig.as_deref(),
+        config,
+    )?;
     let (symbols, analysis) = if args.no_importers {
         (read_symbols(&target.abs_file, &target.sources)?, None)
     } else {
@@ -138,59 +147,21 @@ fn compute(args: &ExportsOfArgs) -> Result<ExportsOfReport> {
     })
 }
 
-impl Report for ExportsOfReport {
-    fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
-        writeln!(w, "{}", self.file)?;
-        if let Some(diagnostics) = &self.diagnostics {
-            diagnostics.write_human(w)?;
-        }
-        for export in &self.exports {
-            let consumers = if export.importers.is_empty() {
-                if self
-                    .diagnostics
-                    .as_ref()
-                    .is_some_and(|diagnostics| diagnostics.is_partial())
-                {
-                    "(no known importers; partial analysis)".to_string()
-                } else {
-                    "(no importers)".to_string()
-                }
-            } else {
-                export.importers.join(", ")
-            };
-            let line = format!(
-                "  {} ({}) line {} <- {}",
-                export.name, export.kind, export.line, consumers
-            );
-            writeln!(w, "{line}")?;
-        }
-        Ok(())
-    }
-
-    fn write_paths(&self, w: &mut dyn Write) -> io::Result<()> {
-        let unique: BTreeSet<&String> = self
-            .exports
-            .iter()
-            .flat_map(|export| export.importers.iter())
-            .collect();
-        for path in unique {
-            writeln!(w, "{path}")?;
-        }
-        Ok(())
-    }
-}
-
 pub fn run(args: ExportsOfArgs) -> Result<ExitCode> {
-    let report = compute(&args)?;
+    let report = compute_with_config(&args, None)?;
     let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
-    let stdout = io::stdout();
-    let mut out = stdout.lock();
+    let mut out = io::stdout().lock();
     render(&report, format, &mut out)?;
     Ok(ExitCode::SUCCESS)
 }
-
 pub fn run_json(args: ExportsOfArgs) -> Result<String> {
-    to_json(&compute(&args)?)
+    run_json_with_config(args, None)
+}
+pub fn run_json_with_config(
+    args: ExportsOfArgs,
+    config: Option<&std::path::Path>,
+) -> Result<String> {
+    to_json(&compute_with_config(&args, config)?)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

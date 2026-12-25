@@ -53,13 +53,10 @@ impl SharedTraversalContext {
                 graph_resource_candidates,
                 &excluded_configs,
             );
-        graph_files.set_skipped_candidates(
+        graph_files.set_deferred_skipped_candidates(
             &root,
-            crate::codebase::ts_source::discover_skipped_import_candidates(
-                &root,
-                &config.filesystem.skip_directories,
-                &root_visible_paths,
-            ),
+            std::sync::Arc::clone(&root_visible_paths),
+            config.filesystem.skip_directories.clone(),
         );
         // Discovery stops early once time is up.
         crate::invocation::check_timeout()?;

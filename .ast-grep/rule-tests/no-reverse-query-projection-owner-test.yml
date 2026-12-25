@@ -47,6 +47,15 @@ valid:
     fn importers(prepared: &ReverseAnalysis, file: &Path) {
         let importers = prepared.index.file_importers(file);
     }
+  - |
+    pub(crate) fn collect_prepared_reverse_facts(
+        target: &Target,
+        prepared: &mut ReversePrepared,
+        additional_plan: crate::codebase::ts_source::facts::TsFactPlan,
+    ) -> anyhow::Result<crate::codebase::ts_source::facts::TsFactMap> {
+        let facts = collect_reverse_facts(target, prepared.graph_files.indexable(), plan);
+        Ok(facts)
+    }
 invalid:
   - |
     pub(crate) fn collect_prepared_reverse_facts(
@@ -96,4 +105,8 @@ invalid:
     fn collect_facts_helper(target: &Target) {
         // fn collect_reverse_facts is not an exemption when mentioned here.
         let facts = collect_ts_facts(target.files(), TsFactPlan::imports());
+    }
+  - |
+    fn reverse_wrapper_helper(target: &Target, files: &[std::path::PathBuf], plan: TsFactPlan) {
+        let facts = collect_reverse_facts(target, files, plan);
     }

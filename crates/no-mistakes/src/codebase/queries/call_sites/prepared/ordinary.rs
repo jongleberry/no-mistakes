@@ -31,12 +31,14 @@ impl OrdinaryCallSitesPlan {
         files: &[PathBuf],
         root: &Path,
         tsconfig: Option<&Path>,
+        config: Option<&Path>,
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
     ) -> anyhow::Result<Self> {
         let targets = super::super::super::shared::resolve_targets_with_session(
             files,
             Some(root),
             tsconfig,
+            config,
             session,
         )?;
         let catalog = targets[0].prepare_reverse_base()?;

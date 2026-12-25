@@ -8,32 +8,8 @@ use crate::codebase::ts_resolver::TsConfigCatalog;
 use crate::codebase::ts_source::facts::{TsFactMap, TsFactPlan};
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use anyhow::Result;
-use std::path::PathBuf;
 
 impl Target {
-    pub(super) fn skipped_import_candidates(
-        &self,
-        visible_paths: &[PathBuf],
-    ) -> Result<Vec<PathBuf>> {
-        let mut found = crate::codebase::ts_source::discover_skipped_import_candidates(
-            &self.root,
-            &[],
-            visible_paths,
-        );
-        if !found.is_empty() {
-            // These queries do not otherwise read the configuration.
-            let config = self.config(None)?;
-            found = crate::codebase::ts_source::filter_skipped_import_candidates(
-                &self.root,
-                &config.filesystem.skip_directories,
-                found,
-            );
-        }
-        // Discovery stops early once time is up.
-        crate::invocation::check_timeout()?;
-        Ok(found)
-    }
-
     /// Returns the facts of the admitted files that `facts` does not cover.
     pub(crate) fn admit_skipped_imports(
         &self,
@@ -43,7 +19,33 @@ impl Target {
         facts: &TsFactMap,
         plan: TsFactPlan,
     ) -> Result<Option<TsFactMap>> {
-        files.admit_skipped_imports(
+        if files.is_skipped_tiered_or_probed() || !files.has_skipped_candidates() {
+            return Ok(None);
+        }
+        let has_candidate = files.has_any_skipped_import_candidate(
+            &SkippedImportProbe {
+                tsconfig: catalog.config_for(&self.abs_file),
+                tsconfig_catalog: Some(catalog),
+                workspace,
+                import_resolution_cache: None,
+                session: &self.session,
+            },
+            facts,
+        );
+        if !has_candidate {
+            files.mark_skipped_probed();
+            return Ok(None);
+        }
+        // These queries only read configuration when an import may reach a
+        // built-in skipped folder.
+        let config = self.config(self.explicit_config.as_deref())?;
+        files.apply_skip_directories(&config.filesystem.skip_directories);
+        // Discovery stops early once time is up.
+        crate::invocation::check_timeout()?;
+        if !files.has_skipped_candidates() {
+            return Ok(None);
+        }
+        files.admit_skipped_imports_after_prescan(
             SkippedImportProbe {
                 tsconfig: catalog.config_for(&self.abs_file),
                 tsconfig_catalog: Some(catalog),

@@ -92,6 +92,10 @@ impl TsConfigCatalog {
             .any(|entry| entry.config.base_url.as_deref().is_some_and(&predicate))
     }
 
+    pub fn any_config(&self, predicate: impl Fn(&TsConfig) -> bool) -> bool {
+        self.configs.iter().any(|entry| predicate(&entry.config))
+    }
+
     pub fn config_for(&self, importing_file: &Path) -> &TsConfig {
         self.selection(importing_file)
             .map(|index| &self.configs[index].config)

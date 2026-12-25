@@ -88,3 +88,101 @@ fn resolve_check_dependencies_drops_admitted_skipped_files() {
         .collect();
     assert_eq!(checked_files, vec!["src/cli.ts", "src/config.ts"]);
 }
+
+#[test]
+fn resolve_check_dependencies_checks_imported_files_outside_candidate_bounds() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/napi/resolve-check-dependencies-candidate-bounds"),
+    );
+    let value = run(
+        &root,
+        json!([
+            {
+                "type": "dependencies",
+                "id": "closure",
+                "files": ["web/src/app.ts"],
+                "relationships": ["import"],
+                "candidateInclude": ["web/**"]
+            },
+            { "type": "resolveCheckDependencies", "dependencyReportIds": ["closure"] }
+        ]),
+    );
+    let dep_files: Vec<&str> = value["reports"][0]["result"]["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entry| entry["path"].as_str())
+        .collect();
+    assert!(
+        dep_files.contains(&"packages/ui/src/widget.ts"),
+        "{dep_files:?}"
+    );
+
+    let resolve = &value["reports"][1]["result"];
+    assert_eq!(resolve["allResolve"], false, "{resolve}");
+    let widget = resolve["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["file"] == "packages/ui/src/widget.ts")
+        .expect("packages/ui/src/widget.ts must be checked");
+    assert!(
+        widget.to_string().contains("./does-not-exist"),
+        "expected unresolved ./does-not-exist in {widget}"
+    );
+}
+
+#[test]
+fn analyze_project_reverse_queries_honor_request_config() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/napi/analyze-project-skipped-custom-config"),
+    );
+    let reports = json!([
+        { "type": "dependents", "files": ["src/config.ts"] },
+        { "type": "callSites", "file": "src/config.ts", "exportName": "loadConfig" },
+        { "type": "importers", "file": "src/config.ts" },
+        { "type": "exportsOf", "file": "src/config.ts" },
+        { "type": "deadExports", "file": "src/config.ts" }
+    ]);
+    let run_with_config = |config: &str| {
+        let raw = analyze_project_json_impl(crate::options::test_json_arg(
+            json!({ "root": root, "config": config, "reports": reports }).to_string(),
+        ))
+        .expect("analyzeProject with explicit config should succeed");
+        serde_json::from_str::<Value>(&raw).expect("valid JSON")
+    };
+
+    let excluded = run_with_config("custom.yml");
+    for (index, label) in [
+        "dependents",
+        "callSites",
+        "importers",
+        "exportsOf",
+        "deadExports",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let result = &excluded["reports"][index]["result"];
+        assert!(
+            !result.to_string().contains("src/dist/helper.ts"),
+            "{label} with custom.yml must exclude src/dist/helper.ts: {result}"
+        );
+    }
+    assert_eq!(excluded["reports"][4]["result"]["anyDead"], true);
+
+    let allowed = run_with_config("allow.yml");
+    for (index, label) in ["dependents", "callSites", "importers", "exportsOf"]
+        .into_iter()
+        .enumerate()
+    {
+        let result = &allowed["reports"][index]["result"];
+        assert!(
+            result.to_string().contains("src/dist/helper.ts"),
+            "{label} with allow.yml must include src/dist/helper.ts: {result}"
+        );
+    }
+    assert_eq!(allowed["reports"][4]["result"]["anyDead"], false);
+}

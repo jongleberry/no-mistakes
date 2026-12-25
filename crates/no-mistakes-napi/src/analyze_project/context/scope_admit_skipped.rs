@@ -1,7 +1,7 @@
 impl PreparedScope {
-    /// The reports that traverse the eager graph follow imports into skipped
-    /// folders, as their CLI commands do. Import-only `dependencies` reports
-    /// already do so through the lazy graph.
+    /// The `dependencies`, `dependents`, `related` and `flow` reports that
+    /// traverse the eager graph follow imports into skipped folders. Import-only
+    /// `dependencies` reports already do so through the lazy graph.
     fn admit_skipped_imports_if_needed(&mut self) -> Result<()> {
         let mut needed = false;
         for request in &self.options.reports {

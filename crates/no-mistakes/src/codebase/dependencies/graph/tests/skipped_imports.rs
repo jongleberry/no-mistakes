@@ -272,7 +272,11 @@ fn admittable_skip_dirs_matches_skip_dirs_minus_never_admitted() {
 #[test]
 fn prefilter_strips_repo_root_before_checking_skipped_dir_names() {
     let root = Path::new("/srv/build/target/app");
-    let mask = super::super::compute_candidate_dir_mask(root, &[root.join("src/fixtures/a.ts")]);
+    let mask = crate::codebase::ts_source::skipped_import_candidate_dir_mask(
+        root,
+        &[],
+        &[root.join("src/fixtures/a.ts")],
+    );
     let fixtures_bit = super::super::admittable_dir_bit("fixtures");
     assert_eq!(mask, fixtures_bit);
 
@@ -287,4 +291,33 @@ fn prefilter_strips_repo_root_before_checking_skipped_dir_names() {
         &root.join("src/fixtures/a.ts"),
         all_bits
     ));
+}
+
+#[test]
+fn paths_prefilter_skips_ordinary_src_aliases_and_keeps_skipped_or_partial() {
+    let root = Path::new("/repo");
+    let dist_bit = super::super::admittable_dir_bit("dist");
+    let tsconfig = |pattern: &str, target: &str| crate::codebase::ts_resolver::TsConfig {
+        dir: root.to_path_buf(),
+        paths_dir: root.to_path_buf(),
+        base_url: None,
+        paths: vec![(pattern.to_string(), vec![target.to_string()])],
+    };
+
+    let src_alias = tsconfig("@app/*", "src/*");
+    let filter = super::super::SkippedPreFilter::new(root, dist_bit, &src_alias, None);
+    assert!(!filter.specifier_may_target_skipped("@app/core", Path::new("/repo/src/a.ts"), false, None));
+    assert!(filter.specifier_may_target_skipped("@app/dist/foo", Path::new("/repo/src/a.ts"), false, None));
+
+    let dist_alias = tsconfig("@dist/*", "dist/*");
+    let filter = super::super::SkippedPreFilter::new(root, dist_bit, &dist_alias, None);
+    assert!(filter.specifier_may_target_skipped("@dist/chunk", Path::new("/repo/src/a.ts"), false, None));
+
+    let partial_pattern = tsconfig("@p*", "src/*");
+    let filter = super::super::SkippedPreFilter::new(root, dist_bit, &partial_pattern, None);
+    assert!(filter.specifier_may_target_skipped("@pkg", Path::new("/repo/src/a.ts"), false, None));
+
+    let partial_target = tsconfig("@x/*", "src/d*");
+    let filter = super::super::SkippedPreFilter::new(root, dist_bit, &partial_target, None);
+    assert!(filter.specifier_may_target_skipped("@x/ist/a", Path::new("/repo/src/a.ts"), false, None));
 }

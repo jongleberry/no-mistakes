@@ -70,7 +70,7 @@ impl PreparedScope {
                 }
             }
         }
-        let ordinary = self.traversal.graph_files().ordinary();
+        let ordinary = self.traversal.resolution_universe().ordinary();
         let mut files = std::collections::BTreeSet::new();
         for group in grouped.values() {
             let result = no_mistakes::codebase::dependencies::collect_and_filter_entries_prepared(

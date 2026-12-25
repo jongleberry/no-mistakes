@@ -22,6 +22,26 @@ impl Bindings<'_> {
         }
     }
 
+    // A written property carries the later spreads that can override it. A key
+    // with no write can come from any spread.
+    pub(super) fn literal_object_field_unbounded(
+        &self,
+        file: &Path,
+        fields: &no_mistakes_ts_facts::fx::FxHashMap<String, ValueExpression>,
+        spreads: &[ValueExpression],
+        path: &[&str],
+        seen: &mut Seen,
+    ) -> bool {
+        path.split_first().is_some_and(|(key, rest)| {
+            if let Some(field) = fields.get(*key) {
+                return self.read_unbounded(file, field, rest, seen);
+            }
+            spreads
+                .iter()
+                .any(|spread| self.member_unbounded(file, spread, path, seen))
+        })
+    }
+
     pub(super) fn member_unbounded(
         &self,
         file: &Path,
@@ -30,22 +50,11 @@ impl Bindings<'_> {
         seen: &mut Seen,
     ) -> bool {
         match inner {
-            ValueExpression::Object(fields, _) => path.split_first().is_some_and(|(key, rest)| {
-                fields
-                    .get(*key)
-                    .is_some_and(|field| self.read_unbounded(file, field, rest, seen))
-            }),
-            // A written property carries the later spreads that can override
-            // it. A key with no write can come from any spread.
+            ValueExpression::Object(fields, _) => {
+                self.literal_object_field_unbounded(file, fields, &[], path, seen)
+            }
             ValueExpression::OpenObject(fields, spreads, _) => {
-                path.split_first().is_some_and(|(key, rest)| {
-                    if let Some(field) = fields.get(*key) {
-                        return self.read_unbounded(file, field, rest, seen);
-                    }
-                    spreads
-                        .iter()
-                        .any(|spread| self.member_unbounded(file, spread, path, seen))
-                })
+                self.literal_object_field_unbounded(file, fields, spreads, path, seen)
             }
             ValueExpression::Awaited(next) => self.member_unbounded(file, next, path, seen),
             ValueExpression::Member(base, key) => {

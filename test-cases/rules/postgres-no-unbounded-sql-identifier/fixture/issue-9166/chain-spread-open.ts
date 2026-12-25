@@ -131,3 +131,44 @@ export function keyofCast(col: keyof typeof CAST_KEYS) {
 export function keyofImportedAnnotated(col: keyof typeof IMPORTED_ANNOTATED_KEYS) {
   return query(`SELECT id FROM users ORDER BY ${col}`);
 }
+
+const CAST_PROP_VALUES = { name: 'name' as string } as const;
+const TYPED_FROZEN_KEYS = Object.freeze<Record<string, number>>({ name: 1 });
+const TYPED_FROZEN_VALUES = Object.freeze<Record<string, string>>({ name: 'name' } as const);
+const OPEN_DEFAULTS = { sort: 'name' };
+
+function copySpread(options: OpenOptions) {
+  return { ...options };
+}
+
+function mergeSpread(options: OpenOptions) {
+  return { ...OPEN_DEFAULTS, ...options };
+}
+
+export function objectValuesCastProp(
+  col: (typeof CAST_PROP_VALUES)[keyof typeof CAST_PROP_VALUES],
+) {
+  return query(`SELECT id FROM users ORDER BY ${col}`);
+}
+
+export function keyofTypedFrozen(col: keyof typeof TYPED_FROZEN_KEYS) {
+  return query(`SELECT id FROM users ORDER BY ${col}`);
+}
+
+export function objectValuesTypedFrozen(
+  col: (typeof TYPED_FROZEN_VALUES)[keyof typeof TYPED_FROZEN_VALUES],
+) {
+  return query(`SELECT id FROM users ORDER BY ${col}`);
+}
+
+export function helperSpreadCopy(options: OpenOptions) {
+  const copied = copySpread(options);
+  const sort = copied.sort;
+  return query(`SELECT id FROM users ORDER BY ${sort}`);
+}
+
+export function helperSpreadMerge(options: OpenOptions) {
+  const merged = mergeSpread(options);
+  const sort = merged.sort;
+  return query(`SELECT id FROM users ORDER BY ${sort}`);
+}

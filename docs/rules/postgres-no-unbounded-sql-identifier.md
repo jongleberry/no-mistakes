@@ -38,10 +38,11 @@ The same value stays quiet when the code or the declared type closes what it
 can hold: a membership check (including through `?.`), or a member or parameter
 declared as a number, a union of string literals, a string `enum`,
 `keyof typeof X` (on an unannotated `const` object with no widening `as` cast;
-`satisfies` and builtin `Object.freeze(...)` are accepted),
+`satisfies` and builtin `Object.freeze(...)` without explicit type arguments are accepted),
 `(typeof X)[keyof typeof X]` (on an unannotated `const` object initialized with
-`as const` string literals and no widening `as` cast; `satisfies` and builtin
-`Object.freeze(... as const)` are accepted), or `(typeof LIST)[number]`,
+`as const` string literals and no widening `as` cast on the object or its
+property values; `satisfies` and builtin `Object.freeze(... as const)` without
+explicit type arguments are accepted), or `(typeof LIST)[number]`,
 also when `null` or `undefined` is allowed, defaulted to a closed value
 (including a string `enum` member such as `Sort.Name`), or read
 through `Partial<...>`, `Readonly<...>`, `Required<...>`, `Pick<...>`, or

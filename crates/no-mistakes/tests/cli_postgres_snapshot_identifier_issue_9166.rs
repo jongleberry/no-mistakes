@@ -28,7 +28,8 @@ fn postgres_identifier_issue_9166_check_json_snapshot() {
     // shadowed-object-freeze.ts, and nothing in chain-spread-closed.ts,
     // checked-binds-and-types.ts, or the controls.
     let mut expected: Vec<_> = [
-        18, 23, 29, 34, 40, 45, 50, 55, 66, 70, 80, 89, 96, 106, 110, 114, 120, 124, 128, 132,
+        18, 23, 29, 34, 40, 45, 50, 55, 66, 70, 80, 89, 96, 106, 110, 114, 120, 124, 128, 132, 151,
+        155, 161, 167, 173,
     ]
     .map(|line| ("chain-spread-open.ts", line))
     .into_iter()

@@ -126,10 +126,11 @@ reported. Copy the value into a `const` and check the copy.
 A member is bounded when the parameter's declared type closes it: a number,
 a union of string literals, `(typeof LIST)[number]`, a string `enum`,
 `keyof typeof X` (on an unannotated `const` object with no widening `as` cast;
-`satisfies` and builtin `Object.freeze(...)` are accepted),
+`satisfies` and builtin `Object.freeze(...)` without explicit type arguments are accepted),
 `(typeof X)[keyof typeof X]` (on an unannotated `const` object initialized with
-`as const` string literals and no widening `as` cast; `satisfies` and builtin
-`Object.freeze(... as const)` are accepted), or an alias of one, at any
+`as const` string literals and no widening `as` cast on the object or its
+property values; `satisfies` and builtin `Object.freeze(... as const)` without
+explicit type arguments are accepted), or an alias of one, at any
 depth, also on an optional member, joined with `null` or `undefined`
 (`'asc' | 'desc' | null`), with or without a `??` or `||` fallback, and read
 directly (`${options.sort}`), through an optional chain, through a spread copy,

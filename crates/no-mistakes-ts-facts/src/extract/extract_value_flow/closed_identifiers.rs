@@ -84,7 +84,7 @@ impl ImportCollector {
         rows::note_binding(self, &name, scope, init);
         if scope == 0
             && declarator.type_annotation.is_none()
-            && registries::static_key_object(init, self.builtin_visible("Object"))
+            && const_objects::static_key_object(init, self.builtin_visible("Object"))
         {
             self.value_flow
                 .identifiers
@@ -107,7 +107,7 @@ impl ImportCollector {
                     kind,
                     const_tuple: declarator.type_annotation.is_none()
                         && (const_tuple(init)
-                            || (kind == RegistryKind::Object && registries::const_object(init))),
+                            || (kind == RegistryKind::Object && const_objects::const_object(init))),
                 });
         }
         if let Some(source) = self.bounded_source(init) {
@@ -131,6 +131,8 @@ mod generated;
 #[path = "closed_identifier_hex.rs"]
 mod hex;
 pub use generated::GeneratedIdentifierReturn;
+#[path = "closed_identifier_const_objects.rs"]
+mod const_objects;
 #[path = "closed_identifier_metadata.rs"]
 pub(super) mod metadata;
 #[path = "closed_identifier_metadata_mutations.rs"]

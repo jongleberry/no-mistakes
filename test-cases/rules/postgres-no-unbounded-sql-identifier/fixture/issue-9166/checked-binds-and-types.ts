@@ -220,3 +220,45 @@ export function enumDefaultLocal(sort: SortEnum = SortEnum.Name) {
 export function enumDefaultImported(sort: ImportedSortEnum = ImportedSortEnum.Name) {
   return query(`SELECT id FROM users ORDER BY ${sort}`);
 }
+
+const CONST_PROP_VALUES = {
+  name: ('name' as const)!,
+  created: 'created_at' satisfies string,
+  title: `title`,
+} as const;
+
+export function objectValuesConstProp(
+  col: (typeof CONST_PROP_VALUES)[keyof typeof CONST_PROP_VALUES],
+) {
+  return query(`SELECT id FROM users ORDER BY ${col}`);
+}
+
+function copyClosedSpread(options: Page) {
+  return { ...options };
+}
+
+function mergeClosedSpread(options: Partial<Page>) {
+  return { ...DEFAULTS, ...options };
+}
+
+function overrideSpread(options: { sort: string }) {
+  return { ...options, sort: 'name' };
+}
+
+export function helperClosedSpreadCopy(options: Page) {
+  const copied = copyClosedSpread(options);
+  const order = copied.sort;
+  return query(`SELECT id FROM users ORDER BY ${order}`);
+}
+
+export function helperClosedSpreadMerge(options: Partial<Page>) {
+  const merged = mergeClosedSpread(options);
+  const order = merged.sort;
+  return query(`SELECT id FROM users ORDER BY ${order}`);
+}
+
+export function helperOverrideSpread(options: { sort: string }) {
+  const overridden = overrideSpread(options);
+  const order = overridden.sort;
+  return query(`SELECT id FROM users ORDER BY ${order}`);
+}

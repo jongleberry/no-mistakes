@@ -123,10 +123,13 @@ impl ScopeVisitor<'_> {
         self.executor_alias_callee(&call.callee)
             || callee_name(call, self.bindings, self.scoped).is_some()
             || self.fresh_builder_call(call)
-            || self.known_append_receiver(callee)
+            || self.known_append_receiver(callee).is_some()
     }
 
-    fn known_append_receiver(&self, callee: &Expression<'_>) -> bool {
+    pub(in crate::embedded::walk) fn known_append_receiver<'a>(
+        &self,
+        callee: &'a Expression<'a>,
+    ) -> Option<&'a Expression<'a>> {
         let receiver = match callee {
             Expression::StaticMemberExpression(member) if member.property.name == "append" => {
                 &member.object
@@ -134,9 +137,9 @@ impl ScopeVisitor<'_> {
             Expression::ComputedMemberExpression(member) if matches!(unwrap_ts_wrappers(&member.expression), Expression::StringLiteral(name) if name.value == "append") => {
                 &member.object
             }
-            _ => return false,
+            _ => return None,
         };
-        self.builder_identity_for_init(receiver).is_some()
+        let known = self.builder_identity_for_init(receiver).is_some()
             || self.builder_result_names(receiver).iter().any(|name| {
                 self.lookup(name).is_some_and(|binding| {
                     !binding.initialized && binding.sql_builder
@@ -145,6 +148,7 @@ impl ScopeVisitor<'_> {
                             .as_ref()
                             .is_some_and(|values| values.iter().any(|value| value.fragment))
                 })
-            })
+            });
+        known.then_some(receiver)
     }
 }

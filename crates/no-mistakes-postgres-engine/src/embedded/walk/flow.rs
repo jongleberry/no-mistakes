@@ -30,6 +30,7 @@ pub(super) fn try_statement<'a>(visitor: &mut ScopeVisitor<'a>, statement: &TryS
         visitor.transaction_options.suspended += 1;
     }
     let mut before = visitor.scopes.clone();
+    visitor.try_leaving_given.push(Vec::new());
     if statement.handler.is_some() {
         let outer_try = visitor
             .caught_try
@@ -39,10 +40,17 @@ pub(super) fn try_statement<'a>(visitor: &mut ScopeVisitor<'a>, statement: &TryS
     } else {
         visitor.visit_block_statement(&statement.block);
     }
+    visitor.finish_try_leaving_given();
     invalidate_exception_state(visitor, &before);
     if let Some(handler) = &statement.handler {
         before = visitor.scopes.clone();
+        if statement.finalizer.is_some() {
+            visitor.try_leaving_given.push(Vec::new());
+        }
         visitor.visit_catch_clause(handler);
+        if statement.finalizer.is_some() {
+            visitor.finish_try_leaving_given();
+        }
         invalidate_exception_state(visitor, &before);
     }
     if let Some(finalizer) = &statement.finalizer {

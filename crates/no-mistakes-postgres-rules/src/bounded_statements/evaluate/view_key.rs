@@ -67,10 +67,8 @@ fn key_in(catalog: &SchemaCatalog, name: &str, shape: Shape) -> Option<ViewKey> 
         .primary_key
         .clone()
         .filter(|key| !key.is_empty())?;
-    if shape == Shape::Wide {
-        // An alias hides the table name, which a joined table may then use.
-        base_quals.drain(..base_quals.len().saturating_sub(1));
-    }
+    // An alias hides the table name, which a joined table may then use.
+    base_quals.drain(..base_quals.len().saturating_sub(1));
     let joined = joined_tables(&from.joins, &base_quals, catalog, shape)?;
     let others = (shape == Shape::Wide).then(|| Others {
         joined,

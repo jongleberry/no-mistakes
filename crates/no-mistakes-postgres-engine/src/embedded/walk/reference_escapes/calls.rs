@@ -13,29 +13,20 @@ impl ScopeVisitor<'_> {
     ) -> usize {
         let start = self.builder_reference_exemptions.len();
         self.allow_copied_factory_arguments(call);
-        match unwrap_ts_wrappers(&call.callee) {
-            Expression::StaticMemberExpression(member) if member.property.name == "append" => {
-                self.allow_builder_value(&member.object);
-                for argument in call
-                    .arguments
-                    .iter()
-                    .filter_map(|argument| argument.as_expression())
-                {
-                    self.allow_builder_value(argument);
-                }
-            }
-            Expression::ComputedMemberExpression(member) if matches!(unwrap_ts_wrappers(&member.expression), Expression::StringLiteral(name) if name.value == "append") =>
+        let callee = unwrap_ts_wrappers(&call.callee);
+        if let Some(receiver) = self.known_append_receiver(callee) {
+            self.allow_builder_value(receiver);
+            for argument in call
+                .arguments
+                .iter()
+                .filter_map(|argument| argument.as_expression())
             {
-                self.allow_builder_value(&member.object);
-                for argument in call
-                    .arguments
-                    .iter()
-                    .filter_map(|argument| argument.as_expression())
-                {
-                    self.allow_builder_value(argument);
-                }
+                self.allow_builder_value(argument);
             }
-            _ => {}
+        } else if let Expression::StaticMemberExpression(member) = callee {
+            if member.property.name == "append" {
+                self.allow_builder_value(&member.object);
+            }
         }
         let parameter = if self.executor_alias_callee(&call.callee)
             || callee_name(call, self.bindings, self.scoped).is_some()

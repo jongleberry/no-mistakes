@@ -16,4 +16,5 @@ export async function unboundedReads() {
   await query(`SELECT v.id FROM v_or v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);
   await query(`SELECT v.id FROM v_inherited v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);
   await query(`SELECT v.id FROM v_self_join_unaliased v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);
+  await query(`SELECT v.id FROM v_self_join_aliased_base v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[])`);
 }

@@ -11,6 +11,7 @@ mod effects;
 pub(super) mod escape_effects;
 mod expression;
 mod given_calls;
+pub(in crate::embedded::walk) use given_calls::GivenTexts;
 mod guarded;
 mod helper;
 mod helper_alias;

@@ -6,7 +6,7 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 
 /// Scope index, name and text of every variable that holds a returned statement.
-pub(in crate::embedded::walk::variants) type GivenTexts = Vec<(usize, String, String)>;
+pub(in crate::embedded::walk) type GivenTexts = Vec<(usize, String, String)>;
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk::variants) fn given_texts(&self) -> GivenTexts {
@@ -66,6 +66,13 @@ impl ScopeVisitor<'_> {
         right: &GivenTexts,
         leaves: (bool, bool),
     ) {
+        if let Some(frame) = self.try_leaving_given.last_mut() {
+            match leaves {
+                (true, false) if !left.is_empty() => frame.push(left.clone()),
+                (false, true) if !right.is_empty() => frame.push(right.clone()),
+                _ => {}
+            }
+        }
         for (index, name, right) in right {
             let same = |known: &&(usize, String, String)| known.0 == *index && known.1 == *name;
             let Some((_, _, left)) = left.iter().find(same) else {
@@ -140,6 +147,15 @@ impl ScopeVisitor<'_> {
         let steps = joined(before_steps, after_steps, (false, false));
         binding.sql = Some(sites.after(&before_root, steps));
         true
+    }
+
+    pub(in crate::embedded::walk) fn finish_try_leaving_given(&mut self) {
+        if let Some(leaving) = self.try_leaving_given.pop() {
+            for arm in leaving {
+                let current = self.given_texts();
+                self.join_given(&current, &arm, (false, false));
+            }
+        }
     }
 }
 

@@ -9,6 +9,7 @@ impl<'a> Reader<'a> {
         if !self.harmless(value) {
             return false;
         }
+        self.extra_bound.push(name);
         if self.callable_plain(value) {
             self.plain_locals.push(name);
         } else if self.plain(value) {
@@ -27,6 +28,7 @@ impl<'a> Reader<'a> {
             return false;
         }
         self.with_scope(|r| {
+            r.extra_bound.push(name);
             if r.callable_plain(iterable) {
                 r.plain_locals.push(name);
             } else if r.plain(iterable) {

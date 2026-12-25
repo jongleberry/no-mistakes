@@ -8,12 +8,12 @@ use super::super::{BindingState, ScopeVisitor};
 use super::escape_effects::{arguments, handed_values};
 use super::Recovered;
 use crate::embedded::helpers::{sentinel, GivenCall, GivenStep};
-use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
+use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::{CallExpression, Expression};
 
 mod branches;
 mod lowered;
-pub(super) use branches::GivenTexts;
+pub(in crate::embedded::walk) use branches::GivenTexts;
 
 impl ScopeVisitor<'_> {
     /// Each returned statement that `call` gets, by name, except `composed`,
@@ -23,15 +23,7 @@ impl ScopeVisitor<'_> {
         call: &CallExpression<'_>,
         composed: Option<&String>,
     ) -> Vec<(String, GivenCall)> {
-        // `.append(value)` copies the text of its argument.
-        let appends = unwrap_ts_wrappers(&call.callee)
-            .as_member_expression()
-            .is_some_and(|member| {
-                member
-                    .static_property_name()
-                    .is_some_and(|name| name == "append")
-            });
-        if appends || self.known_builder_consumer(call) {
+        if self.known_builder_consumer(call) {
             return Vec::new();
         }
         let mut given: Vec<(String, GivenCall)> = Vec::new();

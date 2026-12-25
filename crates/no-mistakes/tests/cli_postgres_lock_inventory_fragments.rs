@@ -73,6 +73,9 @@ fn a_fragment_given_to_an_imported_helper_is_read() {
         "src/forwarded.mts",
         "src/given.mts",
         "src/given-branches.mts",
+        "src/given-callbacks.mts",
+        "src/given-globals.mts",
+        "src/given-leaving-try.mts",
         "src/given-table.mts",
         "src/kept.mts",
         "src/skipped.mts",
@@ -92,6 +95,15 @@ fn narrowing_keeps_the_locks_of_the_files_that_stay() {
         &root,
         "given.yml",
         &["src/given.mts", "src/given-table.mts"],
+    );
+    assert_marked(
+        &root,
+        "issue-9236.yml",
+        &[
+            "src/given-leaving-try.mts",
+            "src/given-callbacks.mts",
+            "src/given-globals.mts",
+        ],
     );
     assert_marked(&root, "skipped.yml", &["src/skipped.mts"]);
     let mut files = APPLICATION.to_vec();

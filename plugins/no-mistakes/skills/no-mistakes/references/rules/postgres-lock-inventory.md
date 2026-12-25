@@ -175,7 +175,16 @@ routine does not duplicate its locks unless the call itself is a configured help
 
 A query built with conditional appends is complete when the analyzer finds at
 most 16 alternatives; past that the site reports "executor SQL alternatives are
-incomplete". Recognized tests that must agree count once: `p`, `!p`, `p ? a : b` and
+incomplete". A helper can also pick between constant texts by an option: each
+combination of the constant choices is one form of the statement, every form
+is read, and a lock that exists in only one form is still found. When the
+forms pass the bound and no form can be read at all, the gap is "executor SQL
+alternatives exceed the analysis limit" rather than "executor SQL could not
+be resolved" — reduce the number of independent conditional options that
+multiply one statement's forms, or write the statement at the call. The bound
+is 16 forms. A statement composed from a frozen object record has a separate
+bound of 64 forms; past that bound the statement stays unresolved with the
+generic reason. Recognized tests that must agree count once: `p`, `!p`, `p ? a : b` and
 `p && x` for a `const` or a parameter that the function never writes, and
 `=== undefined`, `=== null` or `== null` comparisons of it with their negations.
 A lock that needs one of these to both pass and fail cannot run and is not
@@ -223,8 +232,8 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   calls anything: compute that default inside the helper's body;
 - the helper calls a function only for its effect, that call cannot be followed (its
   object has a spread, for example), and the function may change SQL. It may when it
-  appends, uses an SQL tag or calls anything, or when its body is not known: list the
-  properties, or make that call outside the helper if it does not change SQL;
+  appends, uses an SQL tag or calls anything but `console`, or when its body is not
+  known: list the properties, or pass it `statement.text`;
 - the query needs such a helper, and a `trustedSqlTags` tag other than
   `sql-template-strings` interpolates a value that is not known, which may be a
   fragment: keep the baseline entry;
@@ -236,14 +245,44 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   fragment inside the helper. A `const` of a number, text or boolean in the same file
   is read as a value, so declare an imported page size there.
 
-A helper, imported or in the same file, with plain parameters and given no fragment
-may call a function that cannot be followed, such as a logger. The query is still
-read, unless that call is given a statement or fragment whose text is part of the
-query, in an object with a spread for example: it may append to it. PostgreSQL rules
-that report unresolved SQL then report the query, also when it takes no lock. Leave
-the statement out of the object, or make the call outside the helper if it does not
-change the statement: a call there that appends to a helper's result can still hide
-a lock.
+A call may be given the statement that a helper returned, inside a helper or beside
+the query (`const s = orderById(id); log(s); await query(s);`). The call is
+followed when its body can be read: a lock that it appends is listed, also when
+only one branch makes the call. `console.*` and global `JSON.stringify(s)` (without a replacer function)
+change nothing, and neither does a sync or `async` function in the repository
+that only reads the statement — including calling string/array methods or chains
+on `statement.text`, `statement.sql`, or `statement.values`, keeping them in
+`const` locals or `{ text, values }` destructuring, `await`ing read-only calls,
+`try`/`catch`/`finally` without `throw`, pure callbacks over
+`statement.values`, non-builder context parameters (including optional,
+object, destructured, whole-entry, and defaulted context parameters, across
+all helper shapes including destructured-parameter helpers with branches), and
+statement parameters typed as `SQLStatement | string`
+or `{ text: string }` — or that passes only those plain values to a function or
+logger of its module (`logger.debug(statement.text.trim())`). Like a literal
+`sql` statement, any other call or unmodeled reference to a helper's statement —
+including storing the statement in an object or array, assigning it to a
+property, reading a property other than `.text`, `.sql`, or `.values`, iterating over it in a loop or
+array callback, passing it to `new`, or capturing the return value of a helper
+that received it — leaves the query unresolved, so PostgreSQL rules that report
+unresolved SQL report the query, also when it takes no lock. This also includes
+a function from a package receiving the statement itself, a method such as
+`logger.info({ statement })`, `statement.strings`, an object with a property or
+a spread that holds a builder, parameter defaults that reference a builder
+(such as `copy = statement`), mutating module-level state (such as `queries += 1`), calling a
+parameter or a method on a non-scalar parameter (`writer.flush(statement.text)`),
+a `try` block with `throw`, a `JSON.stringify` replacer callback, a
+mutating or builder-returning callback, and a call that appends in a callback or
+in a loop that starts after the statement was made. Note that
+`postgres-explain-write-rollback`, `postgres-json-relation-ids`, and any rule
+with `unanalyzableSql: ignore` drop findings for queries that become unresolved.
+Helpers that return a string, direct aliases, `.append(...)`, `.text`/`.sql`/`.values` reads,
+SQL template holes, and executors remain read.
+Make the call beside the query and pass it `statement.text`, or make it after the
+query. A helper itself is only read past such a call when the call gets plain
+values, as in `log(id)`. A statement that is written beside the query itself
+(``const s = sql`…`; ``) is stricter: any call that gets it, also `console.log(s)`,
+leaves the query unresolved.
 
 ## Options and defaults
 

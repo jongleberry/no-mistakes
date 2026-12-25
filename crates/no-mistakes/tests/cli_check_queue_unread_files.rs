@@ -373,7 +373,8 @@ fn queue_policies_follow_the_namespace_that_the_enqueue_names_check_json_snapsho
     assert_eq!(warned(related, "does not parse"), 0, "{related}");
     assert!(incomplete(unrelated).is_empty(), "{unrelated}");
     assert_eq!(warned(unrelated, "src/db.ts:1 the queue checks skipped"), 1);
-    for report in [related, unrelated] {
-        assert_eq!(findings(report), [ORDERS], "{report}");
-    }
+    assert_eq!(findings(related), [ORDERS], "{related}");
+    // Here the module behind `queues` parses, so its enqueue is judged too.
+    let shipping = ("missing-job-option", "src/shipping.ts");
+    assert_eq!(findings(unrelated), [ORDERS, shipping], "{unrelated}");
 }

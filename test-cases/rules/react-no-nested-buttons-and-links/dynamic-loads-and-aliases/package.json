@@ -1,0 +1,6 @@
+{
+  "name": "dynamic-loads-fixture",
+  "dependencies": {
+    "ext-i18n": "1.0.0"
+  }
+}

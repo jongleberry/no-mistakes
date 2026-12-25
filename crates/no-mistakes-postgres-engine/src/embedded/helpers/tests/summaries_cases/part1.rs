@@ -86,6 +86,7 @@ fn parameters_are_spliced_wherever_they_are_interpolated() {
         value_used: false,
         line: 1,
         constant: None,
+        given: Vec::new(),
     };
     let template = summary(&facts, "arrow").expect("arrow");
     assert!(template.fill(&scalar, origin, origin).is_none());
@@ -142,6 +143,7 @@ fn spliced_literals_are_credited_to_the_caller_not_the_placeholder() {
         value_used: false,
         line: 12,
         constant: None,
+        given: Vec::new(),
     };
     let filled = summary(&facts, "arrow")
         .expect("arrow")

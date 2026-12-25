@@ -1,0 +1,11 @@
+on: pull_request
+defaults:
+  run:
+    working-directory: apps
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm --filter ./web build
+      - run: pnpm --filter ./apps/gone-from-root build
+        working-directory: ./

@@ -1,7 +1,5 @@
-/// The resolver of graph construction. Over a universe with skipped files it
-/// resolves in two steps (see [`SkippedTiers`]); otherwise it is the ordinary
-/// project resolver. The skipped tier is built only after an import misses
-/// `ordinary` and passes [`SkippedPreFilter`].
+/// Two-step resolver for graph construction over skipped files (see [`SkippedTiers`]).
+/// Builds the skipped tier lazily after an import misses `ordinary` and passes [`SkippedPreFilter`].
 pub(crate) struct GraphImportResolver<'a> {
     ordinary: crate::codebase::ts_resolver::ProjectImportResolver<'a>,
     skipped: Option<SkippedResolver<'a>>,
@@ -194,5 +192,9 @@ impl ImportResolution for GraphImportResolver<'_> {
 
     fn mapped_paths(&self, specifier: &str, importing_file: &Path) -> Vec<PathBuf> {
         self.ordinary.mapped_paths(specifier, importing_file)
+    }
+
+    fn mapped_prefix_paths(&self, prefix: &str, importing_file: &Path) -> Vec<PathBuf> {
+        self.ordinary.mapped_prefix_paths(prefix, importing_file)
     }
 }

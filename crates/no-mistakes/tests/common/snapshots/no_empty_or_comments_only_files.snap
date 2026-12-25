@@ -22,6 +22,87 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "comment_only_languages": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bom.ts",
+          "line": 1,
+          "message": "file is empty",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "﻿"
+        },
+        {
+          "file": "chained.html",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "<!--"
+        },
+        {
+          "file": "chained.scss",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "/*"
+        },
+        {
+          "file": "only.html",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "<!-- TODO -->"
+        },
+        {
+          "file": "only.py",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "#!/usr/bin/env python3"
+        },
+        {
+          "file": "only.scss",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "// TODO"
+        },
+        {
+          "file": "only.sh",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "#!/bin/sh"
+        },
+        {
+          "file": "only.yml",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "# TODO: add the job"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "content_languages": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "default_extensions": {
     "exitCode": 1,
     "report": {

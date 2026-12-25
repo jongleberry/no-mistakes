@@ -33,6 +33,7 @@ fn conflict_entries_skip_exclude_drift() {
         cooldown: None,
         manifest_names: HashSet::new(),
         lockfile_keys: None,
+        never_downloaded: HashSet::new(),
     };
     let messages = policy_check(&opts, &snapshot, true)
         .into_iter()

@@ -1678,6 +1678,39 @@ Review each new finding: fix it, or suppress it with a reason.
   [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
   show both.
 
+- Seven file-selection rules now report a spelling they skipped, so a repository
+  that already configures one can go from exit 0 to exit 1:
+  - [`package-json-workspace-coverage`](rules/package-json-workspace-coverage.md)
+    without `packageRoots` reports workspace entries that match no package and
+    `packages` conflicts, and lists an unreadable workspace configuration as
+    incomplete. Remove or correct the entry, or fix the file.
+  - [`pnpm-overrides-ban`](rules/pnpm-overrides-ban.md) reports `resolutions`
+    in a root `package.json`, which pnpm 10 applies as overrides. A workspace
+    member's `resolutions` is not reported. Remove the field, and upgrade the
+    parent dependency instead.
+  - [`pnpm-release-age-policy`](rules/pnpm-release-age-policy.md) checks the
+    policy when `scopedPrefixes` is the only option. Every active package under
+    a prefix is then reported as missing from `permanentPackages`, with or
+    without an exclusion list, not counting `workspace:`, `link:` and `file:`
+    dependencies, named directly or through a catalog. Listed release-age
+    exclusions are reported as unregistered, and so is an exclusion glob such
+    as `@acme/*`. Add the package or the pattern to `permanentPackages`.
+  - [`file-extension-policy`](rules/file-extension-policy.md) matches an entry
+    with more than one dot, such as `.test.js`. Rename the file, or add its path
+    to `allowlist`.
+  - [`banned-renamed-files`](rules/banned-renamed-files.md) matches an entry with
+    no `extensions`, its own or rule-wide, with any single extension or none.
+    Rename the file, or set `extensions` to the ones you mean.
+  - [`no-empty-or-comments-only-files`](rules/no-empty-or-comments-only-files.md)
+    reports a file that holds only a byte order mark, or one before its comments,
+    and a file of comments where one opens on the line that closes another, as in
+    `*/ /*`. It also reports comment-only Python, shell, YAML, HTML and SCSS files
+    whose extensions you list in `extensions`. Delete the file, give it content,
+    or add it to `intentionallyEmpty`.
+  - [`terraform-iam-no-undocumented-wildcards`](rules/terraform-iam-no-undocumented-wildcards.md)
+    analyzes `.tofu` files. Name the exact resources, or suppress the finding with
+    a reason. A `.tofu.json` file is not analyzed: like `.tf.json`, it gets the
+    `unanalyzable` finding, which `options.unanalyzable` can turn off.
 - [`tsconfig-alias-folder-mapping`](rules/tsconfig-alias-folder-mapping.md) now
   reports a package in `extends` that is not installed or cannot be loaded, when
   no config that was read defines `paths`. A package without `paths`, such as

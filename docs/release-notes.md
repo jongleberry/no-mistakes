@@ -1319,6 +1319,40 @@ findings are held back. See the
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- [`csp-allowed-origins`](rules/csp-allowed-origins.md) can now fail a `check`
+  that passed. The
+  [saved examples](../test-cases/rules/csp-allowed-origins/fixture/report-only)
+  hold each case:
+  - A file in `cspFiles` with only `Content-Security-Policy-Report-Only`
+    policies is an incomplete input, because browsers enforce none of them. The
+    rule then judges no file, also when `cspFiles` lists others. If the file
+    sets the enforced policy from a variable, write that policy there as text.
+    Otherwise remove the file from `cspFiles`.
+  - In JS/TS, a policy in a constant, function or variable is followed to the
+    headers that read it. One that only report-only headers read no longer counts
+    as enforced, so origins are judged by the other policies alone. If it is also
+    exported or passed on, or if the name of its header cannot be read, the policy
+    is unanalyzable and the rule judges no origin. Set the header in the file that
+    holds the policy, with a name that is a string or a constant of that file, or
+    set `unanalyzable: advise`.
+  - Outside JS/TS, a policy is now read from its first directive to its last. The
+    first directives used to be skipped, so an origin that they forbid passed, in
+    a quoted policy of several lines, in single quotes, after `<name>=`, and in a
+    string with escaped quotes. The rule page says
+    [where a policy starts and ends](rules/csp-allowed-origins.md) in each
+    format, and the
+    [saved files](../test-cases/rules/csp-allowed-origins/fixture/header-forms/edge)
+    show them.
+  - In a chain such as `res.set(name, policy).set(name, policy)`, every call is
+    now read, not only the last. See the
+    [saved example](../test-cases/rules/csp-allowed-origins/fixture/header-forms/src/chain.ts).
+  - A JSON, TOML or Terraform file whose only policy is a map with directive
+    names as keys, such as `"img-src": ["https://cdn.example.com"]`, is an
+    incomplete input. Each key used to count as a policy without any source.
+    Write the policy as one string.
+  - `rel="apple-touch-icon"` and `rel="mask-icon"` links are judged by
+    `img-src`, as browsers do, and no longer by `default-src`. Add the origin to
+    `img-src`.
 - Allow entries of PostgreSQL rules can now be reported as stale. The rules no
   longer report some correct SQL, so an entry that silenced such a report has
   nothing left to allow, and a check that passed can fail. Delete the entry.

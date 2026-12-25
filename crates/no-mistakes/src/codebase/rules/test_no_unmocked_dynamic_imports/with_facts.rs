@@ -90,9 +90,11 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
         prepared.unresolved_vitest(),
     );
     let effort = setup_low::policy(config)?;
+    let selected_tests = matching_test_files_with_filter(root, &files, prepared.test_filter());
+    let selected_test_set = selected_tests.iter().cloned().collect::<crate::fx::PathSet>();
     let prepared_contexts = setup_contexts::prepare(setup_contexts::Request {
         root,
-        test_files: matching_test_files_with_filter(root, &files, prepared.test_filter()),
+        test_files: selected_tests,
         setup_data: prepared.setup_data(),
         selected: config::SelectedRunners::for_config(config),
         resolver: &resolver,
@@ -150,7 +152,14 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
         })?;
 
     let mut diagnostics = prepared_contexts.diagnostics;
-    for finding in config::unreadable_root_dir_findings(root, config, &files, sources) {
+    for finding in config::unreadable_root_dir_findings(
+        root,
+        config,
+        &files,
+        sources,
+        &selected_test_set,
+        prepared.project_scope(),
+    ) {
         diagnostics.unanalyzable(effort.unanalyzable, finding);
     }
     let mut shape_findings = diagnostics.findings;

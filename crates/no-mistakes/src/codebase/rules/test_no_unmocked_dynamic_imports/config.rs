@@ -4,6 +4,7 @@ mod matcher_groups;
 mod prepared;
 mod project_setups;
 mod root_dir;
+mod unreadable_report;
 mod rule_targets;
 mod runner_catalog;
 mod runner_demand;
@@ -23,24 +24,9 @@ pub(super) use prepared::prepare_with_runner_facts;
 pub(super) use project_setups::{
     explicit_project_setup_data, setup_contexts_for_test_precomputed, SelectedRunners,
 };
+pub(super) use unreadable_report::unreadable_root_dir_findings;
 
 pub(crate) use runner_demand::{needs_playwright_configs, needs_vitest_configs};
-
-/// One finding for each Jest config whose `rootDir` cannot be read while a
-/// matcher or setup file uses `<rootDir>`.
-pub(super) fn unreadable_root_dir_findings(
-    root: &Path,
-    config: &NoMistakesConfig,
-    visible_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
-) -> Vec<crate::codebase::rules::RuleFinding> {
-    // A rule that selects no Jest execution does not judge Jest configs.
-    if !SelectedRunners::for_config(config).includes(discovery::Runner::Jest) {
-        return Vec::new();
-    }
-    let config_files = discovery::config_files_from_visible(root, config, visible_files);
-    root_dir::unreadable_findings(root, &config_files, sources)
-}
 
 pub use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::ConfigSetupData;
 fn precompute_setup_data_from_config_files_from_visible(

@@ -34,7 +34,8 @@ command.
 in `projects` reads against its own `rootDir`, or the config file's folder
 when it writes none. A `rootDir` that cannot be read is never guessed: the
 config is not used, and it follows the rule's `unanalyzable` option when a
-pattern uses `<rootDir>`.
+pattern uses `<rootDir>`. Scoped to `projects`, the rule reports only a config
+that can name a test inside the scope which no readable config checks.
 
 ## Valid example
 

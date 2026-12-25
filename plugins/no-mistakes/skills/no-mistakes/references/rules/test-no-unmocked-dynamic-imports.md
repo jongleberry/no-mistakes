@@ -129,14 +129,19 @@ are unreadable rather than "no `rootDir`". A `rootDir` that cannot be read is
 never guessed: the config is reported through the shared `unanalyzable` policy
 when a matcher or setup file uses `<rootDir>`, and the config is not used at
 all, so no test is checked against a setup file that was dropped; write
-`rootDir` as a literal string.
+`rootDir` as a literal string. When the rule is limited to `projects`, the
+report needs a visible test inside the project scope that the config's patterns
+can name and that no readable config already checks: the unreadable config of
+another project is not reported.
 Each object written inline in `projects` reads with the planner's reading: its
 matchers and setup files resolve `<rootDir>` against its own literal `rootDir`,
 and an inline project without `rootDir` reads from the parent config file's
 folder. An inline `rootDir` that cannot be read makes the whole config
 unusable. Inline projects in a JSON config read with the top-level base.
 `preset`, a spread of an imported object, and the `jest` key of `package.json`
-are not read.
+are not read. A negated pattern such as `!<rootDir>/tests/legacy/**` is not
+read as an exclusion: it no longer starts with `<rootDir>/`, so it is ignored
+as before.
 An explicit named policy replaces the recovered project's include/exclude
 matcher while retaining its runner setups. Broad checks include explicit
 project matchers even when their test filenames use custom conventions.
@@ -265,7 +270,9 @@ import("./dynamic-helper.mts");
 
 A nonliteral runtime `import()` specifier, or an unresolved literal import
 without a matching mock, produces an ordinary finding. The shared policy
-below controls low-effort setup diagnostics.
+below controls low-effort setup diagnostics and, at every effort, the
+`rootDir` config diagnostic: a Jest config whose `rootDir` cannot be read
+while a matcher or setup file uses `<rootDir>` is not used at all.
 
 - Inputs this rule cannot prove (at low effort, a non-literal `vi.mock` specifier, an aliased or computed mock call, `vi.doMock`, `module.require()`, or a runtime `import()` in setup) follow `options.unanalyzable`:
   - `report` (default): fails as a finding, e.g. `src/setup.mts:12: setup reachability is unanalyzable at effort low`.

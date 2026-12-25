@@ -714,10 +714,11 @@ findings are held back. See the
   systems and `jest.config.json`. Each object written inline in `projects`
   reads against its own `rootDir`, or the config file's folder when it writes
   none. Tests that Jest runs through such a pattern are newly checked, so
-  `check` can go from exit 0 to exit 1. A `rootDir` that cannot be read is
-  never guessed: the config is not used at all, and it follows the shared
-  `unanalyzable` policy when a matcher or setup file uses `<rootDir>`. Write
-  `rootDir` as a literal string.
+  `check` can go from exit 0 to exit 1; tests outside the `rootDir` folder are
+  no longer checked, as Jest does not run them. A `rootDir` that cannot be
+  read is never guessed: the config is not used at all, and it follows the
+  shared `unanalyzable` policy when a matcher or setup file uses `<rootDir>`.
+  Write `rootDir` as a literal string.
 - [`container-image-policy`](rules/container-image-policy.md) can newly report
   more images, so `check` can go from exit 0 to exit 1:
   - The default BuildKit image, `moby/buildkit:buildx-stable-1`, of a plain

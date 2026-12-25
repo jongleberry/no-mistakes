@@ -8,6 +8,7 @@ pub(in super::super) struct PreparedConfig {
     test_filter: TestFilter,
     setup_data: Vec<ConfigSetupData>,
     unresolved_vitest: BTreeMap<PathBuf, u32>,
+    project_scope: Vec<String>,
 }
 
 impl PreparedConfig {
@@ -22,6 +23,12 @@ impl PreparedConfig {
 
     pub(in super::super) fn setup_data(&self) -> &[ConfigSetupData] {
         &self.setup_data
+    }
+
+    /// The globs a test file has to match for a `projects` entry of this rule,
+    /// empty when no application narrows by project.
+    pub(in super::super) fn project_scope(&self) -> &[String] {
+        &self.project_scope
     }
 }
 
@@ -80,11 +87,13 @@ pub(super) fn prepare_inner(
         .filter(adds_candidates)
         .map(|data| data.filter.clone())
         .collect();
+    let project_scope = targets.project_scope.clone();
     let test_filter =
         super::filter::rule_filter(root, &config_files, Some(sources), &targets, candidates)?;
     Ok(PreparedConfig {
         test_filter,
         setup_data,
         unresolved_vitest,
+        project_scope,
     })
 }

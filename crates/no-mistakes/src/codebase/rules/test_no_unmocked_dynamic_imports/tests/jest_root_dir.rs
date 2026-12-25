@@ -133,3 +133,62 @@ fn json_root_dir_reads_and_broken_json_is_unreadable() {
         assert_eq!(findings.len(), 2, "{findings:?}");
     }
 }
+
+#[test]
+fn unreadable_root_dir_is_reported_beside_listed_vitest_configs() {
+    // Vitest configs are listed, so the Jest config is found by name. It is
+    // the same config the rule reads, so its unreadable `rootDir` is reported
+    // and its test is not checked without a message.
+    let root = runner_fixture("jest-root-dir-beside-vitest");
+    for findings in every_path(&root, None) {
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        assert_eq!(findings[0].file, "jest.config.cjs");
+        assert_eq!(findings[0].target.as_deref(), Some("rootDir"));
+    }
+}
+
+#[test]
+fn readable_root_dir_beside_listed_vitest_configs_checks_the_test() {
+    let root = runner_fixture("jest-root-dir-beside-vitest-twin");
+    for findings in every_path(&root, None) {
+        let files = findings
+            .iter()
+            .map(|finding| finding.file.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(files, vec!["tests/login.check.mts"], "{findings:?}");
+    }
+}
+
+#[test]
+fn unreadable_root_dir_outside_the_rule_projects_is_not_reported() {
+    // The rule is limited to the web project. The api config's tests are never
+    // its to lose: the only in-scope file its patterns can name is already
+    // checked through the readable web config, so no finding is noise.
+    let root = runner_fixture("jest-root-dir-project-scope");
+    for findings in every_path(&root, None) {
+        assert!(
+            findings
+                .iter()
+                .all(|finding| finding.file != "api/jest.config.cjs"),
+            "{findings:?}"
+        );
+        let files = findings
+            .iter()
+            .map(|finding| finding.file.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(files, vec!["web/tests/login.check.mts"], "{findings:?}");
+    }
+}
+
+#[test]
+fn unreadable_root_dir_inside_the_rule_projects_is_reported() {
+    let root = runner_fixture("jest-root-dir-project-in-scope");
+    for findings in every_path(&root, None) {
+        let files = findings
+            .iter()
+            .map(|finding| finding.file.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(files, vec!["web/jest.config.cjs"], "{findings:?}");
+        assert_eq!(findings[0].target.as_deref(), Some("rootDir"));
+    }
+}

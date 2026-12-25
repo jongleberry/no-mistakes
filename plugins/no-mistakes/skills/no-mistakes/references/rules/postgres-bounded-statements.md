@@ -975,7 +975,7 @@ SELECT 1 FROM (
 WHERE binding.id = ANY($1) OR binding.email = ANY($2);
 ```
 
-The inner query may write the column as `id`, `a.id` or `a.id AS id`, or use only `SELECT *` or `SELECT a.*` over one table. `(a.payload).*`, `SELECT *` with other columns, a CTE that renames the columns of `*`, and `RETURNING *` are not followed: name the column. An expression over one output column, such as `lower(q.name) = $1`, follows it too.
+The inner query may write the column as `id`, `a.id` or `a.id AS id`, or use only `SELECT *` or `SELECT a.*` over one table. `SELECT *` with other columns and a CTE that renames the columns of `*` are not followed: name each column. Neither are the fields of `(a.payload).*` and the columns of `RETURNING`. An expression over one output column, such as `lower(q.name) = $1`, follows it too.
 
 Declared `columnBounds` follow that push. A predicate on the derived column reaches the base column of each arm that projects it, so a declaration for `owner_placements.owner_id` applies to `b.owner_id = ANY($1::uuid[])` after the arm list is expanded. An arm that projects `NULL` for a column does not have to prove that predicate, unless it is `IS NOT DISTINCT FROM`. With a declaration for each filtered base column, and a primary-key pin on the joined row, the `UNION ALL` scan is bounded. `ORDER BY ... FOR UPDATE OF` that row does not drop the proof. Without the declarations the scan still reports.
 

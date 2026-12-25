@@ -1,6 +1,5 @@
 use super::super::super::bindings::{callee_name, member_query_receiver, MEMBER_QUERY_OPT_IN};
 use super::super::super::relative::PendingRelativeCall;
-use super::super::super::EmbeddedSqlCall;
 use super::super::ScopeVisitor;
 use super::executor_call;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -142,7 +141,7 @@ fn push_pending(
         .insert(seq, (call.span.start, call.span.end));
     let mut recovered = executor_call(visitor, call, callee.to_string());
     super::super::transaction::annotate(visitor, call, &mut recovered, true);
-    record_fragments(visitor, call, &recovered, 0);
+    visitor.record_query_text(call, &recovered, 0);
     if let Some(site) =
         receiver.and_then(|receiver| unproven_site(visitor, call, receiver, &recovered))
     {
@@ -177,24 +176,9 @@ fn push_confirmed_at(
     }
     let mut recovered = super::executor_call_at(visitor, call, callee, sql_index);
     super::super::transaction::annotate(visitor, call, &mut recovered, false);
-    record_fragments(visitor, call, &recovered, sql_index);
+    visitor.record_query_text(call, &recovered, sql_index);
     visitor.calls.push(recovered);
     visitor.call_spans.push((call.span.start, call.span.end));
     visitor.note_executor_call(call);
     seq
-}
-
-fn record_fragments(
-    visitor: &mut ScopeVisitor<'_>,
-    call: &CallExpression<'_>,
-    recovered: &EmbeddedSqlCall,
-    sql_index: usize,
-) {
-    let fragments = visitor.collect_call_fragments(call, recovered, sql_index);
-    if !fragments.is_empty() {
-        visitor
-            .call_fragment_state
-            .call_fragments
-            .insert((call.span.start, call.span.end), fragments);
-    }
 }

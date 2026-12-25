@@ -8,6 +8,7 @@ use anyhow::Result;
 use no_mistakes::codebase::import_lookup::ImportSources;
 use no_mistakes::fetch::PreparedImports;
 use no_mistakes::routes;
+use no_mistakes_ts_facts::unread::IncompleteFile;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
@@ -95,14 +96,16 @@ pub(crate) fn run_with_base_root_and_session(
         matched_targets.extend(app_matched_targets);
     }
 
-    verify_targets_matched(&target_specs, &matched_targets)?;
+    let incomplete_files = parsed_files.incomplete_files(&root);
+    verify_targets_matched(&target_specs, &matched_targets, &incomplete_files)?;
 
-    Ok(build_final_report(reports))
+    Ok(build_final_report(reports, incomplete_files))
 }
 
 fn verify_targets_matched(
     target_specs: &[TargetSpec],
     matched_targets: &HashSet<String>,
+    incomplete_files: &[IncompleteFile],
 ) -> Result<()> {
     let unique_target_raws: HashSet<_> = target_specs.iter().map(|t| t.raw.as_str()).collect();
     let mut unmatched: Vec<_> = unique_target_raws
@@ -112,7 +115,15 @@ fn verify_targets_matched(
         .collect();
     if !unmatched.is_empty() {
         unmatched.sort_unstable();
-        return Err(anyhow::anyhow!("Error: targets not found: {:?}", unmatched));
+        if incomplete_files.is_empty() {
+            anyhow::bail!("Error: targets not found: {unmatched:?}");
+        }
+        // A route may reach the target through one of these.
+        let unread: Vec<_> = incomplete_files.iter().map(IncompleteFile::line).collect();
+        anyhow::bail!(
+            "Error: targets not found: {unmatched:?}. These files could not be read, so a route may still reach a target through them:\n{}",
+            unread.join("\n")
+        );
     }
     Ok(())
 }

@@ -1,5 +1,6 @@
 use super::super::config::Options;
 use super::super::RULE_ID;
+use super::names::FileNames;
 use super::provenance::{eval_block, eval_expr, FileEnv, PathKind, UNRESOLVED};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::HashMap;
@@ -17,7 +18,11 @@ pub(super) fn path_looks_like_test(path: &Path) -> bool {
     in_tests_dir || test_name
 }
 
-pub(super) fn match_call_target(func: &Expr, options: &Options) -> Option<String> {
+pub(super) fn match_call_target(
+    func: &Expr,
+    names: &FileNames,
+    options: &Options,
+) -> Option<String> {
     let Expr::Path(path) = func else {
         return None;
     };
@@ -28,16 +33,8 @@ pub(super) fn match_call_target(func: &Expr, options: &Options) -> Option<String
         .map(|s| s.ident.to_string())
         .collect();
     let tail: Vec<_> = segs.iter().map(String::as_str).collect();
-    let builtin = match tail.as_slice() {
-        [.., "fs", "read_dir"] | ["read_dir"] => {
-            Some("fs::read_dir|directory enumerator `read_dir`")
-        }
-        [.., "WalkDir", "new"] => Some("WalkDir::new|directory walker `WalkDir::new`"),
-        [.., "WalkBuilder", "new"] => Some("WalkBuilder::new|directory walker `WalkBuilder::new`"),
-        [.., "glob", "glob"] | [.., "glob", "glob_with"] => Some("glob::glob|directory globber"),
-        _ => None,
-    };
-    if let Some(hit) = builtin {
+    let resolved = names.resolve(&segs);
+    if let Some(hit) = builtin(&segs, names).or_else(|| builtin(&resolved, names)) {
         return Some(hit.to_string());
     }
     options.entrypoints.iter().find_map(|entry| {
@@ -45,6 +42,20 @@ pub(super) fn match_call_target(func: &Expr, options: &Options) -> Option<String
         (tail.len() >= parts.len() && tail[tail.len() - parts.len()..] == parts[..])
             .then(|| format!("entrypoint:{entry}|analysis entrypoint `{entry}`"))
     })
+}
+
+fn builtin(path: &[String], names: &FileNames) -> Option<&'static str> {
+    let path: Vec<_> = path.iter().map(String::as_str).collect();
+    match path.as_slice() {
+        [.., "fs", "read_dir"] => Some("fs::read_dir|directory enumerator `read_dir`"),
+        ["read_dir"] if !names.declares_fn("read_dir") => {
+            Some("fs::read_dir|directory enumerator `read_dir`")
+        }
+        [.., "WalkDir", "new"] => Some("WalkDir::new|directory walker `WalkDir::new`"),
+        [.., "WalkBuilder", "new"] => Some("WalkBuilder::new|directory walker `WalkBuilder::new`"),
+        [.., "glob", "glob" | "glob_with"] => Some("glob::glob|directory globber"),
+        _ => None,
+    }
 }
 
 pub(super) fn find_live_arg(

@@ -1,9 +1,21 @@
 use anyhow::Result;
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-const EXTENSIONS: &[&str] = &["tsx", "ts", "jsx", "js"];
+const EXTENSIONS: &[&str] = &["tsx", "ts", "jsx", "js", "mjs", "cjs"];
+
+/// `targets`, or every file that can hold a component when there are none.
+pub(crate) fn targets_or_default(targets: &[String]) -> Cow<'_, [String]> {
+    if !targets.is_empty() {
+        return Cow::Borrowed(targets);
+    }
+    EXTENSIONS
+        .iter()
+        .map(|extension| format!("**/*.{extension}"))
+        .collect()
+}
 
 pub(crate) fn expand_globs_from_files(
     root: &Path,

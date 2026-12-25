@@ -56,6 +56,10 @@ const _: fn() -> Result<ExitCode> = run_cli;
 pub fn run(cli: FetchesArgs) -> Result<ExitCode> {
     let base_root = std::env::current_dir().context("reading current directory")?;
     let report = run_with_base_root(&base_root, &cli)?;
+    no_mistakes::cli::warn_incomplete_files(
+        &report.incomplete_files,
+        "the calls it makes are missing",
+    );
     let format = if cli.json { Format::Json } else { cli.format };
     publish_report_with_deadline_check(
         &report,

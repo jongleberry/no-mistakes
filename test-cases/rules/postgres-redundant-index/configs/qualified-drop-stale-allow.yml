@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      sqlInclude: ["migrations/*.sql"]
+      # 0002.sql drops named_a, so only the entry for kept_a allows something.
+      allowedIndexes:
+        - named.named_a
+        - kept.kept_a

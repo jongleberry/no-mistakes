@@ -12,9 +12,12 @@ Supported alternatives include:
 
 - conditional, `||`, and `??` executor arguments with recoverable outcomes;
 - an untagged `${...}` ternary, `&&`, `||`, or `??` whose every reached branch is a literal or a same-file immutable `const` of those literals, including nested ternaries and logical expressions; an unknown reached branch or a cap overflow publishes no alternative ([builder versions](builder-versions.md));
+- a list declared, pushed to and joined inside one function ([local lists](#local-lists));
 - `.append(...)` and `+=` in straight-line `if` / `else` and `switch` bodies,
   including the path that does not append and supported switch fallthrough;
 - `let` bindings assigned static SQL on different branches;
+- code after `if (...) return` or `if (...) throw`, which runs only when the
+  branch was not taken; a branch that can also `break` or `continue` is unread;
 - direct same-file helpers that append static SQL to an imported `SQLStatement`
   typed parameter and return it, with a trusted tagged or complete local builder;
 - nested trusted `sql` fragments, including conditional fragments and
@@ -86,6 +89,49 @@ write properties without discarding their receiver's binding; unrelated
 bindings and aliases holding the old value retain their facts. Queries in
 right-hand expressions, computed keys and defaults use the state at their
 evaluation point, before the corresponding target is overwritten.
+
+#### Counted parameters
+
+Code that collects its values in an array often writes the parameter number with
+the same expression: `` `name = $${values.push(name)}` ``. In an untagged
+template the hole is one bound value when the expression can only be a whole
+number: `push` or `length` of an array, sums of those with whole numbers, or a
+`const` holding one. The array must be declared as an array literal or typed as
+an array, because another type can have a `push` that returns text.
+
+The number itself is not known, so no rule treats two such parameters, or such a
+parameter and an authored `$1`, as the same value. A `number` parameter, a
+counter that is incremented, and `$${...}` inside a quoted string or a name stay
+unread: a caller can pass a fraction, and `'$1'` is text.
+
+#### Local lists
+
+```ts
+const filters = ["deleted_at IS NULL"];
+if (name) filters.push(`name = $${values.push(name)}`);
+query(`SELECT id FROM accounts WHERE ${filters.join(" AND ")}`, values);
+```
+
+A `const` array literal that its own function only pushes to and joins is read
+like a builder with `.append(...)`: each condition gives a version with and one
+without its item. Each item must itself be readable, and every join uses the
+same literal separator.
+
+A test of the list's length, such as `if (filters.length === 0) return` or
+`` filters.length ? `WHERE ${filters.join(" AND ")}` : "" ``, picks the versions
+that have items. `"WHERE " + filters.join(" AND ")` reads the same as the
+template. A `+` needs an operand that is surely text, because two numbers are
+added up instead. An assertion function does not: nothing shows that it throws.
+
+A list that can still be empty at the join, or that has more versions than the
+limit, keeps the versions that are known, and the call is reported as incomplete.
+Rules that judge each version on its own still report a violation in a known one.
+
+The list stays unread when anything else can see or change it: a push in a loop
+or a callback, a spread, an alias, another function, any other method, or a
+write to `length`. An item that can be the empty string also leaves it unread. A list at
+module level is not read this way, because any function of the module can push
+to it.
 
 Continue with [builder versions and conservative recovery](builder-versions.md).
 

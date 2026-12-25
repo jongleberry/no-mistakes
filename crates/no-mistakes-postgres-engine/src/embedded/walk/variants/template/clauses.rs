@@ -23,11 +23,16 @@ use oxc_ast::ast::{ConditionalExpression, Expression, TemplateLiteral};
 use oxc_span::GetSpan;
 use oxc_syntax::number::ToJsString;
 
+mod calls;
+mod concat;
 mod logic;
 mod finite_member;
+mod lists;
 pub(super) mod optional;
+mod parameter;
 mod strings;
 mod value_text;
+pub(in crate::embedded::walk::variants) use lists::joined;
 pub(in crate::embedded::walk::variants) fn recover(visitor: &ScopeVisitor<'_>, template: &TemplateLiteral<'_>, depth: u8, constraints: &[(u64, u32)], mode: ClauseMode) -> Option<Vec<Recovered>> {
     if depth == 0 || effects::mutates_captured_fragment(visitor, template) { return None; }
     let line = byte_offset_to_line(visitor.source, template.span.start as usize);
@@ -35,9 +40,10 @@ pub(in crate::embedded::walk::variants) fn recover(visitor: &ScopeVisitor<'_>, t
     for (index, quasi) in template.quasis.iter().enumerate() {
         versions = combine(versions, vec![piece::quasi(visitor, quasi)])?;
         if let Some(expr) = template.expressions.get(index) {
-            let mut values = value_text::bind(mode == ClauseMode::RawTag, visitor, expr, &versions)
+            let values = value_text::bind(mode == ClauseMode::RawTag, visitor, expr, &versions)
                 .or_else(|| clause(visitor, expr, depth - 1, constraints))
-                .or_else(|| (mode == ClauseMode::Append).then(|| super::super::relation_name(visitor, expr, &versions)).flatten())?;
+                .or_else(|| (mode == ClauseMode::Append).then(|| super::super::relation_name(visitor, expr, &versions)).flatten());
+            let Some(mut values) = values else { parameter::splice(visitor, template, index, &mut versions)?; continue };
             if !plain(&values) { return None; }
             for value in &mut values { value.value = ValueKind::Sql; }
             versions = combine(versions, values)?;
@@ -49,7 +55,7 @@ pub(in crate::embedded::walk::variants) fn recover(visitor: &ScopeVisitor<'_>, t
 
 pub(in crate::embedded::walk::variants) fn observe_const(visitor: &mut ScopeVisitor<'_>, name: &str, init: Option<&Expression<'_>>, variants: Option<&[Recovered]>) -> Option<Vec<Recovered>> {
     let init = init?;
-    if !visitor.declaring_const || !clause_init(init) || visitor.lookup(name).is_some_and(|binding| binding.builder_identity.is_some()) {
+    if !visitor.declaring_const || !clause_init(visitor, init) || visitor.lookup(name).is_some_and(|binding| binding.builder_identity.is_some()) {
         return None;
     }
     let [constraints] = visitor.variant_paths.as_slice() else { return None };
@@ -66,8 +72,16 @@ pub(in crate::embedded::walk::variants) fn observe_const(visitor: &mut ScopeVisi
     Some(recovered)
 }
 
-fn clause_init(init: &Expression<'_>) -> bool {
-    matches!(unwrap_ts_wrappers(init), Expression::ConditionalExpression(_) | Expression::LogicalExpression(_))
+fn clause_init(visitor: &ScopeVisitor<'_>, init: &Expression<'_>) -> bool {
+    match unwrap_ts_wrappers(init) {
+        Expression::ConditionalExpression(_) | Expression::LogicalExpression(_) => true,
+        Expression::CallExpression(call) => visitor.arrays.is_join(call.span),
+        Expression::BinaryExpression(sum) => clause_init(visitor, &sum.left) || clause_init(visitor, &sum.right),
+        Expression::TemplateLiteral(template) => template.expressions.iter().any(|hole| {
+            visitor.arrays.is_number(hole.span()) || visitor.arrays.is_join(unwrap_ts_wrappers(hole).span())
+        }),
+        _ => false,
+    }
 }
 
 fn clause(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, depth: u8, constraints: &[(u64, u32)]) -> Option<Vec<Recovered>> {
@@ -87,7 +101,8 @@ fn clause(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, depth: u8, constrai
             .or_else(|| constant(visitor, expr, constraints)),
         Expression::ConditionalExpression(branch) => conditional(visitor, branch, depth, constraints),
         Expression::LogicalExpression(branch) => logic::recover(visitor, branch, depth, constraints),
-        Expression::CallExpression(call) => call_clause(visitor, expr, call, line),
+        Expression::BinaryExpression(sum) => concat::recover(visitor, sum, depth, constraints),
+        Expression::CallExpression(call) => calls::clause(visitor, expr, call, line, constraints),
         Expression::StaticMemberExpression(member) => finite_member::recover(visitor, member, expr, line).or_else(|| super::super::super::super::frozen_alias::member_hole(visitor, member)),
         _ => None,
     }
@@ -95,6 +110,7 @@ fn clause(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, depth: u8, constrai
 
 fn conditional(visitor: &ScopeVisitor<'_>, branch: &ConditionalExpression<'_>, depth: u8, constraints: &[(u64, u32)]) -> Option<Vec<Recovered>> {
     if visitor.expression_mutates_builder(&branch.test) { return None; }
+    if let Some(values) = lists::by_length(visitor, branch, depth, constraints) { return Some(values); }
     let (id, truth_arm) = choice_id(visitor, &branch.test, branch.span.start);
     let taken = constraints.iter().find(|(other, _)| *other == id).map(|(_, choice)| *choice == truth_arm).or_else(|| truth(&branch.test));
     if let Some(taken) = taken {
@@ -175,25 +191,10 @@ fn is_union(visitor: &ScopeVisitor<'_>, name: &str) -> bool {
 fn scope_index(visitor: &ScopeVisitor<'_>, name: &str) -> Option<usize> {
     visitor.scopes.iter().enumerate().rfind(|(_, scope)| scope.contains_key(name)).map(|(index, _)| index)
 }
-
-fn call_clause(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, call: &oxc_ast::ast::CallExpression<'_>, line: u32) -> Option<Vec<Recovered>> {
-    if let Some(sql) = visitor.closed_join(call) { return text(visitor, expr, sql, line); }
-    if let Some(values) = visitor.subset_join(expr) { return super::super::super::limit::bounded(values); }
-    let oxc_ast::ast::Expression::Identifier(name) = unwrap_ts_wrappers(&call.callee) else { return None };
-    if call.optional || visitor.shadowed_locally(name.name.as_str()) { return None; }
-    if visitor.imported_names.contains(name.name.as_str()) {
-        return super::super::super::super::frozen_alias::call_hole(visitor, call, name.name.as_str());
-    }
-    let args = super::known_helper_args(&visitor.functions, name.name.as_str(), || super::super::super::super::imported::clause_args(visitor, call))?;
-    let strings = visitor.functions.identifier_clauses(name.name.as_str(), &args)?;
-    let mut values = Vec::new();
-    for sql in strings { values.extend(text(visitor, expr, sql, line)?); }
-    super::super::super::limit::bounded(values)
-}
 }
 
 pub(in crate::embedded::walk::variants::template) use literal::optional::recover_optional_hole;
-pub(in crate::embedded::walk::variants) use literal::{observe_const, recover};
+pub(in crate::embedded::walk::variants) use literal::{joined, observe_const, recover};
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "clauses/tests.rs"]
 mod tests;

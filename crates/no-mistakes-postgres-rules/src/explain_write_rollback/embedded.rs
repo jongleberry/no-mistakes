@@ -3,10 +3,13 @@ use super::compile::RollbackHelperOption;
 use super::embedded_helpers::{rollback_decision, RollbackDecision};
 use super::RULE_ID;
 use crate::held_client::options::CompiledTransactionFactory;
+use crate::lock_reason::is_unresolved_call;
+use crate::unread::start_may;
 use no_mistakes_postgres_engine::explain_write_rollback::embedded::{
-    analyze_sql, starts_with_explain, EmbeddedSqlExplainOutcome,
+    analyze_sql, unread_may_explain, EmbeddedSqlExplainOutcome,
 };
-use no_mistakes_postgres_engine::EmbeddedSqlFileFacts;
+use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlFileFacts};
+use no_mistakes_postgres_sql::statement_start::explain_may_execute;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 struct EmitSink<'a> {
@@ -14,6 +17,8 @@ struct EmitSink<'a> {
     line: usize,
     decision: RollbackDecision,
     reported_kinds: Vec<&'static str>,
+    /// A write was read, whether or not its transaction rolls back.
+    read_write: bool,
     reported_unanalyzable: bool,
     findings: &'a mut Vec<RuleFinding>,
     unanalyzable: &'a mut Vec<RuleFinding>,
@@ -24,6 +29,7 @@ impl EmitSink<'_> {
         match outcome {
             EmbeddedSqlExplainOutcome::Safe => {}
             EmbeddedSqlExplainOutcome::Write { kind } => {
+                self.read_write = true;
                 if self.decision == RollbackDecision::RolledBack {
                     return;
                 }
@@ -82,53 +88,64 @@ pub fn evaluate_embedded(
         let decision = rollback_decision(file, ctx, rollback_helpers, factory.as_ref());
         let line = call.line.max(1) as usize;
 
-        if !call.variants.is_empty() {
-            let mut sink = EmitSink {
-                file,
-                line,
-                decision,
-                reported_kinds: Vec::new(),
-                reported_unanalyzable: false,
-                findings,
-                unanalyzable,
-            };
+        let mut sink = EmitSink {
+            file,
+            line,
+            decision,
+            reported_kinds: Vec::new(),
+            read_write: false,
+            reported_unanalyzable: false,
+            findings,
+            unanalyzable,
+        };
+        if call.variants.is_empty() {
+            if let Some(sql) = call.sql_text.as_deref() {
+                sink.emit(analyze_sql(sql));
+            }
+        } else {
             for variant in &call.variants {
                 sink.emit(analyze_sql(&variant.sql_text));
             }
-            continue;
         }
 
-        if let Some(sql) = call.sql_text.as_deref() {
-            let mut sink = EmitSink {
-                file,
-                line,
-                decision,
-                reported_kinds: Vec::new(),
-                reported_unanalyzable: false,
-                findings,
-                unanalyzable,
-            };
-            sink.emit(analyze_sql(sql));
+        // What was read may already say enough about this call.
+        let unread = is_unresolved_call(call) || call.is_unanalyzable();
+        if !unread || sink.read_write {
             continue;
         }
-
-        let dynamic_explain = embedded.call_fragments.get(&span).is_some_and(|frags| {
-            frags.iter().any(|f| {
-                f.context_sql.as_deref().is_some_and(starts_with_explain)
-                    || starts_with_explain(&f.sql)
-            })
-        }) || ctx
-            .and_then(|c| c.dynamic_prefix.as_deref())
-            .is_some_and(starts_with_explain);
-        if dynamic_explain {
-            push_unanalyzable(
-                file,
-                line,
-                "EXPLAIN SQL text could not be statically resolved",
-                unanalyzable,
-            );
+        let prefix = ctx.and_then(|c| c.dynamic_prefix.as_deref());
+        if let Some(reason) = unread_reason(call, prefix, embedded, span) {
+            sink.emit(EmbeddedSqlExplainOutcome::Unanalyzable(reason));
         }
     }
+}
+
+/// Why a query that was not read may be an `EXPLAIN`, or `None` when its known
+/// start is another statement.
+fn unread_reason(
+    call: &EmbeddedSqlCall,
+    prefix: Option<&str>,
+    embedded: &EmbeddedSqlFileFacts,
+    span: (u32, u32),
+) -> Option<&'static str> {
+    // An `EXPLAIN` also counts when it was appended to what is already known.
+    let arms = (embedded.object_queries.get(&span).into_iter()).flat_map(|query| &query.arms);
+    let read = arms.clone().map(|arm| &arm.call).chain([call]);
+    let fragments = (embedded.call_fragments.get(&span).into_iter().flatten())
+        .chain(arms.flat_map(|arm| &arm.fragments));
+    let mut texts = (prefix.filter(|_| call.sql_text.is_none()).into_iter())
+        .chain(read.flat_map(|call| {
+            let variants = call.variants.iter().map(|variant| &variant.sql_text);
+            call.sql_text.iter().chain(variants).map(String::as_str)
+        }))
+        .chain(
+            fragments.flat_map(|f| f.context_sql.as_deref().into_iter().chain([f.sql.as_str()])),
+        );
+    if texts.any(explain_may_execute) {
+        return Some("EXPLAIN SQL text could not be statically resolved");
+    }
+    start_may(call, prefix, embedded, span, unread_may_explain)
+        .then_some("executor SQL could not be resolved")
 }
 
 fn push_unanalyzable(file: &str, line: usize, reason: &str, out: &mut Vec<RuleFinding>) {

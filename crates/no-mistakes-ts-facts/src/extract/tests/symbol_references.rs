@@ -218,3 +218,72 @@ fn function_expression_declarator_binding_pattern_is_visited() {
     assert_eq!(facts.imports[0].specifier, "./cfg.mts");
     assert_eq!(facts.imports[0].function_scope, None);
 }
+
+#[test]
+fn objects_marks_the_references_that_only_name_a_receiver() {
+    let used = |statement: &str| {
+        let allocator = Allocator::default();
+        let source = format!("import {{ ns }} from './barrel';\n{statement}");
+        let ret = Parser::new(&allocator, &source, SourceType::tsx()).parse();
+        assert!(ret.diagnostics.is_empty(), "{statement}");
+        let facts = extract_import_facts_from_program(&ret.program);
+        let objects = &facts.receiver_dispatch.objects;
+        let references = facts.symbol_references.iter().enumerate();
+        let used = references.filter(|(index, _)| objects.binary_search(index).is_err());
+        let mut used: Vec<_> = used
+            .map(|(_, reference)| reference.callee.clone())
+            .collect();
+        used.retain(|callee| callee.starts_with("ns"));
+        used.dedup();
+        used
+    };
+    for by_member in [
+        "ns.price(1);",
+        "ns['price'](1);",
+        "ns?.price;",
+        "(ns as any).price;",
+        "const shelf = { first: ns.price };",
+        "type Price = ns.price;",
+        "<ns.price />;",
+        "<ns.price></ns.price>;",
+        "interface Shelf extends ns.price {}",
+        "class Shelf implements ns.price {}",
+        "class Shelf extends ns.price {}",
+        "type Price = typeof ns.price;",
+        "type Price = (typeof ns)['price'];",
+        "import price = ns.price;",
+    ] {
+        assert_eq!(used(by_member), ["ns.price"], "{by_member}");
+    }
+    assert_eq!(used("ns.inner.price(1);"), ["ns.inner.price"]);
+    for nested in [
+        "<ns.inner.price></ns.inner.price>;",
+        "interface Shelf extends ns.inner.price {}",
+        "type Price = typeof ns.inner.price;",
+        "type Price = (typeof ns.inner)['price'];",
+    ] {
+        assert_eq!(used(nested), ["ns.inner.price"], "{nested}");
+    }
+    for exported in [
+        "export { ns };",
+        "export { ns as shelf };",
+        "export type { ns };",
+        "export default ns;",
+    ] {
+        assert!(used(exported).is_empty(), "{exported}");
+    }
+    for whole in [
+        "const { price } = ns;",
+        "show(ns);",
+        "ns[key];",
+        "const shelf = { ns };",
+        "const shelf = { ...ns };",
+        "type Prices = typeof ns;",
+        "type Price = (typeof ns)[Key];",
+        "export const shelf = ns;",
+    ] {
+        assert_eq!(used(whole), ["ns"], "{whole}");
+    }
+    assert_eq!(used("ns.price(ns);"), ["ns.price", "ns"]);
+    assert_eq!(used("export { ns }; show(ns);"), ["ns"]);
+}

@@ -1,10 +1,11 @@
 //! Components handed on in a form whose renders are not followed.
 
+use super::unresolved::Resolve;
 use super::{Key, Link};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::DepGraph;
-use crate::codebase::rules::nested_controls::extract::{FileControls, Target};
+use crate::codebase::rules::nested_controls::extract::{Export, FileControls, Target};
 use crate::fx::FxHashSet;
 use std::cell::{OnceCell, RefCell};
 use std::path::{Path, PathBuf};
@@ -102,15 +103,13 @@ impl<'a> Link<'a> {
         unresolved_names: &mut FxHashSet<String>,
     ) {
         for target in &file.values {
-            self.value(path, target, found);
+            self.value(path, target, found, unresolved_names);
             if let Some(name) = self.unresolved_name(path, target) {
                 unresolved_names.insert(name);
             }
         }
-        for specifier in &file.loaded {
-            if let Some(module) = self.resolve(path, specifier) {
-                self.module(&module, found);
-            }
+        for loaded in &file.loaded {
+            self.collect_loaded_escape(path, loaded, found, unresolved_names);
         }
         for used in file.uses.iter().filter(|u| !u.items.is_empty()) {
             if !self.is_selected(path) {
@@ -129,7 +128,13 @@ impl<'a> Link<'a> {
         }
     }
 
-    pub(super) fn value(&self, path: &Path, target: &Target, found: &mut Found) {
+    pub(super) fn value(
+        &self,
+        path: &Path,
+        target: &Target,
+        found: &mut Found,
+        unresolved_names: &mut FxHashSet<String>,
+    ) {
         let Target::Import(specifier, name) = target else {
             found.add(self.target(path, target));
             return;
@@ -143,29 +148,49 @@ impl<'a> Link<'a> {
         found.add(self.target(path, target));
         // The value may be a whole namespace.
         if name == "*" {
-            self.module(&module, found);
+            self.module(&module, found, unresolved_names);
         } else if let Some(module) = self.namespace(&module, name, &mut FxHashSet::default()) {
-            self.module(&module, found);
+            self.module(&module, found, unresolved_names);
         }
     }
 
     /// Every component `file` exports.
-    pub(super) fn module(&self, file: &Path, found: &mut Found) {
+    pub(super) fn module(
+        &self,
+        file: &Path,
+        found: &mut Found,
+        unresolved_names: &mut FxHashSet<String>,
+    ) {
         if !found.modules.insert(file.to_path_buf()) {
             return;
         }
         let Some(facts) = self.file(file) else {
             return;
         };
-        for name in facts.exports.keys() {
-            found.add(self.export(file, name, &mut FxHashSet::default()));
+        for (name, export) in &facts.exports {
+            let resolved = self.export(file, name, &mut FxHashSet::default());
+            if resolved.is_some() {
+                found.add(resolved);
+            } else if let Some(unresolved) =
+                self.barrel_unresolved(file, name, &mut FxHashSet::default())
+            {
+                unresolved_names.insert(unresolved);
+            } else if let Export::Namespace(specifier) = export {
+                if matches!(self.resolve_status(file, specifier), Resolve::Unresolved) {
+                    self.escape_unresolved_specifier(file, specifier, found, unresolved_names);
+                }
+            }
             if let Some(module) = self.namespace(file, name, &mut FxHashSet::default()) {
-                self.module(&module, found);
+                self.module(&module, found, unresolved_names);
             }
         }
         for specifier in &facts.stars {
-            if let Some(module) = self.resolve(file, specifier) {
-                self.module(&module, found);
+            match self.resolve_status(file, specifier) {
+                Resolve::File(module) => self.module(&module, found, unresolved_names),
+                Resolve::Unresolved => {
+                    self.escape_unresolved_specifier(file, specifier, found, unresolved_names);
+                }
+                Resolve::External => {}
             }
         }
     }

@@ -73,6 +73,16 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "configs", "bundler-alias.yml"),
             ),
             (
+                "import_forms",
+                rules_path(RULE, "import-forms", "."),
+                rules_path(RULE, "configs", "import-forms.yml"),
+            ),
+            (
+                "wrappers_and_defaults",
+                rules_path(RULE, "wrappers-and-defaults", "."),
+                rules_path(RULE, "configs", "wrappers-and-defaults.yml"),
+            ),
+            (
                 "unselected_uses",
                 rules_path(RULE, "unselected-uses", "."),
                 rules_path(RULE, "configs", "ui-only.yml"),

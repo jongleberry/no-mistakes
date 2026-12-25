@@ -11,7 +11,7 @@ fn may_be_component(name: &str) -> bool {
     name == "default" || name == "*" || name.starts_with(|c: char| c.is_uppercase())
 }
 
-impl Collector<'_> {
+impl<'a> Collector<'_, '_, 'a> {
     /// The component's own `children` may be rendered outside any control.
     fn escape(&mut self) {
         if let Some(owner) = &self.owner {
@@ -88,7 +88,7 @@ impl Collector<'_> {
     }
 
     /// An expression that only decides what renders.
-    pub(super) fn condition(&mut self, expression: &Expression<'_>) {
+    pub(super) fn condition(&mut self, expression: &Expression<'a>) {
         let inner = expression.get_inner_expression();
         let own = self.owner.as_ref().is_some_and(|owner| {
             owner.own.is_children(inner, self.scoping)
@@ -122,7 +122,7 @@ impl Collector<'_> {
     }
 
     /// `a && b` renders `b`, or the falsy `a`, which holds no control.
-    pub(super) fn logical(&mut self, operator: LogicalOperator, left: &Expression<'_>) {
+    pub(super) fn logical(&mut self, operator: LogicalOperator, left: &Expression<'a>) {
         if operator == LogicalOperator::And {
             self.condition(left);
         } else {

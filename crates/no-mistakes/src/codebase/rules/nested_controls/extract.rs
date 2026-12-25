@@ -4,6 +4,7 @@ mod definition;
 mod escapes;
 mod facts;
 mod lines;
+mod loads;
 mod module;
 mod props;
 mod uses;
@@ -19,22 +20,28 @@ use props::Ancestor;
 
 use crate::fx::FxHashSet;
 
-pub(crate) use facts::{Component, Export, FileControls, Item, Target};
+pub(crate) use facts::{Component, Export, FileControls, Item, Loaded, Target};
 pub(crate) use props::{Kind, Location, UnanalyzableReason};
 
-struct Owner {
+struct Owner<'p, 'a> {
     name: String,
-    own: OwnChildren,
+    own: OwnChildren<'p, 'a>,
 }
 
-struct Collector<'s> {
+struct Collector<'s, 'p, 'a> {
     scoping: &'s Scoping,
     ancestor: Option<Ancestor>,
     matches: Vec<(u32, Kind)>,
     facts: FileControls,
-    owner: Option<Owner>,
+    owner: Option<Owner<'p, 'a>>,
     /// Where a reference is part of a form that is followed.
     followed: FxHashSet<u32>,
+    /// `import()` / `require()` spans already recorded with picked names.
+    loaded_spans: FxHashSet<u32>,
+    /// Inside an unsupported wrapper that itself sits inside a button or link.
+    wrapped_in_control: bool,
+    /// Guard against re-entering default `children` evaluation.
+    checking_default: bool,
 }
 
 /// `semantic` is the shared pass's scope analysis, when it built one.
@@ -66,6 +73,9 @@ pub(super) fn collect(
         facts: FileControls::default(),
         owner: None,
         followed: FxHashSet::default(),
+        loaded_spans: FxHashSet::default(),
+        wrapped_in_control: false,
+        checking_default: false,
     };
     for statement in &program.body {
         let definition = module::read(statement, &mut collector.facts, &mut collector.followed);
@@ -82,21 +92,14 @@ pub(super) fn collect(
     collector.finish(source)
 }
 
-impl Collector<'_> {
+impl<'a> Collector<'_, '_, 'a> {
     fn carries(&self, expression: &Expression<'_>) -> bool {
         self.owner
             .as_ref()
             .is_some_and(|owner| owner.own.carries_children(expression, self.scoping))
     }
 
-    fn load(&mut self, source: &Expression<'_>) {
-        if let Expression::StringLiteral(source) = source {
-            let source = crate::ast::js_literal(source).into_owned();
-            self.facts.loaded.push(source);
-        }
-    }
-
-    fn children_attribute(&mut self, attr: &JSXAttribute<'_>, ancestor: Option<Ancestor>) {
+    fn children_attribute(&mut self, attr: &JSXAttribute<'a>, ancestor: Option<Ancestor>) {
         match &attr.value {
             None | Some(JSXAttributeValue::StringLiteral(_)) => {}
             Some(JSXAttributeValue::Element(el)) => {
@@ -115,7 +118,7 @@ impl Collector<'_> {
 
     fn child_expression(
         &mut self,
-        expression: &JSXExpression<'_>,
+        expression: &JSXExpression<'a>,
         span_start: u32,
         ancestor: Option<Ancestor>,
     ) {
@@ -124,7 +127,7 @@ impl Collector<'_> {
         }
     }
 
-    fn children(&mut self, children: &[JSXChild<'_>], ancestor: Option<Ancestor>) {
+    fn children(&mut self, children: &[JSXChild<'a>], ancestor: Option<Ancestor>) {
         for child in children {
             match child {
                 JSXChild::Element(el) => {

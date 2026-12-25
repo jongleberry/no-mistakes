@@ -6,7 +6,7 @@ use super::Collector;
 use oxc_ast::ast::{Expression, LogicalOperator};
 use oxc_ast_visit::Visit;
 
-impl Collector<'_> {
+impl<'a> Collector<'_, '_, 'a> {
     /// File a finding where `outer` says the content ends up.
     pub(super) fn record(&mut self, offset: u32, item: Item, outer: Ancestor) {
         let offset = offset as usize;
@@ -24,6 +24,15 @@ impl Collector<'_> {
         self.matches.push((offset as u32, kind));
     }
 
+    /// Mark own `children` placed through a spread inside an unsupported wrapper.
+    pub(super) fn mark_wrapped_children(&mut self, offset: u32) {
+        if let Some(owner) = self.owner.as_ref() {
+            let component = self.facts.components.entry(owner.name.clone()).or_default();
+            component.uncertain = true;
+            component.unfollowed.push(offset as usize);
+        }
+    }
+
     /// The component's own `children` are placed under `ancestor`.
     fn place_own_children(&mut self, offset: u32, ancestor: Option<Ancestor>) {
         let Some(owner) = self.owner.as_ref() else {
@@ -35,7 +44,6 @@ impl Collector<'_> {
         };
         let component = self.facts.components.entry(owner.name.clone()).or_default();
         match ancestor {
-            None => component.outside = true,
             Some(Ancestor::Definite(tag)) => {
                 component.control.get_or_insert(tag);
                 component.unfollowed.push(offset as usize);
@@ -44,6 +52,11 @@ impl Collector<'_> {
                 component.uncertain = true;
                 component.unfollowed.push(offset as usize);
             }
+            _ if self.wrapped_in_control => {
+                component.uncertain = true;
+                component.unfollowed.push(offset as usize);
+            }
+            None => component.outside = true,
             Some(Ancestor::Deferred(_)) => component.forwards.extend(target),
         }
     }
@@ -58,13 +71,19 @@ impl Collector<'_> {
     /// Follow one rendered value, opening the choices it makes.
     pub(super) fn value(
         &mut self,
-        expression: &Expression<'_>,
+        expression: &Expression<'a>,
         offset: u32,
         ancestor: Option<Ancestor>,
     ) {
         let inner = expression.get_inner_expression();
-        if self.is_own_children(inner) {
+        if !self.checking_default && self.is_own_children(inner) {
             self.place_own_children(offset, ancestor);
+            let default = self.owner.as_ref().and_then(|owner| owner.own.default_children);
+            if let Some((default_expr, default_offset)) = default.filter(|_| ancestor.is_some()) {
+                self.checking_default = true;
+                self.value(default_expr, default_offset, ancestor);
+                self.checking_default = false;
+            }
             return;
         }
         match inner {
@@ -102,9 +121,12 @@ impl Collector<'_> {
         }
     }
 
-    /// Visit an expression whose value is not rendered here.
-    fn read_only(&mut self, expression: &Expression<'_>) {
+    /// Walk an expression whose rendered content is not followed.
+    fn read_only(&mut self, expression: &Expression<'a>) {
+        let prev_wrapped = self.wrapped_in_control;
         self.ancestor = None;
+        self.wrapped_in_control = false;
         self.visit_expression(expression);
+        self.wrapped_in_control = prev_wrapped;
     }
 }

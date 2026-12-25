@@ -50,8 +50,9 @@ passed silently:
 A component that renders its own `children` inside a button or link is not a
 finding: the caller decides what goes there. The rule remembers the control and
 checks the JSX at each use of the component, in the same file or through imports
-and barrel files. `children` means a destructured `children` parameter,
-`props.children`, or `...rest` or `props` spread onto another such component.
+and barrel files. `children` means a destructured `children` parameter (including with a default
+value, whose expression is also checked inside the control), `props.children`,
+or `...rest` or `props` spread onto another such component.
 
 ```tsx
 // ui/action-button.tsx: no finding
@@ -67,21 +68,26 @@ A use with text or supported wrappers passes, and a use with a component or an
 unknown value is `unanalyzable`. A finding needs proof that every render path
 keeps `children` inside a control. When a component may also render them
 elsewhere (`cloneElement(children)`, `asChild ? children : <button>…`,
-`children || "-"` outside the button, `children` passed to a function), or the
-link's `href` is not literal, plain text and supported wrappers pass, while a
-use that passes a button, link, component, spread, or unknown expression is
+`children || "-"` outside the button, `children` wrapped in an unsupported tag
+or component inside a button or link, or `children` passed to a function), or
+the link's `href` is not literal, plain text and supported wrappers pass, while
+a use that passes a button, link, component, spread, or unknown expression is
 `unanalyzable`. Testing `children`, as in
 `if (!children)`, renders nothing and proves nothing either way.
 
 The component keeps an advisory on its own `{children}` when it is handed on in
 a form whose renders are not followed, such as `observer(Button)`,
 `dynamic(() => import("./button"))` or `<Slot as={Button} />`, when a use with
-content (or a wrapper forwarding `children`) imports through an unresolved or
-ambiguous target (such as a compiled workspace package subpath export or a
-bundler-only alias like `@/...`, `~/...`, or `@components`, or any other
-undeclared specifier), or when a use with content sits in a file not selected by
-the rule (such as a `.js` page or a file outside `include`), so those uses do
-not pass unnoticed.
+content (or a wrapper forwarding `children`, a dynamic/lazy load, `require()`,
+an alias such as `memo(Button)`, or a namespace re-export) imports through an
+unresolved or ambiguous target (such as a compiled workspace package subpath
+export or a bundler-only alias like `@/...`, `~/...`, or `@components`, or any
+other undeclared specifier), or when a use with content sits in a file not
+selected by the rule (such as a `.js` page or a file outside `include`), so
+those uses do not pass unnoticed. Unresolved uses are matched across the
+repository by export name (and by trailing path segments for unresolved
+`import()` / `require()` loads), so an unrelated unresolved default import can
+keep the advisory on default-exported buttons or links.
 
 Conditional values are read one branch at a time: `a ? b : c`, `a && b` (only
 `b` can render a control), `a || b` and `a ?? b` pass when every branch does.

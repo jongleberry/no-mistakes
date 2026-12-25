@@ -54,10 +54,10 @@ enum HrefStatus {
     Uncertain,
 }
 
-pub(super) enum ChildrenProp<'a> {
+pub(super) enum ChildrenProp<'b, 'a> {
     Absent,
-    Spread(&'a JSXSpreadAttribute<'a>),
-    Attribute(usize, &'a JSXAttribute<'a>),
+    Spread(&'b JSXSpreadAttribute<'a>),
+    Attribute(usize, &'b JSXAttribute<'a>),
 }
 
 pub(super) fn is_allowed_wrapper(tag: Option<&str>) -> bool {
@@ -138,7 +138,7 @@ fn is_ignored_jsx_whitespace(text: &str) -> bool {
     text.is_empty() || (text.contains(['\n', '\r']) && text.trim().is_empty())
 }
 
-pub(super) fn children_prop<'a>(opening: &'a JSXOpeningElement<'a>) -> ChildrenProp<'a> {
+pub(super) fn children_prop<'b, 'a>(opening: &'b JSXOpeningElement<'a>) -> ChildrenProp<'b, 'a> {
     for (index, item) in opening.attributes.iter().enumerate().rev() {
         match item {
             JSXAttributeItem::SpreadAttribute(spread) => return ChildrenProp::Spread(spread),

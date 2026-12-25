@@ -5,6 +5,7 @@ use oxc_ast::ast::{
     BindingIdentifier, BindingPattern, Expression, FormalParameters, IdentifierReference, Statement,
 };
 use oxc_semantic::{Scoping, SymbolId};
+use oxc_span::GetSpan;
 
 #[derive(Clone, Copy)]
 pub(super) enum Body<'s, 'a> {
@@ -38,24 +39,43 @@ pub(super) fn module_symbol(
 
 /// The bindings through which one component reads its `children`.
 #[derive(Default)]
-pub(super) struct OwnChildren {
+pub(super) struct OwnChildren<'p, 'a> {
     pub(super) children: Option<SymbolId>,
     pub(super) props: Option<SymbolId>,
     /// Objects that still carry `children` when spread onto an element.
     pub(super) carriers: FxHashSet<SymbolId>,
+    /// Default expression from `{ children = <expr> }`, with its byte offset.
+    pub(super) default_children: Option<(&'p Expression<'a>, u32)>,
 }
 
-impl OwnChildren {
+fn binding_ident_and_default<'p, 'a>(
+    pattern: &'p BindingPattern<'a>,
+) -> Option<(&'p BindingIdentifier<'a>, Option<&'p Expression<'a>>)> {
+    match pattern {
+        BindingPattern::BindingIdentifier(id) => Some((id, None)),
+        BindingPattern::AssignmentPattern(assign) => match &assign.left {
+            BindingPattern::BindingIdentifier(id) => Some((id, Some(&assign.right))),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+impl<'p, 'a> OwnChildren<'p, 'a> {
     pub(super) fn of(
-        params: &FormalParameters<'_>,
-        body: Body<'_, '_>,
+        params: &'p FormalParameters<'a>,
+        body: Body<'p, 'a>,
         scoping: &Scoping,
     ) -> Self {
         let mut own = Self::default();
         let Some(first) = params.items.first() else {
             return own;
         };
-        match &first.pattern {
+        let pattern = match &first.pattern {
+            BindingPattern::AssignmentPattern(assign) => &assign.left,
+            other => other,
+        };
+        match pattern {
             BindingPattern::BindingIdentifier(id) => {
                 own.props = stable(id, scoping);
                 own.carriers.extend(own.props);
@@ -71,7 +91,7 @@ impl OwnChildren {
     }
 
     /// `const { children, ...rest } = props;`
-    fn destructured(&mut self, statement: &Statement<'_>, scoping: &Scoping) {
+    fn destructured(&mut self, statement: &'p Statement<'a>, scoping: &Scoping) {
         let Statement::VariableDeclaration(declaration) = statement else {
             return;
         };
@@ -84,7 +104,7 @@ impl OwnChildren {
         }
     }
 
-    fn pattern(&mut self, pattern: &BindingPattern<'_>, scoping: &Scoping) {
+    fn pattern(&mut self, pattern: &'p BindingPattern<'a>, scoping: &Scoping) {
         let BindingPattern::ObjectPattern(object) = pattern else {
             return;
         };
@@ -94,8 +114,11 @@ impl OwnChildren {
                 continue;
             }
             takes_children = true;
-            if let BindingPattern::BindingIdentifier(id) = &property.value {
+            if let Some((id, default)) = binding_ident_and_default(&property.value) {
                 self.children = stable(id, scoping);
+                if let Some(default_expr) = default {
+                    self.default_children = Some((default_expr, default_expr.span().start));
+                }
             }
         }
         if let Some(rest) = &object.rest {
@@ -118,7 +141,7 @@ impl OwnChildren {
                 continue;
             }
             takes_children = true;
-            let BindingPattern::BindingIdentifier(id) = &property.value else {
+            let Some((id, _)) = binding_ident_and_default(&property.value) else {
                 return false;
             };
             if self.children != Some(id.symbol_id()) {

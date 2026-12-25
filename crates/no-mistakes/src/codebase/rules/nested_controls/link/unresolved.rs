@@ -119,7 +119,7 @@ impl Link<'_> {
                 ImportedBindingKind::Namespace => "*",
             };
             let target = Target::Import(binding.specifier.clone(), name.to_owned());
-            self.value(path, &target, found);
+            self.value(path, &target, found, unresolved_names);
             if let Some(name) = self.unresolved_name(path, &target) {
                 unresolved_names.insert(name);
             }
@@ -127,25 +127,28 @@ impl Link<'_> {
     }
 
     pub(super) fn unresolved_name(&self, path: &Path, target: &Target) -> Option<String> {
-        let (specifier, name) = match target {
-            Target::Import(specifier, name) | Target::Member(specifier, _, name) => {
-                (specifier, name)
+        let (specifier, name, namespace) = match target {
+            Target::Local(local) => {
+                return self
+                    .target(path, target)
+                    .is_none()
+                    .then(|| self.local_unresolved(path, local, &mut FxHashSet::default()))
+                    .flatten();
             }
-            Target::Local(_) => return None,
+            Target::Import(specifier, name) => (specifier, name, None),
+            Target::Member(specifier, namespace, name) => (specifier, name, Some(namespace)),
         };
         match self.resolve_status(path, specifier) {
             Resolve::Unresolved => (name != "*").then(|| name.clone()),
-            Resolve::File(module) => {
-                if self.target(path, target).is_some() {
-                    return None;
-                }
-                self.barrel_unresolved(&module, name, &mut FxHashSet::default())
-            }
-            Resolve::External => None,
+            Resolve::File(module) if self.target(path, target).is_none() => match namespace {
+                Some(ns) => self.namespace_unresolved(&module, ns, name, &mut FxHashSet::default()),
+                None => self.barrel_unresolved(&module, name, &mut FxHashSet::default()),
+            },
+            Resolve::File(_) | Resolve::External => None,
         }
     }
 
-    fn follow_unresolved(
+    pub(super) fn follow_unresolved(
         &self,
         file: &Path,
         specifier: &str,
@@ -159,7 +162,7 @@ impl Link<'_> {
         }
     }
 
-    fn barrel_unresolved(
+    pub(super) fn barrel_unresolved(
         &self,
         file: &Path,
         name: &str,
@@ -173,10 +176,7 @@ impl Link<'_> {
             Some(Export::From(specifier, imported)) => {
                 self.follow_unresolved(file, specifier, imported, seen)
             }
-            Some(Export::Local(local)) => {
-                let (specifier, imported) = facts.imports.get(local)?;
-                self.follow_unresolved(file, specifier, imported, seen)
-            }
+            Some(Export::Local(local)) => self.local_unresolved(file, local, seen),
             Some(_) => None,
             None => facts
                 .stars

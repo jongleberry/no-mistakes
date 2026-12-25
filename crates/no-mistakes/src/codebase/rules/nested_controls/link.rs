@@ -2,6 +2,7 @@
 
 mod escaped;
 mod slot;
+mod tail;
 mod unresolved;
 
 pub(super) use slot::Slot;

@@ -8,7 +8,7 @@ use oxc_ast::ast::{
     JSXElementName, JSXMemberExpressionObject, JSXOpeningElement, JSXSpreadAttribute,
 };
 
-impl Collector<'_> {
+impl Collector<'_, '_, '_> {
     /// Start collecting what this element passes to a component it names.
     ///
     /// Inside a native control the component is already unanalyzable there.
@@ -49,7 +49,18 @@ impl Collector<'_> {
                     return None;
                 };
                 module_symbol(self.scoping, object)?;
-                let (source, imported) = self.facts.imports.get(object.name.as_str())?.clone();
+                let mut local = object.name.as_str();
+                let mut seen = crate::fx::FxHashSet::default();
+                let (source, imported) = loop {
+                    if let Some(binding) = self.facts.imports.get(local) {
+                        break binding.clone();
+                    }
+                    let alias = self.facts.aliases.get(local)?;
+                    if !seen.insert(local) {
+                        return None;
+                    }
+                    local = alias.as_str();
+                };
                 if nested {
                     self.facts.values.insert(Target::Import(source, imported));
                     return None;

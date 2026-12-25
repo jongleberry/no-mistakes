@@ -18,7 +18,13 @@ pub(crate) struct FileControls {
     /// Bindings used as values, in forms whose renders are not followed.
     pub(crate) values: FxHashSet<Target>,
     /// Modules loaded by `import()` or `require()`.
-    pub(crate) loaded: Vec<String>,
+    pub(crate) loaded: Vec<Loaded>,
+}
+
+pub(crate) struct Loaded {
+    pub(crate) specifier: String,
+    /// Named exports picked at the load site; empty for a bare load.
+    pub(crate) names: Vec<String>,
 }
 
 pub(crate) enum Export {

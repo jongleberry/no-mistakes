@@ -4,12 +4,13 @@ use super::facts::FileControls;
 use super::props::Location;
 use super::Collector;
 
-impl Collector<'_> {
+impl Collector<'_, '_, '_> {
     /// Turn byte offsets into line numbers.
     pub(super) fn finish(mut self, source: &str) -> FileControls {
         let newlines = memchr::memchr_iter(b'\n', source.as_bytes()).collect::<Vec<_>>();
         let line = |offset: usize| newlines.partition_point(|newline| *newline < offset) + 1;
-        // Two branches of one expression give one finding.
+        // Two branches of one expression give one finding; defaults may arrive out of order.
+        self.matches.sort_by_key(|(offset, _)| *offset);
         self.matches
             .dedup_by(|next, last| next.0 == last.0 && next.1 == last.1);
         self.facts.locations = self

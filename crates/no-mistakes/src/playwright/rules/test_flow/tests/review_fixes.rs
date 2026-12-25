@@ -45,7 +45,7 @@ fn review_fixes_matrix_matches_under_default_and_nav_configs() {
         let callbacks = parse_incomplete_lines(&incomplete, "inline-callbacks.spec.mts");
         assert_eq!(
             callbacks,
-            vec![11, 20, 29, 38, 47, 65, 74, 81, 91],
+            vec![11, 20, 29, 38, 47, 65, 74, 81, 91, 121],
             "{config_name}: expected listener/own-param/helper/newPage callbacks incomplete, route/map clean; got: {incomplete:?}"
         );
         let helper_returns = parse_incomplete_lines(&incomplete, "helper-returns.spec.mts");

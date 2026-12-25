@@ -1,8 +1,9 @@
+mod tracks;
 use super::patterns::{collect_binding_symbols, collect_param_symbols};
 use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::ast::{
-    Argument, ArrayExpressionElement, ArrowFunctionBody, AwaitExpression, CallExpression,
-    Expression, ObjectPropertyKind, ReturnStatement, VariableDeclarator,
+    Argument, ArrowFunctionBody, AwaitExpression, CallExpression, Expression, ReturnStatement,
+    VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Semantic, SymbolId};
@@ -50,23 +51,6 @@ pub(super) fn uses_own_param(
     finder.found
 }
 
-fn is_page_producer(method: &str) -> bool {
-    matches!(
-        method,
-        "newPage"
-            | "newContext"
-            | "waitForEvent"
-            | "pages"
-            | "contexts"
-            | "opener"
-            | "page"
-            | "context"
-            | "mainFrame"
-            | "frame"
-            | "frames"
-    )
-}
-
 fn is_console_call(call: &CallExpression<'_>) -> bool {
     matches!(
         call.callee.get_inner_expression(),
@@ -89,57 +73,6 @@ struct CallbackParamFinder<'a, 'ast> {
 }
 
 impl CallbackParamFinder<'_, '_> {
-    fn expr_tracks_handle(&self, expr: &Expression<'_>) -> bool {
-        let mut current = expr.get_inner_expression();
-        while let Expression::AwaitExpression(awaited) = current {
-            current = awaited.argument.get_inner_expression();
-        }
-        match current {
-            Expression::Identifier(id) => id
-                .reference_id
-                .get()
-                .and_then(|ref_id| self.semantic.scoping().get_reference(ref_id).symbol_id())
-                .is_some_and(|sym| self.tracked.contains(&sym)),
-            Expression::StaticMemberExpression(member) => self.expr_tracks_handle(&member.object),
-            Expression::ComputedMemberExpression(member) => self.expr_tracks_handle(&member.object),
-            Expression::CallExpression(call) => {
-                let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression()
-                else {
-                    return false;
-                };
-                is_page_producer(member.property.name.as_str())
-                    && self.expr_tracks_handle(&member.object)
-            }
-            Expression::ArrayExpression(array) => array.elements.iter().any(|el| match el {
-                ArrayExpressionElement::SpreadElement(spread) => {
-                    self.expr_tracks_handle(&spread.argument)
-                }
-                _ => el
-                    .as_expression()
-                    .is_some_and(|inner| self.expr_tracks_handle(inner)),
-            }),
-            Expression::ObjectExpression(object) => {
-                object.properties.iter().any(|prop| match prop {
-                    ObjectPropertyKind::ObjectProperty(prop) => {
-                        self.expr_tracks_handle(&prop.value)
-                    }
-                    ObjectPropertyKind::SpreadProperty(prop) => {
-                        self.expr_tracks_handle(&prop.argument)
-                    }
-                    ObjectPropertyKind::MethodProperty(_) => false,
-                })
-            }
-            Expression::ConditionalExpression(choice) => {
-                self.expr_tracks_handle(&choice.consequent)
-                    || self.expr_tracks_handle(&choice.alternate)
-            }
-            Expression::LogicalExpression(logical) => {
-                self.expr_tracks_handle(&logical.left) || self.expr_tracks_handle(&logical.right)
-            }
-            _ => false,
-        }
-    }
-
     fn arg_tracks_handle(&self, arg: &Argument<'_>) -> bool {
         match arg {
             Argument::SpreadElement(spread) => self.expr_tracks_handle(&spread.argument),

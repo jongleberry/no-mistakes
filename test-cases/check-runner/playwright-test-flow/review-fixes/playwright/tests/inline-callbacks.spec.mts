@@ -114,3 +114,16 @@ test('sync array map callback stays clean', async ({ page }) => {
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+declare const flag: boolean;
+declare function openArgs(v: unknown): Promise<void>;
+
+test('callback passing parameter via container or expression', async ({ browser, page }) => {
+  await withUser(browser, async (p) => {
+    await openArgs(flag ? [] : [p]);
+    await openArgs(flag || { p });
+  });
+  await page.goto('/orders');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

@@ -72,7 +72,7 @@ pub use dml::{
 pub(crate) use embedded::helpers::{
     program::{
         exec::{run as run_helper_program, Callee, Callees, Outcome, Ret, MAX_CALL_DEPTH},
-        Program as HelperProgram,
+        CallArg, Program as HelperProgram,
     },
     splice::{assumes_a_value, splice_grouped as splice_imported_sql_grouped},
     split::compose as compose_sql,

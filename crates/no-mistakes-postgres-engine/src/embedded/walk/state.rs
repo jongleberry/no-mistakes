@@ -6,6 +6,7 @@ use super::executors::MemberQueryProof;
 use super::resolve;
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlFragment, EmbeddedSqlKind};
 use crate::fx::{FxHashMap, FxHashSet};
+use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::num::NonZeroU32;
 mod collect;
@@ -31,13 +32,11 @@ pub(crate) struct BindingState {
     pub(crate) sql: Option<String>,
     pub(crate) kind: EmbeddedSqlKind,
     pub(crate) line: u32,
-    // None: ineligible; Some(false): awaiting or pending proof; Some(true): proven.
+    /// `None`: ineligible; `Some(false)`: pending proof; `Some(true)`: proven.
     pub(super) executor_alias: Option<bool>,
     pub(crate) initialized: bool,
     pub(crate) sql_builder: bool,
-    /// The forms limit was hit while computing this binding's variants, so
-    /// their `None` means "too many forms", not "dynamic". Re-noted when the
-    /// binding's variants enter another computation.
+    /// Forms limit hit on this binding; re-noted when reused.
     pub(super) variants_limit: bool,
     pub(crate) sql_source_positions: Vec<super::super::EmbeddedSqlSourcePosition>,
 }
@@ -51,7 +50,7 @@ pub(super) struct ForwardedState {
     pub(super) external: FxHashSet<String>,
     pub(super) wrappers: FxHashSet<String>,
     pub(super) unproven: FxHashSet<String>,
-    /// Forwarded applications: outer call span to SQL arg index and optional bind-array index.
+    /// Forwarded outer call span to SQL and optional bind-array index.
     pub(super) sql_slots: FxHashMap<crate::forwarding::Span, (usize, Option<usize>)>,
 }
 
@@ -81,7 +80,7 @@ impl From<crate::forwarding::ForwardedFunctions> for ForwardedState {
 pub(crate) struct ScopeVisitor<'a> {
     pub(super) composed_builders: Vec<super::composed_builders::ComposedBuilder>,
     /// Branch and loop depth of each declaration, by its scope and name.
-    pub(super) builder_depths: crate::fx::FxHashMap<(usize, String), (usize, usize)>,
+    pub(super) builder_depths: FxHashMap<(usize, String), (usize, usize)>,
     #[cfg(feature = "test-instrumentation")]
     pub(super) lock_summary_passes: usize,
     pub(super) lock_helper_applications: FxHashMap<(u32, u32), Vec<(usize, bool)>>,
@@ -132,9 +131,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) argument_effects: Vec<super::executor_arguments::ArgumentEffect>,
     pub(super) argument_frames: usize,
     pub(super) builder_reference_exemptions: Vec<u32>,
-    /// Inner links of a fluent append chain already applied by its outer call.
     pub(super) consumed_links: FxHashSet<u32>,
-    /// Calls that are a whole expression statement: their value is discarded.
     pub(super) statement_calls: FxHashSet<u32>,
     pub(super) preproof_references: FxHashSet<(u32, String)>,
     pub(super) escaped_forwarded: FxHashSet<(u32, String)>,
@@ -153,7 +150,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) constant_namespaces: FxHashSet<String>,
     /// The `const` initializer being walked, when it is a recognized IIFE.
     pub(super) iife: Option<super::iife::Iife>,
-    pub(crate) imported_sites: std::cell::RefCell<helpers::Sites>,
+    pub(crate) imported_sites: RefCell<helpers::Sites>,
     pub(crate) pending_spans: BTreeMap<u32, (u32, u32)>,
     pub(crate) diagnostic_member_queries: BTreeMap<u32, crate::embedded::UnprovenMemberQuery>,
     pub(crate) pending_calls: Vec<PendingRelativeCall>,
@@ -165,7 +162,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) fragment_variants: Vec<Vec<super::super::EmbeddedSqlVariant>>,
     pub(crate) suppress_nested_builder_fragments: usize,
     pub(crate) variant_paths: Vec<Vec<(u64, u32)>>,
-    pub(super) append_decision_offs: std::cell::RefCell<FxHashMap<u64, (u32, u32)>>,
+    pub(super) append_decision_offs: RefCell<FxHashMap<u64, (u32, u32)>>,
     pub(super) variant_guard_owner: Option<usize>,
     pub(crate) control_depth: usize,
     pub(super) caught_effect_depth: usize,
@@ -197,5 +194,5 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) call_fragment_state: super::call_fragments::CallFragmentState,
     pub(super) frozen_aliases: Vec<FrozenAlias>,
     pub(super) arrays: super::local_arrays::LocalArrays,
-    pub(super) site_groups: std::cell::RefCell<FxHashMap<usize, u32>>,
+    pub(super) site_groups: RefCell<FxHashMap<usize, u32>>,
 }

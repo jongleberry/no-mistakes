@@ -4,14 +4,17 @@ import { log, logger } from "@example/log";
 import {
   appendTail,
   asyncMutate,
+  callContextMethod,
   checkStartsWith,
   countOf,
   debugLocal,
   destructuredLog,
+  lockedOrderWithTry,
   lockRows,
   lockTail,
   lockWhen,
   logEntry,
+  logEntryWithContext,
   loggedInside,
   logJson,
   logMappedValues,
@@ -19,9 +22,17 @@ import {
   logReplaced,
   logStatement,
   logStrings,
+  logTextShape,
+  logUnion,
+  logWithContext,
+  logWithContextAsync,
   mutateInCallback,
   orderById,
   orderColumns,
+  orderWithDestructureDefault,
+  orderWithTryMetrics,
+  orderWithTryThrow,
+  orderWithTryTrack,
   recordMetrics,
   throwAndMutate,
   tryLogQuery,
@@ -228,4 +239,31 @@ export async function mutatingWrappers(id: string) {
   const asyncOne = orderById(id);
   await asyncMutate(asyncOne);
   await query(asyncOne); // GAP
+}
+
+// Helpers that call a function using `try` or destructuring with a default stay readable.
+export async function helpersWithTry(id: string) {
+  const order = { id };
+  await query(lockedOrderWithTry(order)); // LOCK
+  await query(orderWithTryTrack(order)); // CLEAN
+  await query(orderWithTryThrow(order)); // CLEAN
+  await query(orderWithTryMetrics(order)); // CLEAN
+  await query(orderWithDestructureDefault(order)); // CLEAN
+}
+
+// Read-only wrappers may also accept non-builder context parameters and union/shape statement types.
+export async function contextWrappers(id: string, context: { requestId: string }, writer: { flush(text: string): void }) {
+  const statement = orderById(id);
+  logWithContext(statement, context);
+  logUnion(statement);
+  logTextShape(statement);
+  logEntryWithContext({ statement, context });
+  await logWithContextAsync(statement, context);
+  await query(statement); // CLEAN
+  const leaked = orderById(id);
+  logWithContext(leaked, { requestId: context.requestId, extra: leaked });
+  await query(leaked); // GAP
+  const called = orderById(id);
+  callContextMethod(called, writer);
+  await query(called); // GAP
 }

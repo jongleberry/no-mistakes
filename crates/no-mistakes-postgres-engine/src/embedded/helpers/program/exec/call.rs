@@ -1,6 +1,6 @@
 //! Calls from one helper into another.
 
-use super::super::Expr;
+use super::super::{CallArg, Expr};
 use super::alias::{may_hold_sql, repeats_builder};
 use super::applied::{apply, noted};
 use super::bind::primitive;
@@ -8,9 +8,7 @@ use super::val::{Obj, Path, Val};
 use super::{Callee, Machine};
 use crate::embedded::helpers::{FragmentArg, LiteralArg, SiteArg};
 
-/// What a callee is told about an argument value. `None` for a [`Val::Free`]:
-/// a name the helper does not bind, or a destructured builder field whose value
-/// is not known.
+/// What a callee is told about an argument (`None` for a [`Val::Free`]).
 fn site_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
     Some(match value {
         Val::Str(text) => SiteArg::Literal(LiteralArg::bare(text.value.clone())),
@@ -38,10 +36,8 @@ fn site_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
     })
 }
 
-/// An object with properties that are not known. The callee is told the others
-/// only when one is a fragment it may read, or, in a run that is not strict, may
-/// be SQL: the callee must not bind that, and a call which is not run could
-/// change it.
+/// An object with unknown properties; keeps known ones only when one is a
+/// fragment or, in a non-strict run, may be SQL.
 fn open_object(props: &[(String, Val)], path: &Path, strict: bool) -> SiteArg {
     let unread = if strict {
         SiteArg::Scalar
@@ -89,13 +85,9 @@ fn lent(values: &[Val], path: &Path, strict: bool) -> Option<Vec<SiteArg>> {
 }
 
 impl Machine<'_> {
-    /// Calls helper `name`. As a statement, a callee that could not be run is
-    /// ignored when it is handed no builder and is [`Callee::Silent`], or when it
-    /// is known to append to none ([`Callees::keeps_builders`]). A run that is not
-    /// strict also skips one that is [`Callee::Unresolved`], and loses the text of
-    /// every builder that call could append to.
-    ///
-    /// [`Callees::keeps_builders`]: super::Callees::keeps_builders
+    /// Calls helper `name`. As a statement, skips a callee that is
+    /// [`Callee::Silent`] with no builder, or satisfies [`Callees::keeps_builders`].
+    /// Non-strict runs also skip [`Callee::Unresolved`] and lose touched builders.
     pub(super) fn call(
         &mut self,
         name: &str,
@@ -116,7 +108,11 @@ impl Machine<'_> {
             }
             match self.call_with(name, &values, &path, statement, mark) {
                 Some(done) => out.extend(done),
-                None if statement && self.callees.keeps_builders(name) => {
+                None if statement
+                    && self
+                        .callees
+                        .keeps_builders(name, &call_args(&values, self.strict)) =>
+                {
                     out.push((path, Val::Unknown));
                 }
                 None => return None,
@@ -168,5 +164,33 @@ impl Machine<'_> {
                 .map(|outcome| apply(path.clone(), values, noted(outcome, mark)))
                 .collect(),
         }
+    }
+}
+
+fn call_args(values: &[Val], strict: bool) -> Vec<CallArg> {
+    values.iter().map(|v| call_arg(v, strict)).collect()
+}
+
+fn call_arg(value: &Val, strict: bool) -> CallArg {
+    match value {
+        Val::Sql(_) => CallArg::Builder,
+        Val::Obj(o) => {
+            let props: Vec<_> = o
+                .props
+                .iter()
+                .map(|(k, v)| (k.clone(), call_arg(v, strict)))
+                .collect();
+            if !o.open && props.iter().all(|(_, v)| *v == CallArg::NoBuilder) {
+                CallArg::NoBuilder
+            } else {
+                CallArg::Object(props, o.open)
+            }
+        }
+        Val::Arr(xs) if xs.iter().all(|v| call_arg(v, strict) == CallArg::NoBuilder) => {
+            CallArg::NoBuilder
+        }
+        Val::Unknown if strict => CallArg::MayHoldBuilder,
+        other if !may_hold_sql(other) => CallArg::NoBuilder,
+        _ => CallArg::MayHoldBuilder,
     }
 }

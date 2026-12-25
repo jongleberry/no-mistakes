@@ -141,3 +141,83 @@ export function logStrings(statement: SQLStatement) {
 export async function asyncMutate(statement: SQLStatement) {
   statement.append(sql` FOR UPDATE`);
 }
+
+type Order = { id: string; status?: string };
+type Context = { requestId: string; extra?: unknown };
+
+function assertOrder(order: Order) {
+  try {
+    log(order);
+  } catch {
+    throw new Error("bad order");
+  }
+}
+
+function tryTrackOrder(order: Order) {
+  try {
+    log(order);
+  } catch {}
+}
+
+function tryMetricsOrder(order: Order) {
+  try {
+    logger.debug(order);
+  } catch (e) {
+    const message = "metrics failed";
+    logger.debug(message, e);
+  }
+}
+
+function countDestructuredOrder(order: Order) {
+  const { id, status = "new" } = order;
+  logger.debug(id, status);
+}
+
+export function lockedOrderWithTry(order: Order) {
+  assertOrder(order);
+  return sql`SELECT id FROM orders WHERE id = ${order.id} FOR UPDATE`;
+}
+
+export function orderWithTryTrack(order: Order) {
+  tryTrackOrder(order);
+  return sql`SELECT id FROM orders WHERE id = ${order.id}`;
+}
+
+export function orderWithTryThrow(order: Order) {
+  assertOrder(order);
+  return sql`SELECT id FROM orders WHERE id = ${order.id}`;
+}
+
+export function orderWithTryMetrics(order: Order) {
+  tryMetricsOrder(order);
+  return sql`SELECT id FROM orders WHERE id = ${order.id}`;
+}
+
+export function orderWithDestructureDefault(order: Order) {
+  countDestructuredOrder(order);
+  return sql`SELECT id FROM orders WHERE id = ${order.id}`;
+}
+
+export function logWithContext(statement: SQLStatement, context: Context) {
+  logger.debug({ requestId: context.requestId, text: statement.text });
+}
+
+export function logUnion(statement: SQLStatement | string) {
+  logger.debug(statement.text);
+}
+
+export function logTextShape(statement: { text: string }) {
+  logger.debug(statement.text);
+}
+
+export function logEntryWithContext({ statement, context }: { statement: SQLStatement; context: Context }) {
+  logger.debug(context.requestId, statement.text);
+}
+
+export async function logWithContextAsync(statement: SQLStatement, context: Context) {
+  await logger.debug({ requestId: context.requestId, text: statement.text });
+}
+
+export function callContextMethod(statement: SQLStatement, writer: { flush(text: string): void }) {
+  writer.flush(statement.text);
+}

@@ -1,22 +1,27 @@
 //! Proves that a helper leaves the SQL of its caller alone.
 
+mod args;
 mod checks;
+pub use args::CallArg;
+use args::{ArgMode, ArgRole};
 
 use super::{Entry, Expr, Program, Stmt};
 
 impl Program {
-    /// Whether no code in the helper can append to a builder or write one into
-    /// SQL. A call, and anything that was not lowered, counts as if it could.
     pub fn is_silent(&self) -> bool {
-        self.proven(Reader::new(None))
+        self.proven(Reader::new(None, ArgMode::Strict))
     }
 
-    /// Whether no code in the helper can append to a builder it is given. Unlike
-    /// [`Self::is_silent`], it may copy one into new SQL, so this says nothing
-    /// about the value the helper returns. It may also call a function that gets
-    /// no builder, such as a logger that gets the text of one.
+    /// Whether no code in the helper can append to a builder it is given.
     pub fn keeps_builders(&self) -> bool {
-        self.proven(Reader::new(Some(self)))
+        self.proven(Reader::new(Some(self), ArgMode::Strict))
+    }
+
+    pub fn keeps_builders_with(&self, args: &[CallArg]) -> bool {
+        self.proven(Reader::new(Some(self), ArgMode::CallSite(args)))
+    }
+    pub(crate) fn keeps_builders_when_plain(&self) -> bool {
+        self.proven(Reader::new(Some(self), ArgMode::Potential))
     }
 
     fn proven<'a>(&'a self, mut reader: Reader<'a>) -> bool {
@@ -32,24 +37,28 @@ impl Program {
 
 /// Whether evaluating `value` leaves every builder and SQL text alone.
 pub(super) fn expr(value: &Expr) -> bool {
-    Reader::new(None).harmless(value)
+    Reader::new(None, ArgMode::Strict).harmless(value)
 }
 
 /// `helper` is set when only the builders that it is given matter.
 pub(super) struct Reader<'a> {
     pub(super) helper: Option<&'a Program>,
     pub(super) plain_locals: Vec<&'a str>,
+    pub(super) data_locals: Vec<&'a str>,
     pub(super) extra_bound: Vec<&'a str>,
     pub(super) plain_returns: bool,
+    args: ArgMode<'a>,
 }
 
 impl<'a> Reader<'a> {
-    pub(super) fn new(helper: Option<&'a Program>) -> Self {
+    fn new(helper: Option<&'a Program>, args: ArgMode<'a>) -> Self {
         Self {
             helper,
             plain_locals: Vec::new(),
+            data_locals: Vec::new(),
             extra_bound: Vec::new(),
             plain_returns: false,
+            args,
         }
     }
 
@@ -64,29 +73,14 @@ impl<'a> Reader<'a> {
                 self.harmless(test) && self.scoped_block(then) && self.scoped_block(otherwise)
             }
             Stmt::Return(value, _) => value.iter().all(|value| self.return_ok(value)),
-            Stmt::ForOf(name, iterable, body) => {
-                if !self.harmless(iterable) {
-                    return false;
-                }
-                let mark = self.plain_locals.len();
-                if self.plain(iterable) {
-                    self.plain_locals.push(name.as_str());
-                }
-                let ok = body.iter().all(|stmt| self.stmt(stmt));
-                self.plain_locals.truncate(mark);
-                ok
-            }
+            Stmt::ForOf(name, iterable, body) => self.scoped_for_of(name.as_str(), iterable, body),
             Stmt::Switch(selector, arms, default) => {
                 self.harmless(selector)
                     && arms.iter().all(|arm| self.return_ok(&arm.value))
                     && default.iter().all(|value| self.return_ok(value))
             }
             Stmt::Try(try_body, catch_param, catch_body, finally_body) => {
-                self.helper.is_some()
-                    && !checks::has_throw(try_body)
-                    && self.scoped_block(try_body)
-                    && self.scoped_catch(catch_param.as_deref(), catch_body)
-                    && self.scoped_block(finally_body)
+                self.scoped_try(try_body, catch_param.as_deref(), catch_body, finally_body)
             }
             // The caller's query never runs.
             Stmt::Throw => true,
@@ -124,7 +118,7 @@ impl<'a> Reader<'a> {
                 self.helper.is_some() && holes.iter().all(|(hole, _)| self.harmless(hole))
             }
             Expr::Await(inner) => self.helper.is_some() && self.harmless(inner),
-            Expr::Join(_, _, _, receiver) => self.helper.is_some() && self.plain(receiver),
+            Expr::Join(_, _, _, receiver) => self.helper.is_some() && self.callable_plain(receiver),
             // A function or an object that the helper got may be, or hold, a builder.
             Expr::Call(name, args, _) => {
                 let Some(helper) = self.helper else {
@@ -136,7 +130,7 @@ impl<'a> Reader<'a> {
                 let Some(helper) = self.helper else {
                     return false;
                 };
-                (self.plain(receiver) || self.external_receiver(helper, receiver))
+                (self.callable_plain(receiver) || self.external_receiver(helper, receiver))
                     && args.iter().all(|arg| self.plain(arg))
             }
             Expr::Callback(params, body) => {
@@ -148,6 +142,15 @@ impl<'a> Reader<'a> {
 
     /// Whether `value` is harmless and cannot be or hold a builder.
     pub(super) fn plain(&mut self, value: &'a Expr) -> bool {
+        self.plain_in(value, false)
+    }
+
+    /// Like [`Self::plain`], rejecting call-site data args as callable receivers.
+    pub(super) fn callable_plain(&mut self, value: &'a Expr) -> bool {
+        self.plain_in(value, true)
+    }
+
+    fn plain_in(&mut self, value: &'a Expr, callable: bool) -> bool {
         if !self.harmless(value) {
             return false;
         }
@@ -155,25 +158,34 @@ impl<'a> Reader<'a> {
             Expr::Ident(name) => {
                 self.plain_locals.contains(&name.as_str())
                     || self.declared(name, |scalar, _| scalar)
+                    || (!callable
+                        && (self.data_locals.contains(&name.as_str())
+                            || self.arg_role_matches(name, ArgRole::NoBuilder)))
             }
             // The text and the values of a statement are copies.
             Expr::Member(object, key) => match &**object {
                 Expr::Ident(name) if matches!(key.as_str(), "text" | "sql" | "values") => {
-                    self.declared(name, |_, builder| builder) || self.plain(object)
+                    self.declared(name, |_, builder| builder)
+                        || self.arg_role_matches(name, ArgRole::Builder)
+                        || self.plain_in(object, callable)
                 }
-                object => self.plain(object),
+                object => self.plain_in(object, callable),
             },
-            Expr::ComputedMember(left, right)
-            | Expr::And(left, right)
-            | Expr::Or(left, right)
-            | Expr::Nullish(left, right) => self.plain(left) && self.plain(right),
-            Expr::Cond(_, then, otherwise) => self.plain(then) && self.plain(otherwise),
+            Expr::ComputedMember(left, right) => {
+                self.plain_in(left, callable) && self.plain_in(right, false)
+            }
+            Expr::And(left, right) | Expr::Or(left, right) | Expr::Nullish(left, right) => {
+                self.plain_in(left, callable) && self.plain_in(right, callable)
+            }
+            Expr::Cond(_, then, otherwise) => {
+                self.plain_in(then, callable) && self.plain_in(otherwise, callable)
+            }
             Expr::Object(entries) => entries.iter().all(|entry| match entry {
-                Entry::Prop(_, value) | Entry::Spread(value) => self.plain(value),
+                Entry::Prop(_, value) | Entry::Spread(value) => self.plain_in(value, false),
             }),
-            Expr::Array(items) => items.iter().all(|item| self.plain(item)),
-            Expr::Await(inner) => self.plain(inner),
-            Expr::Callback(params, body) => self.callback_check(params, body, true),
+            Expr::Array(items) => items.iter().all(|item| self.plain_in(item, false)),
+            Expr::Await(inner) => self.plain_in(inner, callable),
+            Expr::Callback(params, body) => !callable && self.callback_check(params, body, true),
             Expr::Sql(..) | Expr::RawSql(..) => false,
             _ => true,
         }

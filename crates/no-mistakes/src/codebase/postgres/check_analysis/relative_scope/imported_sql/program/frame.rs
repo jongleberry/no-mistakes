@@ -2,8 +2,8 @@
 
 use super::Shared;
 use crate::codebase::postgres::{
-    run_helper_program, Callee, Callees, EmbeddedSqlFileFacts, EmbeddedSqlOptions, HelperProgram,
-    SiteArg, MAX_CALL_DEPTH,
+    run_helper_program, CallArg, Callee, Callees, EmbeddedSqlFileFacts, EmbeddedSqlOptions,
+    HelperProgram, SiteArg, MAX_CALL_DEPTH,
 };
 use std::path::{Path, PathBuf};
 
@@ -110,14 +110,14 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         self.shared.failures.extend(previous);
         outcomes.map_or_else(|| program.failure(), Callee::Done)
     }
-    fn keeps_builders(&mut self, name: &str) -> bool {
+    fn keeps_builders(&mut self, name: &str, args: &[CallArg]) -> bool {
         let Some((origin, local)) = self.shared.find(&self.file, name, None) else {
             return false;
         };
         embedded(self.shared, self.options, &origin).is_some_and(|facts| {
             let program = facts.exported_programs.get(&local);
             facts.silent_functions.contains(&local)
-                || program.is_some_and(|program| program.keeps_builders())
+                || program.is_some_and(|program| program.keeps_builders_with(args))
         })
     }
 }
@@ -129,7 +129,11 @@ pub(super) fn helper_program<R>(
     local: &str,
 ) -> Option<std::sync::Arc<HelperProgram>> {
     let facts = embedded(shared, options, origin)?;
-    facts.exported_programs.get(local).cloned()
+    facts
+        .exported_programs
+        .get(local)
+        .filter(|program| !program.read_only)
+        .cloned()
 }
 
 pub(super) fn embedded<'a, R>(

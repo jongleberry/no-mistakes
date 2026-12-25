@@ -1098,8 +1098,10 @@ findings are held back. See the
   replacer) change nothing, and neither does a sync or `async` function in the
   repository that only reads the statement, including chains on `s.text`,
   `s.sql` or `s.values`, `const` locals, `{ text, values }` destructuring,
-  `try`/`catch` without `throw`, and pure callbacks over `s.values`. When only
-  one branch makes the call, both texts are read.
+  `try`/`catch` without `throw`, pure callbacks over `s.values`, non-builder
+  context parameters, and `SQLStatement | string` or `{ text: string }`
+  statement parameters. When only one branch makes the call, both texts are
+  read.
   The saved examples show [each form](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/given.mts)
   and [branches and loops](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/given-branches.mts).
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)

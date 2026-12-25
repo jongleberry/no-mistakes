@@ -62,7 +62,40 @@ fn a_failed_helper_says_whether_it_may_have_changed_sql() {
 #[test]
 fn unread_code_is_not_silent() {
     assert!(!expr(&Expr::Opaque));
-    let mut reader = Reader::new(None);
+    let mut reader = Reader::new(None, super::args::ArgMode::Strict);
     assert!(!reader.stmt(&Stmt::Opaque));
     assert!(expr(&Expr::Null) && reader.stmt(&Stmt::Throw));
+}
+
+#[test]
+fn keeps_builders_with_respects_call_site_argument_shapes() {
+    use super::CallArg::{Builder, MayHoldBuilder, NoBuilder, Object};
+    let facts = load_facts("silent-context.ts");
+    let prog = |name: &str| &facts.exported_programs[name];
+
+    assert!(prog("logWithContext").keeps_builders_with(&[Builder, NoBuilder]));
+    assert!(!prog("logWithContext")
+        .keeps_builders_with(&[Builder, Object(vec![("s".into(), Builder)], false),]));
+    assert!(!prog("logWithContext").keeps_builders_with(&[Builder, MayHoldBuilder]));
+
+    assert!(prog("logUnion").keeps_builders_with(&[Builder]));
+    assert!(!prog("logUnion").keeps_builders_with(&[Object(vec![("text".into(), Builder)], false)]));
+    assert!(prog("logTextShape").keeps_builders_with(&[Builder]));
+    assert!(
+        !prog("logTextShape").keeps_builders_with(&[Object(vec![("text".into(), Builder)], false)])
+    );
+
+    let closed_entry = Object(
+        vec![("statement".into(), Builder), ("context".into(), NoBuilder)],
+        false,
+    );
+    let open_entry = Object(vec![("statement".into(), Builder)], true);
+    assert!(prog("logEntryWithContext").keeps_builders_with(&[closed_entry]));
+    assert!(!prog("logEntryWithContext").keeps_builders_with(&[open_entry]));
+
+    assert!(prog("logWithContextAsync").keeps_builders_with(&[Builder, NoBuilder]));
+    assert!(!prog("logWithContextAsync").keeps_builders_with(&[Builder, MayHoldBuilder]));
+    assert!(!facts.exported_programs.contains_key("callContextMethod"));
+    assert!(!facts.silent_functions.contains("callContextMethod"));
+    assert!(prog("logLocalFromContext").keeps_builders_with(&[Builder, NoBuilder]));
 }

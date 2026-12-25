@@ -88,9 +88,9 @@ pub trait Callees {
     /// `strict` is the caller's (see [`run`]).
     fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee;
 
-    /// Whether the helper is known to append to no builder, whatever it is
-    /// given ([`Program::keeps_builders`]).
-    fn keeps_builders(&mut self, name: &str) -> bool;
+    /// Whether the helper is known to append to no builder for these call-site
+    /// arguments ([`Program::keeps_builders_with`]).
+    fn keeps_builders(&mut self, name: &str, args: &[super::CallArg]) -> bool;
 }
 
 pub(super) struct Machine<'a> {
@@ -121,7 +121,7 @@ pub fn run<'a>(
     strict: bool,
 ) -> Option<Vec<Outcome>> {
     let given = |arg: &SiteArg| arg.holds_fragment() && !matches!(arg, SiteArg::OpenObject(_));
-    if !strict && (program.destructures() || args.iter().any(given)) {
+    if program.read_only || (!strict && (program.destructures() || args.iter().any(given))) {
         return None;
     }
     let mut machine = Machine {

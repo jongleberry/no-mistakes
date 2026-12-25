@@ -1,36 +1,41 @@
 //! Collects top-level `async` helpers proven to leave caller builders alone.
 
+use super::programs::Silent;
 use super::reassigned::ReassignedNames;
 use crate::embedded::helpers::program::lower::{lower, Body, Ctx};
-use crate::fx::FxHashSet;
+use crate::embedded::helpers::program::Program as HelperProgram;
+use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrowFunctionBody, BindingPattern, Declaration, ExportDefaultDeclarationKind, Expression,
     Function, Program, Statement, VariableDeclaration, VariableDeclarationKind,
 };
+use std::sync::Arc;
+
+type Found = (FxHashMap<String, Arc<HelperProgram>>, Silent);
 
 pub(super) fn collect(
     program: &Program<'_>,
     ctx: &Ctx<'_>,
     reassigned: &ReassignedNames<'_>,
-    silent: &mut FxHashSet<String>,
+    found: &mut Found,
 ) {
     for statement in &program.body {
         match statement {
-            Statement::FunctionDeclaration(func) => check_function(func, ctx, reassigned, silent),
+            Statement::FunctionDeclaration(func) => check_function(func, ctx, reassigned, found),
             Statement::ExportDefaultDeclaration(export) => {
                 if let ExportDefaultDeclarationKind::FunctionDeclaration(func) = &export.declaration
                 {
-                    check_function(func, ctx, reassigned, silent);
+                    check_function(func, ctx, reassigned, found);
                 }
             }
-            Statement::VariableDeclaration(decl) => check_consts(decl, ctx, reassigned, silent),
+            Statement::VariableDeclaration(decl) => check_consts(decl, ctx, reassigned, found),
             Statement::ExportDeclaration(export) => match &export.declaration {
                 Declaration::FunctionDeclaration(func) => {
-                    check_function(func, ctx, reassigned, silent);
+                    check_function(func, ctx, reassigned, found);
                 }
                 Declaration::VariableDeclaration(decl) => {
-                    check_consts(decl, ctx, reassigned, silent);
+                    check_consts(decl, ctx, reassigned, found);
                 }
                 _ => {}
             },
@@ -43,7 +48,7 @@ fn check_function(
     func: &Function<'_>,
     ctx: &Ctx<'_>,
     reassigned: &ReassignedNames<'_>,
-    silent: &mut FxHashSet<String>,
+    found: &mut Found,
 ) {
     if !func.r#async || func.generator {
         return;
@@ -55,8 +60,8 @@ fn check_function(
     if reassigned.contains(name) {
         return;
     }
-    if lower(&func.params, Body::Statements(body), ctx).is_some_and(|p| p.keeps_builders()) {
-        silent.insert(name.to_string());
+    if let Some(lowered) = lower(&func.params, Body::Statements(body), ctx) {
+        record(found, name, lowered);
     }
 }
 
@@ -64,7 +69,7 @@ fn check_consts(
     decl: &VariableDeclaration<'_>,
     ctx: &Ctx<'_>,
     reassigned: &ReassignedNames<'_>,
-    silent: &mut FxHashSet<String>,
+    found: &mut Found,
 ) {
     if decl.kind != VariableDeclarationKind::Const {
         return;
@@ -98,8 +103,17 @@ fn check_consts(
                 .and_then(|body| lower(&func.params, Body::Statements(body), ctx)),
             _ => None,
         };
-        if lowered.is_some_and(|p| p.keeps_builders()) {
-            silent.insert(name.to_string());
+        if let Some(lowered) = lowered {
+            record(found, name, lowered);
         }
+    }
+}
+
+fn record((programs, silent): &mut Found, name: &str, mut lowered: HelperProgram) {
+    if lowered.keeps_builders() {
+        silent.insert(name.to_string());
+    } else if lowered.keeps_builders_when_plain() {
+        lowered.read_only = true;
+        programs.insert(name.to_string(), Arc::new(lowered));
     }
 }

@@ -147,12 +147,6 @@ pub(super) fn contributes_sql(statement: &Stmt) -> bool {
                 || arms.iter().any(|arm| expr::contributes_sql(&arm.value))
                 || default.as_ref().is_some_and(expr::contributes_sql)
         }
-        Stmt::Try(try_body, _, catch_body, finally_body) => try_body
-            .iter()
-            .chain(catch_body)
-            .chain(finally_body)
-            .any(contributes_sql),
-        Stmt::Destructure(bindings) => bindings.iter().any(|(_, init)| expr::contributes_sql(init)),
-        Stmt::Throw | Stmt::Opaque => false,
+        Stmt::Try(..) | Stmt::Destructure(..) | Stmt::Throw | Stmt::Opaque => false,
     }
 }

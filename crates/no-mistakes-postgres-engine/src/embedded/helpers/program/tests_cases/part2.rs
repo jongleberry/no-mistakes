@@ -136,10 +136,11 @@ fn unsupported_statements_fail_only_when_reached() {
     assert_eq!(one(&p, "usesSwitch", &[lit("a")]), "sql:SELECT 1");
     fails(&p, "usesSwitch", &[SiteArg::Scalar]);
     fails(&p, "usesSwitch", &[lit("missing")]);
-    // `var` keeps its SQL inside a statement the model does not know, so there
-    // is nothing left to run; `try` lowers so execution fails cleanly instead.
-    assert!(!p.contains_key("usesVar"));
-    fails(&p, "usesTry", &[]);
+    // These keep their SQL inside statements the model does not know, so
+    // there is nothing left to run.
+    for name in ["usesTry", "usesVar"] {
+        assert!(!p.contains_key(name), "{name}");
+    }
     assert_eq!(one(&p, "untaken", &[SiteArg::Bool(false)]), "sql:SELECT 1");
     fails(&p, "untaken", &[SiteArg::Bool(true)]);
     assert_eq!(one(&p, "usesAwait", &[]), "sql:SELECT 1");

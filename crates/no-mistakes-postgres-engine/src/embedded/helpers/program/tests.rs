@@ -70,10 +70,10 @@ impl Callees for Module<'_> {
         }
     }
 
-    fn keeps_builders(&mut self, name: &str) -> bool {
+    fn keeps_builders(&mut self, name: &str, args: &[super::CallArg]) -> bool {
         self.programs
             .get(name)
-            .is_some_and(|program| program.keeps_builders())
+            .is_some_and(|program| program.keeps_builders_with(args))
     }
 }
 

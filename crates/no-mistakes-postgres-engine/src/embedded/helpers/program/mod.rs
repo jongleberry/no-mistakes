@@ -9,6 +9,7 @@ pub mod exec;
 pub mod lower;
 mod scalar_record;
 mod silent;
+pub use silent::CallArg;
 
 /// Physical position of an expression in the helper's own module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,14 +39,14 @@ pub struct Program {
     pub frozen_key: Option<usize>,
     pub frozen_entries: Vec<FrozenEntry>,
     pub scalar_fields: Vec<String>,
-    /// Text of each constant `.join()` in the module, by exact call span.
-    /// Filled after the walk, which is what proves the joined array.
+    /// Constant `.join()` text by exact call span (filled after the walk).
     pub joins: std::sync::Arc<crate::fx::FxHashMap<(u32, u32), String>>,
-    /// Closed module lists of strings, by name. Filled with `joins`.
+    /// Closed module lists of strings, by name (filled with `joins`).
     pub lists: std::sync::Arc<Lists>,
-    /// Only a returned join makes this a SQL helper. A run that cannot read the
-    /// join says nothing about SQL, so the helper then counts as unresolved.
+    /// Only a returned join makes this a SQL helper.
     pub join_only: bool,
+    /// Not a SQL helper; kept only for call-site `keeps_builders_with` checks.
+    pub read_only: bool,
 }
 
 pub type Lists = crate::fx::FxHashMap<String, Vec<String>>;
@@ -62,19 +63,18 @@ impl Program {
             joins: Default::default(),
             lists: Default::default(),
             join_only: false,
+            read_only: false,
         }
     }
 
-    /// Whether a parameter is destructured. Such a helper that cannot be run is
-    /// reported like a function that was never lowered.
+    /// Whether a parameter is destructured.
     pub fn destructures(&self) -> bool {
         self.params.iter().any(|param| param.fields.is_some())
     }
 
-    /// The answer for a call this program could not run. It depends on the
-    /// program alone, so a cached failure gives the same one.
+    /// The answer for a call this program could not run.
     pub fn failure(&self) -> exec::Callee {
-        if self.join_only || self.destructures() {
+        if self.read_only || self.join_only || self.destructures() {
             exec::Callee::without_program(self.is_silent())
         } else {
             exec::Callee::Failed
@@ -100,9 +100,7 @@ pub struct Param {
 pub struct Field {
     pub key: String,
     pub name: String,
-    /// May hold SQL: its type allows an `SQLStatement`, also in a union such as
-    /// `SQLStatement | string`, or its default builds SQL or is a call. An
-    /// unknown value of it is never read as a bound scalar.
+    /// May hold SQL (including in a union or SQL-building default).
     pub builder: bool,
     /// Like [`Param::scalar`].
     pub scalar: bool,

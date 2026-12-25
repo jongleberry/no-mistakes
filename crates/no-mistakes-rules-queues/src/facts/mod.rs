@@ -142,7 +142,7 @@ pub struct FileFacts {
     pub producers: Vec<ProducerSite>,
     pub workers: Vec<WorkerSite>,
     pub diagnostics: Vec<(usize, String)>,
-    pub check_abstentions: Vec<(usize, &'static str)>,
+    pub policy_notes: Vec<(usize, &'static str, crate::types::DiagnosticKind)>,
     pub debounce_ttl_abstentions: Vec<usize>,
     /// `export const NAME = "value"` strings other files can import.
     pub exported_strings: HashMap<String, String>,

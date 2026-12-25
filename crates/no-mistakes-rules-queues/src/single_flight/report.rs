@@ -30,7 +30,9 @@ pub(crate) fn findings(
         }
         for sweep in &worker.site.sweep_calls {
             if sweep.origin_unresolved {
-                unresolved_sweeps.push((path, sweep));
+                if note_in_scope(root, worker, &sweep.case, producers, tests) {
+                    unresolved_sweeps.push((path, sweep));
+                }
                 continue;
             }
             let identity = if sweep.identity.is_empty() {
@@ -53,7 +55,9 @@ pub(crate) fn findings(
                     let Some(key) = &site.ordering_key else {
                         continue;
                     };
-                    if tests.is_match(root, &site.file) {
+                    if tests.is_match(root, &site.file)
+                        || !crate::file_scope::policy_producer_in_scope(root, producer, tests)
+                    {
                         continue;
                     }
                     let group = groups
@@ -105,6 +109,25 @@ pub(crate) fn findings(
         .filter_map(|((_, export), (module, sites))| finding(root, module, export, sites))
         .collect();
     (findings, diagnostics)
+}
+
+/// The finding is reported at a producer and its "was not judged" note at the
+/// worker, so either of the two in scope keeps the note.
+fn note_in_scope(
+    root: &Path,
+    worker: &InternalWorker,
+    case: &str,
+    producers: &HashMap<JobKey, Vec<&InternalProducer>>,
+    scope: &dyn crate::TestScopeMatcher,
+) -> bool {
+    crate::file_scope::policy_in_scope(root, &worker.site.file, crate::QueueSide::Workers, scope)
+        || worker
+            .job_keys()
+            .into_iter()
+            .filter(|(job, _)| job.job == case)
+            .filter_map(|(job, _)| producers.get(&job))
+            .flatten()
+            .any(|producer| crate::file_scope::policy_producer_in_scope(root, producer, scope))
 }
 
 fn finding(root: &Path, module: &str, export: &str, sites: LaneSites<'_>) -> Option<CheckFinding> {

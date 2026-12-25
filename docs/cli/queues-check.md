@@ -38,9 +38,13 @@ outside this check.
 
 ## Queue globs that match nothing
 
-A mistyped `enqueues` or `workers` glob turns the queue analysis off for that
-side without any other sign, so `empty-glob` reports it. The finding means that
-the glob matches no visible file. Files of any language count, and `--filter`
+A glob that matches no file is usually a typo, and it silently changes what the
+queue analysis reads. `queues check` and `check` report it as `empty-glob`, also
+when another glob of its side matches. Its side is then not narrowed for TypeScript
+and JavaScript, so the typo hides no other finding. A file of another language takes
+part only where a glob matches it.
+The finding means that the glob matches no visible
+file. Files of any language count, and `--filter`
 has no effect on this finding. A glob that matches only built-in skipped
 directories counts as non-empty. So does a glob that matches only files no queue
 analysis reads, such as a leftover `package.json` or README. The batched

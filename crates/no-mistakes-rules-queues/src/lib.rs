@@ -1,5 +1,5 @@
 pub mod boundary;
-pub use boundary::{EmptyTestScope, PathRemapper, TestScopeMatcher};
+pub use boundary::{EmptyTestScope, PathRemapper, QueueSide, TestScopeMatcher};
 pub mod call_graph;
 mod class_fields;
 mod class_worker;
@@ -23,9 +23,11 @@ mod extract_worker_rate_limit;
 mod factory_resolve;
 pub use export_origin::{follow_export, ExportEnd, ExportOrigin, FollowKind, FollowedExport};
 pub mod facts;
+mod file_scope;
 pub mod graph_build;
 mod graph_entities;
 pub mod graph_model;
+mod graph_notes;
 mod graph_resolution;
 pub mod job_options;
 mod job_state;

@@ -10,6 +10,9 @@ pub(crate) use declarations::Owner;
 use declarations::Subject;
 pub(crate) use report::unknown_type;
 
+/// The types of one file and what its rule read, or why it does not parse.
+pub type Parsed<T> = Result<(FileTypes, T), String>;
+
 const XCTEST_CASE: &str = "XCTestCase";
 
 /// SDK types that a class in a test file commonly names first, and that are
@@ -73,7 +76,7 @@ pub(crate) struct Scope<'a> {
 
 /// Indexes the types of every parsed file, then judges each file with them.
 pub(crate) fn judge_files<T, U>(
-    parsed: Vec<(PathBuf, Result<(FileTypes, T), String>)>,
+    parsed: Vec<(PathBuf, Parsed<T>)>,
     judge: impl Fn(T, &Scope<'_>) -> U,
 ) -> FxHashMap<PathBuf, Result<U, String>> {
     let mut types: FxHashMap<String, Vec<(usize, Subject)>> = FxHashMap::default();

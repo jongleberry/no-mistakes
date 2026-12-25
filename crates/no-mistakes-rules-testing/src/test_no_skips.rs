@@ -1,4 +1,4 @@
-use crate::xctest::{judge_files, FileTypes};
+use crate::xctest::{judge_files, Parsed};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rustc_hash::FxHashMap;
 use serde::Deserialize;
@@ -88,7 +88,7 @@ pub fn scan_source(
 }
 
 pub fn judge_swift(
-    parsed: Vec<(PathBuf, Result<(FileTypes, SwiftSkips), String>)>,
+    parsed: Vec<(PathBuf, Parsed<SwiftSkips>)>,
 ) -> FxHashMap<PathBuf, Result<JudgedSkips, String>> {
     judge_files(parsed, swift::judge)
 }

@@ -1,5 +1,5 @@
 use super::extract::{Segment, TestBody};
-use crate::xctest::{judge_files, FileTypes};
+use crate::xctest::{judge_files, Parsed};
 use rustc_hash::{FxHashMap, FxHasher};
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
@@ -22,7 +22,7 @@ pub fn is_native_test_source(path: &Path) -> bool {
 }
 
 pub fn judge_swift(
-    parsed: Vec<(PathBuf, Result<(FileTypes, (String, SwiftBodies)), String>)>,
+    parsed: Vec<(PathBuf, Parsed<(String, SwiftBodies)>)>,
 ) -> FxHashMap<PathBuf, Result<JudgedBodies, String>> {
     judge_files(parsed, |(display, found), scope| {
         swift::judge(&display, found, scope)

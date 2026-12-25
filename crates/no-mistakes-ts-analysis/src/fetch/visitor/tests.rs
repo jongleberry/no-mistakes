@@ -154,6 +154,63 @@ export const ticking = setInterval(async () => serverApi.get('/v1/tick'));
 }
 
 #[test]
+fn a_returned_function_that_calls_the_argument_names_the_export() {
+    let names = fetch_owner_names(
+        "\
+import { serverApi } from './client';
+function block(fn) { return () => { fn(); }; }
+function named(fn) { return function () { return fn(); }; }
+function spaced(fn) { return () => { ; return fn(); }; }
+function ident(fn) { return () => fn; }
+function blank(fn) { ; return fn; }
+const pass = (fn) => fn;
+const passBlock = (fn) => { return fn; };
+function defaulted(fn = noop) { return fn; }
+function patterned({ fn }) { return fn; }
+function extra(fn) { return () => { const x = 1; return fn(); }; }
+function unused(fn) { return () => { return 1; }; }
+function empty(fn) { return () => {}; }
+function other(fn) { return () => { return fn.prop; }; }
+function called(fn) { return () => { other(); }; }
+export const getBlock = block(async () => serverApi.get('/v1/block'));
+export const getNamed = named(async () => serverApi.get('/v1/named'));
+export const getSpaced = spaced(async () => serverApi.get('/v1/spaced'));
+export const getIdent = ident(async () => serverApi.get('/v1/ident'));
+export const getBlank = blank(async () => serverApi.get('/v1/blank'));
+export const getPass = pass(async () => serverApi.get('/v1/pass'));
+export const getPassBlock = passBlock(async () => serverApi.get('/v1/pass-block'));
+export const getDefaulted = defaulted(async () => serverApi.get('/v1/defaulted'));
+export const getPatterned = patterned(async () => serverApi.get('/v1/patterned'));
+export const getExtra = extra(async () => serverApi.get('/v1/extra'));
+export const getUnused = unused(async () => serverApi.get('/v1/unused'));
+export const getEmpty = empty(async () => serverApi.get('/v1/empty'));
+export const getOther = other(async () => serverApi.get('/v1/other'));
+export const getCalled = called(async () => serverApi.get('/v1/called'));
+",
+        true,
+    );
+    assert_eq!(
+        names,
+        [
+            Some("getBlock".to_string()),
+            Some("getNamed".to_string()),
+            Some("getSpaced".to_string()),
+            Some("getIdent".to_string()),
+            Some("getBlank".to_string()),
+            Some("getPass".to_string()),
+            Some("getPassBlock".to_string()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        ]
+    );
+}
+
+#[test]
 fn member_call_does_not_name_the_export() {
     // `store.subscribe` runs or keeps the function when the module loads.
     // Without a React import, `(cache)(fn)` is not known to defer either.

@@ -17,14 +17,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/outside-callee.yml",
           "line": 1,
-          "message": "cannot verify github-actions-reusable-workflow-permissions: workflow resolves outside the checkout; repair source syntax so this check can verify the file",
+          "message": "cannot verify github-actions-reusable-workflow-permissions: workflow resolves outside the checkout; keep the workflow file inside the repository so this check can verify the file",
           "rule": "github-actions-reusable-workflow-permissions",
           "target": "unanalyzable"
         },
         {
           "file": ".github/workflows/outside-callee.yml",
           "line": 1,
-          "message": "cannot verify github-actions-runner-policy: workflow resolves outside the checkout; repair source syntax so this check can verify the file",
+          "message": "cannot verify github-actions-runner-policy: workflow resolves outside the checkout; keep the workflow file inside the repository so this check can verify the file",
           "rule": "github-actions-runner-policy",
           "target": "unanalyzable"
         }
@@ -83,14 +83,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/outside-callee.yml",
           "line": 1,
-          "message": "cannot verify github-actions-reusable-workflow-permissions: workflow resolves outside the checkout; repair source syntax so this check can verify the file",
+          "message": "cannot verify github-actions-reusable-workflow-permissions: workflow resolves outside the checkout; keep the workflow file inside the repository so this check can verify the file",
           "rule": "github-actions-reusable-workflow-permissions",
           "target": "unanalyzable"
         },
         {
           "file": ".github/workflows/outside-callee.yml",
           "line": 1,
-          "message": "cannot verify github-actions-runner-policy: workflow resolves outside the checkout; repair source syntax so this check can verify the file",
+          "message": "cannot verify github-actions-runner-policy: workflow resolves outside the checkout; keep the workflow file inside the repository so this check can verify the file",
           "rule": "github-actions-runner-policy",
           "target": "unanalyzable"
         }

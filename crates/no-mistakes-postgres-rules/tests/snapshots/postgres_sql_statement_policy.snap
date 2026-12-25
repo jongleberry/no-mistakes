@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 108
 ---
 {
   "all_contexts_reported": {
@@ -771,7 +770,7 @@ assertion_line: 108
         {
           "file": "dynamic.test.ts",
           "line": 2,
-          "message": "dynamic.test.ts:2: executed SQL is not statically recoverable for statement policy",
+          "message": "dynamic.test.ts:2: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(runtimeSql);",
           "target": "unanalyzable-sql"
@@ -779,7 +778,7 @@ assertion_line: 108
         {
           "file": "dynamic.test.ts",
           "line": 3,
-          "message": "dynamic.test.ts:3: executed SQL is not statically recoverable for statement policy",
+          "message": "dynamic.test.ts:3: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query('this is invalid SQL');",
           "target": "unanalyzable-sql"
@@ -894,7 +893,7 @@ assertion_line: 108
         {
           "file": "failures.test.ts",
           "line": 4,
-          "message": "failures.test.ts:4: executed SQL is not statically recoverable for statement policy",
+          "message": "failures.test.ts:4: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "SELECT 1 FROM orders WHERE id::text COLLATE \"C\" =;",
           "target": "unanalyzable-sql"
@@ -902,7 +901,7 @@ assertion_line: 108
         {
           "file": "failures.test.ts",
           "line": 7,
-          "message": "failures.test.ts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "failures.test.ts:7: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "SELECT 1 FROM orders WHERE id::text COLLATE \"C\" =;",
           "target": "unanalyzable-sql"
@@ -910,7 +909,7 @@ assertion_line: 108
         {
           "file": "one-suppressed.test.ts",
           "line": 7,
-          "message": "one-suppressed.test.ts:7: executed SQL is not statically recoverable for statement policy",
+          "message": "one-suppressed.test.ts:7: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "SELECT 1 FROM orders WHERE id::text COLLATE \"C\" =;",
           "target": "unanalyzable-sql"
@@ -918,7 +917,7 @@ assertion_line: 108
         {
           "file": "second-suppressed.test.ts",
           "line": 4,
-          "message": "second-suppressed.test.ts:4: executed SQL is not statically recoverable for statement policy",
+          "message": "second-suppressed.test.ts:4: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "SELECT 1 FROM orders WHERE id::text COLLATE \"C\" =;",
           "target": "unanalyzable-sql"

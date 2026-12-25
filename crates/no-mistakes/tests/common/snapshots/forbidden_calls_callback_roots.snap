@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "helpers.ts",
           "import": "fetch",
           "line": 1,
-          "message": "forbidden call (application #1): global `fetch`",
+          "message": "forbidden call (application #1): global `fetch`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function request() { fetch(\"/helper\"); }",
           "target": "global `fetch`"
@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "helpers.ts",
           "import": "fetch",
           "line": 2,
-          "message": "forbidden call (application #1): global `fetch`",
+          "message": "forbidden call (application #1): global `fetch`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function refresh() { fetch(\"/import\"); }",
           "target": "global `fetch`"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "replacement.ts",
           "import": "setTimeout",
           "line": 3,
-          "message": "forbidden call (application #1): unknown call",
+          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(cb, 100);",
           "target": "unknown call"
@@ -42,7 +42,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "web/start.ts",
           "import": "fetch",
           "line": 3,
-          "message": "forbidden call (application #1): global `fetch`",
+          "message": "forbidden call (application #1): global `fetch`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "window.setTimeout(function () { fetch(\"/window\"); }, 100);",
           "target": "global `fetch`"
@@ -51,7 +51,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "web/start.ts",
           "import": "fetch",
           "line": 4,
-          "message": "forbidden call (application #1): global `fetch`",
+          "message": "forbidden call (application #1): global `fetch`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "globalThis[\"setTimeout\"](() => fetch(\"/computed\"), 100);",
           "target": "global `fetch`"
@@ -60,7 +60,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "web/start.ts",
           "import": "fetch",
           "line": 6,
-          "message": "forbidden call (application #1): global `fetch`",
+          "message": "forbidden call (application #1): global `fetch`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "const local = () => fetch(\"/local\");",
           "target": "global `fetch`"
@@ -69,7 +69,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "web/start.ts",
           "import": "setTimeout",
           "line": 13,
-          "message": "forbidden call (application #1): unknown call",
+          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "function dynamic(callback) { setTimeout(callback, 100); }",
           "target": "unknown call"
@@ -78,7 +78,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "web/start.ts",
           "import": "setTimeout",
           "line": 5,
-          "message": "forbidden call (application #1): global `setTimeout`",
+          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "function tick() { setTimeout(tick, 100); }",
           "target": "global `setTimeout`"
@@ -100,7 +100,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "web/other.ts",
           "import": "fetch",
           "line": 3,
-          "message": "forbidden call (application #1): global `fetch`",
+          "message": "forbidden call (application #1): global `fetch`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "() => fetch(\"/second\"),",
           "target": "global `fetch`"
@@ -122,7 +122,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "helpers.ts",
           "import": "fetch",
           "line": 1,
-          "message": "forbidden call (application #1): global `fetch`",
+          "message": "forbidden call (application #1): global `fetch`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function request() { fetch(\"/helper\"); }",
           "target": "global `fetch`"
@@ -131,7 +131,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "helpers.ts",
           "import": "fetch",
           "line": 2,
-          "message": "forbidden call (application #1): global `fetch`",
+          "message": "forbidden call (application #1): global `fetch`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "export function refresh() { fetch(\"/import\"); }",
           "target": "global `fetch`"
@@ -140,7 +140,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "web/start.ts",
           "import": "fetch",
           "line": 3,
-          "message": "forbidden call (application #1): global `fetch`",
+          "message": "forbidden call (application #1): global `fetch`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "window.setTimeout(function () { fetch(\"/window\"); }, 100);",
           "target": "global `fetch`"
@@ -149,7 +149,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "web/start.ts",
           "import": "fetch",
           "line": 4,
-          "message": "forbidden call (application #1): global `fetch`",
+          "message": "forbidden call (application #1): global `fetch`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "globalThis[\"setTimeout\"](() => fetch(\"/computed\"), 100);",
           "target": "global `fetch`"
@@ -158,7 +158,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "web/start.ts",
           "import": "fetch",
           "line": 6,
-          "message": "forbidden call (application #1): global `fetch`",
+          "message": "forbidden call (application #1): global `fetch`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "const local = () => fetch(\"/local\");",
           "target": "global `fetch`"
@@ -167,7 +167,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "web/start.ts",
           "import": "setTimeout",
           "line": 13,
-          "message": "forbidden call (application #1): unknown call",
+          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "function dynamic(callback) { setTimeout(callback, 100); }",
           "target": "unknown call"
@@ -176,7 +176,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "web/start.ts",
           "import": "setTimeout",
           "line": 5,
-          "message": "forbidden call (application #1): global `setTimeout`",
+          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "function tick() { setTimeout(tick, 100); }",
           "target": "global `setTimeout`"

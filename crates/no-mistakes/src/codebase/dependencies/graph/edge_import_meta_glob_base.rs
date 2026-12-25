@@ -1,7 +1,7 @@
 use no_mistakes_rule_kernel::paths::split_glob_directory;
 use no_mistakes_ts_facts::glob_braces::expand_braces;
 
-fn glob_tsconfig<'a>(inputs: &'a GraphEdgeBuildInputs<'_>, importer: &Path) -> &'a TsConfig {
+fn glob_tsconfig<'a>(inputs: &'a GlobMatchInputs<'_>, importer: &Path) -> &'a TsConfig {
     inputs
         .tsconfig_catalog
         .map(|catalog| catalog.config_for(importer))
@@ -12,7 +12,7 @@ fn glob_tsconfig<'a>(inputs: &'a GraphEdgeBuildInputs<'_>, importer: &Path) -> &
 /// Extraction keeps them as a fact apart from computed imports so a resolvable
 /// alias glob stays an ordinary import; only these are unknown.
 fn unresolved_alias_inputs(
-    inputs: &GraphEdgeBuildInputs<'_>,
+    inputs: &GlobMatchInputs<'_>,
     importer: &Path,
     glob: &no_mistakes_ts_facts::extract::ImportMetaGlob,
 ) -> Vec<(String, u32)> {
@@ -25,7 +25,7 @@ fn unresolved_alias_inputs(
 }
 
 fn resolve_glob_base(
-    inputs: &GraphEdgeBuildInputs<'_>,
+    inputs: &GlobMatchInputs<'_>,
     importer: &Path,
     tsconfig: &TsConfig,
     base: &str,
@@ -42,7 +42,7 @@ fn resolve_glob_base(
 }
 
 fn expand_glob_pattern(
-    inputs: &GraphEdgeBuildInputs<'_>,
+    inputs: &GlobMatchInputs<'_>,
     importer: &Path,
     directory: &Path,
     tsconfig: &TsConfig,
@@ -151,7 +151,7 @@ fn expand_alias_glob(
 }
 
 // Runner configs can be visible without being parsed as graph sources.
-fn glob_project_root<'a>(inputs: &'a GraphEdgeBuildInputs<'_>, importer: &'a Path) -> &'a Path {
+fn glob_project_root<'a>(inputs: &'a GlobMatchInputs<'_>, importer: &'a Path) -> &'a Path {
     importer
         .ancestors()
         .skip(1)

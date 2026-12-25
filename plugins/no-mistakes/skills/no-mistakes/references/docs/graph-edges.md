@@ -23,13 +23,14 @@ filesystem root, so it is a computed import; the other patterns of the call keep
 their edges. Inline object spreads in the options apply in property order, as in
 JavaScript; spreading `null` or `undefined` adds nothing, and `!0` / `!1` are
 booleans. A pattern or `base` that needs a tsconfig alias is an ordinary import
-when a `paths` entry names it. When none does, `resolve-check` and
-`no-cross-package-relative-imports` are the only readers that report it as an
-unknown import (`resolve-check` lists it as unresolved, and
-`no-cross-package-relative-imports` treats it as computed; other rules and
-readers of computed imports do not report it): an unresolvable positive pattern
+when a `paths` entry names it. When none does, an unresolvable positive pattern
 adds no edges (the other patterns keep theirs), and an unresolvable exclusion or
-`base` removes every edge of the call, since it may exclude any match.
+`base` removes every edge of the call, since it may exclude any match. These
+readers report such an alias: `resolve-check` lists it as unresolved,
+`no-cross-package-relative-imports` treats it as computed, and `dead-exports`,
+`exports-of`, `importers` and `call-sites` name the file with the reason
+`unresolved-glob` and `partial: true` when the glob may match the queried file.
+Other rules and readers of computed imports do not report it.
 A computed pattern, an extglob group (`?(`, `*(`, `+(`, `@(`, `!(`; plain
 parentheses such as a `(marketing)` route group stay literal), a brace group that
 cannot be expanded exactly (a range such as `{1..3}`, an unclosed brace, more
@@ -184,6 +185,7 @@ on that queue has the edge endpoint `queue:<name>#<job>`, such as
 | `workflow-run`               | `WorkflowRun`                 | `workflow`, `workflow-run`                                                       | virtual step -> package manifest and statically resolved local command/script targets                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | workflow graph fixtures                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `workflow-artifact`          | `WorkflowArtifact`            | `workflow`, `workflow-artifact`                                                  | same-run upload virtual step -> download virtual step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | workflow graph fixtures                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `process`                    | `ProcessSpawn`                | `process`                                                                        | spawner/config file -> launched script and the modules or configs the launch loads                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `codebase-intel/packages/api/src/spawn-runner.mts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `unreadable-launch`          | `UnreadableLaunch`            | none                                                                             | spawner -> each file a launch under an unreadable folder could name; a guess that only test planning adds, never shown by `dependencies` or `dependents`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `unreadable-launch-plan`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `dotnet-using`               | `DotnetUsing`                 | `dotnet`                                                                         | C# file -> local files in the imported namespace (including project-wide `global using`, `.csproj` `<Using>` items, and SDK `<ImplicitUsings>`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `dotnet-test-plan`, `dotnet-graph-gaps`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `dotnet-ref`                 | `DotnetReference`             | `dotnet`                                                                         | C# file -> file declaring a referenced C# type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `dotnet-test-plan`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `dotnet-project`             | `DotnetProjectDependency`     | `dotnet`                                                                         | C# project source file -> files in a referenced `.csproj`; project -> owned NuGet `packages.lock.json` files, including TFM/RID variants; project -> NuGet `PackageReference` external module nodes (matched case-insensitively by `forbidden-dependencies` `forbiddenModules` and `dependencies --target-module` / `targetModules`); every configured project -> nearest ancestor `Directory.Packages.props`, including projects affected only by `GlobalPackageReference`; SDK-style projects (unless opted out with `ImportDirectoryBuildProps`/`ImportDirectoryBuildTargets` = `false`) -> explicit `DirectoryBuildPropsPath` / `DirectoryBuildTargetsPath` override when effective at the corresponding SDK import (a later assignment in the project body does not affect that import), otherwise nearest ancestor `Directory.Build.props` / `Directory.Build.targets`; nested central/build manifests -> explicitly imported manifests (including `$(MSBuildThisFileDirectory)` and `GetPathOfFileAbove` chains) | `dotnet-test-plan`, `dotnet-graph-gaps`, `dotnet-directory-build-overrides`, semantic dependency-plan fixtures                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -294,6 +296,35 @@ The precise workflow filters include the structural edges listed above so a
 forward or reverse traversal can enter and leave the relevant virtual node.
 For example, `workflow-run` includes workflow-to-job and job-to-step bridges,
 then the run edge; it does not silently include unrelated workflow semantics.
+
+A `run` step's `node`, `tsx`, `ts-node`, shell, Python or Ruby command links its
+script behind the flags, and the value of a flag that takes one (`--env-file
+.env`, `-o pipefail`) is not read as the script. A word after any other flag is
+that flag's value when it has no dot or slash and names no file in the step's
+working directory. For `node`, `tsx` and `ts-node`, the value of `-r`,
+`--require`, `--import`, `--loader`, `--experimental-loader` or
+`--test-reporter` is linked too when it starts with `./`, `../` or `/`; any
+other value is a package name. The flag may be followed by a space or `=`. A
+preload given through a variable or backticks gets no `workflow-run` edge, and
+nothing is reported for it.
+
+A `deno run` step links its script and its `--preload`, `--import` or
+`--require` file, and reads Deno's value flags, so `deno.json` or `.env` is never
+the script. `pnpm -C`, `pnpm --dir` and `yarn --cwd` move where the package
+script is read; a folder that cannot be read gives no edge.
+
+Inline code is read per interpreter:
+
+- `node`, `tsx` and `ts-node`: `-e`, `--eval`, `-p` and `--print` give no edge,
+  and so does `-c` as the first flag.
+- Shells: `-c` or `--command` as the first flag gives no edge. In any other
+  place or in a cluster such as `-ec`, the word behind it is linked only when it
+  is the path of a file.
+- Python: `-c` or `-m` as the first flag gives no edge, and elsewhere the word
+  behind it is linked only when it is the path of a file.
+- Ruby: `-c`, `-e`, `-m`, `-r`, `--require`, `--loader`, `--import` or
+  `--config` as the first flag gives no edge. An `-e` in any other place or in a
+  cluster links the word behind it only when it is the path of a file.
 
 ## Examples And Counterexamples
 
@@ -1132,18 +1163,62 @@ cannot be proven:
 - a `path` dependency's manifest is outside the root, ignored or missing, or does
   not parse, or an inherited dependency has no workspace entry;
 - the workspace root has `[patch]` or `[replace]`, or a Cargo config overrides a
-  source;
-- another package compiles the file, listed or not: through a manifest target,
-  `package.build`, `#[path]`, also in a `cfg_attr`, or `include!`. A file belongs
-  to the nearest package at or above it, so a nested package counts as another.
+  source, also with `paths`;
+- code that is in no package compiles the file.
 
-An `include!` whose argument cannot be followed takes every file with the file
-name its last literal ends in. When it has no literal, or the last one ends in no
-file name, it takes every file, in a listed package or not. One built on
-`env!("OUT_DIR")` takes a generated file, which is not in the repository.
+A package can compile a file from the folder of another one. The names in that
+file, and in the modules below it, are then judged by each package that compiles
+it, listed or not. A file belongs to the nearest package at or above it, so a
+nested package counts as another. These forms are followed to the file:
 
-`paths` overrides in a Cargo config are not read, and neither is an `include!`
-inside a `macro_rules!` body.
+- a manifest target and `package.build`;
+- `include!` and `#[path]`, also in a `macro_rules!` body, in the arguments of a
+  macro such as `cfg_if!`, in a function, and in a file that does not parse;
+- `cfg_attr(…, path = "…")` on a module file, and on an inline module, whose
+  modules are then in that folder;
+- a path from `concat!`, `stringify!`, `env!("CARGO_MANIFEST_DIR")`, or an
+  argument that a call passes to the macro. Only the argument of the parameter in
+  the path counts. One in the body of a macro starts at
+  the file with the call. Without `#[macro_export]`, only a call in a package that
+  compiles the file of the macro counts.
+
+`crate::` and `super::` in such a file mean the package that compiles it. A
+re-export there is followed to the declaration, so `use crate::Item` leads through
+`pub use helper::*` to `helper.rs`.
+
+A path that cannot be read makes no edge, because the edge would be a guess.
+`dependencies` and `dependents` report the code that holds it as
+`unread-rust-include`, also when they start at the file with that code, and
+[`dead-exports`](cli/dead-exports.md) calls an export that it could use
+`uncertain`, not dead. [`call-sites`](cli/call-sites.md) and the signature impact
+of [`symbols`](cli/symbols.md) report the code too, also when they know other
+callers. The included file can use the package, and the package can use the items
+of that file by their bare names, so both count. It only concerns the files that
+the readable end of the path fits, and the modules below them. When no file name can be read at the end,
+as in `include!(env!("GENERATED"))`, it concerns every Rust file. Any name in such a file counts, because a
+re-export, a glob or the code around an `include!` can bring it in. The same goes for an `include!` that `quote!` or a generated macro
+(`macro_rules! $name`) writes, a file name that
+a macro from outside the repository gets, also through a macro of the package, an
+argument that a macro hands on to itself, and a file name in text that is not
+even Rust tokens, and for a name that the file takes from `crate::` or `super::`
+where the code of the compiling package does not lead to the declaration: a macro
+writes the re-export, or the package is not listed. The report then names the
+file and the names. A path below `env!("OUT_DIR")` is a generated file, which is
+not in the repository.
+
+These ways to compile a file of another package are not seen, and not reported:
+
+- a manifest or a target that a build generates, or a manifest that does not
+  parse and is not listed;
+- a Cargo config outside the root, or one passed with `--config`;
+- a macro from outside the repository that puts the path together itself, and a
+  macro that is imported under another name;
+- a name that reaches the file only through `use crate::*`, when a macro writes
+  the re-export or the compiling package is not listed;
+- a package that is not listed and compiles a file which uses a re-export of a
+  listed package by its name, as in `use app::Item`;
+- a symbolic link to the file: the names in the linked path have their edges, and
+  the ones in the real path do not.
 
 ### Rust names
 

@@ -690,7 +690,7 @@ test("unused linux-runtime-v1 variants age out while active shared and release-c
   assert.deepEqual(plan([caches[2], olderRelease], {}).remove, []);
 });
 
-test("consumer-check dependency and workspace caches deduplicate and evict at Linux workspace rank", () => {
+test("consumer-check dependencies deduplicate and its retired workspace caches are deleted", () => {
   const caches = criticalPathBudget;
   const consumerDepOld = {
     id: 41,
@@ -735,17 +735,40 @@ test("consumer-check dependency and workspace caches deduplicate and evict at Li
     dedup.remove.map(({ id, reason }) => [id, reason]),
     [
       [41, "superseded dependencies:consumer-check-v1:Linux-x64:12345678"],
-      [44, "superseded consumer-check-workspace-v1"],
+      [44, "retired producer cache generation"],
+      [45, "retired producer cache generation"],
     ],
   );
   assert.deepEqual(
     dedup.kept.map(({ id }) => id).sort((a, b) => a - b),
-    [42, 43, 45],
+    [42, 43],
   );
-  const gib = 1024 ** 3;
-  // Rank 0 evicts consumer-check-workspace-v1 (last_accessed 01:30) and linux-runtime-workspace-v2 (02:00) before Windows/coverage/macOS.
-  const evicted = plan([...caches, consumerWsCurrent], {}, 3.2 * gib).remove.map(({ id }) => id);
-  assert.deepEqual(evicted, [13, 45]);
+});
+
+test("a workspace cache is deleted only once its replacement is listed", () => {
+  for (const prefix of [
+    "linux-runtime-workspace-v2-cli-",
+    "merge-queue-workspace-v2-Linux-X64-",
+    "coverage-workspace-v3-Linux-X64-",
+    "native-runtime-workspace-v2-aarch64-apple-darwin-",
+    "native-runtime-workspace-v2-x86_64-pc-windows-msvc-",
+  ]) {
+    const previous = {
+      id: 1,
+      key: `${prefix}old`,
+      ref: "refs/heads/main",
+      size_in_bytes: 1024 ** 3,
+      created_at: "2026-12-24T07:00:00Z",
+      last_accessed_at: "2026-12-24T07:00:00Z",
+    };
+    const saved = { ...previous, id: 2, key: `${prefix}new`, created_at: "2026-12-24T08:00:00Z" };
+    assert.deepEqual(plan([previous], {}).remove, [], prefix);
+    assert.deepEqual(
+      plan([previous, saved], {}).remove.map(({ id }) => id),
+      [1],
+      prefix,
+    );
+  }
 });
 
 test("main validates CLI flags, required env vars, and trusted event provenance", async () => {

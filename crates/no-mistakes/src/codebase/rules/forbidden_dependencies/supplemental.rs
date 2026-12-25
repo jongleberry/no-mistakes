@@ -1,3 +1,4 @@
+use super::first_import::FirstImport;
 use super::helpers::edge_kind_str;
 use super::selectors::Selectors;
 use super::RULE_ID;
@@ -23,10 +24,11 @@ pub(super) fn collect_supplemental_findings(
     graph: &DepGraph,
     entries: &[NodeEntry],
     ctx: &OriginSupplementalContext<'_>,
+    first_import: &mut FirstImport<'_>,
     findings: &mut Vec<RuleFinding>,
 ) {
-    let mut node_modules: Vec<(String, Vec<EdgeKind>)> = Vec::new();
-    let mut unresolved_files: Vec<(String, Vec<EdgeKind>)> = Vec::new();
+    let mut node_modules: Vec<Target<'_>> = Vec::new();
+    let mut unresolved_files: Vec<Target<'_>> = Vec::new();
 
     for importer in std::iter::once(ctx.resolved_path)
         .chain(entries.iter().filter_map(|entry| entry.node.as_file()))
@@ -34,28 +36,29 @@ pub(super) fn collect_supplemental_findings(
         for (kind, specifier, edges) in graph.supplemental_import_targets(importer, ctx.allowed) {
             match kind {
                 SupplementalImportKind::ExternalNodeModule => {
-                    merge_target_edges(&mut node_modules, specifier.to_string(), &edges);
+                    merge_target_edges(&mut node_modules, specifier.to_string(), (importer, specifier), &edges);
                 }
                 SupplementalImportKind::UnresolvedRelative => {
                     let target_path =
                         unresolved_relative_repo_path(ctx.root, importer, specifier);
-                    merge_target_edges(&mut unresolved_files, target_path, &edges);
+                    merge_target_edges(&mut unresolved_files, target_path, (importer, specifier), &edges);
                 }
             }
         }
     }
 
-    for (specifier, via_edges) in node_modules {
+    for (specifier, via_edges, (importer, name)) in node_modules {
         let Some(matched_via) = ctx
             .module_matcher
             .and_then(|matcher| matcher.matched_via(&specifier, &via_edges))
         else {
             continue;
         };
-        findings.push(build_finding(ctx, "module", specifier, &matched_via));
+        let from = first_import.describe_specifier(ctx.resolved_path, importer, name);
+        findings.push(build_finding(ctx, ("module", from), specifier, &matched_via));
     }
 
-    for (target_rel, via_edges) in unresolved_files {
+    for (target_rel, via_edges, (importer, name)) in unresolved_files {
         let matched = ctx.file_matcher.is_some_and(|matcher| {
             matcher.is_match(&target_rel)
                 && !ctx.selectors.allows_relative(ctx.resolved_path, &target_rel)
@@ -63,29 +66,34 @@ pub(super) fn collect_supplemental_findings(
         if !matched {
             continue;
         }
-        findings.push(build_finding(ctx, "file", target_rel, &via_edges));
+        let from = first_import.describe_specifier(ctx.resolved_path, importer, name);
+        findings.push(build_finding(ctx, ("file", from), target_rel, &via_edges));
     }
 }
 
-fn merge_target_edges(
-    targets: &mut Vec<(String, Vec<EdgeKind>)>,
+/// A target, its edges, and the first importer with the specifier it wrote.
+type Target<'a> = (String, Vec<EdgeKind>, (&'a Path, &'a str));
+
+fn merge_target_edges<'a>(
+    targets: &mut Vec<Target<'a>>,
     name: String,
+    first: (&'a Path, &'a str),
     edges: &[EdgeKind],
 ) {
-    if let Some((_, existing)) = targets.iter_mut().find(|(candidate, _)| *candidate == name) {
+    if let Some((_, existing, _)) = targets.iter_mut().find(|(candidate, ..)| *candidate == name) {
         for edge in edges {
             if !existing.contains(edge) {
                 existing.push(*edge);
             }
         }
     } else {
-        targets.push((name, edges.to_vec()));
+        targets.push((name, edges.to_vec(), first));
     }
 }
 
 fn build_finding(
     ctx: &OriginSupplementalContext<'_>,
-    kind: &str,
+    (kind, from): (&str, String),
     target_name: String,
     matched_via: &[EdgeKind],
 ) -> RuleFinding {
@@ -98,7 +106,7 @@ fn build_finding(
         file: ctx.file.to_string(),
         line: 1,
         message: format!(
-            "{} reaches forbidden {kind} '{target_name}' via {via_joined}.",
+            "{} reaches forbidden {kind} '{target_name}' via {via_joined}{from}.",
             ctx.root_str,
         ),
         import: Some(via_joined),

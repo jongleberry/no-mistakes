@@ -271,7 +271,7 @@ fn proposed_config_compiles_and_stale_allow_is_reported() {
     );
     assert_eq!(
         messages,
-        vec!["schema.json: stale postgres-object-naming allow entry: table:legacy_cfg_values"]
+        vec!["stale postgres-object-naming allow entry: table:legacy_cfg_values; nothing needs it, so remove the entry"]
     );
 }
 

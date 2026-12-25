@@ -14,6 +14,7 @@ mod configure;
 mod nextjs;
 mod rules;
 
+pub(crate) use closure::{quoted_specifiers, QUEUE_PACKAGES};
 pub use configure::configure_family_path_scopes;
 pub use nextjs::configure_nextjs_api_route_source_scope;
 pub use nextjs::configure_nextjs_caching_scope;

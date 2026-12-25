@@ -3,6 +3,15 @@ use super::{modules::Modules, InlineTest, RustTestFacts};
 use std::path::{Path, PathBuf};
 
 impl RustTestFacts {
+    pub(crate) fn explicit_test(&self, path: &Path) -> bool {
+        self.explicit_tests.contains(path)
+    }
+    pub(crate) fn test_only_module(&self, path: &Path) -> bool {
+        self.test_only_modules.contains(path)
+    }
+    pub(crate) fn explicit_test_helper(&self, path: &Path) -> bool {
+        self.test_helpers.contains(path)
+    }
     pub(crate) fn inline(&self, path: &Path) -> &[InlineTest] {
         self.inline.get(path).map_or(&[], Vec::as_slice)
     }

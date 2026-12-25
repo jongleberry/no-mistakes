@@ -15,8 +15,11 @@ exits non-zero when any checked export is dead, which is convenient in CI and
 agent loops.
 
 References are counted from import edges, including re-export barrels (named and
-`export *`), namespace imports (`import * as ns`), default imports, `import()`
-and whole-module `require()`. A load counts for the exports it reads (by member,
+`export *`), namespace imports (`import * as ns`), default imports, `import()`,
+whole-module `require()` and `import.meta.glob`. A glob counts as a load of
+every export of each file its patterns match, eager or lazy, in a single
+pattern or an array, with negated patterns excluding their matches; with
+`{ import: "name" }` only that export counts. A load counts for the exports it reads (by member,
 destructuring, `.then`, or `React.lazy` and `next/dynamic` for `default`), and
 for every export when the module is passed on whole. A preload that reads nothing
 does not count, and neither does an `import()` that only names a module for
@@ -41,7 +44,13 @@ start. A variable (also a constant one), a concatenation or an alias may name an
 file. An `import.meta.glob` call that cannot be read (a non-literal argument or
 option, an extglob group, or a pattern that starts with `**`) is listed with the
 same reason, unless its literal patterns end in another extension or a `**`
-pattern does not match the queried file. Wildcard edges are counted conservatively: an
+pattern does not match the queried file. Only the Vite config may know an alias
+that no tsconfig `paths` entry names. A glob pattern under such an alias gives no
+importer, but the other patterns of the call still do. When an exclusion or the
+`base` uses such an alias, the whole call gives none, because each match is in
+doubt. The file is listed with the reason `unresolved-glob`, unless the patterns
+in doubt end in another extension: an `@assets/*.svg` glob leaves a `.ts` file
+certain. To fix it, add the alias to `paths`. Wildcard edges are counted conservatively: an
 `export *` barrel or `import * as ns` that may forward a symbol keeps it
 "referenced" even if that specific symbol is shadowed or unused through the
 barrel — `dead-exports` favors a false "referenced" over a false "dead".
@@ -61,7 +70,8 @@ Node API: `deadExports(options)`.
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, `computed-import`, or `incomplete-cjs-exports`), and a `message`. The
+`computed-created-require`, `computed-import`, `unresolved-glob`,
+`incomplete-cjs-exports`, or `unread-include`), and a `message`. The
 list covers the prepared
 TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.
@@ -91,3 +101,17 @@ qualified name, so a short class name can be dead while `App.Greeter` is
 referenced. The command exits non-zero when any checked name is dead. It does
 not guess references the extractor did not record. There is no `--config`
 flag; the command reads the `.no-mistakes.yml` at `--root`.
+
+A Rust result has `uncertain: true` when no use is known, but a package compiles
+a file that cannot be told, and a file that it could be, or a module below that
+one, contains the name. The same goes for
+a file of another package that takes the name from the crate root, when a macro
+writes the re-export there or the compiling package is not listed. The field is
+left out otherwise. An uncertain name does not count in `anyDead`, does not change the
+exit code, and is not in `--format paths`. A name with a known use can have more
+of them in such a file: the report is then partial too, and `importerCount` can be
+too low. `incompleteFiles` names the code with
+the reason `unread-include`: check by hand which file it compiles or which
+declaration it uses, or write the path as a literal and the re-export outside the
+macro. See
+[Names that repeat](../graph-edges.md#names-that-repeat).

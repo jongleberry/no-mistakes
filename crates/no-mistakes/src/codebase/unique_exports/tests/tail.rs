@@ -8,12 +8,12 @@ fn checks_framework_named_exports_outside_nextjs_projects() {
     assert!(nextjs::is_framework_export(
         "web/app/page",
         "metadata",
-        true
+        Some("web/app/page")
     ));
     assert!(!nextjs::is_framework_export(
         "web/pages/app/page.tsx",
         "metadata",
-        true
+        Some("web/pages/app/page.tsx")
     ));
 
     let next_root = fixture("unique-exports-nextjs");

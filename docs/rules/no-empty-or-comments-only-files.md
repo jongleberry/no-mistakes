@@ -8,7 +8,12 @@ real purpose instead of acting as a placeholder or hidden marker.
 ## What it catches
 
 It reports empty files and files whose selected language syntax contains only
-comments or whitespace.
+comments or whitespace. A byte order mark is not content. A Python docstring is
+a statement, so it is content.
+
+Comments are recognized in JavaScript, TypeScript, SQL, Rust, CSS, SCSS,
+Markdown, HTML, Python, shell (`.sh`, `.bash`) and YAML. A file of any other
+type is reported only when it is empty.
 
 ## Valid example
 

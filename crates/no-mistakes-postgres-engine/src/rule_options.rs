@@ -19,6 +19,19 @@ pub fn unanalyzable_sql_mode(rule: &str, value: &str) -> Result<UnanalyzableSqlM
     }
 }
 
+/// Shared wording for rules that report an executed statement they cannot read.
+pub fn unrecoverable_sql(problem: &str) -> String {
+    format!(
+        "{problem}; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore"
+    )
+}
+
+/// Shared wording for SQL text that was read but does not parse. A literal or a
+/// tagged template would not change that.
+pub fn unparsed_sql(problem: &str) -> String {
+    format!("{problem}; rewrite it as parseable SQL, or set unanalyzableSql: ignore")
+}
+
 /// Parse `unanalyzableSql`: empty/`fail` fail closed, `ignore`/`advise` do not.
 pub fn fail_unanalyzable_sql(rule: &str, value: &str) -> Result<bool> {
     Ok(unanalyzable_sql_mode(rule, value)? == UnanalyzableSqlMode::Fail)

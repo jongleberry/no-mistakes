@@ -1,11 +1,11 @@
 //! Choices that the code names: local functions, imports and globals.
 use super::super::super::config::{exempt, sink};
 use super::super::resolve_member::resolve_exported_value;
-use super::super::{exact_local_callable, is_reassigned_local, local_callable_node};
+use super::super::{exact_local_callable, local_callable_node};
 use super::import::{import_of, import_value, Import};
 use super::judge::{judge_value, push_node, Origin};
 use super::member::MemberMode;
-use super::{bound::bound_value, passed, Choices, TableScope};
+use super::{bound::declared_value, passed, Choices, TableScope};
 use crate::codebase::dependencies::extract::{ImportKind, ValueExpression};
 use crate::codebase::dependencies::graph::ImportTarget;
 
@@ -45,7 +45,7 @@ pub(super) fn judge_named(
     if passed::record(scope, origin, &own, mode, out) {
         return;
     }
-    if is_reassigned_local(origin.ts, name, binding) {
+    if super::changed::is_changed(scope, origin, name, binding) {
         out.unread = true;
         return;
     }
@@ -56,7 +56,7 @@ pub(super) fn judge_named(
         }
         return;
     }
-    match bound_value(scope, origin, name, binding).zip(origin.deeper()) {
+    match declared_value(scope, origin, name, binding).zip(origin.deeper()) {
         Some((value, origin)) => judge_value(scope, origin, value, mode, out),
         None => out.unread = true,
     }

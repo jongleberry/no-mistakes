@@ -1,6 +1,5 @@
 //! Trace anonymous callbacks passed directly to built-in array iterators
 //! (`plugins.map((p) => p[hook](id))`) back to the receiver array.
-use super::super::is_reassigned_local;
 use super::bound::{argument_of, call_at, grown_by};
 use super::changed::{extends_member, is_extended};
 use super::judge::{judge_value, Origin};
@@ -129,7 +128,7 @@ pub(super) fn note_local_writes(
         })
         .collect();
     if picked_fn {
-        if is_reassigned_local(origin.ts, name, binding)
+        if super::changed::is_binding_reassigned(origin.ts, name, binding)
             || is_extended(scope, origin, name, binding, &path)
         {
             out.unread = true;

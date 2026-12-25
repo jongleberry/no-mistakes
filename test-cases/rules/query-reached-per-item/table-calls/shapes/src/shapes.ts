@@ -158,11 +158,17 @@ declare class LocalRepo {
 
 declare const input: string;
 declare function makeRepos(): LocalRepo[];
+declare function makeRouter(): any;
 
-export function plainLocalValues(method: "trim" | "toISOString") {
+export function plainLocalValues(
+  method: "trim" | "toISOString",
+  typedParam: string,
+  router: any,
+) {
   const names = ["a", "b"];
   const dates = [new Date()];
   const keys = Object.keys(opened);
+  const csv = "a,b";
   names.map((name) => name[method as "trim"]());
   for (const name of names) name[method as "trim"]();
   [new Date()].map((d) => d[method as "toISOString"]());
@@ -171,8 +177,21 @@ export function plainLocalValues(method: "trim" | "toISOString") {
   Object.keys(opened).map((name) => name[method as "trim"]());
   Object.keys(opened).slice(1).map((name) => name[method as "trim"]());
   Object.getOwnPropertyNames(opened).map((name) => name[method as "trim"]());
+  "a,b".split(",").map((name) => name[method as "trim"]());
+  `${input},x`.split(",").map((name) => name[method as "trim"]());
+  csv.split(",").map((name) => name[method as "trim"]());
   input.split(",").map((name) => name[method as "trim"]());
+  input.trim().split(",").map((name) => name[method as "trim"]());
+  input.match(/\w+/)!.map((name) => name[method as "trim"]());
+  String(opened).split(",").map((name) => name[method as "trim"]());
+  typedParam.split(",").map((name) => name[method as "trim"]());
   for (const name of Object.keys(opened)) name[method as "trim"]();
   [new LocalRepo()].map((r) => r[method as "trim"]()); // reported
   makeRepos().map((r) => r[method as "trim"]()); // reported
+  for (const h of router.match(input)) h[method](); // reported
+  router.match(input).map((h: any) => h[method]()); // reported
+  for (const h of kit.match(input)) h[method](); // reported
+  kit.split(input).map((h: any) => h[method]()); // reported
+  for (const h of makeRouter().match(input)) h[method](); // reported
+  makeRouter().split(",").map((h: any) => h[method]()); // reported
 }

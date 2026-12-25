@@ -1,7 +1,6 @@
 //! The members of a table, or `None` when some of them cannot be listed.
-use super::super::resolve_member::has_receiver_mutation;
-use super::bound::{bound_value, grown_by, mapped, same_members};
-use super::changed::{has_member_mutation, is_changed};
+use super::bound::{declared_value, grown_by, mapped, same_members};
+use super::changed::{has_member_mutation, has_non_data_mutation, is_changed};
 use super::import::{import_of, import_value, required};
 use super::judge::Origin;
 use super::module::imported;
@@ -66,7 +65,7 @@ pub(super) fn members<'a>(
             scope: binding,
             ..
         } => match import_of(origin, name, *binding) {
-            Some(_) if has_receiver_mutation(origin.ts, name, Some(0)) => None,
+            Some(_) if has_non_data_mutation(origin.ts, name, 0) => None,
             Some(import) => imported(scope, origin, &import),
             None => local(scope, origin, name, (*binding)?),
         },
@@ -145,7 +144,7 @@ pub(super) fn local<'a>(
         return None;
     }
     let added = grown_by(scope, origin, name, binding)?;
-    let Some(value) = bound_value(scope, origin, name, binding) else {
+    let Some(value) = declared_value(scope, origin, name, binding) else {
         let (receiver, projection) =
             passed_inline::inline_iterator_param(scope, origin, name, binding)?;
         return projected_members(scope, origin, receiver, projection);

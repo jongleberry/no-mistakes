@@ -8,7 +8,6 @@ use crate::fx::FxHashMap;
 #[derive(Clone, Copy, Default)]
 pub(super) struct BindingSlot {
     pub immutable: Option<usize>,
-    pub has_unchanged: bool,
 }
 
 pub(in super::super::super) struct FileTableIndex {
@@ -31,9 +30,6 @@ impl FileTableIndex {
                 .or_default();
             if slot.immutable.is_none() && bound.immutable {
                 slot.immutable = Some(index);
-            }
-            if bound.invalidated_at.is_none() {
-                slot.has_unchanged = true;
             }
         }
         let mut calls = FxHashMap::default();

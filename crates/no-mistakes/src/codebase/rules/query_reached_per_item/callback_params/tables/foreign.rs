@@ -21,8 +21,9 @@ pub(super) fn judge_foreign(
     is_global(origin, table) || judge_package(scope, origin, table, &mut Vec::new(), out)
 }
 
-/// An import from a package that no effect names, or what a call or `new` of
-/// such an import returns.
+/// What cannot be a configured sink: an import from a package that no effect
+/// names, what a call or `new` of it returns, a platform constructor such as
+/// `new Date()`, plain data, and the items of a list of these.
 fn judge_package(
     scope: &TableScope<'_>,
     origin: Origin<'_>,

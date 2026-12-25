@@ -1,5 +1,5 @@
 //! A picked member of a table, `table[key]`, and of the tables it is made of.
-use super::bound::{bound_value, grown_by, same_members};
+use super::bound::{declared_value, grown_by, same_members};
 use super::changed::is_changed;
 use super::judge::{judge_field, judge_value, Origin};
 use super::member::MemberMode;
@@ -105,7 +105,7 @@ fn judge_parts(
             else {
                 return false;
             };
-            let Some(value) = bound_value(scope, origin, name, *binding) else {
+            let Some(value) = declared_value(scope, origin, name, *binding) else {
                 return false;
             };
             for value in &added {

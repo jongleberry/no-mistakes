@@ -12,6 +12,13 @@ impl ImportCollector {
             return;
         }
         let scope = self.current_lexical_scope_id();
+        for param in &params.items {
+            let pattern = match &param.pattern {
+                BindingPattern::AssignmentPattern(assignment) => &assignment.left,
+                other => other,
+            };
+            self.record_string_binding(pattern, param.type_annotation.as_deref(), false, None);
+        }
         let left_out: Vec<_> = params
             .items
             .iter()

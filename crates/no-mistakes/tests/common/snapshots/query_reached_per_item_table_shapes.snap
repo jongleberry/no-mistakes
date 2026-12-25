@@ -821,6 +821,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/shapes.ts",
+          "import": "h[method]",
+          "line": 191,
+          "message": "per-item call is unanalyzable: for-of `h[method]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const h of router.match(input)) h[method](); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "h[method]",
+          "line": 192,
+          "message": "per-item call is unanalyzable: map callback `h[method]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "router.match(input).map((h: any) => h[method]()); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "h[method]",
+          "line": 193,
+          "message": "per-item call is unanalyzable: for-of `h[method]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const h of kit.match(input)) h[method](); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "h[method]",
+          "line": 194,
+          "message": "per-item call is unanalyzable: map callback `h[method]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "kit.split(input).map((h: any) => h[method]()); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "h[method]",
+          "line": 195,
+          "message": "per-item call is unanalyzable: for-of `h[method]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const h of makeRouter().match(input)) h[method](); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
+          "import": "h[method]",
+          "line": 196,
+          "message": "per-item call is unanalyzable: map callback `h[method]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "makeRouter().split(\",\").map((h: any) => h[method]()); // reported"
+        },
+        {
+          "file": "src/shapes.ts",
           "import": "inherited[key]",
           "line": 51,
           "message": "per-item call is unanalyzable: for-of `inherited[key]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
@@ -926,7 +974,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/shapes.ts",
           "import": "r[method]",
-          "line": 176,
+          "line": 189,
           "message": "per-item call is unanalyzable: map callback `r[method]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "[new LocalRepo()].map((r) => r[method as \"trim\"]()); // reported"
@@ -934,7 +982,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/shapes.ts",
           "import": "r[method]",
-          "line": 177,
+          "line": 190,
           "message": "per-item call is unanalyzable: map callback `r[method]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "makeRepos().map((r) => r[method as \"trim\"]()); // reported"
@@ -986,6 +1034,102 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item call is unanalyzable: for-of `written[kind]` picks its function at run time, and one of its choices reaches `store` via write; call the function by name, batch the call before the loop, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "written[kind as \"save\"](id); // reported"
+        },
+        {
+          "file": "src/writes.ts",
+          "import": "localAssignDirty[kind]",
+          "line": 61,
+          "message": "per-item call is unanalyzable: for-of `localAssignDirty[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "localAssignDirty[kind](id); // reported"
+        },
+        {
+          "file": "src/writes.ts",
+          "import": "localDefineDirty[kind]",
+          "line": 62,
+          "message": "per-item call is unanalyzable: for-of `localDefineDirty[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "localDefineDirty[kind](id); // reported"
+        },
+        {
+          "file": "src/writes.ts",
+          "import": "localDefineManyDirty[kind]",
+          "line": 63,
+          "message": "per-item call is unanalyzable: for-of `localDefineManyDirty[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "localDefineManyDirty[kind](id); // reported"
+        },
+        {
+          "file": "src/writes.ts",
+          "import": "localDynDirty[kind]",
+          "line": 60,
+          "message": "per-item call is unanalyzable: for-of `localDynDirty[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "localDynDirty[kind](id); // reported"
+        },
+        {
+          "file": "src/writes.ts",
+          "import": "localReflectDirty[kind]",
+          "line": 64,
+          "message": "per-item call is unanalyzable: for-of `localReflectDirty[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "localReflectDirty[kind](id); // reported"
+        },
+        {
+          "file": "src/writes.ts",
+          "import": "localStaticDirty[kind]",
+          "line": 59,
+          "message": "per-item call is unanalyzable: for-of `localStaticDirty[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "localStaticDirty[kind](id); // reported"
+        },
+        {
+          "file": "src/writes.ts",
+          "import": "nsDirty.assigned[kind]",
+          "line": 70,
+          "message": "per-item call is unanalyzable: for-of `nsDirty.assigned[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "nsDirty.assigned[kind](id); // reported"
+        },
+        {
+          "file": "src/writes.ts",
+          "import": "nsDirty.definedMany[kind]",
+          "line": 73,
+          "message": "per-item call is unanalyzable: for-of `nsDirty.definedMany[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "nsDirty.definedMany[kind](id); // reported"
+        },
+        {
+          "file": "src/writes.ts",
+          "import": "nsDirty.defined[kind]",
+          "line": 72,
+          "message": "per-item call is unanalyzable: for-of `nsDirty.defined[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "nsDirty.defined[kind](id); // reported"
+        },
+        {
+          "file": "src/writes.ts",
+          "import": "nsDirty.reflected[kind]",
+          "line": 71,
+          "message": "per-item call is unanalyzable: for-of `nsDirty.reflected[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "nsDirty.reflected[kind](id); // reported"
+        },
+        {
+          "file": "src/writes.ts",
+          "import": "nsDirty.staticWrite[kind]",
+          "line": 69,
+          "message": "per-item call is unanalyzable: for-of `nsDirty.staticWrite[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "nsDirty.staticWrite[kind](id); // reported"
+        },
+        {
+          "file": "src/writes.ts",
+          "import": "nsDynDirty.handlers[kind]",
+          "line": 74,
+          "message": "per-item call is unanalyzable: for-of `nsDynDirty.handlers[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "nsDynDirty.handlers[kind](id); // reported"
         }
       ],
       "warnings": []

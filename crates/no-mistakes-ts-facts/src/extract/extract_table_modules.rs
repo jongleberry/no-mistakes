@@ -71,7 +71,7 @@ impl ImportCollector {
         if !self.collects_table_calls() {
             return;
         }
-        if self.is_plain_data(&assignment.right)
+        if self.is_plain_write_value(&assignment.right, 0)
             || !(assignment.operator.is_assign() || assignment.operator.is_logical())
         {
             self.table_calls
@@ -144,6 +144,39 @@ impl ImportCollector {
                 true
             }
             literal => literal.is_literal(),
+        }
+    }
+
+    /// Plain data including object/array literals and empty platform containers
+    /// (`new Set()`, `new Map()`, `new Date()`, `new URLSearchParams()`).
+    fn is_plain_write_value(&self, value: &Expression<'_>, depth: u8) -> bool {
+        if self.is_plain_data(value) {
+            return true;
+        }
+        if depth >= 4 {
+            return false;
+        }
+        match crate::syntax_helpers::unwrap_ts_wrappers(value) {
+            Expression::ArrayExpression(array) => array.elements.iter().all(|element| {
+                element
+                    .as_expression()
+                    .is_some_and(|expr| self.is_plain_write_value(expr, depth + 1))
+            }),
+            Expression::ObjectExpression(object) => object.properties.iter().all(|prop| {
+                matches!(
+                    prop,
+                    ObjectPropertyKind::ObjectProperty(prop)
+                        if self.is_plain_write_value(&prop.value, depth + 1)
+                )
+            }),
+            Expression::NewExpression(new) => {
+                new.arguments.is_empty()
+                    && matches!(
+                        self.unbound_name(&new.callee),
+                        Some("Set" | "Map" | "Date" | "URLSearchParams")
+                    )
+            }
+            _ => false,
         }
     }
 }

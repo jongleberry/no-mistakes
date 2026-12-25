@@ -15,13 +15,20 @@ pub(in super::super) fn has_direct_builtin_mutator(
     name: &str,
     binding: usize,
 ) -> bool {
-    ts.value_flow
-        .calls
+    ts.value_flow.calls.iter().any(|call| {
+        builtin_mutator_target_path(ts, call, name, binding).is_some_and(|p| p.is_empty())
+    })
+}
+
+fn is_imported_name(ts: &TsFileFacts, name: &str) -> bool {
+    ts.imported_bindings
         .iter()
-        .any(|call| builtin_mutator_target_path(call, name, binding).is_some_and(|p| p.is_empty()))
+        .any(|b| !b.is_type_only && b.local == name)
+        || ts.table_calls.import_equals.contains_key(name)
 }
 
 fn builtin_mutator_target_path(
+    ts: &TsFileFacts,
     call: &crate::codebase::dependencies::extract::ValueCall,
     name: &str,
     binding: usize,
@@ -53,9 +60,12 @@ fn builtin_mutator_target_path(
             }
             ValueExpression::Named {
                 name: target,
-                scope: Some(target_scope),
+                scope,
                 ..
-            } if target == name && *target_scope == binding => {
+            } if target == name
+                && (*scope == Some(binding)
+                    || (binding == 0 && scope.is_none() && is_imported_name(ts, name))) =>
+            {
                 rev.reverse();
                 return Some(rev);
             }
@@ -70,7 +80,7 @@ fn builtin_mutator_writes<'a>(
     binding: usize,
 ) -> impl Iterator<Item = ExtendedWrite> + 'a {
     ts.value_flow.calls.iter().flat_map(move |call| {
-        let Some(target) = builtin_mutator_target_path(call, name, binding) else {
+        let Some(target) = builtin_mutator_target_path(ts, call, name, binding) else {
             return Vec::new();
         };
         match ts.table_calls.mutator_writes.get(&(call.offset, call.end)) {
@@ -101,39 +111,13 @@ pub(super) fn extends_member(
     path: &[Option<&str>],
     member: &str,
 ) -> bool {
-    histories(origin.ts, name, binding).any(|h| history_writes_member(h, path, member))
+    let mut full = Vec::with_capacity(path.len() + 1);
+    full.extend_from_slice(path);
+    full.push(Some(member));
+    histories(origin.ts, name, binding).any(|h| history_extends(h, path, Some(member)))
         || builtin_mutator_writes(origin.ts, name, binding).any(|(target, key)| {
-            target.len() == path.len()
-                && path_prefix(&target, path)
-                && key.as_deref().is_none_or(|k| k == member)
+            target.len() <= path.len() && matches_path(&target, key.as_deref(), &full)
         })
-}
-
-fn history_writes_member(
-    history: &ValueMutationHistory,
-    path: &[Option<&str>],
-    member: &str,
-) -> bool {
-    let Some((first, rest)) = path.split_first() else {
-        return history.has_non_data_assignment && assigned_touches(history, Some(member));
-    };
-    if history
-        .dynamic
-        .as_deref()
-        .is_some_and(|child| history_writes_member(child, rest, member))
-    {
-        return true;
-    }
-    match first {
-        Some(key) => history
-            .members
-            .get(*key)
-            .is_some_and(|child| history_writes_member(child, rest, member)),
-        None => history
-            .members
-            .values()
-            .any(|child| history_writes_member(child, rest, member)),
-    }
 }
 
 fn path_prefix(prefix: &[Option<String>], path: &[Option<&str>]) -> bool {
@@ -141,7 +125,7 @@ fn path_prefix(prefix: &[Option<String>], path: &[Option<&str>]) -> bool {
         && prefix
             .iter()
             .zip(path)
-            .all(|(p, seg)| p.is_none() || p.as_deref() == *seg)
+            .all(|(p, seg)| p.is_none() || seg.is_none() || p.as_deref() == *seg)
 }
 
 fn assigned_touches(history: &ValueMutationHistory, segment: Option<&str>) -> bool {
@@ -172,29 +156,4 @@ fn collect_extended_paths(
         collect_extended_paths(child, prefix, out);
         prefix.pop();
     }
-}
-
-fn namespace_member_paths(
-    ts: &TsFileFacts,
-    local: &str,
-    member: &str,
-    writes: &NamespaceWrites,
-) -> Vec<ExtendedWrite> {
-    let mut paths = writes.dynamic.clone();
-    for history in histories(ts, local, 0) {
-        if let Some(child) = history.members.get(member) {
-            collect_extended_paths(child, &mut Vec::new(), &mut paths);
-        }
-        if history.has_non_data_assignment && assigned_touches(history, Some(member)) {
-            paths.push((Vec::new(), None));
-        }
-    }
-    for (target, key) in &writes.builtins {
-        if target.first().and_then(Option::as_deref) == Some(member) {
-            paths.push((target[1..].to_vec(), key.clone()));
-        } else if target.is_empty() && key.as_deref() == Some(member) {
-            paths.push((Vec::new(), None));
-        }
-    }
-    paths
 }

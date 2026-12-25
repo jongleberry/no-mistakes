@@ -299,3 +299,75 @@ export async function storeMethodWrite(ids: string[], stores: Record<string, Sto
     await stores[kind].load(id); // unanalyzable
   }
 }
+
+export async function jobDynamicPlain(job: Record<string, any>, key: string) {
+  job[key] = "running";
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a");
+  }
+}
+
+export async function jobDynamicDirty(job: Record<string, any>, key: string) {
+  job[key] = load;
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a"); // unanalyzable
+  }
+}
+
+export async function jobDefineManyPlain(job: { steps: Run[]; status: string }) {
+  Object.defineProperties(job, { status: { value: "running" } });
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a");
+  }
+}
+
+export async function jobDefineManyDirty(job: { steps: Run[]; status: string }) {
+  Object.defineProperties(job, { steps: { value: [load] } });
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a"); // unanalyzable
+  }
+}
+
+export async function storeEntryStaticWrite(ids: string[], stores: Record<string, Store>, kind: string) {
+  stores.a = { load };
+  for (const id of ids) {
+    await stores[kind].load(id); // unanalyzable
+  }
+}
+
+export async function storeEntryDynamicWrite(ids: string[], stores: Record<string, Store>, kind: string) {
+  stores[kind] = { load };
+  for (const id of ids) {
+    await stores[kind].load(id); // unanalyzable
+  }
+}
+
+export async function storeTableAssignWrite(ids: string[], stores: Record<string, Store>, kind: string) {
+  Object.assign(stores, { a: { load } });
+  for (const id of ids) {
+    await stores[kind].load(id); // unanalyzable
+  }
+}
+
+export async function storeNamedAssignWrite(ids: string[], stores: Record<string, Store>, kind: string) {
+  Object.assign(stores.admin, { load });
+  for (const id of ids) {
+    await stores[kind].load(id); // unanalyzable
+  }
+}
+
+export async function storeNamedReflectWrite(ids: string[], stores: Record<string, Store>, kind: string) {
+  Reflect.set(stores.admin, "load", load);
+  for (const id of ids) {
+    await stores[kind].load(id); // unanalyzable
+  }
+}
+
+export async function storeEntryPlainWrite(ids: string[], stores: Record<string, any>, kind: string) {
+  stores.a = { count: 0 };
+  Object.assign(stores, { meta: { status: "running" } });
+  Object.assign(stores.admin, { status: "running" });
+  for (const id of ids) {
+    await stores[kind].load(id);
+  }
+}

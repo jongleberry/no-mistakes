@@ -1,14 +1,14 @@
 //! Writes that can put another function on an object.
-use super::super::resolve_member::{has_receiver_mutation, resolve_exported_value, MutatedExports};
+use super::super::resolve_member::{resolve_exported_value, MutatedExports};
 use super::super::super::DepGraph;
-use super::super::{is_reassigned_local, usable_ts, CheckFactMap};
+use super::super::{usable_ts, CheckFactMap};
 use super::judge::Origin;
 use super::TableScope;
 use crate::codebase::dependencies::extract::{ValueExpression, ValueMutationHistory};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use std::path::Path;
 
-/// Some code writes to the binding or to a member of its value.
+/// Some code writes to the binding or puts a non-data value on a member of it.
 pub(super) fn is_changed(
     scope: &TableScope<'_>,
     origin: Origin<'_>,
@@ -17,10 +17,49 @@ pub(super) fn is_changed(
 ) -> bool {
     let exported = &scope.index.mutated_exports;
     let key = (origin.file.to_path_buf(), name.to_string());
-    (binding == 0
-        && (exported.changed.contains(&key) || exported.namespace_changed.contains(&key)))
-        || is_reassigned_local(origin.ts, name, binding)
-        || has_receiver_mutation(origin.ts, name, Some(binding))
+    (binding == 0 && exported.extended.contains_key(&key))
+        || is_binding_reassigned(origin.ts, name, binding)
+        || has_non_data_mutation(origin.ts, name, binding)
+}
+
+/// True when the binding itself is reassigned (member writes on a `const`
+/// are judged by `has_non_data_mutation` instead of `invalidated_at`).
+pub(super) fn is_binding_reassigned(ts: &TsFileFacts, name: &str, scope: usize) -> bool {
+    is_reassigned_binding(ts, name, scope, false)
+}
+
+pub(in super::super) fn is_reassigned_binding(
+    ts: &TsFileFacts,
+    name: &str,
+    scope: usize,
+    include_const_invalidated: bool,
+) -> bool {
+    if ts.value_flow.bindings.iter().any(|b| {
+        b.scope == scope
+            && b.name == name
+            && (include_const_invalidated || !b.immutable)
+            && b.invalidated_at.is_some()
+    }) {
+        return true;
+    }
+    let declared_at = ts
+        .callable_binding_declared_at
+        .iter()
+        .find(|(s, n, _)| *s == scope && n == name)
+        .map(|(_, _, at)| *at)
+        .or_else(|| {
+            ts.value_flow
+                .bindings
+                .iter()
+                .find(|b| b.scope == scope && b.name == name)
+                .map(|b| b.declared_at)
+        });
+    ts.value_flow.identifier_writes.iter().any(|w| {
+        w.scope == scope
+            && w.name == name
+            && w.members.is_empty()
+            && declared_at.is_none_or(|d| w.at > d)
+    })
 }
 
 /// Some code gives the object of a package another member along or at `path`,
@@ -37,20 +76,38 @@ pub(super) fn is_extended(
         || extends_path(origin.ts, name, binding, path)
 }
 
-/// Some code writes to `name.<key>` (or a dynamic key on `name`).
+/// Some code writes a value that may hold a function on `name` or below it.
+pub(super) fn has_non_data_mutation(ts: &TsFileFacts, name: &str, binding: usize) -> bool {
+    histories(ts, name, binding).any(history_contains_non_data)
+        || builtin_mutator_writes(ts, name, binding).next().is_some()
+}
+
+/// Some code writes a value that may hold a function at or below `name.<key>`.
 pub(super) fn has_member_mutation(ts: &TsFileFacts, name: &str, binding: usize, key: &str) -> bool {
     histories(ts, name, binding).any(|history| {
-        history.members.contains_key(key)
-            || history.dynamic.is_some()
-            || assigned_touches(history, Some(key))
-    }) || has_builtin_mutator_call_path(ts, name, binding, &[Some(key)])
+        (history.has_non_data_assignment && assigned_touches(history, Some(key)))
+            || history
+                .members
+                .get(key)
+                .is_some_and(history_contains_non_data)
+            || history
+                .dynamic
+                .as_deref()
+                .is_some_and(history_contains_non_data)
+    }) || builtin_mutator_writes(ts, name, binding).any(|(target, written)| {
+        match target.first().map(Option::as_deref) {
+            None => written.as_deref().is_none_or(|k| k == key),
+            Some(None) => true,
+            Some(Some(first)) => first == key,
+        }
+    })
 }
 
 pub(in super::super) fn has_any_builtin_mutator(ts: &TsFileFacts, name: &str, binding: usize) -> bool {
     ts.value_flow
         .calls
         .iter()
-        .any(|call| builtin_mutator_target_path(call, name, binding).is_some())
+        .any(|call| builtin_mutator_target_path(ts, call, name, binding).is_some())
 }
 
 pub(in super::super) fn record_export_mutations(
@@ -80,74 +137,8 @@ pub(in super::super) fn record_export_mutations(
     }
 }
 
-struct NamespaceWrites {
-    names: std::collections::BTreeSet<String>,
-    dynamic: Vec<ExtendedWrite>,
-    builtins: Vec<ExtendedWrite>,
-}
-
-fn record_namespace_mutations(
-    graph: &DepGraph,
-    facts: &CheckFactMap,
-    ts: &TsFileFacts,
-    target: &Path,
-    local: &str,
-    mutated: &mut MutatedExports,
-) {
-    let mut writes = collect_namespace_writes(ts, local);
-    if !writes.dynamic.is_empty() {
-        if let Some(target_ts) = usable_ts(facts, target) {
-            writes
-                .names
-                .extend(target_ts.exported_bindings.iter().map(|b| b.exported.clone()));
-        }
-    }
-    for member in &writes.names {
-        let Some(canon) = resolve_exported_value(graph, facts, target, member, 0) else {
-            continue;
-        };
-        let paths = namespace_member_paths(ts, local, member, &writes);
-        if !paths.is_empty() {
-            mutated.namespace_changed.insert(canon.clone());
-            mutated.extended.entry(canon).or_default().extend(paths);
-        }
-    }
-}
-
-fn collect_namespace_writes(ts: &TsFileFacts, local: &str) -> NamespaceWrites {
-    let mut names = std::collections::BTreeSet::new();
-    let mut dynamic = Vec::new();
-    for history in histories(ts, local, 0) {
-        names.extend(history.members.keys().cloned());
-        if let Some(own) = history.assigned.as_deref() {
-            names.extend(own.members.keys().cloned());
-            if history.has_non_data_assignment && own.dynamic.is_some() {
-                dynamic.push((Vec::new(), None));
-            }
-        }
-        if let Some(child) = history.dynamic.as_deref() {
-            collect_extended_paths(child, &mut Vec::new(), &mut dynamic);
-        }
-    }
-    let builtins: Vec<_> = builtin_mutator_writes(ts, local, 0).collect();
-    for (target, key) in &builtins {
-        match (target.first().map(Option::as_deref), key.as_deref()) {
-            (Some(Some(member)), _) | (None, Some(member)) => {
-                names.insert(member.to_string());
-            }
-            (None, None) => dynamic.push((Vec::new(), None)),
-            (Some(None), _) => dynamic.push((target[1..].to_vec(), key.clone())),
-        }
-    }
-    NamespaceWrites {
-        names,
-        dynamic,
-        builtins,
-    }
-}
-
 fn extends_path(ts: &TsFileFacts, name: &str, binding: usize, path: &[Option<&str>]) -> bool {
-    histories(ts, name, binding).any(|history| history_extends_path(history, path))
+    histories(ts, name, binding).any(|history| history_extends(history, path, None))
         || has_builtin_mutator_call_path(ts, name, binding, path)
 }
 
@@ -163,9 +154,23 @@ fn histories<'a>(
         .filter_map(move |objects| objects.get(&binding)?.get(name).map(AsRef::as_ref))
 }
 
-fn history_extends_path(history: &ValueMutationHistory, path: &[Option<&str>]) -> bool {
+fn history_contains_non_data(history: &ValueMutationHistory) -> bool {
+    history.has_non_data_assignment
+        || history.members.values().any(history_contains_non_data)
+        || history
+            .dynamic
+            .as_deref()
+            .is_some_and(history_contains_non_data)
+}
+
+fn history_extends(
+    history: &ValueMutationHistory,
+    path: &[Option<&str>],
+    leaf: Option<&str>,
+) -> bool {
     let Some((first, rest)) = path.split_first() else {
-        return history.has_non_data_assignment;
+        return history.has_non_data_assignment
+            && leaf.is_none_or(|member| assigned_touches(history, Some(member)));
     };
     if history.has_non_data_assignment && assigned_touches(history, *first) {
         return true;
@@ -173,7 +178,7 @@ fn history_extends_path(history: &ValueMutationHistory, path: &[Option<&str>]) -
     if history
         .dynamic
         .as_deref()
-        .is_some_and(|child| history_extends_path(child, rest))
+        .is_some_and(|child| history_extends(child, rest, leaf))
     {
         return true;
     }
@@ -181,12 +186,13 @@ fn history_extends_path(history: &ValueMutationHistory, path: &[Option<&str>]) -
         Some(key) => history
             .members
             .get(*key)
-            .is_some_and(|child| history_extends_path(child, rest)),
+            .is_some_and(|child| history_extends(child, rest, leaf)),
         None => history
             .members
             .values()
-            .any(|child| history_extends_path(child, rest)),
+            .any(|child| history_extends(child, rest, leaf)),
     }
 }
 
 include!("changed_mutators.rs");
+include!("changed_namespace.rs");

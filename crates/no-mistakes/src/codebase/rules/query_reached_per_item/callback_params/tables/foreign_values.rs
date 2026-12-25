@@ -94,7 +94,7 @@ fn is_string_list(scope: &TableScope<'_>, origin: Origin<'_>, list: &ValueExpres
             !super::changed::is_changed(scope, origin, name, *binding)
                 && super::bound::grown_by(scope, origin, name, *binding)
                     .is_some_and(|added| added.is_empty())
-                && super::bound::bound_value(scope, origin, name, *binding)
+                && super::bound::declared_value(scope, origin, name, *binding)
                     .is_some_and(|value| is_string_list(scope, origin, value))
         }
         ValueExpression::Call(start, end) => {
@@ -118,7 +118,11 @@ fn is_string_list(scope: &TableScope<'_>, origin: Origin<'_>, list: &ValueExpres
             {
                 return true;
             }
-            matches!(method.as_str(), "split" | "match")
+            origin
+                .ts
+                .table_calls
+                .string_list_calls
+                .contains(&(*start, *end))
                 && !scope.graph.call_sites_in_file(origin.file).iter().any(|site| {
                     site.offset == *start
                         && site.source_callee == call.source_callee

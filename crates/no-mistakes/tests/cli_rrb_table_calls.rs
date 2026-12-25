@@ -153,6 +153,12 @@ fn query_reached_per_item_table_shapes_check_json_snapshot() {
                 "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/shapes.ts"
             ),
         ),
+        (
+            "src/writes.ts",
+            include_str!(
+                "../../../test-cases/rules/query-reached-per-item/table-calls/shapes/src/writes.ts"
+            ),
+        ),
     ];
     assert_eq!(
         places(&result["shapes"]["report"], "rules"),

@@ -25,10 +25,12 @@ pub struct PerItemTableCalls {
     pub required: FxHashMap<(u32, u32), String>,
     /// The module of each `import name = require(..)`, by name.
     pub import_equals: FxHashMap<String, String>,
-    /// Keys of `Object.{assign,defineProperty}` and `Reflect.{set,defineProperty}`
-    /// calls that may store a non-data value (`None` means any key). An empty list
-    /// means only plain data was written.
+    /// Keys of `Object.{assign,defineProperty,defineProperties}` and
+    /// `Reflect.{set,defineProperty}` calls that may store a non-data value
+    /// (`None` means any key). An empty list means only plain data was written.
     pub mutator_writes: FxHashMap<(u32, u32), Vec<Option<String>>>,
+    /// `.split()` / `.match()` calls whose receiver is proven to be a string.
+    pub string_list_calls: FxHashSet<(u32, u32)>,
     /// Where an assignment writes data that holds no function.
     pub data_writes: FxHashSet<u32>,
     /// Parameters that the value flow leaves out, by scope and name. A rest
@@ -52,6 +54,8 @@ struct TableCallState {
     /// Bindings with an array type or literal. The bounded facts forget an
     /// array that a callback may change, but it stays an array.
     arrays: FxHashMap<usize, FxHashSet<String>>,
+    /// Bindings proven to hold a string (type annotation or `const` init).
+    strings: FxHashMap<usize, FxHashSet<String>>,
 }
 
 impl ImportCollector {
@@ -68,6 +72,12 @@ impl ImportCollector {
             let literal = constant && declarator.init.as_ref().is_some_and(bounded_array_literal);
             let annotation = declarator.type_annotation.as_deref();
             self.record_array_binding(&declarator.id, annotation, literal);
+            self.record_string_binding(
+                &declarator.id,
+                annotation,
+                constant,
+                declarator.init.as_ref(),
+            );
             let Some(init) = declarator.init.as_ref() else {
                 continue;
             };
@@ -118,7 +128,7 @@ impl ImportCollector {
             return;
         }
         self.record_table_require(call);
-        self.record_table_mutator(call);
+        self.record_table_string_call(call);
         let caller_id = self.current_function_id();
         let offset = call.span.start;
         let Some(construct) = self

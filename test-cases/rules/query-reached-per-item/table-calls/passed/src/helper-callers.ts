@@ -31,7 +31,10 @@ export async function reaching(ids: string[], kind: string) {
   await helpers.jobAssignPlain({ steps: [load], status: "new" }); // finding
   await helpers.jobReflectPlain({ steps: [load], status: "new" }); // finding
   await helpers.jobDefinePlain({ steps: [load], status: "new" }); // finding
+  await helpers.jobDefineManyPlain({ steps: [load], status: "new" }); // finding
+  await helpers.jobDynamicPlain({ steps: [load] }, "status"); // finding
   await helpers.jobReflectOtherKey({ steps: [load] }); // finding
+  await helpers.storeEntryPlainWrite(ids, { user: { load } }, kind); // finding
   await helpers.member(ids, load, "run"); // finding
   await helpers.entries([load]);
   await helpers.pair({ load }, kind);
@@ -67,7 +70,10 @@ export async function clean(ids: string[], kind: string) {
   await helpers.jobAssignPlain({ steps: [trim], status: "new" });
   await helpers.jobReflectPlain({ steps: [trim], status: "new" });
   await helpers.jobDefinePlain({ steps: [trim], status: "new" });
+  await helpers.jobDefineManyPlain({ steps: [trim], status: "new" });
+  await helpers.jobDynamicPlain({ steps: [trim] }, "status");
   await helpers.jobReflectOtherKey({ steps: [trim] });
+  await helpers.storeEntryPlainWrite(ids, { user: { load: trim } }, kind);
   await helpers.storeMethodWrite(ids, { user: { load: trim } }, kind);
   await helpers.member(ids, trim, "run");
   await helpers.byStore(ids, { user: { load: trim } }, kind);

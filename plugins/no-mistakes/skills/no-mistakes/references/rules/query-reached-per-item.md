@@ -767,9 +767,11 @@ member or the table cannot be read. It is never an ordinary finding.
   `app[kind](id)` quiet, and plain data in a member, `logger.level = "debug"`,
   `= process.env.LOG_LEVEL`, `Object.assign(job, { status: "running" })`,
   `Reflect.set(job, "status", "x")`, `Object.defineProperty(job, "status", { value: "running" })`,
-  or a plain-data dynamic-key write through a namespace import, keeps clean
-  tables quiet. Storing a function below a member (`app.locals.item = run`)
-  still reports a call that picks from that member (`app.locals[kind](id)`).
+  `Object.defineProperties(job, { status: { value: "running" } })`, or a
+  plain-data static- or dynamic-key write through a namespace import, keeps clean
+  tables quiet (including when the same file both writes and picks from it).
+  Storing a function below a member (`app.locals.item = run`) still reports a
+  call that picks from that member (`app.locals[kind](id)`).
 - A table is quiet when all its members are known and none reaches a sink.
   Local functions, exports of a package, globals and plain data are all known.
 - Loops over a finite list, chunk loops and keyset pages are exempt here too.
@@ -831,8 +833,11 @@ These stay quiet although the function is not known:
 - A `Map` lookup, `handlers.get(kind)(id)`.
 - Built-in string lists in array callbacks or `for...of`, such as
   `Object.keys(x).map((name) => name[method]())`,
-  `Object.getOwnPropertyNames(x).map(...)`, `input.split(",").map(...)`, and
-  `input.match(re).map(...)` (non-string unreadable lists still report).
+  `Object.getOwnPropertyNames(x).map(...)`, and `.split()`/`.match()` when the
+  receiver is proven to be a string (a literal, template, `string`-typed
+  binding, `String(...)`, or an unchanged `const`/string method chain on one).
+  Unreadable non-string lists and `.split()`/`.match()` on untyped or unknown
+  receivers still report.
 - `stores[kind].load(id)` for a store that the rule cannot read, as for
   `store.load(id)`: an object that a call or `new` made, as in
   `queues[kind].add(id)`, or a parameter whose callers pass such an object. Also

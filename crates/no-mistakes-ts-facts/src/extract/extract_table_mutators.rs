@@ -1,5 +1,8 @@
 impl ImportCollector {
     fn record_table_mutator(&mut self, call: &CallExpression<'_>) {
+        if !self.collects_table_calls() {
+            return;
+        }
         let Expression::StaticMemberExpression(member) =
             crate::syntax_helpers::unwrap_ts_wrappers(&call.callee)
         else {
@@ -9,11 +12,18 @@ impl ImportCollector {
             self.unbound_name(&member.object),
             member.property.name.as_str(),
         ) {
-            (Some("Object"), "assign") => self.assign_write_keys(&call.arguments),
+            (Some("Object"), "assign") => {
+                let keys = self.assign_write_keys(&call.arguments);
+                if keys.is_empty() {
+                    self.table_calls.facts.data_writes.insert(call.span.end);
+                }
+                keys
+            }
             (Some("Reflect"), "set") => self.keyed_write_keys(&call.arguments, false),
             (Some("Object" | "Reflect"), "defineProperty") => {
                 self.keyed_write_keys(&call.arguments, true)
             }
+            (Some("Object"), "defineProperties") => self.define_properties_keys(&call.arguments),
             _ => return,
         };
         self.table_calls
@@ -35,7 +45,7 @@ impl ImportCollector {
                 let ObjectPropertyKind::ObjectProperty(prop) = prop else {
                     return vec![None];
                 };
-                if !self.is_plain_data(&prop.value) {
+                if !self.is_plain_write_value(&prop.value, 0) {
                     keys.push(extract_value_flow::write_targets::property_key(&prop.key));
                 }
             }
@@ -43,18 +53,38 @@ impl ImportCollector {
         keys
     }
 
+    fn define_properties_keys(&self, args: &[Argument<'_>]) -> Vec<Option<String>> {
+        if args.iter().any(|a| matches!(a, Argument::SpreadElement(_))) {
+            return vec![None];
+        }
+        let Some(Expression::ObjectExpression(map)) = args
+            .get(1)
+            .and_then(Argument::as_expression)
+            .map(crate::syntax_helpers::unwrap_ts_wrappers)
+        else {
+            return vec![None];
+        };
+        let mut keys = Vec::new();
+        for prop in &map.properties {
+            let ObjectPropertyKind::ObjectProperty(prop) = prop else {
+                return vec![None];
+            };
+            if !self.is_plain_descriptor(&prop.value) {
+                keys.push(extract_value_flow::write_targets::property_key(&prop.key));
+            }
+        }
+        keys
+    }
+
     fn keyed_write_keys(&self, args: &[Argument<'_>], descriptor: bool) -> Vec<Option<String>> {
-        if args
-            .iter()
-            .any(|arg| matches!(arg, Argument::SpreadElement(_)))
-        {
+        if args.iter().any(|a| matches!(a, Argument::SpreadElement(_))) {
             return vec![None];
         }
         let plain = args.get(2).and_then(Argument::as_expression).is_some_and(|v| {
             if descriptor {
                 self.is_plain_descriptor(v)
             } else {
-                self.is_plain_data(v)
+                self.is_plain_write_value(v, 0)
             }
         });
         if plain {
@@ -79,7 +109,7 @@ impl ImportCollector {
                 matches!(
                     key.as_str(),
                     "value" | "writable" | "enumerable" | "configurable"
-                ) && self.is_plain_data(&prop.value)
+                ) && self.is_plain_write_value(&prop.value, 0)
             })
         })
     }

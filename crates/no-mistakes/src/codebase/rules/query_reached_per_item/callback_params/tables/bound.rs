@@ -4,20 +4,6 @@ use super::judge::Origin;
 use super::TableScope;
 use crate::codebase::dependencies::extract::{ValueCall, ValueExpression};
 
-/// The value of an unchanged `const`, with its callbacks when it holds any.
-pub(super) fn bound_value<'a>(
-    scope: &TableScope<'_>,
-    origin: Origin<'a>,
-    name: &str,
-    binding: usize,
-) -> Option<&'a ValueExpression> {
-    let slot = scope.file_index(origin).binding(binding, name)?;
-    if !slot.has_unchanged {
-        return None;
-    }
-    declared_value(scope, origin, name, binding)
-}
-
 /// The value that a `const` was declared with, whatever its members are now.
 pub(super) fn declared_value<'a>(
     scope: &TableScope<'_>,

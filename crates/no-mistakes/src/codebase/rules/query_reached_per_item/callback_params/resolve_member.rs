@@ -71,7 +71,6 @@ pub(super) fn resolve_exported_value(
 #[derive(Default)]
 pub(super) struct MutatedExports {
     pub changed: BTreeSet<(PathBuf, String)>,
-    pub namespace_changed: BTreeSet<(PathBuf, String)>,
     /// Write paths on an export that may add a function (`[]` for the object itself).
     pub extended: BTreeMap<(PathBuf, String), Vec<ExtendedWrite>>,
 }

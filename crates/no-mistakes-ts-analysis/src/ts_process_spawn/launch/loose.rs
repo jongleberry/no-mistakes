@@ -83,15 +83,16 @@ pub(super) fn loose_launch(
             continue;
         }
         if word.starts_with('-') {
-            // A shell's flags never name a file that another word would hide.
-            let flags_of = current.filter(|runtime| *runtime != Runtime::Shell);
             let next = elements.get(index);
-            let flag = loose_flag(flags_of, word, next, &mut launch);
-            after_flag = flag == Flag::Unknown;
-            match flag {
-                Flag::Stop => break,
-                Flag::SkipValue if !matches!(next, Some(Element::Operator)) => index += 1,
-                Flag::SkipValue | Flag::Unknown | Flag::Read => {}
+            if !consume_flag(
+                current,
+                word,
+                next,
+                &mut launch,
+                &mut index,
+                &mut after_flag,
+            ) {
+                break;
             }
             continue;
         }
@@ -126,6 +127,25 @@ pub(super) fn loose_launch(
     }
     done.add(finish_command(launch, &outer, saw_cd));
     done
+}
+
+fn consume_flag(
+    current: Option<Runtime>,
+    word: &str,
+    next: Option<&Element>,
+    launch: &mut Launch,
+    index: &mut usize,
+    after_flag: &mut bool,
+) -> bool {
+    let flags_of = current.filter(|runtime| *runtime != Runtime::Shell);
+    let flag = loose_flag(flags_of, word, next, launch);
+    *after_flag = flag == Flag::Unknown;
+    match flag {
+        Flag::Stop => return false,
+        Flag::SkipValue if !matches!(next, Some(Element::Operator)) => *index += 1,
+        Flag::SkipValue | Flag::Unknown | Flag::Read => {}
+    }
+    true
 }
 
 fn mid_command_runner(

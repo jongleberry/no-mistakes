@@ -1,0 +1,13 @@
+# Three entries read the config. The first two lose the same, the third only the mocks.
+version: 2
+projects:
+  app:
+    root: src
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [app]
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [app]
+    include: ["src/**/*.check.ts"]

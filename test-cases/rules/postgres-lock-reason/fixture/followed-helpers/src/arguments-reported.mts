@@ -120,3 +120,15 @@ export async function writtenThroughCast() {
   await one(query, cast) // written through `as`
   await one(query, nested) // written below a cast member
 }
+
+type Options = { text?: string }
+
+export async function mutatedThroughCast() {
+  await using query = await beginTransaction()
+  const list = {}
+  ;(list as string[]).push(SQL.lock)
+  const merged = {}
+  Object.assign(merged as Options, { text: SQL.lock })
+  await one(query, list) // pushed through `as`
+  await one(query, merged) // assigned through `as`
+}

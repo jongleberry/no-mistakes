@@ -19,6 +19,8 @@ jobs:
       - name: subshell-body
         run: |
           run_it() (cargo insta test --check)
+      - name: plain-subshell
+        run: (cd dist && cargo insta test --check)
       - name: here-document
         run: |
           cat <<'EOF'

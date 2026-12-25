@@ -1,0 +1,9 @@
+# `web` has no image and `runtime` has no level: only `app.yml` sets them.
+runtime:
+  mode: strict
+services:
+  - name: web
+  - name: worker
+    image: shop:1
+  - name: cron
+    image: tools:4

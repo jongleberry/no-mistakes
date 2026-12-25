@@ -1,7 +1,7 @@
 //! A queue held as a default import or as a member of a namespace import.
 use super::QueueVisitor;
-use crate::extract_helpers::literal_expr;
-use crate::extract_model::LocalQueue;
+use crate::extract_helpers::{literal_expr, static_string};
+use crate::extract_model::{LocalQueue, ProducerBinding};
 use crate::facts::class_fields::BOUND_DEFAULT;
 use oxc_ast::ast::{Argument, Expression};
 
@@ -30,22 +30,7 @@ impl QueueVisitor<'_> {
                     BOUND_DEFAULT.to_string(),
                 )
             }
-            Expression::StaticMemberExpression(member) => {
-                let Expression::Identifier(id) = member.object.get_inner_expression() else {
-                    return None;
-                };
-                let name = id.name.as_str();
-                if self.lexical_binding(name, id.span.start).is_some() {
-                    return None;
-                }
-                let specifier = self.namespace_imports.get(name)?.clone();
-                let property = member.property.name.to_string();
-                let imported = match property.as_str() {
-                    "default" => BOUND_DEFAULT.to_string(),
-                    _ => property.clone(),
-                };
-                (format!("{name}.{property}"), specifier, imported)
-            }
+            Expression::StaticMemberExpression(_) => self.namespace_member(value)?,
             _ => return None,
         };
         let key = format!("{PREFIX}{reference}");
@@ -53,6 +38,60 @@ impl QueueVisitor<'_> {
             .string_imports
             .insert(key.clone(), (specifier, imported));
         Some(LocalQueue::ImportedQueue(key))
+    }
+
+    /// `queues.orders` or `queues["orders"]` from `import * as queues`: its
+    /// name in this file, the module, and the name of the export.
+    fn namespace_member(&self, value: &Expression<'_>) -> Option<(String, String, String)> {
+        let (object, property) = match value.get_inner_expression() {
+            Expression::StaticMemberExpression(member) => {
+                (&member.object, member.property.name.to_string())
+            }
+            Expression::ComputedMemberExpression(member) => {
+                (&member.object, static_string(&member.expression)?)
+            }
+            _ => return None,
+        };
+        let Expression::Identifier(id) = object.get_inner_expression() else {
+            return None;
+        };
+        let name = id.name.as_str();
+        if self.lexical_binding(name, id.span.start).is_some() {
+            return None;
+        }
+        let specifier = self.namespace_imports.get(name)?.clone();
+        let imported = match property.as_str() {
+            "default" => BOUND_DEFAULT.to_string(),
+            _ => property.clone(),
+        };
+        Some((format!("{name}.{property}"), specifier, imported))
+    }
+
+    /// What `<object>.add(...)` enqueues to when `object` is more than a name:
+    /// `this.queue`, or a member of an import. A local variable that hides the
+    /// import is not one.
+    pub(crate) fn member_receiver(
+        &mut self,
+        object: &Expression<'_>,
+        at: u32,
+    ) -> Option<ProducerBinding> {
+        if let Some(field) = self.field_binding(object) {
+            return Some(field);
+        }
+        if let Some((reference, specifier, imported)) = self.namespace_member(object) {
+            // Resolution finds the queue by this name.
+            self.facts
+                .string_imports
+                .entry(reference.clone())
+                .or_insert((specifier, imported));
+            return Some(ProducerBinding::Named(reference));
+        }
+        let binding = self.imported_member_binding(object)?;
+        let (root, _) = binding.split_once('.')?;
+        if self.lexical_binding(root, at).is_some() {
+            return None;
+        }
+        Some(ProducerBinding::Named(binding))
     }
 }
 

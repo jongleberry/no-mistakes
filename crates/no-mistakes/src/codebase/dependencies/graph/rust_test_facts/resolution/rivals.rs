@@ -22,6 +22,15 @@ impl<'a> Resolver<'a, '_> {
                 let target = self.resolve_binding(module.clone(), binding, suffix, aliases_left);
                 self.targets.borrow_mut().extend(target);
             }
+            for (file, binding) in self.modules.included_imports(module, name) {
+                self.searched.borrow_mut().clear();
+                let known = self.targets.borrow().len();
+                let target = self.resolve_binding(module.clone(), binding, suffix, aliases_left);
+                self.targets.borrow_mut().extend(target);
+                if self.targets.borrow().len() > known {
+                    self.pass_through(file);
+                }
+            }
         });
     }
 

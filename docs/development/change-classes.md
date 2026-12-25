@@ -1,3 +1,5 @@
+<!-- cspell:ignore mktemp -->
+
 # Change classes
 
 Every pull request belongs to one class. Reviewers state the class at the top
@@ -88,6 +90,32 @@ The orchestrator validates each release before publishing it:
    that both validators approved that tagged commit, not only the current
    `main`; if they did not, release a new version instead. See
    [release stages](release.md) for when to resume.
+6. Write the release text from the "Release note" sections of the merged pull
+   requests ([the form](../../CONTRIBUTING.md#release-notes)). The command needs
+   a signed-in `gh`. Before the tag exists, add `--until <commit>`.
+
+   ```sh
+   git fetch origin --tags
+   notes="$(mktemp -d)"
+   node .github/scripts/release-notes.mts <previous version> <version> "$notes/release-notes.md"
+   gh release view v<version> --json body --jq .body > "$notes/generated.md"
+   ```
+
+   If it names pull requests, edit their descriptions and run the script again.
+   For each revert in the range, take the reverted pull request's entry out of
+   the notes.
+   Take the generated list only once, before the first edit of the release: a
+   later read returns your own text. Then
+   write `$notes/body.md`: a short summary and the breaking changes on top, the
+   full notes, and the generated list from `generated.md`, which stays. Publish
+   it with `gh release edit v<version> --notes-file "$notes/body.md"`. GitHub
+   refuses a release text over 125,000 characters. When the text would be
+   longer, attach the notes instead, with
+   `gh release upload v<version> "$notes/release-notes.md"` (add `--clobber`
+   for a second upload), and put a link to
+   `https://github.com/jongleberry/no-mistakes/releases/download/v<version>/release-notes.md`
+   where the full notes would be. The script prints the size of the notes and
+   says when they alone are over the limit.
 
 Changes to `release.yml`, signing, npm provenance, or publish tokens need a
 maintainer. See [release stages](release.md) for what the workflow does.

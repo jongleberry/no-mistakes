@@ -1,13 +1,13 @@
 //! Decide whether an import leads to the target component: resolve its
 //! specifier with the request's resolver, then follow barrel re-exports.
 
-mod exports;
-
 use super::helpers::STARRED;
 use crate::codebase::import_lookup::ImportLookup;
-use crate::codebase::ts_symbols::FileSymbols;
+use crate::codebase::ts_symbols::{
+    export_public_name, find_runtime_export, runtime_export_origin, runtime_exports,
+    runtime_star_sources, ExportOrigin, FileSymbols,
+};
 use crate::fx::{fx_set, FxHashSet};
-use exports::{find_export, forwarded, public_name, star_sources};
 use rustc_hash::FxBuildHasher;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -102,18 +102,14 @@ impl Linker<'_> {
         }
         let symbols = (self.symbols)(&file)?;
         if name == "*" || name == STARRED {
-            for export in &symbols.exports {
-                if name == STARRED && public_name(export) == "default" {
+            for export in runtime_exports(&symbols) {
+                if name == STARRED && export_public_name(export) == "default" {
                     continue;
                 }
-                let Some((source, imported)) = forwarded(&symbols, export) else {
+                let Some(origin) = runtime_export_origin(&symbols, export) else {
                     continue;
                 };
-                // A plain `export *` has no name of its own.
-                let imported = match export.name.as_str() {
-                    "*" => STARRED,
-                    _ => imported,
-                };
+                let (source, imported) = origin_target(origin);
                 let answer = self.leads(source, imported, member, &file, namespace_counts, seen);
                 if answer.is_some() {
                     return answer;
@@ -121,14 +117,15 @@ impl Linker<'_> {
             }
             return None;
         }
-        if let Some(export) = find_export(&symbols, name) {
-            let (source, imported) = forwarded(&symbols, export)?;
+        if let Some(export) = find_runtime_export(&symbols, name) {
+            let origin = runtime_export_origin(&symbols, export)?;
+            let (source, imported) = origin_target(origin);
             return self.leads(source, imported, member, &file, namespace_counts, seen);
         }
         if name == "default" {
             return None;
         }
-        for source in star_sources(&symbols) {
+        for source in runtime_star_sources(&symbols) {
             if !self.provides(source, name, &file, &mut fx_set()) {
                 continue;
             }
@@ -151,14 +148,23 @@ impl Linker<'_> {
         let Some(symbols) = (self.symbols)(&file) else {
             return false;
         };
-        if find_export(&symbols, name).is_some() {
+        if find_runtime_export(&symbols, name).is_some() {
             return true;
         }
-        for source in star_sources(&symbols) {
+        for source in runtime_star_sources(&symbols) {
             if self.provides(source, name, &file, seen) {
                 return true;
             }
         }
         false
+    }
+}
+
+fn origin_target(origin: ExportOrigin<'_>) -> (&str, &str) {
+    match origin {
+        ExportOrigin::Named { source, imported } => (source, imported),
+        // A plain `export *` has no name of its own.
+        ExportOrigin::Star { source } => (source, STARRED),
+        ExportOrigin::Namespace { source } => (source, "*"),
     }
 }

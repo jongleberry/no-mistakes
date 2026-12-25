@@ -179,7 +179,13 @@ pub(super) fn run_rule_with_sources(request: RunRuleRequest<'_>) -> Result<Vec<R
             )
         }
         rules::NO_TEST_GIT_SHA => {
-            rules::no_test_git_sha::check_with_files_and_sources(root, config, files, sources)
+            rules::no_test_git_sha::check_with_files_sources_and_deferred_suppression(
+                root,
+                config,
+                files,
+                sources,
+                defer_suppression,
+            )
         }
         rules::TEST_EMAIL_DOMAIN_POLICY => {
             rules::test_email_domain_policy::check_with_files_and_sources(

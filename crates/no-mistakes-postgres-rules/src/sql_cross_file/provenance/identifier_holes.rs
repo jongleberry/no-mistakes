@@ -44,6 +44,41 @@ pub(super) fn split<'a>(
     Some((selected, outside))
 }
 
+/// The holes of an executor's tagged template argument that sit outside every
+/// identifier position. `interpolations` judges the others.
+pub(super) fn tagged_outside<'a>(
+    facts: &'a dyn Facts,
+    call: &SqlCall<'_>,
+) -> Vec<&'a ValueExpression> {
+    let outside = || {
+        let (indexes, max_index) = aligned(call.call)?;
+        let flow = facts.get_ts_facts(&call.file)?.value_flow;
+        let at = |span| {
+            flow.calls
+                .iter()
+                .find(move |value| (value.offset, value.end) == span)
+        };
+        let ValueExpression::Call(start, end) = at(call.span)?.arguments.first()? else {
+            return None;
+        };
+        if !flow.tagged_templates.contains_key(&(*start, *end)) {
+            return None;
+        }
+        let holes = at((*start, *end))?.arguments.get(1..)?;
+        (holes.len() == max_index).then(|| {
+            holes
+                .iter()
+                .enumerate()
+                .filter(|(position, _)| {
+                    !indexes.iter().any(|index| *index as usize == position + 1)
+                })
+                .map(|(_, hole)| hole)
+                .collect::<Vec<_>>()
+        })
+    };
+    outside().unwrap_or_default()
+}
+
 fn template_holes<'a>(
     bindings: &Bindings<'a>,
     file: &Path,

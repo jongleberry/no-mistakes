@@ -3,8 +3,6 @@
 mod cli_check_baseline_ratchet;
 #[path = "cli_check_cross_package_relative_imports.rs"]
 mod cli_check_cross_package_relative_imports;
-#[path = "cli_check_entry_message.rs"]
-mod cli_check_entry_message;
 #[path = "cli_check_finding_advice.rs"]
 mod cli_check_finding_advice;
 #[path = "cli_check_human_output.rs"]

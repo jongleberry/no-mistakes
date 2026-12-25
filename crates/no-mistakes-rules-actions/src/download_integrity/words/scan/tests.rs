@@ -136,9 +136,15 @@ fn plain_subshells_keep_last_argument_and_leave_lookalikes_alone() {
         "$(( 1 + 2 ))"
     );
     assert_eq!(
-        run("diff <(tar --verbose) a", false, false, false, Dialect::Bourne)
-            .process_substitutions
-            .len(),
+        run(
+            "diff <(tar --verbose) a",
+            false,
+            false,
+            false,
+            Dialect::Bourne
+        )
+        .process_substitutions
+        .len(),
         1
     );
     assert_eq!(
@@ -147,5 +153,8 @@ fn plain_subshells_keep_last_argument_and_leave_lookalikes_alone() {
             .len(),
         1
     );
-    assert_eq!(last_arg("case $x in a) tar --verbose;; esac"), ["--verbose"]);
+    assert_eq!(
+        last_arg("case $x in a) tar --verbose;; esac"),
+        ["--verbose"]
+    );
 }

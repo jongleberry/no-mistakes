@@ -71,7 +71,8 @@ Also not followed: `this.queue.name`, destructuring (`const { queue } = this`),
 and a queue that is a property of an imported object (`import { queues }`,
 then `queues.orders`).
 `no-mistakes dependents` and `tests plan` do not yet follow a queue that a class
-field holds (`this.queue.add()`) or a worker class.
+field holds (`this.queue.add()`), an enqueue through a namespace import
+(`queues.orders.add()`), or a worker class. `queues edges` follows all three.
 
 **Workers of a field-only queue.** A queue is field-only when a class field (or
 a flow producer held in one) declares it and no variable, or other producer the

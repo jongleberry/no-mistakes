@@ -9,6 +9,7 @@ use no_mistakes_rule_kernel::{
 };
 use std::path::Path;
 
+mod image;
 mod scan;
 
 use scan::scan_document_with_custom_message;

@@ -1,5 +1,6 @@
-use super::{record_pkg_trigger, CargoTriggerContext};
+use super::{record_pkg_trigger, test_belongs_to_packages, CargoTriggerContext};
 use crate::tests::plan::relative_path;
+use crate::tests::SelectedTest;
 use no_mistakes::fx::FxHashMap;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -123,6 +124,38 @@ impl CargoTriggerContext<'_> {
             record_pkg_trigger(triggers, dir.clone(), reason, dependents);
         }
         None
+    }
+
+    /// The tests of a package can run a file that it takes from another one.
+    pub(in super::super) fn borrowed_triggers<'a>(
+        &self,
+        changes: impl Iterator<Item = &'a PathBuf>,
+        selected: &BTreeMap<PathBuf, SelectedTest>,
+        triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
+    ) {
+        let packages = &self.view.configured_packages;
+        for file in changes {
+            let rel = relative_path(self.root, file);
+            let reached =
+                |test: &SelectedTest| test.reasons.iter().any(|why| why.changed_file == rel);
+            let tests = selected.iter().filter(|(_, test)| reached(test));
+            let tests: Vec<_> = tests.map(|(path, _)| path).collect();
+            let covered = |dir: &Path| {
+                let package = std::iter::once(dir.to_path_buf()).collect();
+                let own = |test: &&PathBuf| {
+                    test_belongs_to_packages(self.facts, self.view, test, &package)
+                };
+                // A traced file with no test to run is a target that is turned off.
+                self.traced.contains(&rel) && (tests.is_empty() || tests.iter().any(own))
+            };
+            for (dir, why) in self.facts.other_compilers(self.root, file, covered) {
+                let dependents = self.facts.workspace_deps.transitive_dependents(&dir);
+                if packages.is_empty() || dependents.iter().any(|dep| packages.contains(dep)) {
+                    let reason = format!("`{rel}` {why}");
+                    record_pkg_trigger(triggers, dir, reason, dependents);
+                }
+            }
+        }
     }
 
     /// An uncertain file that several packages compile counts for each of them.

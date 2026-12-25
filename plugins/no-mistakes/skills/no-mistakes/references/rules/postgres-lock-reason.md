@@ -268,6 +268,11 @@ An `executor SQL could not be resolved` advisory stays at the call when:
 - the call, or a call in the helper, passes a library function an argument that
   can be SQL.
 
+The same advisory is reported in the function that opens a transaction for the
+uses that `postgres-lock-inventory` counts as gaps there, such as
+`new Repo(tx)`, `tx.execute(sql)` or passing `tx.client` to a call that cannot be
+followed.
+
 An argument can be SQL unless its shape shows that it is not. These cannot be: a
 number, a boolean, `null`, `undefined`, a regular expression, a comparison or
 other arithmetic, a single word such as `'sp1'`, a template or sum that starts

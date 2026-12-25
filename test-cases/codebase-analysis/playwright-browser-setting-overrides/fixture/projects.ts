@@ -80,6 +80,18 @@ export const projects = [
     },
   },
   {
+    name: "conditional-foreign-keys",
+    testDir: "e2e/conditional-foreign-keys",
+    use: {
+      ...(process.env.CI ? { launchOptions: { slowMo: Number(process.env.SLOW_MO) } } : {}),
+    },
+  },
+  {
+    ...(process.env.CI ? { retries: Number(process.env.RETRIES) } : {}),
+    name: "conditional-project-keys",
+    testDir: "e2e/conditional-project-keys",
+  },
+  {
     name: "root-inherited",
     testDir: "e2e/root-inherited",
   },

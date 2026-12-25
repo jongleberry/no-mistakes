@@ -115,29 +115,40 @@ fn aggregate_queue_check_reports_selected_parse_failures_without_negative_findin
     );
     let catalog = crate::codebase::ts_resolver::TsConfigCatalog::from_visible(&root, &[], &files);
 
-    assert!(analyze_project_with_prepared_facts_and_catalog_and_session(
-        &root,
-        &catalog,
-        &Default::default(),
-        &[],
-        &facts,
-        &session,
-    )
-    .is_err());
+    let analyze = |config: &crate::config::v2::NoMistakesConfig,
+                   session: &crate::codebase::analysis_session::AnalysisSession| {
+        analyze_project_with_prepared_facts_and_catalog_and_session(
+            &root,
+            &catalog,
+            config,
+            &[],
+            &facts,
+            session,
+        )
+    };
+
+    assert!(analyze(&config, &session).is_err());
     session.enable_partial_checks();
-    let report = analyze_project_with_prepared_facts_and_catalog_and_session(
-        &root,
-        &catalog,
-        &Default::default(),
-        &[],
-        &facts,
-        &session,
-    )
-    .unwrap();
-    assert!(
-        report.check.is_empty(),
-        "a failed queue prerequisite cannot support negative queue conclusions"
-    );
+    // Without the globs of the project, the unread file has no known queue link.
+    let without_globs = analyze(&Default::default(), &session.scoped_checks()).unwrap();
+    for report in [analyze(&config, &session).unwrap(), without_globs] {
+        assert!(
+            report.check.is_empty(),
+            "a failed queue prerequisite cannot support negative queue conclusions: {:?}",
+            report.check
+        );
+        for kind in ["unmatched-producer", "unmatched-worker"] {
+            let message = format!("{kind} was not judged because src/broken.ts could not be read");
+            assert!(
+                report
+                    .diagnostics
+                    .iter()
+                    .any(|diagnostic| diagnostic.message == message),
+                "{kind}: {:?}",
+                report.diagnostics
+            );
+        }
+    }
     let failures = session.check_failures();
     assert!(failures.iter().any(|failure| {
         failure.consumer == "queues"

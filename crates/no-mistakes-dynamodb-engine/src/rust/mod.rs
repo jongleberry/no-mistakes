@@ -9,6 +9,7 @@ mod control_flow;
 mod filter_setter;
 mod flow;
 mod items;
+mod patterns;
 mod receivers;
 mod retry_paths;
 mod scope;

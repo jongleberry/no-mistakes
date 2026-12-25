@@ -14,7 +14,7 @@ use oxc_ast::ast::{
 };
 mod args;
 mod builder_recovery;
-pub(in crate::embedded::walk) use builder_recovery::recover_call;
+pub(in crate::embedded::walk) use builder_recovery::{recover_call, run_call};
 pub(super) mod clause;
 #[cfg(test)]
 #[macro_use]

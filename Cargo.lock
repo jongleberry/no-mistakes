@@ -536,6 +536,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "csv"
+version = "1.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "52cd9d68cf7efc6ddfaaee42e7288d3a99d613d4b50f76ce9827ae0c6e14f938"
+dependencies = [
+ "csv-core",
+ "itoa",
+ "ryu",
+ "serde_core",
+]
+
+[[package]]
+name = "csv-core"
+version = "0.1.13"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "704a3c26996a80471189265814dbc2c257598b96b8a7feae2d31ace646bb9782"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "ctor"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1608,7 +1629,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "apple-plist",
@@ -1706,7 +1727,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-coverage"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "insta",
  "serde",
@@ -1715,7 +1736,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-dynamodb-engine"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -1743,7 +1764,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-impacted-checks"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -1756,7 +1777,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-invocation"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1775,7 +1796,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-lockfile"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -1795,10 +1816,11 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-metrics"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "cpd-core",
  "insta",
+ "no-mistakes-rule-kernel",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",
@@ -1816,7 +1838,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-napi"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1840,7 +1862,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-playwright"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1870,7 +1892,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-engine"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -1907,7 +1929,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-rules"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -1932,7 +1954,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-sql"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "insta",
@@ -1949,7 +1971,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rule-kernel"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1967,13 +1989,17 @@ dependencies = [
  "serde_path_to_error",
  "serde_yaml",
  "tempfile",
+ "tree-sitter",
+ "tree-sitter-c-sharp",
+ "tree-sitter-swift",
 ]
 
 [[package]]
 name = "no-mistakes-rules-actions"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
+ "csv",
  "globset",
  "granit-parser 3.1.0",
  "no-mistakes-invocation",
@@ -1998,10 +2024,12 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-quality"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
+ "hcl-rs",
+ "html5ever",
  "insta",
  "merman-analysis",
  "no-mistakes-coverage",
@@ -2016,10 +2044,12 @@ dependencies = [
  "oxc_ast",
  "oxc_ast_visit",
  "oxc_diagnostics",
+ "oxc_semantic",
  "oxc_span",
  "oxc_syntax",
  "proc-macro2",
  "pulldown-cmark",
+ "ra-ap-rustc_lexer",
  "rayon",
  "regex",
  "ruff_python_ast",
@@ -2028,6 +2058,7 @@ dependencies = [
  "serde_json",
  "serde_yaml",
  "syn 3.0.10",
+ "toml",
  "tree-sitter",
  "tree-sitter-c-sharp",
  "tree-sitter-dart",
@@ -2043,7 +2074,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-queues"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -2067,7 +2098,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-testing"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2108,7 +2139,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-tsconfig-gate"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "globset",
  "ignore",
@@ -2125,7 +2156,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-ts-analysis"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2152,7 +2183,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-ts-facts"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -2178,7 +2209,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-workflow-topology"
-version = "0.117.0"
+version = "0.118.0"
 dependencies = [
  "anyhow",
  "git2",
@@ -2982,9 +3013,9 @@ dependencies = [
 
 [[package]]
 name = "ruff_python_ast"
-version = "0.0.24"
+version = "0.0.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9d603034f56e387f9a04e6632e8ceb702b5e1e3df759f9db5a04fca4afa7e3a"
+checksum = "4d77f3dc1c2e27715863fcfe7956c4602b42a6372347a865740ad1eb088c65c6"
 dependencies = [
  "aho-corasick",
  "arrayvec",
@@ -3004,9 +3035,9 @@ dependencies = [
 
 [[package]]
 name = "ruff_python_parser"
-version = "0.0.24"
+version = "0.0.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "98ed286258bfd1c16967148e3dc46a74a0f13b92ebfb1d88e373aca6e39ef92f"
+checksum = "0c6804366eef254964f758b19402935c4a285e12823e6d3ecc9a3e3433c96dbf"
 dependencies = [
  "bitflags",
  "bstr",
@@ -3027,9 +3058,9 @@ dependencies = [
 
 [[package]]
 name = "ruff_python_trivia"
-version = "0.0.24"
+version = "0.0.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b43ad950e14f9d4641b5b4979ac51889fdabb902b99590fb0370eb24d1f79881"
+checksum = "56c6b827f27334e43ff7ae818072cb132c699862d81f17f95001c9d8c46248b3"
 dependencies = [
  "bstr",
  "itertools 0.15.0",
@@ -3043,9 +3074,9 @@ dependencies = [
 
 [[package]]
 name = "ruff_source_file"
-version = "0.0.24"
+version = "0.0.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "023f10efbf5cdb395b0794b14b774c3b75e7ef2b4202c6f9708330e44a1c3c14"
+checksum = "f93b2f4e0aa5dcc846ab72bcb287c72a8aa05b21bfc44a5817179004f75639db"
 dependencies = [
  "memchr",
  "ruff_text_size",
@@ -3053,18 +3084,18 @@ dependencies = [
 
 [[package]]
 name = "ruff_text_size"
-version = "0.0.24"
+version = "0.0.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "303f0698eece273e8758581b4d6153d0e8e71c06d29ded78ec37db8c87a97ceb"
+checksum = "829a5780454fe2c30594fa28fa9533fc69776f892f991307099bd6600395c1f0"
 dependencies = [
  "get-size2",
 ]
 
 [[package]]
 name = "ruff_unicode_names2"
-version = "0.0.24"
+version = "0.0.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "11b0759bd5549be38af39efac365b93019282e4bb7a8604312988703c761c483"
+checksum = "bb6c00c6b72c2cdd7fff3a402bcb2720376980b0d096c636f1fa5037ef21b46e"
 dependencies = [
  "phf 0.14.0",
  "ruff_unicode_names2_generator",
@@ -3072,9 +3103,9 @@ dependencies = [
 
 [[package]]
 name = "ruff_unicode_names2_generator"
-version = "0.0.24"
+version = "0.0.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e33f9aa49f86a618035fab1624f21b0582f676422d22a417a50108c8e737e707"
+checksum = "029d63f8e22dc6102438b01174bd94450e30fd348ac52b60735f4bef39aef19d"
 dependencies = [
  "phf_codegen 0.14.0",
  "rand",
@@ -3860,9 +3891,9 @@ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 
 [[package]]
 name = "uv-cache-key"
-version = "0.0.109"
+version = "0.0.110"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e6747384ca5e48334ce04e6be317e7af893ed577ec00ba3f774c7694c9a63c0"
+checksum = "eab6ef08d0d3c6e73938c8b10d10e4d2600227b6c839c1c8ddff6843bb3d2a75"
 dependencies = [
  "hex",
  "memchr",
@@ -3873,9 +3904,9 @@ dependencies = [
 
 [[package]]
 name = "uv-pep440"
-version = "0.0.109"
+version = "0.0.110"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ecddd1d4590ec6c559edb099aa9d234f89319320ecf31471badbc0f42fccaf2d"
+checksum = "20d842102173a00c408764a25a0d0f480febae75713f867ea8f1a44bda887b79"
 dependencies = [
  "serde",
  "unicode-width",
@@ -3885,9 +3916,9 @@ dependencies = [
 
 [[package]]
 name = "uv-redacted"
-version = "0.0.109"
+version = "0.0.110"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d87b259173307169b70c73d81632ae9e47d396a8373713769293808d3d3efc8"
+checksum = "a66345dba5a7fbee7c5db4bdfd63de3a7699e28f8c868c5dfdd7ad805bd43abb"
 dependencies = [
  "ref-cast",
  "serde",

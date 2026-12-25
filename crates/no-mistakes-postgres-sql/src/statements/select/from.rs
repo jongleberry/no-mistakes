@@ -118,11 +118,19 @@ fn push_table(table: &TableFactor, ctes: &[String], names: &mut Vec<String>) {
 }
 
 pub(in crate::statements) fn predicate_text(select: &Select) -> String {
+    where_and_join_text(select.selection.as_ref(), &select.from)
+}
+
+/// The WHERE condition and every JOIN ON condition of one statement, as SQL.
+pub(in crate::statements) fn where_and_join_text(
+    selection: Option<&Expr>,
+    from: &[TableWithJoins],
+) -> String {
     let mut parts = Vec::new();
-    if let Some(selection) = &select.selection {
+    if let Some(selection) = selection {
         parts.push(selection.to_string());
     }
-    for table in &select.from {
+    for table in from {
         for join in &table.joins {
             if let Some(expr) = join_expr(&join.join_operator) {
                 parts.push(expr.to_string());

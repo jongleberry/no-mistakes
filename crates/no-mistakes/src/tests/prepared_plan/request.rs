@@ -102,13 +102,11 @@ impl PreparedTestPlanRequest {
         use crate::tests::config_invalidation::apply_unified_hunks;
 
         // A path-only request has the current checkout as its sole input. With
-        // a patch, only narrow when the previous body can also be proven inert.
+        // a patch, only narrow when the previous body can also be proven inert
+        // and loaded the same modules. An added import counts too.
         for patch in &self.collected.diff_files {
             let path = &patch.path;
-            if patch.removed_lines.is_empty()
-                || !is_indexable(path)
-                || !graph_files.contains_visible(path)
-            {
+            if !is_indexable(path) || !graph_files.contains_visible(path) {
                 continue;
             }
             let previous = self.sources.read_path(path).ok().and_then(|source| {

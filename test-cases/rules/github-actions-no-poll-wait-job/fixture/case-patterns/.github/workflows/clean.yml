@@ -1,0 +1,11 @@
+name: clean
+on: push
+jobs:
+  no-sleep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          while true; do
+            case "$STATE" in sleep|waiting) gh run view 123 ;; esac
+          done

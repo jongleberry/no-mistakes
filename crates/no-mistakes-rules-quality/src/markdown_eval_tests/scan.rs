@@ -25,7 +25,7 @@ pub fn scan(
         if !is_eval_test(&source, opts) {
             continue;
         }
-        if usage.suppress(allowed.iter().map(|allowed| *allowed == &rel)) {
+        if usage.suppress(allowed.iter().map(|(entry, _)| *entry == &rel)) {
             continue;
         }
         findings.push(RuleFinding { causes: Vec::new(),
@@ -39,21 +39,11 @@ pub fn scan(
             target: Some(rel), uncovered_lines: Vec::new()
         });
     }
-    for index in usage.unused() {
-        let allowed = allowed[index];
-        if !checked.contains(allowed) {
-            continue;
+    for unused in usage.unused() {
+        let (entry, index) = allowed[unused];
+        if checked.contains(entry) {
+            findings.push(opts.config.stale(RULE_ID, "allow", *index, entry));
         }
-        findings.push(RuleFinding { causes: Vec::new(),
-            rule: RULE_ID.to_string(),
-            file: allowed.clone(),
-            line: 1,
-            message: format!(
-                "stale markdown-eval-tests allowlist entry `{allowed}`: it is not a matching markdown-eval test in this run"
-            ),
-            import: None,
-            target: Some(allowed.clone()), uncovered_lines: Vec::new()
-        });
     }
     findings
 }

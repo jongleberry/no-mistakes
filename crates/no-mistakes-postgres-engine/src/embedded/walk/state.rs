@@ -76,6 +76,8 @@ impl From<crate::forwarding::ForwardedFunctions> for ForwardedState {
 
 pub(crate) struct ScopeVisitor<'a> {
     pub(super) composed_builders: Vec<super::composed_builders::ComposedBuilder>,
+    /// Branch and loop depth of each declaration, by its scope and name.
+    pub(super) builder_depths: crate::fx::FxHashMap<(usize, String), (usize, usize)>,
     #[cfg(feature = "test-instrumentation")]
     pub(super) lock_summary_passes: usize,
     pub(super) lock_helper_applications: crate::fx::FxHashMap<(u32, u32), Vec<(usize, bool)>>,
@@ -140,6 +142,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) executor_direct_refs: crate::fx::FxHashSet<(u32, u32)>,
     pub(super) executor_invoked_refs: crate::fx::FxHashSet<(u32, u32)>,
     pub(crate) calls: Vec<EmbeddedSqlCall>,
+    pub(super) object_queries: BTreeMap<(u32, u32), crate::embedded::ObjectQuery>,
+    pub(super) query_starts: super::call_fragments::starts::QueryStarts,
     pub(crate) call_spans: Vec<(u32, u32)>,
     /// Local names bound by value imports; a call to one is an imported helper.
     pub(crate) imported_names: crate::fx::FxHashSet<String>,
@@ -189,5 +193,6 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) plain: super::plain_returns::PlainState,
     pub(super) call_fragment_state: super::call_fragments::CallFragmentState,
     pub(super) frozen_aliases: Vec<FrozenAlias>,
+    pub(super) arrays: super::local_arrays::LocalArrays,
     pub(super) site_groups: std::cell::RefCell<crate::fx::FxHashMap<usize, u32>>,
 }

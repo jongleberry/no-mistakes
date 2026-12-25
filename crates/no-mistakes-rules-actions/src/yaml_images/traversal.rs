@@ -34,6 +34,13 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
 
     fn inspect_composite(&mut self, root: usize) {
         let doc = self.document;
+        // A Docker action names its image in `runs.image`; only `docker://`
+        // values are images, since `Dockerfile` paths are built.
+        if self.traversal.tracks_occurrences() {
+            if let Some(runs) = doc.field(root, "runs") {
+                self.inspect_field(runs, "image", self.occurrence_alias(runs, None), true);
+            }
+        }
         if let Some((sid, steps, runs_id)) = doc.field(root, "runs").and_then(|r| {
             doc.field(r, "steps")
                 .and_then(|s| Some((s, doc.sequence(s)?, r)))
@@ -112,7 +119,8 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
                     let Some(img) = self.normalize_scalar(svc[1], false) else {
                         continue;
                     };
-                    self.emit(svc[1], "services", img, item_alias, doc.nodes[svc[0]].line);
+                    let line = doc.nodes[svc[0]].line;
+                    self.emit(svc[1], 0, "services", img, item_alias, line);
                 }
             }
         } else if self.traversal.tracks_occurrences() {
@@ -152,6 +160,9 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
             }
             let step_alias = alias_line_of(doc, step, alias_line);
             self.inspect_field(step, "uses", step_alias, true);
+            if self.traversal.tracks_occurrences() {
+                self.inspect_buildx(step, step_alias);
+            }
             if self.limited {
                 return;
             }

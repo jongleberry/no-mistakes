@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/api/client/view.ts",
           "import": "load",
           "line": 2,
-          "message": "forbidden call (application #1): module export `src/api/client/topics.ts#load`",
+          "message": "forbidden call (application #1): module export `src/api/client/topics.ts#load`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => load(), 500);",
           "target": "module export `src/api/client/topics.ts#load`"
@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/view.ts",
           "import": "fetchItems",
           "line": 6,
-          "message": "forbidden call (application #1): module export `src/api/client/topics.ts#load`",
+          "message": "forbidden call (application #1): module export `src/api/client/topics.ts#load`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => fetchItems(), 500);",
           "target": "module export `src/api/client/topics.ts#load`"
@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/api/client/view.ts",
           "import": "load",
           "line": 2,
-          "message": "forbidden call (application #1): module export `src/api/client/**#*`",
+          "message": "forbidden call (application #1): module export `src/api/client/**#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => load(), 500);",
           "target": "module export `src/api/client/**#*`"
@@ -55,7 +55,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/view.ts",
           "import": "absent",
           "line": 10,
-          "message": "forbidden call (application #1): unknown call",
+          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => absent(), 500);",
           "target": "unknown call"
@@ -64,7 +64,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/view.ts",
           "import": "details.refresh",
           "line": 7,
-          "message": "forbidden call (application #1): module export `src/api/client/**#*`",
+          "message": "forbidden call (application #1): module export `src/api/client/**#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => details.refresh(), 500);",
           "target": "module export `src/api/client/**#*`"
@@ -73,7 +73,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/view.ts",
           "import": "fetchItems",
           "line": 6,
-          "message": "forbidden call (application #1): module export `src/api/client/**#*`",
+          "message": "forbidden call (application #1): module export `src/api/client/**#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => fetchItems(), 500);",
           "target": "module export `src/api/client/**#*`"
@@ -82,7 +82,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/view.ts",
           "import": "missing",
           "line": 9,
-          "message": "forbidden call (application #1): unknown call",
+          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => missing(), 500);",
           "target": "unknown call"
@@ -91,7 +91,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/view.ts",
           "import": "read",
           "line": 8,
-          "message": "forbidden call (application #1): module export `src/api/client/**#*`",
+          "message": "forbidden call (application #1): module export `src/api/client/**#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => read(), 500);",
           "target": "module export `src/api/client/**#*`"

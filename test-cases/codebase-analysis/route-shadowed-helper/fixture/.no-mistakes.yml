@@ -1,0 +1,6 @@
+rules:
+  - rule: route-consistency
+    scope: repository
+    options:
+      frontendRoot: app
+      scanPatterns: ["src/**/*.tsx"]

@@ -2,7 +2,7 @@ use super::super::resolve::compose;
 use super::super::ScopeVisitor;
 use super::{partial, BuilderTrace};
 use crate::embedded::helpers::sentinel;
-use crate::embedded::{call_argument, tags, CallSqlFragment, EmbeddedSqlCall};
+use crate::embedded::{tags, CallSqlFragment, EmbeddedSqlCall};
 use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
@@ -13,6 +13,7 @@ impl ScopeVisitor<'_> {
         scope_index: usize,
         scope_id: Option<u32>,
     ) {
+        self.query_starts.pop(scope_index, scope_id);
         self.call_fragment_state
             .builders
             .retain(|(scope, _), _| *scope != scope_index);
@@ -54,6 +55,7 @@ impl ScopeVisitor<'_> {
             }
             _ => None,
         };
+        self.note_return_start(&owner, expr, returned.as_ref());
         if let Some(trace) = returned {
             self.call_fragment_state
                 .function_returns
@@ -67,7 +69,7 @@ impl ScopeVisitor<'_> {
         &self,
         call: &CallExpression<'_>,
         recovered: &EmbeddedSqlCall,
-        sql_index: usize,
+        arg: &Expression<'_>,
     ) -> Vec<CallSqlFragment> {
         if self.head_calls_only
             || (!recovered.is_unanalyzable() && !super::inline_append::call_has_sentinel(recovered))
@@ -85,9 +87,6 @@ impl ScopeVisitor<'_> {
             .collect();
         let variants_cover_init =
             !recovered.variants.is_empty() && recovered.variants.iter().all(|v| known(&v.sql_text));
-        let Some(arg) = call_argument(call, sql_index) else {
-            return Vec::new();
-        };
         match unwrap_ts_wrappers(arg) {
             Expression::Identifier(id) => {
                 if let Some(scope_index) = self.lookup_scope(id.name.as_str()) {

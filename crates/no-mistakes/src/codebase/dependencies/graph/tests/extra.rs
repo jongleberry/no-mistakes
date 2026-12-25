@@ -389,6 +389,8 @@ fn react_render_edges_cover_empty_and_same_file_children() {
                 ],
                 returns_only_null: false,
                 rendered: Vec::new(),
+                followed: Default::default(),
+                locals: Default::default(),
                 import_specifiers: Default::default(),
                 inherited_from_children: None,
             }]),

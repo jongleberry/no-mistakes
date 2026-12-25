@@ -69,13 +69,7 @@ impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_> {
 
     fn visit_pattern(&mut self, pattern: &'ast Pattern) {
         visitor::walk_pattern(self, pattern);
-        let captured = match pattern {
-            Pattern::MatchAs(pattern) => pattern.name.as_ref(),
-            Pattern::MatchStar(pattern) => pattern.name.as_ref(),
-            Pattern::MatchMapping(pattern) => pattern.rest.as_ref(),
-            _ => None,
-        };
-        if let Some(captured) = captured {
+        if let Some(captured) = pattern.capture_name() {
             self.names.remove(captured.as_str());
         }
     }

@@ -476,10 +476,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/deleted.yml#build#run"
         },
         {
-          "file": "malformed",
-          "line": 1,
-          "message": "malformed: malformed github-actions-step-timeouts allow selector; expected file#job#step",
+          "file": "indices.yml",
+          "line": 15,
+          "message": "malformed github-actions-step-timeouts allow selector: malformed; expected file#job#step",
           "rule": "github-actions-step-timeouts",
+          "sourceLine": "- {step: malformed, reason: invalid}",
           "target": "malformed"
         }
       ],

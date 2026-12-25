@@ -4,7 +4,11 @@ A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/confi
 
 Flags a live btree index whose key columns are a strict prefix of another
 btree index on the same table with the same `WHERE` predicate. The shorter
-index is extra write cost with no extra lookup power.
+index is extra write cost with no extra lookup power. Table, schema, column
+and index names compare the way PostgreSQL reads them: a quoted name as
+written, an unquoted name in lower case. `ON "Kept"` and `ON Kept` are
+different tables; `ON Folded` and `ON folded` are one, and the same reading
+decides whether a `DROP TABLE` or `DROP INDEX` removes an index.
 
 ```yaml
 rules:
@@ -53,13 +57,21 @@ fields can still be null, so this check leaves its predicate alone.
 `sqlInclude` defaults to `**/*.sql`. Indexes are considered across every
 included SQL file. Table and index names keep schema qualifiers, so
 `public.events` and `audit.events` are distinct, and `DROP INDEX audit.idx`
-does not remove `public.idx`. A later `DROP INDEX` or `DROP TABLE` removes
+does not remove `public.idx`. Indexes on `events` and on `public.events` are not
+compared with each other either, because `search_path` decides what `events`
+means. A later `DROP INDEX` or `DROP TABLE` removes
 earlier indexes of the matching name (or every index on the dropped table).
 An index is in the schema of its table, so `DROP INDEX public.idx` removes an
 index that `CREATE INDEX idx ON events (topic_id)` made. In a schema-qualified
 drop and in a `DROP TABLE`, a table written without a schema counts as one in
-`postgresCatalog.schema`, or `public` when that is not set.
+`postgresCatalog.schema`, or `public` when that is not set. Drops compare names
+as PostgreSQL does: `DROP TABLE PUBLIC.Events` drops `public.events`, not
+`public."Events"`.
 This also applies when CREATE and DROP statements share a physical line.
+The implicit index behind a `UNIQUE` or `PRIMARY KEY` constraint compares at
+the position of its own statement — the `CREATE TABLE` or the `ALTER TABLE ...
+ADD CONSTRAINT` — so a `DROP TABLE` written before it in the same file does
+not remove it, while one written after still does.
 File order uses the first numeric run in the filename (`2.sql` before
 `10.sql`, `V2__` before `V10__`); names without digits stay lexicographic.
 Unique shorter indexes are never redundant: the longer index enforces
@@ -105,9 +117,8 @@ Use `no-mistakes-disable-next-line postgres-redundant-index` for a one-off, or
 the configured SQL comment directive when the exemption should stay next to
 the DDL.
 
-v1 does not model implicit constraint indexes at line 1,
-`CREATE INDEX IF NOT EXISTS` no-ops, `ALTER INDEX ... RENAME TO`,
-`DROP INDEX` / `DROP TABLE` inside `DO $$` blocks, or `ALTER TABLE ... DROP
+v1 does not model `CREATE INDEX IF NOT EXISTS` no-ops, `ALTER INDEX ... RENAME
+TO`, `DROP INDEX` / `DROP TABLE` inside `DO $$` blocks, or `ALTER TABLE ... DROP
 COLUMN` invalidating indexes.
 
 ## Why and when
@@ -358,8 +369,8 @@ policy.
 [`postgres-fk-index`](postgres-fk-index.md) protects foreign-key probes, while
 [`postgres-no-add-column`](postgres-no-add-column.md) governs migration shape.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
+A stale allow entry is reported at its own line in the config file, with the
+severity of the rule. Remove the entry to clear the finding. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 

@@ -24,7 +24,8 @@ fn imported_default_exclusion_reexports_parse_each_helper_once_per_phase() {
         .all(|project| project.policy_name.as_deref() != Some("negated-default-imported")));
     assert_eq!(
         counts.get(&root.join("projects/default-imported-exclusions-values.ts")),
-        Some(&3),
-        "each required exclusion phase follows the default re-export once"
+        Some(&4),
+        "each required exclusion phase follows the default re-export once, and the \
+         `./projects/*` entry reads the re-exporting file as a config"
     );
 }

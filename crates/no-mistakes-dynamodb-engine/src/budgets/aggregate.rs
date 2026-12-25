@@ -34,7 +34,7 @@ pub(super) fn aggregate_scenario(
     let rows = totals.visible_rows;
     let evaluated = totals.evaluated_items;
     let scan_to_visible_ratio = (!rows.missing && rows.minimum > 0 && !evaluated.missing)
-        .then(|| evaluated.minimum as f64 / rows.minimum as f64);
+        .then_some(evaluated.minimum as f64 / rows.minimum as f64);
     let (read_capacity_units, read_capacity_min) =
         sum_capacity(&input.events, |e| e.read_capacity_units);
     let (write_capacity_units, write_capacity_min) =

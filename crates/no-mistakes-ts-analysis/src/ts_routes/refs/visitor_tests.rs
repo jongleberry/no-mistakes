@@ -83,6 +83,17 @@ fn route_helper_calls_are_found_inside_every_form_once() {
 fn a_binding_of_any_scope_shadows_a_route_helper_only_inside_it() {
     assert_eq!(
         helper_calls(&facts("helper-walk-forms-shadowed.tsx")),
-        [("to", 61)]
+        [
+            ("to", 61),
+            ("path", 71),
+            ("site", 72),
+            ("path", 79),
+            ("site", 80),
+            ("path", 98),
+            ("site", 99),
+            ("site", 110),
+            ("path", 117),
+            ("path", 121),
+        ]
     );
 }

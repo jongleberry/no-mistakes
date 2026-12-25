@@ -55,7 +55,6 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
                 unresolved_composite_pks: &state.unresolved_composite_pks,
                 used_name_patterns: &state.used_name_patterns,
             },
-            &path,
         ));
     }
     sort_findings(&mut findings);

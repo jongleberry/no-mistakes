@@ -117,7 +117,10 @@ impl Scan {
                 frame.scope.foreign |= !alias.columns.is_empty();
             }
             TableFactor::NestedJoin { alias: None, .. } => {}
-            _ => frame.scope.foreign = true,
+            _ => {
+                frame.scope.foreign = true;
+                frame.scope.unnamed = true;
+            }
         }
     }
 }
@@ -130,6 +133,8 @@ fn record_function_factor(
 ) {
     if let Some(own) = &own {
         frame.scope.relations.insert(vec![own.clone()]);
+    } else {
+        frame.scope.unnamed = true;
     }
     if let Some(columns) = function_factor_columns(factor, alias, frame) {
         frame.scope.columns.extend(columns);

@@ -276,6 +276,7 @@ const QUIET: &[Quiet] = &[
     ("holes.ts", "hole", &[11, 20], "compared value"),
     ("leading.ts", "hole", &[30, 32, 33], "value"),
     ("split-dynamic.ts", "hole", &[5, 11, 29, 35, 41], "value"),
+    ("split-statement.ts", "hole", &[3], "compared value"),
     // Templates that name no relation and no column qualifier.
     ("comma.ts", "template", &[18, 19], "values and a sort list"),
     (
@@ -409,6 +410,8 @@ const QUIET: &[Quiet] = &[
         &[62, 74, 81],
         "a value or a fragment of this file",
     ),
+    ("unread-names.ts", "template", &[7, 20], "an action, a type"),
+    ("unread-names.ts", "append", &[7, 20], "an action, a type"),
     ("holes.ts", "hole", &[26, 30], "a time zone is one value"),
     // Not a trusted tag.
     ("clean.ts", "template", &[5], "tag from another package"),

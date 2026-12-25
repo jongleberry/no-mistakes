@@ -21,6 +21,7 @@ fn scan_dir(files: &[PathBuf]) -> Vec<RuleFinding> {
         &Options::default(),
         files,
         &sources,
+        &Default::default(),
     )
     .into_iter()
     .map(ClassifiedFinding::into_public)
@@ -30,10 +31,16 @@ fn scan_dir(files: &[PathBuf]) -> Vec<RuleFinding> {
 fn scan_fixture(name: &str, files: &[PathBuf]) -> Vec<RuleFinding> {
     let root = fixture(name);
     let sources = source_store_for_files(files);
-    scan::scan(&root, &Options::default(), files, &sources)
-        .into_iter()
-        .map(ClassifiedFinding::into_public)
-        .collect()
+    scan::scan(
+        &root,
+        &Options::default(),
+        files,
+        &sources,
+        &Default::default(),
+    )
+    .into_iter()
+    .map(ClassifiedFinding::into_public)
+    .collect()
 }
 
 #[test]

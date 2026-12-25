@@ -66,6 +66,7 @@ rules:
 | `include`, `exclude` | string arrays | rule defaults | Narrow TypeScript/JavaScript executor files. |
 | `sqlInclude` | string array | `**/*.sql` | Selects migration/schema SQL files to inspect. |
 | `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags` | standard PostgreSQL executor options | project defaults | Select executed embedded SQL. Configure the import and executor profile as for other PostgreSQL rules. |
+| `unanalyzable` | `report`, `advise` or `ignore` | `advise` | `ignore` drops the unread-query findings. They stay advisories under `report`. |
 
 With no options the rule reports nothing. It assumes no key naming convention.
 Select migrations with `postgresCatalog.sqlInclude` or project PostgreSQL
@@ -89,9 +90,63 @@ its mapped foreign-key column for the same table, or an `allow` entry covers
 the table or JSON column. Duplicating an ID in JSON and in its mapped foreign
 key column is allowed.
 
-Nested keys and non-literal dynamic keys are out of scope and skipped. Dynamic
-embedded SQL that cannot be analyzed produces no finding. This rule does not
-infer a JSON document format. Only `jsonb_build_object` and literal objects
+A column list is checked in each form PostgreSQL accepts, in `UPDATE` and in
+`ON CONFLICT … DO UPDATE`: `SET (kind, payload) = ($1, …)`, `= ROW($1, …)` and
+`= (SELECT $1, …)`. After a `t.*` element the target column is unknown, so the
+finding names the table. `MERGE` and a sub-`SELECT` used as one value, such as
+`SET payload = (SELECT …)`, are skipped.
+
+With `idKeyPattern` set, an executed JS/TS query that cannot be read is an
+advisory: "cannot verify postgres-json-relation-ids (executor SQL could not be
+resolved)". It is raised only when the unread part could put JSON into a column.
+
+| Query, where only `events.payload` is JSON | Reported |
+| --- | --- |
+| `query(buildUpdate(id))`, `` query(`${verb} events SET id = 1`) `` | yes, the start is unknown |
+| `` query(`UPDATE ${table} SET title = 'x'`) `` | yes, the table is unknown |
+| `` query(`UPDATE events SET id = 1, ${more}`) ``, `` query(`INSERT INTO events (${columns}) …`) `` | yes, a written column is unknown |
+| `` query(`UPDATE events SET payload = ${value}`) `` | yes, the column is JSON |
+| `` query(`UPDATE articles SET meta = ${value}`) ``, where the catalog has no `meta` | yes, a migration outside `sqlInclude` may add it as JSON |
+| `query(["SET …", write].join("; "))`, `` q += `; ${write}` `` | yes, a statement after `;` may write |
+| `` query(`INSERT INTO events (id) VALUES (1) ${tail}`) `` | yes, the rest may be `ON CONFLICT … DO UPDATE SET payload = …` |
+| `` query(`WITH ${items} SELECT id FROM articles`) ``, `` query(`WITH moved AS (${body}) SELECT id FROM moved`) `` | yes, an item of the `WITH` may write |
+| `` query(`EXPLAIN ANALYZE UPDATE articles SET title = ${title}`) `` | yes, an `EXPLAIN` or `PREPARE` around a write is not looked into |
+| `` query(`UPDATE events SET id = ${id} WHERE ${filter}`) `` | no, the only written column is known and is not JSON |
+| `` query(`INSERT INTO events (id) SELECT id FROM articles WHERE ${filter} RETURNING id`) `` | no, nothing after `RETURNING` writes |
+| `` query(`UPDATE articles SET ${assignments}`) `` | no, `articles` has no JSON column |
+| `` query(`SELECT id FROM events WHERE ${filter}`) ``, `"DELETE FROM events WHERE " + filter`, `` query(`TRUNCATE ${tables}`) `` | no |
+
+The column types come from the schema catalog. Without one, or when the table,
+the column or its type is not known in it, a write counts as one that may hold
+JSON; so does a domain or a composite type. Set `postgresCatalog.sqlInclude` to
+quiet these. A table name without a schema means the only table with that name;
+when two schemas have one, set `postgresCatalog.schema`. An unread part in the
+place of a value counts as a value. Each arm of a ternary, `||` or `??` and each
+`return` of a local function is judged, and so is each statement after a `;`. One
+that may write JSON, or that is not read, is enough. It makes no difference
+whether the text is written in the call, in a variable, or in `{ text }`. A query
+that can be written in more than 64 ways counts as not read. A column whose type
+is different in the migrations and in the database counts as unknown.
+
+A `{ text, values }` query is read like the same text passed plainly: a literal,
+a variable built with `+=`, a member of a constant record, or a declared object,
+also after `request.text += …` and in each arm of a ternary. When the object can
+change out of order, more text may follow what is written: under a second name,
+in other code that gets it, in another function, or in a loop that also runs the
+query.
+
+These are unread: an object that is imported or returned by a function, and a
+text that is only an imported constant, `query(GET_JOB)` or
+`query({ text: GET_JOB })`. An imported constant inside a template is read.
+
+To fix a finding, write the query text in the file that runs it and bind the
+values. To turn these advisories off, set `options.unanalyzable: ignore`;
+suppress one with
+`// no-mistakes-disable-next-line postgres-json-relation-ids: reason`. Unread
+Rust queries are not reported.
+
+Nested keys and non-literal dynamic keys are out of scope and skipped. This rule
+does not infer a JSON document format. Only `jsonb_build_object` and literal objects
 cast to `jsonb` are collected. Keys introduced by `json_build_object`,
 `jsonb_set`, `jsonb_build_array`, `to_jsonb(row)`, or non-literal operands of
 `||` are skipped. Literal operands of a `||` merge are still checked.

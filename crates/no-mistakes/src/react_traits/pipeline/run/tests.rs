@@ -84,6 +84,7 @@ fn run_analyze_accepts_parent_relative_frontend_root_and_child_refs() {
     )
     .unwrap();
     assert!(web_components
+        .items
         .iter()
         .any(|component| component.name == "Page"));
 
@@ -158,6 +159,8 @@ fn component(name: &str, file: &str) -> ComponentFacts {
         children: Vec::new(),
         returns_only_null: false,
         rendered: Vec::new(),
+        followed: Default::default(),
+        locals: Default::default(),
         import_specifiers: Default::default(),
         inherited_from_children: None,
     }

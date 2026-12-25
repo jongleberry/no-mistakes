@@ -12,10 +12,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "/src/index.ts",
-          "line": 1,
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/allow-absolute.yml",
+          "line": 7,
           "message": "tsconfig-file-coverage allow entry `/src/index.ts` must be a repository-relative path without parent traversals",
           "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: /src/index.ts",
           "target": "/src/index.ts"
         }
       ],
@@ -32,10 +33,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "/tsconfig.dependency-cruiser.json",
-          "line": 1,
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/auxiliary-absolute.yml",
+          "line": 7,
           "message": "tsconfig-file-coverage auxiliaryConfigs entry `/tsconfig.dependency-cruiser.json` must be a repository-relative path without parent traversals",
           "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: /tsconfig.dependency-cruiser.json",
           "target": "/tsconfig.dependency-cruiser.json"
         }
       ],
@@ -85,6 +87,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/auxiliary-basename.yml",
+          "line": 7,
+          "message": "tsconfig.json: auxiliary tsconfig basename must be tsconfig.dependency-cruiser.json",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: tsconfig.json",
+          "target": "tsconfig.json"
+        },
+        {
           "file": "src/index.ts",
           "line": 1,
           "message": "src/index.ts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
@@ -115,14 +125,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "tsconfig-file-coverage",
           "sourceLine": "export const Widget = () => null;",
           "target": "src/widget.tsx"
-        },
-        {
-          "file": "tsconfig.json",
-          "line": 1,
-          "message": "tsconfig.json: auxiliary tsconfig basename must be tsconfig.dependency-cruiser.json",
-          "rule": "tsconfig-file-coverage",
-          "sourceLine": "{",
-          "target": "tsconfig.json"
         },
         {
           "file": "tsconfig.json",
@@ -286,17 +288,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "scripts/generate.ts",
-          "line": 1,
-          "message": "scripts/generate.ts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/allow-empty-reason.yml",
+          "line": 7,
+          "message": "tsconfig-file-coverage allow entry `scripts/generate.ts` has an empty reason; write the reason or remove the entry",
           "rule": "tsconfig-file-coverage",
-          "sourceLine": "export const generated: number = 1;",
+          "sourceLine": "- path: scripts/generate.ts",
           "target": "scripts/generate.ts"
         },
         {
           "file": "scripts/generate.ts",
           "line": 1,
-          "message": "tsconfig-file-coverage allow entry `scripts/generate.ts` has an empty reason",
+          "message": "scripts/generate.ts is not covered by any tsconfig include/files set; add it to a tsconfig or a reasoned allow entry.",
           "rule": "tsconfig-file-coverage",
           "sourceLine": "export const generated: number = 1;",
           "target": "scripts/generate.ts"
@@ -315,11 +317,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "tsconfig.dependency-cruiser.json",
-          "line": 1,
-          "message": "tsconfig-file-coverage auxiliaryConfigs entry `tsconfig.dependency-cruiser.json` has an empty reason",
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/auxiliary-empty-reason.yml",
+          "line": 7,
+          "message": "tsconfig-file-coverage auxiliaryConfigs entry `tsconfig.dependency-cruiser.json` has an empty reason; write the reason or remove the entry",
           "rule": "tsconfig-file-coverage",
-          "sourceLine": "{",
+          "sourceLine": "- path: tsconfig.dependency-cruiser.json",
           "target": "tsconfig.dependency-cruiser.json"
         }
       ],
@@ -369,34 +371,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "/index.ts",
-          "line": 1,
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/malformed-options.yml",
+          "line": 12,
+          "message": "helper.json: auxiliary tsconfig basename must be tsconfig.dependency-cruiser.json",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: helper.json",
+          "target": "helper.json"
+        },
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/malformed-options.yml",
+          "line": 12,
+          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry: helper.json; nothing needs it, so remove the entry",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: helper.json",
+          "target": "helper.json"
+        },
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/malformed-options.yml",
+          "line": 7,
           "message": "tsconfig-file-coverage allow entry `/index.ts` must be a repository-relative path without parent traversals",
           "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: /index.ts",
           "target": "/index.ts"
         },
         {
-          "file": "helper.json",
-          "line": 1,
-          "message": "helper.json: auxiliary tsconfig basename must be tsconfig.dependency-cruiser.json",
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/malformed-options.yml",
+          "line": 9,
+          "message": "tsconfig-file-coverage allow entry `index.ts` has an empty reason; write the reason or remove the entry",
           "rule": "tsconfig-file-coverage",
-          "sourceLine": "{}",
-          "target": "helper.json"
-        },
-        {
-          "file": "helper.json",
-          "line": 1,
-          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry `helper.json`",
-          "rule": "tsconfig-file-coverage",
-          "sourceLine": "{}",
-          "target": "helper.json"
-        },
-        {
-          "file": "index.ts",
-          "line": 1,
-          "message": "tsconfig-file-coverage allow entry `index.ts` has an empty reason",
-          "rule": "tsconfig-file-coverage",
-          "sourceLine": "export {}",
+          "sourceLine": "- path: index.ts",
           "target": "index.ts"
         }
       ],
@@ -425,11 +428,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "src/../src/index.ts",
-          "line": 1,
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/allow-parent.yml",
+          "line": 7,
           "message": "tsconfig-file-coverage allow entry `src/../src/index.ts` must be a repository-relative path without parent traversals",
           "rule": "tsconfig-file-coverage",
-          "sourceLine": "export const value: number = 1;",
+          "sourceLine": "- path: src/../src/index.ts",
           "target": "src/../src/index.ts"
         }
       ],
@@ -489,17 +492,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "foo.json",
-          "line": 1,
-          "message": "foo.json: auxiliary tsconfig must not declare files, include, exclude, or references",
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/tracked-auxiliary.yml",
+          "line": 7,
+          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry: foo.json; nothing needs it, so remove the entry",
           "rule": "tsconfig-file-coverage",
-          "sourceLine": "{ \"include\": [\"index.ts\"] }",
+          "sourceLine": "- path: foo.json",
           "target": "foo.json"
         },
         {
           "file": "foo.json",
           "line": 1,
-          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry `foo.json`",
+          "message": "foo.json: auxiliary tsconfig must not declare files, include, exclude, or references",
           "rule": "tsconfig-file-coverage",
           "sourceLine": "{ \"include\": [\"index.ts\"] }",
           "target": "foo.json"
@@ -551,10 +554,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "C:/repo/scripts/generate.ts",
-          "line": 1,
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/allow-windows.yml",
+          "line": 7,
           "message": "tsconfig-file-coverage allow entry `C:/repo/scripts/generate.ts` must be a repository-relative path without parent traversals",
           "rule": "tsconfig-file-coverage",
+          "sourceLine": "- path: 'C:\\repo\\scripts\\generate.ts'",
           "target": "C:/repo/scripts/generate.ts"
         }
       ],

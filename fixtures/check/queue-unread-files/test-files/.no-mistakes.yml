@@ -1,0 +1,7 @@
+queues:
+  requiredJobOptions: [attempts]
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["src/**/*.test.ts"]

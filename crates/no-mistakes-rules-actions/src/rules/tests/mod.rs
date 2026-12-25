@@ -158,6 +158,12 @@ impl ActionsRuleHost for TestActionsHost<'_> {
             .collect()
     }
 
+    fn config_entries(
+        &self,
+        _rule: &RuleDef,
+    ) -> no_mistakes_rule_kernel::config_entries::ConfigEntries {
+        Default::default()
+    }
     fn allow_item_line(&self, _rule: &RuleDef, _index: usize) -> usize {
         1
     }

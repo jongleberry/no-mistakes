@@ -1,0 +1,591 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "callback": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "vitest/block.config.ts",
+          "line": 4,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "return { test: { retry: 3 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/define-returned.config.ts",
+          "line": 3,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(({ mode }) => defineConfig({ test: { retry: 3 } }));",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/divergent.config.ts",
+          "line": 5,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "return { test: { retry: 3 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/function.config.ts",
+          "line": 4,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "return { test: { retry: 3 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/merged.config.ts",
+          "line": 5,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(({ mode }) => mergeConfig(base, { test: { retry: 3 } }));",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/object.config.ts",
+          "line": 3,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig(({ mode }) => ({ test: { retry: 3 } }));",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/projects.config.ts",
+          "line": 6,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "projects: [defineProject(({ mode }) => ({ test: { name: \"unit\", retry: 3 } }))],",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/ternary.config.ts",
+          "line": 4,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "mode === \"ci\" ? { test: { retry: 3 } } : { test: {} },",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "choices": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/choices.yml",
+          "import": "test-no-retries",
+          "line": 45,
+          "message": "stale test-no-retries allowlist entry `project: remote-grid` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- project: remote-grid",
+          "target": "project: remote-grid"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "playwright/base-then-choice.config.ts",
+          "line": 4,
+          "message": "Playwright fullyParallel: false limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "{ retries: 2, workers: 1, fullyParallel: false },",
+          "target": "Playwright fullyParallel: false"
+        },
+        {
+          "file": "playwright/base-then-choice.config.ts",
+          "line": 4,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ retries: 2, workers: 1, fullyParallel: false },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/base-then-choice.config.ts",
+          "line": 4,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "{ retries: 2, workers: 1, fullyParallel: false },",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "playwright/choice.config.ts",
+          "line": 4,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "? defineConfig({ retries: 2, workers: 1 })",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/choice.config.ts",
+          "line": 4,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "? defineConfig({ retries: 2, workers: 1 })",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "playwright/direct-or-merged.config.ts",
+          "line": 5,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "const base = { workers: 1 };",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "playwright/joined-names.config.ts",
+          "line": 14,
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "env.GRID ? { name: \"local\", retries: 2 } : { name: \"remote-grid\", retries: 0 },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/many-choices.config.ts",
+          "line": 6,
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ retries: 2, workers: 1 },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/many-choices.config.ts",
+          "line": 6,
+          "message": "Playwright workers: 1 is unverified: a conditional config may replace it. Clear it in the last config, and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "{ retries: 2, workers: 1 },",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "playwright/nested-choices.config.ts",
+          "line": 5,
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const flaky = { retries: 2 };",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/project-branches.config.ts",
+          "line": 7,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ projects: [env.CI ? { name: \"phone\", retries: 2 } : { name: \"desktop\", retries: 3 }] },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/project-branches.config.ts",
+          "line": 7,
+          "message": "Playwright retries configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ projects: [env.CI ? { name: \"phone\", retries: 2 } : { name: \"desktop\", retries: 3 }] },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/projects.config.ts",
+          "line": 14,
+          "message": "Playwright retries configures a retry count of 5. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "process.env.CI ? { name: \"phone\", retries: 0 } : { name: \"watch\", retries: 5 },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/projects.config.ts",
+          "line": 6,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"desktop\", retries: 2, workers: 1 },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/projects.config.ts",
+          "line": 6,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "{ name: \"desktop\", retries: 2, workers: 1 },",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "playwright/projects.config.ts",
+          "line": 7,
+          "message": "Playwright retries configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"phone\", retries: 3 },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "vitest/alias-chain.config.ts",
+          "line": 3,
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const step0 = { test: { retry: 3 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/base-then-choice.config.ts",
+          "line": 3,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const base = defineConfig({ test: { retry: 3 } });",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/catch.config.ts",
+          "line": 8,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "return { test: { retry: 3 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/default-function.config.ts",
+          "line": 5,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "return mergeConfig({ mode }, { test: { retry: 3 } });",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/direct-or-merged.config.ts",
+          "line": 5,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const base = { test: { retry: 2 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/else.config.ts",
+          "line": 7,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "return { test: { retry: 3 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/finally.config.ts",
+          "line": 5,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "return { test: { retry: 2 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/many-choices.config.ts",
+          "line": 5,
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "const base = { test: { retry: 3 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/returns-ci-first.config.ts",
+          "line": 5,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "return { test: { retry: 3 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/returns-ci-last.config.ts",
+          "line": 7,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "return { test: { retry: 3 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/setting-choice.config.ts",
+          "line": 3,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default env.CI ? { test: { retry: env.NIGHTLY ? 3 : 0 } } : { test: { retry: 0 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/switch.config.ts",
+          "line": 6,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "return { test: { retry: 3 } };",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/ternary-ci-first.config.ts",
+          "line": 4,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "mode === \"ci\" ? { test: { retry: 3 } } : { test: { retry: 0 } },",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-no-serial"
+          ]
+        },
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "global-names": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.test.ts",
+          "line": 1,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"plain\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "src/orders.test.ts",
+          "line": 2,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.each([1, 2])(\"each %i\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "src/orders.test.ts",
+          "line": 3,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "suite(\"suite\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "layers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "playwright/base-last.config.ts",
+          "line": 4,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ retries: 2 }, shared);",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/late.config.ts",
+          "line": 7,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "retries: 2,",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/late.config.ts",
+          "line": 8,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "workers: 1,",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "playwright/projects.config.ts",
+          "line": 13,
+          "message": "Playwright retries configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"tablet\", retries: 3 },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/projects.config.ts",
+          "line": 7,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"phone\", retries: 2 },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "tests/calls.test.ts",
+          "line": 10,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "it.for([1, 2])(\"for %i\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "tests/calls.test.ts",
+          "line": 11,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.concurrent.each([1, 2])(\"concurrent %i\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "tests/calls.test.ts",
+          "line": 12,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "describe.each([1, 2])(\"describe %i\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "tests/calls.test.ts",
+          "line": 13,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "suite(\"suite\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "tests/calls.test.ts",
+          "line": 14,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.skipIf(inCI)(\"skipIf\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "tests/calls.test.ts",
+          "line": 15,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.runIf(inCI)(\"runIf\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "tests/calls.test.ts",
+          "line": 16,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "seeded(\"extended\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "tests/calls.test.ts",
+          "line": 17,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "nested.only(\"extended twice\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "tests/calls.test.ts",
+          "line": 18,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.extend({ order: {} })(\"extended inline\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "tests/calls.test.ts",
+          "line": 19,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "vitest.suite(\"namespace\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "tests/calls.test.ts",
+          "line": 23,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "`(\"tagged $size\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "tests/calls.test.ts",
+          "line": 8,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"plain\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "tests/calls.test.ts",
+          "line": 9,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.each([1, 2])(\"each %i\", { retry: 2 }, () => {});",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "vitest/merged.config.ts",
+          "line": 7,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test: { retry: 2, projects: [{ test: { name: \"unit\", retry: 3 } }] },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/merged.config.ts",
+          "line": 7,
+          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test: { retry: 2, projects: [{ test: { name: \"unit\", retry: 3 } }] },",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-no-serial"
+          ]
+        },
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

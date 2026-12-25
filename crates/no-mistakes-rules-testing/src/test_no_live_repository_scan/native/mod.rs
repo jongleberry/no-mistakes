@@ -6,6 +6,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 mod csharp;
 mod csharp_eval;
 mod csharp_locals;
+mod csharp_names;
 mod go;
 mod go_assign;
 mod go_eval;

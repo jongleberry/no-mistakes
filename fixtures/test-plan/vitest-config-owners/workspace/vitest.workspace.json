@@ -1,0 +1,11 @@
+[
+  "../packages/ui/vitest.config.ts",
+  {
+    "root": "..",
+    "test": {
+      "name": "unit",
+      "include": ["src/**/*.test.ts"],
+      "setupFiles": ["./vitest.setup.ts"]
+    }
+  }
+]

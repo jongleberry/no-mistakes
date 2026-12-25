@@ -53,6 +53,7 @@ fn cycle_edges_skip_a_missing_worker_and_an_unresolved_worker_queue() {
             processor_file: None,
             sweep_calls: Vec::new(),
             wildcard: false,
+            class_worker: false,
         },
         queue: None,
         reachable_files: Default::default(),
@@ -99,6 +100,7 @@ fn cycle_walk_visits_a_queue_that_does_not_enqueue() {
             processor_file: None,
             sweep_calls: Vec::new(),
             wildcard: false,
+            class_worker: false,
         },
         queue: Some(QueueKey {
             queue_file: queues,

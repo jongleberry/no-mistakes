@@ -23,9 +23,18 @@ impl ConfigAnchor {
     }
 
     pub(crate) fn row_line(&self, list: &str, index: usize) -> usize {
+        self.root_line(&ConfigPath::default().key(list).index(index))
+    }
+
+    /// The line of a top-level key.
+    pub(crate) fn key_line(&self, key: &str) -> usize {
+        self.root_line(&ConfigPath::default().key(key))
+    }
+
+    fn root_line(&self, path: &ConfigPath) -> usize {
         self.locations
             .as_deref()
-            .and_then(|locations| locations.line(&ConfigPath::default().key(list).index(index)))
+            .and_then(|locations| locations.line(path))
             .unwrap_or(1)
     }
 }

@@ -1,10 +1,12 @@
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{ensure, Context, Result};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
 mod additional;
 mod flat;
 pub(super) use additional::supported_rules;
+mod level;
+use level::Level;
 mod load;
 pub(super) use load::load;
 
@@ -19,7 +21,7 @@ pub(super) struct StaticConfig {
 struct Layer {
     files: Option<Vec<FilePattern>>,
     directory: String,
-    rules: BTreeMap<String, bool>,
+    rules: BTreeMap<String, Level>,
 }
 
 struct FilePattern {
@@ -78,16 +80,16 @@ impl StaticConfig {
         )
     }
 
-    pub(super) fn enforces(&self, file: &str, rule: &str) -> bool {
+    pub(super) fn level(&self, file: &str, rule: &str) -> Level {
         if file
             .split('/')
             .any(|part| matches!(part, "node_modules" | ".git"))
         {
-            return false;
+            return Level::Lower;
         }
         let rule = self.rule_identity(rule);
         if !supported_rules(self.kind.unwrap_or(super::Linter::Oxlint)).contains(&rule) {
-            return false;
+            return Level::Lower;
         }
         if matches!(self.kind, Some(super::Linter::Eslint))
             && !file.ends_with(".js")
@@ -95,22 +97,16 @@ impl StaticConfig {
             && !file.ends_with(".cjs")
             && !self.levels.iter().any(|layer| layer.matches(file, true))
         {
-            return false;
+            return Level::Lower;
         }
         if self
             .levels
             .iter()
             .any(|layer| !file.starts_with(&layer.directory) && layer.rules.contains_key(rule))
         {
-            return false;
+            return Level::Lower;
         }
-        self.levels
-            .iter()
-            .rev()
-            .filter(|layer| layer.matches(file, false))
-            .find_map(|layer| layer.rules.get(rule))
-            .copied()
-            .unwrap_or(false)
+        self.effective(file, rule)
     }
 }
 
@@ -161,22 +157,7 @@ fn layer(object: &Object, flat: bool) -> Result<Layer> {
     let mut rules = BTreeMap::new();
     if let Some(value) = object.get("rules") {
         for (id, value) in value.as_object().context("expected rule map")? {
-            let severity = if let Some(values) = value.as_array() {
-                values.first().context("empty rule configuration")?
-            } else {
-                value
-            };
-            let error = match (severity.as_str(), severity.as_f64()) {
-                (Some("error"), _) | (None, Some(2.0)) => true,
-                (Some("deny"), _) if !flat => true,
-                (Some("allow"), _) if !flat => false,
-                (Some("off" | "warn"), _) | (None, Some(0.0 | 1.0)) => false,
-                _ => bail!("unsupported lint severity"),
-            };
-            ensure!(
-                value.as_array().is_none_or(|values| values.len() == 1),
-                "only default lint rule options are supported"
-            );
+            let level = level::parse(value, flat)?;
             let key = if flat { id } else { canonical_rule(id) };
             ensure!(
                 flat || key != id
@@ -186,7 +167,7 @@ fn layer(object: &Object, flat: bool) -> Result<Layer> {
                 "unsupported qualified Oxlint rule ID"
             );
             ensure!(
-                rules.insert(key.into(), error).is_none(),
+                rules.insert(key.into(), level).is_none(),
                 "ambiguous lint rule aliases"
             );
         }

@@ -1,0 +1,6 @@
+runtime:
+  mode: strict
+  level: 3
+services:
+  - image: web:1
+  - image: worker:1

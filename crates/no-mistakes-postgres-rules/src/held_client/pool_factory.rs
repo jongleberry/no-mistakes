@@ -107,10 +107,12 @@ impl PoolResolver<'_> {
                 };
                 self.resolve_factory_return(*callee)
             }
-            ArgExpr::Member(_, _) => match self.resolve_expr(file_id, None, expr) {
-                ExprResolution::Pool(pool_id) => Some(FactoryReturn::ExistingPool(pool_id)),
-                _ => None,
-            },
+            ArgExpr::Member(_, _) | ArgExpr::Field { .. } => {
+                match self.resolve_expr(file_id, None, expr) {
+                    ExprResolution::Pool(pool_id) => Some(FactoryReturn::ExistingPool(pool_id)),
+                    _ => None,
+                }
+            }
             ArgExpr::Array | ArgExpr::Object(_) | ArgExpr::Callable(_) | ArgExpr::Unknown => None,
         }
     }

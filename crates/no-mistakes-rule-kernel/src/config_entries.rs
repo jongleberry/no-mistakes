@@ -10,11 +10,17 @@ use std::sync::Arc;
 
 const FALLBACK_FILE: &str = ".no-mistakes.yml";
 
-/// One entry of an option: an item of a list, or a key of a mapping.
+/// One entry of an option: an item of a list, a key of a mapping, or an item of a list
+/// that a list item holds.
 #[derive(Clone, Copy, Debug)]
 pub enum Entry<'a> {
     Item(usize),
     Key(&'a str),
+    Nested {
+        index: usize,
+        list: &'a str,
+        item: usize,
+    },
 }
 
 impl From<usize> for Entry<'_> {

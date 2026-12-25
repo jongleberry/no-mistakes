@@ -1,5 +1,6 @@
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::import_lookup::ImportLookup;
+use crate::codebase::ts_source::facts::react_analysis::component::find_component;
 use crate::imports::relative_string;
 use crate::react_traits::analyze::file::analyze_file;
 use crate::react_traits::analyze::link::link_components;
@@ -67,7 +68,7 @@ pub(super) fn aggregate_children_inner(
         // file_cache is dropped before the recursive mutable borrow in aggregate_children.
         let child_facts_opt = file_cache
             .get(&child_path)
-            .and_then(|comps| comps.iter().find(|c| c.name == child_ref.name))
+            .and_then(|comps| find_component(comps, &child_ref.name))
             .cloned();
         if let Some(child_facts) = child_facts_opt {
             agg.has_state |= child_facts.has_state;

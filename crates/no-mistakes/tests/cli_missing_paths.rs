@@ -248,9 +248,13 @@ fn shared_queue_job_names_and_qualified_names_are_accepted() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/queue-worker-processors/shared-job-both-queues");
     let shared = report(&root, &["dependents", "queues.ts#cleanup", "--json"]);
-    assert!(shared["files"].as_array().is_some_and(|files| !files.is_empty()));
+    assert!(shared["files"]
+        .as_array()
+        .is_some_and(|files| !files.is_empty()));
     let qualified = report(&root, &["dependents", "queues.ts#emails:cleanup", "--json"]);
-    assert!(qualified["files"].as_array().is_some_and(|files| !files.is_empty()));
+    assert!(qualified["files"]
+        .as_array()
+        .is_some_and(|files| !files.is_empty()));
     assert_eq!(
         error(&root, &["dependents", "queues.ts#no-such-job"]),
         "error: queues.ts exports no `no-such-job`"

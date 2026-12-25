@@ -125,7 +125,10 @@ impl SharedTraversalContext {
         if self.graph.is_none() && self.facts.is_none() {
             return Ok(false);
         }
-        Ok(!self.graph_shared()?.named_queue_jobs(file, label).is_empty())
+        Ok(!self
+            .graph_shared()?
+            .named_queue_jobs(file, label)
+            .is_empty())
     }
 
     /// Reject a name only when the file's exports are fully known.

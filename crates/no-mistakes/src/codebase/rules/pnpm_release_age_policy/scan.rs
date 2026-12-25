@@ -149,9 +149,9 @@ fn issue_finding(
         FileKind::Workspace => opts.source_path().to_string(),
         FileKind::Dependabot => opts.dependabot_path().to_string(),
         FileKind::Lockfile => opts.lockfile_path().to_string(),
-        FileKind::Config(option, index) => {
+        FileKind::Config(option, entry) => {
             let mut finding =
-                entries.finding(RULE_ID, (option, index), issue.message, issue.target);
+                entries.finding(RULE_ID, (option, entry), issue.message, issue.target);
             finding.message = format!("{}: {}", finding.file, finding.message);
             return finding;
         }

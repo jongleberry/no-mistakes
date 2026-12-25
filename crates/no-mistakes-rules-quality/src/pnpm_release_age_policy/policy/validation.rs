@@ -1,5 +1,6 @@
 use super::{push, FileKind, Issue};
 use crate::pnpm_release_age_policy::{Options, TemporaryGroup};
+use no_mistakes_rule_kernel::config_entries::Entry;
 use std::collections::{HashMap, HashSet};
 
 pub(super) fn temporary_selectors(
@@ -9,14 +10,14 @@ pub(super) fn temporary_selectors(
     let mut temporary = HashMap::new();
     let mut seen = HashSet::new();
     for (index, selector) in opts.temporary_selectors.iter().enumerate() {
-        let at = FileKind::Config("temporarySelectors", index);
+        let at = FileKind::Config("temporarySelectors", index.into());
         record_selector(&mut seen, issues, at, selector);
         temporary.entry(selector.to_string()).or_insert(at);
     }
     for (index, group) in opts.temporary_groups.iter().enumerate() {
-        let at = FileKind::Config("temporaryGroups", index);
-        let valid = valid_group(group, at, issues);
-        for selector in &group.selectors {
+        let valid = valid_group(group, index, issues);
+        for (item, selector) in group.selectors.iter().enumerate() {
+            let at = group_selector(index, item);
             record_selector(&mut seen, issues, at, selector);
             if valid {
                 temporary.entry(selector.to_string()).or_insert(at);
@@ -26,7 +27,14 @@ pub(super) fn temporary_selectors(
     temporary
 }
 
-fn valid_group(group: &TemporaryGroup, at: FileKind, issues: &mut Vec<Issue>) -> bool {
+/// One selector of a group: the other selectors of the group can still be needed.
+fn group_selector(index: usize, item: usize) -> FileKind {
+    let list = "selectors";
+    FileKind::Config("temporaryGroups", Entry::Nested { index, list, item })
+}
+
+fn valid_group(group: &TemporaryGroup, index: usize, issues: &mut Vec<Issue>) -> bool {
+    let at = FileKind::Config("temporaryGroups", index.into());
     let mut valid = true;
     if group.selectors.is_empty() {
         push(
@@ -50,11 +58,11 @@ fn valid_group(group: &TemporaryGroup, at: FileKind, issues: &mut Vec<Issue>) ->
         );
         valid = false;
     }
-    for selector in &group.selectors {
+    for (item, selector) in group.selectors.iter().enumerate() {
         if !is_exact_selector(selector) {
             push(
                 issues,
-                at,
+                group_selector(index, item),
                 selector,
                 "must be an exact package@version selector",
             );

@@ -18,7 +18,7 @@ pub fn check_parsed(rel: &str, value: &Value, doc: Option<&Document>) -> Vec<Rul
                 rel,
                 1,
                 "(unrecognised or merged key in workflow root)".into(),
-                "Write the keys out in the workflow root instead of merging them with `<<`",
+                "Write the keys in the workflow root out as plain names, without `<<` or a tag",
             )]
         } else {
             Vec::new()
@@ -59,7 +59,7 @@ fn check_on_mapping(
             rel,
             on_line(doc),
             "(unrecognised or merged key in `on` mapping)".into(),
-            "Write the events out under `on` instead of merging them with `<<`",
+            "Write the events under `on` out as plain names, without `<<` or a tag",
         ));
     }
     for event in ["pull_request", "pull_request_target"] {
@@ -89,7 +89,7 @@ fn check_on_mapping(
                         event_line(doc, event),
                         format!("(unrecognised or merged key in `on.{event}`)"),
                         &format!(
-                            "Write the keys out under `on.{event}` instead of merging them with `<<`"
+                            "Write the keys under `on.{event}` out as plain names, without `<<` or a tag"
                         ),
                     ));
                 }
@@ -145,7 +145,8 @@ fn filter_line(doc: Option<&Document>, event: &str, key: &str) -> usize {
     .unwrap_or(1)
 }
 
-/// The YAML parsed, but its shape hides the filters. `fix` is a sentence without its period.
+/// The filters cannot be read: the YAML did not parse, or its shape hides them. `fix` is a
+/// sentence without its period.
 pub fn unanalyzable(rel: &str, line: usize, detail: String, fix: &str) -> RuleFinding {
     finding(
         rel,

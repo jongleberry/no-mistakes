@@ -145,7 +145,7 @@ pub(super) fn graph(
         if complete && !active_names.contains(name) {
             push(
                 issues,
-                FileKind::Config("permanentPackages", *index),
+                FileKind::Config("permanentPackages", (*index).into()),
                 name,
                 "is registered but absent from package manifests and the lockfile; remove the entry",
             );

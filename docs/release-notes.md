@@ -380,6 +380,12 @@ the config file or the baseline file that holds it:
   `postgres-redundant-index`, `postgres-relational-storage`,
   `postgres-required-comments`, `postgres-required-predicates`,
   `postgres-status-with-lifecycle-timestamps` and `postgres-table-shape`
+- `crap`: a `scope.paths` entry that matches no file, which was reported at the
+  missing file
+- `postgres-catalog-counts`: a baseline shape that is no longer configured, now
+  at its line in the baseline file
+- `pnpm-release-age-policy`: a selector in `temporaryGroups`, at its own line and
+  not at the group
 
 To update, run `no-mistakes check` and move each comment that it reports as
 unused to the new line of the finding. For an entry in the config, put
@@ -395,6 +401,8 @@ Code that reads the JSON or N-API report must also handle these changes:
   `forbidden-workspace-closure` names the package. It was
   `stale <kind> permission: <dependency>` and is now
   `stale <kind> permission: <package> -> <dependency>`.
+- The `target` of a `postgres-array-columns` finding about an `allow` entry that
+  cannot excuse its column is now the entry as the config spells it.
 - Invalid entries of `pnpm-release-age-policy` that shared one location, and so
   appeared as one finding, now appear one by one.
 - `file` is an absolute path when the finding is in a config that `--config`

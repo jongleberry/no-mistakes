@@ -894,6 +894,19 @@ findings are held back. See the
   `resize.worker.ts` too, which emits it. Remove the reference, or allow the
   file under `exceptions`. The
   [saved example](../fixtures/test-plan/module-url-beside-source) has both files.
+- [`pnpm-release-age-policy`](rules/pnpm-release-age-policy.md) now compares
+  every npm Dependabot update entry that covers the repository root, including
+  an entry that uses `directories` with `/` or a root-matching glob. It also
+  reads `.github/dependabot.yaml` when `.github/dependabot.yml` is absent. A
+  repository using one of these forms can newly fail when any covering entry
+  leaves a registered package out of `cooldown.exclude`. YAML merge keys are
+  applied, so a cooldown supplied through `<<` no longer counts as empty. An
+  entry with `open-pull-requests-limit: 0` is not compared, because it turns
+  version updates off. Nor is one with `default-days: 0`, which delays nothing,
+  unless a `semver-*-days` value above 0 still delays some updates.
+  `cooldown.include` is read, so a registered package
+  that no `include` entry names is no longer reported when the entry uses
+  `include`.
 - [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
   now judges a `-p` written after a redirect, such as
   `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read

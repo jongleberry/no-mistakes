@@ -34,6 +34,8 @@ use config_extends::resolve_config_extends;
 use merge::merge_options;
 pub(super) use object_expressions::{expression_object_options, unprove_deadlines};
 use object_expressions::{imported_options, spread_options};
+use pattern_arrays::sources;
+pub(super) use pattern_arrays::sources::changes_export;
 use setup_dependencies::setup_dependencies;
 
 fn object_call_ops() -> ObjectCallOps<Options> {
@@ -56,6 +58,10 @@ fn object_member_ops() -> ObjectMemberOps<Options> {
         expression_object,
         project_options,
         imported_options,
+        add_export: |options, object, member, ctx| {
+            sources::add_export_holders(options, object, Some(member), ctx);
+        },
+        add_reexport: sources::add_reexport_holders,
         import_bindings: super::import_bindings,
         default_identifier_reexport: true,
         exclude_written_objects: false,

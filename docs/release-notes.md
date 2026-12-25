@@ -408,8 +408,15 @@ With no change to the repository's configuration:
   report nothing for the tests of that project. This includes a module that imports the
   list, changes it and exports it again. Write the list once, with every pattern in it.
 - `check` can list a config under `incomplete` because its `include` uses a list that
-  another module exports and then changes, such as `included.push('checks/**')`. Write
-  that list once too.
+  another module exports and then changes, such as `included.push('checks/**')`, also
+  inside an exported object, such as `shared.include.push('checks/**')` with
+  `test: { ...shared }`. Write that list once too. The same holds for a list of
+  `projects` that another module exports and changes, such as `projects.push({ ... })`.
+- `check` can list a `vitest.workspace.*` or `vitest.projects.*` file under `incomplete`
+  because a statement changes a list that the `include` or `exclude` of an entry uses:
+  `include.push('checks/**/*.test.ts')` next to
+  `defineWorkspace([{ test: { name: 'unit', include } }])`. Such a file was read with the
+  first value of the list. Write the list once there too.
 - `tests plan playwright` can select a test that a Vitest config with an unread `root`
   only possibly owns, when Playwright finds its tests by file name.
 

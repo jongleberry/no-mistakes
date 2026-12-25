@@ -370,10 +370,15 @@ projects" with the config and line, and `check` lists the config under
   `import.meta.dirname` or `fileURLToPath(new URL('./', import.meta.url))`;
 - an `include` list that spreads an unread list, or that another module exports and
   then changes, also when that module imported the list itself. The same holds for a list
-  that a statement in the config changes, also through an object:
-  `groups.unit.include.push('...')` with `test: { ...groups.unit }`.
+  that a statement in the config or in a `vitest.workspace.*` or `vitest.projects.*` file
+  changes, and for a change through an object, in the config or in the module that exports
+  the object: `groups.unit.include.push('...')` with `test: { ...groups.unit }`. Changes to
+  fields that select no tests, such as `shared.coverage.reporter`, `shared.env.CI` or
+  `shared.reporters`, are fine.
   `...configDefaults.include` from `vitest/config` and spreads of local or imported
   static lists are read;
+- a list of `projects` that another module exports and then changes, as in
+  `projects.push({ ... })`, also inside an exported object;
 - a `root` other than a literal, `__dirname`, or a path below the config's own
   folder built with `path.resolve`, `path.join` or
   `fileURLToPath(new URL('./client', import.meta.url))`. `process.cwd()` is not read;
@@ -427,10 +432,8 @@ list that a later statement changes, in the config or in a module that exports t
 is reported: `const excluded = ['a/**']; excluded.push('b/**')`. The plan
 does not apply that list, and rules judge no test of the project. It makes no
 difference whether the config spreads the list or names it, as in `exclude: excluded`.
-A call that is not known to leave the list alone, such as `excluded.forEach(...)` or
-`Object.freeze(excluded)`, counts as a change.
-A change is not seen when another module exports an object that holds the list, as in
-`export const shared = { exclude: [...excluded] }`.
+A call that is not known to leave the list alone, such as `excluded.forEach(...)`, counts
+as a change. `Object.freeze(excluded)` does not.
 
 For `tests plan`, a fallback caused by an unresolved runner declaration prints
 its location, expression, and a static rewrite on stderr and in

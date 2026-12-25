@@ -1,41 +1,20 @@
 //! The names that give an `include` or `exclude` list its patterns. The value of a name
 //! can be out of date, and only the reader of the whole module knows which names change.
 use super::super::super::config_module::changed_names;
-use super::super::super::ImportBinding;
+use super::super::super::{root_spreads, ImportBinding};
+use super::super::setup_imports::exported_setup_expression;
 use super::super::static_members::member_chain;
-use super::super::Ctx;
+use super::super::{expression_object, shared, Ctx};
 use super::{resolve_element_string, resolve_pattern_expr, static_local_member};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use crate::integration_tests::test_config::vitest::{ListSource, Options};
+use crate::integration_tests::test_config::vitest::ListSource;
 use anyhow::Result;
 use oxc_ast::ast::{ArrayExpressionElement, Expression, Program};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 mod holders;
-
-/// Adds the objects that gave these fields: a statement such as
-/// `groups.unit.include.push('...')` changes the list behind `...groups.unit`.
-pub(in super::super) fn add_holders(
-    options: &mut Options,
-    value: &Expression<'_>,
-    ctx: &Ctx<'_, '_>,
-) {
-    let names = holders::of_value(value, ctx);
-    if names.is_empty() {
-        return;
-    }
-    let source = |patterns| ListSource {
-        module: ctx.path.to_path_buf(),
-        names: names.clone(),
-        patterns,
-    };
-    if options.include.is_some() {
-        options.include_sources.push(source(Vec::new()));
-    }
-    if let Some(exclude) = options.exclude.clone() {
-        options.exclude_sources.push(source(exclude));
-    }
-}
+mod record;
+pub(in super::super) use record::{add_export_holders, add_holders, add_reexport_holders};
 
 pub(in super::super) fn of_include(list: &Expression<'_>, ctx: &Ctx<'_, '_>) -> ListSource {
     let mut names = Names::default();
@@ -44,6 +23,7 @@ pub(in super::super) fn of_include(list: &Expression<'_>, ctx: &Ctx<'_, '_>) -> 
         module: ctx.path.to_path_buf(),
         names: names.roots,
         patterns: Vec::new(),
+        bare: false,
     }
 }
 
@@ -89,6 +69,7 @@ fn of_named(
         module: ctx.path.to_path_buf(),
         names: names.roots,
         patterns,
+        bare: false,
     }))
 }
 
@@ -100,32 +81,66 @@ pub(in super::super) fn takes_changed_name(list: &Expression<'_>, ctx: &Ctx<'_, 
     !names.roots.is_disjoint(&ctx.reassigned)
 }
 
+/// The names by which a module can change what it takes from another one and passes on.
+fn import_names(
+    imports: &BTreeMap<String, ImportBinding>,
+    passed: &ImportBinding,
+) -> BTreeSet<String> {
+    let same = imports.iter().filter(|(_, import)| {
+        import.source == passed.source
+            && (import.imported == passed.imported || import.imported == "*")
+    });
+    same.map(|(name, _)| name.clone()).collect()
+}
+
 /// Whether the module changes a list that it takes from another one and exports again.
 pub(super) fn changed_import<'a>(
     program: &Program<'a>,
     list: &ImportBinding,
     ctx: &Ctx<'a, '_>,
 ) -> bool {
-    let changed = changed_names(program, ctx);
-    ctx.imports.iter().any(|(name, import)| {
-        import.source == list.source
-            && (import.imported == list.imported || import.imported == "*")
-            && changed.contains(name)
-    })
+    !import_names(&ctx.imports, list).is_disjoint(&changed_names(program, ctx))
 }
 
-/// Whether the module changes the list that it exports, through any name that holds it.
+/// Whether the module changes a list that it exports, through any name that holds it.
+/// `list` is the member of the exported object, or the exported value itself.
 pub(super) fn changed_in_module<'a>(
     program: &Program<'a>,
-    exported: &Expression<'a>,
+    exported: &'a Expression<'a>,
+    member: Option<&str>,
+    list: &'a Expression<'a>,
     ctx: &Ctx<'a, '_>,
 ) -> bool {
     let mut names = Names::default();
-    collect(exported, ctx, &mut names);
-    let holders = ctx.bindings.iter();
-    let holders = holders.filter(|(_, value)| std::ptr::eq(**value, exported));
-    names.roots.extend(holders.map(|(name, _)| name.clone()));
+    collect(list, ctx, &mut names);
+    let same = ctx
+        .bindings
+        .iter()
+        .filter(|(_, value)| std::ptr::eq(**value, exported));
+    names.roots.extend(same.map(|(name, _)| name.clone()));
+    if let Some(object) = expression_object(exported, &ctx.bindings).filter(|_| member.is_some()) {
+        names.roots.extend(holders::of_object(object, member, ctx));
+    }
     !names.roots.is_disjoint(&changed_names(program, ctx))
+}
+
+/// The same for an export, or one of its members, that is looked up by name.
+pub(in super::super::super) fn changes_export<'a>(
+    program: &'a Program<'a>,
+    exported: &str,
+    member: Option<&str>,
+    ctx: &Ctx<'a, '_>,
+) -> bool {
+    let Some(value) = exported_setup_expression(program, &ctx.bindings, exported) else {
+        let import = root_spreads::sourced_reexport(program, exported)
+            .or_else(|| root_spreads::imported_reexport(program, exported));
+        return import.is_some_and(|import| changed_import(program, &import, ctx));
+    };
+    let selected = member.and_then(|member| {
+        let object = expression_object(value, &ctx.bindings)?;
+        shared::property_expression_deep(object, member, &ctx.bindings)
+    });
+    changed_in_module(program, value, member, selected.unwrap_or(value), ctx)
 }
 
 #[derive(Default)]
@@ -135,7 +150,7 @@ struct Names {
 }
 
 fn collect(value: &Expression<'_>, ctx: &Ctx<'_, '_>, names: &mut Names) {
-    let (root, path, bound) = match unwrap_ts_wrappers(value) {
+    let (path, bound) = match unwrap_ts_wrappers(value) {
         Expression::ArrayExpression(array) => {
             for element in &array.elements {
                 if let ArrayExpressionElement::SpreadElement(spread) = element {
@@ -147,19 +162,19 @@ fn collect(value: &Expression<'_>, ctx: &Ctx<'_, '_>, names: &mut Names) {
         Expression::Identifier(identifier) => {
             let name = identifier.name.to_string();
             let bound = ctx.bindings.get(&name).copied();
-            (name.clone(), name, bound)
+            names.roots.insert(name.clone());
+            (name, bound)
         }
         Expression::StaticMemberExpression(member) => {
             let Some((root, chain)) = member_chain(member) else {
                 return;
             };
+            names.roots.extend(holders::of_value(value, ctx));
             let bound = static_local_member(&root, &chain, &ctx.bindings, &ctx.reassigned);
-            let path = format!("{root}.{}", chain.join("."));
-            (root, path, bound)
+            (format!("{root}.{}", chain.join(".")), bound)
         }
         _ => return,
     };
-    names.roots.insert(root);
     if let Some(bound) = bound.filter(|_| names.followed.insert(path)) {
         collect(bound, ctx, names);
     }

@@ -2,23 +2,31 @@ use super::{
     imported_reexport, named_export_object, sourced_reexport, top_level_function_bodies, Context,
     ExprMap, ImportBinding,
 };
-use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared;
 use anyhow::Result;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
+use oxc_ast::ast::{Expression, ObjectExpression, Program};
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::path::Path;
+
+mod spreads;
+use spreads::imported_spread_member_options;
 
 type ExpressionObject =
     for<'a> fn(&'a Expression<'a>, &ExprMap<'a>) -> Option<&'a ObjectExpression<'a>>;
 type ProjectOptions<T> = fn(&ObjectExpression<'_>, &mut Context<'_, '_>) -> Result<T>;
 type ImportedOptions<T> = fn(&ImportBinding, &mut Context<'_, '_>) -> Result<Option<T>>;
+type AddExport<T> = fn(&mut T, &ObjectExpression<'_>, &str, &Context<'_, '_>);
+type AddReexport<T> = fn(&mut T, &Program<'_>, &ImportBinding, &Path);
 
 pub(in crate::integration_tests::test_config) struct ObjectMemberOps<T> {
     pub expression_object: ExpressionObject,
     pub project_options: ProjectOptions<T>,
     pub imported_options: ImportedOptions<T>,
+    /// Records the exported object whose member gave the options.
+    pub add_export: AddExport<T>,
+    /// The same for a module that imports the object and exports it again.
+    pub add_reexport: AddReexport<T>,
     pub import_bindings: fn(&Program<'_>) -> BTreeMap<String, ImportBinding>,
     pub default_identifier_reexport: bool,
     pub exclude_written_objects: bool,
@@ -68,51 +76,6 @@ pub(in crate::integration_tests::test_config) fn namespace_member_options<T>(
     (ops.project_options)(object, ctx).map(Some)
 }
 
-/// Reads `groups.unit` for `const groups = { ...imported }`. The last property that can
-/// set the member wins, so the member is unknown when that property is not read.
-fn imported_spread_member_options<T>(
-    object: &ObjectExpression<'_>,
-    member: &str,
-    ctx: &mut Context<'_, '_>,
-    ops: &ObjectMemberOps<T>,
-) -> Result<Option<T>> {
-    let mut found = None;
-    for property in &object.properties {
-        found = match property {
-            ObjectPropertyKind::SpreadProperty(spread) => {
-                spread_member_options(&spread.argument, member, ctx, ops)?
-            }
-            ObjectPropertyKind::ObjectProperty(property)
-                if shared::property_key_name(&property.key).is_some_and(|key| key != member) =>
-            {
-                continue
-            }
-            _ => None,
-        };
-    }
-    Ok(found)
-}
-
-fn spread_member_options<T>(
-    spread: &Expression<'_>,
-    member: &str,
-    ctx: &mut Context<'_, '_>,
-    ops: &ObjectMemberOps<T>,
-) -> Result<Option<T>> {
-    let Expression::Identifier(identifier) = unwrap_ts_wrappers(spread) else {
-        return Ok(None);
-    };
-    let Some(import) = ctx.imports.get(identifier.name.as_str()).cloned() else {
-        return Ok(None);
-    };
-    if import.imported != "*" {
-        return imported_member_options(&import, member, ctx.path, ctx, ops);
-    }
-    let imported = member.to_string();
-    let source = import.source;
-    (ops.imported_options)(&ImportBinding { source, imported }, ctx)
-}
-
 fn imported_member_options<T>(
     import: &ImportBinding,
     member: &str,
@@ -150,23 +113,23 @@ fn exported_member_options<T>(
         named_export_object(program, exported, &bindings, ops.expression_object)
     };
     let Some(object) = object else {
-        if let Some(import) = sourced_reexport(program, exported) {
-            return imported_member_options(&import, member, path, parent, ops);
+        let import = sourced_reexport(program, exported).or_else(|| {
+            let imports = (ops.import_bindings)(program);
+            imported_reexport(program, exported, &imports, ops.default_identifier_reexport)
+        });
+        let Some(import) = import else {
+            return Ok(None);
+        };
+        let mut options = imported_member_options(&import, member, path, parent, ops)?;
+        if let Some(options) = &mut options {
+            (ops.add_reexport)(options, program, &import, path);
         }
-        if let Some(import) = imported_reexport(
-            program,
-            exported,
-            &(ops.import_bindings)(program),
-            ops.default_identifier_reexport,
-        ) {
-            return imported_member_options(&import, member, path, parent, ops);
-        }
-        return Ok(None);
+        return Ok(options);
     };
     let Some(expression) = shared::property_expression_deep(object, member, &bindings) else {
         return Ok(None);
     };
-    let Some(object) = (ops.expression_object)(expression, &bindings) else {
+    let Some(selected) = (ops.expression_object)(expression, &bindings) else {
         return Ok(None);
     };
     let mut local_seen = BTreeSet::new();
@@ -190,5 +153,7 @@ fn exported_member_options<T>(
         object_seen: &mut object_seen,
         reassigned,
     };
-    (ops.project_options)(object, &mut ctx).map(Some)
+    let mut options = (ops.project_options)(selected, &mut ctx)?;
+    (ops.add_export)(&mut options, object, member, &ctx);
+    Ok(Some(options))
 }

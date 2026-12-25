@@ -20,6 +20,8 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
         base.include = next.include;
         base.unread_include = next.unread_include;
         base.include_sources = next.include_sources;
+    } else {
+        base.include_sources.extend(next.include_sources);
     }
     if next.exclude.is_some() {
         base.exclude = next.exclude;

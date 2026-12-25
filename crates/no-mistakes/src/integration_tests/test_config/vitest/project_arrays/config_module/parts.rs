@@ -1,4 +1,5 @@
 use super::super::{function_returns, root_spreads};
+use super::settle::settle;
 use super::{calls, objects, read, Ctx, Options, ProjectList, Scope, Want};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::{deadlines, vitest::Extends};
@@ -113,8 +114,12 @@ pub(super) fn read_object(
         parsed => parsed?,
     };
     let mut projects = projects.unwrap_or_default();
-    for part in std::iter::once(&mut options).chain(&mut projects.options) {
-        part.settle_lists(ctx.path, |name| scope.unstable.is_changed(name));
+    let was_incomplete = options.incomplete_projects;
+    let parts = std::iter::once(&mut options).chain(&mut projects.options);
+    settle(parts, scope.unstable, ctx);
+    if projects.explicit && options.incomplete_projects && !was_incomplete {
+        // The change of a spread object can add a project.
+        projects.options.push(function_returns::unresolved_entry());
     }
     let mut parts = std::iter::once(&options).chain(&projects.options);
     if scope.lenient && parts.any(|part| part.replaced_fields) {

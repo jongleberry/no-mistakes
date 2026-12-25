@@ -93,12 +93,18 @@ impl Options {
     pub(in crate::integration_tests::test_config) fn settle_lists(
         &mut self,
         module: &Path,
-        is_changed: impl Fn(&str) -> bool,
+        is_outdated: impl Fn(&ListSource) -> bool,
     ) {
-        let is_stale = |source: &ListSource| {
-            source.module == module && source.names.iter().any(|name| is_changed(name))
-        };
-        self.unread_include |= self.include_sources.iter().any(is_stale);
+        let is_stale = |source: &ListSource| source.module == module && is_outdated(source);
+        for source in self
+            .include_sources
+            .iter()
+            .filter(|source| is_stale(source))
+        {
+            self.unread_include = true;
+            // The new field can also be `projects`, which replaces the config's own patterns.
+            self.incomplete_projects |= source.bare;
+        }
         self.exclude_sources.retain(|source| {
             let changed = is_stale(source);
             if changed {
@@ -109,6 +115,16 @@ impl Options {
             }
             !changed
         });
+    }
+
+    /// The other modules whose objects gave this config its lists.
+    pub(in crate::integration_tests::test_config) fn imported_list_modules(
+        &self,
+        module: &Path,
+    ) -> BTreeSet<PathBuf> {
+        let sources = self.include_sources.iter().chain(&self.exclude_sources);
+        let modules = sources.map(|source| source.module.clone());
+        modules.filter(|imported| imported != module).collect()
     }
 
     /// Patterns of tests that can belong to this config although it was not fully
@@ -134,6 +150,8 @@ pub(in crate::integration_tests::test_config) struct ListSource {
     pub(in crate::integration_tests::test_config) module: PathBuf,
     pub(in crate::integration_tests::test_config) names: BTreeSet<String>,
     pub(in crate::integration_tests::test_config) patterns: Vec<String>,
+    /// The names hold an object without `include`, and only a new field can add one.
+    pub(in crate::integration_tests::test_config) bare: bool,
 }
 
 #[derive(Clone, PartialEq, Eq)]

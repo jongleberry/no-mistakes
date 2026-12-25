@@ -1,4 +1,5 @@
 //! Config fields that a statement can change without changing which tests run.
+use super::super::objects::expression_object;
 use super::super::objects::spread_keys::{ROOT_KEYS, TEST_KEYS};
 use super::{calls, Ctx};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
@@ -6,7 +7,15 @@ use crate::integration_tests::test_config::shared;
 use oxc_ast::ast::{Expression, ObjectProperty, ObjectPropertyKind, StaticMemberExpression};
 
 mod names;
-use names::{CONFIG_FIELDS, READING_METHODS, ROOT_FIELDS, TEST_FIELDS};
+use names::{CONFIG_FIELDS, LIST_FIELDS, READING_METHODS, ROOT_FIELDS, TEST_FIELDS};
+
+const LISTS: &[&str] = &[
+    "include",
+    "exclude",
+    "projects",
+    "setupFiles",
+    "globalSetup",
+];
 
 /// `console.log(config)`, `JSON.stringify(config)` and `list.concat(other)` only read
 /// their arguments.
@@ -22,6 +31,13 @@ pub(super) fn only_reads(callee: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
 pub(super) fn is_export(member: &StaticMemberExpression<'_>) -> bool {
     member.object.is_specific_id("exports")
         || (member.object.is_specific_id("module") && member.property.name == "exports")
+}
+
+/// `module.exports.name = value` reads the value, but it can replace a field of a config
+/// that `module.exports` already holds.
+pub(super) fn is_named_export(member: &StaticMemberExpression<'_>) -> bool {
+    matches!(unwrap_ts_wrappers(&member.object), Expression::StaticMemberExpression(exports)
+        if exports.object.is_specific_id("module") && is_export(exports))
 }
 
 /// Unread entries of an `exclude` list only keep the selection broader.
@@ -60,6 +76,9 @@ pub(super) fn member_keeps_tests(member: &StaticMemberExpression<'_>, ctx: &Ctx<
     let Some((config, path)) = member_path(member) else {
         return false;
     };
+    if skips_lists(config, &path, ctx) {
+        return true;
+    }
     let literal = ctx
         .bindings
         .get(config)
@@ -74,6 +93,29 @@ pub(super) fn member_keeps_tests(member: &StaticMemberExpression<'_>, ctx: &Ctx<
         }
         [] => false,
     }
+}
+
+/// Whether the path goes through a known field of an object that also holds lists of
+/// tests, as in `shared.coverage.reporter` or `groups.unit.env.CI`.
+fn skips_lists(config: &str, path: &[&str], ctx: &Ctx<'_, '_>) -> bool {
+    let mut value = ctx.bindings.get(config).copied();
+    for field in path {
+        let Some(object) = value.and_then(|value| expression_object(value, &ctx.bindings)) else {
+            return false;
+        };
+        let property = |name| shared::property_expression_deep(object, name, &ctx.bindings);
+        let next = property(field);
+        // A group of projects can have such a name too: `{ projects: { ... }, server: { ... } }`.
+        let is_test = LISTS.iter().any(|list| {
+            property(list).is_some_and(|value| expression_object(value, &ctx.bindings).is_none())
+        });
+        if TEST_FIELDS.contains(field) && is_test {
+            // `lists.server` next to `lists.include` can be a list of tests.
+            return LIST_FIELDS.contains(field) || !next.is_some_and(is_list);
+        }
+        value = next;
+    }
+    false
 }
 
 /// Whether a local name holds a config: `defineConfig(...)`, an object with `test`, or
@@ -108,9 +150,10 @@ fn config_field(property: &ObjectPropertyKind<'_>) -> Option<(String, bool)> {
     let ObjectPropertyKind::ObjectProperty(property) = property else {
         return None;
     };
-    let is_list = matches!(
-        unwrap_ts_wrappers(&property.value),
-        Expression::ArrayExpression(_)
-    );
-    Some((shared::property_key_name(&property.key)?, is_list))
+    let key = shared::property_key_name(&property.key)?;
+    Some((key, is_list(&property.value)))
+}
+
+fn is_list(value: &Expression<'_>) -> bool {
+    matches!(unwrap_ts_wrappers(value), Expression::ArrayExpression(_))
 }

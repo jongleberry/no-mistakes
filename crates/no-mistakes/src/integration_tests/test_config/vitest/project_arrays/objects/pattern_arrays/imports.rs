@@ -80,8 +80,8 @@ fn exported_pattern_expr(
         object_seen: &mut object_seen,
         reassigned,
     };
-    if let Some(mut expression) = exported_setup_expression(program, &bindings, target.exported) {
-        let changed = sources::changed_in_module(program, expression, &ctx);
+    if let Some(exported) = exported_setup_expression(program, &bindings, target.exported) {
+        let mut expression = exported;
         if let Some(member_name) = target.member {
             let mut seen = BTreeSet::new();
             let Some(object) =
@@ -96,6 +96,8 @@ fn exported_pattern_expr(
             };
             expression = prop;
         }
+        let changed =
+            sources::changed_in_module(program, exported, target.member, expression, &ctx);
         let read = resolve_pattern_expr(expression, &mut ctx, target.name, target.in_spread)?;
         return Ok(if changed {
             changed_patterns(read, target.name)

@@ -42,9 +42,7 @@ mod string_projects;
 
 use crate::integration_tests::test_config::shared_project_arrays::top_level_function_bodies;
 use crate::integration_tests::test_config::shared_project_arrays::{Context as Ctx, ExprMap};
-use expression_options::{
-    expression_options, helper_expression_options, imported_options, member_ops,
-};
+use expression_options::{expression_options, helper_expression_options, imported_options};
 use function_returns::body_return_options;
 pub(super) use function_returns::{
     finish_project_options, line_for_offset, workspace_project_line,
@@ -61,12 +59,12 @@ pub(in crate::integration_tests::test_config::vitest) use string_projects::{
 };
 use string_projects::{string_project_options_for_paths, string_project_paths};
 
-fn with_program_ctx<T>(
-    program: &Program<'_>,
-    source: &str,
+fn with_program_ctx<'a, T>(
+    program: &'a Program<'a>,
+    source: &'a str,
     path: &Path,
     resolver: &dyn ImportResolution,
-    run: impl FnOnce(&mut Ctx<'_, '_>) -> Result<T>,
+    run: impl FnOnce(&mut Ctx<'a, '_>) -> Result<T>,
 ) -> Result<T> {
     let mut seen = BTreeSet::new();
     let mut local_seen = BTreeSet::new();
@@ -99,10 +97,7 @@ pub(super) fn workspace_options(
 ) -> Result<(Vec<Options>, bool)> {
     with_program_ctx(program, source, path, resolver, |ctx| {
         let mut projects = exports::workspace_default_options(program, ctx)?;
-        let changed = config_module::changed_names(program, ctx);
-        for project in &mut projects {
-            project.settle_lists(path, |name| changed.contains(name));
-        }
+        config_module::settle_workspace(program, &mut projects, ctx);
         Ok(finish_project_options(projects))
     })
 }

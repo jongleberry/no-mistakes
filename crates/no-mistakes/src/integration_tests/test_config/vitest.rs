@@ -79,7 +79,8 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         .collect())
 }
 
-/// A listed config that was not read, whose tests can be anywhere below its folder.
+/// A listed config that was not read. Its `root` is unknown, so tests in any folder that
+/// no project matches can be its own.
 pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>) -> ConfigProject {
     let options = project_arrays::unread_config();
     let mut project = to_project(input.config_dir, input.root, options, input.resolver);

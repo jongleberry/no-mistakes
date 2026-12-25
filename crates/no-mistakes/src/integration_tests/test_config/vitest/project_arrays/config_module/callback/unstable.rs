@@ -1,5 +1,6 @@
 use super::{effects, selecting, Ctx};
 use crate::integration_tests::test_config::shared_project_arrays::ExprMap;
+use crate::integration_tests::test_config::vitest::ListSource;
 use oxc_ast::ast::{ObjectExpression, Program};
 use std::collections::BTreeSet;
 
@@ -34,8 +35,14 @@ impl Unstable {
         self.names.contains(name)
     }
 
-    pub(in super::super) fn is_changed(&self, name: &str) -> bool {
-        self.changed.contains(name)
+    /// Whether a statement changes a list after its value was read, or can add one.
+    pub(in super::super) fn outdates(&self, source: &ListSource) -> bool {
+        let written = if source.bare {
+            &self.spreads
+        } else {
+            &self.changed
+        };
+        !source.names.is_disjoint(written)
     }
 
     /// Whether a field that selects tests reads one of these names.

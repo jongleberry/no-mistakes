@@ -212,12 +212,13 @@ fn unsupported_dynamic_keeps_causal_selection_and_missing_baseline_honors_fallba
 }
 
 #[test]
-fn computed_dependency_name_warns_and_keeps_the_same_tests_in_either_order() {
+fn computed_dependency_name_warns_and_keeps_the_same_tests_in_each_form() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/swift-computed-name/fixture");
     let plans: Vec<_> = [
         "store-dep-computed-first.swift",
         "store-dep-computed-last.swift",
+        "store-dep-interpolated.swift",
     ]
     .into_iter()
     .map(|change| changed_plan_in(&source, change, "shop/Package.swift", false))
@@ -251,7 +252,10 @@ fn computed_dependency_name_warns_and_keeps_the_same_tests_in_either_order() {
                 .collect::<Vec<_>>()
         })
         .collect();
-    assert_eq!(selected[0], selected[1], "{plans:#?}");
+    assert!(
+        selected.iter().all(|tests| *tests == selected[0]),
+        "{plans:#?}"
+    );
     let warnings: Vec<_> = plans
         .iter()
         .map(|plan| {
@@ -261,14 +265,21 @@ fn computed_dependency_name_warns_and_keeps_the_same_tests_in_either_order() {
                 .collect::<Vec<_>>()
         })
         .collect();
-    assert_eq!(warnings[0], warnings[1], "{plans:#?}");
+    assert!(
+        warnings.iter().all(|types| *types == warnings[0]),
+        "{plans:#?}"
+    );
 }
 
 #[test]
 fn nested_version_requirements_are_static_and_keep_trigger_selection() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/swift-versioned-plan/fixture");
-    for change in ["core-version-bump.swift", "core-major-bump.swift"] {
+    for change in [
+        "core-version-bump.swift",
+        "core-major-bump.swift",
+        "core-commented-dependency.swift",
+    ] {
         let plan = changed_plan_in(&source, change, "swift-clients/core/Package.swift", false);
         assert!(!plan.fallback_triggered, "{change}: {plan:#?}");
         assert!(
@@ -322,12 +333,14 @@ fn nested_version_requirements_are_static_and_keep_trigger_selection() {
 }
 
 #[test]
-fn structural_edit_with_computed_dependency_or_path_keeps_full_suite_trigger() {
+fn computed_declarations_keep_the_full_suite_trigger() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/swift-versioned-plan/fixture");
     for change in [
         "core-platforms-computed-dep.swift",
         "core-platforms-computed-path.swift",
+        "core-computed-package-name.swift",
+        "core-computed-branch.swift",
     ] {
         let plan = changed_plan_in(&source, change, "swift-clients/core/Package.swift", false);
         assert!(plan.fallback_triggered, "{change}: {plan:#?}");

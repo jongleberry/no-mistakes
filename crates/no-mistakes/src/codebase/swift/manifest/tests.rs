@@ -349,9 +349,15 @@ fn validate_binding_rejects_computed_names_in_either_order() {
 }
 
 #[test]
-fn validate_package_declaration_rejects_computed_paths_in_either_order() {
+fn validate_package_declaration_rejects_computed_values() {
     for source in [
         r#"let package = Package(dependencies: [.package(path: "../Modules/" + folder)])"#,
+        r#"let package = Package(dependencies: [.package(name: "Core" + edition, path: "../core")])"#,
+        r#"let package = Package(dependencies: [.package(name: edition + "Core", path: "../core")])"#,
+        r#"let package = Package(dependencies: [.package(name: "Core\(edition)", path: "../core")])"#,
+        r#"let package = Package(dependencies: [.package(path: "../core\(edition)")])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", exact: "1.0.\(patch)")])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", .branch(branch))])"#,
         r#"let package = Package(dependencies: [.package(path: folder + "/Modules")])"#,
         r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git" + suffix, from: "1.0.0")])"#,
         r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", from: "1." + minor)])"#,
@@ -364,6 +370,7 @@ fn validate_package_declaration_rejects_computed_paths_in_either_order() {
     }
     for source in [
         r#"let package = Package(dependencies: [.package(path: "../Modules")])"#,
+        r#"let package = Package(dependencies: [.package(name: "Core", path: "../core")])"#,
         r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", from: "1.0.0")])"#,
         r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", branch: "main")])"#,
         r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", .upToNextMajor(from: "1.2.0"))])"#,

@@ -13,8 +13,10 @@ section: checks
   `.target(name: "Core" + edition)` and with `.target(name: edition + "Core")`.
   Both give the `swift-manifest-unsupported-dynamic` warning and keep the tests of
   the package and of the packages that depend on it. Before, the first form gave no
-  warning, and the second form did not select those tests as dependents. Computed
-  package names, paths, URLs and versions follow the same rule. With the global
-  fallback enabled, the first form now runs the full suite, as the second already
-  did. The [saved example](../../fixtures/test-plan/swift-computed-name) holds both
-  orders.
+  warning, and the second form did not select those tests as dependents. The plain
+  name `"Core\(edition)"` and computed package names, paths, URLs and versions
+  follow the same rule. For all of these forms, a matching `fullSuiteTriggers`
+  pattern or the global fallback now runs the full suite. The
+  [saved example](../../fixtures/test-plan/swift-computed-name) holds three forms.
+- A comment in a `dependencies` or `plugins` list of a target no longer causes the
+  `swift-manifest-unsupported-dynamic` warning.

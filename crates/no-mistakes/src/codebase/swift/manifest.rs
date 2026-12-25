@@ -14,11 +14,12 @@ mod parser;
 mod products;
 mod read;
 mod references;
+mod requirements;
 mod written;
 use super::scanner::{
     find_label_colon, find_matching_delimiter, read_quoted_string, static_string_arg, Scanner,
 };
-use bindings::validate_binding_list;
+use bindings::{split_top_level_bindings, validate_binding_list};
 pub(super) use expand::expand_manifest;
 pub(crate) use gaps::ManifestGap;
 pub(super) use merge::targets_by_name;
@@ -26,6 +27,7 @@ pub(super) use packages::{parse_local_package_bindings, parse_local_package_path
 use parser::target_calls;
 pub(super) use products::{has_unread_products, parse_manifest_products};
 pub(super) use read::parse_manifest_targets;
+use requirements::is_static_requirement;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SwiftManifestDiagnostic {
@@ -137,10 +139,14 @@ fn validate_package_declaration(body: &str) -> Result<(), SwiftManifestDiagnosti
     if path.is_none() && url.is_none() {
         return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
     }
-    for label in ["path", "url", "from", "exact", "branch", "revision"] {
+    for label in ["name", "path", "url", "from", "exact", "branch", "revision"] {
         if find_label_colon(body, label).is_some() && static_string_arg(body, label).is_none() {
             return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
         }
+    }
+    let arguments = split_top_level_bindings(body);
+    if !arguments.into_iter().all(is_static_requirement) {
+        return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
     }
     if body.contains("requirement:") || body.contains("condition:") || body.contains("platforms:") {
         return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);

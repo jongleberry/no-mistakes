@@ -3,11 +3,19 @@ pub(crate) fn string_arg(source: &str, label: &str) -> Option<String> {
     let quote = source[colon + 1..]
         .char_indices()
         .find_map(|(offset, ch)| (!ch.is_whitespace()).then_some((colon + 1 + offset, ch)))?;
-    if quote.1 != '"' || source[quote.0..].starts_with("\"\"\"") {
+    if quote.1 != '"' {
         return None;
     }
-    read_quoted_string(source, quote.0)
-        .and_then(|(value, _)| (!value.contains("\\(") && !value.contains('\n')).then_some(value))
+    read_static_string(source, quote.0).map(|(value, _)| value)
+}
+
+/// A one-line string literal without interpolation, and the index after it.
+pub(crate) fn read_static_string(source: &str, quote_index: usize) -> Option<(String, usize)> {
+    if source[quote_index..].starts_with("\"\"\"") {
+        return None;
+    }
+    read_quoted_string(source, quote_index)
+        .filter(|(value, _)| !value.contains("\\(") && !value.contains('\n'))
 }
 
 /// The value of a labeled argument when the whole argument is one static string
@@ -28,11 +36,8 @@ pub(crate) fn static_string_arg(source: &str, label: &str) -> Option<String> {
         if ch.is_whitespace() {
             continue;
         }
-        if ch == '"' && expect_literal && !source[index..].starts_with("\"\"\"") {
-            let (text, _) = read_quoted_string(source, index)?;
-            if text.contains("\\(") || text.contains('\n') {
-                return None;
-            }
+        if ch == '"' && expect_literal {
+            let (text, _) = read_static_string(source, index)?;
             value.push_str(&text);
             literals += 1;
             expect_literal = false;
@@ -185,7 +190,7 @@ fn block_comment_end(source: &str, start: usize) -> usize {
     source.len()
 }
 
-fn is_identifier_char(ch: char) -> bool {
+pub(crate) fn is_identifier_char(ch: char) -> bool {
     ch == '_' || ch.is_ascii_alphanumeric()
 }
 

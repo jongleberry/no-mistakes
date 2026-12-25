@@ -164,7 +164,9 @@ impl ScopeVisitor<'_> {
 
     pub(super) fn with_control_flow(&mut self, walk: impl FnOnce(&mut Self)) {
         self.control_depth += 1;
+        self.blocks.enter();
         walk(self);
+        self.blocks.leave();
         self.control_depth = self.control_depth.saturating_sub(1);
     }
 }

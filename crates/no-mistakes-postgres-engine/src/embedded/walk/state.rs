@@ -80,6 +80,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) composed_builders: Vec<super::composed_builders::ComposedBuilder>,
     /// Branch and loop depth of each declaration, by its scope and name.
     pub(super) builder_depths: FxHashMap<(usize, String), (usize, usize)>,
+    pub(super) blocks: super::composed_builders::blocks::Blocks,
     #[cfg(feature = "test-instrumentation")]
     pub(super) lock_summary_passes: usize,
     pub(super) lock_helper_applications: FxHashMap<(u32, u32), Vec<(usize, bool)>>,

@@ -149,6 +149,7 @@ pub(crate) fn collect_calls<'a>(
         frozen_aliases: Vec::new(),
         composed_builders: Vec::new(),
         builder_depths: Default::default(),
+        blocks: Default::default(),
         arrays: super::super::local_arrays::LocalArrays::collect(program, source, head_calls_only),
         site_groups: Default::default(),
     };

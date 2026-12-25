@@ -4,6 +4,7 @@ use oxc_ast::ast::Expression;
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn enter_function(&mut self, start: u32, executes_now: bool) {
+        self.blocks.enter();
         let proof = &mut self.member_query_proof;
         proof.next_function_id += 1;
         let callback = self.scoped.transaction_callback_starts.contains(&start);
@@ -32,6 +33,7 @@ impl ScopeVisitor<'_> {
     }
 
     pub(in crate::embedded::walk) fn leave_function(&mut self) {
+        self.blocks.leave();
         self.member_query_proof.function_ids.pop();
         self.member_query_proof.callback_frames.pop();
         self.function_scopes.pop();

@@ -109,6 +109,75 @@ fn tsconfig_alias_folder_mapping_json_matches_snapshot() {
                 fixture("valid-files"),
                 config("agents-and-other.yml"),
             ),
+            (
+                "package_aliases",
+                fixture("package-aliases"),
+                agents.clone(),
+            ),
+            (
+                "package_aliases_pass",
+                fixture("package-aliases-pass"),
+                agents.clone(),
+            ),
+            ("package_linked", fixture("package-linked"), agents.clone()),
+            (
+                "package_missing",
+                fixture("package-missing"),
+                agents.clone(),
+            ),
+            (
+                "package_missing_own_paths",
+                fixture("package-missing-own-paths"),
+                agents.clone(),
+            ),
+            (
+                "package_without_paths",
+                fixture("package-without-paths"),
+                agents.clone(),
+            ),
+            (
+                "package_unreadable",
+                fixture("package-unreadable"),
+                agents.clone(),
+            ),
+            // The policy moves a package that was not read, in both states, and
+            // leaves a proven mismatch a finding.
+            (
+                "package_missing_advise",
+                fixture("package-missing"),
+                config("agents-advise.yml"),
+            ),
+            (
+                "package_missing_ignore",
+                fixture("package-missing"),
+                config("agents-ignore.yml"),
+            ),
+            (
+                "package_unreadable_advise",
+                fixture("package-unreadable"),
+                config("agents-advise.yml"),
+            ),
+            (
+                "package_unreadable_ignore",
+                fixture("package-unreadable"),
+                config("agents-ignore.yml"),
+            ),
+            ("fail_ignore", fixture("fail"), config("agents-ignore.yml")),
+            (
+                "package_dotted_name",
+                fixture("package-dotted-name"),
+                agents.clone(),
+            ),
+            (
+                "package_exports",
+                fixture("package-exports"),
+                agents.clone(),
+            ),
+            (
+                "config_dir_extends",
+                fixture("config-dir-extends"),
+                agents.clone(),
+            ),
             ("locations", locations.clone(), agents),
             (
                 "locations_empty_paths",

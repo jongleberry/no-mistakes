@@ -82,6 +82,7 @@ impl ScopeVisitor<'_> {
         self.scopes[scope].insert(name.clone(), binding);
         self.clear_builder_fragment(scope, &name);
         self.note_builder_init(scope, &name, text, sql.as_deref(), line);
+        self.note_text_start(scope, &name, text);
     }
 
     fn captured(&self, source: &str, line: u32) -> BindingState {

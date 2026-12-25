@@ -39,6 +39,21 @@ remain findings. Missing targets are findings when `checkExists` is enabled.
 An existing tsconfig that cannot be loaded is a finding, because its alias
 mappings were not checked. A missing tsconfig path is not.
 
+An `extends` that starts with `${configDir}` is a path, and its base is checked
+like that of `./base.json`.
+
+An `extends` that names an npm package (`@scope/tsconfig`) is followed when the
+package is installed, also when it links into the repository. Its `paths` and
+`baseUrl` are checked like those of a base file, and a finding for such an alias
+points into the package's config. When the config has no `paths` from itself or
+from any base, the rule reports each package in the chain that is not installed,
+or that is installed but cannot be loaded. Install the dependencies before the
+check, set `tsconfig` to the config that holds the `paths`, or choose another
+[`options.unanalyzable`](#unanalyzable-inputs) policy. A package without
+`paths` (such as `@tsconfig/node20`) gives no finding once installed. A
+package's `exports` map is followed with the conditions of `require`; when it
+gives no file, the package's files are searched.
+
 ## Options and defaults
 
 `tsconfig` identifies the config to inspect. `baseDir` is a folder relative to
@@ -166,7 +181,17 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because it compares parsed tsconfig `paths` entries with the file inventory, so `options.unanalyzable` has no effect on it.
+When no config in the `extends` chain defines `paths`, a package in the chain
+that is not installed, or that is installed but cannot be loaded, is
+unanalyzable: it may hold the `paths`, so the alias mappings were not checked.
+`options.unanalyzable` decides what happens in both cases:
+
+- `report` (default): a finding, so `check` exits 1.
+- `advise`: an advisory, which does not fail the check.
+- `ignore`: nothing is reported for that package.
+
+The policy changes only this. A mismatched alias, and an existing tsconfig that
+cannot be loaded for another reason, stay findings under every policy.
 
 ## Suppression
 

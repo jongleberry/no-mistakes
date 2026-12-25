@@ -143,6 +143,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) executor_invoked_refs: crate::fx::FxHashSet<(u32, u32)>,
     pub(crate) calls: Vec<EmbeddedSqlCall>,
     pub(super) object_queries: BTreeMap<(u32, u32), crate::embedded::ObjectQuery>,
+    pub(super) query_starts: super::call_fragments::starts::QueryStarts,
     pub(crate) call_spans: Vec<(u32, u32)>,
     /// Local names bound by value imports; a call to one is an imported helper.
     pub(crate) imported_names: crate::fx::FxHashSet<String>,
